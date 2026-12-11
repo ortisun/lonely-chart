@@ -3,27 +3,65 @@
 The themes of lonely-chart, each a folder with its tokens in the format of the W3C Design
 Tokens Community Group (`$value`, `$type`, `$description`). A component reads tokens, never
 a raw value ([the visual design rules](../../.claude/skills/lonely-chart-visual-design/SKILL.md)).
+Both themes have the same tokens, so a component works in either without a change.
 
 | Theme | What it is |
 |---|---|
 | `light/` | The default theme: the canvas and the controls of the player |
+| `dark/` | The theme the player uses when the system asks for a dark appearance. A theme of its own, not an inversion: its accent is lighter and less saturated, and a panel is lighter than the canvas instead of casting a shadow |
 
-## Contrast of the light theme
+The player chooses between them by the media query `prefers-color-scheme` and follows a
+change at once, keeping its place in the story
+([Play a story](../../docs/guide/player/play-a-story.md)).
 
-Measured with the formula of WCAG 2.2 on 2026-12-11.
+## Contrast
+
+Measured with the formula of WCAG 2.2 on 2026-12-11. A test of `packages/player`,
+`theme.test.ts`, computes every ratio of these tables from the tokens and fails when a
+figure differs or falls under what the pair needs.
+
+### Light
 
 | Pair | Ratio | Needs |
 |---|---|---|
 | `color.text.default` on `color.node.fill` | 15.93:1 | 4.5:1 |
 | `color.text.default` on `color.canvas` | 14.71:1 | 4.5:1 |
+| `color.text.default` on `color.panel` | 15.93:1 | 4.5:1 |
 | `color.text.muted` on `color.canvas` | 6.05:1 | 4.5:1 |
 | `color.text.muted` on `color.panel` | 6.55:1 | 4.5:1 |
 | `color.node.stroke` on `color.canvas` | 7.24:1 | 3:1 |
 | `color.focus` on `color.canvas` | 5.59:1 | 3:1 |
+| `color.focus` on `color.panel` | 6.05:1 | 3:1 |
 | `color.connector` on `color.canvas` | 6.05:1 | 3:1 |
 | `color.text.on-accent` on `color.accent` | 6.05:1 | 4.5:1 |
+| `color.accent` on `color.panel` | 6.05:1 | 3:1 |
 | `color.border` on `color.panel` | 3.13:1 | 3:1 |
-| A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#888c92` on `#fafaf9` | 3.24:1 | 3:1 for large text |
+| A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#888c91` on `#fafaf9`, each channel the mean of the two rounded down | 3.24:1 | 3:1 for large text |
+
+### Dark
+
+| Pair | Ratio | Needs |
+|---|---|---|
+| `color.text.default` on `color.node.fill` | 11.85:1 | 4.5:1 |
+| `color.text.default` on `color.canvas` | 14.63:1 | 4.5:1 |
+| `color.text.default` on `color.panel` | 13.12:1 | 4.5:1 |
+| `color.text.muted` on `color.canvas` | 7.97:1 | 4.5:1 |
+| `color.text.muted` on `color.panel` | 7.15:1 | 4.5:1 |
+| `color.node.stroke` on `color.canvas` | 7.00:1 | 3:1 |
+| `color.focus` on `color.canvas` | 7.63:1 | 3:1 |
+| `color.focus` on `color.panel` | 6.84:1 | 3:1 |
+| `color.connector` on `color.canvas` | 7.97:1 | 3:1 |
+| `color.text.on-accent` on `color.accent` | 7.90:1 | 4.5:1 |
+| `color.accent` on `color.panel` | 6.84:1 | 3:1 |
+| `color.border` on `color.panel` | 3.74:1 | 3:1 |
+| A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#7e8086` on `#1d2129`, each channel the mean of the two rounded down | 4.09:1 | 3:1 for large text |
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | The dark theme, chosen by `prefers-color-scheme`; the contrast tables are checked by a test, and three pairs are added to the light one: text, focus and accent on the panel. The dimmed text of the light theme is written `#888c91`, each channel rounded down as the test computes it; its ratio stays 3.24:1. |
+| 2026-12-11 | The light theme, with the player. |
 
 ## License
 

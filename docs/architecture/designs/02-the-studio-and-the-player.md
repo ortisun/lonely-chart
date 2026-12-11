@@ -243,3 +243,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     contract 4: the list says what to do when the folder holds no document, and a document
     with an error shows its diagnostics and what to do instead of the player
     ([the note](../../verification/2026-12-11-serve.md)).
+*   **2026-12-11.** Build step 3 is built for the themes, not for the components: the light
+    and the dark themes are token files of `libraries/themes/` with the same tokens, and the
+    player takes the dark one when the system asks for a dark appearance, following a change
+    at once. No control chooses a theme, and the components of the design system wait for
+    the studio ([the note](../../verification/2026-12-11-the-dark-theme.md)).

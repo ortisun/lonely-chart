@@ -1,19 +1,24 @@
 // The page of the player: it plays the plan embedded in the page, as in the offline file that
 // `lonely-chart build --html` writes; otherwise it loads one from the address `?plan=<url>` or
-// from a file the viewer opens. Without a plan it says how to make one.
+// from a file the viewer opens. Without a plan it says how to make one. It draws with the
+// light theme, or the dark one when the system asks for it, and follows a change at once.
 import type { Plan } from "@lonely-chart/contracts";
-import { themeFromTokens } from "@lonely-chart/renderer-svg";
 
-import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { EMBEDDED_PLAN } from "./offline.ts";
 import { Player } from "./player.ts";
+import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme } from "./theme.ts";
 import "./styles.css";
 
 const root = document.getElementById("app") as HTMLElement;
-const theme = themeFromTokens(tokens);
+let themeName: ThemeName = preferredTheme(matchMedia);
 let player: Player | null = null;
 
-applyTokens();
+applyTheme();
+matchMedia(DARK_QUERY).addEventListener("change", () => {
+  themeName = preferredTheme(matchMedia);
+  applyTheme();
+  player?.setTheme(rendererTheme(themeName));
+});
 const embedded = document.getElementById(EMBEDDED_PLAN);
 const address = new URLSearchParams(location.search).get("plan");
 if (embedded) {
@@ -29,22 +34,9 @@ if (embedded) {
 }
 
 /** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
-function applyTokens(): void {
+function applyTheme(): void {
   const style = document.documentElement.style;
-  const set = (name: string, path: string) => {
-    let value: unknown = tokens;
-    for (const part of path.split(".")) value = (value as Record<string, unknown>)[part];
-    style.setProperty(name, String((value as { $value: unknown }).$value));
-  };
-  set("--lc-canvas", "color.canvas");
-  set("--lc-panel", "color.panel");
-  set("--lc-border", "color.border");
-  set("--lc-text", "color.text.default");
-  set("--lc-muted", "color.text.muted");
-  set("--lc-on-accent", "color.text.on-accent");
-  set("--lc-accent", "color.accent");
-  set("--lc-focus", "color.focus");
-  style.setProperty("--lc-font", theme.fontFamily);
+  for (const [name, value] of Object.entries(pageStyle(themeName))) style.setProperty(name, value);
 }
 
 async function load(url: string): Promise<void> {
@@ -66,7 +58,7 @@ async function load(url: string): Promise<void> {
 function start(plan: Plan): void {
   player?.dispose();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  player = new Player(root, plan, theme, { reducedMotion });
+  player = new Player(root, plan, rendererTheme(themeName), { reducedMotion });
   document.title = `${plan.document.title} · lonely-chart`;
   // Exposed for the tests in a browser and for the console; not an interface.
   (window as unknown as { lonelyChart: Player }).lonelyChart = player;

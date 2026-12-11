@@ -55,6 +55,7 @@ enters it when the tool is run.
 *   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
 *   **Measured.** [The compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)
+*   **Measured.** [The dark theme: its contrast, a page that follows the system, and the size it adds](../verification/2026-12-11-the-dark-theme.md)
 *   **Measured.** [The formatter on the fixtures and on random texts](../verification/2026-12-11-the-formatter.md)
 *   **Measured.** [A draft of the license review: each candidate's license file, read at its source](../verification/2026-12-11-the-license-review-draft.md)
 *   **Measured.** [The lowering stage on the fixtures](../verification/2026-12-11-the-lowering-stage.md)

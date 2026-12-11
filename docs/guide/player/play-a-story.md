@@ -154,6 +154,16 @@ The story plays "Failure", then "Summary". The keyboard focus moves to **Play**,
 on with the story. "Summary" starts from the end of "Scheduling", as the document asks with
 `from-checkpoint`, so it looks the same whichever choice led to it.
 
+## See it in light or dark
+
+The player draws in the light theme, or in the dark theme when your system asks for a dark
+appearance. To see the dark theme, set the appearance of the system to dark: on macOS,
+**System Settings**, **Appearance**, **Dark**; on Windows, **Settings**, **Personalization**,
+**Colors**, **Choose your mode**, **Dark**. The page changes at once, and the story stays at
+the same scene and time, playing if it was playing. Both themes keep every text and every
+line readable: the contrast of each pair of colors is recorded and checked by a test
+([the dark theme](../../verification/2026-12-11-the-dark-theme.md)).
+
 ## Limits
 
 *   **The development server runs only from a clone of the repository.** Outside it, play a
@@ -165,7 +175,8 @@ on with the story. "Summary" starts from the end of "Scheduling", as the documen
     are not built.
 *   **The canvas is not navigable with the keyboard.** The outline gives its content in
     words; moving between objects with the arrow keys is not built.
-*   **One theme, the light one.** The dark theme arrives with the tokens of milestone 2.
+*   **No control of the page chooses the theme;** it follows the system. Forced colors, the
+    high contrast mode of Windows, are not handled.
 *   **A label smaller than 6 pixels on the screen is not drawn,** so a small window shows
     fewer labels. The outline still names every object.
 *   **Opening a plan by dragging a file onto the page is not built;** use **Open a plan**.
@@ -192,6 +203,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The dark theme, followed from the system's appearance ([the note](../../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | `serve` is built: the limit on the development server points to it ([the note](../../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | Speed and reverse: the controls **Reverse** and the speed menu, and the keys R, `<` and `>` ([the note](../../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file is built: the limit "runs only from a clone" now points to it ([Share a story as one file](share-a-story-as-one-file.md)). |

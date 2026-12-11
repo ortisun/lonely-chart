@@ -19,7 +19,7 @@ rules that keep the content honest: every file compiles, and every asset has a l
 > `crates/lcl/`, the compiler, and `crates/lcl-wasm/`, its browser build,
 > `tests/fixtures/`, the language fixtures, `examples/golden/osi-model/`, the first
 > golden presentation, the packages of the player and of the contracts under `packages/`,
-> the light theme in `libraries/themes/`, and the `networking` library in
+> the light and dark themes in `libraries/themes/`, and the `networking` library in
 > `libraries/components/`, today. A folder is created when its first real content arrives,
 > not before.
 
@@ -172,9 +172,11 @@ flowchart, state machine and BPMN.
 
 ### Themes, motion and templates
 
-`libraries/themes/` holds the light theme, `light/tokens.json`, in the format of design tokens
-of the W3C community group, with the contrast of every pair of colors in its README. The
-player reads only these tokens. The dark theme arrives with milestone 2. `libraries/motion/` holds named
+`libraries/themes/` holds the light theme, `light/tokens.json`, and the dark theme,
+`dark/tokens.json`, in the format of design tokens of the W3C community group, with the
+contrast of every pair of colors in its README, which a test computes again. The player
+reads only these tokens, and takes the dark ones when the system asks for a dark
+appearance. `libraries/motion/` holds named
 motions (reveal, spotlight, trace) that components and scenes reuse.
 `libraries/templates/` holds the storytelling patterns of the prompt (follow the request,
 problem and solution, compare and contrast) as documents with empty slots.
@@ -247,6 +249,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `libraries/themes/dark` is created. |
 | 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |
 | 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |
 | 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |

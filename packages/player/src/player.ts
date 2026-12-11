@@ -185,6 +185,15 @@ export class Player {
     this.set({ reverse });
   }
 
+  /**
+   * Draw with another theme, keeping the position, the speed and whether the story plays.
+   * The page calls it when the system switches between a light and a dark appearance.
+   */
+  setTheme(theme: Theme): void {
+    this.renderer.setTheme(theme);
+    this.draw();
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.frameRequest);
     for (const remove of this.listeners) remove();

@@ -40,7 +40,13 @@ describe("the template of the offline file", () => {
 });
 
 describe("the page with an embedded plan", () => {
+  // The system's appearance, and what the page asked to hear when it changes.
+  let dark = false;
+  let changed: Array<() => void> = [];
+
   beforeEach(() => {
+    dark = false;
+    changed = [];
     vi.resetModules();
     globalThis.requestAnimationFrame = () => 0;
     globalThis.cancelAnimationFrame = () => {};
@@ -49,7 +55,11 @@ describe("the page with an embedded plan", () => {
       disconnect(): void {}
       unobserve(): void {}
     };
-    window.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(prefers-color-scheme: dark)" && dark,
+      media: query,
+      addEventListener: (_type: string, listener: () => void) => changed.push(listener),
+    })) as unknown as typeof window.matchMedia;
     globalThis.fetch = () => Promise.reject(new Error("the offline page must not fetch"));
   });
 
@@ -72,6 +82,24 @@ describe("the page with an embedded plan", () => {
     expect(document.title).toBe("The OSI model, and what TCP/IP implements · lonely-chart");
     expect(document.querySelectorAll("nav button[data-scene]")).toHaveLength(6);
     expect(document.querySelector("#lc-file")).toBeNull();
+  });
+
+  test("draws in the dark theme when the system asks, and follows a change at once", async () => {
+    const plan = inject("plans")["osi-model"];
+    if (!plan) throw new Error("no plan osi-model");
+    dark = true;
+    page(plan);
+    await import("../src/main.ts");
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--lc-canvas")).toBe("#15181e");
+    expect(style.getPropertyValue("color-scheme")).toBe("dark");
+    expect(document.querySelector("svg > rect")?.getAttribute("fill")).toBe("#15181e");
+    dark = false;
+    for (const listener of changed) listener();
+    expect(style.getPropertyValue("--lc-canvas")).toBe("#f6f6f3");
+    expect(style.getPropertyValue("color-scheme")).toBe("light");
+    expect(document.querySelector("svg > rect")?.getAttribute("fill")).toBe("#f6f6f3");
+    expect(document.querySelectorAll("nav button[data-scene]")).toHaveLength(6);
   });
 
   test("says what is wrong with an embedded plan it cannot read", async () => {

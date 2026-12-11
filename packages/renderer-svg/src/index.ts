@@ -31,6 +31,15 @@ export interface Renderer {
   render(frame: Frame): void;
   /** The size of the element on screen, in pixels, which decides which labels are readable. */
   setViewport(width: number, height: number): void;
+  /**
+   * Draw with another theme from the next frame on. Every node is drawn again by the next
+   * {@link Renderer.render}, so render the current frame after it.
+   *
+   * @example
+   * renderer.setTheme(themeFromTokens(darkTokens));
+   * renderer.render(frame); // the same frame, in the dark theme
+   */
+  setTheme(theme: Theme): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -46,7 +55,8 @@ interface Drawn {
 }
 
 /** Make a renderer that draws into an `<svg>` element, which it owns from now on. */
-export function createRenderer(svg: SVGSVGElement, theme: Theme): Renderer {
+export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
+  let theme = initial;
   const document = svg.ownerDocument;
   const make = <K extends keyof SVGElementTagNameMap>(name: K): SVGElementTagNameMap[K] =>
     document.createElementNS(SVG, name);
@@ -199,6 +209,11 @@ export function createRenderer(svg: SVGSVGElement, theme: Theme): Renderer {
       pixelWidth = width;
       svg.setAttribute("width", String(width));
       svg.setAttribute("height", String(height));
+    },
+    setTheme(next: Theme): void {
+      theme = next;
+      tip.setAttribute("fill", theme.connector);
+      for (const entry of drawn.values()) entry.last = "";
     },
     get drawn(): number {
       return count;

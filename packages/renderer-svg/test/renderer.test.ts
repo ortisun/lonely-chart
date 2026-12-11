@@ -4,6 +4,7 @@ import { describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { type Frame, type NodeFrame, PlanIndex, frameAt, pathTo } from "@lonely-chart/visual-runtime";
 
+import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
 
@@ -52,6 +53,23 @@ describe("the SVG renderer", () => {
     expect(moved).toBe(first);
     expect(moved?.getAttribute("transform")).toBe("translate(300 100)");
     expect(element.getAttribute("viewBox")).toBe("0 0 1920 1080");
+  });
+
+  test("draws the same frame again in another theme, keeping its elements", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const shown = frame([box("a", 100)]);
+    renderer.render(shown);
+    const group = element.querySelector('[data-key="a"]');
+    expect(group?.querySelector("rect")?.getAttribute("fill")).toBe("#ffffff");
+    renderer.setTheme(themeFromTokens(darkTokens));
+    renderer.render(shown);
+    expect(element.querySelector('[data-key="a"]')).toBe(group);
+    expect(group?.querySelector("rect")?.getAttribute("fill")).toBe("#252a34");
+    expect(group?.querySelector("rect")?.getAttribute("stroke")).toBe("#9aa3b3");
+    expect(group?.querySelector("text")?.getAttribute("fill")).toBe("#e7e9ee");
+    expect(element.querySelector("svg > rect")?.getAttribute("fill")).toBe("#15181e");
+    expect(element.querySelector("marker path")?.getAttribute("fill")).toBe("#a7aebb");
   });
 
   test("removes what the frame no longer has and keeps the order of the frame", () => {

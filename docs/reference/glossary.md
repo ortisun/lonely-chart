@@ -66,6 +66,7 @@ synonyms for them. The entries are in alphabetical order.
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
 | Studio | The surface where a story is made. |
 | Syntax tree | What the parse stage produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
+| Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
@@ -75,6 +76,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Theme", with the dark theme. |
 | 2026-12-11 | "Alias", "Import" and "Official library", with the imports of libraries; "Library" says what a library of components is. |
 | 2026-12-11 | "Place" and "WebAssembly module", with the compiler in the browser; "View" moved before "Written plan" to keep the order. |
 | 2026-12-11 | Secret of a session, with `serve` ([Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md)). |
