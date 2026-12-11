@@ -292,4 +292,8 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     `components` into the document, `signals` into the model, and give scenes `choices`,
     `next` and `from-checkpoint`. Design 3 proposes an answer to Question 2: keep `=`, and
     give text fields no expressions.
+*   **Build step 2** is built on 2026-12-11 in `crates/lcl` (`lcl::parse`): the lossless
+    parser and the syntax tree. Tokens cover every byte, and an edit replaces the bytes of a
+    span and parses again, so the rest of the file is kept
+    ([the parser spike](../../verification/2026-12-11-the-parser-spike.md)).
 *   Nothing else is built.
