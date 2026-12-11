@@ -46,7 +46,7 @@ fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
 
 /// The names an expression reads: words of lowercase letters, digits and hyphens, where a
 /// hyphen joins two parts of one name and a minus sign has spaces around it.
-fn names_in(expression: &str) -> Vec<&str> {
+pub(crate) fn names_in(expression: &str) -> Vec<&str> {
     let bytes = expression.as_bytes();
     let mut names = Vec::new();
     let mut at = 0;

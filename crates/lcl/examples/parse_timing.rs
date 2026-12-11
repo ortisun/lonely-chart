@@ -1,10 +1,12 @@
-//! Measures the built stages on a generated document of 1,000 entities, each with one
+//! Measures the built stages and two transactions on a generated document of 1,000 entities, each with one
 //! appearance, for the notes of `docs/verification/` that measure the compiler.
 //!
 //! cargo run --release -p lcl --example `parse_timing`
 
 use std::fmt::Write as _;
 use std::time::Instant;
+
+use lcl::transaction::{Operation, Transaction, Value, apply};
 
 fn main() {
     let mut source = String::from(
@@ -48,5 +50,22 @@ fn main() {
     });
     measure("every stage, plan included", &|| {
         lcl::compile(&source).diagnostics.len()
+    });
+    // A drag: the place of the 500th appearance, with the inverse, the plan and the patch.
+    let drag = Transaction::new(vec![Operation::set(
+        "views/board/appearances/entity-500/at",
+        Value::source("[100, 200]"),
+    )]);
+    measure("a transaction that moves one appearance", &|| {
+        let applied = apply(&source, &drag).expect("the drag applies");
+        assert_eq!(applied.patch.map(|patch| patch.changes.len()), Some(1));
+        applied.diagnostics.len()
+    });
+    let rename = Transaction::new(vec![Operation::rename("entity-500", "the-middle-one")]);
+    measure("a transaction that renames one entity", &|| {
+        apply(&source, &rename)
+            .expect("the rename applies")
+            .diagnostics
+            .len()
     });
 }

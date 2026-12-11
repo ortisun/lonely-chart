@@ -90,21 +90,29 @@ const SHOWN: &[Kind] = &[Kind::Entity, Kind::Relation, Kind::Appearance];
 /// a file it holds (`LCL-R004`); without one, paths are checked only for their shape.
 #[must_use]
 pub fn check(tree: &SyntaxTree, package: Option<&dyn Package>) -> Vec<Diagnostic> {
-    let mut resolver = Resolver {
-        names: HashMap::new(),
-        duplicated: Vec::new(),
-        diagnostics: Vec::new(),
-    };
+    let mut resolver = Resolver::new(&tree.source);
     resolver.collect(&tree.root);
     resolver.references(&tree.root);
     resolver.paths(&tree.root, package);
     resolver.diagnostics
 }
 
+/// Every place an identifier is written: where it is declared, each reference to it, and
+/// each expression that reads it, with the span of the name alone. A rename replaces them.
+pub(crate) fn occurrences(tree: &SyntaxTree) -> Vec<(String, Span)> {
+    let mut resolver = Resolver::new(&tree.source);
+    resolver.collect(&tree.root);
+    resolver.references(&tree.root);
+    resolver.expressions(&tree.root);
+    resolver.occurrences
+}
+
 struct Resolver<'a> {
+    source: &'a str,
     names: HashMap<&'a str, (Kind, Span)>,
     duplicated: Vec<&'a str>,
     diagnostics: Vec<Diagnostic>,
+    occurrences: Vec<(String, Span)>,
 }
 
 /// The items of a list under `key`, or none.
@@ -118,6 +126,58 @@ fn text<'a>(node: &'a Node, key: &str) -> Option<(&'a str, Span)> {
 }
 
 impl<'a> Resolver<'a> {
+    fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            names: HashMap::new(),
+            duplicated: Vec::new(),
+            diagnostics: Vec::new(),
+            occurrences: Vec::new(),
+        }
+    }
+
+    /// The span of the text of a scalar, inside its quotes when it has some.
+    fn inside(&self, node: &Node) -> Span {
+        let quoted = matches!(
+            self.source.as_bytes().get(node.span.start),
+            Some(b'\'' | b'"')
+        );
+        if quoted && node.span.end >= node.span.start + 2 {
+            Span::new(node.span.start + 1, node.span.end - 1)
+        } else {
+            node.span
+        }
+    }
+
+    /// The names that expressions read, such as `height` in `=height * 2`.
+    fn expressions(&mut self, node: &Node) {
+        match &node.kind {
+            NodeKind::Mapping { entries, .. } => {
+                for entry in entries {
+                    self.expressions(&entry.value);
+                }
+            }
+            NodeKind::Sequence { items, .. } => {
+                for item in items {
+                    self.expressions(item);
+                }
+            }
+            NodeKind::Scalar(scalar) if scalar.value.starts_with('=') => {
+                let span = self.inside(node);
+                let written = &self.source[span.start..span.end];
+                if written != scalar.value {
+                    return;
+                }
+                for name in crate::semantic::names_in(written) {
+                    let at = span.start + (name.as_ptr() as usize - written.as_ptr() as usize);
+                    self.occurrences
+                        .push((name.to_owned(), Span::new(at, at + name.len())));
+                }
+            }
+            _ => {}
+        }
+    }
+
     // ------------------------------------------------------------------ identifiers
 
     fn define(&mut self, node: &'a Node, kind: Kind) {
@@ -127,6 +187,7 @@ impl<'a> Resolver<'a> {
     }
 
     fn name(&mut self, name: &'a str, span: Span, kind: Kind) {
+        self.occurrences.push((name.to_owned(), span));
         if let Some(&(first_kind, first_span)) = self.names.get(name) {
             self.duplicated.push(name);
             let noun = kind.noun();
@@ -211,6 +272,18 @@ impl<'a> Resolver<'a> {
             Some((view, name)) => (Some(view), name),
             None => (None, reference),
         };
+        let inside = self.inside(node);
+        if inside.end - inside.start == reference.len() {
+            let name_start = inside.end - name.len();
+            if let Some(view) = view {
+                self.occurrences.push((
+                    view.to_owned(),
+                    Span::new(inside.start, inside.start + view.len()),
+                ));
+            }
+            self.occurrences
+                .push((name.to_owned(), Span::new(name_start, inside.end)));
+        }
         if let Some(view) = view {
             self.bind_name(view, node.span, &[Kind::View], field);
         }

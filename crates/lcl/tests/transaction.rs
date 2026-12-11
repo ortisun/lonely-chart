@@ -1,0 +1,409 @@
+//! Transactions: each operation keeps the layout it does not touch, a transaction is applied
+//! whole or not at all, and its inverse gives back the exact bytes.
+
+use std::path::Path;
+
+use lcl::syntax::{Node, NodeKind, parse};
+use lcl::transaction::{Operation, Transaction, Value, apply};
+
+fn fixture(name: &str) -> String {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/valid")
+        .join(name)
+        .join("document.lcl");
+    std::fs::read_to_string(file).expect("the fixture reads")
+}
+
+fn valid_fixtures() -> Vec<(String, String)> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/valid");
+    let mut found: Vec<(String, String)> = std::fs::read_dir(root)
+        .expect("the folder exists")
+        .map(|entry| {
+            let folder = entry.expect("an entry").path();
+            let name = folder.file_name().unwrap().to_string_lossy().into_owned();
+            (
+                name,
+                std::fs::read_to_string(folder.join("document.lcl")).expect("the fixture reads"),
+            )
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+fn one(
+    source: &str,
+    operation: Operation,
+) -> Result<lcl::transaction::Applied, lcl::transaction::Refusal> {
+    apply(source, &Transaction::new(vec![operation]))
+}
+
+/// Every path of a tree, with whether it names a list.
+fn paths(node: &Node, prefix: &str, out: &mut Vec<(String, bool)>) {
+    match &node.kind {
+        NodeKind::Mapping { entries, .. } => {
+            for entry in entries {
+                let path = format!("{prefix}{}", entry.key.name);
+                out.push((
+                    path.clone(),
+                    matches!(entry.value.kind, NodeKind::Sequence { .. }),
+                ));
+                paths(&entry.value, &format!("{path}/"), out);
+            }
+        }
+        NodeKind::Sequence { items, .. } => {
+            for (at, item) in items.iter().enumerate() {
+                let path = format!("{prefix}#{}", at + 1);
+                out.push((path.clone(), matches!(item.kind, NodeKind::Sequence { .. })));
+                paths(item, &format!("{path}/"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn every_operation_on_every_fixture_parses_or_is_refused_and_its_inverse_is_exact() {
+    let mut applied = 0;
+    let mut refused = 0;
+    let mut unparseable = 0;
+    for (name, source) in valid_fixtures() {
+        let mut all = Vec::new();
+        paths(&parse(&source).root, "", &mut all);
+        let mut operations = Vec::new();
+        for (path, is_list) in &all {
+            operations.push(Operation::set(path, Value::text("changed value")));
+            operations.push(Operation::set(
+                path,
+                Value::source("{id: added, title: Added}"),
+            ));
+            operations.push(Operation::set(
+                path,
+                Value::source("first: 1\nsecond:\n  - a\n  - b"),
+            ));
+            operations.push(Operation::remove(path));
+            if *is_list {
+                operations.push(Operation::add(path, Value::text("an item")));
+                operations.push(Operation::Add {
+                    path: path.clone(),
+                    value: Value::source("{id: new-item}"),
+                    position: Some(1),
+                });
+                operations.push(Operation::Move {
+                    path: format!("{path}/#1"),
+                    to: path.clone(),
+                    position: None,
+                });
+                operations.push(Operation::Move {
+                    path: format!("{path}/#2"),
+                    to: path.clone(),
+                    position: Some(1),
+                });
+            }
+            operations.push(Operation::set(
+                &format!("{path}/brand-new-key"),
+                Value::text("new"),
+            ));
+        }
+        for operation in operations {
+            match one(&source, operation.clone()) {
+                Ok(result) => {
+                    let tree = parse(&result.source);
+                    assert!(
+                        !tree
+                            .diagnostics
+                            .iter()
+                            .any(|d| d.severity == lcl::Severity::Error),
+                        "{name}: {operation:?} gave a text that does not parse:\n{}",
+                        result.source
+                    );
+                    let undone =
+                        apply(&result.source, &result.inverse).expect("an inverse applies");
+                    assert_eq!(
+                        undone.source, source,
+                        "{name}: the inverse of {operation:?} is not exact"
+                    );
+                    applied += 1;
+                }
+                Err(refusal) => {
+                    refused += 1;
+                    unparseable += usize::from(refusal.operation == 0);
+                }
+            }
+        }
+    }
+    println!(
+        "{applied} applied, {refused} refused, {unparseable} of them because the result would not parse"
+    );
+    assert!(applied > 1_000, "{applied} applied, {refused} refused");
+}
+
+#[test]
+fn a_rename_changes_every_reference_and_keeps_the_document_valid() {
+    let mut renamed = 0;
+    for (name, source) in valid_fixtures() {
+        let before: Vec<&str> = lcl::check(&source).iter().map(|d| d.code).collect();
+        let tree = parse(&source);
+        let mut identifiers = Vec::new();
+        collect_ids(&tree.root, &mut identifiers);
+        renamed += identifiers.len();
+        for identifier in identifiers {
+            let result = one(&source, Operation::rename(&identifier, "renamed-thing"))
+                .unwrap_or_else(|refusal| panic!("{name}: {identifier}: {refusal:?}"));
+            let after: Vec<&str> = result.diagnostics.iter().map(|d| d.code).collect();
+            assert_eq!(
+                after, before,
+                "{name}: renaming `{identifier}` changed the diagnostics:\n{}",
+                result.source
+            );
+            assert_eq!(
+                apply(&result.source, &result.inverse)
+                    .expect("the inverse applies")
+                    .source,
+                source
+            );
+        }
+    }
+    println!("{renamed} identifiers renamed");
+}
+
+fn collect_ids(node: &Node, out: &mut Vec<String>) {
+    match &node.kind {
+        NodeKind::Mapping { entries, .. } => {
+            // The document's own `id` names the file, not a thing of the namespace.
+            for entry in entries.iter().filter(|entry| entry.key.name != "document") {
+                if entry.key.name == "id"
+                    && let Some(scalar) = entry.value.scalar()
+                    && !out.contains(&scalar.value)
+                {
+                    out.push(scalar.value.clone());
+                }
+                collect_ids(&entry.value, out);
+            }
+        }
+        NodeKind::Sequence { items, .. } => items.iter().for_each(|item| collect_ids(item, out)),
+        _ => {}
+    }
+}
+
+#[test]
+fn setting_one_property_changes_only_the_bytes_of_its_value() {
+    let source = fixture("02-comments-and-layout");
+    let result = one(
+        &source,
+        Operation::set("model/entities/receiver/title", Value::text("The receiver")),
+    )
+    .expect("it applies");
+    let old = "title:    Receiver      # extra spaces before and after the value";
+    let new = "title:    The receiver      # extra spaces before and after the value";
+    assert_eq!(result.source, source.replace(old, new));
+}
+
+#[test]
+fn a_rename_follows_references_through_views_and_expressions() {
+    let source = fixture("05-morph-between-views");
+    let result = one(&source, Operation::rename("tcp-ip", "four-layers")).expect("it applies");
+    assert!(
+        result.source.contains("  - id: four-layers\n"),
+        "{}",
+        result.source
+    );
+    assert!(
+        result
+            .source
+            .contains("transition: {to: four-layers, effect: morph, duration: 1.2s}"),
+        "{}",
+        result.source
+    );
+    assert!(!result.source.contains("tcp-ip,"), "{}", result.source);
+    let signals = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  signals:\n    - id: h\n      value: 1\n    - id: width\n      value: \"=h * 2 + h-offset\"\n";
+    let result = one(signals, Operation::rename("h", "step")).expect("it applies");
+    assert!(
+        result.source.contains("value: \"=step * 2 + h-offset\""),
+        "{}",
+        result.source
+    );
+}
+
+#[test]
+fn a_transaction_that_breaks_the_parse_is_refused_whole() {
+    let source = fixture("01-minimal");
+    let transaction = Transaction::new(vec![
+        Operation::set("document/title", Value::text("A good change")),
+        Operation::set("document/id", Value::source("[unclosed")),
+    ]);
+    let refusal = apply(&source, &transaction).expect_err("the second operation breaks the parse");
+    assert_eq!(refusal.operation, 0);
+    assert!(!refusal.diagnostics.is_empty());
+    let refusal = one(&source, Operation::remove("document/nothing-here"))
+        .expect_err("the path names nothing");
+    assert_eq!(refusal.operation, 1);
+    assert!(refusal.message.contains("nothing"), "{}", refusal.message);
+    let refusal =
+        one(&source, Operation::rename("ghost", "spirit")).expect_err("nothing is named ghost");
+    assert_eq!(
+        refusal.message,
+        "Nothing in this document is named `ghost`."
+    );
+}
+
+#[test]
+fn a_transaction_that_leaves_a_later_error_is_applied_with_its_diagnostic() {
+    let source = fixture("03-osi-stack-canvas");
+    let mut all = Vec::new();
+    paths(&parse(&source).root, "", &mut all);
+    let reveal = all
+        .iter()
+        .find(|(path, _)| path.ends_with("/reveal"))
+        .expect("a reveal")
+        .0
+        .clone();
+    let result = one(&source, Operation::set(&reveal, Value::text("ghost"))).expect("it applies");
+    assert!(
+        result.diagnostics.iter().any(|d| d.code == "LCL-R001"),
+        "{:?}",
+        result.diagnostics
+    );
+}
+
+#[test]
+fn items_are_added_moved_and_removed_by_name_and_position() {
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    # The first.\n    - id: a\n    - id: b\n    - id: c\n";
+    let moved = one(
+        source,
+        Operation::Move {
+            path: "model/entities/a".into(),
+            to: "model/entities".into(),
+            position: Some(3),
+        },
+    )
+    .expect("it moves");
+    assert_eq!(
+        moved.source,
+        "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: b\n    - id: c\n    # The first.\n    - id: a\n"
+    );
+    let added = one(
+        source,
+        Operation::Add {
+            path: "model/entities".into(),
+            value: Value::source("id: d\ntitle: D"),
+            position: Some(2),
+        },
+    )
+    .expect("it adds");
+    assert!(
+        added
+            .source
+            .contains("    - id: a\n    - id: d\n      title: D\n    - id: b\n"),
+        "{}",
+        added.source
+    );
+    let created = one(
+        source,
+        Operation::add("model/relations", Value::source("{id: r, from: a, to: b}")),
+    )
+    .expect("it creates the list");
+    assert!(
+        created
+            .source
+            .ends_with("    - id: c\n  relations:\n    - {id: r, from: a, to: b}\n"),
+        "{}",
+        created.source
+    );
+    // Undo and redo are the same operation: the inverse of the inverse is the edit.
+    let undone = apply(&moved.source, &moved.inverse).expect("undo applies");
+    let redone = apply(&undone.source, &undone.inverse).expect("redo applies");
+    assert_eq!(redone.source, moved.source);
+    let removed = one(source, Operation::remove("model/entities/a")).expect("it removes");
+    assert!(!removed.source.contains("The first."), "{}", removed.source);
+}
+
+#[test]
+fn a_new_key_takes_its_place_in_the_order_of_the_schema() {
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: a\n      title: A\n";
+    let result = one(
+        source,
+        Operation::set("model/entities/a/component", Value::text("packet")),
+    )
+    .expect("it applies");
+    assert!(
+        result
+            .source
+            .ends_with("    - id: a\n      title: A\n      component: packet\n")
+            || result.source.contains("      component: packet\n"),
+        "{}",
+        result.source
+    );
+    let result = one(
+        source,
+        Operation::set("document/language", Value::text("en")),
+    )
+    .expect("it applies");
+    assert!(
+        result.source.contains("  title: y\n  language: en\nmodel:"),
+        "{}",
+        result.source
+    );
+}
+
+#[test]
+fn the_patch_sends_the_smallest_part_that_changed() {
+    use lcl::transaction::Change;
+    let source = fixture("03-osi-stack-canvas");
+    let compiled = lcl::compile(&source).plan.expect("the fixture compiles");
+    let view = &compiled.views[0];
+    let appearance = &view.appearances[0];
+    let at = format!("views/{}/appearances/{}/at", view.id, appearance.name);
+    let dragged = one(&source, Operation::set(&at, Value::source("[12, 34]"))).expect("it applies");
+    let patch = dragged.patch.expect("the new document compiles");
+    match &patch.changes[..] {
+        [
+            Change::Appearance {
+                view: id,
+                appearance: now,
+            },
+        ] => {
+            assert_eq!(id, &view.id);
+            assert_eq!(now.name, appearance.name);
+        }
+        other => panic!("a drag sent {other:?}"),
+    }
+
+    // A comment is not in the plan.
+    let commented = apply(
+        &source,
+        &Transaction::new(vec![Operation::Splice {
+            start: 0,
+            end: 0,
+            text: "# A note.\n".into(),
+        }]),
+    )
+    .expect("it applies");
+    assert!(commented.patch.expect("it compiles").is_empty());
+
+    // A document with an error has no plan, so no patch: the player keeps its last scene.
+    let broken = one(
+        &source,
+        Operation::set(
+            &format!("views/{}/kind", view.id),
+            Value::text("no-such-kind"),
+        ),
+    )
+    .expect("it applies");
+    assert!(
+        broken.patch.is_none() && broken.plan.is_none(),
+        "{:?}",
+        broken.diagnostics
+    );
+
+    // A new view changes the order of the plan, so the whole plan is sent.
+    let added = one(
+        &source,
+        Operation::add("views", Value::source("id: second\nkind: canvas")),
+    )
+    .expect("it applies");
+    assert!(matches!(
+        &added.patch.expect("it compiles").changes[..],
+        [Change::Plan(_)]
+    ));
+}

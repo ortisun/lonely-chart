@@ -21,6 +21,7 @@ pub mod schema;
 pub mod semantic;
 pub mod span;
 pub mod syntax;
+pub mod transaction;
 
 pub use diagnostic::{Diagnostic, Severity};
 pub use span::{LineIndex, Position, Span};
@@ -110,12 +111,19 @@ pub fn compile_in(source: &str, package: &dyn resolution::Package) -> Compilatio
 }
 
 fn run(source: &str, package: Option<&dyn resolution::Package>) -> Compilation {
-    let tree = parse(source);
+    run_tree(&parse(source), package)
+}
+
+/// Run every stage after the parse on a tree already parsed.
+pub(crate) fn run_tree(
+    tree: &SyntaxTree,
+    package: Option<&dyn resolution::Package>,
+) -> Compilation {
     let mut diagnostics = tree.diagnostics.clone();
     let stages: [&dyn Fn() -> Vec<Diagnostic>; 3] = [
-        &|| schema::check(&tree),
-        &|| resolution::check(&tree, package),
-        &|| semantic::check(&tree),
+        &|| schema::check(tree),
+        &|| resolution::check(tree, package),
+        &|| semantic::check(tree),
     ];
     for stage in stages {
         if diagnostic::has_error(&diagnostics) {
@@ -124,7 +132,7 @@ fn run(source: &str, package: Option<&dyn resolution::Package>) -> Compilation {
         diagnostics.extend(stage());
     }
     let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
-        let (plan, lowered) = lowering::lower(&tree);
+        let (plan, lowered) = lowering::lower(tree);
         diagnostics.extend(lowered);
         plan
     });
