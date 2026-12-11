@@ -5,7 +5,7 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content assets hooks
+.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content assets hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -26,6 +26,12 @@ test: test-rust test-tools test-typescript ## Run all tests
 
 test-rust:
 	cargo test --workspace
+
+# A long run of the fuzzer of design 1, verification 4. `make check` runs 1,500 mutants;
+# this runs 200,000 from a seed of the clock, printed so a failure can be run again.
+fuzz: ## Run the fuzzer of the compiler for 200,000 mutants
+	LCL_FUZZ_ITERATIONS=$${LCL_FUZZ_ITERATIONS:-200000} LCL_FUZZ_SEED=$${LCL_FUZZ_SEED:-$$(date +%s)} \
+		cargo test --release -p lcl --test fuzz -- --nocapture
 
 test-tools:
 	uv run --with pytest --with $(RUAMEL) python -m pytest -q tools
