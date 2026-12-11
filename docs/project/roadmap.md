@@ -69,11 +69,15 @@ work is arranged around it.
 These hold for every milestone from 1 onward, in addition to its own criteria.
 
 *   Its golden presentation plays from the first scene to the last and back, in continuous
-    integration, with the same frame at every checkpoint on every run.
+    integration, with the same frame at every checkpoint on every run
+    ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)
+    checks it for every presentation of `examples/golden/`).
 *   Every earlier golden presentation still plays.
 *   The round-trip, determinism and hostile-input tests of
     [design 1](../architecture/designs/01-the-lonely-chart-language.md) pass.
-*   The accessibility checks pass on the surfaces the milestone touched.
+*   The accessibility checks pass on the surfaces the milestone touched
+    ([the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks)
+    judge the player's page in every run; a screen reader pass is the owner's).
 *   No control is visible that does nothing, and no page describes as built what is not.
 *   The guide and reference pages for what was built are written
     ([the documentation standard](../contributing/documentation-standard.md)).
@@ -226,6 +230,8 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The accessibility checks run on every state of the player ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
+| 2026-12-11 | The first criterion that closes a milestone is checked by the golden playthrough ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | A viewer explores an entity in the player ([the note](../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan dropped on the page plays ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas is navigable with the keyboard ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |

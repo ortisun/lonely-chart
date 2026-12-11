@@ -245,6 +245,57 @@ stays; another view is shown whole, since the story placed nothing in it yet. Th
 components come from the story either way, so the message reads what it reads at that
 moment.
 
+## The golden playthrough
+
+Every golden presentation of `examples/golden/` plays from its first scene to its last and
+back in every check, with the same frame at every checkpoint on every run, which is the
+first criterion that closes a milestone
+([the roadmap](../project/roadmap.md#what-closes-any-milestone)). The test is
+`packages/player/test/golden.test.ts`, in the job `typescript` of continuous integration.
+
+```mermaid
+flowchart LR
+    plan["the plan,<br/>built by the command line"] --> points["the checkpoints:<br/>declared, and each scene's end"]
+    points --> snap["frameAt at each one"] -- "compared with" --> file["test/golden/&lt;name&gt;.checkpoints.json"]
+    points --> play["Player on its own clock,<br/>60 frames a second,<br/>forward then backward"]
+    play -- "SVG at each checkpoint<br/>compared with" --> jump["a second Player<br/>that jumps there"]
+```
+
+The diagram shows the two halves. The first keeps the frames of the runtime at every
+checkpoint in a file, so a change that draws a checkpoint differently fails until the file is
+written again on purpose. The second plays through the player as a viewer does, landing
+exactly on each checkpoint, and compares what the renderer drew with what a fresh player
+draws there: the renderer keeps its elements between frames, so this is where a node left
+behind by the way a viewer came would show. The stage is given 1280 by 720 pixels so that
+labels are drawn and compared too.
+
+The path is the one the story plays by itself, taking the first way at a choice. Exploring
+is checked apart, by the tests of [exploring](#exploring).
+
+## The accessibility checks
+
+The criteria of WCAG 2.2 that a machine can judge on the page are checked in every run of
+`make check`, by `packages/player/test/accessibility.test.ts`, on each state of the page: the
+start of a story, the end of a scene, exploring in the story's view and in another, a scene
+that offers choices, the page without a plan, a message, and the invitation to drop.
+
+| Criterion | What the check refuses |
+|---|---|
+| 1.3.1 Info and Relationships | Not exactly one first-level heading; a heading that skips a level; a navigation, a labeled section, a group or a toolbar without a name |
+| 2.4.3 Focus Order | A `tabindex` above 0 |
+| 2.4.6 Headings and Labels | An empty heading that is not a live region filled later |
+| 3.1.1 Language of Page | A page of the player, of the offline file or of `serve` whose `<html>` does not give `lang="en"` |
+| 4.1.2 Name, Role, Value | A control or a focusable element without an accessible name; a file input without its label; `aria-pressed` off a button or with a wrong value; a wrong `aria-current`; something focusable inside `aria-hidden`; an `id` used twice |
+| 1.4.3 and 1.4.11, contrast | Checked apart, from the tokens of both themes, by `theme.test.ts` |
+
+The checks are written in the test rather than taken from axe-core, the usual library,
+because axe-core is under the Mozilla Public License 2.0, a weak copyleft license that the
+project admits only after the license review
+([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+They cover what the page of the player uses, not every rule of WCAG: a screen reader pass
+and the usability sessions judge what a machine cannot, such as whether an announcement is
+clear or a focus order makes sense.
+
 ## Where a plan comes from
 
 The same player serves the development server, the pages of `serve` and the offline file.
@@ -353,6 +404,8 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The accessibility checks: the criteria of WCAG 2.2 judged on every state of the page, and why they are written in the test ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
+| 2026-12-11 | The golden playthrough: the frames at every checkpoint kept in a file, and the player played to the end and back against a player that jumps ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | Exploring: the position kept apart from the exploration, the state diagram, the frame on return checked by a test, and the rule that exploring never moves the story ([the note](../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | Where a plan comes from: the page's own plan, then `?plan=`, **Open a plan** or a dropped file ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas by keyboard: the runtime gives the objects and the nearest one, the player keeps the cursor, the renderer rings it ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |

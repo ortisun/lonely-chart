@@ -18,6 +18,8 @@ and the usability sessions.
 | Day | Note | Result |
 |---|---|---|
 | 2026-12-11 | [The compiler in the browser](2026-12-11-the-compiler-in-the-browser.md) | The native answer on all 30 fixtures and the OSI Model in Chrome; a module of 129,514 bytes with gzip that starts in 1.2 ms and compiles 1,000 entities in 8.3 ms, against 5.2 natively |
+| 2026-12-11 | [The accessibility checks](2026-12-11-the-accessibility-checks.md) | Eight states of the player pass the criteria of WCAG 2.2 a machine can judge; a page breaking each rule gives the nine problems expected; written in the test since axe-core waits for the license review |
+| 2026-12-11 | [The golden playthrough](2026-12-11-the-golden-playthrough.md) | The OSI Model plays to its end and back with the same drawing at its 7 checkpoints as a jump gives, 13 comparisons; the frames are kept in a file; a renderer that leaks nodes fails |
 | 2026-12-11 | [Exploring](2026-12-11-exploring.md) | In Chrome a viewer selected a layer, followed its relation into the view Models and returned with Escape to the same frame; the runtime test finds the same frame after exploring at 24 positions; three faults corrected; 1,891 bytes more with gzip |
 | 2026-12-11 | [A plan dropped on the page](2026-12-11-a-plan-dropped-on-the-page.md) | In Chrome a dropped plan of the OSI Model played with the address unchanged, and a wrong file was named with **Open a plan**; three faults found and corrected; 736 bytes more with gzip |
 | 2026-12-11 | [The canvas by keyboard](2026-12-11-the-canvas-by-keyboard.md) | In Chrome the arrow keys walked the OSI Model to the message and the status line said it, with the story unmoved; the dashed ring reads beside a spotlight in both themes; 1,124 bytes more with gzip |
