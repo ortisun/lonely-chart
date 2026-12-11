@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 
 import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
-import { type Timeline, record } from "@lonely-chart/visual-runtime";
+import { type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
+import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
@@ -10,12 +11,18 @@ import { GALLERY } from "../src/gallery/index.ts";
 
 const themes = { light: themeFromTokens(lightTokens), dark: themeFromTokens(darkTokens) };
 const recorded = new Map<string, Timeline>();
+// The options a timeline is recorded with: the TeX renderer for one that typesets TeX.
+let texOptions: RecordOptions = {};
+const optionsOf = (id: string): RecordOptions => (GALLERY.find((candidate) => candidate.id === id)?.tex ? texOptions : {});
+beforeAll(async () => {
+  texOptions = { tex: await createMathJaxRenderer() };
+});
 const timelineOf = (id: string): Timeline => {
   const entry = GALLERY.find((candidate) => candidate.id === id);
   if (!entry) throw new Error(`no timeline ${id}`);
   let timeline = recorded.get(id);
   if (!timeline) {
-    timeline = record(entry.construct);
+    timeline = record(entry.construct, optionsOf(id));
     recorded.set(id, timeline);
   }
   return timeline;
@@ -34,7 +41,7 @@ describe("the gallery", () => {
     }
   });
 
-  describe.each(GALLERY.filter((entry) => !entry.tex).map((entry) => [entry.id] as const))("%s", (id) => {
+  describe.each(GALLERY.map((entry) => [entry.id] as const))("%s", (id) => {
     test("is recorded, lasts some time and ends with something to see", () => {
       const timeline = timelineOf(id);
       expect(timeline.durationMs).toBeGreaterThan(1000);
@@ -58,7 +65,7 @@ describe("the gallery", () => {
 
     test("is the same when it is recorded again", () => {
       const entry = GALLERY.find((candidate) => candidate.id === id);
-      const again = record(entry!.construct);
+      const again = record(entry!.construct, optionsOf(id));
       const timeline = timelineOf(id);
       for (const time of times(timeline)) {
         expect(JSON.stringify(again.frameAt(time)), `at ${time} ms`).toBe(JSON.stringify(timeline.frameAt(time)));

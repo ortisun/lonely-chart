@@ -1,8 +1,9 @@
 // The page of timelines: it lists the timelines of the gallery, records the one named in the
 // address `?timeline=<id>` and plays it. It reads the same themes as the player of a story
-// and follows the system between light and dark.
+// and follows the system between light and dark. A timeline that typesets TeX waits for
+// MathJax, which is loaded only then, as a part of the page of its own.
 import type { Theme } from "@lonely-chart/renderer-svg";
-import { type TextMeasure, estimateText, record } from "@lonely-chart/visual-runtime";
+import { type TexRenderer, type TextMeasure, estimateText, record } from "@lonely-chart/visual-runtime";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
@@ -26,7 +27,7 @@ matchMedia(DARK_QUERY).addEventListener("change", () => {
 
 const wanted = new URLSearchParams(location.search).get("timeline");
 const entry = GALLERY.find((candidate) => candidate.id === wanted) ?? (wanted === null ? GALLERY[0] : undefined);
-if (entry) start(entry);
+if (entry) void start(entry);
 else unknown(wanted ?? "");
 
 /** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
@@ -49,9 +50,17 @@ function canvasMeasure(theme: Theme): TextMeasure {
   };
 }
 
-function start(chosen: GalleryEntry): void {
+async function start(chosen: GalleryEntry): Promise<void> {
   try {
-    const timeline = record(chosen.construct, { measureText: canvasMeasure(rendererTheme(themeName)) });
+    let tex: TexRenderer | undefined;
+    if (chosen.tex) {
+      root.setAttribute("aria-busy", "true");
+      const { createMathJaxRenderer } = await import("@lonely-chart/visual-runtime/mathjax");
+      tex = await createMathJaxRenderer();
+      root.removeAttribute("aria-busy");
+    }
+    const measureText = canvasMeasure(rendererTheme(themeName));
+    const timeline = record(chosen.construct, tex ? { measureText, tex } : { measureText });
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     player = new TimelinePlayer(root, timeline, rendererTheme(themeName), { title: chosen.title, description: chosen.description, reducedMotion });
     player.side.append(list(chosen));
