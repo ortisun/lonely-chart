@@ -61,6 +61,7 @@ nav:
       - "Glossary": reference/glossary.md
   - Operations:
       - operations/README.md
+      - "Run the usability sessions": operations/run-the-usability-sessions.md
       - "Release a version": operations/release.md
   - Architecture:
       - architecture/README.md

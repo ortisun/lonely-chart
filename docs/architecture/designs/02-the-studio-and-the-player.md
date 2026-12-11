@@ -11,7 +11,7 @@ summary: "The specification of the experience: the three surfaces, the flows an 
 # Design 2: The studio and the player
 
 *   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build step 2, the
-    player, with exploring of entities.
+    player, with exploring of entities, and build step 1, the prototype for the sessions.
 *   **What works:** The player plays a plan from the repository with the list of scenes,
     pause, seek, choices, reduced motion, the outline, the keyboard, and exploring an entity
     with a return to the moment left ([Play a story](../../guide/player/play-a-story.md)).
@@ -273,3 +273,10 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     with checks written in the test since axe-core waits for the license review. The manual
     pass with a screen reader through a golden presentation is not done
     ([the note](../../verification/2026-12-11-the-accessibility-checks.md)).
+*   **2026-12-11.** Build step 1 is built: a clickable prototype of the home, the studio and
+    the player with the light and dark tokens, as a private artifact of the owner, with a
+    tweak that shows the storyboard as a strip or as a graph so that the sessions can answer
+    question 2. Its tasks follow goals 1 to 3; it proposes no visual
+    identity beyond the tokens, so question 1 stays open
+    ([Run the usability sessions](../../operations/run-the-usability-sessions.md),
+    [the note](../../verification/2026-12-11-the-prototype-for-the-sessions.md)).

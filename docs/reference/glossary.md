@@ -85,6 +85,7 @@ synonyms for them. The entries are in alphabetical order.
 | Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
 | Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). |
+| Usability session | A person who has not seen the product does set tasks with it while thinking aloud, and a facilitator notes where they hesitate, err or give up, without helping ([Run the usability sessions](../operations/run-the-usability-sessions.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
@@ -93,6 +94,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Usability session ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)). |
 | 2026-12-11 | The words of the animation engine: animation, animation engine, mark, mobject, paint, rate function, stage of a timeline, step of a timeline, timeline and updater. "Stage" becomes "stage of the compiler"; frame, runtime and key say what a timeline adds. |
 | 2026-12-11 | Chrome DevTools Protocol ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | Fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
