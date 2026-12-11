@@ -1,0 +1,129 @@
+---
+title: "The threat model"
+type: concept
+area: architecture
+date: 2026-12-11
+summary: "What a hostile document, folder, package, diagram, repository or prompt can do to an author or a viewer, the entry points it comes through, and the defense of each, built or planned."
+---
+
+# The threat model
+
+lonely-chart reads files that other people wrote: a document in a cloned repository, a
+bundle downloaded from a site, an SVG pasted into the studio, a repository an agent
+analyzes. This page lists what the product protects, every entry point where outside
+content comes in, what a hostile input can do there, and the defense of each, marked as
+built, with its test, or planned, with the build step that brings it. It is the threat
+model of Phase 0 of [the roadmap](../project/roadmap.md#phase-0-proofs), and it grows with
+each entry point that is built.
+
+## The idea
+
+The product protects five things:
+
+| Asset | What could happen to it |
+|---|---|
+| The author's machine and the files outside the project | A document reads a secret file, or a command writes outside the folder it was given |
+| The author's project | An edit, an agent or an import destroys or changes content without the author seeing it |
+| The viewer's browser | A story runs a script in the viewer's page, or sends what the viewer does to someone else |
+| The availability of the tools | A file makes `validate` hang in continuous integration, or makes the studio drop every frame |
+| The truth of a story | An agent, misled by text it read, puts false claims in a story that cites evidence |
+
+The threats are sorted with STRIDE (Shostack, *Threat Modeling*, 2014): spoofing,
+tampering, repudiation, information disclosure, denial of service and elevation of
+privilege. In this product most threats are tampering, information disclosure and denial
+of service, because there are no accounts yet: everything runs on the author's machine or
+in the viewer's browser.
+
+## The parts
+
+```mermaid
+flowchart LR
+    subgraph outside["Outside, not trusted"]
+        doc["Documents and folders<br/>from others"]
+        pkg["Bundles and libraries"]
+        foreign["SVG, XML, Mermaid,<br/>Draw.io sources"]
+        repo["Repositories and<br/>text an agent reads"]
+        web["Other web pages<br/>open in the browser"]
+    end
+    subgraph product["lonely-chart"]
+        cli["Command line<br/>reads folders, writes files"]
+        core["Core: crates/lcl<br/>pure, reads no file"]
+        sanitizer["Importers<br/>sanitize on import"]
+        agent["Agent tools<br/>propose transactions"]
+        server["serve<br/>local server"]
+        player["Player and studio<br/>in the browser"]
+    end
+    doc -- "text" --> cli
+    cli -- "text, file sizes" --> core
+    pkg -- "archive" --> cli
+    foreign -- "markup" --> sanitizer
+    sanitizer -- "scene nodes" --> core
+    repo -- "data, never instructions" --> agent
+    agent -- "transactions to review" --> core
+    web -. "requests to localhost" .-> server
+    core -- "plan and patches" --> player
+```
+
+The diagram shows each trust boundary that outside content crosses on its way in. The
+core, the crate `lcl`, sits behind every boundary: it reads no file, opens no connection
+and runs no code from a document, and asks a `Package` whether a file exists
+([the compiler](compiler.md)). Each arrow into the product is an entry point of the table
+below.
+
+| Entry point | What comes in | Threats | Defense | State |
+|---|---|---|---|---|
+| The parser | The text of a document | Denial of service by size, depth or a long scalar; a crash | The limits of [design 3, contract 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts): 8 MiB a file (`LCL-P012`), 64 levels (`LCL-P011`), 1 MiB a scalar (`LCL-P013`). Any input gives a tree, never a panic | Built. 5,000 random texts give a tree each, a line of 100,000 brackets gives one diagnostic ([the compiler, "The rules"](compiler.md#the-rules)). The fuzzer of design 1, verification 4 is not built |
+| The command line, reading a folder | Files named `.lcl`, which may be links, devices or huge | Information disclosure and tampering through a symbolic link that leads outside the folder; denial of service by a device such as `/dev/zero` or a file of gigabytes | Under a folder, a symbolic link or a special file is skipped and reported. A file that is not a regular file is refused before it is opened. A file larger than 8 MiB is refused by its size, unread | Built on 2026-12-11, with the tests `a_symbolic_link_in_a_folder_is_skipped_and_its_target_is_left_alone`, `a_file_that_is_not_a_regular_file_is_refused_unread` and `a_file_larger_than_the_limit_is_refused_by_its_size` in `apps/cli/tests/cli.rs` |
+| Paths in a document | `source` and `asset` of a view | Information disclosure: a path to a file outside the project, such as `../../.ssh/id_ed25519` | An absolute path, or one whose `..` climb above the document's folder, is refused with `LCL-R003`. The compiler only asks whether a file exists, and reads none | Built, with fixture 28. Not yet defended: a symbolic link inside the package that points outside passes `LCL-R004`, because only existence is checked. Build step 11 must resolve every link before it reads an asset into a bundle, and refuse a target outside the package |
+| Transactions | Operations from the studio, an agent or an importer | Tampering: an edit that destroys content; a result that cannot be read | A transaction applies whole or is refused whole; a result that does not parse is refused; offsets are checked against characters; the inverse gives back the exact bytes ([design 5](designs/05-transactions.md)) | Built. The review of an agent's transactions before they apply arrives with the studio |
+| Expressions | `=height * 2` in a signal or a field | Denial of service by an expression that never ends; code run from a document | A document contains no code ([the architecture, rule 4](architecture.md#the-rules)). Expressions are pure and typed, with a cost limit | Planned, build step 9. Today expressions are not evaluated: the names they read are checked, and nothing runs |
+| Bundles and libraries | `.lcpkg` and `.lclib` archives | Tampering through an entry whose path leaves the archive; denial of service by an archive that expands too far; a file changed after it was signed | Entries checked for traversal, expanded size and ratio, and checksum, before a byte is written ([design 1, contract 5](designs/01-the-lonely-chart-language.md)) | Planned, build step 11, with design 1, verification 5 as its test |
+| Imported diagrams | SVG, XML, Mermaid and Draw.io sources | Elevation of privilege: a `<script>`, an `on` attribute, a `javascript:` link or a `<foreignObject>` that runs in the player; an external reference that reports who opened the story; an XML entity that expands without end | Sanitizing on import with a list of allowed elements and attributes, no external reference, and an XML reader without entities ([the architecture, rule 5](architecture.md#the-rules)). Hosted editors run in isolated frames that talk by messages | Planned, with the first importer, the Mermaid adapter of milestone 3 |
+| Text drawn by the player | Titles, descriptions and labels | Elevation of privilege: a title that is markup and runs in the viewer's page | The renderer writes text as text, never as markup | Planned, with the renderer of milestone 1. A fixture with a title such as `<img src=x onerror=...>` will prove it |
+| An exported story | The offline HTML file that `build` writes | Information disclosure: a story that reports its viewers; tampering by a script injected into the file | The file plays without a network ([milestone 1](../project/roadmap.md#milestone-1-a-story-plays-from-text)) and carries a content security policy that allows no connection and no script but its own | Planned, with `build` |
+| The local server | Requests to `serve` on the author's machine | Tampering: a web page open in the same browser sends requests to the local server and writes to the project; DNS rebinding | Listening on the loopback address only, checking the `Host` header, a secret token for the session, and refusing requests from other origins | Planned, with `serve` |
+| Repositories an agent reads | Code, comments, documents and issues | Elevation of privilege: text written as an instruction to the agent (prompt injection); information disclosure: a secret of the repository that ends up in a story or is sent to a model provider; code of the repository run while capturing screens | Text from a repository is data, never an instruction. The agent proposes transactions that the author reviews. A scan for secrets runs before content enters a story or leaves the machine. Code runs only in a sandbox with no credentials. Content goes to a model provider only with the author's consent for the project | Planned, Phase 2 |
+| Dependencies and assets | Crates, packages, fonts, icons and images | Tampering by a dependency from an unknown source; a license that takes away the user's freedom | `cargo deny` refuses a license outside the policy and a crate from a registry or a git repository that is not known. `Cargo.lock` is committed. An asset enters with its license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)) | Built for crates. The pnpm workspace gets the same check with its first package |
+
+## The rules
+
+*   **Every entry point has a limit, a sanitizer or a sandbox, and a test that proves the
+    refusal.** A defense that no test exercises is broken by the next change.
+*   **The core is pure.** The compiler reads no file, opens no connection and runs no
+    code, so a hostile document can reach only what a client gives it. The command line
+    and the studio decide what to read, and they check before they read.
+*   **Refuse hostile structure; do not repair it.** A path that leaves the package, an
+    archive entry that climbs, an element that is not allowed: each is refused with a
+    message, because a repair can be steered by the attacker.
+*   **What is read from outside is data.** Text from a document or a repository never
+    becomes an instruction to an agent, and markup never becomes code in the player
+    ([the architecture, rule 5](architecture.md#the-rules)).
+*   **A gap is fixed with a test or listed here.** A threat without a built defense stays
+    in the table, with the build step that closes it, until that step is built.
+
+## What it is not
+
+*   **It is not an audit.** No one outside the project has tested the product, and no
+    penetration test has been run. The table lists what the design defends, not what an
+    attacker failed to do.
+*   **It does not cover accounts and servers.** A shared server for teams is Phase 4, and
+    its threats (authentication, permissions between users, data at rest) are modeled
+    when it is designed.
+*   **It is not a privacy policy.** What a model provider does with content it receives is
+    its own policy. This page covers only the consent before content is sent.
+
+## Related pages
+
+*   [The architecture](architecture.md): rules 4 and 5, which this page turns into
+    defenses.
+*   [The compiler](compiler.md): the limits and the tests of the parser.
+*   [Design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md): the limits,
+    and fixture 28, a path that leaves the package.
+*   [Commands](../reference/commands.md): what `validate` and `fmt` read and write.
+*   [The risks](../project/risks.md): risk 11, a hostile file that harms an author.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written. Writing it found that the command line followed symbolic links under a folder, wrote through them with `fmt`, and read a file whole before its size was checked; these are corrected, with tests. |

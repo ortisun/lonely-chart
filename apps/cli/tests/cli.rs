@@ -200,3 +200,80 @@ fn fmt_leaves_a_document_the_parser_refuses_and_fails() {
     );
     assert_eq!(std::fs::read(&file).expect("the file reads"), source);
 }
+
+/// A folder from someone else must not lead the command outside it: a symbolic link named
+/// like a document is skipped and reported, so `fmt` neither reads nor writes its target.
+#[cfg(unix)]
+#[test]
+fn a_symbolic_link_in_a_folder_is_skipped_and_its_target_is_left_alone() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("symbolic-link");
+    let outside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("outside-the-folder.lcl");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).expect("the folder is made");
+    let unformatted = "lcl: 1.0\ndocument:\n    id: x\n    title: \"y\"\n";
+    std::fs::write(&outside, unformatted).expect("the target is written");
+    std::os::unix::fs::symlink(&outside, folder.join("link.lcl")).expect("the link is made");
+    std::fs::write(
+        folder.join("own.lcl"),
+        "lcl: 1.0\ndocument:\n  id: x\n  title: y\n",
+    )
+    .expect("the document is written");
+
+    let output = run(&["fmt", &folder.to_string_lossy()]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("link.lcl` is skipped: it is a symbolic link or a special file"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(
+        stdout(&output).contains("Checked 1 file:"),
+        "{}",
+        stdout(&output)
+    );
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), unformatted);
+
+    // Named on purpose, the link is followed.
+    let output = run(&["fmt", "--check", &folder.join("link.lcl").to_string_lossy()]);
+    assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
+}
+
+/// A device never ends: it is refused before a byte is read, with the status of an input
+/// that cannot be used.
+#[cfg(unix)]
+#[test]
+fn a_file_that_is_not_a_regular_file_is_refused_unread() {
+    for command in ["validate", "fmt"] {
+        let output = run(&[command, "/dev/zero"]);
+        assert_eq!(output.status.code(), Some(2), "{command}");
+        assert_eq!(
+            stderr(&output),
+            "`/dev/zero` cannot be read: it is not a regular file.\n",
+            "{command}"
+        );
+    }
+}
+
+/// A file larger than the limit is refused by its size, before it is read.
+#[test]
+fn a_file_larger_than_the_limit_is_refused_by_its_size() {
+    let file = scratch("too-large", b"");
+    let handle = std::fs::OpenOptions::new().write(true).open(&file).unwrap();
+    handle.set_len(9_000_000).expect("the file grows");
+
+    let output = run(&["validate", &file]);
+    assert_eq!(output.status.code(), Some(1));
+    let text = stdout(&output);
+    assert!(
+        text.contains("error[LCL-P012]: The file has 9000000 bytes, and the limit is 8388608."),
+        "{text}"
+    );
+
+    let output = run(&["fmt", &file]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("is not formatted: it is larger than the limit of 8388608 bytes."),
+        "{}",
+        stderr(&output)
+    );
+}

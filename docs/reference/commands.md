@@ -39,10 +39,10 @@ Checks documents of LCL and prints each diagnostic where it is.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart validate <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed |
 | **Output** | Each diagnostic, then the line `Checked <n> files: ...`, to the standard output. A problem with the path, to the standard error |
 | **Exit status** | `0` when no document has an error; `1` when one has; `2` when the path does not exist, holds no `.lcl` file or cannot be read |
-| **Files** | Reads the documents and the files their paths name. Writes nothing |
+| **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Writes nothing |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) |
 
 Each document is compiled by every stage of [the compiler](../architecture/compiler.md),
@@ -95,7 +95,7 @@ Rewrites documents of LCL in the canonical form, keeping their meaning and their
 | **Options** | `--check`: write nothing, list the documents that are not in the canonical form |
 | **Output** | `Formatted <file>.` for each file changed, or with `--check` `<file> is not in the canonical form.`, then the line `Checked <n> files: ...`, to the standard output. A document the parser refuses, and a problem with the path, to the standard error |
 | **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no `.lcl` file or cannot be read or written |
-| **Files** | Rewrites each document that is not in the canonical form, in place, unless `--check` is given. A document the parser refuses is left as it is |
+| **Files** | Reads each document as `validate` does, and rewrites each one that is not in the canonical form, in place, unless `--check` is given. A document the parser refuses, or larger than the limit, is left as it is |
 | **Since** | 2026-12-11, [design 4](../architecture/designs/04-the-canonical-form.md) |
 
 The rules of the canonical form are in
@@ -131,5 +131,6 @@ refuses them as unknown commands, with the status 2.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Corrected: a symbolic link or a special file under a folder was read, and `fmt` wrote through a link; a file larger than the limit was read whole. Now they are skipped, refused or refused by size ([the threat model](../architecture/threat-model.md)). |
 | 2026-12-11 | `fmt` is built ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | First written, with `validate`. |

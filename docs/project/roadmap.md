@@ -93,7 +93,7 @@ a verification note, and a spike's code is thrown away or promoted on purpose.
 | Mermaid spike | Can nodes and messages of a rendered Mermaid diagram be addressed reliably? | A flowchart and a sequence diagram are ingested with identifiers that survive a re-render under a pinned version |
 | Math spike | Can the terms of an equation be addressed and moved? | One derivation step animates with matched terms from a tree to MathJax output |
 | License review | Which dependencies and asset sources may the product use? | Every row of the dependency table has its license read at the source and judged by the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
-| Threat model | What can a hostile document, package, diagram, repository or prompt do? | A page that lists the assets, the entry points and the defense of each |
+| Threat model | What can a hostile document, package, diagram, repository or prompt do? | A page that lists the assets, the entry points and the defense of each. Written on 2026-12-11 ([the threat model](../architecture/threat-model.md)): twelve entry points, five with a defense built today, three of those in part. Writing it found three defects of the command line, corrected with tests. The owner's review remains |
 | Prototype and sessions | Do people understand the studio and the player? | A clickable prototype tested with five people, and the findings recorded |
 
 ## Phase 1: the language, the player, the studio
@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The threat model is written, and the command line no longer follows a symbolic link under a folder or reads a file past the size limit ([the threat model](../architecture/threat-model.md)). |
 | 2026-12-11 | Transactions are built, build step 7, and a drag is measured in WebAssembly ([design 5](../architecture/designs/05-transactions.md), [the note](../verification/2026-12-11-transactions.md)). |
 | 2026-12-11 | The formatter and the command `fmt` are built, build step 8 ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | The WebAssembly spike is run in part: size, start, compile time and equal output ([the note](../verification/2026-12-11-the-webassembly-spike.md)). |
