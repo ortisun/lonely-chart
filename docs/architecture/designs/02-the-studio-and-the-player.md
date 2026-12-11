@@ -268,3 +268,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     built. Verification 3 is checked by a test of the runtime at every scene of the OSI
     Model; Goal 3 holds for one viewer, since there is no presenter until Phase 4
     ([the note](../../verification/2026-12-11-exploring.md)).
+*   **2026-12-11.** Verification 4 holds in part for the player: the criteria of WCAG 2.2
+    that a machine can judge on the DOM are checked on every state of its page in every run,
+    with checks written in the test since axe-core waits for the license review. The manual
+    pass with a screen reader through a golden presentation is not done
+    ([the note](../../verification/2026-12-11-the-accessibility-checks.md)).
