@@ -18,6 +18,8 @@ use std::fmt::Write as _;
 
 use definition::{ObjectSchema, Type};
 
+use std::collections::HashMap;
+
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::span::Span;
 use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
@@ -32,14 +34,28 @@ pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut checker = Checker {
         source: &tree.source,
         diagnostics: Vec::new(),
+        orders: HashMap::new(),
     };
     checker.root(&tree.root);
     checker.diagnostics
 }
 
+/// The canonical order of the keys of each mapping that the schema knows, by the byte where
+/// the mapping starts: the order of the fields of its part of the schema.
+pub(crate) fn key_orders(tree: &SyntaxTree) -> HashMap<usize, Vec<&'static str>> {
+    let mut checker = Checker {
+        source: &tree.source,
+        diagnostics: Vec::new(),
+        orders: HashMap::new(),
+    };
+    checker.root(&tree.root);
+    checker.orders
+}
+
 struct Checker<'a> {
     source: &'a str,
     diagnostics: Vec<Diagnostic>,
+    orders: HashMap<usize, Vec<&'static str>>,
 }
 
 /// Where a value sits, for the words of a message: the field that holds it.
@@ -128,6 +144,10 @@ impl Checker<'_> {
 
     /// Check a mapping against the keys of one part of a document.
     fn object(&mut self, node: &Node, schema: &'static ObjectSchema, field: Field<'_>) {
+        self.orders.insert(
+            node.span.start,
+            schema.fields.iter().map(|field| field.name).collect(),
+        );
         let Some(entries) = node.entries() else {
             self.wrong_type(
                 node,
