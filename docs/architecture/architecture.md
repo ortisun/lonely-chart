@@ -219,7 +219,7 @@ and the license of each package and version is checked when it is added.
 | Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
 | React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
-| Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
+| Mermaid | Ingested adapter | MIT | Spike run in Phase 0 with 12.4.1 ([the note](../verification/2026-12-11-the-mermaid-spike.md)), adopt in Phase 1 |
 | MathJax, MathLive, Compute Engine | Math rendering, editing, checking | Apache-2.0, MIT, MIT | Spike in Phase 0, adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
@@ -277,6 +277,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |
 | 2026-12-11 | The fuzzer of the compiler is built ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `crates/lcl-wasm` uses serde, serde_json and schemars for the answers of the compiler in the browser; no dependency enters ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |
 | 2026-12-11 | tiny_http and getrandom enter, with `serve` ([the note](../verification/2026-12-11-serve.md)). |
