@@ -1,0 +1,224 @@
+lcl: 1.0
+document:
+  id: osi-model
+  title: The OSI model, and what TCP/IP implements
+  language: en
+
+# The packet is declared here until imports are resolved; it then moves to the library
+# `networking` of `libraries/components/`.
+components:
+  - id: packet
+    title: Network packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+      - {name: datagram, text: IP | TCP | DATA}
+      - {name: frame, text: ETH | IP | TCP | DATA | FCS}
+      - {name: bits, text: 0110 1001 0011 1010 1100 0101}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: datagram}
+      - {from: datagram, to: frame}
+      - {from: frame, to: bits}
+      - {from: bits, to: frame}
+      - {from: frame, to: datagram}
+      - {from: datagram, to: segment}
+      - {from: segment, to: data}
+
+model:
+  entities:
+    # The seven layers of the OSI model: a reference that names what a network must do.
+    - {id: application, title: Application, description: What the program asks the network for}
+    - {id: presentation, title: Presentation, description: How the data is encoded}
+    - {id: session, title: Session, description: The dialogue between two programs}
+    - {id: transport, title: Transport, description: Delivery from one program to another}
+    - {id: network, title: Network, description: "Delivery from one host to another, across networks"}
+    - {id: data-link, title: Data link, description: Delivery to the next device on the same link}
+    - {id: physical, title: Physical, description: Bits as signals on a medium}
+    # The four layers of TCP/IP: the protocols that run on the Internet.
+    - {id: tcp-ip-application, title: TCP/IP application layer}
+    - {id: tcp-ip-transport, title: TCP/IP transport layer}
+    - {id: internet, title: TCP/IP internet layer}
+    - {id: link, title: TCP/IP link layer}
+    - {id: message, title: The message, component: packet}
+    - {id: cable, title: The cable between the two hosts}
+  relations:
+    - {id: covers-application, from: tcp-ip-application, to: application, label: covers}
+    - {id: covers-presentation, from: tcp-ip-application, to: presentation, label: covers}
+    - {id: covers-session, from: tcp-ip-application, to: session, label: covers}
+    - {id: covers-transport, from: tcp-ip-transport, to: transport, label: covers}
+    - {id: covers-network, from: internet, to: network, label: covers}
+    - {id: covers-data-link, from: link, to: data-link, label: covers}
+    - {id: covers-physical, from: link, to: physical, label: covers}
+
+views:
+  - id: stack
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: stack-title, shape: text, at: [660, 20], size: [600, 60], text: The seven layers of the OSI model}
+      - {entity: application, shape: rectangle, at: [760, 100], size: [400, 100], text: 7 Application}
+      - {entity: presentation, shape: rectangle, at: [760, 230], size: [400, 100], text: 6 Presentation}
+      - {entity: session, shape: rectangle, at: [760, 360], size: [400, 100], text: 5 Session}
+      - {entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}
+      - {entity: network, shape: rectangle, at: [760, 620], size: [400, 100], text: 3 Network}
+      - {entity: data-link, shape: rectangle, at: [760, 750], size: [400, 100], text: 2 Data link}
+      - {entity: physical, shape: rectangle, at: [760, 880], size: [400, 100], text: 1 Physical}
+
+  # Two hosts. The sender's stack shows the layers of the model; the receiver's stack has
+  # appearances of its own, so that a morph into this view moves each layer to one place.
+  - id: hosts
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: sender-label, shape: text, at: [160, 60], size: [360, 60], text: Sender}
+      - {entity: application, shape: rectangle, at: [160, 150], size: [360, 90], text: Application}
+      - {entity: presentation, shape: rectangle, at: [160, 260], size: [360, 90], text: Presentation}
+      - {entity: session, shape: rectangle, at: [160, 370], size: [360, 90], text: Session}
+      - {entity: transport, shape: rectangle, at: [160, 480], size: [360, 90], text: Transport}
+      - {entity: network, shape: rectangle, at: [160, 590], size: [360, 90], text: Network}
+      - {entity: data-link, shape: rectangle, at: [160, 700], size: [360, 90], text: Data link}
+      - {entity: physical, shape: rectangle, at: [160, 810], size: [360, 90], text: Physical}
+      - {id: receiver-label, shape: text, at: [1400, 60], size: [360, 60], text: Receiver}
+      - {id: receiver-application, shape: rectangle, at: [1400, 150], size: [360, 90], text: Application}
+      - {id: receiver-presentation, shape: rectangle, at: [1400, 260], size: [360, 90], text: Presentation}
+      - {id: receiver-session, shape: rectangle, at: [1400, 370], size: [360, 90], text: Session}
+      - {id: receiver-transport, shape: rectangle, at: [1400, 480], size: [360, 90], text: Transport}
+      - {id: receiver-network, shape: rectangle, at: [1400, 590], size: [360, 90], text: Network}
+      - {id: receiver-data-link, shape: rectangle, at: [1400, 700], size: [360, 90], text: Data link}
+      - {id: receiver-physical, shape: rectangle, at: [1400, 810], size: [360, 90], text: Physical}
+      - {entity: cable, shape: rectangle, at: [340, 950], size: [1240, 24], text: ""}
+      - {entity: message, at: [560, 160], size: [560, 70]}
+
+  # The two models side by side: the OSI layers on the left, the TCP/IP layers on the right,
+  # and a connector for each OSI layer that a TCP/IP layer covers.
+  - id: models
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: osi-label, shape: text, at: [260, 20], size: [400, 60], text: "OSI: a reference model"}
+      - {entity: application, shape: rectangle, at: [260, 100], size: [400, 100], text: Application}
+      - {entity: presentation, shape: rectangle, at: [260, 230], size: [400, 100], text: Presentation}
+      - {entity: session, shape: rectangle, at: [260, 360], size: [400, 100], text: Session}
+      - {entity: transport, shape: rectangle, at: [260, 490], size: [400, 100], text: Transport}
+      - {entity: network, shape: rectangle, at: [260, 620], size: [400, 100], text: Network}
+      - {entity: data-link, shape: rectangle, at: [260, 750], size: [400, 100], text: Data link}
+      - {entity: physical, shape: rectangle, at: [260, 880], size: [400, 100], text: Physical}
+      - {id: tcp-ip-label, shape: text, at: [1200, 20], size: [460, 60], text: "TCP/IP: the protocols that run"}
+      - {entity: tcp-ip-application, shape: rectangle, at: [1200, 100], size: [460, 360], text: "Application: HTTP, DNS, TLS"}
+      - {entity: tcp-ip-transport, shape: rectangle, at: [1200, 490], size: [460, 100], text: "Transport: TCP, UDP"}
+      - {entity: internet, shape: rectangle, at: [1200, 620], size: [460, 100], text: "Internet: IP"}
+      - {entity: link, shape: rectangle, at: [1200, 750], size: [460, 230], text: "Link: Ethernet, Wi-Fi"}
+      - {relation: covers-application, connector: straight}
+      - {relation: covers-presentation, connector: straight}
+      - {relation: covers-session, connector: straight}
+      - {relation: covers-transport, connector: straight}
+      - {relation: covers-network, connector: straight}
+      - {relation: covers-data-link, connector: straight}
+      - {relation: covers-physical, connector: straight}
+
+stories:
+  - id: main
+    audience: student
+    objectives:
+      - id: name-the-layers
+        statement: Name the seven layers of the OSI model, from the top.
+      - id: follow-encapsulation
+        statement: Say which header each layer adds on the way down and removes on the way up.
+      - id: map-to-tcp-ip
+        statement: Say which OSI layers each TCP/IP layer covers, and which of the two models runs on the Internet.
+    scenes:
+      - id: seven-layers
+        view: stack
+        covers: [name-the-layers]
+        actions:
+          - reveal: stack-title
+          - reveal: {target: application, duration: 400ms}
+          - reveal: {target: presentation, duration: 400ms}
+          - reveal: {target: session, duration: 400ms}
+          - reveal: {target: transport, duration: 400ms}
+          - reveal: {target: network, duration: 400ms}
+          - reveal: {target: data-link, duration: 400ms}
+          - reveal: {target: physical, duration: 400ms}
+          - wait: 1s
+
+      - id: two-hosts
+        covers: [name-the-layers]
+        actions:
+          # Each layer moves from the middle of the stack to the sender's side.
+          - transition: {to: hosts, effect: morph, duration: 1.2s}
+          - reveal: sender-label
+          - together:
+              - reveal: [receiver-label, receiver-application, receiver-presentation, receiver-session]
+              - reveal: [receiver-transport, receiver-network, receiver-data-link, receiver-physical]
+          - reveal: cable
+
+      - id: down-the-sender
+        covers: [follow-encapsulation]
+        actions:
+          - reveal: message
+          - spotlight: application
+          - move: {target: message, to: [560, 270], duration: 500ms}
+          - move: {target: message, to: [560, 380], duration: 500ms}
+          # From here down, each layer adds its own header in front of what it received.
+          - together:
+              - move: {target: message, to: [560, 490], duration: 600ms}
+              - set-state: {target: message, state: segment, duration: 600ms}
+              - spotlight: transport
+          - checkpoint: segment-built
+          - together:
+              - move: {target: message, to: [560, 600], duration: 600ms}
+              - set-state: {target: message, state: datagram, duration: 600ms}
+              - spotlight: network
+          - together:
+              - move: {target: message, to: [560, 710], duration: 600ms}
+              - set-state: {target: message, state: frame, duration: 600ms}
+              - spotlight: data-link
+          - together:
+              - move: {target: message, to: [560, 820], duration: 600ms}
+              - set-state: {target: message, state: bits, duration: 600ms}
+              - spotlight: physical
+
+      - id: across-the-cable
+        covers: [follow-encapsulation]
+        actions:
+          - spotlight: cable
+          - move: {target: message, to: [560, 930], duration: 400ms}
+          - move: {target: message, to: [820, 930], duration: 1s, easing: linear}
+          - move: {target: message, to: [820, 820], duration: 400ms}
+
+      - id: up-the-receiver
+        covers: [follow-encapsulation]
+        actions:
+          # Each layer reads and removes the header its peer on the sender added.
+          - together:
+              - move: {target: message, to: [820, 710], duration: 600ms}
+              - set-state: {target: message, state: frame, duration: 600ms}
+              - spotlight: hosts/receiver-data-link
+          - together:
+              - move: {target: message, to: [820, 600], duration: 600ms}
+              - set-state: {target: message, state: datagram, duration: 600ms}
+              - spotlight: hosts/receiver-network
+          - together:
+              - move: {target: message, to: [820, 490], duration: 600ms}
+              - set-state: {target: message, state: segment, duration: 600ms}
+              - spotlight: hosts/receiver-transport
+          - together:
+              - move: {target: message, to: [820, 160], duration: 900ms}
+              - set-state: {target: message, state: data, duration: 900ms}
+              - spotlight: hosts/receiver-application
+
+      - id: what-tcp-ip-implements
+        covers: [map-to-tcp-ip]
+        actions:
+          # The layers move from the sender's stack to the left column; the message and the
+          # receiver leave, because this view does not show them.
+          - transition: {to: models, effect: morph, duration: 1.2s}
+          - reveal: osi-label
+          - reveal: [tcp-ip-label, tcp-ip-application, tcp-ip-transport, internet, link]
+          - reveal: [covers-application, covers-presentation, covers-session]
+          - spotlight: tcp-ip-application
+          - reveal: [covers-transport, covers-network, covers-data-link, covers-physical]
+          - spotlight: [tcp-ip-transport, internet]
+          - wait: 1s
