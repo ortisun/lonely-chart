@@ -16,7 +16,7 @@ import check_commits
         "fix(design-system): keep focus visible on the command palette",
         "feat(renderer): SVG export of one scene",
         "feat(lcl)!: type every scalar by its field\n\nBREAKING CHANGE: `title: no` is text.",
-        "build(cli): add clap\n\nThe parser of arguments.\n\nCo-Authored-By: A <a@b.c>",
+        "build(cli): add clap\n\nThe parser of arguments.\n\nRefs: design 1",
         "Merge branch 'release/0.1.0'",
         "test: cover the hook\n# Please enter the commit message for your changes.\n",
         "ci: check commits\n\n# ------------------------ >8 ------------------------\nnot: Part",
@@ -41,6 +41,8 @@ def test_a_message_that_follows_the_rules_has_no_problem(message: str) -> None:
         ("docs: add the roadmap\nwith a body", "a blank line separates"),
         ("feat(lcl)!: drop anchors", "needs a `BREAKING CHANGE:` footer"),
         ("feat: drop anchors\n\nBREAKING CHANGE: anchors refused", "needs `!` after"),
+        ("build: add clap\n\nCo-Authored-By: A <a@b.c>", "no `Co-Authored-By` trailer"),
+        ("build: add clap\n\nco-authored-by: A <a@b.c>", "no `Co-Authored-By` trailer"),
     ],
 )
 def test_a_message_that_breaks_a_rule_names_it(message: str, expected: str) -> None:

@@ -3,7 +3,8 @@
 The rules are in ``docs/contributing/development.md``: a first line
 ``<type>(<scope>): <summary>`` of at most 72 characters, with a known type and scope, a
 summary that starts in lowercase and has no final period, a blank line before the body, and
-a breaking change marked both by ``!`` and by a ``BREAKING CHANGE:`` footer. A merge commit
+a breaking change marked both by ``!`` and by a ``BREAKING CHANGE:`` footer, and no
+``Co-Authored-By`` trailer, by the owner's choice. A merge commit
 written by Git (its first line starts with ``Merge ``) is accepted as it is.
 
 It ends with 1 when a message breaks a rule, so that the hook refuses the commit and the
@@ -47,6 +48,7 @@ _HEADER = re.compile(
     r"(?P<type>[a-z]+)(?:\((?P<scope>[^()]*)\))?(?P<breaking>!)?:(?P<space> ?)(?P<summary>.*)"
 )
 _BREAKING = re.compile(r"^BREAKING[ -]CHANGE: \S", re.M)
+_CO_AUTHOR = re.compile(r"^co-authored-by:", re.M | re.I)
 _SCISSORS = "# ------------------------ >8 ------------------------"
 
 
@@ -96,6 +98,8 @@ def problems(message: str) -> list[str]:
         found.append("a breaking change `!` needs a `BREAKING CHANGE:` footer that says what breaks")
     if has_footer and not match["breaking"]:
         found.append("a `BREAKING CHANGE:` footer needs `!` after the type or the scope")
+    if _CO_AUTHOR.search("\n".join(lines[1:])):
+        found.append("a commit has no `Co-Authored-By` trailer: the history names no co-author")
     return found
 
 
