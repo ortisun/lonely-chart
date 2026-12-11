@@ -67,6 +67,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
 | `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
+| `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering stage: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
 | the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `STAGES` | Running the stages in order, and reading bytes that may not be UTF-8 |
 
@@ -334,9 +335,9 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     fixture, and 5.1 milliseconds for the 1,000 entities in V8
     ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). The
     boundary with JavaScript is built with the player.
-*   **One command runs it.** `lonely-chart validate` prints its diagnostics
-    ([Commands](../reference/commands.md)); the commands that format a document and write
-    its plan are not built.
+*   **Two commands run it.** `lonely-chart validate` prints its diagnostics and
+    `lonely-chart fmt` writes a document in the canonical form
+    ([Commands](../reference/commands.md)); the command that writes a plan is not built.
 
 ## Related pages
 
@@ -354,6 +355,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The module `format` writes the canonical form ([design 4](designs/04-the-canonical-form.md)). |
 | 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |
 | 2026-12-11 | Every transition of the plan carries its reduced form, as design 2, decision 7 asks. |
 | 2026-12-11 | The command `validate` runs the compiler ([Commands](../reference/commands.md)). |

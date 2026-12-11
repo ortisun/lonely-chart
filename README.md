@@ -7,9 +7,10 @@ derivation, a market. An author describes the subject once, in one model, and te
 story in which the same thing keeps its identity across diagrams, screenshots, code and
 equations.
 
-**State: milestone 1, the language.** The compiler of LCL is built, and the command
-`lonely-chart validate` checks documents with it
-([Check a document](docs/guide/language/check-a-document.md)). The player, the studio and
+**State: milestone 1, the language.** The compiler of LCL is built. `lonely-chart validate`
+checks documents with it ([Check a document](docs/guide/language/check-a-document.md)), and
+`lonely-chart fmt` writes them in the canonical form
+([Format a document](docs/guide/language/format-a-document.md)). The player, the studio and
 the other commands are not built yet.
 
 | To learn | Read |

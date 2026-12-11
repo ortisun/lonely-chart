@@ -84,9 +84,45 @@ Checked 12 files: 0 errors, 1 warning, 1 info.
 
 The status is 0: a warning and an information do not fail the command.
 
+### `fmt`
+
+Rewrites documents of LCL in the canonical form, keeping their meaning and their comments.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart fmt [--check] <path>` |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it |
+| **Options** | `--check`: write nothing, list the documents that are not in the canonical form |
+| **Output** | `Formatted <file>.` for each file changed, or with `--check` `<file> is not in the canonical form.`, then the line `Checked <n> files: ...`, to the standard output. A document the parser refuses, and a problem with the path, to the standard error |
+| **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no `.lcl` file or cannot be read or written |
+| **Files** | Rewrites each document that is not in the canonical form, in place, unless `--check` is given. A document the parser refuses is left as it is |
+| **Since** | 2026-12-11, [design 4](../architecture/designs/04-the-canonical-form.md) |
+
+The rules of the canonical form are in
+[design 4](../architecture/designs/04-the-canonical-form.md), and
+[Format a document](../guide/language/format-a-document.md) shows them on an example. Run
+on a story written with four spaces and quotes it does not need:
+
+```bash
+lonely-chart fmt --check payment
+```
+
+```text
+`payment/document.lcl` is not in the canonical form.
+Checked 1 file: 1 not in the canonical form.
+```
+
+The status is 1, and the file is unchanged. A document with an error of the parse is
+reported and counted:
+
+```text
+`17-tab-indentation/document.lcl` is not formatted: the parser reports 2 errors. Run `lonely-chart validate` on it to see them.
+Checked 1 file: 1 refused by the parser.
+```
+
 ## Not built
 
-`fmt`, `build` and `serve` are specified in
+`build` and `serve` are specified in
 [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) and arrive
 with milestone 1 of [the roadmap](../project/roadmap.md). Until then the command line
 refuses them as unknown commands, with the status 2.
@@ -95,4 +131,5 @@ refuses them as unknown commands, with the status 2.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `fmt` is built ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | First written, with `validate`. |

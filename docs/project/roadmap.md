@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The formatter and the command `fmt` are built, build step 8 ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | The WebAssembly spike is run in part: size, start, compile time and equal output ([the note](../verification/2026-12-11-the-webassembly-spike.md)). |
 | 2026-12-11 | Every transition of the plan carries its reduced form, the compiler's side of design 2, decision 7. |
 | 2026-12-11 | The command `lonely-chart validate` is built ([Commands](../reference/commands.md)). |

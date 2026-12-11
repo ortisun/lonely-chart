@@ -10,11 +10,13 @@ summary: "The specification of LCL: the shape of a document, identity, typed val
 
 # Design 1: The Lonely Chart Language
 
-*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 6, and
-    the command `validate` of contract 4.
+*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 6 and
+    8, and the commands `validate` and `fmt` of contract 4.
 *   **What works:** `lonely-chart validate <path>` checks documents with every stage of the
-    compiler, and the crate `lcl` gives the plan of a document in memory
-    ([Check a document](../../guide/language/check-a-document.md)).
+    compiler, `lonely-chart fmt <path>` writes them in the canonical form, and the crate
+    `lcl` gives the plan of a document in memory
+    ([Check a document](../../guide/language/check-a-document.md),
+    [Format a document](../../guide/language/format-a-document.md)).
 *   **Owner's request:** Section 4 and section 14 of
     [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
     "a versioned declarative DSL with human-friendly YAML syntax initially and a canonical
@@ -324,5 +326,9 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
 *   **Contract 4** is built in part on 2026-12-11: `lonely-chart validate <path>` takes a
     file or a folder, prints each diagnostic with its source line, and ends with the status
     1 on an error and 2 on a path it cannot use
-    ([Commands](../../reference/commands.md)). `fmt`, `build` and `serve` are not built.
+    ([Commands](../../reference/commands.md)). `build` and `serve` are not built.
+*   **Build step 8** and the command `fmt` are built on 2026-12-11, as specified in
+    [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
+    ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on
+    generated trees is the random test of that note.
 *   Nothing else is built.
