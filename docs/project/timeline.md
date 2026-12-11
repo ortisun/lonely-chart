@@ -67,6 +67,7 @@ enters it when the tool is run.
 *   **Measured.** [The golden playthrough: the OSI Model plays to its end and back with the same frame at its 7 checkpoints, and a leaking renderer fails](../verification/2026-12-11-the-golden-playthrough.md)
 *   **Measured.** [A draft of the license review: each candidate's license file, read at its source](../verification/2026-12-11-the-license-review-draft.md)
 *   **Measured.** [The lowering stage on the fixtures](../verification/2026-12-11-the-lowering-stage.md)
+*   **Measured.** [The Mermaid spike: nodes, edges, labels, participants and messages of Mermaid 12.4.1 can be addressed, with two rules an adapter must add](../verification/2026-12-11-the-mermaid-spike.md)
 *   **Measured.** [The offline file plays without a network: size, requests and the security policy](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)
 *   **Measured.** [The player plays the OSI Model: tests, frames in Chrome, size and licenses](../verification/2026-12-11-the-player-plays-the-osi-model.md)
