@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its stages, the lossless syntax tree, how each built stage reads a document, and the rules they keep."
+summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, how each stage reads a document, the plan it gives the player, and the rules they keep."
 ---
 
 # The compiler
@@ -12,9 +12,9 @@ The compiler turns a document of LCL into the plan that the player runs, and say
 wrong with a document in terms an author can act on. It lives in the crate `crates/lcl`, has
 no dependency, and is the only place where LCL is read
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
-page explains its stages, the syntax tree, how each built stage works, and the rules they
-keep. Four of the five stages are built: the parse, the schema, the resolution and the
-semantic validation.
+page explains its stages, the syntax tree, how each stage works, the plan it gives, and the
+rules they keep. The five stages are built; the plan stays in memory, because no command
+writes it yet.
 
 ## The idea
 
@@ -30,7 +30,7 @@ flowchart LR
         parse["Parse<br/>syntax tree<br/>LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
         schema --> resolution["Resolution<br/>identifiers and references bound<br/>LCL-R"]
         resolution --> semantic["Semantic<br/>states, cycles, reachable scenes<br/>LCL-V"]
-        semantic --> lowering["Lowering<br/>execution plan<br/>LCL-L"]
+        semantic --> lowering["Lowering<br/>scene description and plan<br/>LCL-L"]
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
@@ -40,12 +40,13 @@ flowchart LR
 The diagram shows the stages in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
 keeps every byte of the source. The resolution asks a package whether a file exists, and
-reads no file itself. Every stage but the lowering is built; `lcl::STAGES` lists
-the built stages, `lcl::check` runs them in order, `lcl::check_in` runs them with a package,
-and the tests compare the diagnostics of those stages with the fixtures.
+reads no file itself. `lcl::STAGES` lists the stages, `lcl::check` runs them in order and
+returns the diagnostics, `lcl::compile` also returns the plan of a document with no error,
+and `lcl::check_in` and `lcl::compile_in` do the same with a package. The tests compare the
+diagnostics of every stage with the fixtures.
 
 The smallest use reads a text and looks at what the parser said. `lcl::check` runs every
-built stage and returns their diagnostics in the order of their spans.
+stage and returns their diagnostics in the order of their spans.
 
 ```rust
 let tree = lcl::parse("lcl: 1.0\ndocument:\n\tid: x\n");
@@ -66,7 +67,8 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
 | `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
-| the crate root | `check`, `parse_bytes`, `STAGES` | Running the built stages in order, and reading bytes that may not be UTF-8 |
+| `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering stage: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
+| the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `STAGES` | Running the stages in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
 
@@ -220,6 +222,63 @@ The diagram shows the component `packet` of fixture 8: its initial state, its fo
 and the six transitions it declares. A scene that asks for `frame` while the message is `data` is
 refused, because no arrow goes from `data` to `frame`.
 
+### What the lowering gives the player
+
+The lowering stage turns the checked document into a `Plan` with two halves.
+
+*   **The scene description** is the views and their appearances in the order they are
+    drawn. Each appearance has the name a reference gives it after the view and a slash
+    (its own `id`, otherwise its entity, otherwise its relation) and keeps its other fields
+    as written, until the typed tree of build step 3 gives them types.
+*   **The execution plan** is, for each story, its scenes. A scene has the view it starts
+    in, its steps on a timeline that starts at zero, its checkpoints, its duration and the
+    scenes it leads to. The view is followed through the story the way the semantic stage
+    follows states: a scene's `view` sets it, a `transition` changes it, and where two paths
+    disagree it is left to the player.
+
+The timeline follows [design 1, decision 6](designs/01-the-lonely-chart-language.md):
+actions run one after another, `together` starts its children at once and ends with the
+longest, `then` runs a sequence inside a `together`, `wait` moves time on, and `checkpoint`
+marks the time it is reached. An action that names no duration lasts
+`DEFAULT_DURATION_MS`, 500 milliseconds, and its easing follows its direction: ease-out for
+what enters, ease-in for what leaves, ease-in-out for what moves.
+
+The test `actions_run_one_after_another_and_together_at_once` in
+`crates/lcl/tests/lowering.rs` lowers this scene:
+
+```yaml
+- id: one
+  actions:
+    - reveal: a
+    - together:
+        - hide: {target: a, duration: 1s}
+        - then:
+            - wait: 200ms
+            - reveal: {target: b, duration: 300ms, easing: linear}
+    - checkpoint: middle
+    - spotlight: b
+```
+
+| Step | Starts at | Lasts | Easing | Why it starts then |
+|---|---|---|---|---|
+| reveal `a` | 0 ms | 500 ms | ease-out | The first action; no duration is written |
+| hide `a` | 500 ms | 1,000 ms | ease-in | The `together` starts when the reveal ends |
+| reveal `b` | 700 ms | 300 ms | linear | Inside the `then`, after the wait of 200 ms |
+| checkpoint `middle` | 1,500 ms | | | The `together` ends with its longest child, the hide |
+| spotlight `b` | 1,500 ms | 500 ms | ease-in-out | After the checkpoint, which takes no time |
+
+The scene lasts 2,000 milliseconds.
+
+A transition with `effect: morph` matches the appearances of the entities that both views
+show. When the views share no entity, nothing can move, so the morph is lowered to a
+crossfade with the informational diagnostic `LCL-L001`. A transition that names no effect
+morphs when the views share an entity and crossfades when they do not, without a
+diagnostic, because the author did not ask for a morph.
+
+The form in which a plan is written to a file and read by the player is proposed in
+[decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
+and waits for the owner.
+
 ## The rules
 
 *   **Any input gives a tree and never a panic.** The parser is the first code that touches a
@@ -240,21 +299,22 @@ refused, because no arrow goes from `data` to `frame`.
 
 The parser reads a document of 1,000 entities and 1,000 appearances, 184 kilobytes, in a
 median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage together takes
-4.0 to 4.2 milliseconds, measured on 2026-12-11
+4.0 to 4.2 milliseconds, and 4.2 milliseconds with the plan, measured on 2026-12-11
 ([the parser spike](../verification/2026-12-11-the-parser-spike.md),
 [the schema stage](../verification/2026-12-11-the-schema-stage.md),
 [the resolution stage](../verification/2026-12-11-the-resolution-stage.md),
-[the semantic stage](../verification/2026-12-11-the-semantic-stage.md)).
+[the semantic stage](../verification/2026-12-11-the-semantic-stage.md),
+[the lowering stage](../verification/2026-12-11-the-lowering-stage.md)).
 
 ## What it is not
 
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It does not produce a plan yet.** The lowering stage is not built, so the compiler
-    checks a document but gives the player nothing to run. Imports are not resolved, the
-    names read by expressions in appearance fields are not checked, and the schema does not
-    yet produce a typed tree or a JSON Schema.
+*   **It does not write a plan yet.** The plan is a value in memory; no command writes it
+    and no player reads it. Imports are not resolved, the names read by expressions in
+    appearance fields are not checked, the fields of an appearance are kept as written, and
+    the schema does not yet produce a typed tree or a JSON Schema.
 *   **It is not built for the browser yet.** The crate builds for the native targets; the
     WebAssembly build is the next spike of [the roadmap](../project/roadmap.md).
 *   **It has no command.** The command line prints its version and does not run the compiler
@@ -276,6 +336,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The lowering stage is built, with `lcl::compile` and the plan in memory ([the lowering stage](../verification/2026-12-11-the-lowering-stage.md)). |
 | 2026-12-11 | The semantic stage is built ([the semantic stage](../verification/2026-12-11-the-semantic-stage.md)). |
 | 2026-12-11 | The resolution stage is built, with the trait `Package` ([the resolution stage](../verification/2026-12-11-the-resolution-stage.md)). |
 | 2026-12-11 | The schema stage is built ([the schema stage](../verification/2026-12-11-the-schema-stage.md)). |

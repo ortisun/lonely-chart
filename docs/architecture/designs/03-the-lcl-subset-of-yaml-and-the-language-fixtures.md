@@ -338,3 +338,8 @@ them:
     scenes of its choices, or, with neither, to the scene after it. A state name that the
     component does not have is `LCL-V001` with the nearest state, and a scene no path
     reaches is `LCL-V003`.
+*   **2026-12-11.** The lowering stage gives the exact diagnostic of fixture 5
+    ([the lowering stage](../../verification/2026-12-11-the-lowering-stage.md)), and every
+    code of `tests/fixtures/codes.json` now comes from the compiler. `LCL-L001` is reported
+    only for `effect: morph` written by the author; a transition with no effect crossfades
+    in silence when the views share no entity.

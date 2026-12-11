@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The lowering stage of the compiler is built in memory, build step 6, and decision record 10 proposes the form of the written plan ([the note](../verification/2026-12-11-the-lowering-stage.md)). |
 | 2026-12-11 | The semantic stage of the compiler is built, build step 5 ([the note](../verification/2026-12-11-the-semantic-stage.md)). |
 | 2026-12-11 | The resolution stage of the compiler is built for one document, build step 4 ([the note](../verification/2026-12-11-the-resolution-stage.md)). |
 | 2026-12-11 | The schema stage of the compiler is built, build step 3 in part ([the note](../verification/2026-12-11-the-schema-stage.md)). |

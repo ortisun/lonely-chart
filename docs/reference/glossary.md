@@ -42,6 +42,7 @@ synonyms for them. The entries are in alphabetical order.
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
+| Scene description | The views of a document and their appearances, as the lowering stage gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema stage checks a document against it. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
@@ -56,6 +57,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Scene description, with the lowering stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Identifier, package and reference, with the resolution stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Schema, with the schema stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Span, stage and syntax tree, with the parser ([the compiler](../architecture/compiler.md)). |
