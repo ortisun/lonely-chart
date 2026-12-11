@@ -48,6 +48,10 @@ The repository needs `rustup`, which installs the Rust version pinned in
     uv run python tools/check_docs_follow.py --range "<base>..HEAD"
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml --reference
     30 fixtures, 0 problems
+    cargo run -q -p lonely-chart -- validate examples
+    Checked 1 file: no problems.
+    cargo run -q -p lonely-chart -- fmt --check examples
+    Checked 1 file: every one is in the canonical form.
     ```
 
 `make help` lists the other commands.
@@ -57,7 +61,7 @@ push to `main` and `develop`.
 
 | Job | What it refuses |
 |---|---|
-| `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code |
+| `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -229,6 +233,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `make content` checks the documents under `examples/` ([the monorepo, rule 1](../architecture/monorepo.md#the-rules)). |
 | 2026-12-11 | `make check` also refuses public code without documentation, a branch whose features change no page, and a diagnostic without its entry in the reference. The skill `lonely-chart-documentation` ([the owner's rule](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
 | 2026-12-11 | An agent finishes its feature into `develop`, and a commit names no co-author ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |
 | 2026-12-11 | The skills for agents and the template of a pull request. |

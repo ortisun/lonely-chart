@@ -16,7 +16,8 @@ rules that keep the content honest: every file compiles, and every asset has a l
 
 > **Important.** The layout is a plan. The repository holds `docs/`, `tools/`,
 > `apps/cli/`, the command line with the commands `validate` and `fmt`, `crates/lcl/`, the compiler,
-> and `tests/fixtures/`, the language fixtures, today. A folder is created when its
+> `tests/fixtures/`, the language fixtures, and `examples/golden/osi-model/`, the first
+> golden presentation, today. A folder is created when its
 > first real content arrives, not before.
 
 ## The idea
@@ -230,6 +231,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `examples/golden/` is created with the OSI model, and `make content` keeps rule 1 for it. |
 | 2026-12-11 | `apps/cli/` has the command `validate`, and `crates/lcl/` holds every stage of the compiler. |
 | 2026-12-11 | `crates/lcl/` holds the compiler, with its parser. |
 | 2026-12-11 | The release tool and the changelog ([the release guide](../operations/release.md)). |
