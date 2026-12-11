@@ -1,5 +1,6 @@
 //! The `lonely-chart` command line.
 
+mod offline;
 mod report;
 
 use std::path::{Path, PathBuf};
@@ -54,6 +55,10 @@ enum Command {
     Build {
         /// A `.lcl` file, or a folder of them.
         path: PathBuf,
+        /// Also write `<name>.html` beside the plan: one file that holds the player and the
+        /// plan, and plays the story in a browser with no network and no server.
+        #[arg(long)]
+        html: bool,
     },
 }
 
@@ -64,7 +69,7 @@ fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Validate { path } => validate(&path),
         Command::Fmt { path, check } => fmt(&path, check),
-        Command::Build { path } => build(&path),
+        Command::Build { path, html } => build(&path, html),
     }
 }
 
@@ -202,7 +207,7 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
     }
 }
 
-fn build(path: &Path) -> ExitCode {
+fn build(path: &Path, html: bool) -> ExitCode {
     let files = match documents_or_status(path) {
         Ok(files) => files,
         Err(status) => return status,
@@ -227,21 +232,16 @@ fn build(path: &Path) -> ExitCode {
         let Some(plan) = plan else {
             continue;
         };
-        let target = file.with_extension("plan.json");
-        // A link or a special file in place of the plan is not written through, so that a
-        // folder from someone else cannot lead the command to write outside it.
-        if std::fs::symlink_metadata(&target).is_ok_and(|metadata| !metadata.is_file()) {
-            eprintln!(
-                "`{}` is not written: it is a symbolic link or a special file. Remove it, then build again.",
-                target.display()
-            );
-            return ExitCode::from(UNUSABLE_INPUT);
+        let json = plan.to_json();
+        if let Err(status) = write_output(&file.with_extension("plan.json"), &json) {
+            return status;
         }
-        if let Err(error) = std::fs::write(&target, plan.to_json()) {
-            eprintln!("`{}` cannot be written: {error}.", target.display());
-            return ExitCode::from(UNUSABLE_INPUT);
+        if html {
+            let page = offline::page(&plan.document.title, &json);
+            if let Err(status) = write_output(&file.with_extension("html"), &page) {
+                return status;
+            }
         }
-        println!("Wrote `{}`.", target.display());
         built += 1;
     }
     let checked = counts.summary(files.len());
@@ -261,6 +261,25 @@ fn build(path: &Path) -> ExitCode {
         );
         ExitCode::FAILURE
     }
+}
+
+/// Write a file that `build` makes, and say so. A link or a special file in its place is not
+/// written through, so that a folder from someone else cannot lead the command to write
+/// outside it.
+fn write_output(target: &Path, contents: &str) -> Result<(), ExitCode> {
+    if std::fs::symlink_metadata(target).is_ok_and(|metadata| !metadata.is_file()) {
+        eprintln!(
+            "`{}` is not written: it is a symbolic link or a special file. Remove it, then build again.",
+            target.display()
+        );
+        return Err(ExitCode::from(UNUSABLE_INPUT));
+    }
+    if let Err(error) = std::fs::write(target, contents) {
+        eprintln!("`{}` cannot be written: {error}.", target.display());
+        return Err(ExitCode::from(UNUSABLE_INPUT));
+    }
+    println!("Wrote `{}`.", target.display());
+    Ok(())
 }
 
 /// The text of a file and its diagnostics. Paths are checked against the folder of the file.

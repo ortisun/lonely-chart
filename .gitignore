@@ -6,6 +6,9 @@ __pycache__/
 .claude/settings.local.json
 # Plans that `lonely-chart build` writes beside their documents.
 *.plan.json
+# Offline files that `lonely-chart build --html` writes beside them.
+/examples/**/*.html
+/tests/fixtures/**/*.html
 /node_modules/
 /packages/*/node_modules/
 /packages/player/dist/
