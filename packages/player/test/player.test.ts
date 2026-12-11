@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
 
+import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { Player } from "../src/player.ts";
 
@@ -134,6 +135,17 @@ describe("the player", () => {
     expect(root.querySelector<HTMLInputElement>("#lc-reduce")?.checked).toBe(true);
     expect(text(".lc-outline p")).toContain("Application");
     expect(root.querySelectorAll("script, foreignObject").length).toBe(0);
+  });
+
+  test("changes its theme without losing its place or stopping", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    player.jump("down-the-sender");
+    player.seek(1200);
+    player.play();
+    const before = player.current;
+    player.setTheme(themeFromTokens(darkTokens));
+    expect(player.current).toEqual(before);
+    expect(root.querySelector("svg > rect")?.getAttribute("fill")).toBe("#15181e");
   });
 
   test("plays at the speed the viewer chooses, from the menu or the keyboard", () => {
