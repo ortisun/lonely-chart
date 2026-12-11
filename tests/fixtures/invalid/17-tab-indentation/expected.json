@@ -1,0 +1,43 @@
+{
+  "summary": "A tab in indentation is refused on each line where it appears.",
+  "diagnostics": [
+    {
+      "code": "LCL-P008",
+      "severity": "error",
+      "message": "This line is indented with a tab. LCL, like YAML, indents with spaces only.",
+      "span": {
+        "start": {
+          "line": 3,
+          "column": 1
+        },
+        "end": {
+          "line": 3,
+          "column": 2
+        },
+        "text": "\t"
+      },
+      "fix": {
+        "replacement": "  "
+      }
+    },
+    {
+      "code": "LCL-P008",
+      "severity": "error",
+      "message": "This line is indented with a tab. LCL, like YAML, indents with spaces only.",
+      "span": {
+        "start": {
+          "line": 4,
+          "column": 1
+        },
+        "end": {
+          "line": 4,
+          "column": 2
+        },
+        "text": "\t"
+      },
+      "fix": {
+        "replacement": "  "
+      }
+    }
+  ]
+}

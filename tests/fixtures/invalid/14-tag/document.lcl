@@ -1,0 +1,4 @@
+lcl: 1.0
+document:
+  id: tags
+  title: !!str 1.0

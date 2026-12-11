@@ -1,0 +1,6 @@
+lcl: 1.0
+document:
+  id: duplicate-key
+  title: The first title
+  language: en
+  title: The second title

@@ -1,0 +1,24 @@
+{
+  "summary": "An identifier is lowercase ASCII letters, digits and hyphens. The span is counted in characters, after accented letters on the same line.",
+  "diagnostics": [
+    {
+      "code": "LCL-S009",
+      "severity": "error",
+      "message": "`Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 38
+        },
+        "end": {
+          "line": 9,
+          "column": 48
+        },
+        "text": "Introdução"
+      },
+      "fix": {
+        "replacement": "introducao"
+      }
+    }
+  ]
+}

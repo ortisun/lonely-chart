@@ -1,0 +1,4 @@
+{
+  "summary": "A component declares its states and the transitions between them, and the story moves an appearance through declared transitions only.",
+  "diagnostics": []
+}

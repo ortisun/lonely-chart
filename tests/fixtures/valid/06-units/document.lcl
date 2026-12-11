@@ -1,0 +1,40 @@
+lcl: 1.0
+document:
+  id: units
+  title: Every value carries its unit
+  language: en
+
+model:
+  entities:
+    - {id: wheel, title: Wheel}
+
+views:
+  - id: garage
+    kind: canvas
+    size: [1920, 1080]
+    # A hexadecimal color is quoted: after a space, # starts a comment.
+    background: "#FAFAF7"
+    appearances:
+      - entity: wheel
+        shape: ellipse
+        at: [460, 440]
+        size: [200, 200]
+        fill: "#1F6FEB"
+        stroke: accent        # a token of the theme
+        stroke-width: 4       # a length, in scene units
+        rotate: 45deg
+
+stories:
+  - id: main
+    audience: anyone
+    objectives:
+      - id: see-units
+        statement: See a duration, an angle, a length and a color written with their units.
+    scenes:
+      - id: roll
+        view: garage
+        covers: [see-units]
+        actions:
+          - reveal: {target: wheel, duration: 800ms}
+          - move: {target: wheel, to: [1260, 440], duration: 1.2s, easing: ease-in-out}
+          - wait: 0.5s

@@ -1,0 +1,4 @@
+{
+  "summary": "A view of kind mermaid binds entities to the nodes of a Mermaid file in the package. The compiler reads the file and never rewrites it.",
+  "diagnostics": []
+}

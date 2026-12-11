@@ -1,0 +1,37 @@
+{
+  "summary": "An action that asks a component for a transition it does not declare is an error when the current state is known when compiling.",
+  "diagnostics": [
+    {
+      "code": "LCL-V001",
+      "severity": "error",
+      "message": "`packet` declares no transition from `data` to `frame`. From `data` it can go to `segment`.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 49
+        },
+        "end": {
+          "line": 41,
+          "column": 54
+        },
+        "text": "frame"
+      },
+      "related": [
+        {
+          "message": "The transitions of `packet` are declared here.",
+          "span": {
+            "start": {
+              "line": 15,
+              "column": 5
+            },
+            "end": {
+              "line": 15,
+              "column": 16
+            },
+            "text": "transitions"
+          }
+        }
+      ]
+    }
+  ]
+}

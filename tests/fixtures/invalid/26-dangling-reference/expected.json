@@ -1,0 +1,24 @@
+{
+  "summary": "A reference to an identifier that names nothing is an error that names the closest identifier.",
+  "diagnostics": [
+    {
+      "code": "LCL-R001",
+      "severity": "error",
+      "message": "Nothing in this document is named `validaton`. Did you mean `validation`?",
+      "span": {
+        "start": {
+          "line": 28,
+          "column": 21
+        },
+        "end": {
+          "line": 28,
+          "column": 30
+        },
+        "text": "validaton"
+      },
+      "fix": {
+        "replacement": "validation"
+      }
+    }
+  ]
+}

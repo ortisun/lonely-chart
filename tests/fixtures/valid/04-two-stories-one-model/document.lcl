@@ -1,0 +1,53 @@
+lcl: 1.0
+document:
+  id: request-and-response
+  title: A request and its response
+  language: en
+
+model:
+  entities:
+    - {id: browser, title: Browser}
+    - {id: server, title: Web server}
+    - {id: database, title: Database}
+  relations:
+    - {id: request, from: browser, to: server, label: HTTP request}
+    - {id: query, from: server, to: database, label: SQL query}
+
+views:
+  - id: system
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: browser, shape: rectangle, at: [160, 470], size: [320, 140], text: Browser}
+      - {entity: server, shape: rectangle, at: [800, 470], size: [320, 140], text: Web server}
+      - {entity: database, shape: ellipse, at: [1440, 470], size: [320, 140], text: Database}
+      - {relation: request, connector: straight}
+      - {relation: query, connector: straight}
+
+# Two stories tell the same model to two audiences. They share every entity.
+stories:
+  - id: for-engineers
+    audience: engineer
+    objectives:
+      - id: trace-the-query
+        statement: Trace a request down to the query it causes.
+    scenes:
+      - id: the-path
+        view: system
+        covers: [trace-the-query]
+        actions:
+          - reveal: [browser, server]
+          - reveal: request
+          - reveal: [database, query]
+          - spotlight: query
+  - id: for-managers
+    audience: manager
+    objectives:
+      - id: see-the-parts
+        statement: Name the three parts a page depends on.
+    scenes:
+      - id: the-parts
+        view: system
+        covers: [see-the-parts]
+        actions:
+          - reveal: [browser, server, database]

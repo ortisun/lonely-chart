@@ -1,0 +1,12 @@
+lcl: 1.0
+document:
+  id: binding-cycle
+  title: Two signals defined by each other
+  language: en
+
+model:
+  signals:
+    - id: width
+      value: =height * 2
+    - id: height
+      value: =width / 2

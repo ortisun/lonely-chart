@@ -1,0 +1,28 @@
+lcl: 1.0
+document:
+  id: duplicate-identifier
+  title: One identifier for two things
+  language: en
+
+model:
+  entities:
+    - {id: overview, title: System overview}
+
+views:
+  - id: board
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: overview, shape: rectangle, at: [760, 490], size: [400, 100], text: System}
+
+stories:
+  - id: main
+    audience: anyone
+    objectives:
+      - {id: see-the-system, statement: See the whole system.}
+    scenes:
+      - id: overview
+        view: board
+        covers: [see-the-system]
+        actions:
+          - reveal: overview

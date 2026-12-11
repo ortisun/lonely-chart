@@ -1,0 +1,24 @@
+{
+  "summary": "A file without the version line is refused, with the line to add as the fix.",
+  "diagnostics": [
+    {
+      "code": "LCL-S001",
+      "severity": "error",
+      "message": "The file does not say its version of LCL. Add `lcl: 1.0` before `document`.",
+      "span": {
+        "start": {
+          "line": 2,
+          "column": 1
+        },
+        "end": {
+          "line": 2,
+          "column": 9
+        },
+        "text": "document"
+      },
+      "fix": {
+        "replacement": "lcl: 1.0\ndocument"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+lcl: 1.0
+document:
+  id: missing-unit
+  title: A duration without its unit
+  language: en
+
+model:
+  entities:
+    - {id: box, title: Box}
+
+views:
+  - id: board
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: box, shape: rectangle, at: [860, 490], size: [200, 100]}
+
+stories:
+  - id: main
+    audience: anyone
+    objectives:
+      - {id: see-the-box, statement: See the box appear.}
+    scenes:
+      - id: appear
+        view: board
+        covers: [see-the-box]
+        actions:
+          - reveal: {target: box, duration: 800}

@@ -1,0 +1,24 @@
+{
+  "summary": "A plain scalar continued on the next line is refused. The fix writes it on one line, which is what YAML would have read.",
+  "diagnostics": [
+    {
+      "code": "LCL-P009",
+      "severity": "error",
+      "message": "This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.",
+      "span": {
+        "start": {
+          "line": 4,
+          "column": 10
+        },
+        "end": {
+          "line": 5,
+          "column": 19
+        },
+        "text": "A title that goes on\n    over two lines"
+      },
+      "fix": {
+        "replacement": "A title that goes on over two lines"
+      }
+    }
+  ]
+}

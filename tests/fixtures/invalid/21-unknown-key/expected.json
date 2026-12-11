@@ -1,0 +1,24 @@
+{
+  "summary": "A misspelled key is an error that names the closest valid key.",
+  "diagnostics": [
+    {
+      "code": "LCL-S004",
+      "severity": "error",
+      "message": "`document` has no key `langauge`. Did you mean `language`?",
+      "span": {
+        "start": {
+          "line": 5,
+          "column": 3
+        },
+        "end": {
+          "line": 5,
+          "column": 11
+        },
+        "text": "langauge"
+      },
+      "fix": {
+        "replacement": "language"
+      }
+    }
+  ]
+}

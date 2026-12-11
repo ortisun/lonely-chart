@@ -1,0 +1,21 @@
+{
+  "summary": "A collection nested deeper than 64 levels is refused at the first level past the limit.",
+  "diagnostics": [
+    {
+      "code": "LCL-P011",
+      "severity": "error",
+      "message": "This collection is nested 65 levels deep, and the limit is 64. Flatten the structure.",
+      "span": {
+        "start": {
+          "line": 7,
+          "column": 73
+        },
+        "end": {
+          "line": 7,
+          "column": 74
+        },
+        "text": "["
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+lcl: 1.0
+document:
+  id: with-extension
+  title: Data that a plugin keeps
+  language: en
+
+model:
+  entities:
+    - {id: draft, title: Draft}
+
+# A plugin keeps its own data under ext, under its declared name.
+ext:
+  acme-review:
+    reviewer: Ana
+    approved: true

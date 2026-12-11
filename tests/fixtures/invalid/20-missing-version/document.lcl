@@ -1,0 +1,4 @@
+# The first key must say which version of LCL the file is written in.
+document:
+  id: no-version
+  title: A document without its version

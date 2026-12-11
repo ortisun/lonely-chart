@@ -1,0 +1,62 @@
+lcl: 1.0
+document:
+  id: osi-stack
+  title: The seven layers of the OSI model
+  language: en
+
+model:
+  entities:
+    - {id: application, title: Application}
+    - {id: presentation, title: Presentation}
+    - {id: session, title: Session}
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+    - {id: data-link, title: Data link}
+    - {id: physical, title: Physical}
+
+views:
+  - id: stack
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: stack-title, shape: text, at: [760, 20], size: [400, 60], text: The OSI model}
+      - {entity: application, shape: rectangle, at: [760, 100], size: [400, 100], text: 7 Application}
+      - {entity: presentation, shape: rectangle, at: [760, 230], size: [400, 100], text: 6 Presentation}
+      - {entity: session, shape: rectangle, at: [760, 360], size: [400, 100], text: 5 Session}
+      - {entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}
+      - {entity: network, shape: rectangle, at: [760, 620], size: [400, 100], text: 3 Network}
+      - {entity: data-link, shape: rectangle, at: [760, 750], size: [400, 100], text: 2 Data link}
+      - {entity: physical, shape: rectangle, at: [760, 880], size: [400, 100], text: 1 Physical}
+
+stories:
+  - id: top-down
+    audience: student
+    objectives:
+      - id: name-the-layers
+        statement: Name the seven layers in order, from the top.
+      - id: see-two-groups
+        statement: Tell the layers that serve the application from the layers that move the bits.
+    scenes:
+      - id: the-stack
+        view: stack
+        covers: [name-the-layers]
+        actions:
+          - reveal: stack-title
+          - reveal: {target: application, duration: 400ms}
+          - reveal: {target: presentation, duration: 400ms}
+          - reveal: {target: session, duration: 400ms}
+          - together:
+              - reveal: transport
+              - then:
+                  - wait: 200ms
+                  - reveal: network
+                  - reveal: [data-link, physical]
+      - id: two-groups
+        covers: [see-two-groups]
+        actions:
+          - spotlight: [application, presentation, session]
+          - wait: 1s
+          - spotlight: [transport, network, data-link, physical]
+          - together:
+              - zoom: {target: [transport, network, data-link, physical], duration: 1s}
+              - fade: {target: stack-title, to: 0, duration: 600ms}

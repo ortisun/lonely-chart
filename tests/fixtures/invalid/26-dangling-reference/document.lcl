@@ -1,0 +1,28 @@
+lcl: 1.0
+document:
+  id: dangling-reference
+  title: A reference to an entity that does not exist
+  language: en
+
+model:
+  entities:
+    - {id: validation, title: Validate payment}
+
+views:
+  - id: flow
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: validation, shape: rectangle, at: [760, 490], size: [400, 100], text: Validate payment}
+
+stories:
+  - id: main
+    audience: engineer
+    objectives:
+      - {id: see-validation, statement: See where the payment is validated.}
+    scenes:
+      - id: overview
+        view: flow
+        covers: [see-validation]
+        actions:
+          - reveal: validaton

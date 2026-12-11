@@ -1,0 +1,21 @@
+{
+  "summary": "A file holds one document, so a document marker is refused.",
+  "diagnostics": [
+    {
+      "code": "LCL-P005",
+      "severity": "error",
+      "message": "A file holds one document. Move the document after `---` into a file of its own.",
+      "span": {
+        "start": {
+          "line": 5,
+          "column": 1
+        },
+        "end": {
+          "line": 5,
+          "column": 4
+        },
+        "text": "---"
+      }
+    }
+  ]
+}

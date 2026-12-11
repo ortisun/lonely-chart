@@ -1,0 +1,4 @@
+{
+  "summary": "Comments, blank lines, mixed indentation, quoted scalars, block scalars and flow collections. The round trip must give back every byte of this file.",
+  "diagnostics": []
+}

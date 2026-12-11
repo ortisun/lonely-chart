@@ -1,0 +1,24 @@
+{
+  "summary": "An unquoted hexadecimal color is a comment in YAML, so the field is empty. The diagnostic says why and quotes the color as the fix.",
+  "diagnostics": [
+    {
+      "code": "LCL-S012",
+      "severity": "error",
+      "message": "`fill` has no value: after a space, `#` starts a comment, so `#1F6FEB` was read as a comment. Quote the color.",
+      "span": {
+        "start": {
+          "line": 20,
+          "column": 15
+        },
+        "end": {
+          "line": 20,
+          "column": 22
+        },
+        "text": "#1F6FEB"
+      },
+      "fix": {
+        "replacement": "\"#1F6FEB\""
+      }
+    }
+  ]
+}
