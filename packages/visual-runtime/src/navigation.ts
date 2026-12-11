@@ -1,7 +1,7 @@
 import { compose } from "./frame.ts";
 import { nameOf } from "./outline.ts";
 import type { PlanIndex } from "./plan.ts";
-import { type Position, type StateOptions, stateAt } from "./state.ts";
+import { type Position, type StateOptions, type WorldState, stateAt } from "./state.ts";
 
 /**
  * One object a viewer can reach on the canvas with the keyboard (design 2, contract 5): a
@@ -33,7 +33,14 @@ export type Direction = "left" | "right" | "up" | "down";
  * objectsAt(index, { story: "main", path: ["seven-layers"], timeMs: 4300 })[0]?.name; // "Application"
  */
 export function objectsAt(index: PlanIndex, position: Position, options: StateOptions = {}): CanvasObject[] {
-  const state = stateAt(index, position, options);
+  return objectsIn(index, stateAt(index, position, options));
+}
+
+/**
+ * The objects of the canvas in a state, in reading order, as {@link objectsAt} gives them; the
+ * player gives it the state of exploring.
+ */
+export function objectsIn(index: PlanIndex, state: WorldState): CanvasObject[] {
   const frame = compose(index, state);
   const objects: CanvasObject[] = [];
   for (const node of frame.nodes) {
