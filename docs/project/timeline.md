@@ -52,3 +52,4 @@ enters it when the tool is run.
 *   **Measured.** [The resolution stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-resolution-stage.md)
 *   **Measured.** [The schema stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-schema-stage.md)
 *   **Measured.** [The semantic stage on the fixtures](../verification/2026-12-11-the-semantic-stage.md)
+*   **Measured.** [The WebAssembly spike: the compiler in the browser's engine](../verification/2026-12-11-the-webassembly-spike.md)

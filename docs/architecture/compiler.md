@@ -329,8 +329,11 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     and no player reads it. Imports are not resolved, the names read by expressions in
     appearance fields are not checked, the fields of an appearance are kept as written, and
     the schema does not yet produce a typed tree or a JSON Schema.
-*   **It is not built for the browser yet.** The crate builds for the native targets; the
-    WebAssembly build is the next spike of [the roadmap](../project/roadmap.md).
+*   **It is not packaged for the browser yet.** A spike built the crate for WebAssembly
+    with no change: 99 kilobytes with gzip, the same diagnostics as natively on every
+    fixture, and 5.1 milliseconds for the 1,000 entities in V8
+    ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). The
+    boundary with JavaScript is built with the player.
 *   **One command runs it.** `lonely-chart validate` prints its diagnostics
     ([Commands](../reference/commands.md)); the commands that format a document and write
     its plan are not built.
@@ -351,6 +354,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |
 | 2026-12-11 | Every transition of the plan carries its reduced form, as design 2, decision 7 asks. |
 | 2026-12-11 | The command `validate` runs the compiler ([Commands](../reference/commands.md)). |
 | 2026-12-11 | The lowering stage is built, with `lcl::compile` and the plan in memory ([the lowering stage](../verification/2026-12-11-the-lowering-stage.md)). |
