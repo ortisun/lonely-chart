@@ -12,7 +12,8 @@ This page is the rule for everything under `docs/`. It says where a page lives, 
 page it is, where a change to the system is written, and how a sentence is written. Follow it
 for every new feature and every correction. A reader finds here the folders and their purpose,
 the kinds of page with a template for each, the rule that decides where new text goes, the
-rules of writing, and how the same pages are used to build a manual and a public site.
+rules of writing, what each kind of change must document, and how the same pages are used
+to build a manual and a public site.
 
 The standard applies from the first page of the project, written on 2026-12-10
 ([decision record 1](../architecture/decisions/0001-the-documents-follow-one-standard.md)).
@@ -107,7 +108,7 @@ old one.**
 |---|---|
 | A new component, action or kind of view | Its family's section of the reference of the language (`reference/language.md`, written with milestone 1), beside the items of the same family, and each guide page that should now mention it |
 | A new command or option | Its group in the reference of commands (`reference/commands.md`, written with milestone 1), then the guide page of its area |
-| A new diagnostic | The reference of diagnostics (`reference/diagnostics.md`, written with milestone 1), by its code |
+| A new diagnostic | [The reference of diagnostics](../reference/diagnostics.md), by its code, with an example that a test runs |
 | A new word of the project | The [glossary](../reference/glossary.md), in alphabetical order |
 | A new capability of an existing part | The guide page of that part: the section that explains the capability's subject is rewritten to include it |
 | A new part of the system | A new page in the area it belongs to, added to the area's index and to the navigation at its place in the learning order |
@@ -149,6 +150,64 @@ listed; a change of what the system does is.
 | 2027-01-12 | The parser reports the span of a key refused by the subset ([note](../../verification/...)). |
 | 2026-12-10 | First written. |
 ```
+
+## What a change documents
+
+The owner made it a rule of the project on 2026-12-11
+([the brief](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)): **a
+feature and a correction are not done until their documents are written, and the documents
+are rich**. Rich means that each reader finds their own answer. The newcomer finds a worked
+example, and the user finds the steps. The person looking something up finds every item,
+and the maintainer finds the reason and the evidence. The previous section says where a
+change goes; this one says what each kind of change must bring, in the same branch as its
+code.
+
+The four kinds of page follow the four needs that Diátaxis names (Procida, diataxis.fr): a
+tutorial teaches by doing (`overview/`), a guide helps a task (`guide/`), a reference lists
+every item for lookup (`reference/`), and a concept explains why (`architecture/` and the
+concept pages of `guide/`). A change that touches what a person does usually needs more than
+one of them, and a page keeps to its own kind.
+
+| The change | What it brings, besides its code and tests |
+|---|---|
+| A feature a person uses (a command, a key of the language, an action, a control) | The guide page of its area, with a worked example that was run. Its entry in the reference, complete: syntax, default, limits, an example. Its words in the [glossary](../reference/glossary.md). A diagram when it has parts or steps that follow each other |
+| A part of the system (a crate, a package, a stage of the compiler) | The concept page that explains how it is built and why, with a diagram at one level of zoom and the rules it keeps. The documentation of its public items in the code |
+| A diagnostic | Its entry in [the reference of diagnostics](../reference/diagnostics.md): what it means, an example that gives it, the message, the fix and the fixture. `make fixtures` refuses a code of `tests/fixtures/codes.json` that has no entry |
+| A correction of a bug | The sentences that described the wrong behavior are rewritten, and the page's history table names the correction. A test reproduces the bug. When the bug was in a page, the page is corrected |
+| A change of performance | The figure, with its unit and its date, in the page that states it, and a verification note with the method |
+| A breaking change | Every page that shows the old form, rewritten. The commit's `BREAKING CHANGE:` footer says what a user does, because the release notes are drawn from it |
+| A dependency, a notation or a service | The fixture that needs it, its license and its version, in the page of its part ([decision record 7](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)) |
+| Something measured | A verification note, and the figure with a link in each living page that states it |
+| A decision that is expensive to reverse | A decision record with the status `proposed` |
+
+What makes a page rich, in every kind:
+
+*   **An example that runs.** A command is shown with the output of a real run, a document
+    with what the compiler says about it, and a public function of the code with an example
+    that `cargo test` runs. An example that was not run is not shown.
+*   **A diagram where the text describes a structure or a sequence**, drawn in Mermaid in the
+    page, at one level of zoom, with a sentence after it that says what it shows.
+*   **The reason beside the rule**, and the evidence beside the claim: a link to the decision
+    record, the design or the verification note.
+*   **The limits**: what it does not do, what is not built yet, what fails and how.
+*   **The words in full and the same word for the same thing**, as the glossary gives them.
+
+The code documents itself at the same standard. Every public item of a crate has a
+documentation comment that says what it is for (the compiler refuses a missing one with
+`missing_docs`), a function that can panic or fail says when, and a module opens with an
+example. `make rustdoc` builds the documentation of the code with warnings as errors, and
+`cargo test` runs its examples.
+
+Three checks enforce what a machine can check, and the owner's review judges the rest:
+
+| Check | What it refuses |
+|---|---|
+| `make docs-follow` (`tools/check_docs_follow.py`) | A branch with a `feat`, `fix` or `perf` commit, or a breaking change, that changes code and no page under `docs/` |
+| `make rustdoc` and the lint `missing_docs` | A public item of the Rust code with no documentation, and a documentation link that leads nowhere |
+| `make fixtures` | A code of the registry with no entry in the reference of diagnostics, or an entry with no code |
+
+The `lonely-chart-documentation` skill in `.claude/skills/` gives the practice behind this
+section, with its sources.
 
 ## The kinds of page
 
@@ -355,8 +414,12 @@ uv run python tools/check_docs.py --write-timeline
 The second form writes [the timeline](../project/timeline.md) again from the front matter of
 the records. Run it after adding a brief, a design, a decision or a note.
 
+`make check` runs it with `--strict`, together with the three checks of
+[what a change documents](#what-a-change-documents).
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A feature and a correction bring their documents, by kind of change, and three checks enforce it ([the owner's request](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
 | 2026-12-10 | First written, adapted from the owner's documentation skill ([decision record 1](../architecture/decisions/0001-the-documents-follow-one-standard.md)). |

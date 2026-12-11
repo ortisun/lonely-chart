@@ -53,6 +53,11 @@ work is arranged around it.
     as Gitflow finishes a feature
     ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
     A pull request is used once the branch is on GitHub.
+*   **A change brings its documents.** A feature or a correction is done when the pages
+    that [the documentation standard](../contributing/documentation-standard.md#what-a-change-documents)
+    asks for are written, with examples that were run, and `make check` refuses a branch
+    whose features change no page
+    ([the owner's rule](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)).
 *   **What needs people is scheduled by name.** Usability sessions, the judgment of a visual
     baseline, and the reading of a license at its source are tasks of the owner, and a
     milestone does not close on an agent's word for them.
@@ -221,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A change brings its documents, and checks enforce it ([the owner's rule](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
 | 2026-12-11 | The parser spike is run and the parser is built in `crates/lcl` ([the note](../verification/2026-12-11-the-parser-spike.md)). |
 | 2026-12-11 | An agent merges its finished feature into `develop` ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |
 | 2026-12-11 | The release tool of the repository skeleton ([the release guide](../operations/release.md)). |

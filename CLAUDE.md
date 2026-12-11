@@ -52,6 +52,7 @@ the decisions.
 | `lonely-chart-project-organization` | Starting any task, branching, committing, reviewing, splitting work between agents, releasing |
 | `lonely-chart-architecture` | Adding a crate, a package, a plugin, a dependency, a format, a command or a boundary, or writing a design or a decision record |
 | `lonely-chart-visual-design` | Changing anything a person sees: themes, tokens, components, diagrams, charts, assets, motion |
+| `lonely-chart-documentation` | Implementing a feature, correcting a bug, adding a diagnostic, a command, a key or a crate, or writing any page or doc comment |
 | `lonely-chart-ux-patterns` | Designing a flow, a control, a shortcut, an error, a first run, the player, or a usability session |
 
 ## The plan decides what is built
@@ -67,10 +68,18 @@ the decisions.
 
 ## The documents follow one standard
 
-**Every change updates the documents.** A new feature, a correction and a refactoring each
-end with the pages that describe what changed brought up to date, by
-[the documentation standard](docs/contributing/documentation-standard.md): read it before
-writing a page.
+**A feature or a correction is not done until its documents are written, and they are
+rich.** The owner made it a rule on 2026-12-11
+([the brief](docs/project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)).
+Load the `lonely-chart-documentation` skill, and write in the same branch what
+[the documentation standard, "What a change documents"](docs/contributing/documentation-standard.md#what-a-change-documents)
+asks for the kind of change: the guide page with a worked example that was run, the complete
+reference entry, the concept page with a diagram, the documentation of every public item
+with examples that `cargo test` runs, the glossary words, a verification note for a figure.
+A correction rewrites the sentences that described the wrong behavior and adds a test. A
+refactoring updates the pages it makes wrong. `make check` refuses a branch whose `feat`,
+`fix` or `perf` commits change no page, public code without documentation, and a
+diagnostic without its entry in the reference.
 
 *   **Two orders, kept apart.** The living pages (`docs/overview/`, `docs/guide/<area>/`,
     `docs/reference/`, `docs/operations/`, the concept pages of `docs/architecture/`, the
