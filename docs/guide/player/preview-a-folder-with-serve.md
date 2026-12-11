@@ -45,6 +45,7 @@ From a clone of the repository, run it as `cargo run -q -p lonely-chart -- serve
 The last part of the address, `<secret>` here, is 32 hexadecimal digits made for this run;
 open the address as printed. When the port 4747 is taken, choose another with
 `--port`, or `--port 0` to let the system choose; the address printed has the port in use.
+A script that reads only the address, with `| head -1`, leaves the server running.
 
 ## Play a document
 
@@ -108,4 +109,5 @@ player runs only its own, and no other site may show a page of the server in a f
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Correction: a script that reads only the first line, with `| head -1`, leaves the server running. |
 | 2026-12-11 | First written, with `serve` ([the note](../../verification/2026-12-11-serve.md)). |

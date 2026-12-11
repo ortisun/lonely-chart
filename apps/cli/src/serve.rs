@@ -9,6 +9,7 @@
 //! that the routing rules are tested without a socket.
 
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -86,10 +87,17 @@ pub fn serve(path: &Path, port: u16) -> ExitCode {
         token,
         port: address.port(),
     };
-    println!("Serving `{}` at {}", path.display(), session.address());
-    println!(
-        "Open that address in a browser: it works for this session only. Press Control-C to stop."
+    // Written without `println!`, which stops the process when its output is closed, as by
+    // `lonely-chart serve | head -1`: the server goes on serving without being heard.
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(
+        out,
+        "Serving `{}` at {}\nOpen that address in a browser: it works for this session only. Press Control-C to stop.",
+        path.display(),
+        session.address()
     );
+    let _ = out.flush();
+    drop(out);
     for request in server.incoming_requests() {
         let host = request
             .headers()
