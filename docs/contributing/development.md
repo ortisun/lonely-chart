@@ -37,11 +37,11 @@ The repository needs `rustup`, which installs the Rust version pinned in
     cargo test --workspace
     ...
     uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
-    64 passed in 1.78s
+    66 passed in 1.24s
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    46 pages (3 brief, 3 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 reference, 1 standard, 8 template)
+    47 pages (4 brief, 3 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 reference, 1 standard, 8 template)
     0 findings in 0 pages
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml
     30 fixtures, 0 problems
@@ -105,7 +105,17 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
 2.  Commit in small steps, each with a message in the form of the next section.
 3.  Update the pages that describe what changed
     ([the documentation standard](documentation-standard.md)) and run the checks.
-4.  Open a pull request into `develop`.
+4.  Finish the feature into `develop` with a merge commit, and delete the branch. The owner
+    or the agent that did the work may do it
+    ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
+    Once the branch is on GitHub, the merge goes through a pull request into `develop`.
+
+    ```bash
+    git switch develop
+    git merge --no-ff feature/<subject>
+    make check
+    git branch -d feature/<subject>
+    ```
 
 ### Release a version and repair one
 
@@ -132,6 +142,10 @@ it), and it has no final period. The first line fits in 72 characters. A blank l
 it from the body. The hook and continuous integration refuse a message that breaks one of
 these rules, through `tools/check_commits.py`. A merge commit written by Git is accepted as
 it is.
+
+A message names no co-author: it has no `Co-Authored-By` trailer and no attribution line,
+and neither has the description of a pull request. The check refuses the trailer
+([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
 
 | Type | For | Effect on the version |
 |---|---|---|
@@ -208,6 +222,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | An agent finishes its feature into `develop`, and a commit names no co-author ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |
 | 2026-12-11 | The skills for agents and the template of a pull request. |
 | 2026-12-11 | A release is computed and prepared by `tools/release.py`, with `CHANGELOG.md` and the job `release` ([the release guide](../operations/release.md)). |
 | 2026-12-11 | `make check` also checks the language fixtures, with ruamel.yaml as a tool of the check. |

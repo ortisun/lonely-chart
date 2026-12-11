@@ -13,3 +13,4 @@ summary: "What the owner asked for, as received, and the review of each request,
 | 2026-12-10 | [The master product and engineering prompt](2026-12-10-the-master-product-and-engineering-prompt.md): the request that starts the project, with the requirement that everything lives in one repository |
 | 2026-12-10 | [Review of the master prompt](2026-12-10-review-of-the-master-prompt.md): what the prompt gets right, where its requirements conflict, what to postpone, and the questions for the owner |
 | 2026-12-10 | [The owner's answers on the license and on who builds](2026-12-10-the-owner-answers-on-the-license-and-the-builder.md): the most permissive license possible, and one person with agents |
+| 2026-12-11 | [The owner lets agents merge into develop](2026-12-11-the-owner-lets-agents-merge-into-develop.md): an agent finishes a feature into `develop` by Gitflow, and commits and pull requests name no co-author |

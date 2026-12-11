@@ -47,7 +47,12 @@ work is arranged around it.
     the code against it.
 *   **The owner decides and looks.** The owner accepts decision records, approves the shape
     of the language, and watches each golden presentation play. An agent does not accept a
-    proposed decision record, merge into `develop` or `main`, or cut a release.
+    proposed decision record, merge into `main`, or cut a release.
+*   **An agent integrates its own feature.** When its work passes `make check`, the agent
+    merges its `feature/*` branch into `develop` with a merge commit and deletes the branch,
+    as Gitflow finishes a feature
+    ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
+    A pull request is used once the branch is on GitHub.
 *   **What needs people is scheduled by name.** Usability sessions, the judgment of a visual
     baseline, and the reading of a license at its source are tasks of the owner, and a
     milestone does not close on an agent's word for them.
@@ -216,6 +221,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | An agent merges its finished feature into `develop` ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |
 | 2026-12-11 | The release tool of the repository skeleton ([the release guide](../operations/release.md)). |
 | 2026-12-11 | The language fixtures of Phase 0 are written, waiting for the owner's review ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | The repository skeleton of Phase 0 is built, without the pnpm workspace. |

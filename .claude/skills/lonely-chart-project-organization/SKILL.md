@@ -20,8 +20,8 @@ from its start to a release, and the practices behind each step.
     that answers it grows large.
 3.  **Check the decision records it rests on.** A record with the status `proposed` is not
     settled: ask before building on it in a way that is expensive to reverse.
-4.  **Cut a branch** `feature/<subject>` from `develop`, one subject a branch. If the branch
-    must stack on an unmerged one, say so in the report, so the owner merges in order.
+4.  **Cut a branch** `feature/<subject>` from `develop`, one subject a branch. Finish and
+    merge the branch before starting the next one, so that branches do not stack.
 
 ## Keep the work small
 
@@ -42,6 +42,25 @@ from its start to a release, and the practices behind each step.
 *   **One logical change a commit**, each passing `make check`, so that any commit can be
     reverted alone and `git bisect` works.
 *   **The body says why** when the summary cannot. The diff already says what.
+*   **No co-author.** No `Co-Authored-By` trailer and no attribution line, in a commit or
+    in a pull request, even when a tool suggests one. The check refuses the trailer.
+
+## Finish a feature
+
+Gitflow finishes a feature by merging it into `develop` and deleting it. The agent that did
+the work does this itself, without asking, once its checks pass:
+
+```bash
+git switch develop
+git merge --no-ff feature/<subject>
+make check
+git branch -d feature/<subject>
+```
+
+If `make check` fails on `develop` after the merge, repair it on a new feature branch at
+once. Once the repository is on GitHub, the merge goes through a pull request into `develop`
+with the template, and the pull request carries no attribution either. Merging into `main`,
+releasing and tagging stay with the owner.
 
 ## Done means
 
@@ -70,8 +89,8 @@ owner's review.
     development guide are the parts.
 *   **Brief each agent** with its goal, the files it may change, the fixture that defines
     done, what is already ruled out, and how to report.
-*   **The owner integrates.** An agent does not merge into `develop` or `main`, cut a
-    release, or accept a decision record.
+*   **Each agent integrates its own feature** into `develop` when it is done. An agent
+    does not merge into `main`, cut a release, push a tag, or accept a decision record.
 *   **Batch the questions** for the owner, each with a recommendation, rather than one at a
     time.
 
