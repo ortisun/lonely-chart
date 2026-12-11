@@ -238,3 +238,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     1.5× and 2× (keys `<` and `>`), each with a key as contract 5 asks. Backward, the clock
     goes back along the path, so a scene reached by a choice returns to the scene the viewer
     chose it from ([the note](../../verification/2026-12-11-speed-and-reverse.md)).
+*   **2026-12-11.** `lonely-chart serve` plays the documents of a project folder in the
+    player, each compiled when its page is opened; it serves no studio yet. Its pages follow
+    contract 4: the list says what to do when the folder holds no document, and a document
+    with an error shows its diagnostics and what to do instead of the player
+    ([the note](../../verification/2026-12-11-serve.md)).

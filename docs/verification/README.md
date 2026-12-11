@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [Serve](2026-12-11-serve.md) | The page of the OSI Model, compiled per request, in a median of 0.68 ms; every refusal of the threat model as specified (421, 404, 405); a folder played in Chrome and an edit shown after a reload |
 | 2026-12-11 | [Speed and reverse](2026-12-11-speed-and-reverse.md) | Backward at 2×, the OSI Model goes back through its six scenes in order to the start in 10.8 seconds, a median of 8.3 ms between frames and 2 of 1,294 above 17 ms; 3 new tests |
 | 2026-12-11 | [The offline file plays without a network](2026-12-11-the-offline-file-plays-without-a-network.md) | The OSI Model in one file of 66,661 bytes, 13,496 with gzip; from the disk it shows the story; served alone it makes one request, plays to the end, refuses a request from the page and raises no violation of its policy |
 | 2026-12-11 | [The player plays the OSI Model](2026-12-11-the-player-plays-the-osi-model.md) | In Chrome, a median of 8.3 ms between frames and 2 of 2,619 above 17 ms, 0.106 ms a frame, 11.1 kilobytes compressed, 37 tests, 79 npm packages with allowed licenses, and six defects seen and corrected |

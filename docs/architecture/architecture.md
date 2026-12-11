@@ -210,7 +210,9 @@ and the license of each package and version is checked when it is added.
 
 | Dependency | Use | License read at the source | State |
 |---|---|---|---|
-| serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
+| serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl`; serde_json also reads the tokens of the light theme for the pages of `serve`, in `apps/cli` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
+| tiny_http, with ascii, chunked_transfer, httpdate and log | The local server of `lonely-chart serve`, in `apps/cli` | MIT or Apache-2.0: each crate carries both texts | Adopted on 2026-12-11 with `serve`, for the OSI Model, whose milestone asks that `serve` work on a project folder. `cargo deny` reports no advisory |
+| getrandom | The secret of a `serve` session, from the operating system, in `apps/cli` | MIT or Apache-2.0, both texts carried. It brings r-efi on UEFI targets only, licensed MIT, Apache-2.0 or LGPL-2.1-or-later, taken as MIT | Adopted on 2026-12-11 with `serve` |
 | D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC, and BSD-3-Clause for d3-ease | Adopt in Phase 1 |
 | ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
 | TypeScript, Vitest, jsdom, json-schema-to-typescript | Types, tests, a page without a browser for the tests, the types of the plan | TypeScript Apache-2.0; the others MIT | Adopted on 2026-12-11 as tools of development, for the player of the OSI Model. None is bundled ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
@@ -275,6 +277,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | tiny_http and getrandom enter, with `serve` ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The runtime's state, clock and camera are built for the player; TypeScript, Vitest, jsdom, json-schema-to-typescript and Vite enter as tools of development ([the runtime and the player](runtime-and-player.md)). |
 | 2026-12-11 | serde, serde_json and schemars enter, to write the plan ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | The renderer keeps three rules found by the renderer spike ([the note](../verification/2026-12-11-the-renderer-spike.md)). |

@@ -2,6 +2,7 @@
 
 mod offline;
 mod report;
+mod serve;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -11,14 +12,7 @@ use lcl::resolution::Folder;
 
 /// Explain complex things as stories over one model.
 #[derive(Parser)]
-#[command(
-    name = "lonely-chart",
-    version,
-    about,
-    arg_required_else_help = true,
-    after_help = "The command serve arrives with milestone 1 of the roadmap, \
-                  docs/project/roadmap.md."
-)]
+#[command(name = "lonely-chart", version, about, arg_required_else_help = true)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -60,6 +54,19 @@ enum Command {
         #[arg(long)]
         html: bool,
     },
+    /// Play the documents of a folder in a browser, from a server on this computer.
+    ///
+    /// The server lists the documents at the address it prints, and compiles each one when
+    /// its page is opened, so that a document edited in a text editor plays as it is after a
+    /// reload. It answers only on 127.0.0.1, under a secret address made for the session,
+    /// and it writes nothing. Stop it with Control-C.
+    Serve {
+        /// A `.lcl` file, or a folder of them.
+        path: PathBuf,
+        /// The port to listen on; 0 lets the system choose a free one.
+        #[arg(long, default_value_t = serve::DEFAULT_PORT)]
+        port: u16,
+    },
 }
 
 /// The status of a command whose input cannot be read, as for a wrong argument.
@@ -70,6 +77,7 @@ fn main() -> ExitCode {
         Command::Validate { path } => validate(&path),
         Command::Fmt { path, check } => fmt(&path, check),
         Command::Build { path, html } => build(&path, html),
+        Command::Serve { path, port } => serve::serve(&path, port),
     }
 }
 

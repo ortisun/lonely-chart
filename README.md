@@ -17,8 +17,10 @@ writes the plan that the player plays in a browser
 ([Build a plan](docs/guide/language/build-a-plan.md),
 [Play a story](docs/guide/player/play-a-story.md)). `lonely-chart build --html` also writes
 the offline file, one HTML page that plays the story with no server and no network
-([Share a story as one file](docs/guide/player/share-a-story-as-one-file.md)). The studio
-and `serve` are not built yet.
+([Share a story as one file](docs/guide/player/share-a-story-as-one-file.md)). `lonely-chart serve`
+plays the documents of a folder while you write them
+([Preview a folder with serve](docs/guide/player/preview-a-folder-with-serve.md)). The studio
+is not built yet.
 
 | To learn | Read |
 |---|---|

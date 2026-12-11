@@ -1,0 +1,582 @@
+//! `lonely-chart serve`: a local server that plays the documents of a folder in the browser.
+//!
+//! The server answers only on `127.0.0.1`, only to a `Host` of `127.0.0.1` or `localhost`
+//! with its port, and only under a secret token made for the session, so that a web page open
+//! in the same browser can neither reach it by DNS rebinding nor guess its addresses. It only
+//! reads: it compiles a document when its page is asked for, and writes nothing.
+//!
+//! The answer to a request is a pure function of the request and the folder, [`answer`], so
+//! that the routing rules are tested without a socket.
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use crate::report;
+
+/// The port of `serve` when none is given.
+pub const DEFAULT_PORT: u16 = 4747;
+
+/// What the server sends back: a status, a kind of content, the body, and extra headers.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Reply {
+    /// The status code of HTTP.
+    pub status: u16,
+    /// The media type of the body.
+    pub content_type: &'static str,
+    /// The page or the text.
+    pub body: String,
+    /// Where a redirection leads.
+    pub location: Option<String>,
+    /// The content security policy of the reply, sent as a header.
+    pub policy: &'static str,
+}
+
+/// The policy of the pages the server writes itself: no script, no request, styles in the page.
+const PAGE_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/// The policy sent with a document's page, added to the one the page carries: no other site
+/// may frame it.
+const PLAYER_POLICY: &str = "frame-ancestors 'none'";
+
+/// What the server knows of its session.
+pub struct Session {
+    /// The folder or the file given to `serve`.
+    pub path: PathBuf,
+    /// The secret first part of every address.
+    pub token: String,
+    /// The port it listens on.
+    pub port: u16,
+}
+
+impl Session {
+    /// The address to open in a browser.
+    pub fn address(&self) -> String {
+        format!("http://127.0.0.1:{}/{}/", self.port, self.token)
+    }
+}
+
+/// Serve the documents of `path` until the process is stopped.
+pub fn serve(path: &Path, port: u16) -> ExitCode {
+    if let Err(status) = crate::documents_or_status(path) {
+        return status;
+    }
+    let server = match tiny_http::Server::http(("127.0.0.1", port)) {
+        Ok(server) => server,
+        Err(error) => {
+            eprintln!(
+                "The server cannot listen on 127.0.0.1:{port}: {error}. Choose another port with `--port`."
+            );
+            return ExitCode::from(crate::UNUSABLE_INPUT);
+        }
+    };
+    let Some(address) = server.server_addr().to_ip() else {
+        eprintln!("The server has no address on the network.");
+        return ExitCode::from(crate::UNUSABLE_INPUT);
+    };
+    let token = match token() {
+        Ok(token) => token,
+        Err(error) => {
+            eprintln!("No secret could be made for the session: {error}.");
+            return ExitCode::from(crate::UNUSABLE_INPUT);
+        }
+    };
+    let session = Session {
+        path: path.to_path_buf(),
+        token,
+        port: address.port(),
+    };
+    println!("Serving `{}` at {}", path.display(), session.address());
+    println!(
+        "Open that address in a browser: it works for this session only. Press Control-C to stop."
+    );
+    for request in server.incoming_requests() {
+        let host = request
+            .headers()
+            .iter()
+            .find(|header| header.field.equiv("Host"))
+            .map(|header| header.value.as_str().to_owned());
+        let method = request.method().as_str().to_owned();
+        let reply = answer(&session, &method, request.url(), host.as_deref());
+        // A browser that went away is not an error of the server.
+        let _ = request.respond(response(reply));
+    }
+    ExitCode::SUCCESS
+}
+
+fn response(reply: Reply) -> tiny_http::Response<std::io::Cursor<Vec<u8>>> {
+    let header = |name: &str, value: &str| {
+        tiny_http::Header::from_bytes(name.as_bytes(), value.as_bytes())
+            .expect("the headers of the server are ASCII")
+    };
+    let mut response = tiny_http::Response::from_string(reply.body)
+        .with_status_code(reply.status)
+        .with_header(header("Content-Type", reply.content_type))
+        .with_header(header("Content-Security-Policy", reply.policy))
+        .with_header(header("Cache-Control", "no-store"))
+        .with_header(header("Referrer-Policy", "no-referrer"))
+        .with_header(header("X-Content-Type-Options", "nosniff"));
+    if let Some(location) = reply.location {
+        response = response.with_header(header("Location", &location));
+    }
+    response
+}
+
+/// A secret of 128 random bits, written in hexadecimal.
+fn token() -> Result<String, getrandom::Error> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes)?;
+    Ok(bytes.iter().fold(String::new(), |mut text, byte| {
+        let _ = write!(text, "{byte:02x}");
+        text
+    }))
+}
+
+/// The answer to one request.
+///
+/// A `Host` other than `127.0.0.1:<port>` or `localhost:<port>` is refused with 421, a method
+/// other than `GET` or `HEAD` with 405, and an address outside the token with 404. Under the
+/// token, `/` lists the documents and `/play/<path>` plays one. A path is looked up among the
+/// documents the folder holds, never joined to the folder, so no address reaches another
+/// file.
+pub fn answer(session: &Session, method: &str, url: &str, host: Option<&str>) -> Reply {
+    let allowed = [
+        format!("127.0.0.1:{}", session.port),
+        format!("localhost:{}", session.port),
+    ];
+    if !host.is_some_and(|host| allowed.iter().any(|allowed| allowed == host)) {
+        return text(
+            421,
+            "This server answers only at 127.0.0.1 or localhost, with its port.",
+        );
+    }
+    if method != "GET" && method != "HEAD" {
+        return text(405, "This server only reads.");
+    }
+    let path = url.split(['?', '#']).next().unwrap_or("");
+    let Some(rest) = path
+        .strip_prefix('/')
+        .and_then(|path| path.strip_prefix(session.token.as_str()))
+    else {
+        return not_found();
+    };
+    if rest.is_empty() {
+        return Reply {
+            status: 308,
+            location: Some(format!("/{}/", session.token)),
+            ..text(308, "")
+        };
+    }
+    if rest == "/" {
+        return index(session);
+    }
+    if let Some(wanted) = rest.strip_prefix("/play/") {
+        return match decode(wanted) {
+            Some(wanted) => play(session, &wanted),
+            None => not_found(),
+        };
+    }
+    not_found()
+}
+
+fn text(status: u16, body: &str) -> Reply {
+    Reply {
+        status,
+        content_type: "text/plain; charset=utf-8",
+        body: body.to_owned(),
+        location: None,
+        policy: PAGE_POLICY,
+    }
+}
+
+fn not_found() -> Reply {
+    text(404, "There is nothing at this address.")
+}
+
+fn page(status: u16, body: String) -> Reply {
+    Reply {
+        status,
+        content_type: "text/html; charset=utf-8",
+        body,
+        location: None,
+        policy: PAGE_POLICY,
+    }
+}
+
+/// The folder that relative paths start from: the folder given, or the folder of a file.
+fn base(path: &Path) -> PathBuf {
+    if path.is_dir() {
+        path.to_path_buf()
+    } else {
+        path.parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf()
+    }
+}
+
+/// Each document of the session with its path from the base, written with `/`.
+fn documents(session: &Session) -> Vec<(String, PathBuf)> {
+    let base = base(&session.path);
+    crate::documents(&session.path)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|file| {
+            let relative = file.strip_prefix(&base).ok()?;
+            let parts: Option<Vec<&str>> = relative
+                .components()
+                .map(|part| part.as_os_str().to_str())
+                .collect();
+            Some((parts?.join("/"), file))
+        })
+        .collect()
+}
+
+/// What compiling a document gave: its plan, or the report of its errors.
+enum Compiled {
+    Plan(lcl::lowering::Plan),
+    Errors(String, usize),
+    Unreadable(String),
+}
+
+fn compile(file: &Path) -> Compiled {
+    let (source, diagnostics, plan) = match crate::read(file) {
+        Ok(crate::Read::Bytes(bytes)) => crate::compile_plan(file, &bytes),
+        Ok(crate::Read::TooLarge(size)) => {
+            (String::new(), vec![lcl::syntax::file_too_large(size)], None)
+        }
+        Err(error) => return Compiled::Unreadable(format!("It cannot be read: {error}.")),
+    };
+    if let Some(plan) = plan {
+        return Compiled::Plan(plan);
+    }
+    let errors = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
+        .count();
+    let rendered = diagnostics
+        .iter()
+        .map(|diagnostic| report::render(file, &source, diagnostic))
+        .collect();
+    Compiled::Errors(rendered, errors)
+}
+
+fn index(session: &Session) -> Reply {
+    let documents = documents(session);
+    let name = session.path.display().to_string();
+    let mut items = String::new();
+    for (relative, file) in &documents {
+        let href = format!("play/{}", encode(relative));
+        // A document with a plan is named by its title and shows its path; one without, by
+        // its path, and says why it does not play.
+        let (name, detail) = match compile(file) {
+            Compiled::Plan(plan) => (plan.document.title, relative.clone()),
+            Compiled::Errors(_, errors) => (
+                relative.clone(),
+                format!(
+                    "{}: open it to see where",
+                    report::plural(errors, "error", "errors")
+                ),
+            ),
+            Compiled::Unreadable(_) => (relative.clone(), "cannot be read".to_owned()),
+        };
+        let _ = write!(
+            items,
+            "<li><a href=\"{}\">{}</a><span>{}</span></li>",
+            escape(&href),
+            escape(&name),
+            escape(&detail)
+        );
+    }
+    let count = report::plural(documents.len(), "document", "documents");
+    let body = if documents.is_empty() {
+        format!(
+            "<p>There is no <code>.lcl</code> file in <code>{}</code> now. Add one, then reload this page.</p>",
+            escape(&name)
+        )
+    } else {
+        format!(
+            "<p>{count}. Choose one to play it. Each is compiled when you open it, so after you edit a document, reload its page.</p><ul>{items}</ul>"
+        )
+    };
+    page(
+        200,
+        shell(&name, &format!("<h1>{}</h1>{body}", escape(&name))),
+    )
+}
+
+fn play(session: &Session, wanted: &str) -> Reply {
+    let Some((relative, file)) = documents(session)
+        .into_iter()
+        .find(|(relative, _)| relative == wanted)
+    else {
+        return not_found();
+    };
+    match compile(&file) {
+        Compiled::Plan(plan) => Reply {
+            policy: PLAYER_POLICY,
+            ..page(
+                200,
+                crate::offline::page(&plan.document.title, &plan.to_json()),
+            )
+        },
+        Compiled::Errors(rendered, errors) => page(
+            422,
+            shell(
+                &relative,
+                &format!(
+                    "<p><a href=\"/{}/\">All documents</a></p><h1>This document cannot be played</h1><p><code>{}</code> has {}. Correct {}, save the file, then reload this page.</p><pre>{}</pre>",
+                    session.token,
+                    escape(&relative),
+                    report::plural(errors, "error", "errors"),
+                    if errors == 1 { "it" } else { "them" },
+                    escape(&rendered)
+                ),
+            ),
+        ),
+        Compiled::Unreadable(reason) => page(
+            500,
+            shell(
+                &relative,
+                &format!(
+                    "<p><a href=\"/{}/\">All documents</a></p><h1>This document cannot be played</h1><p><code>{}</code>: {}</p>",
+                    session.token,
+                    escape(&relative),
+                    escape(&reason)
+                ),
+            ),
+        ),
+    }
+}
+
+/// A page of the server around its content, styled by the tokens of the light theme.
+fn shell(title: &str, content: &str) -> String {
+    format!(
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{} · lonely-chart</title>\n<style>{}</style>\n</head>\n<body>\n<main>{content}</main>\n</body>\n</html>\n",
+        escape(title),
+        style()
+    )
+}
+
+/// The style of the server's pages, from `libraries/themes/light/tokens.json`.
+fn style() -> String {
+    let tokens: serde_json::Value =
+        serde_json::from_str(include_str!("../../../libraries/themes/light/tokens.json"))
+            .expect("the tokens of the light theme are JSON");
+    let value = |path: &str| {
+        let mut node = &tokens;
+        for part in path.split('.') {
+            node = &node[part];
+        }
+        match &node["$value"] {
+            serde_json::Value::String(text) => text.clone(),
+            serde_json::Value::Array(list) => list
+                .iter()
+                .filter_map(|item| item.as_str())
+                .map(|item| {
+                    if item.contains(' ') {
+                        format!("\"{item}\"")
+                    } else {
+                        item.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+            other => other.to_string(),
+        }
+    };
+    format!(
+        "body{{margin:0;background:{canvas};color:{text};font:16px/1.5 {sans}}}\
+         main{{max-width:60rem;margin:0 auto;padding:32px 24px}}\
+         h1{{font-size:24px;margin:0 0 8px}}\
+         p{{max-width:60ch}}\
+         code,pre{{font-family:{mono}}}\
+         pre{{background:{panel};border:1px solid {border};border-radius:8px;padding:16px;overflow:auto}}\
+         ul{{list-style:none;padding:0}}\
+         li{{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:12px 16px;margin-bottom:8px;background:{panel};border:1px solid {border};border-radius:8px}}\
+         li span{{color:{muted};font-family:{mono};font-size:14px}}\
+         a{{color:{accent};font-weight:600}}\
+         a:focus-visible{{outline:3px solid {focus};outline-offset:2px}}",
+        canvas = value("color.canvas"),
+        panel = value("color.panel"),
+        border = value("color.border"),
+        text = value("color.text.default"),
+        muted = value("color.text.muted"),
+        accent = value("color.accent"),
+        focus = value("color.focus"),
+        sans = value("font.family.sans"),
+        mono = value("font.family.mono"),
+    )
+}
+
+/// Text written into HTML, as text.
+fn escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            other => escaped.push(other),
+        }
+    }
+    escaped
+}
+
+/// A path written into an address: every byte but letters, digits, `-._~` and `/` is
+/// percent-encoded.
+fn encode(path: &str) -> String {
+    let mut encoded = String::new();
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    encoded
+}
+
+/// A path read from an address, or `None` when its percent-encoding is broken or it is not
+/// UTF-8.
+fn decode(path: &str) -> Option<String> {
+    let bytes = path.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%' {
+            let hex = std::str::from_utf8(bytes.get(at + 1..at + 3)?).ok()?;
+            decoded.push(u8::from_str_radix(hex, 16).ok()?);
+            at += 3;
+        } else {
+            decoded.push(bytes[at]);
+            at += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session() -> Session {
+        Session {
+            path: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples"),
+            token: "0123456789abcdef0123456789abcdef".to_owned(),
+            port: 4747,
+        }
+    }
+
+    const HOST: Option<&str> = Some("127.0.0.1:4747");
+    const OSI: &str = "/0123456789abcdef0123456789abcdef/play/golden/osi-model/document.lcl";
+
+    #[test]
+    fn the_list_names_each_document_by_its_title_and_path() {
+        let reply = answer(
+            &session(),
+            "GET",
+            "/0123456789abcdef0123456789abcdef/",
+            HOST,
+        );
+        assert_eq!(reply.status, 200);
+        assert!(reply.body.contains(
+            "<a href=\"play/golden/osi-model/document.lcl\">The OSI model, and what TCP/IP implements</a>"
+        ));
+        assert!(reply.body.contains("1 document. Choose one to play it."));
+        assert!(reply.policy.contains("default-src 'none'"));
+    }
+
+    #[test]
+    fn a_document_plays_in_the_page_of_the_offline_file() {
+        let reply = answer(&session(), "GET", OSI, Some("localhost:4747"));
+        assert_eq!(reply.status, 200);
+        assert!(
+            reply
+                .body
+                .contains("<title>The OSI model, and what TCP/IP implements</title>")
+        );
+        assert!(
+            reply
+                .body
+                .contains(r#"<script id="lc-plan" type="application/json">{"#)
+        );
+        assert_eq!(reply.policy, "frame-ancestors 'none'");
+    }
+
+    #[test]
+    fn another_host_is_refused_against_dns_rebinding() {
+        for host in [
+            None,
+            Some("evil.example:4747"),
+            Some("127.0.0.1:80"),
+            Some("127.0.0.1"),
+        ] {
+            assert_eq!(answer(&session(), "GET", OSI, host).status, 421, "{host:?}");
+        }
+    }
+
+    #[test]
+    fn only_reading_is_answered() {
+        assert_eq!(answer(&session(), "POST", OSI, HOST).status, 405);
+        assert_eq!(answer(&session(), "HEAD", OSI, HOST).status, 200);
+    }
+
+    #[test]
+    fn an_address_outside_the_token_or_the_documents_is_not_found() {
+        for url in [
+            "/",
+            "/play/golden/osi-model/document.lcl",
+            "/0123456789abcdef0123456789abcdee/",
+            "/0123456789abcdef0123456789abcdef/play/../../Cargo.toml",
+            "/0123456789abcdef0123456789abcdef/play/..%2f..%2fCargo.toml",
+            "/0123456789abcdef0123456789abcdef/play/golden/osi-model/README.md",
+            "/0123456789abcdef0123456789abcdef/play/golden/osi-model/document.plan.json",
+            "/0123456789abcdef0123456789abcdef/play/%zz",
+            "/0123456789abcdef0123456789abcdef/other",
+        ] {
+            assert_eq!(answer(&session(), "GET", url, HOST).status, 404, "{url}");
+        }
+    }
+
+    #[test]
+    fn the_token_without_its_slash_leads_to_the_list() {
+        let reply = answer(&session(), "GET", "/0123456789abcdef0123456789abcdef", HOST);
+        assert_eq!(reply.status, 308);
+        assert_eq!(
+            reply.location.as_deref(),
+            Some("/0123456789abcdef0123456789abcdef/")
+        );
+    }
+
+    #[test]
+    fn a_token_is_128_random_bits() {
+        let (first, second) = (token().unwrap(), token().unwrap());
+        assert_eq!(first.len(), 32);
+        assert!(first.chars().all(|character| character.is_ascii_hexdigit()));
+        assert_ne!(first, second);
+    }
+
+    #[test]
+    fn paths_are_encoded_and_decoded_and_text_is_escaped() {
+        assert_eq!(encode("a b/ç.lcl"), "a%20b/%C3%A7.lcl");
+        assert_eq!(decode("a%20b/%C3%A7.lcl").as_deref(), Some("a b/ç.lcl"));
+        assert_eq!(decode("%2"), None);
+        assert_eq!(
+            escape("<a href='x'>&\""),
+            "&lt;a href=&#39;x&#39;&gt;&amp;&quot;"
+        );
+    }
+
+    #[test]
+    fn the_style_reads_the_tokens() {
+        let style = style();
+        assert!(style.contains("background:#f6f6f3"), "{style}");
+        assert!(
+            style.contains("system-ui, -apple-system, \"Segoe UI\""),
+            "{style}"
+        );
+    }
+}

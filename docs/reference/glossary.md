@@ -55,6 +55,7 @@ synonyms for them. The entries are in alphabetical order.
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
 | Scene description | The views of a document and their appearances, as the lowering stage gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
+| Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema stage checks a document against it. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Stage | One step of the compiler: parse, schema, resolution, semantic or lowering. A stage runs only when the stages before it reported no error. See [the compiler](../architecture/compiler.md). |
@@ -69,6 +70,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Secret of a session, with `serve` ([Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md)). |
 | 2026-12-11 | Offline file, with `build --html` ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |
 | 2026-12-11 | Frame, Key, Outline, Position and Runtime, with the player ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | 2026-12-11 | Written plan, with the command `build` ([the plan](plan.md)). |

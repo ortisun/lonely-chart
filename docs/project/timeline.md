@@ -51,6 +51,7 @@ enters it when the tool is run.
 *   **Specified.** [Design 5: Transactions](../architecture/designs/05-transactions.md)
 *   **Decided.** [0010: The compiled plan is versioned JSON, generated from the Rust types](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 *   **Decided.** [0011: The command line carries the player as a generated page](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)
+*   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
 *   **Measured.** [The formatter on the fixtures and on random texts](../verification/2026-12-11-the-formatter.md)
 *   **Measured.** [A draft of the license review: each candidate's license file, read at its source](../verification/2026-12-11-the-license-review-draft.md)

@@ -52,12 +52,12 @@ fn without_arguments_shows_the_help_with_its_commands() {
     assert!(help.contains("validate"), "{help}");
     assert!(help.contains("fmt"), "{help}");
     assert!(help.contains("build"), "{help}");
-    assert!(help.contains("serve arrives"), "{help}");
+    assert!(help.contains("serve"), "{help}");
 }
 
 #[test]
 fn refuses_a_command_that_is_not_built() {
-    let output = run(&["serve", "examples"]);
+    let output = run(&["export", "examples"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("unrecognized subcommand"));
 }
@@ -405,4 +405,157 @@ fn build_html_does_not_write_through_a_symbolic_link() {
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("is not written: it is a symbolic link"));
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
+}
+
+/// A server of the test's own, stopped when dropped.
+struct Served {
+    child: std::process::Child,
+    port: u16,
+    token: String,
+}
+
+impl Served {
+    fn start(path: &str) -> Served {
+        use std::io::BufRead as _;
+        let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
+            .args(["serve", "--port", "0", path])
+            .current_dir(root())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("the server starts");
+        let mut first = String::new();
+        std::io::BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut first)
+            .unwrap();
+        // "Serving `<path>` at http://127.0.0.1:<port>/<token>/"
+        let address = first.trim().rsplit(' ').next().unwrap().to_owned();
+        let rest = address.strip_prefix("http://127.0.0.1:").expect(&first);
+        let (port, token) = rest.split_once('/').unwrap();
+        Served {
+            child,
+            port: port.parse().unwrap(),
+            token: token.trim_end_matches('/').to_owned(),
+        }
+    }
+
+    /// The status line and the body of a request, sent with the given `Host`.
+    fn get(&self, method: &str, path: &str, host: &str) -> (String, String) {
+        use std::io::{Read as _, Write as _};
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", self.port)).unwrap();
+        write!(
+            stream,
+            "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let (head, body) = response.split_once("\r\n\r\n").unwrap();
+        (head.lines().next().unwrap().to_owned(), body.to_owned())
+    }
+
+    fn host(&self) -> String {
+        format!("127.0.0.1:{}", self.port)
+    }
+}
+
+impl Drop for Served {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[test]
+fn serve_lists_and_plays_the_documents_as_they_are_now() {
+    let file = scratch("serve", b"lcl: 1.0\ndocument:\n  id: x\n  title: Before\n");
+    let folder = Path::new(&file)
+        .parent()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let served = Served::start(&folder);
+    let host = served.host();
+    let list = served.get("GET", &format!("/{}/", served.token), &host);
+    assert_eq!(list.0, "HTTP/1.1 200 OK");
+    assert!(
+        list.1.contains("<a href=\"play/document.lcl\">Before</a>"),
+        "{}",
+        list.1
+    );
+    let play = format!("/{}/play/document.lcl", served.token);
+    assert!(
+        served
+            .get("GET", &play, &host)
+            .1
+            .contains("<title>Before</title>")
+    );
+    // Edited on the disk: the next request compiles it again.
+    std::fs::write(&file, "lcl: 1.0\ndocument:\n  id: x\n  title: After\n").unwrap();
+    assert!(
+        served
+            .get("GET", &play, &host)
+            .1
+            .contains("<title>After</title>")
+    );
+    std::fs::write(
+        &file,
+        "lcl: 1.0\ndocument:\n  id: x\n  title: <b>\n  tittle: y\n",
+    )
+    .unwrap();
+    let broken = served.get("GET", &play, &host);
+    assert_eq!(broken.0, "HTTP/1.1 422 Unprocessable Entity");
+    assert!(
+        broken.1.contains("This document cannot be played"),
+        "{}",
+        broken.1
+    );
+    assert!(broken.1.contains("error[LCL-"), "{}", broken.1);
+    assert!(!broken.1.contains("<b>"), "{}", broken.1);
+    assert!(
+        broken
+            .1
+            .contains(&format!("<a href=\"/{}/\">All documents</a>", served.token)),
+        "{}",
+        broken.1
+    );
+    let list = served.get("GET", &format!("/{}/", served.token), &host);
+    assert!(
+        list.1.contains("<a href=\"play/document.lcl\">document.lcl</a><span>1 error: open it to see where</span>"),
+        "{}",
+        list.1
+    );
+}
+
+#[test]
+fn serve_refuses_another_host_a_wrong_token_and_writing() {
+    let served = Served::start("examples");
+    let host = served.host();
+    let play = format!("/{}/play/golden/osi-model/document.lcl", served.token);
+    assert_eq!(served.get("GET", &play, &host).0, "HTTP/1.1 200 OK");
+    assert_eq!(
+        served.get("GET", &play, "evil.example").0,
+        "HTTP/1.1 421 Misdirected Request"
+    );
+    assert_eq!(served.get("GET", "/", &host).0, "HTTP/1.1 404 Not Found");
+    assert_eq!(
+        served
+            .get(
+                "GET",
+                &format!("/{}/play/../../Cargo.toml", served.token),
+                &host
+            )
+            .0,
+        "HTTP/1.1 404 Not Found"
+    );
+    assert_eq!(
+        served.get("POST", &play, &host).0,
+        "HTTP/1.1 405 Method Not Allowed"
+    );
+}
+
+#[test]
+fn serve_refuses_a_path_without_a_document() {
+    let output = run(&["serve", "--port", "0", "docs"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("There is no `.lcl` file in `docs`"));
 }

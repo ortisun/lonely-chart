@@ -58,7 +58,7 @@ commit `apps/cli/assets/offline-player.html` with the change.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    81 pages (6 brief, 6 concept, 11 decision, 5 design, 7 guide, 16 index, 2 plan, 14 record, 5 reference, 1 standard, 8 template)
+    83 pages (6 brief, 6 concept, 11 decision, 5 design, 8 guide, 16 index, 2 plan, 15 record, 5 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...

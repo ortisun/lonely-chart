@@ -162,6 +162,31 @@ policy, and a request made from inside the page was refused
 At start, `main.ts` looks for the element `lc-plan` first, then for `?plan=`, then shows the
 empty state. The same player serves the development server and the offline file.
 
+## Playing a folder
+
+`lonely-chart serve` puts the same player in front of a folder while its documents are
+written. It is a thin layer of the command line: no state but the session's secret, and no
+cache.
+
+```mermaid
+sequenceDiagram
+    participant B as The browser
+    participant S as lonely-chart serve
+    participant F as The folder
+    B->>S: GET /secret/play/osi/document.lcl
+    S->>S: Host is 127.0.0.1 or localhost, secret matches
+    S->>F: list the documents, read osi/document.lcl
+    S->>S: compile, then fill the template of the offline file
+    S-->>B: 200, the player with the plan
+```
+
+The diagram shows one request: the server checks it, finds the document among those the
+folder holds, compiles it, and answers with the page of [the offline file](#the-offline-file).
+Because the page is made for each request, a reload shows the file as saved, and a document
+with an error gets its diagnostics instead. The rules of the server are in
+[the commands](../reference/commands.md#serve) and its defenses in
+[the threat model](threat-model.md).
+
 ## The rules
 
 *   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
@@ -212,6 +237,7 @@ empty state. The same player serves the development server and the offline file.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `serve` plays a folder with the page of the offline file ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The clock runs at a speed and backward ([the note](../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |
