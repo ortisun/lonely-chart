@@ -1,6 +1,5 @@
 //! Measures the built stages on a generated document of 1,000 entities, each with one
-//! appearance, for the notes `docs/verification/2026-12-11-the-parser-spike.md` and
-//! `docs/verification/2026-12-11-the-schema-stage.md`.
+//! appearance, for the notes of `docs/verification/` that measure the compiler.
 //!
 //! cargo run --release -p lcl --example `parse_timing`
 
@@ -44,5 +43,7 @@ fn main() {
         );
     };
     measure("parse", &|| lcl::parse(&source).diagnostics.len());
-    measure("parse and schema", &|| lcl::check(&source).len());
+    measure("parse, schema and resolution", &|| {
+        lcl::check(&source).len()
+    });
 }
