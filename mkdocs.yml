@@ -31,6 +31,9 @@ nav:
   - Reference:
       - reference/README.md
       - "Glossary": reference/glossary.md
+  - Operations:
+      - operations/README.md
+      - "Release a version": operations/release.md
   - Architecture:
       - architecture/README.md
       - "The architecture": architecture/architecture.md

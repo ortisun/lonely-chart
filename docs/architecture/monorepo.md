@@ -205,6 +205,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | TypeScript code | One pnpm workspace at the root, created with the first TypeScript package in milestone 1 |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
+| Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
 | Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` until a compiler runs them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
 | Content | A content check that reads the manifests, added with the first asset set |
 | Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`. The check of JavaScript dependencies comes with the pnpm workspace |
@@ -229,6 +230,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The release tool and the changelog ([the release guide](../operations/release.md)). |
 | 2026-12-11 | `tests/fixtures/` holds the 30 language fixtures, checked by `tools/check_fixtures.py` ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | The repository skeleton: the Cargo workspace with `apps/cli`, the `Makefile`, the license check and continuous integration. |
 | 2026-12-10 | The licenses an asset may have, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
