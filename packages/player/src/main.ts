@@ -1,9 +1,10 @@
 // The page of the player: it plays the plan embedded in the page, as in the offline file that
 // `lonely-chart build --html` writes; otherwise it loads one from the address `?plan=<url>` or
-// from a file the viewer opens. Without a plan it says how to make one. It draws with the
+// from a file the viewer opens or drops on the page. Without a plan it says how to make one. It draws with the
 // light theme, or the dark one when the system asks for it, and follows a change at once.
 import type { Plan } from "@lonely-chart/contracts";
 
+import { acceptDrops, choosePlan } from "./drop.ts";
 import { EMBEDDED_PLAN } from "./offline.ts";
 import { Player } from "./player.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme } from "./theme.ts";
@@ -12,6 +13,9 @@ import "./styles.css";
 const root = document.getElementById("app") as HTMLElement;
 let themeName: ThemeName = preferredTheme(matchMedia);
 let player: Player | null = null;
+// Each request for a plan takes the next number; a slower one that finds a later number gives
+// way, so a plan dropped while the address loads is not replaced when the load ends.
+let request = 0;
 
 applyTheme();
 matchMedia(DARK_QUERY).addEventListener("change", () => {
@@ -27,10 +31,11 @@ if (embedded) {
   } catch (error) {
     failed(error);
   }
-} else if (address) {
-  void load(address);
 } else {
-  empty();
+  // The offline file holds its plan; any other page takes a plan dropped on it.
+  acceptDrops(document, { over: invite, drop: dropped });
+  if (address) void load(address);
+  else empty();
 }
 
 /** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
@@ -41,15 +46,19 @@ function applyTheme(): void {
 
 async function load(url: string): Promise<void> {
   // A loading state appears only when loading takes longer than 300 ms (design 2, contract 4).
-  const slow = setTimeout(() => message("Loading the plan…", ""), 300);
+  const mine = ++request;
+  const slow = setTimeout(() => {
+    if (mine === request) message("Loading the plan…", "");
+  }, 300);
   try {
     const response = await fetch(url);
     if (!response.ok) {
       throw new Error(`The plan at ${url} could not be loaded: the server answered ${response.status}.`);
     }
-    start(JSON.parse(await response.text()) as Plan);
+    const text = await response.text();
+    if (mine === request) start(JSON.parse(text) as Plan);
   } catch (error) {
-    failed(error);
+    if (mine === request) failed(error);
   } finally {
     clearTimeout(slow);
   }
@@ -64,7 +73,39 @@ function start(plan: Plan): void {
   (window as unknown as { lonelyChart: Player }).lonelyChart = player;
 }
 
-function empty(): void {
+/** The invitation shown while a file is dragged over the page. */
+function invite(active: boolean): void {
+  let overlay = document.querySelector<HTMLElement>(".lc-drop");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.className = "lc-drop";
+    // Dragging is done with a pointer; the keyboard has Open a plan.
+    overlay.setAttribute("aria-hidden", "true");
+    const text = document.createElement("p");
+    text.textContent = "Drop the plan to play it";
+    overlay.append(text);
+    document.body.append(overlay);
+  }
+  overlay.hidden = !active;
+}
+
+async function dropped(files: readonly File[]): Promise<void> {
+  const mine = ++request;
+  const chosen = choosePlan(files);
+  if ("problem" in chosen) {
+    failed(new Error(chosen.problem));
+    return;
+  }
+  try {
+    const text = await chosen.file.text();
+    if (mine === request) start(JSON.parse(text) as Plan);
+  } catch (error) {
+    if (mine === request) failed(error);
+  }
+}
+
+/** **Open a plan**: a hidden file input and the label that shows it as a button. */
+function openControls(): HTMLElement[] {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = ".json,application/json";
@@ -82,6 +123,10 @@ function empty(): void {
   label.htmlFor = "lc-file";
   label.className = "lc-primary lc-file";
   label.textContent = "Open a plan";
+  return [input, label];
+}
+
+function empty(): void {
   const code = (text: string) => {
     const element = document.createElement("code");
     element.textContent = text;
@@ -89,12 +134,24 @@ function empty(): void {
   };
   const how = document.createElement("p");
   how.append("A plan is the file that ", code("lonely-chart build <document>"), " writes beside a document, named ", code("<name>.plan.json"), ".");
-  message("Open a plan to play it", "", [how, input, label]);
+  const drop = document.createElement("p");
+  drop.textContent = "Open one, or drop it anywhere on this page.";
+  message("Open a plan to play it", "", [how, drop, ...openControls()]);
 }
 
 function failed(error: unknown): void {
   const text = error instanceof Error ? error.message : String(error);
-  message("This plan cannot be played", text);
+  // The message takes the place of a story that was playing: stop its clock and its keys.
+  player?.dispose();
+  player = null;
+  // The offline file can play only its own plan, so it offers no other.
+  if (embedded) {
+    message("This plan cannot be played", text);
+    return;
+  }
+  const again = document.createElement("p");
+  again.textContent = "Open another plan, or drop one on this page.";
+  message("This plan cannot be played", text, [again, ...openControls()]);
 }
 
 function message(title: string, body: string, extra: HTMLElement[] = []): void {
