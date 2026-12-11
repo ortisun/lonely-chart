@@ -1,0 +1,182 @@
+---
+title: "Check a document"
+type: guide
+area: language
+date: 2026-12-11
+summary: "Run lonely-chart validate on a document or a folder, read what it reports, correct the document, and know what its exit status means."
+---
+
+# Check a document
+
+`lonely-chart validate` reads documents of LCL, runs the whole compiler on them, and prints
+each problem where it is, with what to do about it. Run it while you write a story, and in
+continuous integration so that no broken document is merged. This page shows how to run it,
+how to read what it prints, and what its exit status means.
+
+## What it does
+
+The command takes one path: a `.lcl` file, or a folder whose `.lcl` files it checks one by
+one. For each document it runs the five stages of [the compiler](../../architecture/compiler.md):
+the parse, the schema, the resolution, the semantic checks and the lowering. A stage runs
+only when the stages before it found no error, so you see the first kind of problem first.
+
+Each problem is a diagnostic. It has a severity, a code such as `LCL-R001`, a message that
+says what is wrong and what to do, the place in the file, and sometimes a related place and
+a fix. [The reference of diagnostics](../../reference/diagnostics.md) explains every code.
+
+| Severity | What it means | Does the command fail? |
+|---|---|---|
+| `error` | The document cannot be compiled | Yes, with the status 1 |
+| `warning` | The document compiles, but probably not as you meant | No |
+| `info` | A fact worth knowing, such as a choice the compiler made | No |
+
+## How it works
+
+```mermaid
+flowchart LR
+    path["path<br/>file or folder"] --> find["find the .lcl files"]
+    find --> compile["compile each one<br/>in its folder"]
+    compile --> print["print each diagnostic<br/>where it is"]
+    print --> summary["summary line"]
+    summary --> status{"any error?"}
+    status -- "yes" --> one["status 1"]
+    status -- "no" --> zero["status 0"]
+```
+
+The diagram shows the order of the work. A document is compiled with its own folder as its
+package, so a path such as `diagrams/payment.mmd` is looked up next to the document, and a
+path that leaves that folder is refused. Folders whose name starts with a dot are skipped,
+and the files are checked in the order of their paths, so the output is the same on every
+run.
+
+## Install the command
+
+The command is not packaged yet. Build it from a clone of the repository with Cargo, which
+puts it in `~/.cargo/bin`, a folder on the path once Rust is installed:
+
+```bash
+cargo install --path apps/cli
+```
+
+Check that it runs:
+
+```bash
+lonely-chart --version
+```
+
+## Run it on a document
+
+Run the command in the folder that holds the story, with the path of the document:
+
+```bash
+lonely-chart validate payment/document.lcl
+```
+
+This document reveals `validaton`, a word with a letter missing:
+
+```yaml
+stories:
+  - id: main
+    scenes:
+      - id: arrive
+        view: flow
+        actions:
+          - reveal: request
+          - reveal: validaton
+```
+
+The command prints:
+
+```text
+error[LCL-R001]: Nothing in this document is named `validaton`. Did you mean `validation`?
+  --> payment/document.lcl:27:21
+   |
+27 |           - reveal: validaton
+   |                     ^^^^^^^^^
+   = fix: replace it with `validation`
+
+Checked 1 file: 1 error, 0 warnings, 0 info.
+```
+
+## Read what it prints
+
+Each diagnostic is a block of lines:
+
+1.  **The first line** is the severity, the code in brackets, and the message.
+2.  **The arrow** gives the file, the line and the column, counted from 1. A column counts
+    characters, so an accented letter is one column. Most editors open the place when you
+    select it.
+3.  **The source line** is shown with marks under the part of the line that the
+    diagnostic is about.
+4.  **`= related at`** points at a second place that explains the first, such as where an
+    identifier was first used.
+5.  **`= fix`** is the change the compiler is certain of. It is offered only when only one
+    correction makes sense.
+
+The last line counts the files and the diagnostics of each severity.
+
+## Correct the document and check it again
+
+Apply the fix: write `validation`. Then run the command on the folder, which checks every
+document in it:
+
+```bash
+lonely-chart validate payment
+```
+
+```text
+Checked 1 file: no problems.
+```
+
+The status is 0, so a script or a step of continuous integration that runs the command
+passes.
+
+## Use it in a script
+
+The exit status says what was found:
+
+| Status | When |
+|---|---|
+| `0` | No document has an error. Warnings and information may have been printed |
+| `1` | At least one document has an error |
+| `2` | The command could not run: the path does not exist, holds no `.lcl` file, cannot be read, or the arguments are wrong |
+
+The diagnostics and the summary go to the standard output. A message about the path or the
+arguments goes to the standard error.
+
+## What it writes
+
+Nothing. The command reads the documents and the files their paths name, and writes no
+file. The plan the compiler makes is not saved: the `build` command will write it.
+
+## Limits
+
+*   **One path at a time.** To check two folders, run the command twice, or give their
+    common parent.
+*   **No machine-readable output.** The output is for people. A format for tools and agents
+    comes with the studio's problems panel.
+*   **No color and no fix applied.** The fixes are printed, not written into the file; the
+    formatter of build step 8 and the transactions of build step 7 will apply them.
+*   **Imports and libraries are not resolved**, because packages are not built; see
+    [the roadmap](../../project/roadmap.md).
+
+## What was measured
+
+The compiler takes a median of 4.2 milliseconds for a document of 1,000 entities and 1,000
+appearances on an Apple M3 Max, measured on 2026-12-11
+([the lowering stage](../../verification/2026-12-11-the-lowering-stage.md)).
+
+## Related pages
+
+*   [Commands](../../reference/commands.md): the complete entry of `validate`.
+*   [Diagnostics](../../reference/diagnostics.md): every code, with an example the compiler
+    runs.
+*   [The compiler](../../architecture/compiler.md): the stages and the plan.
+*   [Design 1, contract 4](../../architecture/designs/01-the-lonely-chart-language.md): the
+    commands as specified.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with the command `validate`. |

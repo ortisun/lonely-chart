@@ -1,8 +1,10 @@
 # lonely-chart
 
-A tool for explaining complex things as stories over one model. The repository holds the plan
-and its skeleton: the checks, a command line that prints its version, and the language
-fixtures in `tests/fixtures/`. No part of the product is built. Start with `docs/README.md`.
+A tool for explaining complex things as stories over one model. The repository holds the plan,
+the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `crates/lcl/`
+(every stage, with the plan in memory) and the command line in `apps/cli/` with one command,
+`validate`. The player, the studio and the other commands are not built. Start with
+`docs/README.md`.
 
 Run `make check` before a commit: it runs what continuous integration runs. Install the
 commit message hook once with `make hooks`.

@@ -29,7 +29,7 @@ enters it when the tool is run.
 *   **Asked.** [Review of the master prompt](briefs/2026-12-10-review-of-the-master-prompt.md)
 *   **Asked.** [The master product and engineering prompt](briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
 *   **Asked.** [The owner's answers on the license and on who builds](briefs/2026-12-10-the-owner-answers-on-the-license-and-the-builder.md)
-*   **Specified.** [Design 1: The Lonely Chart Language](../architecture/designs/01-the-lonely-chart-language.md) (drafted)
+*   **Specified.** [Design 1: The Lonely Chart Language](../architecture/designs/01-the-lonely-chart-language.md)
 *   **Specified.** [Design 2: The studio and the player](../architecture/designs/02-the-studio-and-the-player.md) (drafted)
 *   **Decided.** [0001: The documents follow one standard, ordered by learning and by date](../architecture/decisions/0001-the-documents-follow-one-standard.md)
 *   **Decided.** [0002: One compiler, written in Rust, runs natively and in the browser](../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md)
@@ -45,7 +45,7 @@ enters it when the tool is run.
 
 *   **Asked.** [The owner asks for rich documentation](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)
 *   **Asked.** [The owner lets agents merge into develop](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)
-*   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md) (drafted)
+*   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
 *   **Decided.** [0010: The compiled plan is versioned JSON, generated from the Rust types](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 *   **Measured.** [The lowering stage on the fixtures](../verification/2026-12-11-the-lowering-stage.md)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)

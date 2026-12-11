@@ -3,20 +3,24 @@ title: "Guide"
 type: index
 area: guide
 date: 2026-12-10
-summary: "The parts of lonely-chart in the order they are learned. No part is built yet, so no guide page exists."
+summary: "The parts of lonely-chart in the order they are learned, starting with checking a document of LCL."
 ---
 
 # Guide
 
-A guide page explains one part of the product to a person who uses it. No part is built, so
-this folder has no page yet. Each area receives its first page in the milestone of
-[the roadmap](../project/roadmap.md) that builds it.
+A guide page explains one part of the product to a person who uses it. Each area receives
+its first page in the milestone of [the roadmap](../project/roadmap.md) that builds it.
+
+| Page | What you learn |
+|---|---|
+| [The language](language/README.md) | Writing a story in LCL and checking it |
+| [Check a document](language/check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 
 The areas, in the order they are learned:
 
 | Area | What it will cover | First page |
 |---|---|---|
-| `language` | Writing a document in LCL, validating and formatting it | Milestone 1 |
+| `language` | Writing a document in LCL, validating and formatting it | [Check a document](language/check-a-document.md) |
 | `player` | Playing, exploring and exporting a story | Milestone 1 |
 | `studio` | Making a story on the canvas | Milestone 2 |
 | `libraries` | Assets, components, themes, templates and packages | Milestone 3 |

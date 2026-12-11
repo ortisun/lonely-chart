@@ -28,8 +28,12 @@ nav:
       - "The product": overview/product.md
   - Guide:
       - guide/README.md
+      - Language:
+          - guide/language/README.md
+          - "Check a document": guide/language/check-a-document.md
   - Reference:
       - reference/README.md
+      - "Commands": reference/commands.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:

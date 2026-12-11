@@ -7,8 +7,10 @@ derivation, a market. An author describes the subject once, in one model, and te
 story in which the same thing keeps its identity across diagrams, screenshots, code and
 equations.
 
-**State: planning.** The repository holds the plan and its skeleton: the checks, a command
-line that prints its version, and the language fixtures. No part of the product is built.
+**State: milestone 1, the language.** The compiler of LCL is built, and the command
+`lonely-chart validate` checks documents with it
+([Check a document](docs/guide/language/check-a-document.md)). The player, the studio and
+the other commands are not built yet.
 
 | To learn | Read |
 |---|---|
