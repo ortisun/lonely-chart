@@ -107,6 +107,13 @@ the state. The contract has the nine operations the prompt lists (initialize, mo
 patch, render a frame, hit test, get bounds, set camera, export, dispose). A second renderer
 and capability negotiation are written when a measured need appears.
 
+The renderer spike measured where SVG spends its time: at 2,000 nodes, drawing their labels
+costs most of every frame. The renderer therefore keeps three rules. A label too small to
+read is not drawn, a label outside the view is not drawn, and a node moves by one
+`transform` rather than by several attributes. With them, 2,000 nodes pan at 93 to 104
+frames a second in Chrome on a fast laptop, against 24 to 36 without them
+([the renderer spike](../verification/2026-12-11-the-renderer-spike.md)).
+
 ### The clients
 
 The studio and the player are one web application in two modes
@@ -259,6 +266,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The renderer keeps three rules found by the renderer spike ([the note](../verification/2026-12-11-the-renderer-spike.md)). |
 | 2026-12-11 | The licenses of the dependency table are read at the source by an agent: d3-ease and PlantUML corrected, and the terms of ELK.js, Draw.io, bpmn-js and Lightweight Charts written into the plan ([the draft](../verification/2026-12-11-the-license-review-draft.md)). |
 | 2026-12-10 | The license policy for dependencies, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
 | 2026-12-10 | First written, as the plan before any code. |
