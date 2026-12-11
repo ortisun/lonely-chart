@@ -270,7 +270,7 @@ describe("the marks of a timeline", () => {
   test("an image is drawn from the page or from its own address, and from nowhere else", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
-    const image = (href: string): Mark => ({ kind: "image", key: "picture", href, matrix: [1, 0, 0, 1, 10, 20], width: 300, height: 200, opacity: 1 });
+    const image = (href: string): Mark => ({ kind: "image", key: "picture", href, matrix: [1, 0, 0, 1, 10, 20], width: 300, height: 200, opacity: 1, alt: "" });
     renderer.render(marked([image("data:image/png;base64,iVBORw0KGgo=")]));
     const drawn = element.querySelector('image[data-key="picture"]');
     expect(drawn?.getAttribute("width")).toBe("300");

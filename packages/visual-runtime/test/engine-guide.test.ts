@@ -74,3 +74,60 @@ describe("the guide to timelines", () => {
     expect(() => new Text("two\nlines")).toThrow("A Text holds one line: use Paragraph for several lines.");
   });
 });
+
+// The examples of "Coming from Manim" (docs/guide/engine/coming-from-manim.md).
+describe("the guide for a person coming from Manim", () => {
+  test("the scene of both languages lasts four seconds", () => {
+    const timeline = record((stage) => {
+      const square = new Square({ color: BLUE });
+      const circle = new Circle({ color: ORANGE, fillOpacity: 0.25 });
+      stage.play(create(square));
+      stage.play(transform(square, circle), { runTime: 2 });
+      stage.wait();
+    });
+    expect(timeline.durationMs).toBe(4000);
+  });
+
+  test("replacing the points keeps the earlier frames, and changing them in place does not", () => {
+    const frameOf = (inPlace: boolean): string => {
+      const timeline = record((stage) => {
+        const square = new Square();
+        square.name = "square";
+        stage.add(square);
+        stage.wait(1);
+        // @ts-expect-error The points are read only: the page shows why.
+        if (inPlace) square.points[0] = [2, 2, 0];
+        else square.setPoints([[2, 2, 0], ...square.points.slice(1)]);
+        stage.wait(1);
+      });
+      return JSON.stringify(timeline.frameAt(500).marks);
+    };
+    const untouched = JSON.stringify(record((stage) => {
+      const square = new Square();
+      square.name = "square";
+      stage.add(square);
+      stage.wait(1);
+    }).frameAt(500).marks);
+    expect(frameOf(false)).toBe(untouched);
+    expect(frameOf(true)).not.toBe(untouched);
+  });
+
+  test("an updater told the time puts the dot where the time says, whatever was shown before", () => {
+    const timeline = record((stage) => {
+      const dot = new Dot();
+      dot.addUpdater((m, { elapsed }) => m.moveTo([elapsed - 3, 0, 0]));
+      stage.add(dot);
+      stage.wait(6);
+    });
+    const at = (ms: number): number => timeline.seek(ms)[0]!.getX();
+    expect(at(4500)).toBeCloseTo(1.5, 9);
+    expect(at(1000)).toBeCloseTo(-2, 9);
+    expect(at(4500)).toBeCloseTo(1.5, 9);
+  });
+
+  test("a text does not morph into a shape, and the error says what to use", () => {
+    expect(() => record((stage) => stage.play(transform(new Text("a"), new Circle())))).toThrow(
+      "A text cannot turn into a shape, nor a shape into a text: use fadeTransform, or TeX for letters that morph.",
+    );
+  });
+});

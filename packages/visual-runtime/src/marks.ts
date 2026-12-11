@@ -53,6 +53,12 @@ export interface ImageMark {
   readonly width: number;
   readonly height: number;
   readonly opacity: number;
+  /**
+   * The words that say what the image shows, or `""` for one that only decorates. The page of
+   * timelines does not read them yet: the canvas is one image, and the words of each step are
+   * its captions.
+   */
+  readonly alt: string;
 }
 
 /** One thing a timeline draws. */
@@ -64,6 +70,10 @@ export interface Projection {
   project(point: Vec3): Vec3;
   /** The length of one scene unit in the frame, at the depth of the screen. */
   readonly unit: number;
-  /** A paint lit for a face with this normal, when the camera looks at a solid scene. */
-  shade(paint: Paint, normal: Vec3): Paint;
+  /**
+   * A paint lit for a face that looks in a direction, of length 1. The light of a solid
+   * scene is a point of the scene, so the place of the face says where the light is from
+   * it: without a place the face is taken to be at the center of the frame.
+   */
+  shade(paint: Paint, normal: Vec3, at?: Vec3): Paint;
 }

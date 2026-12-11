@@ -5,7 +5,7 @@
 // state of the step and applying its animations at that time: nothing before is replayed.
 import { Animation, type AnimationBuilder, clamp01, toAnimation } from "../animation/animation.ts";
 import { animateBuilder } from "../animation/transform.ts";
-import { type Recording, type TextMeasure, estimateText, withRecording } from "../environment.ts";
+import { type Recording, type TexRenderer, type TextMeasure, estimateText, withRecording } from "../environment.ts";
 import type { Frame } from "../frame.ts";
 import type { Mark } from "../marks.ts";
 import type { RateFunction } from "../math/rate.ts";
@@ -82,6 +82,11 @@ export interface RecordOptions {
    * characters, the same on every machine; a page gives a measure made with a canvas.
    */
   readonly measureText?: TextMeasure;
+  /**
+   * What typesets TeX for `MathTex` and `Tex`. Without it a formula is an error; braces,
+   * matrices and tables of native text need none.
+   */
+  readonly tex?: TexRenderer;
 }
 
 /** What `frameAt` may be given. */
@@ -465,7 +470,7 @@ export class Timeline {
  * timeline.durationMs; // 2000
  */
 export function record(construct: (stage: Stage) => void, options: RecordOptions = {}): Timeline {
-  const recording: Recording = { universe: [], measureText: options.measureText ?? estimateText, time: 0 };
+  const recording: Recording = { universe: [], measureText: options.measureText ?? estimateText, time: 0, ...(options.tex ? { tex: options.tex } : {}) };
   setAnimateFactory(animateBuilder);
   return withRecording(recording, () => {
     const stage = new Stage(recording);

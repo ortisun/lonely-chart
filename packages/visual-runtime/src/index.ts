@@ -100,7 +100,7 @@ export {
   transform,
   transformFromCopy,
 } from "./animation/transform.ts";
-export { type FontSpec, type TextMeasure, estimateText } from "./environment.ts";
+export { type FontSpec, type TexGlyphOutline, type TexRenderer, type TextMeasure, type TypesetTex, estimateText, renderTex } from "./environment.ts";
 export type { Affine, ImageMark, Mark, PathMark, Projection, TextMark } from "./marks.ts";
 export * as bezier from "./math/bezier.ts";
 export { MAX_SVG_COMMANDS, PathBuilder, type Points, parseSvgPath, svgPathData } from "./math/bezier.ts";
@@ -193,7 +193,48 @@ export {
   token,
   tokenOf,
 } from "./paint.ts";
-export { CameraFrame, type Orientation, VIEW_HEIGHT, VIEW_WIDTH, flatProjection } from "./timeline/camera.ts";
+export { type AmbientRotation, CameraFrame, LIGHT_SOURCE, type Orientation, VIEW_HEIGHT, VIEW_WIDTH, checkOrientation, flatProjection } from "./timeline/camera.ts";
+export {
+  type AmbientRotationOptions,
+  type CameraMove,
+  type IllusionOptions,
+  type MoveCameraOptions,
+  begin3dIllusionCameraRotation,
+  beginAmbientCameraRotation,
+  fixInOrientation,
+  moveCamera,
+  stop3dIllusionCameraRotation,
+  stopAmbientCameraRotation,
+  unfixInOrientation,
+} from "./timeline/solid.ts";
+export {
+  Arrow3D,
+  type Arrow3DOptions,
+  type Colorscale,
+  Cone,
+  type ConeOptions,
+  Cube,
+  type CubeOptions,
+  Cylinder,
+  type CylinderOptions,
+  Dot3D,
+  type Dot3DOptions,
+  type FillByValueOptions,
+  Line3D,
+  type Line3DOptions,
+  MAX_SURFACE_FACES,
+  Prism,
+  type PrismOptions,
+  Sphere,
+  type SphereOptions,
+  Surface,
+  type SurfaceFunction,
+  type SurfaceOptions,
+  ThreeDVMobject,
+  Torus,
+  type TorusOptions,
+} from "./mobject/three-d.ts";
+export { Dodecahedron, Icosahedron, Octahedron, Polyhedron, type PolyhedronOptions, Tetrahedron } from "./mobject/polyhedra.ts";
 export {
   type Caption,
   type PlayOptions,
@@ -207,3 +248,193 @@ export {
   record,
 } from "./timeline/stage.ts";
 export { TRACE_SAMPLES_PER_SECOND, TracedPath } from "./mobject/traced.ts";
+export {
+  type Complex,
+  ComplexValueTracker,
+  DecimalNumber,
+  type DecimalNumberOptions,
+  Integer,
+  MINUS_SIGN,
+  type NumberFormat,
+  ValueTracker,
+  Variable,
+  type VariableOptions,
+  formatNumber,
+} from "./mobject/numbers.ts";
+export { ChangingDecimal, changeDecimalToValue, changingDecimal } from "./animation/numbers.ts";
+export {
+  FunctionGraph,
+  type FunctionGraphOptions,
+  ImplicitFunction,
+  type ImplicitFunctionOptions,
+  MAX_CURVE_SAMPLES,
+  ParametricFunction,
+  type ParametricFunctionOptions,
+  type SampleRange,
+  smoothPath,
+} from "./mobject/functions.ts";
+export {
+  AXIS_FONT_SIZE,
+  type AddNumbersOptions,
+  type AreaOptions,
+  Axes,
+  type AxesOptions,
+  type AxisLabels,
+  type AxisLineOptions,
+  type AxisRange,
+  type AxisScaling,
+  type AzimuthUnits,
+  ComplexPlane,
+  type LabelPlacement,
+  LineGraph,
+  MAX_RIEMANN_RECTANGLES,
+  MAX_TICKS,
+  NumberLine,
+  type NumberLineOptions,
+  NumberPlane,
+  type NumberPlaneOptions,
+  type PlotOptions,
+  PolarPlane,
+  type PolarPlaneOptions,
+  type RiemannOptions,
+  SecantSlopeGroup,
+  ThreeDAxes,
+  type ThreeDAxesOptions,
+  UnitInterval,
+  decimalPlacesOf,
+} from "./mobject/coordinates.ts";
+export { BarChart, type BarChartOptions, CATEGORICAL_PAINTS } from "./mobject/charts.ts";
+export {
+  ArrowVectorField,
+  type ArrowVectorFieldOptions,
+  type FieldColorOptions,
+  type FieldFunction,
+  type FieldRange,
+  type FieldRangeOptions,
+  MAX_FIELD_SAMPLES,
+  MIN_FLOW_PERIOD,
+  StreamLine,
+  StreamLines,
+  StreamLinesFlow,
+  type StreamLinesFlowOptions,
+  type StreamLinesOptions,
+  seededRandom,
+  streamLinesFlow,
+} from "./mobject/vector-field.ts";
+export {
+  type ApplyWaveOptions,
+  type BlinkOptions,
+  type BroadcastOptions,
+  type CircumscribeOptions,
+  type FlashOptions,
+  type FocusOnOptions,
+  type FrameFlashOptions,
+  type IndicateOptions,
+  MAX_FLASHES_PER_SECOND,
+  type PassingFlashOptions,
+  ShowPassingFlash,
+  type ThinningFlashOptions,
+  type WiggleOptions,
+  applyWave,
+  blink,
+  broadcast,
+  circumscribe,
+  flash,
+  flashAround,
+  flashUnder,
+  focusOn,
+  indicate,
+  showPassingFlash,
+  showPassingFlashWithThinningStrokeWidth,
+  wiggle,
+} from "./animation/indication.ts";
+export { type SpiralInOptions, cyclicReplace, fadeTransformPieces, spiralIn, swap } from "./animation/extras.ts";
+export {
+  DiGraph,
+  type EdgeConfig,
+  type EdgeKey,
+  type EdgeOptions,
+  Graph,
+  type GraphOptions,
+  type Labels,
+  type Layout,
+  type LayoutContext,
+  type LayoutFunction,
+  type LayoutName,
+  type LayoutOptions,
+  type Positions,
+  type VertexConfig,
+  type VertexKey,
+  type VertexOptions,
+  balancedTree,
+  completeGraph,
+  computeLayout,
+  cycleGraph,
+  gridGraph,
+  pathGraph,
+} from "./mobject/graph.ts";
+export { MAX_SVG_BYTES, MAX_SVG_DEPTH, MAX_SVG_ELEMENTS, SvgMobject, type SvgOptions, SvgPath } from "./mobject/svg.ts";
+export { ImageMobject, type ImageOptions, MAX_IMAGE_ADDRESS, imageAddress } from "./mobject/image.ts";
+export { AnnotationDot, BoxedLabel, type LabelOptions, LabeledArrow, LabeledDot, type LabeledDotOptions, LabeledLine, type LabeledLineOptions } from "./mobject/labeled.ts";
+export {
+  ArrowTip,
+  type TipOptions,
+  arrowCircleFilledTip,
+  arrowCircleTip,
+  arrowSquareFilledTip,
+  arrowSquareTip,
+  arrowTriangleFilledTip,
+  arrowTriangleTip,
+  placeTipPoints,
+  setArrowTip,
+  stealthTip,
+  unitTipPoints,
+} from "./mobject/tips.ts";
+export { type ArcConfig, ArcPolygon, ConvexHull, CurvesAsSubmobjects, Cutout, Polygram, VDict } from "./mobject/polygram.ts";
+export {
+  BulletedList,
+  MathTex,
+  type MathTexOptions,
+  SingleStringMathTex,
+  Tex,
+  TexGlyph,
+  type TexMatchOptions,
+  type TexOptions,
+  TexPart,
+  Title,
+  type TitleOptions,
+} from "./mobject/tex.ts";
+export {
+  type Pairing,
+  TransformMatching,
+  type TransformMatchingOptions,
+  type TransformMatchingTexOptions,
+  shapeKey,
+  transformMatchingShapes,
+  transformMatchingStrings,
+  transformMatchingTex,
+} from "./animation/matching.ts";
+export { Brace, BraceBetweenPoints, BraceLabel, type BraceLabelOptions, type BraceOptions, BraceText, braceOutline } from "./mobject/brace.ts";
+export {
+  type BracketKind,
+  DecimalMatrix,
+  type DecimalMatrixOptions,
+  type ElementToMobject,
+  IntegerMatrix,
+  Matrix,
+  type MatrixEntry,
+  type MatrixOptions,
+  MobjectMatrix,
+  bracketOutline,
+} from "./mobject/matrix.ts";
+export {
+  DecimalTable,
+  type DecimalTableOptions,
+  IntegerTable,
+  MathTable,
+  MobjectTable,
+  Table,
+  type TableEntry,
+  type TableOptions,
+  type TablePosition,
+} from "./mobject/table.ts";
