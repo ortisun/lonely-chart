@@ -72,7 +72,7 @@ the frames as JSON:
 | `engine-tex.test.ts` | 23 | TeX through MathJax, parts, matching transforms, braces, matrices, tables, and the errors of TeX |
 | `engine-three-d.test.ts` | 27 | The projection, the light, the order of faces, the solids, the moves of the camera |
 | `engine-indication.test.ts` | 25 | The animations that point at something, and the limit of three flashes a second |
-| `engine-objects.test.ts` | 38 | Graphs and their layouts, the reader of SVG files on the 21 files of the asset sets, images, labels, tips |
+| `engine-objects.test.ts` | 38 | Graphs and their layouts, the reader of SVG files on the 20 SVG files of the asset sets, images, labels, tips |
 
 **The weight.**
 
