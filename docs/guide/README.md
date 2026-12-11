@@ -23,6 +23,8 @@ its first page in the milestone of [the roadmap](../project/roadmap.md) that bui
 | [Play a story](player/play-a-story.md) | Open a plan in the player, follow it with the controls and the keyboard, take a choice and reduce motion |
 | [Preview a folder with serve](player/preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve` |
 | [Share a story as one file](player/share-a-story-as-one-file.md) | Write the offline file of a story with `build --html` and send it to someone who has only a browser |
+| [The libraries](libraries/README.md) | The content stories are made from |
+| [Add an asset to a set](libraries/add-an-asset.md) | Draw an SVG for a set, give it a manifest entry with its checksum, and pass `make assets` |
 
 The areas, in the order they are learned:
 
@@ -31,7 +33,7 @@ The areas, in the order they are learned:
 | `language` | Writing a document in LCL, validating and formatting it | [Check a document](language/check-a-document.md) |
 | `player` | Playing, exploring and exporting a story | [Play a story](player/play-a-story.md), [Preview a folder with serve](player/preview-a-folder-with-serve.md), [Share a story as one file](player/share-a-story-as-one-file.md) |
 | `studio` | Making a story on the canvas | Milestone 2 |
-| `libraries` | Assets, components, themes, templates and packages | Milestone 3 |
+| `libraries` | Assets, components, themes, templates and packages | [Add an asset to a set](libraries/add-an-asset.md) |
 | `diagrams` | Bringing diagrams from other tools into a story | Milestone 3 |
 | `repository` | Generating a story from a repository and keeping it true | Milestone 4 |
 | `mathematics` | Equations, derivations and graphs | Milestone 5 |

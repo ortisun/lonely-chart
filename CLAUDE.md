@@ -7,7 +7,8 @@ the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `
 with the commands `validate`, `fmt`, `build` and `serve`, the generated schemas and TypeScript types of the plan and of the compiler's answers in `packages/contracts/`, the player
 (`packages/visual-runtime`, `packages/renderer-svg`, `packages/player`, in a pnpm workspace,
 with the light and dark themes in `libraries/themes/`), the official component libraries in
-`libraries/components/`, compiled into the compiler and imported by name, and the first golden presentation in
+`libraries/components/`, compiled into the compiler and imported by name, the asset sets in
+`libraries/assets/`, checked by `make assets`, and the first golden presentation in
 `examples/golden/`. `build --html` writes the offline file, whose template of the player is
 generated into `apps/cli/assets/` by `pnpm offline`. The studio is not built. Start with
 `docs/README.md`.

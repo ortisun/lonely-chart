@@ -101,11 +101,15 @@ modules of `crates/lcl` until they need to be more.
 
 ### The asset bank
 
-`libraries/assets/` holds what an author drags onto a canvas.
+`libraries/assets/` holds what an author drags onto a canvas. Two sets exist, both drawn for
+the project: `shapes/` with 11 shapes and `annotations/` with 9 marks, each at 0.1.0
+([the asset sets](../reference/assets.md)). No document can place an asset yet; the asset
+drawer of the studio will search them.
 
 | Folder | Holds | First source |
 |---|---|---|
-| `shapes/` | Geometric and diagram shapes, arrows, callouts | Drawn for the project from the design tokens |
+| `shapes/` | Geometric and diagram shapes and block arrows. Exists since 2026-12-11 | Drawn for the project, in `currentColor` so the theme colors them |
+| `annotations/` | Callouts, braces, rings, pointers, check and cross marks. Exists since 2026-12-11 | Drawn for the project, in `currentColor` |
 | `icons/` | Generic interface and concept icons | Drawn for the project, then permissive open sets after the license review |
 | `technology/` | Icons of products, clouds, languages, tools | Only sets whose terms allow redistribution. The others are fetched by a script |
 | `illustrations/` | Larger drawings used by templates and golden presentations | Drawn for the project |
@@ -121,20 +125,19 @@ set: lonely-chart/shapes
 version: 0.1.0
 license: CC0-1.0
 assets:
-  - id: callout-rounded
-    file: callout-rounded.svg
-    title: Rounded callout
-    tags: [callout, speech, annotation]
-    sha256: <checksum>
   - id: cylinder
     file: cylinder.svg
     title: Cylinder
-    tags: [database, storage]
+    tags: [cylinder, database, storage]
     sha256: <checksum>
 ```
 
-An asset from outside also records `source`, `author`, `attribution` and, for a product mark,
-`trademark: true`. The studio's asset drawer searches the index built from these manifests.
+An asset from outside also records `license`, `source`, `author`, `attribution` under CC BY
+4.0 and, for a product mark, `trademark: true`. A file of a set is an SVG that holds only
+shapes, with no script, link, style or color of its own, so the theme colors it and the
+studio can show it without sanitizing it again. `make assets` checks every set
+([rule 2](#the-rules)). The studio's asset drawer will search the index built from these
+manifests.
 
 ### Smart component libraries
 
@@ -154,7 +157,7 @@ transitions only; properties, ports and motion come with the libraries that need
 
 | Library | Needed by | Phase |
 |---|---|---|
-| `shapes`, `annotations` | Every story | 1 |
+| `shapes`, `annotations` | Every story | 1. Exist as asset sets since 2026-12-11; components with states come when a story needs one |
 | `networking` | OSI Model | 1. Exists since 2026-12-11, at 0.1.0, with `packet` |
 | `software`, `kubernetes`, `cloud` | Kubernetes Internals, Payment Lifecycle | 1 and 2 |
 | `databases`, `messaging`, `security` | Payment Lifecycle | 2 |
@@ -193,9 +196,10 @@ is the runnable sample application that the repository analyzers read in Phase 2
 1.  **Every file of content compiles.** Continuous integration runs `lonely-chart validate`
     and `lonely-chart fmt --check` on `libraries/` and `examples/` (`make content`). A library that the current compiler rejects is a failed
     build, because a library nobody compiles is wrong within a month.
-2.  **Every asset has a manifest entry with a license.** The content check fails for a file
-    without an entry, an entry without a file, a checksum that differs, or a license outside
-    the allowed list. The project's own content is dedicated to the public domain with
+2.  **Every asset has a manifest entry with a license.** The content check, `make assets`,
+    fails for a file without an entry, an entry without a file, a checksum that differs, a
+    license outside the allowed list, and an SVG that holds more than shapes
+    ([the asset sets](../reference/assets.md#the-problems-the-check-reports)). The project's own content is dedicated to the public domain with
     CC0 1.0, so that a story made from it owes no attribution. An asset from outside may be
     under CC0, a permissive software license, or CC BY 4.0 with its attribution recorded.
     Share-alike, non-commercial and no-derivatives terms are refused
@@ -226,7 +230,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
 | Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` until a compiler runs them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
-| Content | `make content`: `validate` and `fmt --check` on `libraries/` and `examples/`, and a test of `crates/lcl` that compiles every official library. The check of asset manifests is added with the first asset set |
+| Content | `make content`: `validate` and `fmt --check` on `libraries/` and `examples/`, and a test of `crates/lcl` that compiles every official library. `make assets`: `tools/check_content.py`, which checks the manifests and files of `libraries/assets/` and compares them with [the reference of the asset sets](../reference/assets.md) |
 | Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`, and `tools/check_npm_licenses.py` for npm packages, with the same list and three more permissive licenses |
 | Continuous integration | `.github/workflows/ci.yml`: format, lint, tests of Rust, of the tools and of TypeScript, licenses, documents, fixtures, the content of `libraries/` and `examples/`, commit messages, and the branches a pull request may merge. The check of asset manifests and the golden presentations played in a browser join it when they exist |
 
@@ -249,6 +253,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `libraries/assets/` is created with the sets `shapes` and `annotations`, and `make assets` keeps rule 2. |
 | 2026-12-11 | `libraries/themes/dark` is created. |
 | 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |
 | 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |

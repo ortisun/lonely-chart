@@ -17,7 +17,9 @@ synonyms for them. The entries are in alphabetical order.
 | Adapter | A plugin that brings a foreign diagram or drawing into a document. An ingested adapter turns it into scene nodes. A hosted adapter runs the foreign editor in an isolated frame. |
 | Alias | The name a document gives an import, with `as` or, without it, the part of the library's name after the last `/`. A component of the library is named with it, as `networking.packet`. An alias is an identifier of the document ([Use a component from a library](../guide/language/use-a-library.md)). |
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
-| Asset | A file an author places in a story: an image, an icon, a sound, an animation. Every asset has a manifest entry with its license. |
+| Annotation | A mark that points at, groups or judges what a scene shows: a callout, a brace, a ring, a check. The set `lonely-chart/annotations` holds the first ones ([the asset sets](assets.md)). |
+| Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
+| Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -40,6 +42,7 @@ synonyms for them. The entries are in alphabetical order.
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
+| Manifest | The `manifest.yaml` of an asset set: its name, version and license, and one entry for each file with its title, tags and sha256 checksum. `make assets` compares it with the files ([the asset sets](assets.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
@@ -76,6 +79,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Annotation", "Asset set" and "Manifest", and "Asset" names its checksum, with the first asset sets. |
 | 2026-12-11 | "Theme", with the dark theme. |
 | 2026-12-11 | "Alias", "Import" and "Official library", with the imports of libraries; "Library" says what a library of components is. |
 | 2026-12-11 | "Place" and "WebAssembly module", with the compiler in the browser; "View" moved before "Written plan" to keep the order. |
