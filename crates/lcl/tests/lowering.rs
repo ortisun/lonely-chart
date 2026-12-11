@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan};
+use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan, PropertyValue};
 
 const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
 
@@ -152,11 +152,13 @@ fn the_scene_description_keeps_each_appearance_by_its_name() {
         ["tcp-ip-application", "application", "presentation"]
     );
     assert_eq!(tcp_ip.appearances[0].entity, None);
-    assert!(
-        tcp_ip.appearances[1]
-            .properties
-            .contains(&("at".to_owned(), "[760, 120]".to_owned()))
-    );
+    assert!(tcp_ip.appearances[1].properties.contains(&(
+        "at".to_owned(),
+        PropertyValue::List(vec![
+            PropertyValue::Number(760.0),
+            PropertyValue::Number(120.0)
+        ])
+    )));
 }
 
 #[test]

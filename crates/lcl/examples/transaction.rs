@@ -65,8 +65,9 @@ fn show(title: &str, patch: Option<&lcl::transaction::Patch>) {
             Change::Plan(_) => println!("the whole plan"),
             Change::View(view) => println!("view `{}`, whole", view.id),
             Change::Appearance { view, appearance } => println!(
-                "appearance `{}` of view `{view}`: {:?}",
-                appearance.name, appearance.properties
+                "appearance `{}` of view `{view}`: {}",
+                appearance.name,
+                serde_json::to_string(appearance).expect("an appearance is JSON")
             ),
             Change::Story(story) => println!("story `{}`, whole", story.id),
             Change::Scene { story, scene } => println!("scene `{}` of story `{story}`", scene.id),

@@ -1,4 +1,4 @@
-//! Measures the built stages and two transactions on a generated document of 1,000 entities, each with one
+//! Measures the built stages, the writing of the plan and two transactions on a generated document of 1,000 entities, each with one
 //! appearance, for the notes of `docs/verification/` that measure the compiler.
 //!
 //! cargo run --release -p lcl --example `parse_timing`
@@ -50,6 +50,14 @@ fn main() {
     });
     measure("every stage, plan included", &|| {
         lcl::compile(&source).diagnostics.len()
+    });
+    let plan = lcl::compile(&source)
+        .plan
+        .expect("the generated document has a plan");
+    let json = plan.to_json();
+    println!("the written plan: {} bytes", json.len());
+    measure("writing the plan as JSON", &|| {
+        usize::from(plan.to_json().len() != json.len())
     });
     // A drag: the place of the 500th appearance, with the inverse, the plan and the patch.
     let drag = Transaction::new(vec![Operation::set(
