@@ -73,6 +73,7 @@ enters it when the tool is run.
 *   **Measured.** [The offline file plays without a network: size, requests and the security policy](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)
 *   **Measured.** [The player plays the OSI Model: tests, frames in Chrome, size and licenses](../verification/2026-12-11-the-player-plays-the-osi-model.md)
+*   **Measured.** [The prototype for the sessions: home, studio and player in one page, every task of the first round walked through by an agent](../verification/2026-12-11-the-prototype-for-the-sessions.md)
 *   **Measured.** [The renderer spike: SVG at 2,000 nodes in Chrome](../verification/2026-12-11-the-renderer-spike.md)
 *   **Measured.** [The resolution stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-resolution-stage.md)
 *   **Measured.** [The schema stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-schema-stage.md)

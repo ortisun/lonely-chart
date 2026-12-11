@@ -67,7 +67,7 @@ of `crates/lcl-wasm`, write their schema again with
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    105 pages (6 brief, 6 concept, 12 decision, 6 design, 11 guide, 17 index, 2 plan, 28 record, 8 reference, 1 standard, 8 template)
+    107 pages (6 brief, 6 concept, 12 decision, 6 design, 12 guide, 17 index, 2 plan, 29 record, 8 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
