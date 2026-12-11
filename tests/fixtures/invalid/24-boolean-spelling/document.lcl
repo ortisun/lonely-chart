@@ -1,0 +1,10 @@
+lcl: 1.0
+document:
+  id: kiosk
+  title: A story that plays in a loop
+  language: en
+
+stories:
+  - id: main
+    audience: visitor
+    loop: yes

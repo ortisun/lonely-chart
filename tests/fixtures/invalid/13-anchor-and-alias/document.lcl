@@ -1,0 +1,12 @@
+lcl: 1.0
+document:
+  id: anchors
+  title: Anchors and aliases are refused
+
+views:
+  - id: first
+    kind: canvas
+    size: &full-hd [1920, 1080]
+  - id: second
+    kind: canvas
+    size: *full-hd

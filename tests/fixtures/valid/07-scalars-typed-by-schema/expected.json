@@ -1,0 +1,4 @@
+{
+  "summary": "A scalar takes its type from its field. Every value here is text, where full YAML would read false, a number or null.",
+  "diagnostics": []
+}

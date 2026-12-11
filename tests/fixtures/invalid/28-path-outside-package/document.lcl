@@ -1,0 +1,13 @@
+lcl: 1.0
+document:
+  id: outside-the-package
+  title: Paths that leave the package
+  language: en
+
+views:
+  - id: flow
+    kind: mermaid
+    source: ../../secrets/payment.mmd
+  - id: screen
+    kind: image
+    asset: /etc/hosts

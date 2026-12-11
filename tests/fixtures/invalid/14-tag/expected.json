@@ -1,0 +1,24 @@
+{
+  "summary": "A tag is refused: the field already gives the value its type.",
+  "diagnostics": [
+    {
+      "code": "LCL-P003",
+      "severity": "error",
+      "message": "Tags are not part of LCL. A value takes its type from its field, and `title` takes text. Remove `!!str`.",
+      "span": {
+        "start": {
+          "line": 4,
+          "column": 10
+        },
+        "end": {
+          "line": 4,
+          "column": 15
+        },
+        "text": "!!str"
+      },
+      "fix": {
+        "replacement": ""
+      }
+    }
+  ]
+}

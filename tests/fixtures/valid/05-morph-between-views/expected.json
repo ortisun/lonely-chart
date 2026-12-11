@@ -1,0 +1,21 @@
+{
+  "summary": "A morph between two views matches appearances by entity. A morph between views that share no entity lowers to a crossfade, with an informational diagnostic.",
+  "diagnostics": [
+    {
+      "code": "LCL-L001",
+      "severity": "info",
+      "message": "No entity appears in both `tcp-ip` and `closing`, so this morph plays as a crossfade.",
+      "span": {
+        "start": {
+          "line": 69,
+          "column": 47
+        },
+        "end": {
+          "line": 69,
+          "column": 52
+        },
+        "text": "morph"
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 |---|---|---|
 | 1 | [The Lonely Chart Language](01-the-lonely-chart-language.md): the shape of a document, identity, typed values, expressions, the pipeline, transactions, file formats | Drafted |
 | 2 | [The studio and the player](02-the-studio-and-the-player.md): the surfaces, the flows, the first editor, the modes, the design system, accessibility | Drafted |
+| 3 | [The LCL subset of YAML and the language fixtures](03-the-lcl-subset-of-yaml-and-the-language-fixtures.md): what the parser accepts and refuses, its limits, how a value gets its type, the shape of a diagnostic, the 30 fixtures | Drafted |
 
 The next designs are written when their milestone starts: the visual runtime and the
 renderer contract, the package format, the evidence model, the agent tools.

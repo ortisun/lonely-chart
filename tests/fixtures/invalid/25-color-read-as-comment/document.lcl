@@ -1,0 +1,20 @@
+lcl: 1.0
+document:
+  id: color-as-comment
+  title: A color read as a comment
+  language: en
+
+model:
+  entities:
+    - {id: box, title: Box}
+
+views:
+  - id: board
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - entity: box
+        shape: rectangle
+        at: [860, 490]
+        size: [200, 100]
+        fill: #1F6FEB

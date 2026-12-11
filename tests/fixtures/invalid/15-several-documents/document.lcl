@@ -1,0 +1,9 @@
+lcl: 1.0
+document:
+  id: first
+  title: The first document
+---
+lcl: 1.0
+document:
+  id: second
+  title: The second document

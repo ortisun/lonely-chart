@@ -286,4 +286,10 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
 
 ## 7. What the build changed
 
-Not built.
+*   **Build step 1** is drafted on 2026-12-11 in
+    [design 3](03-the-lcl-subset-of-yaml-and-the-language-fixtures.md): the subset, its limits
+    and 30 fixtures in `tests/fixtures/`, waiting for the owner's review. The fixtures move
+    `components` into the document, `signals` into the model, and give scenes `choices`,
+    `next` and `from-checkpoint`. Design 3 proposes an answer to Question 2: keep `=`, and
+    give text fields no expressions.
+*   Nothing else is built.

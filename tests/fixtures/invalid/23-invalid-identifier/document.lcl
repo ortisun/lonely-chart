@@ -1,0 +1,9 @@
+lcl: 1.0
+document:
+  id: rede-local
+  title: Como um pacote atravessa a rede
+  language: pt-BR
+
+model:
+  entities:
+    - {title: Introdução à rede, id: Introdução}

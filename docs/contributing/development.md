@@ -36,13 +36,15 @@ The repository needs `rustup`, which installs the Rust version pinned in
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
     ...
-    uv run --with pytest python -m pytest -q tools
-    33 passed in 0.80s
+    uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
+    48 passed in 0.80s
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    43 pages (3 brief, 3 concept, 9 decision, 2 design, 1 guide, 13 index, 2 plan, 1 reference, 1 standard, 8 template)
+    44 pages (3 brief, 3 concept, 9 decision, 3 design, 1 guide, 13 index, 2 plan, 1 reference, 1 standard, 8 template)
     0 findings in 0 pages
+    uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml
+    30 fixtures, 0 problems
     ```
 
 `make help` lists the other commands.
@@ -54,7 +56,7 @@ push to `main` and `develop`.
 |---|---|
 | `rust` | Unformatted code, a clippy warning, a failing test |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
-| `tools-and-docs` | A failing test of the tools, a finding of the documentation standard |
+| `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages) |
 | `gitflow` | A pull request from a branch that may not merge into its target, by the table of [the branches](#the-branches) |
 
@@ -197,5 +199,6 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `make check` also checks the language fixtures, with ruamel.yaml as a tool of the check. |
 | 2026-12-10 | The setup of the repository: `make check`, the commit message hook, and the checks of continuous integration. |
 | 2026-12-10 | First written, from the owner's decision on commits, versions and branches. |

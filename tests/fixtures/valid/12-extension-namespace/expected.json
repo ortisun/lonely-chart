@@ -1,0 +1,21 @@
+{
+  "summary": "Data under ext and a plugin's name. No installed plugin declares the name, so the data is kept unchecked, with a warning.",
+  "diagnostics": [
+    {
+      "code": "LCL-S011",
+      "severity": "warning",
+      "message": "No installed plugin declares `acme-review`, so its data is kept and not checked.",
+      "span": {
+        "start": {
+          "line": 13,
+          "column": 3
+        },
+        "end": {
+          "line": 13,
+          "column": 14
+        },
+        "text": "acme-review"
+      }
+    }
+  ]
+}

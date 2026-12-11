@@ -1,0 +1,62 @@
+lcl: 1.0
+document:
+  id: pod-scheduling
+  title: A Pod is scheduled, fails and is replaced
+  language: en
+
+model:
+  entities:
+    - {id: scheduler, title: Scheduler}
+    - {id: worker, title: Worker node}
+    - {id: pod, title: Pod}
+    - {id: replacement, title: Replacement Pod}
+  relations:
+    - {id: binds, from: scheduler, to: pod, label: binds to a node}
+
+views:
+  - id: cluster
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: scheduler, shape: rectangle, at: [160, 120], size: [360, 140], text: Scheduler}
+      - {entity: worker, shape: rectangle, at: [1000, 300], size: [760, 600], text: Worker node}
+      - {entity: pod, shape: ellipse, at: [200, 600], size: [240, 120], text: Pod}
+      - {entity: replacement, shape: ellipse, at: [1260, 560], size: [240, 120], text: Pod}
+      - {relation: binds, connector: elbow}
+
+stories:
+  - id: main
+    audience: engineer
+    objectives:
+      - id: follow-scheduling
+        statement: Follow a Pod from its creation to a node.
+      - id: see-recovery
+        statement: See a failed Pod replaced by a new one.
+    scenes:
+      - id: scheduling
+        view: cluster
+        covers: [follow-scheduling]
+        actions:
+          - reveal: [scheduler, worker]
+          - reveal: pod
+          # A checkpoint inside a scene: the player can seek to it.
+          - checkpoint: pod-created
+          - reveal: binds
+          - move: {target: pod, to: [1260, 560], duration: 800ms}
+        choices:
+          - label: What if the Pod fails?
+            scene: failure
+          - label: Continue
+            scene: summary
+      - id: failure
+        covers: [see-recovery]
+        actions:
+          - fade: {target: pod, to: 0, duration: 600ms}
+          - reveal: replacement
+        next: summary
+      - id: summary
+        # Every scene ends at a checkpoint named after it. This scene starts from the end
+        # of scheduling, so the failure branch leaves no trace.
+        from-checkpoint: scheduling
+        actions:
+          - spotlight: pod

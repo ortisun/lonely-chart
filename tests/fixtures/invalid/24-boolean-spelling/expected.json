@@ -1,0 +1,24 @@
+{
+  "summary": "A boolean field takes true or false. yes is text, as it is in YAML 1.2.",
+  "diagnostics": [
+    {
+      "code": "LCL-S010",
+      "severity": "error",
+      "message": "`loop` takes `true` or `false`, and `yes` is neither.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 11
+        },
+        "end": {
+          "line": 10,
+          "column": 14
+        },
+        "text": "yes"
+      },
+      "fix": {
+        "replacement": "true"
+      }
+    }
+  ]
+}

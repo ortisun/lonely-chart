@@ -1,0 +1,69 @@
+lcl: 1.0
+document:
+  id: osi-and-tcp-ip
+  title: From the OSI model to TCP/IP
+  language: en
+
+model:
+  entities:
+    - {id: application, title: Application}
+    - {id: presentation, title: Presentation}
+    - {id: session, title: Session}
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+    - {id: data-link, title: Data link}
+    - {id: physical, title: Physical}
+
+views:
+  - id: osi
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: application, shape: rectangle, at: [760, 100], size: [400, 100], text: Application}
+      - {entity: presentation, shape: rectangle, at: [760, 230], size: [400, 100], text: Presentation}
+      - {entity: session, shape: rectangle, at: [760, 360], size: [400, 100], text: Session}
+      - {entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: Transport}
+      - {entity: network, shape: rectangle, at: [760, 620], size: [400, 100], text: Network}
+      - {entity: data-link, shape: rectangle, at: [760, 750], size: [400, 100], text: Data link}
+      - {entity: physical, shape: rectangle, at: [760, 880], size: [400, 100], text: Physical}
+  # The same entities, grouped into the four layers of TCP/IP.
+  - id: tcp-ip
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: tcp-ip-application, shape: rectangle, at: [700, 80], size: [520, 400], text: Application}
+      - {entity: application, shape: rectangle, at: [760, 120], size: [400, 100], text: Application}
+      - {entity: presentation, shape: rectangle, at: [760, 240], size: [400, 100], text: Presentation}
+      - {entity: session, shape: rectangle, at: [760, 360], size: [400, 100], text: Session}
+      - {entity: transport, shape: rectangle, at: [760, 510], size: [400, 100], text: Transport}
+      - {entity: network, shape: rectangle, at: [760, 640], size: [400, 100], text: Internet}
+      - {id: tcp-ip-link, shape: rectangle, at: [700, 770], size: [520, 260], text: Link}
+      - {entity: data-link, shape: rectangle, at: [760, 810], size: [400, 90], text: Data link}
+      - {entity: physical, shape: rectangle, at: [760, 920], size: [400, 90], text: Physical}
+  - id: closing
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: closing-text, shape: text, at: [460, 490], size: [1000, 100], text: Seven layers in the model, four in the protocols}
+
+stories:
+  - id: main
+    audience: student
+    objectives:
+      - id: map-the-models
+        statement: Say which OSI layers each TCP/IP layer covers.
+    scenes:
+      - id: osi-layers
+        view: osi
+        covers: [map-the-models]
+        actions:
+          - reveal: [application, presentation, session, transport, network, data-link, physical]
+      - id: tcp-ip-layers
+        covers: [map-the-models]
+        actions:
+          # Each entity moves from its place in osi to its place in tcp-ip.
+          - transition: {to: tcp-ip, effect: morph, duration: 1.2s}
+          - reveal: [tcp-ip-application, tcp-ip-link]
+      - id: the-end
+        actions:
+          - transition: {to: closing, effect: morph, duration: 800ms}

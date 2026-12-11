@@ -1,0 +1,31 @@
+lcl: 1.0
+document: {id: payment-flow, title: How a payment moves, language: en}
+
+model:
+  entities:
+    - {id: request, title: Payment request}
+    - {id: validation, title: Validate payment}
+    - {id: ledger, title: Ledger}
+
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/payment.mmd
+    appearances:
+      - {entity: request, node: request}
+      - {entity: validation, node: validation}
+      - {entity: ledger, node: ledger}
+
+stories:
+  - id: main
+    audience: engineer
+    objectives:
+      - id: find-validation
+        statement: Find the step that validates a payment.
+    scenes:
+      - id: overview
+        view: flow
+        covers: [find-validation]
+        actions:
+          - reveal: [request, validation, ledger]
+          - spotlight: validation

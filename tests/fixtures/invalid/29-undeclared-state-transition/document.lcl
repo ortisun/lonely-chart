@@ -1,0 +1,41 @@
+lcl: 1.0
+document:
+  id: skipped-state
+  title: A transition the component does not declare
+  language: en
+
+components:
+  - id: packet
+    title: Network packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+      - {name: frame, text: ETH | IP | TCP | DATA}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: frame}
+
+model:
+  entities:
+    - {id: message, title: The message, component: packet}
+
+views:
+  - id: wire
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: message, at: [560, 480], size: [800, 120]}
+
+stories:
+  - id: main
+    audience: student
+    objectives:
+      - {id: see-framing, statement: See the message become a frame.}
+    scenes:
+      - id: down
+        view: wire
+        covers: [see-framing]
+        actions:
+          - reveal: message
+          - set-state: {target: message, state: frame, duration: 600ms}
