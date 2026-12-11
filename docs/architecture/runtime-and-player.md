@@ -150,6 +150,29 @@ that breaks a pair, or a README that drifts from the tokens, fails `make check`
 ([the dark theme](../verification/2026-12-11-the-dark-theme.md)). The offline file carries
 both themes and follows the system the same way.
 
+## The canvas by keyboard
+
+The canvas can be read object by object with the arrow keys
+([design 2, contract 5](designs/02-the-studio-and-the-player.md#3-contracts)). The runtime
+says which objects there are and which one an arrow reaches; the player keeps the cursor
+and says where it is; the renderer draws the ring.
+
+```mermaid
+flowchart LR
+    key["arrow key<br/>on the canvas"] --> player["Player.moveCursor"]
+    player -- "position" --> objects["runtime: objectsAt<br/>named nodes, reading order"]
+    objects --> nearest["runtime: nearest<br/>same row or column first"]
+    nearest -- "the object" --> player
+    player -- "describeObject" --> status["status line,<br/>read by a screen reader"]
+    player -- "setCursor(key)" --> renderer["renderer: dashed ring<br/>outside the node"]
+```
+
+The diagram shows one press of an arrow key. The objects are computed from the position, as
+a frame is, so the cursor needs no state of its own beyond the key of its object: when the
+story moves, the next press asks for the objects again, and a cursor whose object is gone
+starts from the first. The ring is drawn only while the canvas has the focus, like a focus
+outline, and its dashes and its gap tell it from a spotlight without relying on color.
+
 ## The offline file
 
 The offline file is the player and one plan in one HTML page, which plays with no server and
@@ -243,7 +266,9 @@ with an error gets its diagnostics instead. The rules of the server are in
 *   **Two texts are never read on top of each other.** When a label changes, the old text
     fades out over the first half of the change and the new one in over the second.
 *   **The canvas is described in words.** The outline lists what is shown and what the scene
-    did, and a screen reader announces the title of each new scene.
+    did, and a screen reader announces the title of each new scene. On the canvas, the arrow
+    keys reach each object, and a status line says its name and its state
+    ([the canvas by keyboard](#the-canvas-by-keyboard)).
 
 ## What it is not
 
@@ -273,6 +298,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The canvas by keyboard: the runtime gives the objects and the nearest one, the player keeps the cursor, the renderer rings it ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme: the page follows `prefers-color-scheme` and redraws the same frame when it changes ([the note](../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | The page says that the compiler runs in a browser and that the player does not load it. |
 | 2026-12-11 | `serve` plays a folder with the page of the offline file ([the note](../verification/2026-12-11-serve.md)). |

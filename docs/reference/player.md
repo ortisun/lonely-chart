@@ -85,6 +85,22 @@ in [the README of the themes](https://github.com/ortisun/lonely-chart/blob/devel
 A key does nothing while the focus is in a field, or with Alt, Control or Command held. Space
 on a focused button presses that button.
 
+### The canvas
+
+| | |
+|---|---|
+| **Focus** | The canvas is in the order of Tab, before the controls (`tabindex="0"`). Reaching it with the keyboard puts the cursor on the first object in reading order, or on the object it was on when that object is still shown. A click focuses it without placing the cursor |
+| **Objects** | Every node shown with a name: an entity's appearance, by its title, or an appearance with a text of its own. Connectors are not objects; the outline names them. A node still appearing, or faded out, is not one |
+| **Reading order** | By rows from the top, and from the left within a row. Two objects share a row when their middles are closer than half the height of the lower one |
+| **Keys** | On the canvas, Up, Down, Left and Right arrow move the cursor to the nearest object that way; they do not move the story. Anywhere, O moves the focus to the outline |
+| **Nearest** | Among the objects whose middle lies in the direction, those that share the cursor's row (for left and right) or column (for up and down) by any overlap come first, and the closest of them wins. When none shares it, the closest wins, with a step aside counted twice |
+| **Ring** | A dashed line of `color.focus`, of the width of `stroke.focus`, `CURSOR_GAP` scene units outside the object, drawn above every node while the canvas has the focus. A spotlight's stroke is solid and on the node, so the two differ by their shape |
+| **What is said** | A status line read by screen readers (`aria-live="polite"`), not shown: the object's name, its text when a state gives one, and "pointed at" under a spotlight, such as "The message: TCP \| DATA, pointed at." Past the edge: "Nothing further down. <the object>." With nothing shown: "Nothing is shown on the canvas yet." |
+| **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md))  |
+
+The cursor stays where it was when the story moves on, as long as its object is shown; when
+the object is gone, the next arrow starts from the first object again.
+
 ### The outline
 
 | Part | What it holds |
@@ -125,6 +141,9 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
 | `outlineAt` | `(index, position, options?) => Outline` | `{ scene, shown, changes }`: the text of the outline |
+| `objectsAt` | `(index, position, options?) => CanvasObject[]` | The objects the keyboard can reach, in reading order: `{ key, name, text, focus, x, y, width, height }` |
+| `nearest` | `(objects, fromKey, direction) => CanvasObject \| null` | The object an arrow key moves to, `direction` being `"left"`, `"right"`, `"up"` or `"down"`; null past the edge or from a key that is not among the objects |
+| `describeObject` | `(object) => string` | What is said when the cursor reaches an object, such as "Physical, pointed at." |
 | `pathTo` | `(story, sceneId) => string[] \| undefined` | The shortest path along `next` from the first scene |
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
 | `sceneTitle` | `(scene) => string` | The identifier of a scene in words: `down-the-sender` gives "Down the sender" |
@@ -133,7 +152,18 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none |
 
-`options` is `{ reducedMotion?: boolean }`. The runtime test
+`options` is `{ reducedMotion?: boolean }`. At the end of "Down the sender", the arrow keys
+walk the OSI Model like this, as `packages/visual-runtime/test/navigation.test.ts` checks:
+
+```ts
+const objects = objectsAt(osi, { story: "main", path: ["seven-layers", "two-hosts", "down-the-sender"], timeMs: 4400 });
+nearest(objects, "application", "down")?.name; // "Presentation"
+nearest(objects, "transport", "right")?.key; // "hosts/receiver-transport", on the same row
+nearest(objects, "message", "down")?.name; // "The cable between the two hosts"
+nearest(objects, "hosts/receiver-physical", "right"); // null
+```
+
+The runtime test
 (`packages/visual-runtime/test/runtime.test.ts`) checks, among others, that a layer of the OSI
 Model is halfway between its two places in the middle of the morph of "Two hosts", which
 lasts 1.2 seconds:
@@ -154,6 +184,8 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `Renderer.render` | `(frame: Frame) => void` | Draws a frame. A node keeps its element from frame to frame and moves by one `transform`; a node that left the frame is removed |
 | `Renderer.setViewport` | `(width: number, height: number) => void` | The size of the element in pixels, for culling and the size of labels |
 | `Renderer.setTheme` | `(theme: Theme) => void` | Draws with another theme: every node takes its colors again on the next `render`, so render the current frame after it |
+| `Renderer.setCursor` | `(key: string \| null) => void` | Rings the node with this key on the next `render`, or no node with null. A frame without the node, or where it is a connector, draws no ring |
+| `CURSOR_GAP` | `8` | How far the ring of the cursor stands outside its node, in scene units |
 | `Renderer.drawn` | `number` | How many nodes the last frame drew |
 | `Renderer.dispose` | `() => void` | Removes what the renderer added |
 | `themeFromTokens` | `(tokens: unknown) => Theme` | The theme read from a file of design tokens, such as `libraries/themes/dark/tokens.json`. Throws "The theme has no token `<path>`." for a file that lacks one |
@@ -180,6 +212,10 @@ is not drawn.
 | `faster`, `slower` | `() => void` | The next or the previous speed of `SPEEDS`, staying at the ends |
 | `SPEEDS` | `readonly [0.5, 1, 1.5, 2]` | The speeds offered, slowest first |
 | `current` | `PlayerState` | `{ story, path, timeMs, playing, reducedMotion, speed, reverse }` |
+| `cursor` | `CanvasObject \| null` | The object the keyboard is on, or null before an arrow reached one or when its object is gone |
+| `moveCursor` | `(direction) => CanvasObject \| null` | Moves the cursor as an arrow key on the canvas does and says where it is; from no object, to the first |
+| `openOutline` | `() => void` | Moves the focus to the outline, as O does |
+| `dispose` | `() => void` | Stops the clock and removes every listener |
 
 ```ts
 player.setSpeed(2);
@@ -188,8 +224,7 @@ player.play(); // backward at 2×, to the start of the story
 ```
 
 `packages/player/test/player.test.ts` plays backward and at each speed on a clock it moves
-itself.
-| `dispose` | `() => void` | Stops the clock and removes every listener |
+itself, and walks the canvas of the OSI Model with the arrow keys.
 
 The page exposes its player as `window.lonelyChart` for tests in a browser. It is not an
 interface and may change.
@@ -235,6 +270,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The canvas: the keyboard cursor, its keys, ring and words; `objectsAt`, `nearest`, `describeObject`, `Renderer.setCursor`, `CURSOR_GAP`, `cursor`, `moveCursor` and `openOutline`. The row of `dispose` returns to its table ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The theme: dark when the system asks for it, followed at once; `Renderer.setTheme`, `Player.setTheme` and the module `theme.ts` ([the note](../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | Speed and reverse: **Reverse**, the speed menu, their keys, and `setSpeed`, `faster`, `slower`, `setReverse` and `SPEEDS` ([the note](../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file: what it holds, its policy, and the module `offline.ts` ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |

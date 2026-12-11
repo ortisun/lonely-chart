@@ -54,6 +54,7 @@ enters it when the tool is run.
 *   **Decided.** [0012: An import resolves to an official library compiled into the compiler](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)
 *   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
+*   **Measured.** [The canvas by keyboard: the arrow keys walk the OSI Model, and a screen reader hears each object](../verification/2026-12-11-the-canvas-by-keyboard.md)
 *   **Measured.** [The compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)
 *   **Measured.** [The dark theme: its contrast, a page that follows the system, and the size it adds](../verification/2026-12-11-the-dark-theme.md)
 *   **Measured.** [The first asset sets: shapes and annotations, drawn in both themes and checked](../verification/2026-12-11-the-first-asset-sets.md)

@@ -38,6 +38,7 @@ synonyms for them. The entries are in alphabetical order.
 | Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution stage finds the library and checks its version ([the libraries](libraries.md)). |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. |
+| Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
@@ -79,6 +80,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Keyboard cursor". |
 | 2026-12-11 | "Annotation", "Asset set" and "Manifest", and "Asset" names its checksum, with the first asset sets. |
 | 2026-12-11 | "Theme", with the dark theme. |
 | 2026-12-11 | "Alias", "Import" and "Official library", with the imports of libraries; "Library" says what a library of components is. |

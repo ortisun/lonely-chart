@@ -136,6 +136,39 @@ In this scene:
 
 The title of the scene is announced by a screen reader when the scene changes.
 
+## Move around the canvas with the keyboard
+
+The canvas can be read object by object without a mouse. Press Tab until the canvas has the
+focus (it comes before the controls); a frame is drawn around it, and a dashed ring around
+its first object. Then:
+
+| Key, on the canvas | Action |
+|---|---|
+| Up, Down, Left, Right arrow | Move the ring to the nearest object that way, keeping to the row or the column when there is one |
+| O | Open the outline: the focus moves to it, to read the whole scene |
+| Tab | Leave the canvas for the controls; the ring hides and keeps its place |
+
+While the canvas has the focus, the arrows move the ring and not the story; Space still plays
+and pauses. A screen reader says each object as the ring reaches it. At the end of "Down the
+sender", pressing Tab to the canvas, Down seven times and Right once says, in turn:
+
+```text
+Sender.
+Application.
+Presentation.
+Session.
+Transport.
+Network.
+Data link.
+Physical, pointed at.
+The message: 0110 1001 0011 1010 1100 0101, pointed at.
+```
+
+"Pointed at" marks what a spotlight names, which the canvas shows with a solid stroke; the
+ring of the keyboard is dashed and stands outside the object. Down from the message reaches
+"The cable between the two hosts", and one more Down says "Nothing further down." The ring
+stays on its object while the story plays, as long as the object is shown.
+
 ## Take a choice
 
 A scene that ends in a choice stops there, and the choices appear as buttons above the
@@ -173,8 +206,9 @@ line readable: the contrast of each pair of colors is recorded and checked by a 
     down and returning to a checkpoint (the "Exploring" state of
     [design 2, contract 2](../../architecture/designs/02-the-studio-and-the-player.md#3-contracts))
     are not built.
-*   **The canvas is not navigable with the keyboard.** The outline gives its content in
-    words; moving between objects with the arrow keys is not built.
+*   **The arrow keys reach objects, not their parts or their connectors.** The relations
+    between objects are named in the outline. Selecting an object to explore it is part of
+    exploring, which is not built.
 *   **No control of the page chooses the theme;** it follows the system. Forced colors, the
     high contrast mode of Windows, are not handled.
 *   **A label smaller than 6 pixels on the screen is not drawn,** so a small window shows
@@ -203,6 +237,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The canvas is navigable with the keyboard: the arrow keys move a ring between its objects, and O opens the outline ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme, followed from the system's appearance ([the note](../../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | `serve` is built: the limit on the development server points to it ([the note](../../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | Speed and reverse: the controls **Reverse** and the speed menu, and the keys R, `<` and `>` ([the note](../../verification/2026-12-11-speed-and-reverse.md)). |

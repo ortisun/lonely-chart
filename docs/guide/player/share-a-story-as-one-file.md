@@ -89,8 +89,8 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 *   **One document, one file.** A file holds one plan. The bundle that carries the sources,
     the assets and their checksums between tools, `build --package` of
     [design 1](../../architecture/designs/01-the-lonely-chart-language.md), is not built.
-*   **The limits of the player hold:** no exploring, the canvas is not navigable by the
-    keyboard, and no control to choose the theme, which follows the viewer's system as the
+*   **The limits of the player hold:** no exploring, the arrow keys reach objects but not
+    their connectors, and no control to choose the theme, which follows the viewer's system as the
     player does ([Play a story](play-a-story.md#limits)).
 *   **The page is in English** for its controls, whatever the language of the document.
 
@@ -107,5 +107,6 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The file carries the keyboard cursor of the canvas, as the player does. |
 | 2026-12-11 | The file follows the viewer's light or dark appearance, as the player does ([the dark theme](../../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | First written, with `build --html` ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
