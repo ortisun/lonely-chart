@@ -221,7 +221,7 @@
           }
         },
         "view": {
-          "description": "The view the scene starts in, when every path into the scene gives the same one.",
+          "description": "The view the scene starts in: the one it names, otherwise the one every path into it\nleaves it in, when they agree.",
           "type": [
             "string",
             "null"

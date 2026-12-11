@@ -44,6 +44,15 @@ fn every_valid_fixture_has_a_plan_and_every_invalid_one_has_none() {
 }
 
 #[test]
+fn a_scene_that_names_its_view_starts_in_it() {
+    // The first scene has no scene before it: only its own `view` says where it starts.
+    let plan = fixture("05-morph-between-views");
+    assert_eq!(plan.stories[0].scenes[0].view.as_deref(), Some("osi"));
+    let plan = fixture("09-checkpoints-and-choices");
+    assert_eq!(plan.stories[0].scenes[0].view.as_deref(), Some("cluster"));
+}
+
+#[test]
 fn a_morph_matches_the_entities_both_views_show_and_otherwise_crossfades() {
     let plan = fixture("05-morph-between-views");
     let scenes = &plan.stories[0].scenes;

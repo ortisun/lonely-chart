@@ -170,7 +170,8 @@ pub struct Story {
 pub struct Scene {
     /// The identifier of the scene, which is also the checkpoint at its end.
     pub id: String,
-    /// The view the scene starts in, when every path into the scene gives the same one.
+    /// The view the scene starts in: the one it names, otherwise the one every path into it
+    /// leaves it in, when they agree.
     pub view: Option<String>,
     /// The time from the start of the scene to its end, in milliseconds.
     pub duration_ms: u32,
@@ -601,9 +602,11 @@ impl<'a> Lowering<'a> {
             .enumerate()
             .filter_map(|(at, scene)| {
                 let timeline = self.scene(scene, entry[at], true);
+                // A scene that names its view starts in it; another starts where it is entered.
+                let start = text(scene, "view").map_or(entry[at], Known::View);
                 Some(Scene {
                     id: text(scene, "id")?.to_owned(),
-                    view: entry[at].view(),
+                    view: start.view(),
                     duration_ms: timeline.end_ms,
                     steps: timeline.steps,
                     checkpoints: timeline.checkpoints,
