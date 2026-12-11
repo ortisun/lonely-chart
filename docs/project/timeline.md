@@ -49,6 +49,7 @@ enters it when the tool is run.
 *   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
 *   **Specified.** [Design 4: The canonical form of LCL and the formatter](../architecture/designs/04-the-canonical-form.md)
 *   **Specified.** [Design 5: Transactions](../architecture/designs/05-transactions.md)
+*   **Specified.** [Design 6: Groups and pan](../architecture/designs/06-groups-and-pan.md) (drafted)
 *   **Decided.** [0010: The compiled plan is versioned JSON, generated from the Rust types](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 *   **Decided.** [0011: The command line carries the player as a generated page](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)
 *   **Decided.** [0012: An import resolves to an official library compiled into the compiler](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)
