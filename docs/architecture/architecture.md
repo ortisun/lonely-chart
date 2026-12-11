@@ -188,14 +188,17 @@ license review records what a distribution must carry. A strong copyleft license
 linked or bundled, and a license that restricts commercial or production use is refused. A
 release and an exported story carry the notices of the third-party parts they contain.
 
-The licenses in the table are written as the reviewer understands them and were not read at
-the source. The license review of Phase 0 confirms each one before it enters the repository
-([decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)).
+The licenses in the table were read at the source by an agent on 2026-12-11, from the
+license file of each repository
+([a draft of the license review](../verification/2026-12-11-the-license-review-draft.md)).
+The owner's own reading confirms each one before it enters the repository
+([decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)),
+and the license of each package and version is checked when it is added.
 
-| Dependency | Use | License as understood | State |
+| Dependency | Use | License read at the source | State |
 |---|---|---|---|
-| D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC | Adopt in Phase 1 |
-| ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, after the license review records what an exported story that contains it must carry |
+| D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC, and BSD-3-Clause for d3-ease | Adopt in Phase 1 |
+| ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
 | React, Vite, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
 | Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
@@ -203,8 +206,8 @@ the source. The license review of Phase 0 confirms each one before it enters the
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
 | Excalidraw | Hosted adapter and library import | MIT | Phase 3 |
-| Draw.io | Hosted adapter in a frame | Apache-2.0, with its own terms for embedding | Phase 3 |
-| bpmn-js | BPMN import and rendering | bpmn.io license, which keeps a visible watermark | Phase 3, after the license review |
+| Draw.io | Hosted adapter in a frame | Apache-2.0 for the code; its icon sets and stencils may not be used in Atlassian products; a trademark | Phase 3, in a frame. Its icon sets and stencils do not enter the asset bank |
+| bpmn-js, bpmn-moddle | BPMN import and rendering | MIT, and for bpmn-js a clause that keeps a visible watermark | Phase 3: import with bpmn-moddle, which has no watermark clause, and draw with the product's renderer |
 | Tiptap or ProseMirror | Rich text in documentation mode | MIT | Phase 3 |
 | FFmpeg | Video export | LGPL or GPL, by build | Phase 3, as a separate program that the user installs, called by an isolated worker and never bundled |
 | DuckDB | Local analysis of market data | MIT | Phase 3 if the market golden needs it |
@@ -213,10 +216,10 @@ the source. The license review of Phase 0 confirms each one before it enters the
 | Yjs | Collaboration | MIT | Phase 4 |
 | OpenTelemetry | Trace ingestion, and the product's own telemetry | Apache-2.0 | Phase 4 for ingestion |
 | PixiJS, Three.js | GPU and 3D rendering | MIT | Postponed: enters when the frame rate budget fails or a golden needs 3D |
-| Lightweight Charts, ECharts | Financial series | Apache-2.0 | Postponed: enters when SVG cannot draw the market golden within budget |
-| Structurizr, PlantUML, Graphviz | More import formats | Mixed, PlantUML has a GPL build | Postponed without a date. A GPL build is never bundled |
+| Lightweight Charts, ECharts | Financial series | Apache-2.0; Lightweight Charts asks for its attribution and a link to tradingview.com where a chart is shown | Postponed: enters when SVG cannot draw the market golden within budget |
+| Structurizr, PlantUML, Graphviz | More import formats | Apache-2.0; PlantUML in five builds, one under MIT; Graphviz not read | Postponed without a date. Only PlantUML's MIT build may be bundled |
 | pgvector, Apache AGE, NATS, Dragonfly, Kubernetes | Search, graph, messaging, cache, deployment | Mixed, Dragonfly under a source-available license | Postponed: each needs a measured need and an allowed license |
-| tldraw | Canvas | Commercial for production | Refused: a second state engine ([decision record 5](decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)) and a license that restricts production use |
+| tldraw | Canvas | The tldraw license: no production use without a license key | Refused: a second state engine ([decision record 5](decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)) and a license that restricts production use |
 | Motion Canvas | Animation runtime | MIT | Refused as runtime, read for its ideas on signals and tweening |
 
 ## How it is tested
@@ -256,5 +259,6 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The licenses of the dependency table are read at the source by an agent: d3-ease and PlantUML corrected, and the terms of ELK.js, Draw.io, bpmn-js and Lightweight Charts written into the plan ([the draft](../verification/2026-12-11-the-license-review-draft.md)). |
 | 2026-12-10 | The license policy for dependencies, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
 | 2026-12-10 | First written, as the plan before any code. |

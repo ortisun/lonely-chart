@@ -50,6 +50,7 @@ enters it when the tool is run.
 *   **Specified.** [Design 5: Transactions](../architecture/designs/05-transactions.md)
 *   **Decided.** [0010: The compiled plan is versioned JSON, generated from the Rust types](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 *   **Measured.** [The formatter on the fixtures and on random texts](../verification/2026-12-11-the-formatter.md)
+*   **Measured.** [A draft of the license review: each candidate's license file, read at its source](../verification/2026-12-11-the-license-review-draft.md)
 *   **Measured.** [The lowering stage on the fixtures](../verification/2026-12-11-the-lowering-stage.md)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)
 *   **Measured.** [The resolution stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-resolution-stage.md)
