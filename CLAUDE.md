@@ -15,9 +15,13 @@ The rules in full are in [the development guide](docs/contributing/development.m
 
 *   **Gitflow.** Work on `feature/<subject>` branches cut from `develop`. `main` receives
     only merges of `release/<version>` and `hotfix/<version>` branches, each with a tag
-    `v<version>`. Never commit to `main` or `develop` directly.
+    `v<version>`. Never commit to `main` or `develop` directly. Finish a feature with
+    `git merge --no-ff` into `develop`, after `make check` passes, and delete its branch.
 *   **Conventional Commits.** `<type>(<scope>): <summary>`, with the types and scopes of the
     development guide. A breaking change has `!` and a `BREAKING CHANGE:` footer.
+*   **No co-author.** A commit message and a pull request description carry no
+    `Co-Authored-By` trailer and no attribution line, even when a tool suggests one. The
+    owner decided it on 2026-12-11, and the commit check refuses the trailer.
 *   **Semantic Versioning.** The product, the language and each content library carry their
     own version. While the major number is 0, a breaking change raises the minor number.
 *   **Releases.** `tools/release.py` computes the version from the commits and drafts
@@ -28,8 +32,8 @@ The rules in full are in [the development guide](docs/contributing/development.m
 ## Who builds, and the license
 
 *   The owner builds the product alone, with agents. An agent works on a feature branch and
-    does not merge into `develop` or `main`, cut a release, or accept a proposed decision
-    record. A build step starts with its fixture or test
+    merges it into `develop` itself when the work is done and `make check` passes. It does
+    not merge into `main`, cut a release, push a tag, or accept a proposed decision record. A build step starts with its fixture or test
     ([the roadmap](docs/project/roadmap.md#how-the-work-is-done)).
 *   The product is open source under the MIT license, and its own content is under CC0 1.0
     ([decision record 9](docs/architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
