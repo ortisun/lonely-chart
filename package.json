@@ -1,0 +1,27 @@
+{
+  "name": "lonely-chart",
+  "private": true,
+  "description": "The TypeScript workspace of lonely-chart: the contracts, the runtime, the renderer and the player.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.26.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "contracts": "node packages/contracts/scripts/generate.mjs",
+    "contracts:check": "node packages/contracts/scripts/generate.mjs --check",
+    "player": "vite packages/player",
+    "player:build": "vite build packages/player"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "jsdom": "31.2.0",
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,511 @@
+// Generated from packages/contracts/plan.schema.json by scripts/generate.mjs.
+// Do not edit: change the Rust types of crates/lcl/src/lowering/ and run `pnpm contracts`.
+
+/**
+ * An action placed on the timeline of its scene.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Step".
+ */
+export type Step = {
+  /**
+   * How long the action lasts, in milliseconds.
+   */
+  durationMs: number;
+  /**
+   * How the action moves through its duration.
+   */
+  easing: "linear" | "ease-in" | "ease-out" | "ease-in-out";
+  /**
+   * The time the action starts, from the start of the scene, in milliseconds.
+   */
+  startMs: number;
+} & Step1;
+export type Step1 =
+  | {
+      action: "reveal";
+      /**
+       * What appears.
+       */
+      targets: string[];
+    }
+  | {
+      action: "hide";
+      /**
+       * What disappears.
+       */
+      targets: string[];
+    }
+  | {
+      action: "spotlight";
+      /**
+       * What is drawn attention to.
+       */
+      targets: string[];
+    }
+  | {
+      action: "fade";
+      /**
+       * What fades.
+       */
+      targets: string[];
+      /**
+       * The opacity at the end, from 0 to 1.
+       */
+      to: number;
+    }
+  | {
+      action: "move";
+      /**
+       * What moves.
+       */
+      targets: string[];
+      /**
+       * The point it moves to, in scene units.
+       *
+       * @minItems 2
+       * @maxItems 2
+       */
+      to: [number, number];
+    }
+  | {
+      action: "zoom";
+      /**
+       * What the camera frames.
+       */
+      targets: string[];
+    }
+  | {
+      action: "transition";
+      /**
+       * How the change is drawn.
+       */
+      effect: "morph" | "crossfade" | "zoom" | "cut";
+      /**
+       * The view before, when it is known when compiling.
+       */
+      from?: string | null;
+      /**
+       * For a morph, the entities that both views show, in the order of the new view.
+       */
+      matched: string[];
+      reduced: Reduced;
+      /**
+       * The view after.
+       */
+      to: string;
+    }
+  | {
+      action: "set-state";
+      /**
+       * The state it takes.
+       */
+      state: string;
+      /**
+       * The entity.
+       */
+      target: string;
+    }
+  | {
+      action: "set";
+      /**
+       * The signal.
+       */
+      signal: string;
+      /**
+       * The value it takes: a number, or an expression that starts with `=`.
+       */
+      to: string;
+    };
+/**
+ * The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "PropertyValue".
+ */
+export type PropertyValue = number | string | PropertyValue[];
+/**
+ * How an action moves through its duration.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Easing".
+ */
+export type Easing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
+/**
+ * How a transition between two views is drawn.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Effect".
+ */
+export type Effect = "morph" | "crossfade" | "zoom" | "cut";
+
+/**
+ * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
+ */
+export interface Plan {
+  document: Document;
+  model: Model;
+  /**
+   * The version of the form of the plan.
+   */
+  plan: number;
+  /**
+   * The stories of the document, in the order written.
+   */
+  stories: Story[];
+  /**
+   * The views of the document, in the order written.
+   */
+  views: View[];
+}
+/**
+ * What the document is.
+ */
+export interface Document {
+  /**
+   * The identifier of the document.
+   */
+  id: string;
+  /**
+   * The language of its text, such as `en`, when it names one.
+   */
+  language?: string | null;
+  /**
+   * The title of the document.
+   */
+  title: string;
+}
+/**
+ * The entities, relations and components that the views show.
+ */
+export interface Model {
+  /**
+   * The components the document declares, in the order written.
+   */
+  components: Component[];
+  /**
+   * The entities, in the order written.
+   */
+  entities: Entity[];
+  /**
+   * The relations, in the order written.
+   */
+  relations: Relation[];
+}
+/**
+ * A component: a kind of thing with states, such as a packet that gains headers.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Component".
+ */
+export interface Component {
+  /**
+   * The identifier of the component.
+   */
+  id: string;
+  /**
+   * The state an entity starts in: the one the component names, otherwise its first.
+   */
+  initial?: string | null;
+  /**
+   * Its states, in the order written.
+   */
+  states: ComponentState[];
+  /**
+   * Its title.
+   */
+  title?: string | null;
+}
+/**
+ * One state of a component.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "ComponentState".
+ */
+export interface ComponentState {
+  /**
+   * The name of the state.
+   */
+  name: string;
+  /**
+   * The text an entity shows in this state.
+   */
+  text?: string | null;
+}
+/**
+ * A thing the model describes.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Entity".
+ */
+export interface Entity {
+  /**
+   * The component it is drawn with, whose states `set-state` changes.
+   */
+  component?: string | null;
+  /**
+   * Its description.
+   */
+  description?: string | null;
+  /**
+   * The identifier of the entity.
+   */
+  id: string;
+  /**
+   * Its title, which the outline of a scene reads.
+   */
+  title?: string | null;
+}
+/**
+ * A relation between two entities.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Relation".
+ */
+export interface Relation {
+  /**
+   * The entity it starts from.
+   */
+  from: string;
+  /**
+   * The identifier of the relation.
+   */
+  id: string;
+  /**
+   * The label drawn on it.
+   */
+  label?: string | null;
+  /**
+   * The entity it leads to.
+   */
+  to: string;
+}
+/**
+ * The execution plan of one story.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Story".
+ */
+export interface Story {
+  /**
+   * The identifier of the story.
+   */
+  id: string;
+  /**
+   * The scenes of the story, in the order written. The first one starts the story.
+   */
+  scenes: Scene[];
+  /**
+   * Its title, when it names one.
+   */
+  title?: string | null;
+}
+/**
+ * One scene of a story, placed on its own timeline that starts at zero.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Scene".
+ */
+export interface Scene {
+  /**
+   * The checkpoints the scene declares, besides the one at its end.
+   */
+  checkpoints: Checkpoint[];
+  /**
+   * The choices the viewer is offered at its end, in the order written.
+   */
+  choices: Choice[];
+  /**
+   * The time from the start of the scene to its end, in milliseconds.
+   */
+  durationMs: number;
+  /**
+   * The scene whose end this scene starts from, instead of the end of the scene before
+   * it, when it names one.
+   */
+  fromCheckpoint?: string | null;
+  /**
+   * The identifier of the scene, which is also the checkpoint at its end.
+   */
+  id: string;
+  /**
+   * The scenes this scene leads to: its `next`, its choices, or the scene after it.
+   */
+  next: string[];
+  /**
+   * The actions, each with its start and duration.
+   */
+  steps: Step[];
+  /**
+   * The view the scene starts in: the one it names, otherwise the one every path into it
+   * leaves it in, when they agree.
+   */
+  view?: string | null;
+}
+/**
+ * A checkpoint inside a scene: a state the player can restore exactly.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Checkpoint".
+ */
+export interface Checkpoint {
+  /**
+   * Its time from the start of the scene, in milliseconds.
+   */
+  atMs: number;
+  /**
+   * The identifier of the checkpoint.
+   */
+  id: string;
+}
+/**
+ * A choice offered at the end of a scene.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Choice".
+ */
+export interface Choice {
+  /**
+   * What the viewer reads.
+   */
+  label: string;
+  /**
+   * The scene it leads to.
+   */
+  scene: string;
+}
+/**
+ * What the player plays instead when the viewer asks for reduced motion.
+ */
+export interface Reduced {
+  /**
+   * How long it lasts, in milliseconds: 0 for a cut, [`REDUCED_DURATION_MS`] otherwise.
+   */
+  durationMs: number;
+  /**
+   * [`Effect::Cut`] or [`Effect::Crossfade`].
+   */
+  effect: "morph" | "crossfade" | "zoom" | "cut";
+  /**
+   * The entities to highlight in the new view.
+   */
+  highlight: string[];
+}
+/**
+ * A view of the scene description.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "View".
+ */
+export interface View {
+  /**
+   * The appearances of the view, in the order written, which is the order they are drawn.
+   */
+  appearances: Appearance[];
+  /**
+   * The identifier of the view.
+   */
+  id: string;
+  /**
+   * `canvas`, `mermaid` or `image`.
+   */
+  kind: string;
+  /**
+   * Its other fields, such as `size` or `background`, typed by the schema.
+   */
+  properties: {
+    [k: string]: PropertyValue;
+  };
+}
+/**
+ * One showing of an entity, a relation or a shape of its own, inside one view.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Appearance".
+ */
+export interface Appearance {
+  /**
+   * The entity it shows, if any.
+   */
+  entity?: string | null;
+  /**
+   * The name a reference gives it after the view's identifier and a slash: its own `id`,
+   * otherwise its entity, otherwise its relation.
+   */
+  name: string;
+  /**
+   * Its other fields, such as `at` or `text`, typed by the schema, in the order written.
+   */
+  properties: {
+    [k: string]: PropertyValue;
+  };
+  /**
+   * The relation it shows, if any.
+   */
+  relation?: string | null;
+}
+/**
+ * What the document is: its identifier, its title and its language.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Document".
+ */
+export interface Document1 {
+  /**
+   * The identifier of the document.
+   */
+  id: string;
+  /**
+   * The language of its text, such as `en`, when it names one.
+   */
+  language?: string | null;
+  /**
+   * The title of the document.
+   */
+  title: string;
+}
+/**
+ * The model of the document, which every view shows a part of.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Model".
+ */
+export interface Model1 {
+  /**
+   * The components the document declares, in the order written.
+   */
+  components: Component[];
+  /**
+   * The entities, in the order written.
+   */
+  entities: Entity[];
+  /**
+   * The relations, in the order written.
+   */
+  relations: Relation[];
+}
+/**
+ * The form of a transition that the player plays when the viewer, or the system, asks for
+ * reduced motion (design 2, decision 7).
+ *
+ * Nothing moves in it: a cut stays a cut, and every other effect becomes a short crossfade
+ * that highlights the entities a morph would have moved, so the viewer still sees what
+ * becomes what.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Reduced".
+ */
+export interface Reduced1 {
+  /**
+   * How long it lasts, in milliseconds: 0 for a cut, [`REDUCED_DURATION_MS`] otherwise.
+   */
+  durationMs: number;
+  /**
+   * [`Effect::Cut`] or [`Effect::Crossfade`].
+   */
+  effect: "morph" | "crossfade" | "zoom" | "cut";
+  /**
+   * The entities to highlight in the new view.
+   */
+  highlight: string[];
+}
