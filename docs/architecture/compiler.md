@@ -317,8 +317,9 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     the schema does not yet produce a typed tree or a JSON Schema.
 *   **It is not built for the browser yet.** The crate builds for the native targets; the
     WebAssembly build is the next spike of [the roadmap](../project/roadmap.md).
-*   **It has no command.** The command line prints its version and does not run the compiler
-    yet.
+*   **One command runs it.** `lonely-chart validate` prints its diagnostics
+    ([Commands](../reference/commands.md)); the commands that format a document and write
+    its plan are not built.
 
 ## Related pages
 
@@ -336,6 +337,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The command `validate` runs the compiler ([Commands](../reference/commands.md)). |
 | 2026-12-11 | The lowering stage is built, with `lcl::compile` and the plan in memory ([the lowering stage](../verification/2026-12-11-the-lowering-stage.md)). |
 | 2026-12-11 | The semantic stage is built ([the semantic stage](../verification/2026-12-11-the-semantic-stage.md)). |
 | 2026-12-11 | The resolution stage is built, with the trait `Package` ([the resolution stage](../verification/2026-12-11-the-resolution-stage.md)). |

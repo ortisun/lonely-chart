@@ -3,15 +3,18 @@ title: "Design 1: The Lonely Chart Language"
 type: design
 area: architecture
 number: 1
-status: drafted
+status: partly-built
 date: 2026-12-10
 summary: "The specification of LCL: the shape of a document, identity, typed values, expressions, composition of actions, the compiler pipeline, transactions and the file formats."
 ---
 
 # Design 1: The Lonely Chart Language
 
-*   **Status:** Drafted on 2026-12-10. Nothing is built.
-*   **What works:** Nothing yet.
+*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 6, and
+    the command `validate` of contract 4.
+*   **What works:** `lonely-chart validate <path>` checks documents with every stage of the
+    compiler, and the crate `lcl` gives the plan of a document in memory
+    ([Check a document](../../guide/language/check-a-document.md)).
 *   **Owner's request:** Section 4 and section 14 of
     [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
     "a versioned declarative DSL with human-friendly YAML syntax initially and a canonical
@@ -318,4 +321,8 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     that names no duration lasts 500 milliseconds. Writing the plan waits for the `build`
     command and for
     [decision record 10](../decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md).
+*   **Contract 4** is built in part on 2026-12-11: `lonely-chart validate <path>` takes a
+    file or a folder, prints each diagnostic with its source line, and ends with the status
+    1 on an error and 2 on a path it cannot use
+    ([Commands](../../reference/commands.md)). `fmt`, `build` and `serve` are not built.
 *   Nothing else is built.

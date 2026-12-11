@@ -1,0 +1,16 @@
+---
+title: "The language"
+type: index
+area: language
+date: 2026-12-11
+summary: "Writing a story in LCL and checking it with the command line, in the order a writer needs them."
+---
+
+# The language
+
+These pages explain how to write a story in LCL, the language of lonely-chart, and how to
+check it. They are in the order a writer needs them.
+
+| Page | What you learn |
+|---|---|
+| [Check a document](check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |

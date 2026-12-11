@@ -3,17 +3,19 @@ title: "Design 3: The LCL subset of YAML and the language fixtures"
 type: design
 area: architecture
 number: 3
-status: drafted
+status: built
 date: 2026-12-11
 summary: "Build step 1 of design 1: the subset of YAML that LCL accepts, its limits, how a value gets its type, the shape of a diagnostic, the registry of codes and the 30 fixtures."
 ---
 
 # Design 3: The LCL subset of YAML and the language fixtures
 
-*   **Status:** Drafted on 2026-12-11. The fixtures exist and a script checks them. No
-    parser exists. The owner has not reviewed them yet.
+*   **Status:** Drafted on 2026-12-11. Built on 2026-12-11: the compiler gives the exact
+    expected diagnostics of all 30 fixtures. The owner has not reviewed them yet.
 *   **What works:** `make fixtures` checks the layout of the fixtures, the code and severity
-    of each expected diagnostic, and that each span points at the text it names.
+    of each expected diagnostic, and that each span points at the text it names;
+    `cargo test -p lcl` compares the compiler's diagnostics with them; and
+    `lonely-chart validate tests/fixtures` shows them.
 *   **Owner's request:** Build step 1 of
     [design 1](01-the-lonely-chart-language.md): "the grammar of the subset in writing, and
     30 fixtures: valid documents, and invalid ones with the diagnostic each must produce."
