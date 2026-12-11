@@ -156,10 +156,9 @@ on with the story. "Summary" starts from the end of "Scheduling", as the documen
 
 ## Limits
 
-*   **The development server runs only from a clone of the repository.** Outside it, play
-    the offline file ([Share a story as one file](share-a-story-as-one-file.md)). `serve`,
-    which would serve a project folder, is not built
-    ([milestone 1](../../project/roadmap.md#milestone-1-a-story-plays-from-text)).
+*   **The development server runs only from a clone of the repository.** Outside it, play a
+    folder with `lonely-chart serve` ([Preview a folder with serve](preview-a-folder-with-serve.md))
+    or a story's offline file ([Share a story as one file](share-a-story-as-one-file.md)).
 *   **A viewer follows the story but does not explore it.** Selecting an entity, drilling
     down and returning to a checkpoint (the "Exploring" state of
     [design 2, contract 2](../../architecture/designs/02-the-studio-and-the-player.md#3-contracts))
@@ -193,6 +192,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `serve` is built: the limit on the development server points to it ([the note](../../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | Speed and reverse: the controls **Reverse** and the speed menu, and the keys R, `<` and `>` ([the note](../../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file is built: the limit "runs only from a clone" now points to it ([Share a story as one file](share-a-story-as-one-file.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

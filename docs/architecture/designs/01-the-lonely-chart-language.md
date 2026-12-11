@@ -334,7 +334,9 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     gains an option this contract does not list, `--html`, which writes the offline file of
     milestone 1 beside the plan, not the bundle of `--package`
     ([decision record 11](../decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
-    proposed).
+    proposed). `serve <path>` is built on 2026-12-11 for the player: it lists the documents
+    of a folder and plays each, compiled when its page is asked for; the studio it will also
+    serve is not built ([the note](../../verification/2026-12-11-serve.md)).
 *   **Build step 8** and the command `fmt` are built on 2026-12-11, as specified in
     [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
     ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on

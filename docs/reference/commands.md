@@ -12,7 +12,8 @@ This page lists every command of `lonely-chart`, the command line of the product
 arguments, what it prints and its exit status. It is complete: a command that is not on
 this page is not built. The commands are in the order a person uses them;
 [Check a document](../guide/language/check-a-document.md) explains `validate` with a worked
-example, and [Build a plan](../guide/language/build-a-plan.md) explains `build`.
+example, [Build a plan](../guide/language/build-a-plan.md) explains `build`, and
+[Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains `serve`.
 
 ## How to read an entry
 
@@ -171,18 +172,65 @@ allows its own script and style sheet and nothing else. The same document gives 
 bytes. [The player](player.md#the-offline-file) describes the page, and
 [Share a story as one file](../guide/player/share-a-story-as-one-file.md) shows it used.
 
+## Playing
+
+### `serve`
+
+Plays the documents of a folder in the browser, from a server on this computer, compiling
+each document when its page is asked for.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart serve [--port <port>] <path>` |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request |
+| **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
+| **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/` and a line on how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
+| **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
+| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes nothing |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio is not built |
+
+`<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
+start. The addresses under it:
+
+| Address | Answer |
+|---|---|
+| `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors |
+| `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
+| `/<secret>` | `308`, to `/<secret>/` |
+| Anything else | `404` |
+
+A request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>` gets `421`, and a
+method other than `GET` or `HEAD` gets `405`. A path is looked up among the documents of the
+folder and never joined to it. Every reply carries a content security policy with
+`frame-ancestors 'none'`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
+`X-Content-Type-Options: nosniff`. Run from the root of the repository:
+
+```bash
+lonely-chart serve examples
+```
+
+```text
+Serving `examples` at http://127.0.0.1:4747/<secret>/
+Open that address in a browser: it works for this session only. Press Control-C to stop.
+```
+
+A port in use gives
+``The server cannot listen on 127.0.0.1:4747: Address already in use (os error 48). Choose another port with `--port`.``
+and the status 2.
+
 ## Not built
 
-`serve` and the option `--package` of `build`, which writes a bundle of sources, assets and
-checksums (contract 5), not the offline file of `--html`, are specified in
-[design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) and arrive
-with milestone 1 of [the roadmap](../project/roadmap.md). Until then the command line
-refuses them, with the status 2.
+The option `--package` of `build`, which writes a bundle of sources, assets and checksums
+(contract 5), not the offline file of `--html`, is specified in
+[design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md). Until it is
+built the command line refuses it, with the status 2. `serve` hosts the player; the studio it
+will also host is not built.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `serve` is built, for the player ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | `build --html` writes the offline file of each document ([decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | `build` is built: it writes the plan of each document as JSON ([decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | Corrected: a symbolic link or a special file under a folder was read, and `fmt` wrote through a link; a file larger than the limit was read whole. Now they are skipped, refused or refused by size ([the threat model](../architecture/threat-model.md)). |

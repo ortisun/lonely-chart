@@ -3,11 +3,11 @@
 A tool for explaining complex things as stories over one model. The repository holds the plan,
 the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `crates/lcl/`
 (every stage, with the plan in memory, the formatter and transactions), the command line in `apps/cli/`
-with the commands `validate`, `fmt` and `build`, the generated schema and TypeScript types of the plan in `packages/contracts/`, the player
+with the commands `validate`, `fmt`, `build` and `serve`, the generated schema and TypeScript types of the plan in `packages/contracts/`, the player
 (`packages/visual-runtime`, `packages/renderer-svg`, `packages/player`, in a pnpm workspace,
 with the light theme in `libraries/themes/`), and the first golden presentation in
 `examples/golden/`. `build --html` writes the offline file, whose template of the player is
-generated into `apps/cli/assets/` by `pnpm offline`. The studio and `serve` are not built. Start with
+generated into `apps/cli/assets/` by `pnpm offline`. The studio is not built. Start with
 `docs/README.md`.
 
 Run `make check` before a commit: it runs what continuous integration runs. Install the

@@ -3,7 +3,7 @@ title: "The player"
 type: index
 area: player
 date: 2026-12-11
-summary: "Playing a story: opening its plan in the player, following it, pausing, going back and forth by scene, taking a choice, and sharing it as one offline file."
+summary: "Playing a story: opening its plan in the player, following it, going back and forth, previewing a folder with serve, and sharing a story as one offline file."
 ---
 
 # The player
@@ -15,4 +15,5 @@ keyboard, then give it to someone as one file. They are in the order a viewer ne
 | Page | What you learn |
 |---|---|
 | [Play a story](play-a-story.md) | Start the player, open a plan, follow a story with the controls and the keyboard, take a choice, and reduce motion |
+| [Preview a folder with serve](preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve`, and what the server refuses |
 | [Share a story as one file](share-a-story-as-one-file.md) | Write the offline file of a story with `build --html`, open it with no server or network, and send it |
