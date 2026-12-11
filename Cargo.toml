@@ -12,6 +12,9 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# Every public item is documented: the rule of documentation in CLAUDE.md.
+missing_docs = "warn"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+missing_docs_in_private_items = "allow"
