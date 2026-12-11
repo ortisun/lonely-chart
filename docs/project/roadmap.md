@@ -18,7 +18,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 | Phase | Milestone | Ends with | State |
 |---|---|---|---|
 | 0. Proofs | Spikes, license review, threat model, prototype, repository skeleton | Decisions 2 and 3 accepted or changed, budgets measured | Started: the repository skeleton is built, the language fixtures wait for review |
-| 1. The language, the player, the studio | 1. A story plays from text | OSI Model, release 0.1.0 | Started: the compiler, `validate`, `fmt` and `build` are built, and the OSI Model is written and builds into its plan ([`examples/golden/osi-model/`](https://github.com/ortisun/lonely-chart/tree/develop/examples/golden/osi-model)); the plan is written as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), and the player and `serve` are next |
+| 1. The language, the player, the studio | 1. A story plays from text | OSI Model, release 0.1.0 | Started: the compiler, `validate`, `fmt` and `build` are built, and the OSI Model is written and builds into its plan ([`examples/golden/osi-model/`](https://github.com/ortisun/lonely-chart/tree/develop/examples/golden/osi-model)); the plan is written as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); the player plays it in a browser from the repository, with the list of scenes, pause, seek, choices, reduced motion and the outline ([Play a story](../guide/player/play-a-story.md)). Speed and reverse, `serve`, the offline file, the WebAssembly compiler, the `networking` library and the dark theme are next |
 | | 2. A story is edited on the canvas | Kubernetes Internals | Not started |
 | | 3. Diagrams come in, packages go out | Both stories with imported diagrams, as packages | Not started |
 | 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Not started |
@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The player plays the OSI Model in a browser ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |
 | 2026-12-11 | `lonely-chart build` writes the plan as JSON, with its schema in `packages/contracts/` ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
 | 2026-12-11 | The owner accepts decision record 10, the form of the compiled plan ([the acceptance](briefs/2026-12-11-the-owner-accepts-decision-record-10.md)). |
 | 2026-12-11 | Milestone 1 starts: the OSI Model is written in `examples/golden/` and checked by `make content` and its own test. |

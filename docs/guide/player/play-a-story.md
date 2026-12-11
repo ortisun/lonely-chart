@@ -1,0 +1,184 @@
+---
+title: "Play a story"
+type: guide
+area: player
+date: 2026-12-11
+summary: "Start the player from the repository, open a plan, follow a story with the controls and the keyboard, take a choice and reduce motion."
+---
+
+# Play a story
+
+The player plays the plan of a story: it draws each scene on a canvas, moves time forward on
+one clock, and describes what is shown in an outline beside the canvas. This page builds the
+plan of the OSI Model, opens it in the player, and follows it with the controls and the
+keyboard. The player runs from a clone of the repository; the offline file that a viewer
+opens without it is not built yet.
+
+## What it does
+
+The player reads the plan that [`lonely-chart build`](../language/build-a-plan.md) writes. It
+draws the frame at the current time of the current scene, and it draws the same frame for
+the same time whether the viewer played, paused, jumped or went back, because every frame is
+computed from the plan and the time alone
+([the runtime and the player](../../architecture/runtime-and-player.md)).
+
+```mermaid
+flowchart LR
+    doc["document.lcl"] -- "lonely-chart build" --> plan["document.plan.json"]
+    plan -- "?plan= or Open a plan" --> player["the player"]
+    player --> canvas["the canvas<br/>(SVG)"]
+    player --> outline["the outline<br/>(text, read aloud)"]
+```
+
+The diagram shows the way from a document to what a viewer sees: the command line writes the
+plan, and the player gives the same story twice, as a drawing and as text.
+
+## Start the player
+
+The player needs Node 22 or later and pnpm, as
+[the development guide](../../contributing/development.md#set-up-the-repository) installs them.
+Build the plan of the OSI Model, then start the development server of the player:
+
+```bash
+cargo run -q -p lonely-chart -- build examples/golden/osi-model
+pnpm install
+pnpm player
+```
+
+```text
+Wrote `examples/golden/osi-model/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+
+  VITE v8.4.2  ready in 75 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+```
+
+The server listens on the loopback address only, so no other machine reaches it.
+
+## Open a plan
+
+Give the player the address of the plan in `?plan=`. While developing, the server gives every
+plan of the repository at `/plans/<path from the root>`:
+
+```text
+http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json
+```
+
+The server gives only a file whose name ends in `.plan.json` and that lies inside the
+repository once its links are resolved. Any other path answers 404, so the address cannot be
+used to read another file of the machine.
+
+Without `?plan=`, the player says how to make a plan and offers the button **Open a plan**,
+which reads a plan from a file you choose. The file stays in the browser: nothing is sent.
+
+When the plan cannot be played, the player says why instead of drawing. A plan written by
+another version of the compiler gives:
+
+```text
+This plan cannot be played
+This plan has the form 1, and this player reads the form 0. Build the document again with the same version of lonely-chart as the player.
+```
+
+## Follow the story
+
+The page has the canvas on the left, the controls under it, and on the right the outline of
+the scene and the list of scenes.
+
+| Control | What it does |
+|---|---|
+| **Play** / **Pause** | Starts and stops the clock. At the end of a scene the story goes on to the next one |
+| **Previous** | Goes to the start of the scene; at its start, to the scene before |
+| **Next** | Goes to the start of the next scene, or to the end of a scene that ends in a choice |
+| **Restart** | Goes to the start of the story |
+| The time slider | Shows and sets the time in the scene; moving it pauses |
+| **Reduce motion** | Plays the reduced form of every transition: cuts and short crossfades instead of movement |
+| The list of scenes | Goes to a scene by the shortest way from the start of the story |
+
+The keyboard does the same, from anywhere on the page except a field:
+
+| Key | Action |
+|---|---|
+| Space or K | Play or pause |
+| Right arrow or L | Next |
+| Left arrow or J | Previous |
+| Home | Restart |
+
+**Reduce motion** starts checked when the system asks for reduced motion
+(`prefers-reduced-motion`), and the viewer can change it at any time.
+
+## Read the outline
+
+The outline gives in words what the canvas shows, for a viewer who cannot see it or who
+prefers to read. It names the scene, lists what is shown, and lists what the scene does, step
+by step, as far as the current time. At 3 seconds into "Down the sender" it reads:
+
+```text
+Down the sender
+Shown: Sender, Application, Presentation, Session, Transport, Network, Data link, Physical, Receiver, The cable between the two hosts, The message
+In this scene:
+1. Shows The message.
+2. Points at Application, The message.
+3. Moves The message.
+...
+10. Points at Network, The message.
+```
+
+The title of the scene is announced by a screen reader when the scene changes.
+
+## Take a choice
+
+A scene that ends in a choice stops there, and the choices appear as buttons above the
+controls. Fixture 09 offers two at the end of its first scene:
+
+```bash
+cargo run -q -p lonely-chart -- build tests/fixtures/valid/09-checkpoints-and-choices
+```
+
+```text
+http://127.0.0.1:5173/?plan=/plans/tests/fixtures/valid/09-checkpoints-and-choices/document.plan.json
+```
+
+Press Right arrow to reach the end of "Scheduling", then choose **What if the Pod fails?**.
+The story plays "Failure", then "Summary". The keyboard focus moves to **Play**, so Space goes
+on with the story. "Summary" starts from the end of "Scheduling", as the document asks with
+`from-checkpoint`, so it looks the same whichever choice led to it.
+
+## Limits
+
+*   **The player runs only from a clone of the repository.** The offline file that
+    `build --package` will write, and `serve`, are not built
+    ([milestone 1](../../project/roadmap.md#milestone-1-a-story-plays-from-text)).
+*   **A viewer follows the story but does not explore it.** Selecting an entity, drilling
+    down and returning to a checkpoint (the "Exploring" state of
+    [design 2, contract 2](../../architecture/designs/02-the-studio-and-the-player.md#3-contracts))
+    are not built.
+*   **The canvas is not navigable with the keyboard.** The outline gives its content in
+    words; moving between objects with the arrow keys is not built.
+*   **One theme, the light one.** The dark theme arrives with the tokens of milestone 2.
+*   **A label smaller than 6 pixels on the screen is not drawn,** so a small window shows
+    fewer labels. The outline still names every object.
+*   **Opening a plan by dragging a file onto the page is not built;** use **Open a plan**.
+
+## What was measured
+
+On 2026-12-11, in Chrome 158 on the owner's laptop, the OSI Model played from start to end in
+21.9 seconds with a median of 8.3 milliseconds between animation frames and 2 of 2,619
+intervals above 17 milliseconds. Drawing one frame took 0.106 milliseconds on average. The
+player is 11.1 kilobytes compressed without content
+([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)).
+
+## Related pages
+
+*   [The player](../../reference/player.md): every control, key, message and public function.
+*   [The runtime and the player](../../architecture/runtime-and-player.md): how a frame is
+    computed from the plan and the time.
+*   [Build a plan](../language/build-a-plan.md): how the plan is written.
+*   [Design 2](../../architecture/designs/02-the-studio-and-the-player.md): the player as
+    specified.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with the player of milestone 1 ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

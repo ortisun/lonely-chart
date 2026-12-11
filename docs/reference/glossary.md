@@ -29,23 +29,28 @@ synonyms for them. The entries are in alphabetical order.
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
+| Frame | What the canvas shows at one position of a story: the camera, the background and each visible node with its shape, place, labels and opacity. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
+| Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions, with a manifest. |
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
+| Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
-| Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses. |
+| Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses, or with the scenes taken in a position. |
 | Player | The surface where a story is watched and explored. |
+| Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
+| Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, with no clock of its own. |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
 | Scene description | The views of a document and their appearances, as the lowering stage gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
@@ -63,6 +68,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Frame, Key, Outline, Position and Runtime, with the player ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | 2026-12-11 | Written plan, with the command `build` ([the plan](plan.md)). |
 | 2026-12-11 | Inverse, Patch and Path, with transactions ([design 5](../architecture/designs/05-transactions.md)). |
 | 2026-12-11 | Canonical form, with the formatter ([design 4](../architecture/designs/04-the-canonical-form.md)). |

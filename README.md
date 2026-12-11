@@ -7,14 +7,16 @@ derivation, a market. An author describes the subject once, in one model, and te
 story in which the same thing keeps its identity across diagrams, screenshots, code and
 equations.
 
-**State: milestone 1, the language.** The compiler of LCL is built, with the transactions
+**State: milestone 1, the language and the player.** The compiler of LCL is built, with the transactions
 that will edit a document for the studio ([the compiler](docs/architecture/compiler.md)).
 `lonely-chart validate`
 checks documents with it ([Check a document](docs/guide/language/check-a-document.md)), and
 `lonely-chart fmt` writes them in the canonical form
 ([Format a document](docs/guide/language/format-a-document.md)), and `lonely-chart build`
-writes the plan the player will play ([Build a plan](docs/guide/language/build-a-plan.md)).
-The player, the studio and `serve` are not built yet.
+writes the plan that the player plays in a browser
+([Build a plan](docs/guide/language/build-a-plan.md),
+[Play a story](docs/guide/player/play-a-story.md)). The player runs from a clone of the
+repository; the offline file, the studio and `serve` are not built yet.
 
 | To learn | Read |
 |---|---|

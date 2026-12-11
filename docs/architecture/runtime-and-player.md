@@ -1,0 +1,162 @@
+---
+title: "The runtime and the player"
+type: concept
+area: architecture
+date: 2026-12-11
+summary: "How the player turns a plan and a time into a frame: the position, the state at the entry of a scene, the folding of steps, the composition of a frame, the SVG renderer and the one clock."
+---
+
+# The runtime and the player
+
+The player shows a story by asking one question again and again: what does the canvas show
+at this time of this story? The runtime answers it from the plan alone, the renderer draws
+the answer into SVG, and the player owns the only clock that moves the time. This page
+explains the position, how the state at a position is computed, how a frame is composed and
+drawn, and the rules the three packages keep. How to use the player is in
+[Play a story](../guide/player/play-a-story.md); every function is in
+[the reference](../reference/player.md).
+
+## The idea
+
+A **position** is a story, the path of scenes taken from its first scene, and a time in the
+last of them: `{story: "main", path: ["seven-layers", "two-hosts"], timeMs: 600}`. The
+runtime computes the frame at a position as a pure function of the plan and that position.
+It keeps no timer, reads no page and remembers nothing that changes the answer. This is
+[rule 3 of the architecture](architecture.md#the-rules), one clock: playing to 600
+milliseconds, jumping there, and coming back there after the end all give the same frame, so
+seeking, going back and a visual test need nothing more.
+
+The path, not only the scene, is part of the position, because a story with choices reaches
+a scene by more than one way. Fixture 09 reaches "Summary" after "Scheduling" or after
+"Failure", and the path says which.
+
+## The parts
+
+```mermaid
+flowchart LR
+    plan["document.plan.json"] --> index["PlanIndex<br/>checks the form,<br/>indexes the plan"]
+    subgraph runtime["@lonely-chart/visual-runtime (pure)"]
+        index --> entry["entry state<br/>of each scene<br/>(cached)"]
+        entry --> fold["fold the steps<br/>up to the time"]
+        fold --> state["WorldState"]
+        state --> compose["compose"]
+        compose --> frame["Frame"]
+        state --> outline["outlineAt"]
+    end
+    subgraph renderer["@lonely-chart/renderer-svg"]
+        frame --> draw["render:<br/>keyed groups,<br/>one transform each"]
+    end
+    subgraph player["@lonely-chart/player"]
+        clock["one clock<br/>requestAnimationFrame"] -- "position" --> index
+        controls["controls<br/>and keyboard"] -- "position" --> index
+    end
+    draw --> svg["the canvas (SVG)"]
+    outline --> text["the outline (text)"]
+```
+
+The diagram shows the three packages and what flows between them. The player gives a
+position, the runtime turns it into a frame and an outline, and the renderer draws the frame.
+Arrows go one way: the runtime never calls the player, and the renderer never reads the page
+to learn the state.
+
+**`PlanIndex`** reads a plan once. It refuses a plan whose `plan` field is not the form it
+reads, with a message that says to build the document again, and it indexes views,
+appearances, entities, relations, components and scenes by identifier.
+
+**The state** (`WorldState`) is what is true at a position: the current view, what is shown
+and how much, where each node is, the state of each component, what a spotlight points at,
+the camera, and the transition under way. Every node has a **key**: the identifier of its
+entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view.
+Keys are how a morph knows that a box of one view and a box of another are the same thing
+([rule 2](architecture.md#the-rules)).
+
+**The frame** (`Frame`) is the drawing: the camera rectangle, the background, and one
+`NodeFrame` per visible node with its shape, place, size, labels, opacity and emphasis.
+
+**The renderer** keeps one SVG group per key from frame to frame and changes only what
+differs. **The player** builds the page, owns the clock, and turns controls and keys into
+positions.
+
+## How a state is computed
+
+1.  **The entry state of a scene.** The first scene of a story starts from the initial state
+    of the story, in the scene's view. Any other scene starts from the end state of the scene
+    before it on the path, or, when it names `from-checkpoint`, from the end state of that
+    scene as the path last reached it. End states are computed once per plan and kept, so
+    the cost of a seek does not grow with the length of the story.
+2.  **The steps up to the time.** The compiler gave every step its start and its duration
+    ([the plan](../reference/plan.md)). Each step that has started is applied with its eased
+    progress, from 0 at its start to 1 at its end; a step that has not started changes
+    nothing. A reveal raises the presence of its targets, a move interpolates the place, a
+    zoom interpolates the camera, a state change crossfades the two texts.
+3.  **Transitions between views.** A morph interpolates the place and the size of every key
+    that both views show, and fades what only one of them shows. A crossfade fades the old
+    view out and the new one in; a node of the old view that the new one also shows is drawn
+    twice for that time, once under the key `<key>~before`, so that keys stay unique.
+4.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
+    compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
+    lasts as long as the motion it replaces.
+
+A spotlight dims what it does not name to an opacity of 0.5 (`SPOTLIGHT_DIM`). The dimmed
+labels of the light theme then have a contrast of 3.24 to 1 against the canvas
+([the themes](https://github.com/ortisun/lonely-chart/tree/develop/libraries/themes)),
+enough for large text, while the named nodes keep full contrast and the focus stroke.
+
+## How a frame is drawn
+
+The renderer keeps the three rules that [the renderer spike](../verification/2026-12-11-the-renderer-spike.md)
+measured:
+
+*   **A node moves by one `transform`.** Its shape and its labels are inside a group that is
+    translated, so a move changes one attribute.
+*   **A label smaller than 6 pixels on the screen is not drawn,** because drawing labels is
+    most of the cost of a frame of many nodes and such a label cannot be read.
+*   **A node wholly outside the camera is not drawn.**
+
+A node's group is created once and kept while its key is in the frame. Its content is
+rebuilt only when what it draws changes, which a signature of its shape, size, labels and
+colors detects. Order follows the frame, so what a frame puts later is drawn on top.
+
+## The rules
+
+*   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
+    position can be computed in a test without a browser, and the tests of
+    `packages/visual-runtime` do exactly that.
+*   **There is one clock, in the player.** Each animation frame moves the time on by what
+    elapsed since the last one. At the end of a scene the clock goes on to the next scene,
+    and it stops where the viewer must decide: a choice, or the end of the story.
+*   **Text is text.** Every title and label reaches the page through `textContent`, never as
+    markup, so a label written as `<img src=x onerror=...>` is drawn as those characters
+    ([the threat model](threat-model.md)). The page has a content security policy that allows
+    only its own scripts and connections.
+*   **The page reads only tokens.** The colors, the fonts and the strokes come from
+    `libraries/themes/light/tokens.json`, through `themeFromTokens` for the canvas and CSS
+    variables for the page.
+*   **Two texts are never read on top of each other.** When a label changes, the old text
+    fades out over the first half of the change and the new one in over the second.
+*   **The canvas is described in words.** The outline lists what is shown and what the scene
+    did, and a screen reader announces the title of each new scene.
+
+## What it is not
+
+*   **Not the studio.** The player does not change a document. Editing goes through
+    transactions in the studio of milestone 2.
+*   **Not a general animation library.** The runtime plays plans of lonely-chart and nothing
+    else; its steps are the actions of the language.
+*   **Not the WebAssembly compiler.** The player reads a plan that the command line wrote.
+    Compiling LCL in the browser, with `crates/lcl-wasm`, is not built.
+
+## Related pages
+
+*   [Play a story](../guide/player/play-a-story.md): the player in use.
+*   [The player](../reference/player.md): every control, key, message and function.
+*   [The plan](../reference/plan.md): what the runtime reads.
+*   [The compiler](compiler.md#what-the-lowering-gives-the-player): how the plan's times and
+    reduced forms are computed.
+*   [Design 2](designs/02-the-studio-and-the-player.md): the player as specified.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with the player of milestone 1 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

@@ -3,20 +3,24 @@ title: "Design 2: The studio and the player"
 type: design
 area: architecture
 number: 2
-status: drafted
+status: partly-built
 date: 2026-12-10
 summary: "The specification of the experience: the three surfaces, the flows an author and an audience follow, the first version of the editor, the modes, the design system and accessibility."
 ---
 
 # Design 2: The studio and the player
 
-*   **Status:** Drafted on 2026-12-10. Nothing is built.
-*   **What works:** Nothing yet.
+*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build step 2, the
+    player, without exploring.
+*   **What works:** The player plays a plan from the repository with the list of scenes,
+    pause, seek, choices, reduced motion, the outline and the keyboard
+    ([Play a story](../../guide/player/play-a-story.md)).
 *   **Owner's request:** Section 2 and section 3 of
     [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
     "a modern, welcoming, polished web application" that is "approachable for
     non-programmers."
-*   **The page for a user:** Not written. It is written with milestone 2 of
+*   **The page for a user:** [Play a story](../../guide/player/play-a-story.md) for the
+    player. The page of the studio is written with milestone 2 of
     [the roadmap](../../project/roadmap.md).
 
 The product has three surfaces: the home, the studio where a story is made, and the player
@@ -212,3 +216,14 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     that highlights the matched entities otherwise
     ([the compiler](../compiler.md#what-the-lowering-gives-the-player)). The player that
     plays it is not built.
+*   **2026-12-11.** Build step 2 is built: the player, as three packages over one runtime
+    ([the runtime and the player](../runtime-and-player.md)). It follows contract 2 for the
+    states Following and Paused; Exploring is not built. Contract 4 holds for the player: an
+    empty state that names its next action, a loading state after 300 milliseconds, and an
+    error state that says what to do. Contract 5 holds for the playback controls, each with
+    a key; the canvas is not navigable by the keyboard, and the outline gives its content in
+    words instead. Question 4 is answered for narrow screens: below 800 pixels the outline
+    goes under the canvas, and the export of milestone 1 may still change it. Build step 1,
+    the prototype for the usability sessions, is not built; the player was built on the
+    real runtime and tokens, and no usability session has been run on it
+    ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)).
