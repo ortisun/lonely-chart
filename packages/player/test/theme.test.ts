@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { DARK_QUERY, PAGE_VARIABLES, TOKENS, type ThemeName, pageStyle, preferredTheme, rendererTheme } from "../src/theme.ts";
+import { DARK_QUERY, PAGE_VARIABLES, TOKENS, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "../src/theme.ts";
 
 const NAMES: ThemeName[] = ["light", "dark"];
 
@@ -90,5 +90,14 @@ describe("the themes", () => {
     expect(pageStyle("dark")["color-scheme"]).toBe("dark");
     expect(pageStyle("light")["--lc-canvas"]).toBe("#f6f6f3");
     expect(rendererTheme("dark").canvas).toBe("#15181e");
+  });
+});
+
+describe("a theme named in the address", () => {
+  test("is light or dark, and anything else names none", () => {
+    expect(themeOfAddress("?theme=dark")).toBe("dark");
+    expect(themeOfAddress("?timeline=shapes&theme=light")).toBe("light");
+    expect(themeOfAddress("?theme=sepia")).toBeNull();
+    expect(themeOfAddress("")).toBeNull();
   });
 });

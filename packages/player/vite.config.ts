@@ -34,5 +34,10 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [plans()],
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
-  build: { outDir: "dist", emptyOutDir: true },
+  // Two pages: the player of a story, and the page that plays the timelines of the gallery.
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    rollupOptions: { input: [resolve(import.meta.dirname, "index.html"), resolve(import.meta.dirname, "timelines.html")] },
+  },
 });
