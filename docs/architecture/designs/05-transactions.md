@@ -192,3 +192,9 @@ proposes.
 | A drag at 1,000 entities, native, median and slowest of 200 runs | 9.29 ms, 9.81 ms |
 | A drag at 1,000 entities in V8, after a series of renames: median, slowest of 800 runs | 11.03 to 11.18 ms, 15.08 ms |
 | The same, right after a series of compilations: median, runs over 16 ms | 11.67 to 12.01 ms, 88 of 600 |
+
+*   **2026-12-11.** Question 3 is answered in Node's V8: on a quiet machine the tail does not
+    come back (1 of 10,000 drags and renames over 16 milliseconds), and with every core busy
+    it returns with its shape, so it is other work on the machine; memory growth and V8
+    warming are ruled out. A browser profile is still to be made when the studio exists
+    ([the slow drags](../../verification/2026-12-11-the-slow-drags.md)).

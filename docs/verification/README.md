@@ -18,6 +18,7 @@ and the usability sessions.
 | Day | Note | Result |
 |---|---|---|
 | 2026-12-11 | [The compiler in the browser](2026-12-11-the-compiler-in-the-browser.md) | The native answer on all 30 fixtures and the OSI Model in Chrome; a module of 129,514 bytes with gzip that starts in 1.2 ms and compiles 1,000 entities in 8.3 ms, against 5.2 natively |
+| 2026-12-11 | [The slow drags](2026-12-11-the-slow-drags.md) | The slow drags after a series of compilations come back only with other work on the machine: 1 of 10,000 over 16 ms on a quiet machine, a third with every core busy; memory growth and V8 warming ruled out |
 | 2026-12-11 | [The fuzzer](2026-12-11-the-fuzzer.md) | 1.6 million mutants of the fixtures through the whole compiler from eight seeds, after correcting three faults it found and a fourth beside them; 1,500 a run of `make check` |
 | 2026-12-11 | [The accessibility checks](2026-12-11-the-accessibility-checks.md) | Eight states of the player pass the criteria of WCAG 2.2 a machine can judge; a page breaking each rule gives the nine problems expected; written in the test since axe-core waits for the license review |
 | 2026-12-11 | [The golden playthrough](2026-12-11-the-golden-playthrough.md) | The OSI Model plays to its end and back with the same drawing at its 7 checkpoints as a jump gives, 13 comparisons; the frames are kept in a file; a renderer that leaks nodes fails |

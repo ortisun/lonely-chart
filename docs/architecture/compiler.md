@@ -453,9 +453,13 @@ changed, and the view whole, because the name of an appearance changed. The drag
 appearance, printed here in the JSON of [the plan](../reference/plan.md).
 
 A drag on the document of 1,000 entities takes a median of 9.3 milliseconds natively and
-11.0 to 12.0 milliseconds in V8, under the budget of 16 milliseconds for a frame. Right
-after a series of compilations, 10 to 20 percent of the drags in V8 took longer, for a
-cause not yet established ([transactions](../verification/2026-12-11-transactions.md)).
+11.0 to 12.0 milliseconds in V8, under the budget of 16 milliseconds for a frame
+([transactions](../verification/2026-12-11-transactions.md)). On a quiet machine, one of
+10,000 drags and renames passed 16 milliseconds; with every core busy, a third of them do,
+while the median stays the same. Memory growth and V8 warming do not explain the slow ones;
+the first call of a session pays V8's compilation of the module, about 17 milliseconds. So
+the studio applies transactions in a worker, off the thread that draws, and calls the module
+once when it loads ([the slow drags](../verification/2026-12-11-the-slow-drags.md)).
 
 ### How it runs in the browser
 
@@ -591,6 +595,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The slow drags are explained: other work on the machine, not memory or V8 warming; transactions go to a worker ([the note](../verification/2026-12-11-the-slow-drags.md)). |
 | 2026-12-11 | The fuzzer of the whole compiler, and the rule that the same document gives the same bytes: hints break ties by name, and plan properties take the order of the schema ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | Imports of libraries are resolved: the module `library` holds the official libraries, compiled in from `libraries/components/`, and the resolution stage reports `LCL-R005` and `LCL-R006` ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed). The sentence that said imports are not resolved is corrected. |
 | 2026-12-11 | The compiler runs in the browser: `crates/lcl-wasm` and `@lonely-chart/compiler`, with the same answer as natively on every fixture ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). The sentences that said no command writes a plan and that the crate has no dependency are corrected. |
