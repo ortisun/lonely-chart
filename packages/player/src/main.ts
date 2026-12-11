@@ -1,17 +1,20 @@
 // The page of the player: it plays the plan embedded in the page, as in the offline file that
 // `lonely-chart build --html` writes; otherwise it loads one from the address `?plan=<url>` or
 // from a file the viewer opens or drops on the page. Without a plan it says how to make one. It draws with the
-// light theme, or the dark one when the system asks for it, and follows a change at once.
+// light theme, or the dark one when the system asks for it, and follows a change at once,
+// unless the address names a theme with `?theme=`.
 import type { Plan } from "@lonely-chart/contracts";
 
 import { acceptDrops, choosePlan } from "./drop.ts";
 import { EMBEDDED_PLAN } from "./offline.ts";
 import { Player } from "./player.ts";
-import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme } from "./theme.ts";
+import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import "./styles.css";
 
 const root = document.getElementById("app") as HTMLElement;
-let themeName: ThemeName = preferredTheme(matchMedia);
+// A theme named in the address, `?theme=light` or `?theme=dark`, wins over the system's.
+const named = themeOfAddress(location.search);
+let themeName: ThemeName = named ?? preferredTheme(matchMedia);
 let player: Player | null = null;
 // Each request for a plan takes the next number; a slower one that finds a later number gives
 // way, so a plan dropped while the address loads is not replaced when the load ends.
@@ -19,6 +22,7 @@ let request = 0;
 
 applyTheme();
 matchMedia(DARK_QUERY).addEventListener("change", () => {
+  if (named) return;
   themeName = preferredTheme(matchMedia);
   applyTheme();
   player?.setTheme(rendererTheme(themeName));

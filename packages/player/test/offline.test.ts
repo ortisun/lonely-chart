@@ -102,6 +102,20 @@ describe("the page with an embedded plan", () => {
     expect(document.querySelectorAll("nav button[data-scene]")).toHaveLength(6);
   });
 
+  test("draws in the theme its address names, whatever the system asks, and keeps it", async () => {
+    const plan = inject("plans")["osi-model"];
+    if (!plan) throw new Error("no plan osi-model");
+    dark = true;
+    history.replaceState(null, "", "?theme=light");
+    page(plan);
+    await import("../src/main.ts");
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--lc-canvas")).toBe("#f6f6f3");
+    for (const listener of changed) listener();
+    expect(style.getPropertyValue("--lc-canvas")).toBe("#f6f6f3");
+    history.replaceState(null, "", location.pathname);
+  });
+
   test("says what is wrong with an embedded plan it cannot read", async () => {
     page("{ not json");
     await import("../src/main.ts");

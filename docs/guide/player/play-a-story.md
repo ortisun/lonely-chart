@@ -251,6 +251,17 @@ the same scene and time, playing if it was playing. Both themes keep every text 
 line readable: the contrast of each pair of colors is recorded and checked by a test
 ([the dark theme](../../verification/2026-12-11-the-dark-theme.md)).
 
+To choose the theme whatever the system asks for, name it in the address with `theme`, as
+the images of these documents are taken:
+
+```text
+http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json&theme=light
+```
+
+`theme` is `light` or `dark`; any other value is ignored, and a theme named this way stays
+when the system changes its appearance. The offline file reads it too, after its name:
+`osi-model.html?theme=dark`.
+
 ## Limits
 
 *   **The development server runs only from a clone of the repository.** Outside it, play a
@@ -298,6 +309,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The address may name the theme with `?theme=light` or `?theme=dark`. |
 | 2026-12-11 | Corrected: moving the time slider while the story played paused it at the time it had, not at the time chosen. The slider now goes to the time chosen, as the table of controls says, and a test moves it while playing. |
 | 2026-12-11 | A viewer explores an entity: selects it by a click or Enter, reads its panel, follows its relations and views, goes back, and returns to the frame they left ([the note](../../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan can be dropped on the page to play it, with an invitation while it is dragged and a message for a file that is not a plan ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
