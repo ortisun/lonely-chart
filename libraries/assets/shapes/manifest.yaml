@@ -1,0 +1,59 @@
+set: lonely-chart/shapes
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: rectangle
+    file: rectangle.svg
+    title: Rectangle
+    tags: [rectangle, box, process]
+    sha256: 6ba954936506949153495c299cab269ae7536df5b29dd2bbbd19f5df2ab637ee
+  - id: rounded-rectangle
+    file: rounded-rectangle.svg
+    title: Rounded rectangle
+    tags: [rectangle, box, step, terminal]
+    sha256: a9c3116d26e950cb2c64254aabf0d169be95c910185c1114777d09cf648c46b6
+  - id: ellipse
+    file: ellipse.svg
+    title: Ellipse
+    tags: [ellipse, circle, state, event]
+    sha256: ffc4485222dad784485fa7d7ccc332f485aa0045eb5733b236cc4d3f24b32e36
+  - id: diamond
+    file: diamond.svg
+    title: Diamond
+    tags: [diamond, decision, choice]
+    sha256: 6277ae677dc9b05b93856a96f7aae05d3ebafadbb193c60519c54330739393cc
+  - id: triangle
+    file: triangle.svg
+    title: Triangle
+    tags: [triangle, warning, direction]
+    sha256: 04e010817c898d837b0c6c7bd966994d11b5d702768ac0257f8979f8c30f6563
+  - id: hexagon
+    file: hexagon.svg
+    title: Hexagon
+    tags: [hexagon, preparation, component]
+    sha256: 382925f7a74949d75fb5757e893aad842ceeff3db08ceb5abeddc1ee1edef423
+  - id: parallelogram
+    file: parallelogram.svg
+    title: Parallelogram
+    tags: [parallelogram, input, output, data]
+    sha256: ab579f08ba73ab5d751d0988ca34ac5acd4efb02f6afdb15cf27a093bae5d25f
+  - id: cylinder
+    file: cylinder.svg
+    title: Cylinder
+    tags: [cylinder, database, storage]
+    sha256: 580f3847ce53aa588a764cc13684d29f6561fa630cbb6397ba3885fa6a0592d7
+  - id: page
+    file: page.svg
+    title: Page with a folded corner
+    tags: [page, document, file]
+    sha256: b57c63392efd8ac0b987b02501c5adb43eba17f3f91fbbfcec817ba354986fff
+  - id: arrow-right
+    file: arrow-right.svg
+    title: Block arrow to the right
+    tags: [arrow, direction, flow]
+    sha256: 43308494c306d9333331b37202ab017fc708125831bfc3a37cc98838f90a0ab3
+  - id: arrow-left-right
+    file: arrow-left-right.svg
+    title: Block arrow both ways
+    tags: [arrow, exchange, flow]
+    sha256: bb6369a937b6ad29c731dfa5990b71b6b5d6aea2c460e383688c80d79105abcc

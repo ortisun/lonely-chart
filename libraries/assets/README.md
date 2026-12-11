@@ -1,0 +1,42 @@
+# Asset sets
+
+The asset bank: drawings an author will drag onto a canvas from the studio's asset drawer.
+Each folder is a set with a `manifest.yaml` that lists every file with its title, tags,
+license and checksum, a `README.md` with its history, and the files themselves
+([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)).
+
+No document can place an asset yet: the asset drawer arrives with the studio of milestone 2,
+and the language gains a key for an asset when a story needs one.
+
+| Set | Version | What it holds |
+|---|---|---|
+| [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
+| [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
+
+Every asset and every rule are listed in
+[the reference of the asset sets](../../docs/reference/assets.md), and how to add one is in
+[Add an asset to a set](../../docs/guide/libraries/add-an-asset.md).
+
+## The checks
+
+`make assets` runs `tools/check_content.py`. It fails for:
+
+*   a file without an entry, an entry without a file, or a checksum that differs;
+*   a license outside the policy of decision record 9, or an asset from outside without its
+    `source`, `author` and, under CC BY 4.0, its `attribution`;
+*   an SVG that holds anything but shapes, writes a color of its own, declares an entity or
+    is larger than 16 KiB;
+*   a reference page that does not list the sets, their versions and their assets.
+
+## Versions
+
+Each set carries its own version, by
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). A new asset raises the minor
+version, a changed drawing the patch version. While the major number is 0, removing or
+renaming an asset also raises the minor version, with a line in the history that says so.
+
+## License
+
+The drawings of the project are dedicated to the public domain under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), so a story made from
+them owes no attribution.

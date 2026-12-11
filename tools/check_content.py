@@ -1,0 +1,338 @@
+"""Check the asset sets of ``libraries/assets/`` against rule 2 of the monorepo.
+
+Each folder of ``libraries/assets/`` is a set: a ``manifest.yaml``, a ``README.md`` and
+the files the manifest lists. The check fails for a file without an entry, an entry without a
+file, a checksum that differs, a license outside the policy of decision record 9, a key it
+does not know, and an SVG that could run code, reach the network or ignore the theme. With
+``--reference`` it also compares the sets with the tables of ``docs/reference/assets.md``.
+
+It needs ruamel.yaml, which ``make content`` provides, and ends with 1 when a set breaks a
+rule.
+
+    uv run --with ruamel.yaml python tools/check_content.py
+    uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import re
+import sys
+import tomllib
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SVG = "{http://www.w3.org/2000/svg}"
+
+# The project's own content is under CC0 1.0. An asset from outside may also be under
+# CC BY 4.0, with its attribution, or under a permissive software license of deny.toml.
+CONTENT_LICENSES = ("CC0-1.0", "CC-BY-4.0")
+
+# What a file of a set may hold: shapes, never script, links, styles, images or text that
+# the theme cannot reach. An unknown element or attribute is refused, not dropped.
+ELEMENTS = ("svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
+            "title", "desc")
+ATTRIBUTES = {
+    "viewBox", "width", "height", "d", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r",
+    "rx", "ry", "points", "transform", "fill", "stroke", "stroke-width", "stroke-linecap",
+    "stroke-linejoin", "stroke-dasharray", "fill-rule", "opacity", "vector-effect",
+}
+# The colors come from the theme: the player sets `color` from its tokens.
+COLORS = ("currentColor", "none")
+LARGEST = 16 * 1024
+SUFFIXES = (".svg",)
+
+SET_KEYS = ("set", "version", "license", "assets")
+ASSET_KEYS = ("id", "file", "title", "tags", "sha256", "license", "source", "author",
+              "attribution", "trademark")
+REQUIRED = ("id", "file", "title", "tags", "sha256")
+IDENTIFIER = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+SEMANTIC = re.compile(r"^\d+\.\d+\.\d+$")
+TAG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SUM = re.compile(r"^[0-9a-f]{64}$")
+KNOWN_FILES = ("manifest.yaml", "README.md")
+
+
+def allowed_licenses(deny: Path) -> set[str]:
+    """The licenses an asset may have: those of content, and those of ``deny.toml``."""
+    with deny.open("rb") as file:
+        policy = tomllib.load(file)
+    return set(policy["licenses"]["allow"]) | set(CONTENT_LICENSES)
+
+
+def words(items: tuple[str, ...]) -> str:
+    """``a, b and c``."""
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def load(path: Path, problems: list[str], where: str) -> object:
+    """The manifest as plain data, or None after recording why it cannot be read."""
+    from ruamel.yaml import YAML
+    from ruamel.yaml.error import YAMLError
+
+    try:
+        return YAML(typ="safe", pure=True).load(path.read_text(encoding="utf-8"))
+    except (YAMLError, UnicodeDecodeError) as error:
+        problems.append(f"{where}: the manifest cannot be read: {error}".replace("\n", " "))
+        return None
+
+
+def check_svg(path: Path, where: str, problems: list[str]) -> None:
+    """Refuse an SVG that runs code, reaches outside, hard-codes a color or is too large."""
+    data = path.read_bytes()
+    if len(data) > LARGEST:
+        problems.append(
+            f"{where}: the file has {len(data)} bytes, more than the {LARGEST} an asset of a "
+            "set may have."
+        )
+        return
+    text = data.decode("utf-8", errors="replace")
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        problems.append(f"{where}: the file declares a document type or an entity; an asset has neither.")
+        return
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError as error:
+        problems.append(f"{where}: the file is not well-formed XML: {error}.")
+        return
+    if root.tag != f"{SVG}svg":
+        problems.append(f"{where}: the root element is `{root.tag}`, not `svg` of the SVG namespace.")
+        return
+    if "viewBox" not in root.attrib:
+        problems.append(f"{where}: the root `svg` has no `viewBox`, so the asset cannot be scaled.")
+    for element in root.iter():
+        name = element.tag.removeprefix(SVG)
+        if name not in ELEMENTS:
+            problems.append(
+                f"{where}: the element `{name}` is not allowed; an asset holds only shapes: "
+                f"{words(ELEMENTS)}."
+            )
+            continue
+        for attribute, value in element.attrib.items():
+            if attribute not in ATTRIBUTES:
+                problems.append(f"{where}: the attribute `{attribute}` of `{name}` is not allowed.")
+            elif attribute in ("fill", "stroke") and value not in COLORS:
+                problems.append(
+                    f"{where}: `{attribute}` is `{value}`; an asset takes its color from the "
+                    "theme, so it is `currentColor` or `none`."
+                )
+
+
+def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
+                where: str, problems: list[str]) -> str | None:
+    """Check one entry and its file. Returns the id, or None when the entry has none."""
+    if not isinstance(item, dict):
+        problems.append(f"{where}: an asset is a mapping of keys, not `{item}`.")
+        return None
+    name = item.get("id")
+    label = f"{where}: asset `{name}`"
+    for key in item:
+        if key not in ASSET_KEYS:
+            problems.append(
+                f"{label}: the key `{key}` is not part of an asset entry. The keys are "
+                f"{words(ASSET_KEYS)}."
+            )
+    for key in REQUIRED:
+        if key not in item:
+            problems.append(f"{label}: the key `{key}` is missing.")
+    if not isinstance(name, str) or not IDENTIFIER.match(name):
+        problems.append(f"{label}: the id is not lowercase words joined by `-`.")
+    title = item.get("title")
+    if "title" in item and (not isinstance(title, str) or not title.strip()):
+        problems.append(f"{label}: the title is empty.")
+    tags = item.get("tags")
+    if "tags" in item and (
+        not isinstance(tags, list) or not tags
+        or not all(isinstance(tag, str) and TAG.match(tag) for tag in tags)
+    ):
+        problems.append(f"{label}: `tags` is a list of lowercase words, at least one.")
+    if "trademark" in item and not isinstance(item["trademark"], bool):
+        problems.append(f"{label}: `trademark` is true or false.")
+    license_name = item.get("license", set_license)
+    if "license" in item and item["license"] not in allowed:
+        problems.append(f"{label}: the license `{item['license']}` is not allowed.")
+    # A refused license is reported once, by the set or the entry, and asks for nothing more.
+    if license_name in allowed and (license_name != "CC0-1.0" or "source" in item):
+        missing = [key for key in ("source", "author") if not item.get(key)]
+        if missing:
+            problems.append(
+                f"{label}: an asset under {license_name} comes from outside, so it records "
+                "`source` and `author`."
+            )
+    if license_name == "CC-BY-4.0" and not item.get("attribution"):
+        problems.append(
+            f"{label}: an asset under CC-BY-4.0 records its `attribution`, the text a story "
+            "that uses it must show."
+        )
+    file_name = item.get("file")
+    if not isinstance(file_name, str):
+        return name if isinstance(name, str) else None
+    path = folder / file_name
+    if "/" in file_name or "\\" in file_name or file_name.startswith("."):
+        problems.append(f"{label}: the file `{file_name}` is not a file of the set's folder.")
+    elif not file_name.endswith(SUFFIXES):
+        problems.append(f"{label}: `{file_name}` is not an SVG file; a set holds SVG files for now.")
+    elif not path.is_file():
+        problems.append(f"{label}: the file `{file_name}` does not exist.")
+    else:
+        found = hashlib.sha256(path.read_bytes()).hexdigest()
+        written = item.get("sha256")
+        if not isinstance(written, str) or not SUM.match(written):
+            problems.append(f"{label}: `sha256` is 64 lowercase hexadecimal digits.")
+        elif found != written:
+            problems.append(
+                f"{label}: the sha256 of `{file_name}` is {found}, not the one written. Write "
+                "the new sum if the change is meant."
+            )
+        check_svg(path, f"{folder.name}/{file_name}", problems)
+    return name if isinstance(name, str) else None
+
+
+def check_set(folder: Path, allowed: set[str]) -> list[str]:
+    """Every problem of one set, each prefixed with the file it is in."""
+    problems: list[str] = []
+    where = f"{folder.name}/manifest.yaml"
+    manifest_path = folder / "manifest.yaml"
+    if not manifest_path.is_file():
+        return [f"{folder.name}: the set has no manifest.yaml."]
+    manifest = load(manifest_path, problems, where)
+    if manifest is None:
+        return problems
+    if not isinstance(manifest, dict):
+        return [f"{where}: the manifest is a mapping with the keys {words(SET_KEYS)}."]
+    for key in manifest:
+        if key not in SET_KEYS:
+            problems.append(
+                f"{where}: the key `{key}` is not part of a manifest. The keys are "
+                f"{words(SET_KEYS)}."
+            )
+    for key in SET_KEYS:
+        if key not in manifest:
+            problems.append(f"{where}: the key `{key}` is missing.")
+    expected = f"lonely-chart/{folder.name}"
+    if "set" in manifest and manifest["set"] != expected:
+        problems.append(
+            f"{where}: `set` is `{manifest['set']}`; the set in the folder `{folder.name}` is "
+            f"`{expected}`."
+        )
+    version = manifest.get("version")
+    if "version" in manifest and not (isinstance(version, str) and SEMANTIC.match(version)):
+        problems.append(f"{where}: `version` is `{version}`, not a semantic version such as `0.1.0`.")
+    set_license = manifest.get("license")
+    if "license" in manifest and set_license not in allowed:
+        problems.append(
+            f"{where}: the license `{set_license}` is not allowed. An asset may be under "
+            "CC0-1.0, CC-BY-4.0 with its attribution, or a license of deny.toml (decision "
+            "record 9)."
+        )
+    assets = manifest.get("assets", [])
+    if not isinstance(assets, list):
+        problems.append(f"{where}: `assets` is a list of entries.")
+        assets = []
+    seen: set[str] = set()
+    listed: set[str] = set()
+    for item in assets:
+        name = check_asset(item, folder, allowed, set_license, where, problems)
+        if name in seen:
+            problems.append(f"{where}: the id `{name}` is used by two assets.")
+        if name is not None:
+            seen.add(name)
+        if isinstance(item, dict) and isinstance(item.get("file"), str):
+            listed.add(item["file"])
+    for path in sorted(folder.iterdir()):
+        if path.name in KNOWN_FILES or path.name in listed:
+            continue
+        problems.append(
+            f"{folder.name}/{path.name}: the file has no entry in manifest.yaml. Add an entry "
+            "with its id, title, tags and sha256, or remove the file."
+        )
+    return problems
+
+
+def manifests(root: Path) -> dict[str, dict]:
+    """The readable manifests of the sets under ``root``, by set name."""
+    found = {}
+    for folder in sorted(path for path in root.iterdir() if path.is_dir()):
+        manifest = load(folder / "manifest.yaml", [], "")
+        if isinstance(manifest, dict) and isinstance(manifest.get("set"), str):
+            found[manifest["set"]] = manifest
+    return found
+
+
+def check_reference(page: Path, root: Path) -> list[str]:
+    """Compare the headings and rows of the reference page with the manifests."""
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in page.read_text(encoding="utf-8").splitlines():
+        heading = re.match(r"^### (lonely-chart/\S+ \S+)$", line)
+        if heading:
+            current = heading.group(1)
+            sections[current] = []
+            continue
+        row = re.match(r"^\| `([a-z0-9-]+)` \| (.+?) \| (.+?) \|$", line)
+        if row and current:
+            sections[current].append(f"{row.group(1)}: {row.group(2)}: {row.group(3)}")
+    sets = manifests(root)
+    written = sorted(sections)
+    expected = sorted(f"{name} {manifest.get('version')}" for name, manifest in sets.items())
+    if written != expected:
+        return [f"{page.name}: the sets are {written}, while the manifests give {expected}."]
+    problems = []
+    for heading in written:
+        name = heading.split(" ")[0]
+        rows = [
+            f"{item.get('id')}: {item.get('title')}: {', '.join(item.get('tags', []))}"
+            for item in sets[name].get("assets", [])
+            if isinstance(item, dict)
+        ]
+        listed = sections[heading]
+        for row in rows:
+            if row not in listed:
+                problems.append(f"{page.name}: the set `{name}` has no row for `{row}`.")
+        for row in listed:
+            if row not in rows:
+                problems.append(
+                    f"{page.name}: the set `{name}` has a row for `{row}`, which its manifest "
+                    "does not have."
+                )
+        if sorted(listed) == sorted(rows) and listed != rows:
+            problems.append(
+                f"{page.name}: the set `{name}` lists its assets in another order than its "
+                "manifest."
+            )
+    return problems
+
+
+def check(root: Path, reference: Path | None = None) -> list[str]:
+    """Every problem of every set under ``root``, and of the reference page when given."""
+    allowed = allowed_licenses(ROOT / "deny.toml")
+    problems: list[str] = []
+    for folder in sorted(path for path in root.iterdir() if path.is_dir()):
+        problems.extend(check_set(folder, allowed))
+    if reference is not None and not problems:
+        problems.extend(check_reference(reference, root))
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--root", type=Path, default=ROOT / "libraries" / "assets")
+    parser.add_argument("--reference", type=Path, help="the reference page to compare")
+    arguments = parser.parse_args(argv)
+    problems = check(arguments.root, arguments.reference)
+    for problem in problems:
+        print(problem)
+    sets = [path for path in arguments.root.iterdir() if path.is_dir()]
+    count = sum(len(manifest.get("assets", [])) for manifest in manifests(arguments.root).values())
+    if problems:
+        noun = "problem" if len(problems) == 1 else "problems"
+        print(f"{len(problems)} {noun} in {len(sets)} asset sets.")
+        return 1
+    print(f"Checked {len(sets)} asset sets with {count} assets: no problems.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
