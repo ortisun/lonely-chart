@@ -1,0 +1,30 @@
+[package]
+name = "lcl-wasm"
+description = "The compiler of the Lonely Chart Language for the browser: the crate lcl behind WebAssembly exports, with its answers as JSON."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# `cdylib` is the WebAssembly module; `rlib` lets the native tests call the same functions.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+lcl = { path = "../lcl" }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The lints of the workspace, except one: `unsafe_code` is denied instead of forbidden, so
+# that the module `exports`, and only it, can allow the `no_mangle` attributes that name the
+# exports of the module (Cargo takes the lints of a crate whole, so the list is repeated).
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_docs_in_private_items = "allow"

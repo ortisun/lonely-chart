@@ -2,8 +2,9 @@
 
 A tool for explaining complex things as stories over one model. The repository holds the plan,
 the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `crates/lcl/`
-(every stage, with the plan in memory, the formatter and transactions), the command line in `apps/cli/`
-with the commands `validate`, `fmt`, `build` and `serve`, the generated schema and TypeScript types of the plan in `packages/contracts/`, the player
+(every stage, the formatter and transactions), its browser build in `crates/lcl-wasm/` loaded by
+`packages/compiler`, the command line in `apps/cli/`
+with the commands `validate`, `fmt`, `build` and `serve`, the generated schemas and TypeScript types of the plan and of the compiler's answers in `packages/contracts/`, the player
 (`packages/visual-runtime`, `packages/renderer-svg`, `packages/player`, in a pnpm workspace,
 with the light theme in `libraries/themes/`), and the first golden presentation in
 `examples/golden/`. `build --html` writes the offline file, whose template of the player is

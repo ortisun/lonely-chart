@@ -45,6 +45,7 @@ synonyms for them. The entries are in alphabetical order.
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
 | Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses, or with the scenes taken in a position. |
+| Place | In an answer of the compiler in the browser, a point of the source counted three ways: `offset` in bytes, `index` in units of UTF-16 as a JavaScript string counts, and `line` and `column` as a person reads them ([the compiler in the browser](compiler.md#a-place)). |
 | Player | The surface where a story is watched and explored. |
 | Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
@@ -63,13 +64,15 @@ synonyms for them. The entries are in alphabetical order.
 | Studio | The surface where a story is made. |
 | Syntax tree | What the parse stage produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
-| Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
+| WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
+| Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Place" and "WebAssembly module", with the compiler in the browser; "View" moved before "Written plan" to keep the order. |
 | 2026-12-11 | Secret of a session, with `serve` ([Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md)). |
 | 2026-12-11 | Offline file, with `build --html` ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |
 | 2026-12-11 | Frame, Key, Outline, Position and Runtime, with the player ([the runtime and the player](../architecture/runtime-and-player.md)). |

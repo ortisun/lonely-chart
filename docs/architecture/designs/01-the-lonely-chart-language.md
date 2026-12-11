@@ -348,4 +348,10 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     to 12.0 milliseconds in V8, under the budget of 16
     ([transactions](../../verification/2026-12-11-transactions.md)). No command or studio
     sends a transaction yet.
+*   **Verification 3** holds on native and on WebAssembly on 2026-12-11 for the 30 fixtures
+    and the OSI Model: `crates/lcl-wasm` builds the crate unchanged for the browser, and a
+    test of `@lonely-chart/compiler` compares its diagnostics, places and plan with the
+    native ones on every `make check`
+    ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)).
+    Transactions are not exported to the module.
 *   Nothing else is built.

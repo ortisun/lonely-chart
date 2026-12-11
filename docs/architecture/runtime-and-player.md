@@ -219,8 +219,10 @@ with an error gets its diagnostics instead. The rules of the server are in
     transactions in the studio of milestone 2.
 *   **Not a general animation library.** The runtime plays plans of lonely-chart and nothing
     else; its steps are the actions of the language.
-*   **Not the WebAssembly compiler.** The player reads a plan that the command line wrote.
-    Compiling LCL in the browser, with `crates/lcl-wasm`, is not built.
+*   **Not the compiler.** The player reads a plan that the command line wrote. The
+    compiler runs in a browser through `@lonely-chart/compiler`
+    ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
+    it: a viewer plays a story, and only the studio will compile one as it is written.
 
 ## Related pages
 
@@ -237,6 +239,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The page says that the compiler runs in a browser and that the player does not load it. |
 | 2026-12-11 | `serve` plays a folder with the page of the offline file ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The clock runs at a speed and backward ([the note](../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |

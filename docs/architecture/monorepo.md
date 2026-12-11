@@ -40,12 +40,13 @@ lonely-chart/
   crates/
     lcl/                  parser, model, transactions, compiler, expressions
     lcl-package/          bundles, libraries, lockfile, archive checks
-    lcl-wasm/             the browser build of the two crates above
+    lcl-wasm/             the browser build of `lcl`: a WebAssembly module and its answers as JSON
     knowledge/            evidence, claims, typed relations
     repository/           analyzers for source, interfaces and tests
     agent/                model adapters, tools, budgets
   packages/
     contracts/            JSON Schema of the language and TypeScript types, both generated
+    compiler/             loads the module of `crates/lcl-wasm` and compiles in a page
     visual-runtime/       scene graph, state, clock, timeline, camera, interaction
     renderer-svg/         the SVG renderer and its conformance suite
     player/               the embeddable player and the offline HTML export
@@ -80,7 +81,7 @@ lonely-chart/
 | Folder | First content | Notes |
 |---|---|---|
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
-| `crates/lcl-wasm`, `packages/contracts`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | The four packages exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md)); `crates/lcl-wasm` does not |
+| `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden` and `libraries/themes` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it |
@@ -234,6 +235,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |
 | 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |
 | 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |
 | 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |

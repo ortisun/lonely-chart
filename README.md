@@ -19,7 +19,9 @@ writes the plan that the player plays in a browser
 the offline file, one HTML page that plays the story with no server and no network
 ([Share a story as one file](docs/guide/player/share-a-story-as-one-file.md)). `lonely-chart serve`
 plays the documents of a folder while you write them
-([Preview a folder with serve](docs/guide/player/preview-a-folder-with-serve.md)). The studio
+([Preview a folder with serve](docs/guide/player/preview-a-folder-with-serve.md)). The same
+compiler also runs in a browser through WebAssembly, with the same answer
+([Compile in the browser](docs/guide/language/compile-in-the-browser.md)). The studio
 is not built yet.
 
 | To learn | Read |

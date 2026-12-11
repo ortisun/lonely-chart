@@ -53,6 +53,7 @@ enters it when the tool is run.
 *   **Decided.** [0011: The command line carries the player as a generated page](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)
 *   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
+*   **Measured.** [The compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)
 *   **Measured.** [The formatter on the fixtures and on random texts](../verification/2026-12-11-the-formatter.md)
 *   **Measured.** [A draft of the license review: each candidate's license file, read at its source](../verification/2026-12-11-the-license-review-draft.md)
 *   **Measured.** [The lowering stage on the fixtures](../verification/2026-12-11-the-lowering-stage.md)
