@@ -1,1 +1,9 @@
-declare module "*.css";
+/// <reference types="vite/client" />
+// The page imports its styles and the files of the repository through Vite: the client types
+// give `import.meta.glob` and the modules of styles and of addresses.
+
+declare module "virtual:golden-stories" {
+  import type { Plan } from "@lonely-chart/contracts";
+  /** Every golden presentation of `examples/golden/`, compiled when the page was built. */
+  export const STORIES: ReadonlyArray<{ readonly id: string; readonly title: string; readonly plan: Plan }>;
+}

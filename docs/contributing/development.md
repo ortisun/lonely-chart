@@ -159,7 +159,9 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     ([what a change documents](documentation-standard.md#what-a-change-documents)). Then
     commit and run `make check`, which refuses a branch whose `feat`, `fix` or `perf`
     commits change no page (`make docs-follow`).
-4.  Finish the feature into `develop` with a merge commit, and delete the branch. The owner
+4.  Show the change in the showroom, in the same branch
+    ([what a change shows](#what-a-change-shows)).
+5.  Finish the feature into `develop` with a merge commit, and delete the branch. The owner
     or the agent that did the work may do it
     ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
     Once the branch is on GitHub, the merge goes through a pull request into `develop`.
@@ -170,6 +172,42 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     make check
     git branch -d feature/<subject>
     ```
+
+### What a change shows
+
+The showroom is the page that shows everything the product can do
+([browse the showroom](../guide/player/browse-the-showroom.md)). The owner made it a rule on
+2026-12-11 that it follows every creation and every correction
+([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)), so that one
+page always shows the product as it is.
+
+| The change | What it does to the showroom |
+|---|---|
+| A new object, animation or camera move of the animation engine | A specimen in `packages/player/src/showroom/specimens/<area>.ts` that uses it and names it in `shows` |
+| A correction of how the engine, the renderer or the player draws or plays | The specimen that shows the corrected behavior, updated so it shows it right, or a new one |
+| A new timeline of the gallery | Nothing more: the showroom lists the gallery |
+| A new golden presentation or asset | Nothing more: the showroom reads `examples/golden/` and `libraries/assets/` |
+| A new color token of a theme | Nothing more: the showroom reads the token files |
+
+Two checks hold the rule. The test `packages/player/test/showroom.test.ts` refuses a name of
+the engine that no specimen shows, unless `EXEMPT` gives the reason it needs none.
+`make showroom-follow` refuses a branch whose `feat` or `fix` commits of a scope a person
+sees (`runtime`, `renderer`, `player`, `libraries`, `examples`, `studio`, `editor`,
+`design-system`, `domains`, `adapters`) change nothing under
+`packages/player/src/showroom/`, unless every file they change is a page, an asset or a
+golden presentation. On a branch `feature/x` whose one commit, `fix(renderer): close the
+path`, changes a file of the renderer and nothing in the showroom, the check says:
+
+```bash
+uv run python tools/check_showroom_follow.py --range develop..feature/x
+```
+
+```text
+948f41e130 fix(renderer): close the path: the range changes nothing under packages/player/src/showroom/. Add or update the entry of the showroom that shows it (docs/contributing/development.md#what-a-change-shows)
+```
+
+A commit with no scope, for a change across several parts, is not seen by the check: the
+author shows it in the showroom all the same.
 
 ### Release a version and repair one
 
@@ -279,6 +317,7 @@ proposed).
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A creation or a correction of what a person sees updates the showroom: the section "What a change shows", `make showroom-follow` in `make check` and in the job `commits` ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | Google Chrome joins the setup, for the browser playthrough in the job `typescript` ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The job `rust` runs the fuzzer, and `make fuzz` runs a long one ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | The job `typescript` refuses a state of the page that breaks the accessibility checks ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |

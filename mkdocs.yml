@@ -41,6 +41,7 @@ nav:
           - "Preview a folder with serve": guide/player/preview-a-folder-with-serve.md
           - "Share a story as one file": guide/player/share-a-story-as-one-file.md
           - "Play a timeline": guide/player/play-a-timeline.md
+          - "Browse the showroom": guide/player/browse-the-showroom.md
       - Animation engine:
           - guide/engine/README.md
           - "Animate with a timeline": guide/engine/animate-with-a-timeline.md

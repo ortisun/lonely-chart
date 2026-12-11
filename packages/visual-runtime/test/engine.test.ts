@@ -38,6 +38,8 @@ import {
   record,
   replacementTransform,
   resolvePaint,
+  showIncreasingSubsets,
+  showSubmobjectsOneByOne,
   rotate,
   succession,
   svgPathData,
@@ -207,6 +209,20 @@ describe("objects", () => {
     text.setText("lonely-chart");
     expect(text.getLeft()[0]).toBeCloseTo(left, 9);
     expect(() => new Text("two\nlines")).toThrow("Paragraph");
+  });
+});
+
+describe("the members of a group, shown in turn", () => {
+  const three = (): VGroup => new VGroup(new Circle(), new Square(), new Rectangle()).arrange(RIGHT);
+
+  test("one by one leaves the last member alone at the end, as in Manim", () => {
+    const timeline = record((stage) => stage.play(showSubmobjectsOneByOne(three()), { runTime: 3 }));
+    expect([500, 1500, 2900, 3000].map((time) => timeline.frameAt(time).marks.length)).toEqual([1, 1, 1, 1]);
+  });
+
+  test("increasing subsets end with every member", () => {
+    const timeline = record((stage) => stage.play(showIncreasingSubsets(three()), { runTime: 3 }));
+    expect([500, 1500, 2500, 3000].map((time) => timeline.frameAt(time).marks.length)).toEqual([0, 1, 2, 3]);
   });
 });
 

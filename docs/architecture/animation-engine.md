@@ -138,7 +138,7 @@ The cost of a frame does not depend on the time asked for, and a step is never r
     `ORANGE`, `FOREGROUND` and the others are tokens, such as `token("category.blue")`, and
     the renderer resolves them with the theme it draws with. The same frame is drawn in the
     light and in the dark theme, and a mix of two paints is resolved in each
-    ([the themes](../../libraries/themes/README.md)).
+    ([the themes](https://github.com/ortisun/lonely-chart/blob/develop/libraries/themes/README.md)).
 *   **A mark keeps its key.** An object that has a `name` uses it as its key; another gets
     one in the order it first comes to the stage, and an object inside another adds its
     place (`axes/0/3`). The renderer keeps one element for each key, so an element moves

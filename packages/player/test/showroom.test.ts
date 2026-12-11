@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+// The showroom shows every capability. These tests hold the owner's rule that it follows every
+// creation and correction: a name of the engine that no specimen shows is refused, each
+// specimen plays as a timeline of the gallery must, and the golden presentations and the
+// assets are all there.
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { beforeAll, describe, expect, test } from "vitest";
+
+import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import * as runtime from "@lonely-chart/visual-runtime";
+import { type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
+import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
+
+import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
+import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
+import { GALLERY } from "../src/gallery/index.ts";
+import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
+
+const repository = `${resolve(import.meta.dirname, "../../..")}/`;
+const specimensFolder = `${repository}packages/player/src/showroom/specimens/`;
+
+/**
+ * The names of the engine that need no specimen of their own, each with its reason. A name
+ * enters this list only when it draws nothing by itself or is drawn by every specimen.
+ */
+export const EXEMPT: Readonly<Record<string, string>> = {
+  Animation: "the base of every animation: every specimen plays one",
+  toAnimation: "turns an `animate` builder into an animation: every specimen that writes `.animate` uses it",
+  Mobject: "the base of every object: every specimen draws one",
+  VMobject: "the base of every object made of paths: every specimen draws one",
+  ThreeDVMobject: "the base of the solids, each of which has a specimen",
+  TexGlyph: "a glyph of a formula: every TeX specimen draws them",
+  TexPart: "a part of a formula: every TeX specimen draws them",
+  TransformMatching: "the animation behind transformMatchingShapes, transformMatchingStrings and transformMatchingTex",
+  ArrowTip: "the tip behind the tip functions, each of which has a specimen",
+  boundaryPoint: "computes a point; draws nothing",
+  pointOf: "computes a point; draws nothing",
+  formatNumber: "writes a number as characters; DecimalNumber draws it",
+  decimalPlacesOf: "computes a count of decimal places; draws nothing",
+  smoothPath: "computes the points of a curve; the function graphs draw it",
+  seededRandom: "a source of numbers; draws nothing",
+  computeLayout: "computes the positions of vertices; Graph draws them",
+  imageAddress: "checks an address; ImageMobject draws the image",
+  braceOutline: "computes the points of a brace; Brace draws it",
+  bracketOutline: "computes the points of a bracket; Matrix draws it",
+  shapeKey: "computes the key that matches shapes; transformMatchingShapes uses it",
+  placeTipPoints: "computes the points of a tip; the arrows draw it",
+  unitTipPoints: "computes the points of a tip; the arrows draw it",
+};
+
+/** The value exports of the objects, the animations and the camera moves, read from the index of the engine. */
+function namesToShow(): string[] {
+  const index = readFileSync(`${repository}packages/visual-runtime/src/index.ts`, "utf8");
+  const names: string[] = [];
+  for (const [, body, path] of index.matchAll(/export\s*\{([^}]*)\}\s*from\s*"\.\/([^"]+)"/g)) {
+    if (!(path?.startsWith("mobject/") || path?.startsWith("animation/") || path === "timeline/solid.ts")) continue;
+    for (const raw of (body ?? "").split(",")) {
+      const name = raw.trim();
+      if (name === "" || name.startsWith("type ") || /^[A-Z][A-Z0-9_]+$/.test(name)) continue;
+      names.push(name);
+    }
+  }
+  return names;
+}
+
+/** The other spelling of a name that has a class and a function, such as `Create` and `create`. */
+const twin = (name: string): string => (name[0] === name[0]?.toUpperCase() ? name[0]?.toLowerCase() : name[0]?.toUpperCase()) + name.slice(1);
+
+/** The source of the file that defines a specimen, without its import lines. */
+const sources = new Map(readdirSync(specimensFolder).map((file) => [file, readFileSync(`${specimensFolder}${file}`, "utf8")]));
+function bodyOf(id: string): string {
+  for (const source of sources.values()) {
+    if (source.includes(`id: "${id}"`)) return source.replace(/^import[\s\S]*?;$/gm, "");
+  }
+  throw new Error(`no file defines the specimen ${id}`);
+}
+
+const themes = { light: themeFromTokens(lightTokens), dark: themeFromTokens(darkTokens) };
+let texOptions: RecordOptions = {};
+beforeAll(async () => {
+  texOptions = { tex: await createMathJaxRenderer() };
+});
+const recorded = new Map<string, Timeline>();
+function timelineOf(id: string): Timeline {
+  const specimen = SPECIMENS.find((candidate) => candidate.id === id);
+  if (!specimen) throw new Error(`no specimen ${id}`);
+  let timeline = recorded.get(id);
+  if (!timeline) {
+    timeline = record(specimen.construct, specimen.tex ? texOptions : {});
+    recorded.set(id, timeline);
+  }
+  return timeline;
+}
+const times = (timeline: Timeline): number[] => [...timeline.steps.flatMap((step) => [step.startMs, step.startMs + step.durationMs / 2]), timeline.durationMs];
+
+describe("the showroom", () => {
+  test("shows every object, animation and camera move of the engine, or says why not", () => {
+    const shown = new Set(SPECIMENS.flatMap((specimen) => specimen.shows));
+    const missing = namesToShow().filter((name) => !(name in EXEMPT) && !shown.has(name) && !shown.has(twin(name)));
+    expect(missing, "add a specimen that shows each of these names, or give the reason it needs none in EXEMPT").toEqual([]);
+  });
+
+  test("exempts only names the engine has", () => {
+    const names = new Set(namesToShow());
+    expect(Object.keys(EXEMPT).filter((name) => !names.has(name))).toEqual([]);
+  });
+
+  test("names each timeline once, across the gallery and the specimens", () => {
+    const ids = [...GALLERY, ...SPECIMENS].map((entry) => entry.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  });
+
+  test("puts every specimen in an area, and every area has a specimen", () => {
+    const areas = new Set(AREAS.map((area) => area.id));
+    expect(SPECIMENS.filter((specimen) => !areas.has(specimen.area)).map((specimen) => specimen.id)).toEqual([]);
+    expect(AREAS.filter((area) => !SPECIMENS.some((specimen) => specimen.area === area.id)).map((area) => area.id)).toEqual([]);
+  });
+
+  test("records the example of the guide, Browse the showroom", () => {
+    const { Star, YELLOW, create } = runtime;
+    const five = new Star(5, { color: YELLOW, fillOpacity: 0.4 }).shift([-2, 0, 0]);
+    const timeline = record((stage) => {
+      stage.nextSection("Draw");
+      stage.play(create(five), { caption: "A star of five points is drawn." });
+    });
+    expect(timeline.durationMs).toBe(1000);
+    expect(timeline.captionAt(500)).toBe("A star of five points is drawn.");
+    expect(timeline.frameAt(1000).marks.length).toBe(1);
+  });
+
+  test("has every SVG file of the asset sets", () => {
+    const sets = readdirSync(`${repository}libraries/assets`, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    const files = sets.flatMap((set) => readdirSync(`${repository}libraries/assets/${set.name}`).filter((file) => file.endsWith(".svg")).map((file) => `${set.name}/${file.replace(/\.svg$/, "")}`));
+    expect(ASSETS.map((asset) => `${asset.set}/${asset.id}`)).toEqual(files.sort());
+  });
+
+  describe.each(SPECIMENS.map((specimen) => [specimen.id] as const))("%s", (id) => {
+    const specimen = SPECIMENS.find((candidate) => candidate.id === id) as (typeof SPECIMENS)[number];
+
+    test("has words that describe it, and names of the engine that its program uses", () => {
+      expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
+      expect(specimen.title.length).toBeGreaterThan(3);
+      expect(specimen.description.length).toBeGreaterThan(20);
+      expect(specimen.shows.length).toBeGreaterThan(0);
+      const body = bodyOf(id);
+      for (const name of specimen.shows) {
+        expect(name in runtime, `${name} is not a name of the engine`).toBe(true);
+        expect(new RegExp(`\\b${name}\\b`).test(body), `${id} says it shows ${name}, which its file does not use`).toBe(true);
+      }
+    });
+
+    test("is recorded, lasts some time and ends with something to see", () => {
+      const timeline = timelineOf(id);
+      expect(timeline.durationMs).toBeGreaterThan(1000);
+      expect(timeline.durationMs).toBeLessThanOrEqual(20000);
+      expect(timeline.sections.length).toBeGreaterThan(0);
+      expect(timeline.frameAt(timeline.durationMs).marks.length).toBeGreaterThan(0);
+    });
+
+    test("says in words what each step that plays shows", () => {
+      const timeline = timelineOf(id);
+      const silent = timeline.steps.filter((step) => step.animations > 0 && step.durationMs >= 1000 && timeline.captionAt(step.startMs) === null);
+      expect(silent.map((step) => step.startMs)).toEqual([]);
+    });
+
+    test("gives the same frame at the same time, forward and backward", () => {
+      const timeline = timelineOf(id);
+      const all = times(timeline);
+      const forward = all.map((time) => JSON.stringify(timeline.frameAt(time)));
+      const backward = [...all].reverse().map((time) => JSON.stringify(timeline.frameAt(time)));
+      expect(backward.reverse()).toEqual(forward);
+    });
+
+    test("is drawn in both themes", () => {
+      const timeline = timelineOf(id);
+      for (const theme of Object.values(themes)) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const renderer = createRenderer(svg, theme);
+        for (const time of times(timeline)) renderer.render(timeline.frameAt(time));
+        expect(svg.querySelectorAll("path, text, image").length).toBeGreaterThan(0);
+        renderer.dispose();
+      }
+    });
+  });
+});

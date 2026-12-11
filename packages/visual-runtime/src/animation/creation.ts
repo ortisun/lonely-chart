@@ -154,9 +154,21 @@ class ShowOneByOne extends ShowIncreasingSubsets {
   protected override show(index: number): void {
     this.mobject.submobjects = index === 0 ? [] : this.all.slice(index - 1, index);
   }
+
+  /** The last member stays alone, as in Manim: the group does not get its members back. */
+  override finish(): void {
+    this.show(this.all.length);
+  }
 }
 
-/** Show the inner objects of a group one at a time, each in place of the one before. */
+/**
+ * Show the inner objects of a group one at a time, each in place of the one before. At the
+ * end the last one stays alone, as in Manim.
+ *
+ * @example
+ * stage.play(showSubmobjectsOneByOne(new VGroup(circle, square, star)), { runTime: 3 });
+ * // then only the star is on the stage
+ */
 export function showSubmobjectsOneByOne(group: Mobject, options: AnimationOptions = {}): Animation {
   return new ShowOneByOne(group, options);
 }

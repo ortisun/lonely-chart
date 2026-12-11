@@ -74,7 +74,9 @@ synonyms for them. The entries are in alphabetical order.
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema stage checks a document against it. |
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
+| Showroom | The page `showroom.html` that shows everything the product can do: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
+| Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
 | Stage of the compiler | One step of the compiler: parse, schema, resolution, semantic or lowering. A stage runs only when the stages before it reported no error. See [the compiler](../architecture/compiler.md). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
@@ -94,6 +96,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Showroom and specimen. |
 | 2026-12-11 | Usability session ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)). |
 | 2026-12-11 | The words of the animation engine: animation, animation engine, mark, mobject, paint, rate function, stage of a timeline, step of a timeline, timeline and updater. "Stage" becomes "stage of the compiler"; frame, runtime and key say what a timeline adds. |
 | 2026-12-11 | Chrome DevTools Protocol ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |

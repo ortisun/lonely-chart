@@ -385,6 +385,41 @@ with an error gets its diagnostics instead. The rules of the server are in
 [the commands](../reference/commands.md#serve) and its defenses in
 [the threat model](threat-model.md).
 
+## The showroom
+
+The showroom is the third page of the player, beside the player of a story and the page of
+timelines. It shows on one page everything the product can do, and the owner's rule is that
+every creation or correction of what a person sees updates it
+([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). It adds no new
+way of drawing: each tile is the runtime's frame drawn by the same renderer, and **Open**
+hands the same timeline or plan to `TimelinePlayer` or `Player`.
+
+```mermaid
+flowchart LR
+    golden["examples/golden/*/document.lcl"] -- "lonely-chart build,<br/>when the page is built" --> stories["virtual:golden-stories"]
+    gallery["the gallery"] --> page["showroom.html"]
+    specimens["the specimens,<br/>one file per area"] --> page
+    assets["libraries/assets/*/*.svg"] -- "import.meta.glob" --> page
+    tokens["libraries/themes/*/tokens.json"] --> page
+    stories --> page
+    page -- "Play: frames on its own clock" --> tile["a tile"]
+    page -- "Open" --> players["TimelinePlayer or Player,<br/>in a dialog"]
+    test["showroom.test.ts"] -. "refuses a name of the engine<br/>no specimen shows" .-> specimens
+```
+
+The diagram shows where each section comes from. Four of the five sources enter by
+themselves: a golden presentation, an asset or a color token added to its folder appears
+without a change to the page. The specimens are the one part written by hand, and the
+dashed arrow is what keeps them complete: the test reads the exports of the engine and
+refuses one that no specimen names, so a new object or animation cannot be added without
+its example.
+
+Three choices keep the page light. A tile records its timeline only when it comes within
+one screen of the viewport, so opening the page does not record every timeline. MathJax is
+loaded once, when the first tile that typesets TeX comes near. A golden presentation is
+compiled by the command line when the page is built, never in the page, so the page needs
+neither the compiler's module nor a server route.
+
 ## The rules
 
 *   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
@@ -449,6 +484,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom: where its sections come from, and what keeps its specimens complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
 | 2026-12-11 | The browser playthrough: the offline file of the OSI Model played to its end and back in Google Chrome, with its policy, its labels and its contrast measured there ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The accessibility checks: the criteria of WCAG 2.2 judged on every state of the page, and why they are written in the test ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |

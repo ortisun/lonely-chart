@@ -73,6 +73,11 @@ any milestone") add to them.
     which (`lonely-chart-documentation` skill). Each page reads as if written today, with a
     row in its history table, and a new record was added to the timeline. `make check`
     refuses a branch whose `feat`, `fix` or `perf` commits change no page.
+*   A creation or a correction of what a person sees is shown in the showroom, in the same
+    branch: a specimen for a new capability of the engine, the specimen of a corrected
+    behavior updated. `make check` refuses a `feat` or `fix` of a visible scope that leaves
+    the showroom as it was (`showroom-follow`), and the test of the showroom refuses a name
+    of the engine no specimen shows ([what a change shows](docs/contributing/development.md#what-a-change-shows)).
 *   A one-way door has a decision record, and the owner was told.
 *   Nothing visible does nothing, and no page describes as built what is not.
 *   The report lists the commits, the branch, what was verified and how, what was not, and
