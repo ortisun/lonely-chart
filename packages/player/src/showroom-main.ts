@@ -1,0 +1,382 @@
+// The showroom: one page with every golden presentation, every timeline of the gallery, a
+// specimen of every capability of the animation engine, every asset and the colors of both
+// themes. Each timeline shows a still and plays in place; "Open" plays it, or a story, in a
+// dialog with the full player and its controls. A timeline is recorded only when its tile
+// comes near the screen, and MathJax is loaded only when a tile that typesets TeX does. The
+// dialog of a timeline uses the styles of the page of timelines.
+import type { Plan } from "@lonely-chart/contracts";
+import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
+import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
+import { STORIES } from "virtual:golden-stories";
+
+import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
+import { Player } from "./player.ts";
+import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
+import { swatches } from "./showroom/swatches.ts";
+import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
+import { TimelinePlayer } from "./timeline-player.ts";
+import "./styles.css";
+import "./timelines.css";
+import "./showroom.css";
+
+const root = document.getElementById("app") as HTMLElement;
+const named = themeOfAddress(location.search);
+let themeName: ThemeName = named ?? preferredTheme(matchMedia);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A still of a timeline or a story that the page redraws when the theme changes. */
+interface Still {
+  readonly renderer: Renderer;
+  redraw(): void;
+}
+const stills: Still[] = [];
+let playing: Preview | null = null;
+let openPlayer: { dispose(): void } | null = null;
+let tex: Promise<TexRenderer> | null = null;
+
+applyTheme();
+matchMedia(DARK_QUERY).addEventListener("change", () => {
+  if (named) return;
+  themeName = preferredTheme(matchMedia);
+  applyTheme();
+  for (const still of stills) {
+    still.renderer.setTheme(rendererTheme(themeName));
+    still.redraw();
+  }
+});
+build();
+
+/** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
+function applyTheme(): void {
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries(pageStyle(themeName))) style.setProperty(name, value);
+}
+
+/** The width of a text as this browser draws it in the fonts of the theme. */
+function canvasMeasure(theme: Theme): TextMeasure {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return estimateText;
+  return (text, font) => {
+    const family = font.family === "mono" ? theme.monoFamily : theme.fontFamily;
+    context.font = `${font.italic ? "italic " : ""}${font.weight === "bold" ? "bold " : ""}100px ${family}`;
+    return context.measureText(text).width / 100;
+  };
+}
+
+/** Record a timeline, loading MathJax first when it typesets TeX. */
+async function recordEntry(entry: GalleryEntry): Promise<Timeline> {
+  const measureText = canvasMeasure(rendererTheme(themeName));
+  if (!entry.tex) return record(entry.construct, { measureText });
+  tex ??= import("@lonely-chart/visual-runtime/mathjax").then(({ createMathJaxRenderer }) => createMathJaxRenderer());
+  return record(entry.construct, { measureText, tex: await tex });
+}
+
+/** An element with attributes and children. */
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, ...children: Array<Node | string>): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
+  made.append(...children);
+  return made;
+}
+
+function canvas(label: string): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", label);
+  return svg;
+}
+
+function build(): void {
+  const specimensByArea = AREAS.map((area) => ({ area, specimens: SPECIMENS.filter((specimen) => specimen.area === area.id) }));
+  const header = element(
+    "header",
+    { class: "sr-header" },
+    element("h1", {}, "Showroom"),
+    element(
+      "p",
+      { class: "sr-lead" },
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+    ),
+    element(
+      "nav",
+      { class: "sr-contents", "aria-label": "Sections of the showroom" },
+      element(
+        "ul",
+        {},
+        ...[
+          ["stories", "Stories"],
+          ["timelines", "Timelines"],
+          ["capabilities", "Capabilities"],
+          ["assets", "Assets"],
+          ["themes", "Themes"],
+        ].map(([id, title]) => element("li", {}, element("a", { href: `#${id}` }, title as string))),
+      ),
+    ),
+  );
+
+  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story.", grid(STORIES.map(storyTile)));
+  const timelines = section("timelines", "Timelines", "The longer timelines of the gallery, each one a short explanation made with the animation engine.", grid(GALLERY.map((entry) => timelineTile(entry, []))));
+  const capabilities = section(
+    "capabilities",
+    "Capabilities",
+    "A specimen for every object, animation and camera move of the animation engine, area by area, with the names each one shows.",
+    element("nav", { class: "sr-areas", "aria-label": "Areas of the engine" }, element("ul", {}, ...specimensByArea.map(({ area }) => element("li", {}, element("a", { href: `#area-${area.id}` }, area.title))))),
+    ...specimensByArea.map(({ area, specimens }) =>
+      element(
+        "section",
+        { class: "sr-area", id: `area-${area.id}`, "aria-labelledby": `area-${area.id}-title` },
+        element("h3", { id: `area-${area.id}-title` }, area.title),
+        element("p", { class: "sr-muted" }, area.description),
+        grid(specimens.map((specimen) => timelineTile(specimen, specimen.shows))),
+      ),
+    ),
+  );
+  const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
+  const themes = section("themes", "Themes", "Every color token of the light and dark themes, with its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
+
+  const main = element("main", { class: "sr-main" }, stories, timelines, capabilities, assets, themes);
+  root.replaceChildren(header, main, dialog());
+}
+
+function count(value: number, word: string): string {
+  return `${value} ${word}${value === 1 ? "" : "s"}`;
+}
+
+function section(id: string, title: string, description: string, ...content: HTMLElement[]): HTMLElement {
+  return element("section", { class: "sr-section", id, "aria-labelledby": `${id}-title` }, element("h2", { id: `${id}-title` }, title), element("p", { class: "sr-muted" }, description), ...content);
+}
+
+function grid(tiles: HTMLElement[]): HTMLElement {
+  return element("ul", { class: "sr-grid" }, ...tiles.map((tile) => element("li", {}, tile)));
+}
+
+/** A tile of a golden presentation: the end of its first scene, and Open. */
+function storyTile(story: (typeof STORIES)[number]): HTMLElement {
+  const plan = story.plan as Plan;
+  const svg = canvas(`${story.title}: the end of the first scene`);
+  const stage = element("div", { class: "sr-canvas" });
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(themeName));
+  const index = new PlanIndex(plan);
+  const first = plan.stories[0];
+  const scene = first?.scenes[0];
+  const redraw = (): void => {
+    if (!first || !scene) return;
+    renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
+    renderer.render(frameAt(index, { story: first.id, path: [scene.id], timeMs: scene.durationMs }));
+  };
+  stills.push({ renderer, redraw });
+  requestAnimationFrame(redraw);
+  const open = element("button", { type: "button", class: "lc-primary" }, "Open the story");
+  open.addEventListener("click", () => openStory(story.title, plan));
+  const scenes = plan.stories.reduce((total, each) => total + each.scenes.length, 0);
+  return element(
+    "article",
+    { class: "sr-tile", id: `story-${story.id}` },
+    stage,
+    element("h3", {}, story.title),
+    element("p", { class: "sr-muted" }, `examples/golden/${story.id}: ${count(plan.views.length, "view")}, ${count(scenes, "scene")}.`),
+    element("div", { class: "sr-actions" }, open),
+  );
+}
+
+/** The inline preview of a timeline: a still until Play, then the timeline on its own clock. */
+class Preview {
+  private frame = 0;
+  private started: number | null = null;
+  private timeMs = 0;
+
+  constructor(
+    readonly renderer: Renderer,
+    private readonly timeline: Timeline,
+    private readonly stage: HTMLElement,
+    private readonly button: HTMLButtonElement,
+    private readonly caption: HTMLElement,
+    private readonly posterMs: number,
+  ) {
+    this.timeMs = posterMs;
+  }
+
+  redraw = (): void => {
+    this.renderer.setViewport(this.stage.clientWidth || 480, this.stage.clientHeight || 270);
+    this.renderer.render(this.timeline.frameAt(this.timeMs, { reducedMotion }));
+    this.caption.textContent = this.playingNow ? (this.timeline.captionAt(this.timeMs) ?? "") : "";
+  };
+
+  get playingNow(): boolean {
+    return this.started !== null;
+  }
+
+  toggle(): void {
+    if (this.playingNow) this.stop(true);
+    else this.play();
+  }
+
+  private play(): void {
+    if (playing && playing !== this) playing.stop(false);
+    playing = this;
+    this.timeMs = 0;
+    this.started = null;
+    this.button.textContent = "Pause";
+    this.button.setAttribute("aria-pressed", "true");
+    const tick = (now: number): void => {
+      this.started ??= now;
+      this.timeMs = Math.min(this.timeline.durationMs, now - this.started);
+      this.redraw();
+      if (this.timeMs >= this.timeline.durationMs) this.stop(false);
+      else this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  /** Stop playing, keeping the frame shown when paused by the viewer, or the still otherwise. */
+  stop(keep: boolean): void {
+    cancelAnimationFrame(this.frame);
+    this.started = null;
+    if (!keep) this.timeMs = this.posterMs;
+    if (playing === this) playing = null;
+    this.button.textContent = "Play";
+    this.button.setAttribute("aria-pressed", "false");
+    this.redraw();
+  }
+}
+
+/** The time a still of a timeline shows: the latest end of a step that shows nearly the most. */
+function posterTime(timeline: Timeline): number {
+  const ends = [...timeline.steps.map((step) => step.startMs + step.durationMs), timeline.durationMs];
+  const counts = ends.map((time) => timeline.frameAt(time).marks.length);
+  const most = Math.max(...counts);
+  for (let index = ends.length - 1; index >= 0; index -= 1) {
+    if ((counts[index] ?? 0) >= most * 0.8) return ends[index] ?? timeline.durationMs;
+  }
+  return timeline.durationMs;
+}
+
+/** A tile of a timeline of the gallery or of a specimen. */
+function timelineTile(entry: GalleryEntry | Specimen, shows: readonly string[]): HTMLElement {
+  const svg = canvas(`${entry.title}. ${entry.description}`);
+  const stage = element("div", { class: "sr-canvas", "aria-busy": "true" });
+  stage.append(svg);
+  const caption = element("p", { class: "sr-caption", "aria-live": "off" });
+  const play = element("button", { type: "button", "aria-pressed": "false", disabled: "" }, "Play");
+  const open = element("button", { type: "button", disabled: "" }, "Open");
+  const tile = element(
+    "article",
+    { class: "sr-tile", id: `timeline-${entry.id}` },
+    stage,
+    caption,
+    element("h3", {}, entry.title),
+    element("p", { class: "sr-muted" }, entry.description),
+  );
+  if (shows.length > 0) tile.append(element("p", { class: "sr-shows" }, ...shows.flatMap((name, at) => [...(at > 0 ? [" "] : []), element("code", {}, name)])));
+  tile.append(element("div", { class: "sr-actions" }, play, open));
+
+  whenNear(tile, async () => {
+    try {
+      const timeline = await recordEntry(entry);
+      const renderer = createRenderer(svg, rendererTheme(themeName));
+      const preview = new Preview(renderer, timeline, stage, play, caption, posterTime(timeline));
+      stills.push({ renderer, redraw: preview.redraw });
+      preview.redraw();
+      stage.removeAttribute("aria-busy");
+      play.removeAttribute("disabled");
+      open.removeAttribute("disabled");
+      play.addEventListener("click", () => preview.toggle());
+      open.addEventListener("click", () => {
+        preview.stop(false);
+        openTimeline(entry, timeline);
+      });
+    } catch (error) {
+      stage.removeAttribute("aria-busy");
+      caption.textContent = `This timeline could not be recorded: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  });
+  return tile;
+}
+
+/** Run once when an element comes within a screen of the viewport. */
+function whenNear(target: HTMLElement, run: () => void): void {
+  if (typeof IntersectionObserver === "undefined") {
+    run();
+    return;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      run();
+    },
+    { rootMargin: "100% 0px" },
+  );
+  observer.observe(target);
+}
+
+function assetSets(): HTMLElement[] {
+  const sets = [...new Set(ASSETS.map((asset) => asset.set))];
+  return sets.map((set) =>
+    element(
+      "section",
+      { class: "sr-area", "aria-labelledby": `assets-${set}` },
+      element("h3", { id: `assets-${set}` }, set),
+      element(
+        "ul",
+        { class: "sr-assets" },
+        ...ASSETS.filter((asset) => asset.set === set).map((asset) =>
+          element("li", {}, element("figure", {}, element("img", { src: asset.url, alt: "", width: "96", height: "96" }), element("figcaption", {}, element("code", {}, asset.id)))),
+        ),
+      ),
+    ),
+  );
+}
+
+function themeTable(name: ThemeName): HTMLElement {
+  const rows = swatches(name).map((swatch) =>
+    element(
+      "tr",
+      {},
+      element("td", {}, element("span", { class: "sr-swatch", style: `background:${swatch.value}`, "aria-hidden": "true" }), element("code", {}, swatch.token)),
+      element("td", {}, element("code", {}, swatch.value)),
+      element("td", { class: "sr-number" }, `${swatch.contrast.toFixed(1)}:1`),
+    ),
+  );
+  return element(
+    "table",
+    { class: "sr-table" },
+    element("caption", {}, `The ${name} theme`),
+    element("thead", {}, element("tr", {}, element("th", { scope: "col" }, "Token"), element("th", { scope: "col" }, "Value"), element("th", { scope: "col", class: "sr-number" }, "On the canvas"))),
+    element("tbody", {}, ...rows),
+  );
+}
+
+/** The dialog that holds a full player. Closing it stops and removes the player. */
+function dialog(): HTMLDialogElement {
+  const box = element("dialog", { class: "sr-dialog", "aria-label": "Player" });
+  const close = element("button", { type: "button", class: "sr-close" }, "Close");
+  close.addEventListener("click", () => box.close());
+  box.append(close, element("div", { class: "sr-player" }));
+  box.addEventListener("close", () => {
+    openPlayer?.dispose();
+    openPlayer = null;
+    box.querySelector(".sr-player")?.replaceChildren();
+  });
+  return box;
+}
+
+function openDialog(label: string): { box: HTMLDialogElement; host: HTMLElement } {
+  const box = root.querySelector("dialog") as HTMLDialogElement;
+  const host = box.querySelector(".sr-player") as HTMLElement;
+  box.setAttribute("aria-label", label);
+  host.replaceChildren();
+  box.showModal();
+  return { box, host };
+}
+
+function openTimeline(entry: GalleryEntry, timeline: Timeline): void {
+  const { host } = openDialog(entry.title);
+  openPlayer = new TimelinePlayer(host, timeline, rendererTheme(themeName), { title: entry.title, description: entry.description, reducedMotion });
+}
+
+function openStory(title: string, plan: Plan): void {
+  const { host } = openDialog(title);
+  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion });
+}

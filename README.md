@@ -34,6 +34,7 @@ page says so where it describes something that is not.
 | Give a story to someone who has only a browser | `lonely-chart build --html`, one offline file | [Share a story as one file](docs/guide/player/share-a-story-as-one-file.md) |
 | Run the compiler inside a web page | `@lonely-chart/compiler`, through WebAssembly | [Compile in the browser](docs/guide/language/compile-in-the-browser.md) |
 | Animate shapes, plots, formulas and solids from a program, as in Manim | The animation engine and the page of timelines | [Animate with a timeline](docs/guide/engine/animate-with-a-timeline.md) |
+| See every example and capability at once, and play any of them | The showroom of the player | [Browse the showroom](docs/guide/player/browse-the-showroom.md) |
 | Add a shape or an annotation to the asset bank | An asset set of `libraries/assets/` | [Add an asset to a set](docs/guide/libraries/add-an-asset.md) |
 
 The studio, where a story is made on a canvas without writing text, is not built yet. It is
@@ -79,10 +80,11 @@ Then open one of these addresses:
 | Address | What it shows |
 |---|---|
 | `http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json` | The OSI Model in the player |
-| `http://127.0.0.1:5173/timelines.html` | The gallery of timelines: a square that becomes a circle, the theorem of Pythagoras by rearrangement, a camera that moves, an object that follows another |
+| `http://127.0.0.1:5173/showroom.html` | The showroom: every golden presentation, every timeline, a specimen of every capability of the animation engine, every asset and the colors of both themes, each timeline playing in place |
+| `http://127.0.0.1:5173/timelines.html` | The gallery of timelines: a square that becomes a circle, the theorem of Pythagoras by rearrangement, a camera that moves, an object that follows another, a secant that becomes a tangent, a formula expanded, solids, a network |
 
 Space plays and pauses, the arrow keys go from step to step, R plays backward, and
-`<` and `>` change the speed, on both pages.
+`<` and `>` change the speed, in every player.
 
 ## How it fits together
 

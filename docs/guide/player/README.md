@@ -3,7 +3,7 @@ title: "The player"
 type: index
 area: player
 date: 2026-12-11
-summary: "Playing a story: opening its plan in the player, following it, going back and forth, previewing a folder with serve, and sharing a story as one offline file."
+summary: "Playing a story: opening its plan in the player, following it, going back and forth, previewing a folder with serve, sharing a story as one offline file, playing timelines, and browsing the showroom."
 ---
 
 # The player
@@ -11,7 +11,8 @@ summary: "Playing a story: opening its plan in the player, following it, going b
 These pages explain how to play a story with the player of lonely-chart: open the plan that
 `lonely-chart build` writes, follow the story, and move through it with the controls or the
 keyboard, then give it to someone as one file. The last page plays the timelines of the
-animation engine with the same controls. They are in the order a viewer needs them.
+animation engine with the same controls, and the showroom shows every example and capability
+on one page. They are in the order a viewer needs them.
 
 | Page | What you learn |
 |---|---|
@@ -19,3 +20,4 @@ animation engine with the same controls. They are in the order a viewer needs th
 | [Preview a folder with serve](preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve`, and what the server refuses |
 | [Share a story as one file](share-a-story-as-one-file.md) | Write the offline file of a story with `build --html`, open it with no server or network, and send it |
 | [Play a timeline](play-a-timeline.md) | Open the page of timelines, choose one of the gallery, follow it with the controls and the keyboard, and take a picture of it in a chosen theme |
+| [Browse the showroom](browse-the-showroom.md) | Open the page of every example and capability, play a tile in place or open it in the full player, find the specimen of a name of the engine, and add one |

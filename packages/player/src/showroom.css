@@ -1,0 +1,289 @@
+/* The showroom reads the same tokens as the players, set as variables by showroom-main.ts. */
+/* The page scrolls as a document, unlike the players, which fill the window. */
+#app.sr-page {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+}
+
+.sr-header,
+.sr-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.sr-header {
+  padding-top: 40px;
+  padding-bottom: 8px;
+}
+
+.sr-header h1 {
+  margin: 0 0 8px;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.sr-lead {
+  max-width: 75ch;
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.sr-muted {
+  max-width: 75ch;
+  margin: 0 0 16px;
+  color: var(--lc-muted);
+}
+
+.sr-contents ul,
+.sr-areas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-contents a,
+.sr-areas a {
+  display: inline-block;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  color: var(--lc-text);
+  text-decoration: none;
+}
+
+.sr-contents a:hover,
+.sr-areas a:hover {
+  border-color: var(--lc-accent);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--lc-focus);
+  outline-offset: 2px;
+}
+
+.sr-section {
+  padding-top: 40px;
+  scroll-margin-top: 16px;
+}
+
+.sr-section h2 {
+  margin: 0 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border);
+  font-size: 28px;
+}
+
+.sr-area {
+  padding-top: 24px;
+  scroll-margin-top: 16px;
+}
+
+.sr-area h3 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.sr-areas {
+  margin-bottom: 8px;
+}
+
+.sr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--lc-border);
+  border-radius: 12px;
+}
+
+.sr-tile h3 {
+  margin: 8px 0 4px;
+  font-size: 18px;
+}
+
+.sr-tile .sr-muted {
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+
+/* A canvas in the proportion of the view, 16 by 9. */
+.sr-canvas {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--lc-canvas);
+}
+
+.sr-canvas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sr-canvas[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.sr-caption {
+  /* Two lines of words are kept, so a tile does not grow while it plays. */
+  min-height: 3em;
+  margin: 6px 0 0;
+  color: var(--lc-muted);
+  font-size: 14px;
+}
+
+.sr-shows {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.sr-shows code {
+  padding: 2px 6px;
+  border: 1px solid var(--lc-border);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.sr-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.sr-actions button[disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.sr-assets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-assets figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 8px;
+  border: 1px solid var(--lc-border);
+  border-radius: 12px;
+  background: var(--lc-canvas);
+}
+
+.sr-assets img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.sr-assets figcaption {
+  font-size: 13px;
+}
+
+.sr-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 32px;
+  padding-bottom: 64px;
+}
+
+.sr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.sr-table caption {
+  margin-bottom: 8px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.sr-table th,
+.sr-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--lc-border);
+  text-align: left;
+}
+
+.sr-table .sr-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sr-swatch {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  border: 1px solid var(--lc-border);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+/* The dialog holds a full player, which fills it as it fills a window. */
+.sr-dialog {
+  width: min(1400px, 96vw);
+  max-width: none;
+  height: min(900px, 92vh);
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--lc-border);
+  border-radius: 12px;
+  background: var(--lc-panel);
+  color: var(--lc-text);
+}
+
+.sr-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sr-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.sr-close {
+  align-self: flex-end;
+  margin: 8px 8px 0;
+}
+
+.sr-player {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (max-width: 720px) {
+  .sr-header,
+  .sr-main {
+    padding: 0 16px;
+  }
+  .sr-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -53,8 +53,8 @@ lonely-chart/
     visual-runtime/       scene graph, state, clock, timeline, camera, interaction,
                           and the animation engine (objects, animations, stage)
     renderer-svg/         the SVG renderer and its conformance suite
-    player/               the embeddable player, the offline HTML export, and the
-                          page of timelines with its gallery
+    player/               the embeddable player, the offline HTML export, the
+                          page of timelines with its gallery, and the showroom
     editor/               tools, selection, snapping, the transaction client
     design-system/        tokens, React components, their stories
     plugin-sdk/           the contracts an adapter or a domain implements
@@ -255,6 +255,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `packages/player` holds the showroom of every example and capability ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | `libraries/assets/` is created with the sets `shapes` and `annotations`, and `make assets` keeps rule 2. |
 | 2026-12-11 | `libraries/themes/dark` is created. |
 | 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |

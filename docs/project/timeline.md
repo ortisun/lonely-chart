@@ -44,6 +44,7 @@ enters it when the tool is run.
 ## 2026-12-11
 
 *   **Asked.** [The owner accepts decision record 10](briefs/2026-12-11-the-owner-accepts-decision-record-10.md)
+*   **Asked.** [The owner asks for a showroom](briefs/2026-12-11-the-owner-asks-for-a-showroom.md)
 *   **Asked.** [The owner asks for an animation engine after Manim](briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)
 *   **Asked.** [The owner asks for rich documentation](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)
 *   **Asked.** [The owner lets agents merge into develop](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)

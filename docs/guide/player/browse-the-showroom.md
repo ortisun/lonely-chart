@@ -1,0 +1,172 @@
+---
+title: "Browse the showroom"
+type: guide
+area: player
+date: 2026-12-11
+summary: "Open the page of every example and capability, play a tile in place or open it in the full player, find the specimen of a name of the engine, and add a specimen when the engine gains a name."
+---
+
+# Browse the showroom
+
+The showroom is one page with everything lonely-chart can show today: the golden
+presentations, the timelines of the gallery, a specimen of every object, animation and camera
+move of the animation engine, the assets and the colors of both themes. This page opens it,
+plays what it holds, finds the example of a name, and adds a specimen. Every creation or
+correction of what a person sees updates the showroom, so it is also where a change is seen
+first ([what a change shows](../../contributing/development.md#what-a-change-shows)).
+
+## What it holds
+
+```mermaid
+flowchart TB
+    page["showroom.html"]
+    page --> stories["Stories<br/>1 golden presentation"]
+    page --> timelines["Timelines<br/>8 of the gallery"]
+    page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
+    page --> assets["Assets<br/>20 SVG files in 2 sets"]
+    page --> themes["Themes<br/>19 color tokens, light and dark"]
+```
+
+The diagram lists the five sections of the page with what they held when this page was
+written. The counts change by themselves when a golden presentation, an asset or a token is
+added, and the line under the title of the page gives the counts of the day.
+
+## Open the showroom
+
+The showroom is served by the development server of the player, which needs Node 22 or
+later, pnpm, and Rust with cargo, because the golden presentations are compiled by the
+command line when the page is first served
+([the development guide](../../contributing/development.md#set-up-the-repository)):
+
+```bash
+pnpm install
+pnpm player
+```
+
+```text
+  VITE v8.4.2  ready in 159 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+```
+
+Open the showroom at `/showroom.html`:
+
+```text
+http://127.0.0.1:5173/showroom.html
+```
+
+![The top of the showroom in the light theme: the title Showroom, a line that counts 1 golden presentation, 8 timelines, 66 specimens in 16 areas, 20 assets and both themes, five links to the sections, and the section Stories with a tile of the OSI model showing its seven layers and the button Open the story.](../../assets/showroom/showroom-light.jpg)
+
+The links under the title go to the five sections. Each section and each area of the engine
+has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
+choose the theme whatever the system asks for.
+
+## Play a tile
+
+Each tile of a timeline shows a still: a moment near its end where most of what it draws is
+on the canvas. Under the canvas are its title, what it shows in words, and for a specimen
+the names of the engine it uses.
+
+![The area Geometry of the showroom: three tiles in a row, circles and arcs, lines and angles, arrows and vectors, each shape drawn above its class name, with the names it shows listed as code under the description and the buttons Play and Open.](../../assets/showroom/geometry-light.jpg)
+
+*   **Play** plays the timeline in the tile, from its start, with the words of each step
+    under the canvas. The button reads **Pause** while it plays; press it to stop where it
+    is. A tile that starts stops the one that was playing. At the end, the still comes back.
+*   **Open** opens the timeline in a dialog with the full player of timelines: its clock,
+    its controls and its keys ([play a timeline](play-a-timeline.md)).
+*   **Open the story**, on a golden presentation, opens it in a dialog with the player of a
+    story, its outline and its keys ([play a story](play-a-story.md)).
+*   **Close** or Escape closes the dialog and stops its player.
+
+A tile is recorded when it comes near the screen, so a tile far down the page shows its
+still a moment after you scroll to it. The tiles of the area TeX wait for MathJax, which is
+loaded once, the first time one of them comes near.
+
+![The area Solids in the light theme: a sphere, a cylinder, a cone and a torus; a cube and a box; four regular polyhedra and a pyramid, each shaded by the same light and labeled with its class.](../../assets/showroom/solids-light.jpg)
+
+## Find the example of a name
+
+To see a name of the engine at work, such as `Star`, search the page for it with the find
+of the browser: the specimen that shows it lists it under its description. Each specimen is
+in `packages/player/src/showroom/specimens/<area>.ts`, and its program is the example to
+copy. A name that draws nothing by itself, such as `formatNumber` or `computeLayout`, has
+no specimen; `EXEMPT` in `packages/player/test/showroom.test.ts` gives the reason for each.
+
+## Add a specimen
+
+When the engine gains an object, an animation or a camera move, the test of the showroom
+fails until a specimen shows it. Leaving `Star` out of the specimens, for example, gives:
+
+```bash
+pnpm vitest run packages/player/test/showroom.test.ts
+```
+
+```text
+ FAIL  packages/player/test/showroom.test.ts > the showroom > shows every object, animation and camera move of the engine, or says why not
+AssertionError: add a specimen that shows each of these names, or give the reason it needs none in EXEMPT: expected [ 'Star' ] to deeply equal []
+```
+
+1.  Open the file of the area, `packages/player/src/showroom/specimens/<area>.ts`, and add a
+    specimen to the list it exports, or a name to the specimen it belongs with:
+
+    ```ts
+    const stars: Specimen = {
+      id: "geometry-stars",
+      area: "geometry",
+      title: "Stars of five and seven points",
+      description: "Two stars are drawn, one of five points and one of seven, side by side.",
+      shows: ["Star"],
+      construct(stage) {
+        const five = new Star(5, { color: YELLOW, fillOpacity: 0.4 }).shift([-2, 0, 0]);
+        stage.nextSection("Draw");
+        stage.play(create(five), { caption: "A star of five points is drawn." });
+      },
+    };
+    ```
+
+2.  Keep it short and readable: between 3 and 12 seconds, a section name for each part, words
+    for every step of 1 second or more, everything inside the frame, and the paints of the
+    engine for its colors. The model is `specimens/text.ts`.
+3.  Run the test again; it passes. It runs this example too.
+    It also checks that each name of `shows` is used in the file, that
+    the specimen gives the same frame forward and backward, and that it draws in both themes.
+4.  Open the showroom and play the tile: the test cannot tell whether it reads well.
+
+A correction works the same way: update the specimen that shows the corrected behavior, so
+it shows it right. `make showroom-follow` refuses a branch whose `feat` or `fix` commits of
+a visible scope leave the showroom as it was.
+
+## When something goes wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| The server stops at start with the diagnostics of a document | A golden presentation does not compile, and the showroom compiles them all | Correct the document; `lonely-chart validate examples/golden` shows the same diagnostics |
+| A tile says "This timeline could not be recorded" and an error | Its program throws, for example with a TeX formula when no TeX renderer was given | Run the test of the showroom, which records every specimen and shows the error with its place |
+| A tile stays faded, its buttons disabled | It is still being recorded, or MathJax is still loading for a TeX tile | Wait a moment; the first tile of TeX waits for MathJax to load |
+
+## Limits
+
+*   The page is served by the development server, and its golden presentations need cargo
+    at that moment. It is not part of the offline file.
+*   A still is drawn once; on a narrow screen, the small text of a still is hard to read.
+    **Open** shows the timeline at its full size.
+*   The search for a name is the find of the browser; the page has no search of its own.
+*   The showroom shows the player and the engine. The studio is not built, so it has no
+    section.
+
+## Related pages
+
+*   [The player, "The showroom"](../../reference/player.md#the-showroom): every section,
+    control and part of the page, and the tests that keep it complete.
+*   [The runtime and the player, "The showroom"](../../architecture/runtime-and-player.md#the-showroom):
+    where each section comes from.
+*   [Animate with a timeline](../engine/animate-with-a-timeline.md): how to write a program
+    of the engine.
+*   [The brief](../../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md): the
+    owner's request and the rule that came with it.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with the showroom ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |

@@ -1,0 +1,55 @@
+// The colors of a theme as the showroom shows them: each color token with its value and its
+// contrast against the canvas, measured as WCAG 2.2 measures it, so a reader sees which colors
+// may carry a line or a label.
+import { TOKENS, type ThemeName } from "../theme.ts";
+
+/** A color token of a theme. */
+export interface Swatch {
+  /** The path of the token, such as `color.category.blue`. */
+  readonly token: string;
+  /** Its value, a color in hexadecimal. */
+  readonly value: string;
+  /** Its contrast against `color.canvas`, from 1 to 21. */
+  readonly contrast: number;
+}
+
+/**
+ * The relative luminance of a color in hexadecimal, as WCAG 2.2 defines it.
+ *
+ * @example
+ * luminance("#ffffff"); // 1
+ */
+export function luminance(hex: string): number {
+  const digits = hex.replace("#", "");
+  const channels = [0, 2, 4].map((at) => Number.parseInt(digits.slice(at, at + 2), 16) / 255);
+  const [r, g, b] = channels.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The contrast of two colors, from 1 to 21.
+ *
+ * @example
+ * contrast("#000000", "#ffffff"); // 21
+ */
+export function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Every color token of a theme, in the order of its file, with its contrast against the canvas. */
+export function swatches(name: ThemeName): Swatch[] {
+  const color = (TOKENS[name] as { color: Record<string, unknown> }).color;
+  const canvas = (color["canvas"] as { $value: string }).$value;
+  const found: Swatch[] = [];
+  const walk = (group: Record<string, unknown>, path: string): void => {
+    for (const [key, value] of Object.entries(group)) {
+      if (key.startsWith("$")) continue;
+      const token = value as { $value?: unknown };
+      if (typeof token.$value === "string") found.push({ token: `${path}.${key}`, value: token.$value, contrast: contrast(token.$value, canvas) });
+      else walk(value as Record<string, unknown>, `${path}.${key}`);
+    }
+  };
+  walk(color, "color");
+  return found;
+}

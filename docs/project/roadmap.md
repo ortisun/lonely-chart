@@ -241,6 +241,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom shows every example and capability, and every creation or correction of what a person sees updates it ([the brief](briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The clickable prototype is built, and the guide of the usability sessions written ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)). |
 | 2026-12-11 | The animation engine is built ahead of milestone 5, at the owner's request ([the brief](briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)). |
 | 2026-12-11 | The golden presentation also plays to its end and back in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |

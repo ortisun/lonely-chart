@@ -195,6 +195,81 @@ Under the canvas, a line read by a screen reader (`aria-live="polite"`) holds th
 the current step. The canvas is one picture (`role="img"`) named by the title and the
 description of the timeline. The counter beside the clock says "Step 6 of 10".
 
+## The showroom
+
+The page `showroom.html` shows everything the product can do today, on one page
+([Browse the showroom](../guide/player/browse-the-showroom.md)).
+
+| | |
+|---|---|
+| **Syntax** | `http://127.0.0.1:5173/showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#timelines`, `#capabilities`, `#area-<area>`, `#assets` or `#themes` |
+| **Default** | No `theme`: the theme the system asks for, followed when it changes |
+| **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server needs Rust and cargo. A `theme` other than `light` or `dark` is ignored |
+| **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
+
+| Section | What it holds | Where it comes from |
+|---|---|---|
+| Stories | Each golden presentation: the end of its first scene, its views and scenes, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
+| Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
+| Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
+| Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
+| Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
+
+A tile of a timeline shows a still: the latest end of a step whose frame has at least four
+fifths of the most marks any end has. Its controls:
+
+| Control | Effect |
+|---|---|
+| **Play** / **Pause** (`aria-pressed`) | Plays the timeline in the tile from its start on its own clock, with the words of each step under it; another tile that plays stops. At the end the still comes back. With reduced motion, each step is shown as it ends |
+| **Open** | Opens the timeline in a dialog with `TimelinePlayer`, its controls and its keys |
+| **Open the story** | Opens the story in a dialog with `Player`, its controls, its outline and its keys |
+| **Close**, Escape | Closes the dialog, stops the player and removes it |
+
+A tile is recorded only when it comes within one screen height of the viewport, so the page
+opens without recording every timeline. A tile that typesets TeX loads MathJax first, once
+for the page. Until a tile is recorded, its canvas is marked `aria-busy` and its buttons are
+disabled. Each canvas is one picture (`role="img"`) named by the title and the description.
+
+### The parts of the showroom
+
+| Item | Signature | What it does |
+|---|---|---|
+| `Specimen` | `GalleryEntry & { area: AreaId; shows: readonly string[] }` | A short timeline that shows one capability; `shows` names the exports of `@lonely-chart/visual-runtime` its program uses |
+| `AreaId`, `Area`, `AREAS` | `{ id, title, description }`, 16 of them | The areas of the engine, in the order of the page: geometry, text, creation, transform, motion, composition, numbers, plots, fields, tex, layout, solids, camera, graphs, indication, files |
+| `SPECIMENS` | `readonly Specimen[]` | Every specimen, area by area. A specimen file is `src/showroom/specimens/<area>.ts` and exports `<area>: readonly Specimen[]` |
+| `ASSETS` | `readonly { set, id, url }[]` | Every SVG file of the asset sets, set by set, read by `import.meta.glob` |
+| `swatches` | `(name: ThemeName) => { token, value, contrast }[]` | Every color token of a theme with its contrast against the canvas |
+| `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
+| `compileGoldenStories` | `(repository: string) => { id, title, plan }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository. Throws with the diagnostics when a document does not compile. Runs in Node only |
+| `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan }[]` | The compiled golden presentations, as the page receives them |
+
+```ts
+// packages/player/src/showroom/specimens/text.ts
+const groups: Specimen = {
+  id: "text-groups",
+  area: "text",
+  title: "Groups in a row and in a grid",
+  description: "Six squares are arranged in a row, then rearranged into a grid of two rows and three columns.",
+  shows: ["Group", "VGroup"],
+  construct(stage) {
+    /* … */
+  },
+};
+```
+
+`packages/player/test/showroom.test.ts` holds the rule that the showroom follows every
+change ([what a change shows](../contributing/development.md#what-a-change-shows)):
+
+| Test | Refuses |
+|---|---|
+| Shows every object, animation and camera move | An export of the objects, the animations or the camera moves of the engine that no specimen names in `shows`, when `EXEMPT` gives no reason. A class and its function, such as `Create` and `create`, count as one |
+| Exempts only names the engine has | A reason in `EXEMPT` for a name the engine no longer has |
+| Names each timeline once | An id used twice across the gallery and the specimens |
+| Puts every specimen in an area | A specimen of an unknown area, or an area with no specimen |
+| Records the example of the guide | An example of [Browse the showroom](../guide/player/browse-the-showroom.md#add-a-specimen) that no longer records |
+| Has every SVG file of the asset sets | A file of `libraries/assets/` the page does not show |
+| Each specimen | A name of `shows` that is not an export of the engine or that its file does not use; a timeline shorter than 1 second or longer than 20; a step of 1 second or more that plays with no words; a different frame at the same time forward and backward; a failure to draw in either theme |
+
 ## `@lonely-chart/visual-runtime`
 
 The runtime computes what the canvas shows at a position of a story. It has no clock and no
@@ -423,6 +498,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom: its address, sections, controls, parts and the tests that keep it complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The theme named in the address, `?theme=`, for the page of a story and the offline file. |
 | 2026-12-11 | The page of timelines, its address and controls, `TimelinePlayer`, `GALLERY`, `themeOfAddress`; the marks the renderer draws, `Theme.colors` and `Theme.monoFamily` ([the note](../verification/2026-12-11-the-animation-engine.md)). |
 | 2026-12-11 | Correction: the time slider sets the time it is dragged to; it used to pause and write the old time back into itself ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
