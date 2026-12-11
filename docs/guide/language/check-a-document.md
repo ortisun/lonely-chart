@@ -47,7 +47,9 @@ The diagram shows the order of the work. A document is compiled with its own fol
 package, so a path such as `diagrams/payment.mmd` is looked up next to the document, and a
 path that leaves that folder is refused. Folders whose name starts with a dot are skipped,
 and the files are checked in the order of their paths, so the output is the same on every
-run.
+run. A symbolic link named like a document is skipped too, with a line that says so, so a
+folder you cloned cannot lead the command to a file outside it; give the link as the path
+to check what it points at.
 
 ## Install the command
 
@@ -180,5 +182,6 @@ appearances on an Apple M3 Max, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A symbolic link under a folder is skipped ([the threat model](../../architecture/threat-model.md)). |
 | 2026-12-11 | The limits point at `fmt`, which is built. |
 | 2026-12-11 | First written, with the command `validate`. |

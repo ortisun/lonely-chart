@@ -21,6 +21,26 @@ pub const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
 /// The longest scalar, in bytes.
 pub const MAX_SCALAR_BYTES: usize = 1024 * 1024;
 
+/// The diagnostic `LCL-P012` of a file of `size` bytes, larger than [`MAX_FILE_BYTES`]. A
+/// reader that learns the size of a file before reading it gives this instead of reading a
+/// file the parser would refuse.
+///
+/// ```
+/// let diagnostic = lcl::syntax::file_too_large(9_000_000);
+/// assert_eq!(diagnostic.code, "LCL-P012");
+/// assert_eq!(
+///     diagnostic.message,
+///     "The file has 9000000 bytes, and the limit is 8388608. Split the document into layers."
+/// );
+/// ```
+#[must_use]
+pub fn file_too_large(size: u64) -> Diagnostic {
+    let message = format!(
+        "The file has {size} bytes, and the limit is {MAX_FILE_BYTES}. Split the document into layers."
+    );
+    Diagnostic::error("LCL-P012", Span::empty(0), message)
+}
+
 const UNEXPECTED: &str = "LCL-P016";
 
 pub(super) struct Parser<'a> {
@@ -80,11 +100,7 @@ impl<'a> Parser<'a> {
 
     pub(super) fn run(mut self) -> SyntaxTree {
         if self.src.len() > MAX_FILE_BYTES {
-            let message = format!(
-                "The file has {} bytes, and the limit is {MAX_FILE_BYTES}. Split the document into layers.",
-                self.src.len()
-            );
-            self.report(Diagnostic::error("LCL-P012", Span::empty(0), message));
+            self.report(file_too_large(self.src.len() as u64));
             self.end = 0;
             return self.finish(Node {
                 span: Span::empty(0),

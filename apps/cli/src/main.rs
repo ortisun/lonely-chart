@@ -90,14 +90,14 @@ fn validate(path: &Path) -> ExitCode {
     };
     let mut counts = report::Counts::default();
     for file in &files {
-        let bytes = match std::fs::read(file) {
-            Ok(bytes) => bytes,
+        let (source, diagnostics) = match read(file) {
+            Ok(Read::Bytes(bytes)) => compile(file, &bytes),
+            Ok(Read::TooLarge(size)) => (String::new(), vec![lcl::syntax::file_too_large(size)]),
             Err(error) => {
                 eprintln!("`{}` cannot be read: {error}.", file.display());
                 return ExitCode::from(UNUSABLE_INPUT);
             }
         };
-        let (source, diagnostics) = compile(file, &bytes);
         for diagnostic in &diagnostics {
             print!("{}", report::render(file, &source, diagnostic));
             counts.add(diagnostic.severity);
@@ -118,12 +118,13 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
     };
     let (mut changed, mut refused) = (0, 0);
     for file in &files {
-        let text = match std::fs::read(file).map(String::from_utf8) {
-            Ok(Ok(text)) => text,
-            Ok(Err(_)) => {
+        let text = match read(file) {
+            Ok(Read::Bytes(bytes)) => String::from_utf8(bytes),
+            Ok(Read::TooLarge(_)) => {
                 eprintln!(
-                    "`{}` is not formatted: it is not UTF-8. Run `lonely-chart validate` on it to see where.",
-                    file.display()
+                    "`{}` is not formatted: it is larger than the limit of {} bytes. Run `lonely-chart validate` on it to see its size.",
+                    file.display(),
+                    lcl::syntax::MAX_FILE_BYTES
                 );
                 refused += 1;
                 continue;
@@ -132,6 +133,14 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
                 eprintln!("`{}` cannot be read: {error}.", file.display());
                 return ExitCode::from(UNUSABLE_INPUT);
             }
+        };
+        let Ok(text) = text else {
+            eprintln!(
+                "`{}` is not formatted: it is not UTF-8. Run `lonely-chart validate` on it to see where.",
+                file.display()
+            );
+            refused += 1;
+            continue;
         };
         let formatted = match lcl::format::format(&text) {
             Ok(formatted) => formatted,
@@ -200,19 +209,25 @@ fn compile(file: &Path, bytes: &[u8]) -> (String, Vec<lcl::Diagnostic>) {
 }
 
 /// The documents a path names: the file itself, or every `.lcl` file under a folder, in the
-/// order of their paths. Folders whose name starts with a dot are skipped.
+/// order of their paths. Folders whose name starts with a dot are skipped. Under a folder, a
+/// symbolic link is not followed and a file that is not a regular file is not read: each is
+/// reported on the standard error, so that a folder from someone else cannot lead the
+/// command to read or write outside it.
 fn documents(path: &Path) -> std::io::Result<Vec<PathBuf>> {
     if !std::fs::metadata(path)?.is_dir() {
         return Ok(vec![path.to_path_buf()]);
     }
     let mut found = Vec::new();
+    let mut skipped = Vec::new();
     let mut folders = vec![path.to_path_buf()];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder)? {
             let entry = entry?;
             let entry_path = entry.path();
             let hidden = entry.file_name().to_string_lossy().starts_with('.');
-            if entry.file_type()?.is_dir() {
+            // The type of the entry itself: a symbolic link is neither a folder nor a file.
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
                 if !hidden {
                     folders.push(entry_path);
                 }
@@ -220,10 +235,54 @@ fn documents(path: &Path) -> std::io::Result<Vec<PathBuf>> {
                 .extension()
                 .is_some_and(|extension| extension == "lcl")
             {
-                found.push(entry_path);
+                if kind.is_file() {
+                    found.push(entry_path);
+                } else {
+                    skipped.push(entry_path);
+                }
             }
         }
     }
+    skipped.sort();
+    for file in skipped {
+        eprintln!(
+            "`{}` is skipped: it is a symbolic link or a special file, not a regular file. Give it as the path to check it.",
+            file.display()
+        );
+    }
     found.sort();
     Ok(found)
+}
+
+/// What reading a document gave.
+enum Read {
+    /// Its bytes, at most [`lcl::syntax::MAX_FILE_BYTES`] and one.
+    Bytes(Vec<u8>),
+    /// Its size, larger than the limit: the file was not read.
+    TooLarge(u64),
+}
+
+/// Read a document without reading past the size limit, and refuse what is not a regular
+/// file, such as a device or a named pipe, whose reading may never end.
+fn read(file: &Path) -> std::io::Result<Read> {
+    use std::io::Read as _;
+    let not_regular =
+        || std::io::Error::new(std::io::ErrorKind::InvalidInput, "it is not a regular file");
+    // Before opening: opening a named pipe waits for a writer.
+    if !std::fs::metadata(file)?.is_file() {
+        return Err(not_regular());
+    }
+    let handle = std::fs::File::open(file)?;
+    let metadata = handle.metadata()?;
+    if !metadata.is_file() {
+        return Err(not_regular());
+    }
+    let limit = lcl::syntax::MAX_FILE_BYTES as u64;
+    if metadata.len() > limit {
+        return Ok(Read::TooLarge(metadata.len()));
+    }
+    let mut bytes = Vec::new();
+    // A file that grows after its size was read is still read only up to the limit and one.
+    handle.take(limit + 1).read_to_end(&mut bytes)?;
+    Ok(Read::Bytes(bytes))
 }

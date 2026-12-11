@@ -370,7 +370,7 @@ The file is larger than 8 MiB, 8,388,608 bytes.
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
-**Why.** A limit of the grammar ([design 3, contract 2](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The file is refused before it is read, with a span of no width at its start. The message gives the size: "The file has 8388610 bytes, and the limit is 8388608. Split the document into layers."
+**Why.** A limit of the grammar ([design 3, contract 2](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The file is refused before it is read: the command line learns its size first, and gives this diagnostic from `lcl::syntax::file_too_large` without reading it. The span has no width, at the start. The message gives the size: "The file has 8388610 bytes, and the limit is 8388608. Split the document into layers."
 
 **What to do.** Split the document into layers, or move long texts and data into files of their own.
 
@@ -1254,6 +1254,7 @@ info LCL-L001 at 24:47: No entity appears in both `cluster` and `closing`, so th
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `LCL-P012` is given from the size of a file, before it is read. |
 | 2026-12-11 | The lowering stage is built: every entry shows the compiler's own messages. |
 | 2026-12-11 | The semantic stage is built: its entries show the compiler's own messages. |
 | 2026-12-11 | The resolution stage is built: its entries show the compiler's own messages, and the examples are compiled in an empty folder. |
