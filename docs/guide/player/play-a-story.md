@@ -91,6 +91,8 @@ the scene and the list of scenes.
 | **Previous** | Goes to the start of the scene; at its start, to the scene before |
 | **Next** | Goes to the start of the next scene, or to the end of a scene that ends in a choice |
 | **Restart** | Goes to the start of the story |
+| **Reverse** | When pressed, **Play** runs the story backward: past the start of a scene it goes on from the end of the scene before, and it stops at the start of the story |
+| The speed menu | Plays at 0.5×, 1×, 1.5× or 2×; the frames are the same at every speed, only the clock runs faster or slower |
 | The time slider | Shows and sets the time in the scene; moving it pauses |
 | **Reduce motion** | Plays the reduced form of every transition: cuts and short crossfades instead of movement |
 | The list of scenes | Goes to a scene by the shortest way from the start of the story |
@@ -103,9 +105,17 @@ The keyboard does the same, from anywhere on the page except a field:
 | Right arrow or L | Next |
 | Left arrow or J | Previous |
 | Home | Restart |
+| R | Reverse on or off |
+| `<` or `>` | Slower or faster, by one speed of the menu |
 
 **Reduce motion** starts checked when the system asks for reduced motion
 (`prefers-reduced-motion`), and the viewer can change it at any time.
+
+To watch a step again, press **Reverse** and **Play**: the story plays backward through the
+same frames, and the outline takes back each step as its time passes. Choices are not shown
+while the story passes backward through the end of a scene; it stops at the start of the
+story. At 2×, the OSI Model plays backward from its end to its start in 10.8 seconds
+([the note](../../verification/2026-12-11-speed-and-reverse.md)).
 
 ## Read the outline
 
@@ -183,5 +193,6 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Speed and reverse: the controls **Reverse** and the speed menu, and the keys R, `<` and `>` ([the note](../../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file is built: the limit "runs only from a clone" now points to it ([Share a story as one file](share-a-story-as-one-file.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)). |
