@@ -59,13 +59,13 @@ of `crates/lcl-wasm`, write their schema again with
     pnpm -s typecheck
     pnpm -s test
     ...
-          Tests  89 passed (89)
+          Tests  91 passed (91)
     uv run python tools/check_npm_licenses.py
     Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    97 pages (6 brief, 6 concept, 12 decision, 5 design, 11 guide, 17 index, 2 plan, 21 record, 8 reference, 1 standard, 8 template)
+    98 pages (6 brief, 6 concept, 12 decision, 5 design, 11 guide, 17 index, 2 plan, 22 record, 8 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -92,7 +92,7 @@ push to `main` and `develop`.
 | Job | What it refuses |
 |---|---|
 | `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `libraries/` or `examples/` with a diagnostic or not in the canonical form (`make content`) |
-| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
+| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, a golden presentation that does not play to its end and back with the frames of `packages/player/test/golden/` ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)), and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, an asset set that breaks [rule 2 of the monorepo](../architecture/monorepo.md#the-rules) (`make assets`), a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -141,7 +141,16 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     git switch -c feature/<subject>
     ```
 
-2.  Commit in small steps, each with a message in the form of the next section.
+2.  Commit in small steps, each with a message in the form of the next section. When the
+    change means a golden presentation to look different at a checkpoint, write the new
+    frames and read their difference before committing it:
+
+    ```bash
+    pnpm vitest run packages/player/test/golden.test.ts -u
+    git diff packages/player/test/golden/
+    ```
+
+    A difference that the change did not mean is a fault of the change.
 3.  Write the documents the change needs, in the same branch: a feature and a correction
     are not done without them
     ([what a change documents](documentation-standard.md#what-a-change-documents)). Then
@@ -267,6 +276,7 @@ proposed).
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The golden playthrough: its row in the job `typescript`, and how to write new frames when a change means them ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | `make assets` checks the asset sets of `libraries/assets/`, in `make check` and the job `tools-and-docs`; an asset set carries its version in its manifest. |
 | 2026-12-11 | `make content` checks `libraries/` as well as `examples/`; a library of components carries its version in its `library.lcl`. |
 | 2026-12-11 | The toolchain carries the WebAssembly target; `make lint` also lints `crates/lcl-wasm` for the browser, and the TypeScript tests compare the compiler in the browser with the native one. |
