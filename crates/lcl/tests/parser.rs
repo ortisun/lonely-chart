@@ -249,3 +249,40 @@ fn any_text_parses_without_panic_and_comes_back_whole() {
             .count();
     }
 }
+
+fn codes(source: &str) -> Vec<&'static str> {
+    parse(source)
+        .diagnostics
+        .iter()
+        .map(|diagnostic| diagnostic.code)
+        .collect()
+}
+
+#[test]
+fn a_complex_key_is_reported_once_with_its_value_line() {
+    assert_eq!(codes("a:\n  ? [x, y]\n  : 1\n  b: 2\n"), ["LCL-P006"]);
+}
+
+#[test]
+fn the_lines_that_continue_an_open_collection_are_not_reported_again() {
+    assert_eq!(codes("size: [1920,\n  1080]\nnext: 1\n"), ["LCL-P010"]);
+    assert_eq!(
+        codes("a: {x: [1,\n    2],\n    y: 3}\nb: 1\n"),
+        ["LCL-P010"]
+    );
+    let tree = parse("size: [1920,\n  1080]\nnext: 1\n");
+    assert!(tree.root.get("next").is_some());
+}
+
+#[test]
+fn a_continued_text_gets_no_fix_when_one_line_would_change_its_meaning() {
+    let tree = parse("a:\n  b: 1\n    c: 2\n");
+    let continued = tree
+        .diagnostics
+        .iter()
+        .find(|d| d.code == "LCL-P009")
+        .unwrap();
+    assert_eq!(continued.fix, None);
+    let tree = parse("title: one\n  two\n");
+    assert_eq!(tree.diagnostics[0].fix.as_deref(), Some("one two"));
+}
