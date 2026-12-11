@@ -40,3 +40,7 @@ enters it when the tool is run.
 *   **Decided.** [0007: A dependency or a service enters when a golden presentation needs it](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)
 *   **Decided.** [0008: The project follows Conventional Commits, Semantic Versioning and Gitflow](../architecture/decisions/0008-conventional-commits-semantic-versions-and-gitflow.md)
 *   **Decided.** [0009: The product is open source under the MIT license, and its own content is in the public domain](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)
+
+## 2026-12-11
+
+*   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md) (drafted)

@@ -20,12 +20,14 @@ synonyms for them. The entries are in alphabetical order.
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
-| Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library. Also called a smart component in the master prompt. |
+| Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
+| Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
+| Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
@@ -47,4 +49,5 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Diagnostic and fixture, and a component may be defined in the document ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | First written. |

@@ -17,7 +17,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 
 | Phase | Milestone | Ends with | State |
 |---|---|---|---|
-| 0. Proofs | Spikes, license review, threat model, prototype, repository skeleton | Decisions 2 and 3 accepted or changed, budgets measured | Started: the repository skeleton is built |
+| 0. Proofs | Spikes, license review, threat model, prototype, repository skeleton | Decisions 2 and 3 accepted or changed, budgets measured | Started: the repository skeleton is built, the language fixtures wait for review |
 | 1. The language, the player, the studio | 1. A story plays from text | OSI Model, release 0.1.0 | Not started |
 | | 2. A story is edited on the canvas | Kubernetes Internals | Not started |
 | | 3. Diagrams come in, packages go out | Both stories with imported diagrams, as packages | Not started |
@@ -76,7 +76,7 @@ a verification note, and a spike's code is thrown away or promoted on purpose.
 | Item | The question | Closed when |
 |---|---|---|
 | Repository skeleton | Can the owner or an agent build and check everything with one command? | Built on 2026-12-10: the Cargo workspace, `make check`, continuous integration, the commit message check, the check of dependency licenses and the branches of [the development guide](../contributing/development.md). The pnpm workspace is created with the first TypeScript package, because a workspace with no package checks nothing |
-| Language fixtures | Is the shape of a document right? | 30 fixtures, valid and invalid, reviewed by the owner |
+| Language fixtures | Is the shape of a document right? | 30 fixtures, valid and invalid, reviewed by the owner. Written on 2026-12-11 with [design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md), and checked by `make fixtures`. The owner's review and the six questions of design 3 remain |
 | Parser spike | Does a lossless parser for the YAML subset need to be written? | Comments and layout survive an edit on the fixtures, with the project's parser or an existing crate. [Decision record 3](../architecture/decisions/0003-lcl-is-a-strict-subset-of-yaml.md) accepted or changed |
 | WebAssembly spike | Is one compiler in the browser fast and small enough? | Size, start time, the time of a transaction at 1,000 objects and of 200 bindings a frame are measured. [Decision record 2](../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md) accepted or changed |
 | Renderer spike | Can SVG carry the canvas? | A scene of 2,000 nodes pans and zooms, two scenes morph by identifier, and a seek gives the same frame twice. The frame rate is measured |
@@ -216,6 +216,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The language fixtures of Phase 0 are written, waiting for the owner's review ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | The repository skeleton of Phase 0 is built, without the pnpm workspace. |
 | 2026-12-10 | How the work is done by one person with agents, and the license policy in Phase 0 ([the owner's answers](briefs/2026-12-10-the-owner-answers-on-the-license-and-the-builder.md)). |
 | 2026-12-10 | First written. Nothing is started. |
