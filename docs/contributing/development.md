@@ -37,11 +37,11 @@ The repository needs `rustup`, which installs the Rust version pinned in
     cargo test --workspace
     ...
     uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
-    48 passed in 0.80s
+    64 passed in 1.78s
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    44 pages (3 brief, 3 concept, 9 decision, 3 design, 1 guide, 13 index, 2 plan, 1 reference, 1 standard, 8 template)
+    46 pages (3 brief, 3 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 reference, 1 standard, 8 template)
     0 findings in 0 pages
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml
     30 fixtures, 0 problems
@@ -58,6 +58,7 @@ push to `main` and `develop`.
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages) |
+| `release` | A pull request into `main` whose `Cargo.toml` or `CHANGELOG.md` does not carry the version of its branch ([the release guide](../operations/release.md)) |
 | `gitflow` | A pull request from a branch that may not merge into its target, by the table of [the branches](#the-branches) |
 
 ## The branches
@@ -90,20 +91,13 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     ([the documentation standard](documentation-standard.md)) and run the checks.
 4.  Open a pull request into `develop`.
 
-### Release a version
+### Release a version and repair one
 
-1.  Create `release/<version>` from `develop`. The version comes from the commits since the
-    last tag, by the rules of [the versions](#the-versions).
-2.  On that branch, set the version number and write the release notes. Only corrections
-    are committed here.
-3.  Merge the branch into `main` with a merge commit, and tag the merge `v<version>`.
-4.  Merge the branch into `develop`, so that the corrections are not lost.
-
-### Repair a released version
-
-1.  Create `hotfix/<version>` from `main`, with the patch number increased.
-2.  Commit the correction with its test.
-3.  Merge into `main` with the tag, then into `develop`.
+A release starts `release/<version>` from `develop`, where `tools/release.py` writes the
+version into `Cargo.toml` and drafts the section of `CHANGELOG.md` from the commits. It ends
+with a merge into `main`, the tag `v<version>`, and a merge back into `develop`. A hotfix
+starts `hotfix/<version>` from `main` and ends the same way. The owner does both; the steps,
+the checks and the commands are in [the release guide](../operations/release.md).
 
 ## The commit messages
 
@@ -188,9 +182,8 @@ the language version it needs.
 
 ## Limits
 
-*   The release command is not built. A release is prepared by hand on its branch.
-*   The workflow of continuous integration has not yet run on GitHub. It was checked by
-    running its commands locally.
+*   The workflows of continuous integration and of the release have not yet run on GitHub.
+    They were checked by running their commands locally.
 *   The pnpm workspace and the license check of JavaScript dependencies are created with
     the first TypeScript package.
 *   The repository has no release yet. The first one is 0.1.0, at the end of milestone 1.
@@ -199,6 +192,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A release is computed and prepared by `tools/release.py`, with `CHANGELOG.md` and the job `release` ([the release guide](../operations/release.md)). |
 | 2026-12-11 | `make check` also checks the language fixtures, with ruamel.yaml as a tool of the check. |
 | 2026-12-10 | The setup of the repository: `make check`, the commit message hook, and the checks of continuous integration. |
 | 2026-12-10 | First written, from the owner's decision on commits, versions and branches. |

@@ -1,0 +1,31 @@
+# Publishes a GitHub release when the owner pushes a tag v<version> on main.
+# The steps before the tag are in docs/operations/release.md.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: The tag is on main and matches Cargo.toml and CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main."; exit 1; }
+          uv run python tools/release.py check "${TAG#v}"
+          uv run python tools/release.py section "${TAG#v}" > notes.md
+      - name: Publish the release with its section of the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag

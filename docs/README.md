@@ -26,6 +26,7 @@ Read in this order to learn the plan:
 | [Overview](overview/README.md) | What the product is |
 | [Guide](guide/README.md) | How each part works and how to use it. Empty until a part is built |
 | [Reference](reference/README.md) | The glossary, and later every command, key and diagnostic |
+| [Operations](operations/README.md) | How a version is released |
 | [Architecture](architecture/README.md) | How it is built, the designs and the decision records |
 | [Project](project/README.md) | The roadmap, the risks, the briefs and the timeline |
 | [Verification](verification/README.md) | What was measured. Empty until Phase 0 |

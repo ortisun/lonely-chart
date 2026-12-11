@@ -20,6 +20,10 @@ The rules in full are in [the development guide](docs/contributing/development.m
     development guide. A breaking change has `!` and a `BREAKING CHANGE:` footer.
 *   **Semantic Versioning.** The product, the language and each content library carry their
     own version. While the major number is 0, a breaking change raises the minor number.
+*   **Releases.** `tools/release.py` computes the version from the commits and drafts
+    `CHANGELOG.md` (Keep a Changelog). The owner cuts the release by
+    [the release guide](docs/operations/release.md). An agent may run `next` and `notes`,
+    which only read.
 
 ## Who builds, and the license
 
