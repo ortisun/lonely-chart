@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [A draft of the license review](2026-12-11-the-license-review-draft.md) | 44 license files read at the source: d3-ease is BSD-3-Clause and PlantUML has an MIT build, and ELK.js, Draw.io, bpmn-js and Lightweight Charts bring terms the plan follows |
 | 2026-12-11 | [Transactions](2026-12-11-transactions.md) | 5,009 operations on the fixtures with exact inverses, 100 renames that keep every diagnostic, and a drag at 1,000 entities in a median of 11.0 to 12.0 ms in V8, with a slow tail right after a series of compilations |
 | 2026-12-11 | [The formatter](2026-12-11-the-formatter.md) | The meaning, comments and diagnostics kept on 23 fixtures and 5,437 random texts, idempotent, 11.4 ms for 1,000 entities |
 | 2026-12-11 | [The WebAssembly spike](2026-12-11-the-webassembly-spike.md) | The compiler built unchanged for WebAssembly: 99 kilobytes with gzip, 0.3 ms to start, 5.1 ms for 1,000 entities in V8, and the native output on all 30 fixtures |

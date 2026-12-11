@@ -92,7 +92,7 @@ a verification note, and a spike's code is thrown away or promoted on purpose.
 | Renderer spike | Can SVG carry the canvas? | A scene of 2,000 nodes pans and zooms, two scenes morph by identifier, and a seek gives the same frame twice. The frame rate is measured |
 | Mermaid spike | Can nodes and messages of a rendered Mermaid diagram be addressed reliably? | A flowchart and a sequence diagram are ingested with identifiers that survive a re-render under a pinned version |
 | Math spike | Can the terms of an equation be addressed and moved? | One derivation step animates with matched terms from a tree to MathJax output |
-| License review | Which dependencies and asset sources may the product use? | Every row of the dependency table has its license read at the source and judged by the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
+| License review | Which dependencies and asset sources may the product use? | Every row of the dependency table has its license read at the source and judged by the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md). Drafted on 2026-12-11 by an agent ([the draft](../verification/2026-12-11-the-license-review-draft.md)): 44 license files read, two corrections to the table and four sets of terms written into the plan. The owner's reading remains, and the asset sources are not reviewed yet |
 | Threat model | What can a hostile document, package, diagram, repository or prompt do? | A page that lists the assets, the entry points and the defense of each. Written on 2026-12-11 ([the threat model](../architecture/threat-model.md)): twelve entry points, five with a defense built today, three of those in part. Writing it found three defects of the command line, corrected with tests. The owner's review remains |
 | Prototype and sessions | Do people understand the studio and the player? | A clickable prototype tested with five people, and the findings recorded |
 
@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A draft of the license review reads the license file of every candidate dependency ([the draft](../verification/2026-12-11-the-license-review-draft.md)). |
 | 2026-12-11 | The threat model is written, and the command line no longer follows a symbolic link under a folder or reads a file past the size limit ([the threat model](../architecture/threat-model.md)). |
 | 2026-12-11 | Transactions are built, build step 7, and a drag is measured in WebAssembly ([design 5](../architecture/designs/05-transactions.md), [the note](../verification/2026-12-11-transactions.md)). |
 | 2026-12-11 | The formatter and the command `fmt` are built, build step 8 ([design 4](../architecture/designs/04-the-canonical-form.md)). |
