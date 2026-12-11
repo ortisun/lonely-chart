@@ -43,6 +43,9 @@ fn main() {
         );
     };
     measure("parse", &|| lcl::parse(&source).diagnostics.len());
+    measure("format", &|| {
+        usize::from(lcl::format::format(&source).is_err())
+    });
     measure("every stage, plan included", &|| {
         lcl::compile(&source).diagnostics.len()
     });

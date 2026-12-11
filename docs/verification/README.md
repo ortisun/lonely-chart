@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The formatter](2026-12-11-the-formatter.md) | The meaning, comments and diagnostics kept on 23 fixtures and 5,437 random texts, idempotent, 11.4 ms for 1,000 entities |
 | 2026-12-11 | [The WebAssembly spike](2026-12-11-the-webassembly-spike.md) | The compiler built unchanged for WebAssembly: 99 kilobytes with gzip, 0.3 ms to start, 5.1 ms for 1,000 entities in V8, and the native output on all 30 fixtures |
 | 2026-12-11 | [The lowering stage](2026-12-11-the-lowering-stage.md) | The exact diagnostic of fixture 5, a plan for every valid fixture and none for an invalid one, and 4.2 ms for the whole compile on 1,000 entities |
 | 2026-12-11 | [The semantic stage](2026-12-11-the-semantic-stage.md) | Exact diagnostics on fixtures 29 and 30, none on the valid ones, and 4.0 ms for every built stage on 1,000 entities |

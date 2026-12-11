@@ -15,7 +15,7 @@ gives the layout, says in which phase each folder first receives content, and st
 rules that keep the content honest: every file compiles, and every asset has a license.
 
 > **Important.** The layout is a plan. The repository holds `docs/`, `tools/`,
-> `apps/cli/`, the command line with the command `validate`, `crates/lcl/`, the compiler,
+> `apps/cli/`, the command line with the commands `validate` and `fmt`, `crates/lcl/`, the compiler,
 > and `tests/fixtures/`, the language fixtures, today. A folder is created when its
 > first real content arrives, not before.
 

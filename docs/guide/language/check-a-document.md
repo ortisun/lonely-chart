@@ -156,7 +156,8 @@ file. The plan the compiler makes is not saved: the `build` command will write i
 *   **No machine-readable output.** The output is for people. A format for tools and agents
     comes with the studio's problems panel.
 *   **No color and no fix applied.** The fixes are printed, not written into the file; the
-    formatter of build step 8 and the transactions of build step 7 will apply them.
+    transactions of build step 7 will apply them. [`lonely-chart fmt`](format-a-document.md)
+    rewrites the layout of a document, not its mistakes.
 *   **Imports and libraries are not resolved**, because packages are not built; see
     [the roadmap](../../project/roadmap.md).
 
@@ -179,4 +180,5 @@ appearances on an Apple M3 Max, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The limits point at `fmt`, which is built. |
 | 2026-12-11 | First written, with the command `validate`. |

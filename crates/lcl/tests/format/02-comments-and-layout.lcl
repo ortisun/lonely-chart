@@ -1,0 +1,51 @@
+# A document written by hand, with the layout a person leaves behind.
+# The parser keeps every comment and every space of this file.
+
+lcl: 1.0 # the version of the language
+
+document:
+  id: comments-and-layout # four spaces of indentation in this mapping
+  title: Comments, quotes and layout
+  language: en
+
+model:
+  entities:
+    # The order of this list is the order of the source, not of the screen.
+    - id: sender
+      title: Sender → network
+      description: |
+        A literal block scalar keeps its line breaks.
+          And its inner indentation.
+
+    - id: receiver
+      title: Receiver # extra spaces before and after the value
+      description: >-
+        A folded block scalar joins
+        these lines with a space.
+  relations:
+    - {id: sends-to, from: sender, to: receiver, label: sends a message} # a flow mapping
+
+views:
+  - id: wire # a sequence at the indentation of its key, which YAML allows
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: sender, shape: rectangle, at: [320, 480], size: [360, 120], text: Sender}
+      - {entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver}
+      - {relation: sends-to, connector: straight}
+
+stories:
+  - id: main
+    audience: anyone
+    objectives:
+      - id: see-the-message
+        statement: See that a message goes from the sender to the receiver.
+    scenes:
+      - id: only-scene
+        view: wire
+        covers: [see-the-message]
+        actions:
+          - reveal: sender
+          - reveal: receiver
+          - reveal: sends-to # a relation is revealed like an entity
+# A comment at the end of the file, after the last value.

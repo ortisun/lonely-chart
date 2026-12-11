@@ -18,6 +18,7 @@ synonyms for them. The entries are in alphabetical order.
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: an image, an icon, a sound, an animation. Every asset has a manifest entry with its license. |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
+| Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
@@ -58,6 +59,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Canonical form, with the formatter ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | Reduced form, with the reduced motion of transitions ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Scene description, with the lowering stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Identifier, package and reference, with the resolution stage ([the compiler](../architecture/compiler.md)). |

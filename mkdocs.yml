@@ -31,6 +31,7 @@ nav:
       - Language:
           - guide/language/README.md
           - "Check a document": guide/language/check-a-document.md
+          - "Format a document": guide/language/format-a-document.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md
