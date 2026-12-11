@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, how each stage reads a document, the plan it gives the player, and the rules they keep."
+summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, how each stage reads a document, the plan, how a transaction changes a document, and its rules."
 ---
 
 # The compiler
@@ -12,9 +12,9 @@ The compiler turns a document of LCL into the plan that the player runs, and say
 wrong with a document in terms an author can act on. It lives in the crate `crates/lcl`, has
 no dependency, and is the only place where LCL is read
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
-page explains its stages, the syntax tree, how each stage works, the plan it gives, and the
-rules they keep. The five stages are built; the plan stays in memory, because no command
-writes it yet.
+page explains its stages, the syntax tree, how each stage works, the plan it gives, how a
+transaction changes a document, and the rules they keep. The five stages and transactions
+are built; the plan stays in memory, because no command writes it yet.
 
 ## The idea
 
@@ -68,6 +68,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
 | `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
+| `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
 | `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering stage: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
 | the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `STAGES` | Running the stages in order, and reading bytes that may not be UTF-8 |
 
@@ -294,6 +295,126 @@ The form in which a plan is written to a file and read by the player is proposed
 [decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 and waits for the owner.
 
+### How a transaction changes a document
+
+A document changes only through transactions: the studio, the agents and the importers
+will send them, and the command line will too
+([the architecture](architecture.md)). A transaction is a list of operations, each naming
+its target by a path of keys and identifiers, such as `views/flow/appearances/customer/at`,
+so that it keeps its target when someone else adds an item above. `lcl::transaction::apply`
+turns each operation into splices of the text, so every byte the operation does not touch
+keeps its place, its comments and its spacing
+([design 5](designs/05-transactions.md)).
+
+```mermaid
+sequenceDiagram
+    participant client as Studio, agent or importer
+    participant apply as transaction::apply
+    participant stages as The five stages
+    client->>apply: source and transaction
+    apply->>stages: parse the source, lower it to the plan before
+    loop each operation
+        apply->>apply: find the path in the tree, make the splices, parse again
+    end
+    alt the result does not parse, or an operation cannot apply
+        apply-->>client: Refusal: which operation and why, the document unchanged
+    else
+        apply->>stages: run the stages on the new tree
+        apply->>apply: diff the plan before and the plan after
+        apply-->>client: new source, diagnostics, plan, patch and inverse
+    end
+```
+
+The diagram shows one call of `apply`. The operations run in order, each on the text the
+one before it left; the transaction applies whole or is refused whole. A result with an
+error after the parse is accepted with its diagnostics, because an author passes through
+invalid states while editing; it then has no plan and no patch, and the player keeps the
+last scene that compiled.
+
+The operations are `Set`, `Add`, `Remove`, `Move`, `Rename` and `Splice`, and
+[design 5, contract 2](designs/05-transactions.md#3-contracts) says what each does and
+when it is refused. Three rules make an edit feel like the author's own:
+
+*   **A new key takes its place in the order of the schema**, at the indentation of its
+    neighbors, so an edited document stays close to its canonical form.
+*   **A removal takes the comments just above what it removes**, and leaves the blank line
+    above it, which is the author's paragraph.
+*   **A rename changes every place the identifier is written**: its declaration, every
+    reference including `view/name`, and every expression that reads it. The resolution
+    stage lists these places, so a rename and the check of references cannot disagree.
+
+The inverse is the list of splices that puts back the bytes, the last first. Applying it
+gives back the exact bytes, and its own inverse is the edit again, so undo and redo are one
+operation. The patch compares the plan before and after by identifier and sends the
+smallest part that changed: one appearance after a drag, a whole view when an appearance
+is added, the whole plan when a view is added.
+
+The example `crates/lcl/examples/transaction.rs` renames an entity, drags it, and undoes
+both, on this document:
+
+```yaml
+lcl: 1.0
+document:
+  id: payment
+  title: A payment
+model:
+  entities:
+    - id: client      # who pays
+      title:   Client
+    - id: bank
+      title: Bank
+views:
+  - id: flow
+    kind: canvas
+    appearances:
+      - {entity: client, at: [100, 300]}
+      - {entity: bank, at: [700, 300]}
+```
+
+```bash
+cargo run -p lcl --example transaction
+```
+
+```text
+--- after the rename
+lcl: 1.0
+document:
+  id: payment
+  title: A payment
+model:
+  entities:
+    - id: customer      # who pays
+      title:   Client
+    - id: bank
+      title: Bank
+views:
+  - id: flow
+    kind: canvas
+    appearances:
+      - {entity: customer, at: [100, 300]}
+      - {entity: bank, at: [700, 300]}
+
+--- the patch of the rename
+view `flow`, whole
+--- the line the drag changed
+-       - {entity: customer, at: [100, 300]}
++       - {entity: customer, at: [160, 300]}
+--- the patch of the drag
+appearance `customer` of view `flow`: [("at", "[160, 300]")]
+--- the inverse of the drag: [Splice { start: 246, end: 256, text: "[100, 300]" }]
+--- undone, the bytes are the same: true
+```
+
+The rename kept the comment `# who pays` and the three spaces after `title:`, and changed
+the reference in the view. Its patch sends the view whole, because the name of an
+appearance changed. The drag replaced the ten bytes of the value, and its patch sends one
+appearance.
+
+A drag on the document of 1,000 entities takes a median of 9.3 milliseconds natively and
+11.0 to 12.0 milliseconds in V8, under the budget of 16 milliseconds for a frame. Right
+after a series of compilations, 10 to 20 percent of the drags in V8 took longer, for a
+cause not yet established ([transactions](../verification/2026-12-11-transactions.md)).
+
 ## The rules
 
 *   **Any input gives a tree and never a panic.** The parser is the first code that touches a
@@ -335,6 +456,8 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     fixture, and 5.1 milliseconds for the 1,000 entities in V8
     ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). The
     boundary with JavaScript is built with the player.
+*   **Transactions have no client yet.** No command, studio or agent tool sends one, and
+    two people's transactions at once are not merged.
 *   **Two commands run it.** `lonely-chart validate` prints its diagnostics and
     `lonely-chart fmt` writes a document in the canonical form
     ([Commands](../reference/commands.md)); the command that writes a plan is not built.
@@ -346,6 +469,8 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     pipeline and the build steps.
 *   [Design 3, the subset of YAML and the fixtures](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md):
     what the parser refuses, the limits and the shape of a diagnostic.
+*   [Design 5, transactions](designs/05-transactions.md): the paths, the operations, the
+    inverse and the patch.
 *   [The parser spike](../verification/2026-12-11-the-parser-spike.md): the measurements
     and the comparison with yaml-edit.
 *   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md), proposed: LCL is
@@ -355,6 +480,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The module `transaction` changes a document, with the inverse and the patch ([design 5](designs/05-transactions.md), [transactions](../verification/2026-12-11-transactions.md)). |
 | 2026-12-11 | The module `format` writes the canonical form ([design 4](designs/04-the-canonical-form.md)). |
 | 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |
 | 2026-12-11 | Every transition of the plan carries its reduced form, as design 2, decision 7 asks. |

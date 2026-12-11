@@ -31,6 +31,7 @@ synonyms for them. The entries are in alphabetical order.
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
+| Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions, with a manifest. |
@@ -38,6 +39,8 @@ synonyms for them. The entries are in alphabetical order.
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
+| Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
+| Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses. |
 | Player | The surface where a story is watched and explored. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
@@ -52,13 +55,14 @@ synonyms for them. The entries are in alphabetical order.
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
 | Studio | The surface where a story is made. |
 | Syntax tree | What the parse stage produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
-| Transaction | An ordered list of operations on a document, applied whole or not at all. The only way a document changes. |
+| Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Inverse, Patch and Path, with transactions ([design 5](../architecture/designs/05-transactions.md)). |
 | 2026-12-11 | Canonical form, with the formatter ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | Reduced form, with the reduced motion of transitions ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Scene description, with the lowering stage ([the compiler](../architecture/compiler.md)). |

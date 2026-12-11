@@ -379,7 +379,7 @@ impl<'a> Printer<'a> {
 
 /// A scalar in the canonical form: without quotes when the parser reads it back as the same
 /// text, otherwise in double quotes.
-fn scalar_text(value: &str, in_flow: bool) -> String {
+pub(crate) fn scalar_text(value: &str, in_flow: bool) -> String {
     if reads_back_plain(value, in_flow) {
         value.to_owned()
     } else {
