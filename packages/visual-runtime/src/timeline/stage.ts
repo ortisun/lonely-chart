@@ -58,6 +58,23 @@ export interface Caption {
   readonly endMs: number;
 }
 
+/**
+ * An object whose look at a time depends on what happened before that time, such as the
+ * path a moving point has left behind. A frame is made from the state of one step alone,
+ * so such an object is given its past once, when the recording ends: the stage shows it
+ * every moment of the timeline in order, and the object keeps what it needs.
+ */
+export interface Traced {
+  /**
+   * Keep what the object needs from the whole timeline.
+   *
+   * @param visit Puts every object in its state at a time, in milliseconds, and says
+   * whether this object is on the stage then.
+   * @param durationMs How long the timeline lasts.
+   */
+  trace(visit: (timeMs: number) => boolean, durationMs: number): void;
+}
+
 /** What a recording may be given. */
 export interface RecordOptions {
   /**
@@ -252,6 +269,13 @@ export class Stage {
    */
   wait(seconds = 1, options: { readonly caption?: string } = {}): this {
     if (seconds < 0) throw new Error("wait takes a time of 0 or more seconds.");
+    // The words of the step before stay while nothing new is said: a viewer reads them
+    // during the pause that follows what they describe.
+    const startMs = this.recording.time * 1000;
+    const before = this.captions.at(-1);
+    if (options.caption === undefined && before && before.endMs === startMs) {
+      this.captions[this.captions.length - 1] = { ...before, endMs: startMs + seconds * 1000 };
+    }
     this.push(seconds, [], options.caption);
     this.recording.time += seconds;
     this.update();
@@ -278,7 +302,13 @@ export class Stage {
 
   /** End the recording and give its timeline. Called by {@link record}. */
   finish(): Timeline {
-    return new Timeline(this.steps, this.snapshot(), this.recording.time * 1000, this.sections, this.captions, this.camera, this.keys);
+    const timeline = new Timeline(this.steps, this.snapshot(), this.recording.time * 1000, this.sections, this.captions, this.camera, this.keys);
+    for (const mobject of this.recording.universe) {
+      const traced = mobject as Mobject & Partial<Traced>;
+      if (typeof traced.trace !== "function") continue;
+      traced.trace((timeMs) => timeline.seek(timeMs).some((root) => root === mobject || root.getFamily().includes(mobject)), timeline.durationMs);
+    }
+    return timeline;
   }
 }
 
@@ -350,6 +380,30 @@ export class Timeline {
   frameAt(timeMs: number, options: TimelineFrameOptions = {}): Frame {
     let time = Math.max(0, Math.min(this.durationMs, timeMs));
     if (options.reducedMotion) time = this.reducedTime(time);
+    const snapshot = this.evaluate(time);
+    return {
+      view: null,
+      camera: { x: 0, y: 0, width: VIEW_WIDTH, height: VIEW_HEIGHT },
+      background: snapshot.background,
+      nodes: [],
+      marks: this.compose(snapshot.order),
+    };
+  }
+
+  /**
+   * Put every object of the recording in its state at a time, in milliseconds, and give the
+   * objects on the stage then, in the order they are drawn. The objects are the ones the
+   * recording made, so what is read from them after this call is what the frame shows.
+   *
+   * @example
+   * timeline.seek(1500);
+   * dot.getCenter(); // where the dot is one second and a half into the timeline
+   */
+  seek(timeMs: number): readonly Mobject[] {
+    return this.evaluate(Math.max(0, Math.min(this.durationMs, timeMs))).order;
+  }
+
+  private evaluate(time: number): Snapshot {
     const step = this.recorded[this.stepAt(time)];
     const snapshot = step ? step.snapshot : this.end;
     this.restore(snapshot);
@@ -361,13 +415,7 @@ export class Timeline {
     }
     this.camera.update(time / 1000);
     for (const mobject of snapshot.order) mobject.update(time / 1000);
-    return {
-      view: null,
-      camera: { x: 0, y: 0, width: VIEW_WIDTH, height: VIEW_HEIGHT },
-      background: snapshot.background,
-      nodes: [],
-      marks: this.compose(snapshot.order),
-    };
+    return snapshot;
   }
 
   private compose(order: readonly Mobject[]): Mark[] {

@@ -201,7 +201,9 @@ export {
   type Section,
   Stage,
   type Step,
+  type Traced,
   Timeline,
   type TimelineFrameOptions,
   record,
 } from "./timeline/stage.ts";
+export { TRACE_SAMPLES_PER_SECOND, TracedPath } from "./mobject/traced.ts";

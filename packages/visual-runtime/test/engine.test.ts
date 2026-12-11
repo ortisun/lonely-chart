@@ -20,6 +20,7 @@ import {
   Square,
   type TextMark,
   Text,
+  TracedPath,
   UP,
   VGroup,
   VIEW_HEIGHT,
@@ -511,5 +512,95 @@ describe("the camera and the stage", () => {
     });
     expect(timeline.durationMs).toBe(0);
     expect(timeline.frameAt(0).marks).toHaveLength(1);
+  });
+});
+
+describe("what a timeline remembers", () => {
+  const turning = (options: { dissipatingTime?: number } = {}) => {
+    let trail!: TracedPath;
+    const timeline = record((stage) => {
+      const dot = new Dot({ point: RIGHT });
+      trail = new TracedPath(() => dot.getCenter(), options);
+      trail.name = "trail";
+      stage.add(trail, dot);
+      stage.play(rotate(dot, 2 * PI, { aboutPoint: ORIGIN, runTime: 4, rateFunc: rate.linear }));
+    });
+    return { timeline, trail };
+  };
+
+  test("a traced path is where its point has been, up to the time shown", () => {
+    const { timeline, trail } = turning();
+    timeline.seek(2000);
+    // Half a turn of a circle of radius 1.
+    expect(bezier.pathLength(trail.points)).toBeCloseTo(PI, 2);
+    expect(trail.points.at(-1)?.[0]).toBeCloseTo(-1, 6);
+    timeline.seek(4000);
+    expect(bezier.pathLength(trail.points)).toBeCloseTo(2 * PI, 2);
+    timeline.seek(0);
+    expect(trail.points).toEqual([]);
+  });
+
+  test("a traced path is the same at a time whatever was shown before, between two kept moments too", () => {
+    const { timeline } = turning();
+    const at = (time: number) => JSON.stringify(timeline.frameAt(time));
+    const first = at(1234.5);
+    at(3999);
+    at(10);
+    expect(at(1234.5)).toBe(first);
+    expect(path(timeline.frameAt(1234.5).marks, "trail").d.length).toBeGreaterThan(path(timeline.frameAt(1000).marks, "trail").d.length);
+  });
+
+  test("a traced path that dissipates keeps only its last seconds", () => {
+    const { timeline, trail } = turning({ dissipatingTime: 1 });
+    timeline.seek(3000);
+    // One second of a turn that takes four: a quarter of the circle.
+    expect(bezier.pathLength(trail.points)).toBeCloseTo(PI / 2, 2);
+    expect(() => record(() => new TracedPath(() => ORIGIN, { dissipatingTime: 0 }))).toThrow("more than 0 seconds");
+    expect(() => new TracedPath(() => ORIGIN)).toThrow("inside record");
+  });
+
+  test("a traced path has a hole for the time it was off the stage", () => {
+    let trail!: TracedPath;
+    const timeline = record((stage) => {
+      const dot = new Dot({ point: LEFT });
+      trail = new TracedPath(() => dot.getCenter());
+      stage.add(trail, dot);
+      stage.play(dot.animate.shift(RIGHT), { rateFunc: rate.linear });
+      stage.remove(trail);
+      stage.play(dot.animate.shift(RIGHT), { rateFunc: rate.linear });
+      stage.add(trail);
+      stage.play(dot.animate.shift(RIGHT), { rateFunc: rate.linear });
+    });
+    timeline.seek(3000);
+    expect(bezier.subpaths(trail.points)).toHaveLength(2);
+    expect(bezier.pathLength(trail.points)).toBeCloseTo(2, 1);
+  });
+
+  test("seek puts the objects of the recording where they are at a time", () => {
+    let dot!: Dot;
+    const timeline = record((stage) => {
+      dot = new Dot();
+      stage.add(dot);
+      stage.play(dot.animate.shift([4, 0, 0]), { rateFunc: rate.linear });
+    });
+    expect(timeline.seek(250)).toEqual([dot]);
+    expect(dot.getCenter()[0]).toBeCloseTo(1, 9);
+    timeline.seek(-50);
+    expect(dot.getCenter()[0]).toBeCloseTo(0, 9);
+  });
+
+  test("the words of a step stay through the wait that follows it, until other words", () => {
+    const timeline = record((stage) => {
+      const dot = new Dot();
+      stage.play(fadeIn(dot), { caption: "A dot appears." });
+      stage.wait(1);
+      stage.wait(1, { caption: "It waits." });
+      stage.play(fadeOut(dot));
+      stage.wait(1);
+    });
+    expect(timeline.captionAt(1500)).toBe("A dot appears.");
+    expect(timeline.captionAt(2500)).toBe("It waits.");
+    expect(timeline.captionAt(3500)).toBeNull();
+    expect(timeline.captionAt(4500)).toBeNull();
   });
 });
