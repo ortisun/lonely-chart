@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/cli", "crates/lcl"]
+members = ["apps/cli", "crates/lcl", "crates/lcl-wasm"]
 
 [workspace.package]
 version = "0.0.0"
@@ -18,3 +18,13 @@ missing_docs = "warn"
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 missing_docs_in_private_items = "allow"
+
+# The WebAssembly module of `crates/lcl-wasm`, small: built with
+# `cargo build -p lcl-wasm --target wasm32-unknown-unknown --profile wasm`.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

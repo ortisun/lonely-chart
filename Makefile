@@ -18,8 +18,9 @@ fmt: ## Format the Rust code
 fmt-check: ## Fail if the Rust code is not formatted
 	cargo fmt --all --check
 
-lint: ## Run clippy, with warnings as errors
+lint: ## Run clippy, with warnings as errors, natively and for the browser
 	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy -p lcl-wasm --target wasm32-unknown-unknown -- -D warnings
 
 test: test-rust test-tools test-typescript ## Run all tests
 

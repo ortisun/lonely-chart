@@ -1,0 +1,286 @@
+//! The compiler of LCL for the browser.
+//!
+//! The crate `lcl` is compiled to WebAssembly unchanged, and this crate gives its two answers
+//! a browser needs as JSON: [`compile()`], the diagnostics and the plan of a document, and
+//! [`format()`], its canonical form. The same functions run natively, which is how the tests
+//! prove that the browser and the command line give the same output
+//! ([decision record 2](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md)).
+//!
+//! ```
+//! let answer: serde_json::Value =
+//!     serde_json::from_str(&lcl_wasm::compile("lcl: 1.0\ndocument:\n  id: x\n  title: A story\n", &[]))?;
+//! assert_eq!(answer["diagnostics"], serde_json::json!([]));
+//! assert_eq!(answer["plan"]["document"]["title"], "A story");
+//! # Ok::<(), serde_json::Error>(())
+//! ```
+//!
+//! The module `exports` gives these functions to JavaScript; `@lonely-chart/compiler` is the
+//! TypeScript side. [`compiler_schema`] is the JSON Schema of the answers, from which the
+//! TypeScript types are generated.
+
+#[cfg(target_arch = "wasm32")]
+mod exports;
+
+use lcl::{Diagnostic, LineIndex, Severity};
+use schemars::JsonSchema;
+use serde::Serialize;
+
+/// The answer of [`compile()`], for its schema: [`compile()`] writes it directly, with the
+/// text of the plan placed as `lonely-chart build` writes it, never parsed again.
+#[derive(JsonSchema)]
+pub struct Compiled {
+    /// Every diagnostic of the stages that ran, in the order of their spans.
+    pub diagnostics: Vec<Reported>,
+    /// The plan, as `lonely-chart build` writes it, or `null` when a diagnostic is an error.
+    pub plan: Option<serde_json::Value>,
+}
+
+/// The answer of [`format()`].
+#[derive(Serialize, JsonSchema)]
+pub struct Formatted {
+    /// The document in the canonical form, or `null` when the parser refuses it.
+    pub text: Option<String>,
+    /// The errors of the parse that stop the formatter; empty when `text` is given.
+    pub diagnostics: Vec<Reported>,
+}
+
+/// A diagnostic, with its places given in the ways an editor needs them.
+#[derive(Serialize, JsonSchema)]
+pub struct Reported {
+    /// The stable code, such as `LCL-P008`.
+    pub code: String,
+    /// How much it matters.
+    pub severity: Level,
+    /// What is wrong and what to do.
+    pub message: String,
+    /// Where the part of the source it is about starts.
+    pub start: Place,
+    /// Where it ends, after its last character.
+    pub end: Place,
+    /// Other parts of the source that explain it.
+    pub related: Vec<RelatedPlace>,
+    /// The text that replaces the part from `start` to `end`, when the repair is certain.
+    pub fix: Option<String>,
+}
+
+/// The severity of a diagnostic.
+#[derive(Serialize, JsonSchema, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    /// The document cannot be compiled.
+    Error,
+    /// The document compiles, but probably not as the author meant.
+    Warning,
+    /// A fact worth knowing.
+    Info,
+}
+
+/// A related part of the source, with why it is related.
+#[derive(Serialize, JsonSchema)]
+pub struct RelatedPlace {
+    /// Why it is related.
+    pub message: String,
+    /// Where it starts.
+    pub start: Place,
+    /// Where it ends.
+    pub end: Place,
+}
+
+/// A place in the source.
+#[derive(Serialize, JsonSchema)]
+pub struct Place {
+    /// The offset in bytes of UTF-8, as the compiler counts.
+    pub offset: usize,
+    /// The offset in units of UTF-16, as a JavaScript string counts: `source.slice(index)`.
+    pub index: usize,
+    /// The line, from 1.
+    pub line: usize,
+    /// The column, from 1, in characters.
+    pub column: usize,
+}
+
+/// Compile a document and give its diagnostics and its plan as JSON, in the form of
+/// [`Compiled`].
+///
+/// `files` are the paths of the files the document may name, relative to its folder, as a
+/// browser knows them: a path the document names is found when it is in the list.
+///
+/// # Panics
+///
+/// Never in practice: the plan and the answer are always written as JSON.
+///
+/// ```
+/// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: A story\n  tittle: A typo\n";
+/// let answer: serde_json::Value = serde_json::from_str(&lcl_wasm::compile(source, &[]))?;
+/// assert_eq!(answer["diagnostics"][0]["severity"], "error");
+/// assert_eq!(answer["diagnostics"][0]["start"]["line"], 5);
+/// assert!(answer["plan"].is_null());
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn compile(source: &str, files: &[&str]) -> String {
+    compile_in(source, &Files(files))
+}
+
+/// Compile a document with the files of any package, as [`compile()`] does with a list. The
+/// native tests give it the folder of the document, as the command line does, to compare the
+/// two.
+///
+/// # Panics
+///
+/// Never in practice: the plan and the answer are always written as JSON.
+///
+/// ```
+/// let folder = lcl::resolution::Folder(std::path::PathBuf::from("."));
+/// let answer = lcl_wasm::compile_in("lcl: 1.0\ndocument:\n  id: x\n  title: y\n", &folder);
+/// assert!(answer.starts_with("{\"diagnostics\":[],\"plan\":{"));
+/// ```
+#[must_use]
+pub fn compile_in(source: &str, package: &dyn lcl::resolution::Package) -> String {
+    let compilation = lcl::compile_in(source, package);
+    let diagnostics = report(source, &compilation.diagnostics);
+    let plan = compilation.plan.map(|plan| plan.to_json());
+    let plan = plan.as_deref().unwrap_or("null");
+    let mut answer = String::with_capacity(plan.len() + 64);
+    answer.push_str("{\"diagnostics\":");
+    answer.push_str(&serde_json::to_string(&diagnostics).expect("diagnostics are plain JSON"));
+    answer.push_str(",\"plan\":");
+    answer.push_str(plan);
+    answer.push('}');
+    answer
+}
+
+/// Write a document in the canonical form and give it as JSON, in the form of [`Formatted`].
+///
+/// # Panics
+///
+/// Never in practice: the answer is always written as JSON.
+///
+/// ```
+/// let answer: serde_json::Value = serde_json::from_str(&lcl_wasm::format("lcl:   1.0\n"))?;
+/// assert_eq!(answer["text"], "lcl: 1.0\n");
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn format(source: &str) -> String {
+    let answer = match lcl::format::format(source) {
+        Ok(text) => Formatted {
+            text: Some(text),
+            diagnostics: Vec::new(),
+        },
+        Err(errors) => Formatted {
+            text: None,
+            diagnostics: report(source, &errors),
+        },
+    };
+    serde_json::to_string(&answer).expect("the answer is plain JSON")
+}
+
+/// The JSON Schema of the answers, kept in `packages/contracts/compiler.schema.json`: its
+/// root is [`Compiled`], and [`Formatted`] is among its definitions.
+///
+/// # Panics
+///
+/// Never in practice: a schema is always written as JSON.
+///
+/// ```
+/// assert!(lcl_wasm::compiler_schema().contains("\"Formatted\""));
+/// ```
+#[must_use]
+pub fn compiler_schema() -> String {
+    let mut generator = schemars::generate::SchemaSettings::default().into_generator();
+    generator.subschema_for::<Formatted>();
+    let schema = generator.into_root_schema_for::<Compiled>();
+    let mut schema = serde_json::to_value(&schema).expect("a schema is plain JSON");
+    // Every field of an answer is written, `null` included, so every property is required.
+    // The plan has its own schema, `plan.schema.json`; here it is an object or `null`.
+    schema["properties"]["plan"]["type"] = serde_json::json!(["object", "null"]);
+    require_every_property(&mut schema);
+    if let Some(definitions) = schema["$defs"].as_object_mut() {
+        definitions.values_mut().for_each(require_every_property);
+    }
+    let mut json = serde_json::to_string_pretty(&schema).expect("a schema is plain JSON");
+    json.push('\n');
+    json
+}
+
+fn require_every_property(schema: &mut serde_json::Value) {
+    let names: Vec<serde_json::Value> = schema["properties"]
+        .as_object()
+        .map(|properties| {
+            properties
+                .keys()
+                .cloned()
+                .map(serde_json::Value::String)
+                .collect()
+        })
+        .unwrap_or_default();
+    if !names.is_empty() {
+        schema["required"] = serde_json::Value::Array(names);
+    }
+}
+
+/// The files a browser gives: a path is in the package when it is in the list.
+struct Files<'a>(&'a [&'a str]);
+
+impl lcl::resolution::Package for Files<'_> {
+    fn contains(&self, path: &str) -> bool {
+        self.0.contains(&path)
+    }
+}
+
+fn report(source: &str, diagnostics: &[Diagnostic]) -> Vec<Reported> {
+    let index = LineIndex::new(source);
+    // The offset of each place in units of UTF-16, counted in one pass over the source, so that
+    // a document with many diagnostics costs no more than one with a few.
+    let mut offsets: Vec<usize> = diagnostics
+        .iter()
+        .flat_map(|diagnostic| {
+            let related = diagnostic.related.iter().map(|related| related.span);
+            std::iter::once(diagnostic.span).chain(related)
+        })
+        .flat_map(|span| [span.start, span.end])
+        .collect();
+    offsets.sort_unstable();
+    offsets.dedup();
+    let mut units = std::collections::HashMap::with_capacity(offsets.len());
+    let (mut at, mut counted) = (0, 0);
+    for &offset in &offsets {
+        counted += source[at..offset].encode_utf16().count();
+        at = offset;
+        units.insert(offset, counted);
+    }
+    let place = |offset: usize| {
+        let position = index.position(source, offset);
+        Place {
+            offset,
+            index: units[&offset],
+            line: position.line,
+            column: position.column,
+        }
+    };
+    diagnostics
+        .iter()
+        .map(|diagnostic| Reported {
+            code: diagnostic.code.to_owned(),
+            severity: match diagnostic.severity {
+                Severity::Error => Level::Error,
+                Severity::Warning => Level::Warning,
+                Severity::Info => Level::Info,
+            },
+            message: diagnostic.message.clone(),
+            start: place(diagnostic.span.start),
+            end: place(diagnostic.span.end),
+            related: diagnostic
+                .related
+                .iter()
+                .map(|related| RelatedPlace {
+                    message: related.message.clone(),
+                    start: place(related.span.start),
+                    end: place(related.span.end),
+                })
+                .collect(),
+            fix: diagnostic.fix.clone(),
+        })
+        .collect()
+}

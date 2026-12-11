@@ -1,31 +1,48 @@
-// Generate the TypeScript types of the written plan from its JSON Schema, which the Rust
-// types generate (decision record 10). With --check, write nothing and fail when the
-// committed types differ from the schema.
+// Generate the TypeScript types of the forms that cross from Rust to TypeScript, from their
+// JSON Schemas, which the Rust types generate (decision record 10): the written plan, and the
+// answers of the compiler in the browser. With --check, write nothing and fail when the
+// committed types differ from a schema.
 import { readFile, writeFile } from "node:fs/promises";
 import { compile } from "json-schema-to-typescript";
 
-const schemaFile = new URL("../plan.schema.json", import.meta.url);
-const typesFile = new URL("../src/plan.ts", import.meta.url);
+const FORMS = [
+  {
+    schema: "plan.schema.json",
+    types: "src/plan.ts",
+    name: "Plan",
+    change: "change the Rust types of crates/lcl/src/lowering/",
+  },
+  {
+    schema: "compiler.schema.json",
+    types: "src/compiler.ts",
+    name: "Compiled",
+    change: "change the Rust types of crates/lcl-wasm/src/lib.rs",
+  },
+];
 
-const schema = JSON.parse(await readFile(schemaFile, "utf8"));
-const types = await compile(schema, "Plan", {
-  bannerComment:
-    "// Generated from packages/contracts/plan.schema.json by scripts/generate.mjs.\n// Do not edit: change the Rust types of crates/lcl/src/lowering/ and run `pnpm contracts`.",
-  additionalProperties: false,
-  unreachableDefinitions: true,
-  style: { printWidth: 100 },
-});
-
-if (process.argv.includes("--check")) {
-  const committed = await readFile(typesFile, "utf8").catch(() => "");
-  if (committed !== types) {
-    console.error(
-      "packages/contracts/src/plan.ts differs from plan.schema.json. Run `pnpm contracts` and review the change.",
-    );
-    process.exit(1);
+const check = process.argv.includes("--check");
+let differs = false;
+for (const form of FORMS) {
+  const schema = JSON.parse(await readFile(new URL(`../${form.schema}`, import.meta.url), "utf8"));
+  const types = await compile(schema, form.name, {
+    bannerComment: `// Generated from packages/contracts/${form.schema} by scripts/generate.mjs.\n// Do not edit: ${form.change} and run \`pnpm contracts\`.`,
+    additionalProperties: false,
+    unreachableDefinitions: true,
+    style: { printWidth: 100 },
+  });
+  const file = new URL(`../${form.types}`, import.meta.url);
+  const shown = `packages/contracts/${form.types}`;
+  if (check) {
+    const committed = await readFile(file, "utf8").catch(() => "");
+    if (committed !== types) {
+      console.error(`${shown} differs from ${form.schema}. Run \`pnpm contracts\` and review the change.`);
+      differs = true;
+    } else {
+      console.log(`${shown} matches ${form.schema}.`);
+    }
+  } else {
+    await writeFile(file, types);
+    console.log(`Wrote ${shown}.`);
   }
-  console.log("packages/contracts/src/plan.ts matches plan.schema.json.");
-} else {
-  await writeFile(typesFile, types);
-  console.log("Wrote packages/contracts/src/plan.ts.");
 }
+if (differs) process.exit(1);

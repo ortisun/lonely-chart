@@ -167,6 +167,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lcl-wasm"
+version = "0.0.0"
+dependencies = [
+ "lcl",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
