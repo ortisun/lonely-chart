@@ -2,7 +2,7 @@
 
 A tool for explaining complex things as stories over one model. The repository holds the plan,
 the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `crates/lcl/`
-(every stage, with the plan in memory, and the formatter) and the command line in `apps/cli/`
+(every stage, with the plan in memory, the formatter and transactions) and the command line in `apps/cli/`
 with the commands `validate` and `fmt`. The player, the studio and the other commands are not built. Start with
 `docs/README.md`.
 

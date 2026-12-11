@@ -10,11 +10,11 @@ summary: "The specification of LCL: the shape of a document, identity, typed val
 
 # Design 1: The Lonely Chart Language
 
-*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 6 and
-    8, and the commands `validate` and `fmt` of contract 4.
+*   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 8,
+    the transactions of contract 3, and the commands `validate` and `fmt` of contract 4.
 *   **What works:** `lonely-chart validate <path>` checks documents with every stage of the
     compiler, `lonely-chart fmt <path>` writes them in the canonical form, and the crate
-    `lcl` gives the plan of a document in memory
+    `lcl` gives the plan of a document in memory and changes a document by transactions
     ([Check a document](../../guide/language/check-a-document.md),
     [Format a document](../../guide/language/format-a-document.md)).
 *   **Owner's request:** Section 4 and section 14 of
@@ -331,4 +331,11 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
     ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on
     generated trees is the random test of that note.
+*   **Build step 7** and contract 3 are built on 2026-12-11, as specified in
+    [design 5](05-transactions.md): the operations of contract 3 and a `Splice` for the code
+    editor, each named by a path of keys and identifiers, the inverse, and the patch of the
+    plan. Verification 2 holds on fixture 2. A drag at 1,000 entities takes a median of 11.0
+    to 12.0 milliseconds in V8, under the budget of 16
+    ([transactions](../../verification/2026-12-11-transactions.md)). No command or studio
+    sends a transaction yet.
 *   Nothing else is built.
