@@ -319,3 +319,9 @@ them:
     continue an open collection were reported again with `LCL-P016`. The fix of `LCL-P009`
     joined lines into a text that read as a mapping. Each now has a test, and the examples
     of the reference are run by `crates/lcl/tests/reference.rs`.
+*   **2026-12-11.** The schema stage gives the exact diagnostics of fixtures 12 and 20 to 25
+    ([the schema stage](../../verification/2026-12-11-the-schema-stage.md)). It holds to
+    the keys of contract 4 and adds no other. It reports four cases the fixtures leave
+    open: `lcl` that is not the first key (`LCL-S003`), a version it does not read
+    (`LCL-S002`), a key with no value (`LCL-S006`), and an appearance on a canvas that names
+    neither an entity, a relation nor its own `id` (`LCL-S005`).

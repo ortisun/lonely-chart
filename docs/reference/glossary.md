@@ -40,6 +40,7 @@ synonyms for them. The entries are in alphabetical order.
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
+| Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema stage checks a document against it. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Stage | One step of the compiler: parse, schema, resolution, semantic or lowering. A stage runs only when the stages before it reported no error. See [the compiler](../architecture/compiler.md). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
@@ -52,6 +53,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Schema, with the schema stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Span, stage and syntax tree, with the parser ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Diagnostic and fixture, and a component may be defined in the document ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | First written. |
