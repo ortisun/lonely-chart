@@ -1,0 +1,65 @@
+# Every check of docs/contributing/development.md. Locally: `make check`.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install  # the version of rust-toolchain.toml
+      - uses: Swatinem/rust-cache@v2
+      - run: make fmt-check lint test-rust
+
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  tools-and-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: make test-tools docs
+
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run python tools/check_commits.py --range "$BASE..$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  gitflow:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The branch may merge into its target
+        env:
+          SOURCE: ${{ github.head_ref }}
+          TARGET: ${{ github.base_ref }}
+        run: |
+          case "$TARGET" in
+            main)
+              case "$SOURCE" in release/*|hotfix/*) ;; *)
+                echo "Only release/ and hotfix/ branches merge into main, not $SOURCE."; exit 1;;
+              esac;;
+            develop)
+              case "$SOURCE" in feature/*|release/*|hotfix/*) ;; *)
+                echo "Only feature/, release/ and hotfix/ branches merge into develop, not $SOURCE."; exit 1;;
+              esac;;
+          esac
