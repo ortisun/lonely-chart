@@ -15,7 +15,7 @@ use lcl::resolution::Folder;
     version,
     about,
     arg_required_else_help = true,
-    after_help = "The commands fmt, build and serve arrive with milestone 1 of the roadmap, \
+    after_help = "The commands build and serve arrive with milestone 1 of the roadmap, \
                   docs/project/roadmap.md."
 )]
 struct Cli {
@@ -34,6 +34,18 @@ enum Command {
         /// A `.lcl` file, or a folder of them.
         path: PathBuf,
     },
+    /// Rewrite documents in the canonical form of LCL, keeping their meaning and comments.
+    ///
+    /// A path to a folder formats every `.lcl` file under it. A document the parser refuses
+    /// is left as it is and reported; the command then ends with the status 1.
+    Fmt {
+        /// A `.lcl` file, or a folder of them.
+        path: PathBuf,
+        /// Write nothing; list the documents that are not in the canonical form, and end
+        /// with the status 1 when there is one.
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 /// The status of a command whose input cannot be read, as for a wrong argument.
@@ -42,30 +54,39 @@ const UNUSABLE_INPUT: u8 = 2;
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Validate { path } => validate(&path),
+        Command::Fmt { path, check } => fmt(&path, check),
     }
 }
 
-fn validate(path: &Path) -> ExitCode {
-    let files = match documents(path) {
+/// The documents a path names, or the status to end with when it cannot be used.
+fn documents_or_status(path: &Path) -> Result<Vec<PathBuf>, ExitCode> {
+    match documents(path) {
         Ok(files) if files.is_empty() => {
             eprintln!(
                 "There is no `.lcl` file in `{}`. Give a document, or a folder that holds one.",
                 path.display()
             );
-            return ExitCode::from(UNUSABLE_INPUT);
+            Err(ExitCode::from(UNUSABLE_INPUT))
         }
-        Ok(files) => files,
+        Ok(files) => Ok(files),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             eprintln!(
                 "There is no file or folder `{}`. Check the path.",
                 path.display()
             );
-            return ExitCode::from(UNUSABLE_INPUT);
+            Err(ExitCode::from(UNUSABLE_INPUT))
         }
         Err(error) => {
             eprintln!("`{}` cannot be read: {error}.", path.display());
-            return ExitCode::from(UNUSABLE_INPUT);
+            Err(ExitCode::from(UNUSABLE_INPUT))
         }
+    }
+}
+
+fn validate(path: &Path) -> ExitCode {
+    let files = match documents_or_status(path) {
+        Ok(files) => files,
+        Err(status) => return status,
     };
     let mut counts = report::Counts::default();
     for file in &files {
@@ -84,6 +105,78 @@ fn validate(path: &Path) -> ExitCode {
     }
     println!("{}", counts.summary(files.len()));
     if counts.errors > 0 {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn fmt(path: &Path, check: bool) -> ExitCode {
+    let files = match documents_or_status(path) {
+        Ok(files) => files,
+        Err(status) => return status,
+    };
+    let (mut changed, mut refused) = (0, 0);
+    for file in &files {
+        let text = match std::fs::read(file).map(String::from_utf8) {
+            Ok(Ok(text)) => text,
+            Ok(Err(_)) => {
+                eprintln!(
+                    "`{}` is not formatted: it is not UTF-8. Run `lonely-chart validate` on it to see where.",
+                    file.display()
+                );
+                refused += 1;
+                continue;
+            }
+            Err(error) => {
+                eprintln!("`{}` cannot be read: {error}.", file.display());
+                return ExitCode::from(UNUSABLE_INPUT);
+            }
+        };
+        let formatted = match lcl::format::format(&text) {
+            Ok(formatted) => formatted,
+            Err(errors) => {
+                eprintln!(
+                    "`{}` is not formatted: the parser reports {}. Run `lonely-chart validate` on it to see them.",
+                    file.display(),
+                    report::plural(errors.len(), "error", "errors")
+                );
+                refused += 1;
+                continue;
+            }
+        };
+        if formatted == text {
+            continue;
+        }
+        changed += 1;
+        if check {
+            println!("`{}` is not in the canonical form.", file.display());
+        } else if let Err(error) = std::fs::write(file, formatted) {
+            eprintln!("`{}` cannot be written: {error}.", file.display());
+            return ExitCode::from(UNUSABLE_INPUT);
+        } else {
+            println!("Formatted `{}`.", file.display());
+        }
+    }
+    let mut found = Vec::new();
+    if changed > 0 {
+        found.push(if check {
+            format!("{changed} not in the canonical form")
+        } else {
+            format!("formatted {changed}")
+        });
+    }
+    if refused > 0 {
+        found.push(format!("{refused} refused by the parser"));
+    }
+    let checked = report::plural(files.len(), "file", "files");
+    let summary = if found.is_empty() {
+        format!("Checked {checked}: every one is in the canonical form.")
+    } else {
+        format!("Checked {checked}: {}.", found.join(", "))
+    };
+    println!("{summary}");
+    if refused > 0 || (check && changed > 0) {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS

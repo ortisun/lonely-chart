@@ -50,7 +50,8 @@ fn without_arguments_shows_the_help_with_its_commands() {
     let help = stderr(&output);
     assert!(help.contains("Usage: lonely-chart"), "{help}");
     assert!(help.contains("validate"), "{help}");
-    assert!(help.contains("fmt, build and serve arrive"), "{help}");
+    assert!(help.contains("fmt"), "{help}");
+    assert!(help.contains("build and serve arrive"), "{help}");
 }
 
 #[test]
@@ -141,4 +142,61 @@ fn validate_refuses_a_path_that_does_not_exist_or_holds_no_document() {
     let output = run(&["validate", "docs/reference"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).starts_with("There is no `.lcl` file in `docs/reference`."));
+}
+
+#[test]
+fn fmt_check_lists_what_is_not_canonical_and_changes_nothing() {
+    let source = b"document:\n    title: 'A story'\n    id: x\nlcl: 1.0\n";
+    let file = scratch("fmt-check", source);
+    let output = run(&["fmt", "--check", &file]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "`{file}` is not in the canonical form.\nChecked 1 file: 1 not in the canonical form.\n"
+        )
+    );
+    assert_eq!(std::fs::read(&file).expect("the file reads"), source);
+}
+
+#[test]
+fn fmt_rewrites_a_document_once_and_then_finds_it_canonical() {
+    let file = scratch(
+        "fmt-write",
+        b"document:\n    title: 'A story'\n    id: x\nlcl: 1.0   # the version\n",
+    );
+    let output = run(&["fmt", &file]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        stdout(&output),
+        format!("Formatted `{file}`.\nChecked 1 file: formatted 1.\n")
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).expect("the file reads"),
+        "lcl: 1.0 # the version\ndocument:\n  id: x\n  title: A story\n"
+    );
+    let output = run(&["fmt", "--check", &file]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        stdout(&output),
+        "Checked 1 file: every one is in the canonical form.\n"
+    );
+}
+
+#[test]
+fn fmt_leaves_a_document_the_parser_refuses_and_fails() {
+    let source = b"lcl: 1.0\ndocument:\n\tid: x\n";
+    let file = scratch("fmt-refused", source);
+    let output = run(&["fmt", &file]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("is not formatted: the parser reports 1 error."),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(
+        stdout(&output),
+        "Checked 1 file: 1 refused by the parser.\n"
+    );
+    assert_eq!(std::fs::read(&file).expect("the file reads"), source);
 }
