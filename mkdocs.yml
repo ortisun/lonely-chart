@@ -36,6 +36,7 @@ nav:
       - Player:
           - guide/player/README.md
           - "Play a story": guide/player/play-a-story.md
+          - "Share a story as one file": guide/player/share-a-story-as-one-file.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md

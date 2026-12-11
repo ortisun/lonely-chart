@@ -337,3 +337,72 @@ fn build_does_not_write_through_a_symbolic_link() {
     assert!(stderr(&output).contains("is not written: it is a symbolic link"));
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
 }
+
+#[test]
+fn build_html_writes_the_offline_file_beside_the_plan() {
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl"))
+        .expect("the golden presentation reads");
+    let file = scratch("build-html", &source);
+    let plan = Path::new(&file).with_extension("plan.json");
+    let page = Path::new(&file).with_extension("html");
+    let _ = std::fs::remove_file(&page);
+    let output = run(&["build", "--html", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Wrote `{}`.\nWrote `{}`.\nChecked 1 file: no problems. Built 1 plan.\n",
+            plan.display(),
+            page.display()
+        )
+    );
+    let html = std::fs::read_to_string(&page).expect("the page is written");
+    assert!(html.starts_with("<!doctype html>\n"));
+    assert!(html.contains("<title>The OSI model, and what TCP/IP implements</title>"));
+    assert!(html.contains(r#"<script id="lc-plan" type="application/json">{"#));
+    assert!(html.contains("default-src 'none'"));
+    assert!(!html.contains("<!--lonely-chart:"));
+    // Building again gives the same bytes.
+    assert!(run(&["build", "--html", &file]).status.success());
+    assert_eq!(std::fs::read_to_string(&page).unwrap(), html);
+}
+
+#[test]
+fn build_writes_no_offline_file_without_the_option_or_with_an_error() {
+    let plain = scratch(
+        "build-no-html",
+        b"lcl: 1.0\ndocument:\n  id: x\n  title: y\n",
+    );
+    let page = Path::new(&plain).with_extension("html");
+    let _ = std::fs::remove_file(&page);
+    assert!(run(&["build", &plain]).status.success());
+    assert!(!page.exists());
+
+    let broken = scratch(
+        "build-html-error",
+        b"lcl: 1.0\ndocument:\n  id: x\n  title: y\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - reveal: nothing\n",
+    );
+    let page = Path::new(&broken).with_extension("html");
+    let _ = std::fs::remove_file(&page);
+    assert_eq!(run(&["build", "--html", &broken]).status.code(), Some(1));
+    assert!(!page.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn build_html_does_not_write_through_a_symbolic_link() {
+    let file = scratch(
+        "build-html-link",
+        b"lcl: 1.0\ndocument:\n  id: x\n  title: y\n",
+    );
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    let outside = folder.join("outside.txt");
+    std::fs::write(&outside, "kept").unwrap();
+    let target = folder.join("document.html");
+    let _ = std::fs::remove_file(&target);
+    std::os::unix::fs::symlink(&outside, &target).unwrap();
+    let output = run(&["build", "--html", &file]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("is not written: it is a symbolic link"));
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
+}

@@ -227,3 +227,9 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     the prototype for the usability sessions, is not built; the player was built on the
     real runtime and tokens, and no usability session has been run on it
     ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)).
+*   **2026-12-11.** The step "Export" of the flow of section 3 is built for the offline HTML file:
+    `lonely-chart build --html` writes the player and a plan in one page that plays with no
+    network ([decision record 11](../decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
+    proposed). It changes nothing of the player's layout, so the answer to question 4 stays
+    the one above. Exporting from the studio and the bundle are not built
+    ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).

@@ -330,7 +330,11 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     file or a folder, prints each diagnostic with its source line, and ends with the status
     1 on an error and 2 on a path it cannot use
     ([Commands](../../reference/commands.md)). `build <path>` writes the plan of each
-    document; its option `--package` and `serve` are not built.
+    document; its option `--package` and `serve` are not built. On 2026-12-11 `build`
+    gains an option this contract does not list, `--html`, which writes the offline file of
+    milestone 1 beside the plan, not the bundle of `--package`
+    ([decision record 11](../decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
+    proposed).
 *   **Build step 8** and the command `fmt` are built on 2026-12-11, as specified in
     [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
     ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on

@@ -1,9 +1,11 @@
-// The page of the player: it loads a plan, from the address `?plan=<url>` or from a file the
-// viewer opens, and plays it. Without a plan it says how to make one.
+// The page of the player: it plays the plan embedded in the page, as in the offline file that
+// `lonely-chart build --html` writes; otherwise it loads one from the address `?plan=<url>` or
+// from a file the viewer opens. Without a plan it says how to make one.
 import type { Plan } from "@lonely-chart/contracts";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
 
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
+import { EMBEDDED_PLAN } from "./offline.ts";
 import { Player } from "./player.ts";
 import "./styles.css";
 
@@ -12,8 +14,15 @@ const theme = themeFromTokens(tokens);
 let player: Player | null = null;
 
 applyTokens();
+const embedded = document.getElementById(EMBEDDED_PLAN);
 const address = new URLSearchParams(location.search).get("plan");
-if (address) {
+if (embedded) {
+  try {
+    start(JSON.parse(embedded.textContent ?? "") as Plan);
+  } catch (error) {
+    failed(error);
+  }
+} else if (address) {
   void load(address);
 } else {
   empty();

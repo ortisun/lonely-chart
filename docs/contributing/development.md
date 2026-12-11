@@ -21,7 +21,9 @@ The repository needs `rustup`, which installs the Rust version pinned in
 10.26.1, the version that `packageManager` in `package.json` names (`corepack enable`
 installs it). `make check` installs the npm packages from `pnpm-lock.yaml`; to work on the
 player, run `pnpm install` once and `pnpm player`
-([Play a story](../guide/player/play-a-story.md)).
+([Play a story](../guide/player/play-a-story.md)). After a change to the player, run
+`pnpm offline` so that the command line carries the new player in the offline file, and
+commit `apps/cli/assets/offline-player.html` with the change.
 
 1.  Install the hook that checks commit messages, once after cloning.
 
@@ -45,16 +47,18 @@ player, run `pnpm install` once and `pnpm player`
     pnpm install --frozen-lockfile --silent
     pnpm -s contracts:check
     packages/contracts/src/plan.ts matches plan.schema.json.
+    pnpm -s offline:check
+    apps/cli/assets/offline-player.html matches the player.
     pnpm -s typecheck
     pnpm -s test
     ...
-          Tests  37 passed (37)
+          Tests  43 passed (43)
     uv run python tools/check_npm_licenses.py
     Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    77 pages (6 brief, 6 concept, 10 decision, 5 design, 6 guide, 16 index, 2 plan, 12 record, 5 reference, 1 standard, 8 template)
+    80 pages (6 brief, 6 concept, 11 decision, 5 design, 7 guide, 16 index, 2 plan, 13 record, 5 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -75,7 +79,7 @@ push to `main` and `develop`.
 | Job | What it refuses |
 |---|---|
 | `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
-| `typescript` | TypeScript types that differ from the schema of the plan (`pnpm contracts:check`), a type error, a failing test of the runtime, the renderer or the player, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line, so the job installs Rust too |
+| `typescript` | TypeScript types that differ from the schema of the plan (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer or the player, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line, so the job installs Rust too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -247,6 +251,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `make check` and the job `typescript` check that the template of the offline file matches the player (`pnpm offline:check`); after changing the player, run `pnpm offline`. |
 | 2026-12-11 | Node and pnpm join the setup; `make check` and the job `typescript` check the TypeScript packages and the licenses of npm packages. |
 | 2026-12-11 | `make content` checks the documents under `examples/` ([the monorepo, rule 1](../architecture/monorepo.md#the-rules)). |
 | 2026-12-11 | `make check` also refuses public code without documentation, a branch whose features change no page, and a diagnostic without its entry in the reference. The skill `lonely-chart-documentation` ([the owner's rule](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |

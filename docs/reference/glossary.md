@@ -40,6 +40,7 @@ synonyms for them. The entries are in alphabetical order.
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
+| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
@@ -68,6 +69,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Offline file, with `build --html` ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |
 | 2026-12-11 | Frame, Key, Outline, Position and Runtime, with the player ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | 2026-12-11 | Written plan, with the command `build` ([the plan](plan.md)). |
 | 2026-12-11 | Inverse, Patch and Path, with transactions ([design 5](../architecture/designs/05-transactions.md)). |

@@ -12,7 +12,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 |---|---|
 | [Commands](commands.md) | Every command of `lonely-chart`, with its arguments, its output and its exit status |
 | [The plan](plan.md) | Every key of the JSON that `lonely-chart build` writes and the player reads |
-| [The player](player.md) | Every address, control, key and message of the player, and every public function of its three packages |
+| [The player](player.md) | Every address, control, key and message of the player, the offline file, and every public function of its three packages |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by stage, with its meaning, its reason, an example and the fix |
 | [Glossary](glossary.md) | The words of lonely-chart, each with one meaning, in alphabetical order |
 

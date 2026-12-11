@@ -15,8 +15,10 @@ checks documents with it ([Check a document](docs/guide/language/check-a-documen
 ([Format a document](docs/guide/language/format-a-document.md)), and `lonely-chart build`
 writes the plan that the player plays in a browser
 ([Build a plan](docs/guide/language/build-a-plan.md),
-[Play a story](docs/guide/player/play-a-story.md)). The player runs from a clone of the
-repository; the offline file, the studio and `serve` are not built yet.
+[Play a story](docs/guide/player/play-a-story.md)). `lonely-chart build --html` also writes
+the offline file, one HTML page that plays the story with no server and no network
+([Share a story as one file](docs/guide/player/share-a-story-as-one-file.md)). The studio
+and `serve` are not built yet.
 
 | To learn | Read |
 |---|---|

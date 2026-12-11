@@ -122,16 +122,18 @@ Checked 1 file: 1 refused by the parser.
 
 ### `build`
 
-Compiles documents of LCL and writes the plan of each, the JSON that the player plays.
+Compiles documents of LCL and writes the plan of each, the JSON that the player plays, and
+with `--html` the offline file of each, a page that plays the story with no network.
 
 | | |
 |---|---|
-| **Syntax** | `lonely-chart build <path>` |
+| **Syntax** | `lonely-chart build [--html] <path>` |
 | **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it |
-| **Output** | Each diagnostic as `validate` prints it, `Wrote <file>.` for each plan written, then the line `Checked <n> files: ... Built <n> plans.`, to the standard output. A problem with the path or with a plan file, to the standard error |
+| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network |
+| **Output** | Each diagnostic as `validate` prints it, `Wrote <file>.` for each plan and each offline file written, then the line `Checked <n> files: ... Built <n> plans.`, to the standard output. A problem with the path or with a plan file, to the standard error |
 | **Exit status** | `0` when every document has a plan; `1` when a document has an error, and so no plan; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a plan cannot be written |
-| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, replacing a regular file of that name. A symbolic link or a special file in place of the plan is not written through: the command stops with the status 2 |
-| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) |
+| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. A document with an error gets neither |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed |
 
 The plan holds every view, every step of every scene with its start and duration in
 milliseconds, and the defaults the document leaves out; [the plan](plan.md) lists every
@@ -150,9 +152,29 @@ Checked 1 file: no problems. Built 1 plan.
 A document with an error is reported and gets no plan; the line ends with
 `Built 0 plans; 1 document with an error has no plan.` and the status is 1.
 
+With `--html`, each plan is followed by its offline file:
+
+```bash
+lonely-chart build --html examples/golden/osi-model
+```
+
+```text
+Wrote `examples/golden/osi-model/document.plan.json`.
+Wrote `examples/golden/osi-model/document.html`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The offline file is the player of this version of lonely-chart with the plan inside it: the
+title of the document, escaped as HTML, in its `<title>`, and the plan, with every `<` written
+as `\u003c`, in a `<script type="application/json">` element. Its content security policy
+allows its own script and style sheet and nothing else. The same document gives the same
+bytes. [The player](player.md#the-offline-file) describes the page, and
+[Share a story as one file](../guide/player/share-a-story-as-one-file.md) shows it used.
+
 ## Not built
 
-`serve` and the option `--package` of `build` are specified in
+`serve` and the option `--package` of `build`, which writes a bundle of sources, assets and
+checksums (contract 5), not the offline file of `--html`, are specified in
 [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) and arrive
 with milestone 1 of [the roadmap](../project/roadmap.md). Until then the command line
 refuses them, with the status 2.
@@ -161,6 +183,7 @@ refuses them, with the status 2.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `build --html` writes the offline file of each document ([decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | `build` is built: it writes the plan of each document as JSON ([decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | Corrected: a symbolic link or a special file under a folder was read, and `fmt` wrote through a link; a file larger than the limit was read whole. Now they are skipped, refused or refused by size ([the threat model](../architecture/threat-model.md)). |
 | 2026-12-11 | `fmt` is built ([design 4](../architecture/designs/04-the-canonical-form.md)). |

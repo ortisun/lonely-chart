@@ -3,7 +3,7 @@ title: "The runtime and the player"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the player turns a plan and a time into a frame: the position, the state at the entry of a scene, the folding of steps, the composition of a frame, the SVG renderer and the one clock."
+summary: "How the player turns a plan and a time into a frame: the position, the state of a scene, the folding of steps, the frame, the SVG renderer, the one clock, and the offline file."
 ---
 
 # The runtime and the player
@@ -12,7 +12,8 @@ The player shows a story by asking one question again and again: what does the c
 at this time of this story? The runtime answers it from the plan alone, the renderer draws
 the answer into SVG, and the player owns the only clock that moves the time. This page
 explains the position, how the state at a position is computed, how a frame is composed and
-drawn, and the rules the three packages keep. How to use the player is in
+drawn, the rules the three packages keep, and how the player and a plan become one offline
+file. How to use the player is in
 [Play a story](../guide/player/play-a-story.md); every function is in
 [the reference](../reference/player.md).
 
@@ -117,6 +118,50 @@ A node's group is created once and kept while its key is in the frame. Its conte
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
 colors detects. Order follows the frame, so what a frame puts later is drawn on top.
 
+## The offline file
+
+The offline file is the player and one plan in one HTML page, which plays with no server and
+no network. The player is TypeScript and the command line is a Rust binary, so the player
+reaches the binary as a template built ahead of time
+([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
+proposed).
+
+```mermaid
+flowchart LR
+    subgraph repository["In the repository: pnpm offline"]
+        source["packages/player<br/>(TypeScript, CSS)"] -- "Vite, in memory" --> built["one script,<br/>one style sheet"]
+        built -- "SHA-256 of each,<br/>offlineTemplate" --> template["apps/cli/assets/<br/>offline-player.html"]
+    end
+    subgraph cli["In the binary: lonely-chart build --html"]
+        template -- "include_str!" --> fill["offline::page:<br/>title escaped as HTML,<br/>plan with &lt; escaped"]
+        doc["document.lcl"] -- "compile" --> fill
+        fill --> page["document.html"]
+    end
+```
+
+The diagram shows the two moments: the template is made in the repository when the player
+changes, and filled by the binary each time a document is built. `pnpm offline:check`, run by
+`make check`, builds the player again and fails when the committed template differs, so the
+binary always carries the player that the tests run.
+
+The template holds two markers, `<!--lonely-chart:title-->` in `<title>` and
+`<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`, each once.
+The command line replaces them with the title, escaped as HTML, and the plan, with every `<`
+written as `\u003c`. JSON reads that escape as the same character, and no text of a document
+can then close the element or open a comment in it. A browser never runs a script element of
+the type `application/json`, so the plan is data in the page and nothing else.
+
+The page's content security policy names the script and the style sheet by their SHA-256 and
+allows nothing more: `default-src 'none'`. The page makes no request, so it plays without a
+network, and a plan's text could not load anything even if it reached the markup. The
+renderer sets no `style` attribute, which is what lets the policy leave out
+`'unsafe-inline'`. In Chrome, playing every scene of the OSI Model raised no violation of the
+policy, and a request made from inside the page was refused
+([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
+
+At start, `main.ts` looks for the element `lc-plan` first, then for `?plan=`, then shows the
+empty state. The same player serves the development server and the offline file.
+
 ## The rules
 
 *   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
@@ -128,7 +173,8 @@ colors detects. Order follows the frame, so what a frame puts later is drawn on 
 *   **Text is text.** Every title and label reaches the page through `textContent`, never as
     markup, so a label written as `<img src=x onerror=...>` is drawn as those characters
     ([the threat model](threat-model.md)). The page has a content security policy that allows
-    only its own scripts and connections.
+    only its own scripts and connections; the policy of the offline file allows no
+    connection at all.
 *   **The page reads only tokens.** The colors, the fonts and the strokes come from
     `libraries/themes/light/tokens.json`, through `themeFromTokens` for the canvas and CSS
     variables for the page.
@@ -149,6 +195,8 @@ colors detects. Order follows the frame, so what a frame puts later is drawn on 
 ## Related pages
 
 *   [Play a story](../guide/player/play-a-story.md): the player in use.
+*   [Share a story as one file](../guide/player/share-a-story-as-one-file.md): the offline
+    file in use.
 *   [The player](../reference/player.md): every control, key, message and function.
 *   [The plan](../reference/plan.md): what the runtime reads.
 *   [The compiler](compiler.md#what-the-lowering-gives-the-player): how the plan's times and
@@ -159,4 +207,5 @@ colors detects. Order follows the frame, so what a frame puts later is drawn on 
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |
