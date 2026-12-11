@@ -1,0 +1,230 @@
+---
+title: "The monorepo"
+type: concept
+area: architecture
+date: 2026-12-10
+summary: "The layout of the one repository that holds the code, the asset bank, the component libraries, the diagram gallery, the examples and the documents, and the rules its content follows."
+---
+
+# The monorepo
+
+Everything lonely-chart needs lives in one repository: the compiler, the runtime, the
+applications, the image and asset bank, the smart component libraries, the gallery of
+diagrams, the themes, the templates, the examples and the golden presentations. This page
+gives the layout, says in which phase each folder first receives content, and states the
+rules that keep the content honest: every file compiles, and every asset has a license.
+
+> **Important.** The layout is a plan. The repository holds only `docs/` and `tools/` today.
+> A folder is created when its first real content arrives, not before.
+
+## The idea
+
+The content of the repository is also its test corpus. A component library is a set of files
+that the compiler must accept. A reference diagram is a fixture for the adapter of its
+notation. A golden presentation is an end-to-end test. The owner asked for a repository with
+an image bank, diagrams, examples and visual components. Keeping them beside the code means
+a change to the language that breaks a library fails the build the same day.
+
+## The layout
+
+```text
+lonely-chart/
+  apps/
+    cli/                  the `lonely-chart` binary; `serve` hosts the studio locally
+    studio/               the web application: home, studio, player
+    mcp-server/           typed tools for agents
+    api/                  the hosted server
+  crates/
+    lcl/                  parser, model, transactions, compiler, expressions
+    lcl-package/          bundles, libraries, lockfile, archive checks
+    lcl-wasm/             the browser build of the two crates above
+    knowledge/            evidence, claims, typed relations
+    repository/           analyzers for source, interfaces and tests
+    agent/                model adapters, tools, budgets
+  packages/
+    contracts/            JSON Schema of the language and TypeScript types, both generated
+    visual-runtime/       scene graph, state, clock, timeline, camera, interaction
+    renderer-svg/         the SVG renderer and its conformance suite
+    player/               the embeddable player and the offline HTML export
+    editor/               tools, selection, snapping, the transaction client
+    design-system/        tokens, React components, their stories
+    plugin-sdk/           the contracts an adapter or a domain implements
+  plugins/
+    diagram-adapters/     mermaid, excalidraw, drawio, bpmn
+    domains/              math, finance
+    analyzers/            one for each language or framework
+  libraries/
+    assets/               the image bank
+    components/           smart component libraries
+    diagrams/             the gallery: one reference for each notation
+    themes/               themes
+    motion/               reusable motion
+    templates/            storytelling patterns and starter documents
+  examples/
+    golden/               the five golden presentations
+    samples/              small documents, one feature each
+    repositories/         runnable sample repositories that the analyzers read
+  tests/
+    fixtures/             valid and invalid documents with expected diagnostics
+    conformance/          renderer and adapter suites
+    e2e/                  golden presentations played in a browser
+  workers/                isolated processes: export rendering, scientific Python
+  deploy/                 container files for the hosted server
+  tools/                  scripts of the repository: document check, content check
+  docs/
+```
+
+| Folder | First content | Notes |
+|---|---|---|
+| `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
+| `crates/lcl-wasm`, `packages/contracts`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | |
+| `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone |
+| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | |
+| `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it |
+| `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
+| `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
+| `apps/api`, `deploy/` | Phase 4 | |
+
+The prompt proposes more crates (`core`, `compiler`, `evidence`, `storytelling`) and says the
+count is not required. The plan starts with fewer and splits a crate when its build time or
+a dependency rule gives a reason. Storytelling rules (patterns, the didactic linter) are
+modules of `crates/lcl` until they need to be more.
+
+## The content libraries
+
+### The asset bank
+
+`libraries/assets/` holds what an author drags onto a canvas.
+
+| Folder | Holds | First source |
+|---|---|---|
+| `shapes/` | Geometric and diagram shapes, arrows, callouts | Drawn for the project from the design tokens |
+| `icons/` | Generic interface and concept icons | Drawn for the project, then permissive open sets after the license review |
+| `technology/` | Icons of products, clouds, languages, tools | Only sets whose terms allow redistribution. The others are fetched by a script |
+| `illustrations/` | Larger drawings used by templates and golden presentations | Drawn for the project |
+| `backgrounds/` | Grids, papers, gradients for themes | Drawn for the project |
+| `photos/` | Raster images for templates | Public-domain sources, each with its origin recorded |
+| `screenshots/` | Captures used by examples | Captured by the project's own tools from its own sample applications, never mocked |
+| `audio/`, `animations/` | Sound cues, Lottie files | Added when a golden presentation needs one |
+
+Each set is a folder with a manifest that lists every file:
+
+```yaml
+set: lonely-chart/shapes
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: callout-rounded
+    file: callout-rounded.svg
+    title: Rounded callout
+    tags: [callout, speech, annotation]
+    sha256: <checksum>
+  - id: cylinder
+    file: cylinder.svg
+    title: Cylinder
+    tags: [database, storage]
+    sha256: <checksum>
+```
+
+An asset from outside also records `source`, `author`, `attribution` and, for a product mark,
+`trademark: true`. The studio's asset drawer searches the index built from these manifests.
+
+### Smart component libraries
+
+`libraries/components/` holds libraries of components with typed properties, ports, states
+and reusable motion, written in LCL. A Kubernetes Pod reveals its containers and changes
+phase. A network packet gains and loses headers. The first libraries are the ones the golden
+presentations use.
+
+| Library | Needed by | Phase |
+|---|---|---|
+| `shapes`, `annotations` | Every story | 1 |
+| `networking` | OSI Model | 1 |
+| `software`, `kubernetes`, `cloud` | Kubernetes Internals, Payment Lifecycle | 1 and 2 |
+| `databases`, `messaging`, `security` | Payment Lifecycle | 2 |
+| `math` | Essence of Derivatives | 3 |
+| `finance` | Market Structure and Trading | 3 |
+| `business`, `ai`, `languages`, `electronics` | No golden presentation yet | On demand |
+
+### The diagram gallery
+
+`libraries/diagrams/` holds one small, correct reference for each notation the product
+supports: the LCL file, the native source when there is one (Mermaid text, BPMN XML), and the
+expected fidelity report. An author opens a reference as a starting point. The adapter's
+conformance suite reads the same files. The first notations are the C4 levels, sequence,
+flowchart, state machine and BPMN.
+
+### Themes, motion and templates
+
+`libraries/themes/` starts with a light and a dark theme. `libraries/motion/` holds named
+motions (reveal, spotlight, trace) that components and scenes reuse.
+`libraries/templates/` holds the storytelling patterns of the prompt (follow the request,
+problem and solution, compare and contrast) as documents with empty slots.
+
+### Examples
+
+`examples/golden/` holds the five golden presentations of
+[the roadmap](../project/roadmap.md). `examples/samples/` holds documents of a few lines that
+show one feature each and that the guide pages quote. `examples/repositories/payment-platform/`
+is the runnable sample application that the repository analyzers read in Phase 2.
+
+## The rules
+
+1.  **Every file of content compiles.** Continuous integration runs `lonely-chart validate`
+    on `libraries/` and `examples/`. A library that the current compiler rejects is a failed
+    build, because a library nobody compiles is wrong within a month.
+2.  **Every asset has a manifest entry with a license.** The content check fails for a file
+    without an entry, an entry without a file, a checksum that differs, or a license outside
+    the allowed list. The project's own content is dedicated to the public domain with
+    CC0 1.0, so that a story made from it owes no attribution. An asset from outside may be
+    under CC0, a permissive software license, or CC BY 4.0 with its attribution recorded.
+    Share-alike, non-commercial and no-derivatives terms are refused
+    ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+3.  **No asset is stored that its owner does not allow to be redistributed.** A set with
+    such terms gets a manifest with a `fetch` recipe and no files. Some popular illustration
+    collections are free to use and forbid being repackaged as a library, so each source is
+    read before it is copied.
+4.  **A product mark is flagged.** An icon of a cloud service is a trademark even under a
+    permissive license. The flag lets an export warn the author.
+5.  **Screenshots are observed.** A capture in the repository was taken by the project's
+    tools from a running application and records the commit, the viewport and the time. A
+    drawn mockup is labeled as one.
+6.  **Vector files live in Git. Large binaries live in Git LFS.** SVG and LCL are text and
+    produce readable differences. Raster images, audio and video above a size set in
+    Phase 0 go to large file storage, with a budget for the whole repository.
+7.  **Types flow one way.** Rust types produce the JSON Schema, and the schema produces the
+    TypeScript types in `packages/contracts/`. A generated file is never edited.
+
+## The tools of the repository
+
+| Concern | Tool |
+|---|---|
+| Rust code | One Cargo workspace at the root |
+| TypeScript code | One pnpm workspace at the root |
+| Tasks that cross both | A task file at the root with the commands a contributor types: build, test, check, serve |
+| Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
+| Content | A content check that reads the manifests, added with the first asset set |
+| Licenses of dependencies | A check of every Rust and JavaScript dependency against the allowed list, added with the repository skeleton |
+| Continuous integration | One workflow: format, lint, test, document check, content check, golden presentations |
+
+A build cache or a monorepo orchestrator is added when the build time is measured and found
+too long.
+
+## What it is not
+
+*   **Not a registry.** The folder `libraries/` is the official content, read from disk.
+    Community and private registries with signatures are in Phase 4.
+*   **Not a stock image collection.** The asset bank holds what the components, templates and
+    golden presentations use, and grows from there.
+
+## Related pages
+
+*   [The architecture](architecture.md): what the parts do.
+*   [The roadmap](../project/roadmap.md): when each folder receives content.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-10 | The licenses an asset may have, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
+| 2026-12-10 | First written, as the plan before any code. |

@@ -1,0 +1,210 @@
+---
+title: "Design 2: The studio and the player"
+type: design
+area: architecture
+number: 2
+status: drafted
+date: 2026-12-10
+summary: "The specification of the experience: the three surfaces, the flows an author and an audience follow, the first version of the editor, the modes, the design system and accessibility."
+---
+
+# Design 2: The studio and the player
+
+*   **Status:** Drafted on 2026-12-10. Nothing is built.
+*   **What works:** Nothing yet.
+*   **Owner's request:** Section 2 and section 3 of
+    [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
+    "a modern, welcoming, polished web application" that is "approachable for
+    non-programmers."
+*   **The page for a user:** Not written. It is written with milestone 2 of
+    [the roadmap](../../project/roadmap.md).
+
+The product has three surfaces: the home, the studio where a story is made, and the player
+where it is watched and explored. This design gives the flows through them, what the first
+editor does and does not do, and how the modes, the themes and accessibility are built.
+
+## 1. Goals
+
+*   **Goal 1.** A person who has never seen LCL makes a three-scene story from a template and
+    presents it, without opening the code editor.
+*   **Goal 2.** A person who prefers text writes the same story in the code editor and sees
+    the canvas follow.
+*   **Goal 3.** An audience member leaves the presenter's path, explores, and returns to the
+    exact point they left.
+*   **Goal 4.** Whatever the canvas shows while editing is what the player shows.
+*   **Goal 5.** The player meets WCAG 2.2 AA, and the studio is fully usable from the
+    keyboard.
+
+Out of scope for this design: authoring on a phone, real-time collaboration, comments.
+
+## 2. Decisions
+
+**Decision 1. The studio and the player are one application.** The player is the studio with
+the editing panels removed and the playback controls shown. This follows from
+[decision record 5](../decisions/0005-the-editor-is-built-on-the-product-scene-graph.md) and
+gives Goal 4 without extra work. The player is also built alone, as a small bundle for
+exported stories.
+
+**Decision 2. Modes are lenses on one document.** A mode chooses which panels are open, which
+tools the rail shows and how the canvas behaves. It never converts the document. Selection,
+camera and identity survive a change of mode because nothing is reloaded.
+
+| Mode | Panels and tools | Phase |
+|---|---|---|
+| Whiteboard | Tool rail, asset drawer, free canvas | 1 |
+| Presentation | Storyboard, scene actions, presenter notes, play | 1 |
+| Architecture | Model tree, relations, notation palettes, automatic layout | 1 and 2 |
+| Documentation | Text column with embedded scenes | 3 |
+| Learning | Objectives, questions, checkpoints, linter findings | 3 |
+| Simulation and replay | Clock controls, signals, datasets | 3 |
+
+**Decision 3. The first editor does a short list well.** Milestone 2 ships: select, multiple
+selection, move, resize, rotate, delete, duplicate, copy and paste, group, connect two
+objects through ports, edit text in place, snap to grid and to other objects, align and
+distribute, undo and redo, pan and zoom, drag from the asset drawer, edit properties in the
+inspector, reorder scenes, add an action to a scene from a menu. It does not ship: freehand
+drawing, a pen tool for paths, connector routing around obstacles, rulers, layers panel.
+Each of those enters when a golden presentation or a usability session asks for it.
+
+**Decision 4. The inspector shows the few properties that matter first.** A component
+declares which of its properties are basic. The inspector shows those, and an "Advanced"
+section holds the rest. The same declaration tells an agent which properties to set first.
+
+**Decision 5. An agent proposes and the author accepts.** The assistant produces a
+transaction. The studio previews its effect on the canvas with the changed objects marked,
+and the author accepts, edits or discards it. An accepted proposal is one step of undo. The
+assistant never changes the document without this step.
+
+**Decision 6. A diagnostic appears where the problem is.** The canvas marks the object, the
+storyboard marks the scene, the code editor underlines the span, and a problems panel lists
+all of them. Selecting one in any place selects it in the others.
+
+**Decision 7. Motion has a reduced form in the plan.** The compiler emits, for each
+transition, a reduced-motion alternative (a cut or a short crossfade with a highlight on the
+target). The player uses it when the system setting asks for reduced motion or the viewer
+chooses it.
+
+**Decision 8. A story has an outline that a screen reader reads.** For each scene the
+compiler emits what is visible, what was just revealed or changed, the relations between
+the visible entities, and the narration. The player exposes it as structured text beside the
+canvas. The semantic model makes this possible without an author writing alternative text
+for every frame, and an author can override any line.
+
+**Decision 9. The design system starts from tokens.** Color, type, spacing, elevation,
+geometry, semantic states, diagram styles and motion are tokens. A theme is a set of token
+values with a version. The first themes are light and dark. A brand kit is a theme layer
+with a logo, header and footer chrome and a confidentiality label.
+
+## 3. Contracts
+
+**Contract 1. The flow of a first story.**
+
+```mermaid
+flowchart LR
+    home["Home"] --> choice{"Start from"}
+    choice -- "template" --> studio["Studio, with a filled story"]
+    choice -- "blank" --> empty["Studio, empty canvas with three suggested first steps"]
+    choice -- "prompt" --> proposal["Proposed storyboard to review"]
+    choice -- "package" --> import["Import report: what came in, what did not"]
+    proposal --> studio
+    import --> studio
+    empty --> studio
+    studio --> edit["Edit on the canvas or in the code"]
+    edit --> preview["Play from the current scene"]
+    preview --> edit
+    preview --> present["Present in full screen"]
+    present --> export["Export: offline HTML or package"]
+```
+
+The diagram shows the four ways into the studio and the loop an author repeats: edit, play
+from the current scene, edit again, then present or export. Starting from a repository joins
+the list in Phase 2.
+
+**Contract 2. The flow of a presentation.**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Following
+    Following --> Following: next, previous, jump to chapter
+    Following --> Exploring: viewer selects an entity or a branch
+    Exploring --> Exploring: drill down, change view, go back
+    Exploring --> Following: return to checkpoint
+    Following --> Paused: pause
+    Paused --> Following: resume
+    Following --> [*]: end
+```
+
+The diagram shows the three states of a viewer. A viewer follows the story, may leave it to
+explore, and returns to the checkpoint they left. In a shared session of Phase 4 "follow the
+presenter" sets every viewer back to Following.
+
+**Contract 3. The regions of the studio.**
+
+| Region | Place | Holds |
+|---|---|---|
+| Top bar | Top | Breadcrumbs of the document and the current view, mode switch, play, command palette |
+| Tool rail | Left edge | Tools of the current mode |
+| Asset drawer | Left, opens over the canvas edge | Search over assets, components, templates |
+| Canvas | Center | The scene, the minimap, the zoom control |
+| Inspector | Right | Properties of the selection, or of the scene when nothing is selected |
+| Storyboard | Bottom, collapsible | Chapters, scenes, the actions of the selected scene, the timeline |
+| Code editor | A split of the canvas area | The LCL of the document, scrolled to the selection |
+| Assistant | A panel that opens from the top bar | Prompt, proposals, their previews |
+
+**Contract 4. States of every surface.** Each list, panel and canvas has a designed empty
+state that names the next action, a loading state that appears only after 300 milliseconds,
+and an error state that says what failed and what to do. No control is shown that does
+nothing.
+
+**Contract 5. The keyboard.** Every tool, panel and playback control has a shortcut, listed
+in the command palette. Focus is visible and moves in reading order. The canvas is
+navigable: arrow keys move between objects by position, and a key opens the outline of the
+scene.
+
+## 4. Build steps
+
+*   **Build step 1.** A clickable prototype of the home, the studio and the player with real
+    tokens, for the usability sessions of Phase 0.
+*   **Build step 2.** The player: canvas, playback controls, chapter list, outline, reduced
+    motion.
+*   **Build step 3.** Tokens and the light and dark themes. The first components of the
+    design system: buttons, inputs, panels, menus, the command palette.
+*   **Build step 4.** The studio shell: regions, resizing, mode switch.
+*   **Build step 5.** Canvas editing, in the order of Decision 3.
+*   **Build step 6.** The inspector, driven by component declarations.
+*   **Build step 7.** The storyboard and the action menu.
+*   **Build step 8.** The code editor with diagnostics and selection in both directions.
+*   **Build step 9.** The asset drawer over the library index.
+*   **Build step 10.** The home: recent projects, templates, import.
+*   **Build step 11.** The assistant and the review of proposals. Phase 2.
+
+Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
+
+## 5. Verifications
+
+*   **Verification 1.** Usability sessions with five people who have not seen the product:
+    time to a first three-scene story from a template, and which steps stopped them.
+*   **Verification 2.** The same story made on the canvas and in the code editor produces
+    documents that compile to the same plan.
+*   **Verification 3.** A viewer who leaves at any checkpoint and returns sees the same frame
+    as one who never left.
+*   **Verification 4.** Automated accessibility checks pass on every surface, and a manual
+    pass with a screen reader completes a golden presentation through its outline.
+*   **Verification 5.** Every flow of Contract 1 completes with the keyboard alone.
+
+## 6. Open questions
+
+*   **Question 1.** What is the product's visual identity? The owner decides. The prototype
+    of Build step 1 proposes one.
+*   **Question 2.** Is the storyboard a filmstrip of scenes, a graph of the narrative, or
+    both? The usability sessions answer it. Branching suggests a graph, and beginners read a
+    strip more readily.
+*   **Question 3.** How does an author bind a region of a screenshot to an entity without
+    code: by drawing a rectangle and choosing from the model tree, or by dragging the entity
+    onto the image? Answered in Phase 2.
+*   **Question 4.** Does the player on a phone show the canvas and the outline together or
+    one at a time? Answered with the first export in milestone 1.
+
+## 7. What the build changed
+
+Not built.

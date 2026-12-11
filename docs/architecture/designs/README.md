@@ -1,0 +1,17 @@
+---
+title: "Designs"
+type: index
+area: architecture
+date: 2026-12-10
+summary: "The specification of each part of lonely-chart, in the order they were written."
+---
+
+# Designs
+
+| Number | Design | Status |
+|---|---|---|
+| 1 | [The Lonely Chart Language](01-the-lonely-chart-language.md): the shape of a document, identity, typed values, expressions, the pipeline, transactions, file formats | Drafted |
+| 2 | [The studio and the player](02-the-studio-and-the-player.md): the surfaces, the flows, the first editor, the modes, the design system, accessibility | Drafted |
+
+The next designs are written when their milestone starts: the visual runtime and the
+renderer contract, the package format, the evidence model, the agent tools.

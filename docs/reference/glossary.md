@@ -1,0 +1,50 @@
+---
+title: "Glossary"
+type: reference
+area: reference
+date: 2026-12-10
+summary: "The words of lonely-chart, each with one meaning, in alphabetical order."
+---
+
+# Glossary
+
+Each word of the project has one meaning, given here. The pages use these words and no
+synonyms for them. The entries are in alphabetical order.
+
+| Word | Meaning |
+|---|---|
+| Action | One step of a scene: reveal, spotlight, transition, set a state. Actions run in sequence unless grouped to run together. |
+| Adapter | A plugin that brings a foreign diagram or drawing into a document. An ingested adapter turns it into scene nodes. A hosted adapter runs the foreign editor in an isolated frame. |
+| Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
+| Asset | A file an author places in a story: an image, an icon, a sound, an animation. Every asset has a manifest entry with its license. |
+| Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
+| Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
+| Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
+| Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library. Also called a smart component in the master prompt. |
+| Document | One LCL model with its views and stories. A document may be split across files and layers. |
+| Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
+| Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
+| Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
+| Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
+| Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
+| Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
+| LCL | Lonely Chart Language, the text form of a document. |
+| Library | A versioned set of components, assets, themes or motions, with a manifest. |
+| Lockfile | The file that pins the exact version and checksum of everything a document imports. |
+| Model | The part of a document that says what exists: entities and relations. |
+| Occurrence | One instance of a symbol inside a mathematical expression. |
+| Player | The surface where a story is watched and explored. |
+| Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
+| Relation | A typed link between two entities, such as "triggers" or "verifies". |
+| Scene | A unit of a story: a view, a camera position and a list of actions. |
+| Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
+| Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
+| Studio | The surface where a story is made. |
+| Transaction | An ordered list of operations on a document, applied whole or not at all. The only way a document changes. |
+| View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-10 | First written. |

@@ -1,0 +1,42 @@
+---
+title: "The timeline of the project"
+type: index
+area: project
+date: 2026-12-10
+summary: "Every brief, design, decision and verification note under the day it is of, oldest first."
+---
+
+# The timeline of the project
+
+What was asked, specified, decided and measured, under the day each is of, oldest
+first. Read it to follow how the project came to be what it is, or to find what else
+happened around a decision. The system as it is now is in
+[the guide](../guide/README.md); this page is the order in which it was made.
+
+This page is written by `tools/check_docs.py --write-timeline` from the front matter of
+the pages it lists. It is not edited by hand: a new brief, design, decision or note
+enters it when the tool is run.
+
+| Word | The kind of page | Its folder |
+|---|---|---|
+| Asked | A brief of the owner, or its review | [briefs](briefs/README.md) |
+| Specified | A design, under the day of its first draft | [designs](../architecture/designs/README.md) |
+| Decided | A decision record | [decisions](../architecture/decisions/README.md) |
+| Measured | A verification note | [the register](../verification/README.md) |
+
+## 2026-12-10
+
+*   **Asked.** [Review of the master prompt](briefs/2026-12-10-review-of-the-master-prompt.md)
+*   **Asked.** [The master product and engineering prompt](briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
+*   **Asked.** [The owner's answers on the license and on who builds](briefs/2026-12-10-the-owner-answers-on-the-license-and-the-builder.md)
+*   **Specified.** [Design 1: The Lonely Chart Language](../architecture/designs/01-the-lonely-chart-language.md) (drafted)
+*   **Specified.** [Design 2: The studio and the player](../architecture/designs/02-the-studio-and-the-player.md) (drafted)
+*   **Decided.** [0001: The documents follow one standard, ordered by learning and by date](../architecture/decisions/0001-the-documents-follow-one-standard.md)
+*   **Decided.** [0002: One compiler, written in Rust, runs natively and in the browser](../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md)
+*   **Decided.** [0003: LCL is a strict subset of YAML, read by the project's own lossless parser](../architecture/decisions/0003-lcl-is-a-strict-subset-of-yaml.md)
+*   **Decided.** [0004: The project folder is the first storage, and the server comes with teams](../architecture/decisions/0004-the-project-folder-is-the-first-storage.md)
+*   **Decided.** [0005: The editor is built on the product's own scene graph, not on a canvas kit](../architecture/decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)
+*   **Decided.** [0006: Generated content and human edits live in separate layers](../architecture/decisions/0006-generated-content-and-edits-live-in-separate-layers.md)
+*   **Decided.** [0007: A dependency or a service enters when a golden presentation needs it](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)
+*   **Decided.** [0008: The project follows Conventional Commits, Semantic Versioning and Gitflow](../architecture/decisions/0008-conventional-commits-semantic-versions-and-gitflow.md)
+*   **Decided.** [0009: The product is open source under the MIT license, and its own content is in the public domain](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)

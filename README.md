@@ -1,1 +1,26 @@
 # lonely-chart
+
+> Make the complex intuitive. Don't just present. Make people understand.
+
+lonely-chart is a tool for explaining complex things: a software system, a protocol, a
+derivation, a market. An author describes the subject once, in one model, and tells it as a
+story in which the same thing keeps its identity across diagrams, screenshots, code and
+equations.
+
+**State: planning.** The repository holds the plan and no code yet.
+
+| To learn | Read |
+|---|---|
+| What the product is | [The product](docs/overview/product.md) |
+| What was asked, and the analysis of it | [The master prompt](docs/project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md) and [its review](docs/project/briefs/2026-12-10-review-of-the-master-prompt.md) |
+| How it is to be built | [The architecture](docs/architecture/architecture.md) and [the monorepo](docs/architecture/monorepo.md) |
+| In what order | [The roadmap](docs/project/roadmap.md) and [the risks](docs/project/risks.md) |
+| What is decided and what waits for the owner | [The decision records](docs/architecture/decisions/README.md) |
+| How to contribute | [The development guide](docs/contributing/development.md) |
+
+All documents: [docs/README.md](docs/README.md).
+
+## License
+
+The code and the documents are under the [MIT license](LICENSE). The project's own content
+under `libraries/` and `examples/` is dedicated to the public domain with CC0 1.0.

@@ -1,0 +1,51 @@
+site_name: lonely-chart
+site_description: >-
+  A tool for explaining complex things as stories over one model.
+docs_dir: docs
+# The order of the living pages: the chapters of a manual and the menu of a site.
+# A new living page is added at its place in the learning order
+# (docs/contributing/documentation-standard.md).
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - content.code.copy
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Home: README.md
+  - Overview:
+      - overview/README.md
+      - "The product": overview/product.md
+  - Guide:
+      - guide/README.md
+  - Reference:
+      - reference/README.md
+      - "Glossary": reference/glossary.md
+  - Architecture:
+      - architecture/README.md
+      - "The architecture": architecture/architecture.md
+      - "The monorepo": architecture/monorepo.md
+      - Designs: architecture/designs/README.md
+      - Decision records: architecture/decisions/README.md
+  - Project:
+      - project/README.md
+      - "The roadmap": project/roadmap.md
+      - "The risks": project/risks.md
+      - Briefs: project/briefs/README.md
+      - Timeline: project/timeline.md
+      - Verification notes: verification/README.md
+  - Contributing:
+      - contributing/README.md
+      - "The development guide": contributing/development.md
+      - "The documentation standard": contributing/documentation-standard.md
+      - Templates: contributing/templates/README.md

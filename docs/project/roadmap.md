@@ -1,0 +1,220 @@
+---
+title: "The roadmap"
+type: plan
+area: project
+date: 2026-12-10
+summary: "The order of building lonely-chart: five phases, the milestones of each with the criteria that close them, and what is postponed or refused."
+---
+
+# The roadmap
+
+The work is ordered in five phases. Each milestone ends with a story that plays, and the
+criteria on this page say when a milestone is closed. One person builds the product with
+agents ([the owner's answers](briefs/2026-12-10-the-owner-answers-on-the-license-and-the-builder.md)). The page has no dates yet: the first ones are set
+when Phase 0 shows how long a build step takes from its fixture to its merge.
+
+## The state
+
+| Phase | Milestone | Ends with | State |
+|---|---|---|---|
+| 0. Proofs | Spikes, license review, threat model, prototype, repository skeleton | Decisions 2 and 3 accepted or changed, budgets measured | Not started |
+| 1. The language, the player, the studio | 1. A story plays from text | OSI Model, release 0.1.0 | Not started |
+| | 2. A story is edited on the canvas | Kubernetes Internals | Not started |
+| | 3. Diagrams come in, packages go out | Both stories with imported diagrams, as packages | Not started |
+| 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Not started |
+| 3. Domains | 5. Mathematics | Essence of Derivatives | Not started |
+| | 6. Markets | Market Structure and Trading | Not started |
+| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Not started |
+| 4. Teams | 8. A shared server | Collaboration, permissions, registries, traces | Not started |
+
+The planning pages exist: [the product](../overview/product.md),
+[the architecture](../architecture/architecture.md), [the monorepo](../architecture/monorepo.md),
+[design 1](../architecture/designs/01-the-lonely-chart-language.md),
+[design 2](../architecture/designs/02-the-studio-and-the-player.md) and
+[the risks](risks.md).
+
+## How the work is done
+
+The owner is the only person on the project and works with agents. Agents can write in
+parallel, and one person reviews, so the owner's attention is the scarce resource and the
+work is arranged around it.
+
+*   **One milestone is open at a time.** Inside it, agents work at the same time on parts
+    whose files do not overlap, each on its own feature branch. The scopes of
+    [the development guide](../contributing/development.md) are those parts.
+*   **A build step starts with its fixture or its test.** The fixture says what done means
+    before the code exists. The owner reviews the fixture, and continuous integration judges
+    the code against it.
+*   **The owner decides and looks.** The owner accepts decision records, approves the shape
+    of the language, and watches each golden presentation play. An agent does not accept a
+    proposed decision record, merge into `develop` or `main`, or cut a release.
+*   **What needs people is scheduled by name.** Usability sessions, the judgment of a visual
+    baseline, and the reading of a license at its source are tasks of the owner, and a
+    milestone does not close on an agent's word for them.
+*   **Phase 4 is not planned in detail.** A shared server for teams is specified when the
+    product has users who ask for it.
+
+## What closes any milestone
+
+These hold for every milestone from 1 onward, in addition to its own criteria.
+
+*   Its golden presentation plays from the first scene to the last and back, in continuous
+    integration, with the same frame at every checkpoint on every run.
+*   Every earlier golden presentation still plays.
+*   The round-trip, determinism and hostile-input tests of
+    [design 1](../architecture/designs/01-the-lonely-chart-language.md) pass.
+*   The accessibility checks pass on the surfaces the milestone touched.
+*   No control is visible that does nothing, and no page describes as built what is not.
+*   The guide and reference pages for what was built are written
+    ([the documentation standard](../contributing/documentation-standard.md)).
+
+## Phase 0: proofs
+
+Phase 0 answers the questions that Phase 1 would be expensive to get wrong. Each item ends in
+a verification note, and a spike's code is thrown away or promoted on purpose.
+
+| Item | The question | Closed when |
+|---|---|---|
+| Repository skeleton | Can the owner or an agent build and check everything with one command? | Cargo and pnpm workspaces, the task file, continuous integration, the commit message check, the check of dependency licenses and the branches of [the development guide](../contributing/development.md) exist |
+| Language fixtures | Is the shape of a document right? | 30 fixtures, valid and invalid, reviewed by the owner |
+| Parser spike | Does a lossless parser for the YAML subset need to be written? | Comments and layout survive an edit on the fixtures, with the project's parser or an existing crate. [Decision record 3](../architecture/decisions/0003-lcl-is-a-strict-subset-of-yaml.md) accepted or changed |
+| WebAssembly spike | Is one compiler in the browser fast and small enough? | Size, start time, the time of a transaction at 1,000 objects and of 200 bindings a frame are measured. [Decision record 2](../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md) accepted or changed |
+| Renderer spike | Can SVG carry the canvas? | A scene of 2,000 nodes pans and zooms, two scenes morph by identifier, and a seek gives the same frame twice. The frame rate is measured |
+| Mermaid spike | Can nodes and messages of a rendered Mermaid diagram be addressed reliably? | A flowchart and a sequence diagram are ingested with identifiers that survive a re-render under a pinned version |
+| Math spike | Can the terms of an equation be addressed and moved? | One derivation step animates with matched terms from a tree to MathJax output |
+| License review | Which dependencies and asset sources may the product use? | Every row of the dependency table has its license read at the source and judged by the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
+| Threat model | What can a hostile document, package, diagram, repository or prompt do? | A page that lists the assets, the entry points and the defense of each |
+| Prototype and sessions | Do people understand the studio and the player? | A clickable prototype tested with five people, and the findings recorded |
+
+## Phase 1: the language, the player, the studio
+
+### Milestone 1: a story plays from text
+
+A person writes the OSI Model story in a text editor, validates it and plays it in a browser.
+
+*   `lonely-chart validate`, `fmt`, `build` and `serve` work on a project folder.
+*   The compiler runs natively and in the browser and gives the same output.
+*   The player shows native shapes, text, connectors and groups, with reveal, fade, move,
+    zoom, pan, spotlight and morph, and with chapters, pause, seek, speed and reverse.
+*   A packet component gains a header at each layer on the way down and loses it on the way
+    up, driven by its declared states.
+*   The story separates the conceptual OSI layers from what TCP/IP implements.
+*   Reduced motion and the scene outline work.
+*   `build` writes one offline HTML file that plays without a network.
+*   The first asset sets, the `shapes`, `annotations` and `networking` libraries and the
+    light and dark themes exist under `libraries/`, each passing the content check.
+*   Release 0.1.0.
+
+### Milestone 2: a story is edited on the canvas
+
+A person who has not seen LCL makes and changes a story in the studio.
+
+*   The editor does the list of decision 3 of
+    [design 2](../architecture/designs/02-the-studio-and-the-player.md).
+*   The inspector, the storyboard, the asset drawer and the command palette work.
+*   The code editor and the canvas follow each other, and a diagnostic shows in both.
+*   Undo and redo cover every edit. Autosave writes the project folder and keeps comments.
+*   Automatic layout arranges a graph the author did not position.
+*   Kubernetes Internals plays: drill-down from the cluster to a Pod, the control loop,
+    scheduling, a Pod that fails and recovers, with a branch for the failure and a return to
+    the checkpoint.
+*   The same story was built once on the canvas and once in text, and both compile to the
+    same plan.
+*   The usability sessions of [design 2](../architecture/designs/02-the-studio-and-the-player.md)
+    are run and recorded.
+
+### Milestone 3: diagrams come in, packages go out
+
+*   A Mermaid flowchart and a sequence diagram are views of a story, with entities bound to
+    their nodes and messages, and transitions between them and native views.
+*   A Mermaid source with a callback or unsafe markup is sanitized, with a diagnostic.
+*   A story exports to a bundle and imports on another machine with nothing missing. A
+    library exports and imports the same way.
+*   Hostile bundles are refused: a path that leaves the archive, an oversized expansion, a
+    wrong checksum, a script inside an SVG.
+*   An `.excalidrawlib` file imports as an asset set.
+*   The didactic linter reports the findings that need no model: an objective no scene
+    covers, a scene over a set number of new elements, a symbol used before it is
+    introduced, a transition with no reduced-motion form.
+*   A scene exports to SVG, PNG and PDF.
+*   The diagram gallery has its first references.
+
+## Phase 2: from a repository to a story
+
+### Milestone 4: a story is generated and stays true
+
+The sample payment application in `examples/repositories/` is analyzed, and Payment
+Lifecycle is generated, corrected by hand, and regenerated after a code change.
+
+*   `lonely-chart init` and `discover` read a TypeScript repository: symbols, calls, an
+    OpenAPI description, tests. Other languages are out of this milestone.
+*   Each generated entity and relation links to evidence with a claim class. A reviewer can
+    open the source line, the test or the capture behind any claim.
+*   `explore` runs the application's own end-to-end tests in a sandbox and captures
+    screenshots with the selector, route and request behind each region.
+*   The story shows one model as a C4 container view, a sequence diagram, a flowchart and
+    screenshots, and navigates between them by entity. BPMN waits for milestone 7.
+*   The assistant proposes the storyboard as transactions, and the author reviews them.
+*   After a change to the sample repository, regeneration updates what changed, marks what
+    became stale, and loses no manual edit
+    ([decision record 6](../architecture/decisions/0006-generated-content-and-edits-live-in-separate-layers.md)).
+*   Text planted in the sample repository that tries to instruct the agent has no effect,
+    and secrets planted in it do not reach a prompt, a capture or an export.
+*   The MCP server exposes the same tools.
+*   Every command that reads a network, starts an application or sends data to a model asks
+    for permission, and has a dry run.
+
+## Phase 3: domains
+
+### Milestone 5: mathematics
+
+*   An equation is a tree whose terms have identifiers, and a derivation step animates the
+    terms that persist.
+*   Each step is labeled verified, conditional, numerical or unverified, by a named checker.
+*   A slider for `h` moves the secant line, the graph and the formula together, and the
+    limit handles `h = 0` as a domain case, not a division.
+*   Essence of Derivatives plays, replays and exports.
+
+### Milestone 6: markets
+
+*   A dataset declares its instrument, venue, currency, time zone, calendar, time frame and
+    license.
+*   Replay advances candle by candle on a market clock. A property test shows that no
+    indicator, signal or label at time `t` changes when data after `t` is removed.
+*   Hindsight mode is a separate, labeled state.
+*   A hypothetical trade shows entry, stop, target, fees and slippage, and one example
+    fails.
+*   Market Structure and Trading plays with data that is historical under a license or
+    synthetic and labeled.
+
+### Milestone 7: more notations and tools
+
+*   BPMN imports with its semantics, and Payment Lifecycle gains its BPMN view.
+*   Excalidraw and Draw.io drawings open in their hosted editors and appear in stories as
+    regions, each with a fidelity report.
+*   Documentation mode shows text with embedded live scenes.
+*   A story exports to video from the deterministic clock.
+
+## Phase 4: teams
+
+### Milestone 8: a shared server
+
+The hosted server, with workspaces, permissions and single sign-on; collaboration with
+presence and comments; follow the presenter; registries for community and private
+libraries; ingestion of OpenTelemetry traces and observed replays; several repositories in
+one workspace; a second renderer if a measurement asks for one. The criteria are written
+when Phase 3 ends, because they depend on what users of the earlier phases ask for.
+
+## Postponed without a date
+
+Manim and Lean adapters, mobile application capture, PPTX export, learning analytics, GitHub
+and GitLab applications, editor extensions, and notations no golden presentation uses. The
+reason for each is in
+[the review](briefs/2026-12-10-review-of-the-master-prompt.md#what-the-review-proposes-to-postpone-or-refuse).
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-10 | How the work is done by one person with agents, and the license policy in Phase 0 ([the owner's answers](briefs/2026-12-10-the-owner-answers-on-the-license-and-the-builder.md)). |
+| 2026-12-10 | First written. Nothing is started. |
