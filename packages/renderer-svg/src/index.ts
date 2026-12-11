@@ -25,6 +25,13 @@ export interface Theme {
 /** A label whose letters would be smaller than this many pixels on screen is not drawn. */
 export const SMALLEST_LABEL_PIXELS = 6;
 
+/**
+ * How far the ring of the keyboard cursor stands outside its node, in scene units. The ring is
+ * dashed and outside the node, so it differs from a spotlight's solid stroke by its shape, not
+ * by its color alone.
+ */
+export const CURSOR_GAP = 8;
+
 /** A renderer that draws frames into one SVG element, keeping its elements between frames. */
 export interface Renderer {
   /** Draw a frame. Nodes are matched to the elements of the last frame by their key. */
@@ -40,6 +47,15 @@ export interface Renderer {
    * renderer.render(frame); // the same frame, in the dark theme
    */
   setTheme(theme: Theme): void;
+  /**
+   * Draw the ring of the keyboard cursor around the node with this key from the next frame on,
+   * or no ring with null. A frame without that node draws no ring.
+   *
+   * @example
+   * renderer.setCursor("transport");
+   * renderer.render(frame); // a dashed ring around Transport
+   */
+  setCursor(key: string | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -82,7 +98,15 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   background.setAttribute("width", "200000");
   background.setAttribute("height", "200000");
   const layer = make("g");
-  svg.append(defs, background, layer);
+  const ring = make("rect");
+  ring.dataset["cursor"] = "";
+  ring.setAttribute("fill", "none");
+  ring.setAttribute("stroke-dasharray", "10 6");
+  ring.setAttribute("vector-effect", "non-scaling-stroke");
+  ring.setAttribute("pointer-events", "none");
+  ring.setAttribute("display", "none");
+  svg.append(defs, background, layer, ring);
+  let cursor: string | null = null;
 
   const drawn = new Map<string, Drawn>();
   let pixelWidth = 0;
@@ -123,6 +147,23 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         drawn.delete(key);
       }
     }
+    placeRing(frame);
+  }
+
+  function placeRing(frame: Frame): void {
+    const node = cursor === null ? undefined : frame.nodes.find((candidate) => candidate.key === cursor);
+    if (!node || node.shape === "connector" || node.shape === "line" || !inside(node, frame.camera)) {
+      setAttribute(ring, "display", "none");
+      return;
+    }
+    setAttribute(ring, "display", "");
+    setAttribute(ring, "x", String(round(node.x - CURSOR_GAP)));
+    setAttribute(ring, "y", String(round(node.y - CURSOR_GAP)));
+    setAttribute(ring, "width", String(round(node.width + 2 * CURSOR_GAP)));
+    setAttribute(ring, "height", String(round(node.height + 2 * CURSOR_GAP)));
+    setAttribute(ring, "rx", String(theme.radius + CURSOR_GAP));
+    setAttribute(ring, "stroke", theme.focus);
+    setAttribute(ring, "stroke-width", String(theme.focusStrokeWidth));
   }
 
   function update(entry: Drawn, node: NodeFrame, scale: number): void {
@@ -215,6 +256,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       tip.setAttribute("fill", theme.connector);
       for (const entry of drawn.values()) entry.last = "";
     },
+    setCursor(key: string | null): void {
+      cursor = key;
+    },
     get drawn(): number {
       return count;
     },
@@ -222,6 +266,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       defs.remove();
       background.remove();
       layer.remove();
+      ring.remove();
       drawn.clear();
     },
   };

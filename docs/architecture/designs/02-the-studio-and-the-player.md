@@ -252,3 +252,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     `shapes` and `annotations` exist under `libraries/assets/`, with manifests that
     `make assets` checks. The drawer, its search and the library index are not built
     ([the note](../../verification/2026-12-11-the-first-asset-sets.md)).
+*   **2026-12-11.** Contract 5 holds for the canvas of the player: it is in the order of Tab,
+    the arrow keys move a dashed ring to the nearest object by position, preferring the same
+    row or column, a status line says each object to a screen reader, and O opens the
+    outline. Off the canvas the arrows still move between scenes
+    ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)).

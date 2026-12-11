@@ -37,7 +37,7 @@ export function outlineAt(index: PlanIndex, position: Position, options: StateOp
 }
 
 /** The title of an entity, or the text of an appearance of its own, by key. */
-function nameOf(index: PlanIndex, key: string): string | undefined {
+export function nameOf(index: PlanIndex, key: string): string | undefined {
   const entity = index.entity(key);
   if (entity) return entity.title ?? entity.id;
   const relation = index.relation(key);
