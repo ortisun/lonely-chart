@@ -18,10 +18,23 @@ export interface PlayerState {
   readonly timeMs: number;
   readonly playing: boolean;
   readonly reducedMotion: boolean;
+  /** How many milliseconds of the story pass in one millisecond of the viewer's: one of {@link SPEEDS}. */
+  readonly speed: number;
+  /** Whether the clock runs backward: playing then goes back through the scenes of the path. */
+  readonly reverse: boolean;
 }
 
 /** Below this time into a scene, "previous" goes to the scene before instead of its start. */
 const RESTART_WINDOW_MS = 600;
+
+/**
+ * The speeds the player offers, slowest first. They change only how fast the clock runs,
+ * never what a frame shows at a time, so a story at 2× passes through the same frames.
+ *
+ * @example
+ * player.setSpeed(SPEEDS[3]); // 2×
+ */
+export const SPEEDS = [0.5, 1, 1.5, 2] as const;
 
 /**
  * The player of one plan: it owns the one clock of the story, asks the runtime for the frame
@@ -50,6 +63,8 @@ export class Player {
       timeMs: 0,
       playing: false,
       reducedMotion: options.reducedMotion,
+      speed: 1,
+      reverse: false,
     };
     this.elements = build(root, plan, story);
     this.renderer = createRenderer(this.elements.canvas, theme);
@@ -74,9 +89,13 @@ export class Player {
     return this.index.scene(this.story, this.state.path.at(-1) as string);
   }
 
+  /**
+   * Start the clock in the current direction. Forward, it does not start at the end of the
+   * story or at a choice; backward, it does not start at the start of the story.
+   */
   play(): void {
     if (this.state.playing) return;
-    if (this.atEnd() && !onlyNext(this.scene)) return;
+    if (this.state.reverse ? this.atStart() : this.atEnd() && !onlyNext(this.scene)) return;
     this.set({ playing: true });
     this.lastTick = null;
     this.frameRequest = requestAnimationFrame(this.tick);
@@ -134,17 +153,56 @@ export class Player {
     this.set({ reducedMotion });
   }
 
+  /**
+   * Set the speed of the clock to one of {@link SPEEDS}; playing goes on at the new speed.
+   *
+   * @throws RangeError when the speed is not one of them.
+   */
+  setSpeed(speed: number): void {
+    if (!(SPEEDS as readonly number[]).includes(speed)) {
+      throw new RangeError(`The speed ${speed} is not offered: choose 0.5, 1, 1.5 or 2.`);
+    }
+    this.set({ speed });
+  }
+
+  /** Go to the next speed of {@link SPEEDS}, or stay at the fastest. */
+  faster(): void {
+    this.stepSpeed(1);
+  }
+
+  /** Go to the speed before in {@link SPEEDS}, or stay at the slowest. */
+  slower(): void {
+    this.stepSpeed(-1);
+  }
+
+  private stepSpeed(step: 1 | -1): void {
+    const at = (SPEEDS as readonly number[]).indexOf(this.state.speed);
+    this.setSpeed(SPEEDS[Math.max(0, Math.min(at + step, SPEEDS.length - 1))] as number);
+  }
+
+  /** Run the clock backward or forward. Playing goes on in the new direction. */
+  setReverse(reverse: boolean): void {
+    this.set({ reverse });
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.frameRequest);
     for (const remove of this.listeners) remove();
     this.renderer.dispose();
   }
 
-  /** The one clock: each animation frame moves the time of the story on by what elapsed. */
+  /**
+   * The one clock: each animation frame moves the time of the story by what elapsed, times
+   * the speed, forward or backward.
+   */
   private readonly tick = (now: number): void => {
     if (!this.state.playing) return;
-    const elapsed = this.lastTick === null ? 0 : now - this.lastTick;
+    const elapsed = (this.lastTick === null ? 0 : now - this.lastTick) * this.state.speed;
     this.lastTick = now;
+    if (this.state.reverse) {
+      this.tickBackward(elapsed);
+      return;
+    }
     const duration = this.scene.durationMs;
     const time = this.state.timeMs + elapsed;
     if (time < duration) {
@@ -162,6 +220,27 @@ export class Player {
     this.frameRequest = requestAnimationFrame(this.tick);
   };
 
+  /** Backward, past the start of a scene the clock goes on from the end of the scene before. */
+  private tickBackward(elapsed: number): void {
+    const time = this.state.timeMs - elapsed;
+    if (time > 0) {
+      this.set({ timeMs: time });
+    } else if (this.state.path.length > 1) {
+      const path = this.state.path.slice(0, -1);
+      const before = this.index.scene(this.story, path.at(-1) as string);
+      this.set({ path, timeMs: before.durationMs });
+    } else {
+      // The start of the story: nothing is behind it.
+      this.set({ timeMs: 0, playing: false });
+      return;
+    }
+    this.frameRequest = requestAnimationFrame(this.tick);
+  }
+
+  private atStart(): boolean {
+    return this.state.path.length === 1 && this.state.timeMs <= 0;
+  }
+
   private atEnd(): boolean {
     return this.state.timeMs >= this.scene.durationMs;
   }
@@ -176,7 +255,7 @@ export class Player {
     this.renderer.render(frameAt(this.index, this.position, options));
     this.controls();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
-    const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}`;
+    const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}|${this.state.playing}`;
     if (key !== this.outlineKey) {
       this.outlineKey = key;
       this.outline(outlineAt(this.index, this.position, options));
@@ -185,11 +264,13 @@ export class Player {
   }
 
   private controls(): void {
-    const { play, time, clock, counter, chapters, reduce } = this.elements;
+    const { play, reverse, speed, time, clock, counter, chapters, reduce } = this.elements;
     const scene = this.scene;
     const scenes = this.story.scenes;
     play.textContent = this.state.playing ? "Pause" : "Play";
     play.setAttribute("aria-pressed", String(this.state.playing));
+    reverse.setAttribute("aria-pressed", String(this.state.reverse));
+    speed.value = String(this.state.speed);
     time.max = String(scene.durationMs);
     time.value = String(Math.round(this.state.timeMs));
     const seconds = (ms: number) => (ms / 1000).toFixed(1);
@@ -219,7 +300,8 @@ export class Player {
   private choices(): void {
     const { choices } = this.elements;
     const scene = this.scene;
-    const offered = this.atEnd() ? scene.choices : [];
+    // A choice is offered where playing stopped, not while the story passes through it backward.
+    const offered = this.atEnd() && !this.state.playing ? scene.choices : [];
     choices.hidden = offered.length === 0;
     choices.replaceChildren(
       ...offered.map((choice) => {
@@ -242,7 +324,7 @@ export class Player {
   }
 
   private wire(): void {
-    const { play, previous, next, restart, time, chapters, reduce, stage } = this.elements;
+    const { play, previous, next, restart, reverse, speed, time, chapters, reduce, stage } = this.elements;
     const on = <K extends keyof HTMLElementEventMap>(
       target: HTMLElement | Window,
       type: K,
@@ -255,6 +337,8 @@ export class Player {
     on(previous, "click", () => this.previous());
     on(next, "click", () => this.next());
     on(restart, "click", () => this.restart());
+    on(reverse, "click", () => this.setReverse(!this.state.reverse));
+    on(speed, "change", () => this.setSpeed(Number(speed.value)));
     on(time, "input", () => {
       this.pause();
       this.seek(Number(time.value));
@@ -276,6 +360,9 @@ export class Player {
         ArrowLeft: () => this.previous(),
         j: () => this.previous(),
         Home: () => this.restart(),
+        r: () => this.setReverse(!this.state.reverse),
+        "<": () => this.slower(),
+        ">": () => this.faster(),
       };
       const action = actions[event.key];
       // Space on a focused button presses that button, as a browser does.
@@ -300,6 +387,8 @@ interface Elements {
   previous: HTMLButtonElement;
   next: HTMLButtonElement;
   restart: HTMLButtonElement;
+  reverse: HTMLButtonElement;
+  speed: HTMLSelectElement;
   time: HTMLInputElement;
   clock: HTMLElement;
   counter: HTMLElement;
@@ -344,6 +433,15 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const play = button("Play", "Space");
   play.classList.add("lc-primary");
   const next = button("Next", "ArrowRight");
+  const reverse = button("Reverse", "R");
+  reverse.setAttribute("aria-pressed", "false");
+  const speed = element("select", {
+    class: "lc-speed",
+    "aria-label": "Speed",
+    "aria-keyshortcuts": "< >",
+    title: "Speed (< slower, > faster)",
+  });
+  for (const value of SPEEDS) speed.append(element("option", { value: String(value) }, `${value}×`));
   const time = element("input", { type: "range", min: "0", step: "10", "aria-label": "Time in the scene" });
   const clock = element("span", { class: "lc-clock" });
   const counter = element("span", { class: "lc-muted" });
@@ -352,7 +450,7 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const controls = element("div", { class: "lc-controls", role: "toolbar", "aria-label": "Playback" });
   const toggles = element("span", { class: "lc-toggle" });
   toggles.append(reduce, reduceLabel);
-  controls.append(restart, previous, play, next, time, clock, counter, toggles);
+  controls.append(restart, previous, play, next, reverse, time, clock, counter, speed, toggles);
 
   const chapters = element("nav", { class: "lc-chapters", "aria-label": "Scenes" });
   const list = element("ol");
@@ -389,6 +487,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     previous,
     next,
     restart,
+    reverse,
+    speed,
     time,
     clock,
     counter,

@@ -167,9 +167,14 @@ empty state. The same player serves the development server and the offline file.
 *   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
     position can be computed in a test without a browser, and the tests of
     `packages/visual-runtime` do exactly that.
-*   **There is one clock, in the player.** Each animation frame moves the time on by what
-    elapsed since the last one. At the end of a scene the clock goes on to the next scene,
-    and it stops where the viewer must decide: a choice, or the end of the story.
+*   **There is one clock, in the player.** Each animation frame moves the time by what
+    elapsed since the last one, times the speed, forward or backward. Forward, at the end of
+    a scene the clock goes on to the next scene, and it stops where the viewer must decide:
+    a choice, or the end of the story. Backward, at the start of a scene it takes the scene
+    off the path and goes on from the end of the one before, and it stops at the start of
+    the story. Speed and direction belong to the clock only: the runtime is asked for the
+    same positions, so a story played backward or at 2× passes through the frames it shows
+    forward at 1×.
 *   **Text is text.** Every title and label reaches the page through `textContent`, never as
     markup, so a label written as `<img src=x onerror=...>` is drawn as those characters
     ([the threat model](threat-model.md)). The page has a content security policy that allows
@@ -207,5 +212,6 @@ empty state. The same player serves the development server and the offline file.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The clock runs at a speed and backward ([the note](../verification/2026-12-11-speed-and-reverse.md)). |
 | 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

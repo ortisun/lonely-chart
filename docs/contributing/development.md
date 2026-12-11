@@ -52,13 +52,13 @@ commit `apps/cli/assets/offline-player.html` with the change.
     pnpm -s typecheck
     pnpm -s test
     ...
-          Tests  43 passed (43)
+          Tests  46 passed (46)
     uv run python tools/check_npm_licenses.py
     Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    80 pages (6 brief, 6 concept, 11 decision, 5 design, 7 guide, 16 index, 2 plan, 13 record, 5 reference, 1 standard, 8 template)
+    81 pages (6 brief, 6 concept, 11 decision, 5 design, 7 guide, 16 index, 2 plan, 14 record, 5 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...

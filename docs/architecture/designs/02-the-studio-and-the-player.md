@@ -233,3 +233,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     proposed). It changes nothing of the player's layout, so the answer to question 4 stays
     the one above. Exporting from the studio and the bundle are not built
     ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
+*   **2026-12-11.** The player gains speed and reverse, which milestone 1 of the roadmap asks
+    for and this design does not detail: a switch **Reverse** (key R) and a menu of 0.5×, 1×,
+    1.5× and 2× (keys `<` and `>`), each with a key as contract 5 asks. Backward, the clock
+    goes back along the path, so a scene reached by a choice returns to the scene the viewer
+    chose it from ([the note](../../verification/2026-12-11-speed-and-reverse.md)).
