@@ -7,7 +7,8 @@ derivation, a market. An author describes the subject once, in one model, and te
 story in which the same thing keeps its identity across diagrams, screenshots, code and
 equations.
 
-**State: planning.** The repository holds the plan and no code yet.
+**State: planning.** The repository holds the plan and its skeleton: the checks, and a
+command line that prints its version. No part of the product is built.
 
 | To learn | Read |
 |---|---|
