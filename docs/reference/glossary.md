@@ -25,6 +25,7 @@ synonyms for them. The entries are in alphabetical order.
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
+| Chrome DevTools Protocol | The messages over a WebSocket by which a program drives Google Chrome: opens pages, runs scripts in them and hears what they report. The browser playthrough drives Chrome with it ([the runtime and the player](../architecture/runtime-and-player.md#the-browser-playthrough)). |
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
@@ -93,6 +94,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The words of the animation engine: animation, animation engine, mark, mobject, paint, rate function, stage of a timeline, step of a timeline, timeline and updater. "Stage" becomes "stage of the compiler"; frame, runtime and key say what a timeline adds. |
+| 2026-12-11 | Chrome DevTools Protocol ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | Fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | "Exploring". |
 | 2026-12-11 | "Keyboard cursor". |

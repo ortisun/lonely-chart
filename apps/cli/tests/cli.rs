@@ -559,3 +559,45 @@ fn serve_refuses_a_path_without_a_document() {
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("There is no `.lcl` file in `docs`"));
 }
+
+#[test]
+fn serve_keeps_serving_when_its_output_is_closed() {
+    // As `lonely-chart serve | head -1` does once it has read its line: the server's output
+    // goes nowhere. Here it is closed before the server writes anything.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
+        .args(["serve", "--port", &port.to_string(), "examples/golden"])
+        .current_dir(root())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("the server starts");
+    drop(child.stdout.take());
+    let mut answered = None;
+    for _ in 0..100 {
+        if let Ok(mut stream) = std::net::TcpStream::connect(("127.0.0.1", port)) {
+            use std::io::{Read as _, Write as _};
+            write!(
+                stream,
+                "GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+            let mut response = String::new();
+            if stream.read_to_string(&mut response).is_ok() && !response.is_empty() {
+                answered = response.lines().next().map(str::to_owned);
+                break;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let running = child.try_wait().unwrap().is_none();
+    let _ = child.kill();
+    let _ = child.wait();
+    // Without the token the server answers 404, and answers at all only if it is alive.
+    assert_eq!(answered.as_deref(), Some("HTTP/1.1 404 Not Found"));
+    assert!(running, "the server stopped when its output was closed");
+}

@@ -1,0 +1,255 @@
+// The golden presentations in a real browser: the offline file that `build --html` writes is
+// opened in Google Chrome, played to its end and back on Chrome's own animation frames, and
+// measured with Chrome's own layout. jsdom, where the other tests run, has no layout, no
+// fonts, no style cascade and no policy: what this file checks only a browser can show
+// (the architecture, "How it is tested": golden presentations played end to end in a
+// browser, forward and backward).
+import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
+
+import { Chrome, type Page, findChrome } from "./chrome.ts";
+
+/** The size of the window the page opens in, a common laptop screen. */
+const WIDTH = 1280;
+const HEIGHT = 800;
+
+/**
+ * How much faster than the wall clock the player's clock runs. Chrome draws every frame, and
+ * the player reads the time of each frame times this factor, so a story of 22 seconds plays
+ * in about 2 at the speed 2×.
+ */
+const CLOCK_FACTOR = 5;
+
+/**
+ * Runs before the page's own script: it scales the time each animation frame gives the
+ * player, and keeps the longest time Chrome took between two frames.
+ */
+const CLOCK = `
+  window.__lc = { longestFrameMs: 0, last: null };
+  const request = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => request((now) => {
+    if (window.__lc.last !== null) window.__lc.longestFrameMs = Math.max(window.__lc.longestFrameMs, now - window.__lc.last);
+    window.__lc.last = now;
+    callback(now * ${CLOCK_FACTOR});
+  });
+`;
+
+/**
+ * Functions the tests call in the page. They read the page as a person would see it: the
+ * controls by their names, the canvas by its drawing, the colors as Chrome computes them.
+ */
+const PROBES = `
+  window.__probe = {
+    time: () => document.querySelector('input[aria-label="Time in the scene"]'),
+    scene: () => document.querySelector(".lc-controls .lc-muted").textContent,
+    button: (name) => [...document.querySelectorAll(".lc-controls button")].find((b) => b.textContent === name),
+    canvas: () => [...document.querySelectorAll(".lc-stage svg > g")].map((g) => g.outerHTML).join(""),
+    // Jumps to the end of the scene at index \`at\` by its button and the time slider.
+    endOf(at) {
+      document.querySelectorAll("nav.lc-chapters button[data-scene]")[at].click();
+      const time = this.time();
+      time.value = time.max;
+      time.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    // Each label of a shape that its shape cannot hold in Chrome's measure. A label is
+    // centered in its shape, so its shape is twice its position wide and high.
+    overflowing() {
+      const found = [];
+      for (const text of document.querySelectorAll(".lc-stage svg g[data-key] > text")) {
+        const group = text.parentElement;
+        if (group.querySelector(":scope > path, :scope > line, :scope > polyline")) continue;
+        const width = 2 * Number(text.getAttribute("x"));
+        const height = 2 * Number(text.getAttribute("y"));
+        const box = text.getBBox();
+        const over = Math.max(-box.x, box.x + box.width - width, -box.y, box.y + box.height - height);
+        if (over > 0.5) found.push({ key: group.dataset.key, text: text.textContent, width, measured: Math.round(box.width), over: Math.round(over) });
+      }
+      return found;
+    },
+    // The contrast of every text a person can see, page and canvas, against what is behind it.
+    contrasts() {
+      const parse = (color) => {
+        const [r, g, b, a = 1] = color.match(/[\\d.]+/g).map(Number);
+        return { r, g, b, a };
+      };
+      const over = (top, bottom, alpha) => ({
+        r: top.r * alpha + bottom.r * (1 - alpha),
+        g: top.g * alpha + bottom.g * (1 - alpha),
+        b: top.b * alpha + bottom.b * (1 - alpha),
+        a: 1,
+      });
+      const luminance = ({ r, g, b }) => {
+        const channel = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      };
+      const ratio = (a, b) => {
+        const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (high + 0.05) / (low + 0.05);
+      };
+      const background = (element) => {
+        const chain = [];
+        for (let at = element; at; at = at.parentElement) chain.push(parse(getComputedStyle(at).backgroundColor));
+        let color = { r: 255, g: 255, b: 255, a: 1 };
+        for (const layer of chain.reverse()) if (layer.a > 0) color = over(layer, color, layer.a);
+        return color;
+      };
+      const opacity = (element, stop) => {
+        let product = 1;
+        for (let at = element; at && at !== stop; at = at.parentElement) product *= Number(getComputedStyle(at).opacity);
+        return product;
+      };
+      const found = [];
+      for (const element of document.body.querySelectorAll("*")) {
+        if (element.closest("svg, .lc-visually-hidden, [hidden]") || element.matches(":disabled")) continue;
+        const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() !== "");
+        if (!own || element.getClientRects().length === 0) continue;
+        const style = getComputedStyle(element);
+        const behind = background(element);
+        const shown = over(parse(style.color), behind, parse(style.color).a * opacity(element, null));
+        const size = parseFloat(style.fontSize);
+        const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+        found.push({ where: "page", text: element.textContent.trim().slice(0, 40), ratio: ratio(shown, behind), needed: large ? 3 : 4.5, dimmed: false });
+      }
+      const svg = document.querySelector(".lc-stage svg");
+      const canvas = parse(getComputedStyle(svg.querySelector(":scope > rect")).fill);
+      for (const text of svg.querySelectorAll("g[data-key] > text")) {
+        const group = text.parentElement;
+        const shape = group.querySelector(":scope > rect, :scope > ellipse, :scope > polygon");
+        const alpha = opacity(text, svg);
+        if (alpha === 0) continue;
+        const fill = shape ? parse(getComputedStyle(shape).fill) : canvas;
+        const groupAlpha = opacity(group, svg);
+        const behind = over(fill, canvas, shape ? groupAlpha : 1);
+        const shown = over(parse(getComputedStyle(text).fill), canvas, alpha);
+        const size = Number(text.getAttribute("font-size")) * svg.getScreenCTM().a;
+        found.push({ where: "canvas", text: text.textContent.slice(0, 40), ratio: ratio(shown, behind), needed: size >= 24 ? 3 : 4.5, dimmed: alpha < 1 });
+      }
+      return found;
+    },
+  };
+  true
+`;
+
+const chromePath = findChrome();
+// In continuous integration a missing browser is an error; on a machine without Chrome the
+// tests are skipped, and say so.
+const required = process.env.CI !== undefined;
+
+describe.skipIf(chromePath === undefined && !required)("the OSI model in Google Chrome", () => {
+  let chrome: Chrome;
+  const file = (): string => {
+    const path = inject("pages")["osi-model"];
+    if (!path) throw new Error("no offline file osi-model");
+    return `file://${path}`;
+  };
+
+  /** A page with the offline file open, its probes installed, in the appearance asked. */
+  async function opened(scheme: "light" | "dark" = "light"): Promise<Page> {
+    const page = await chrome.page(WIDTH, HEIGHT);
+    await page.appearance(scheme);
+    await page.beforeEveryDocument(CLOCK);
+    await page.open(file());
+    await page.until(`document.querySelector("h1")?.textContent !== ""`, 5000);
+    await page.evaluate(PROBES);
+    return page;
+  }
+
+  beforeAll(async () => {
+    if (chromePath === undefined) throw new Error("Chrome is required here: install it, or name it in LONELY_CHART_CHROME.");
+    chrome = await Chrome.launch(chromePath);
+  });
+
+  afterAll(async () => {
+    await chrome?.close();
+  });
+
+  test("opens under its own policy, asks for nothing, and reports no error", async () => {
+    const page = await opened();
+    const requests = page.events
+      .filter((event) => event.method === "Network.requestWillBeSent")
+      .map((event) => (event.params.request as { url: string }).url);
+    expect(requests).toEqual([file()]);
+    const problems = page.events.filter(
+      (event) =>
+        event.method === "Runtime.exceptionThrown" ||
+        (event.method === "Log.entryAdded" && ["error", "warning"].includes((event.params.entry as { level: string }).level)) ||
+        (event.method === "Runtime.consoleAPICalled" && ["error", "warning", "assert"].includes(event.params.type as string)),
+    );
+    expect(problems).toEqual([]);
+    expect(await page.evaluate("document.querySelector('h1').textContent")).toBe("The OSI model, and what TCP/IP implements");
+    await page.close();
+  });
+
+  test("plays to its end and back on Chrome's own frames, ending where a jump lands", async () => {
+    const page = await opened();
+    const start = await page.evaluate<string>("__probe.canvas()");
+    await page.evaluate(`
+      const speed = document.querySelector(".lc-speed");
+      speed.value = "2";
+      speed.dispatchEvent(new Event("change", { bubbles: true }));
+      __probe.button("Play").click();
+    `);
+    const seen: string[] = [];
+    const watch = async (done: string): Promise<void> => {
+      const end = Date.now() + 20_000;
+      for (;;) {
+        const scene = await page.evaluate<string>("__probe.scene()");
+        if (seen.at(-1) !== scene) seen.push(scene);
+        if (await page.evaluate<boolean>(done)) return;
+        if (Date.now() > end) throw new Error(`the story did not arrive: ${seen.join(", ")}`);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    };
+    await watch(`__probe.scene() === "Scene 6 of 6" && __probe.time().value === __probe.time().max && __probe.button("Play") !== undefined`);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6].map((at) => `Scene ${at} of 6`));
+    const end = await page.evaluate<string>("__probe.canvas()");
+
+    seen.length = 0;
+    await page.evaluate(`__probe.button("Reverse").click(); __probe.button("Play").click();`);
+    await watch(`__probe.scene() === "Scene 1 of 6" && __probe.time().value === "0" && __probe.button("Play") !== undefined`);
+    expect(seen).toEqual([6, 5, 4, 3, 2, 1].map((at) => `Scene ${at} of 6`));
+    // Back at the start, the canvas is the one the page opened with.
+    expect(await page.evaluate<string>("__probe.canvas()")).toBe(start);
+    const longest = await page.evaluate<number>("__lc.longestFrameMs");
+    console.info(`The longest time between two frames while the story played: ${longest.toFixed(1)} ms.`);
+    await page.close();
+
+    // A second page that jumps to the end draws the same canvas as the one that played there.
+    const jumped = await opened();
+    await jumped.evaluate("__probe.endOf(5)");
+    expect(await jumped.evaluate<string>("__probe.canvas()")).toBe(end);
+    await jumped.close();
+  });
+
+  test("every label fits its shape in Chrome's own measure, at the end of every scene", async () => {
+    const page = await opened();
+    const found: Record<string, unknown[]> = {};
+    for (let at = 0; at < 6; at++) {
+      await page.evaluate(`__probe.endOf(${at})`);
+      const over = await page.evaluate<unknown[]>("__probe.overflowing()");
+      if (over.length > 0) found[`scene ${at + 1}`] = over;
+    }
+    expect(found).toEqual({});
+    await page.close();
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`every text reaches its contrast in the ${scheme} theme, at the end of every scene`, async () => {
+      const page = await opened(scheme);
+      const failing = new Map<string, unknown>();
+      let measured = 0;
+      for (let at = 0; at < 6; at++) {
+        await page.evaluate(`__probe.endOf(${at})`);
+        const found = await page.evaluate<Array<{ where: string; text: string; ratio: number; needed: number; dimmed: boolean }>>("__probe.contrasts()");
+        for (const item of found) {
+          // A dimmed label is context behind the spotlight, drawn faint on purpose.
+          if (item.dimmed) continue;
+          measured++;
+          if (item.ratio < item.needed) failing.set(`${item.where}: ${item.text}`, { ratio: Number(item.ratio.toFixed(2)), needed: item.needed });
+        }
+      }
+      expect(measured).toBeGreaterThan(50);
+      expect(Object.fromEntries(failing)).toEqual({});
+      await page.close();
+    });
+  }
+});

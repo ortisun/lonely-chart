@@ -310,7 +310,7 @@ player is 11.1 kilobytes compressed without content
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The address may name the theme with `?theme=light` or `?theme=dark`. |
-| 2026-12-11 | Corrected: moving the time slider while the story played paused it at the time it had, not at the time chosen. The slider now goes to the time chosen, as the table of controls says, and a test moves it while playing. |
+| 2026-12-11 | Correction: dragging the time slider moves the story to the time dragged to; it used to pause and stay where it was ([the note](../../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | A viewer explores an entity: selects it by a click or Enter, reads its panel, follows its relations and views, goes back, and returns to the frame they left ([the note](../../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan can be dropped on the page to play it, with an invitation while it is dragged and a message for a file that is not a plan ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas is navigable with the keyboard: the arrow keys move a ring between its objects, and O opens the outline ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)). |
