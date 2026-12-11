@@ -65,6 +65,21 @@ body {
   height: 100%;
 }
 
+/* The canvas fills its stage, so its focus outline is drawn inside the edge. */
+.lc-stage svg:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Read by a screen reader, not shown: the object the keyboard is on. */
+.lc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .lc-controls {
   display: flex;
   flex-wrap: wrap;

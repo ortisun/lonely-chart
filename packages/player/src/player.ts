@@ -1,10 +1,15 @@
 import type { Plan, Scene, Story } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import {
+  type CanvasObject,
+  type Direction,
   type Outline,
   PlanIndex,
   type Position,
+  describeObject,
   frameAt,
+  nearest,
+  objectsAt,
   onlyNext,
   outlineAt,
   pathTo,
@@ -50,6 +55,10 @@ export class Player {
   private lastTick: number | null = null;
   private outlineKey = "";
   private readonly listeners: Array<() => void> = [];
+  /** The key of the object the keyboard is on, kept while the canvas has the focus and after. */
+  private cursorKey: string | null = null;
+  private canvasFocused = false;
+  private pointerFocus = false;
 
   constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
     this.index = new PlanIndex(plan);
@@ -79,6 +88,51 @@ export class Player {
 
   get current(): PlayerState {
     return this.state;
+  }
+
+  /** The object the keyboard is on, or null before an arrow key reached one. */
+  get cursor(): CanvasObject | null {
+    return this.objects().find((object) => object.key === this.cursorKey) ?? null;
+  }
+
+  /**
+   * Move the keyboard cursor to the nearest object in a direction (design 2, contract 5) and
+   * say what it is. From no object, or from one that is gone, it goes to the first object in
+   * reading order. Past the edge it stays and says so. The story does not move.
+   *
+   * @example
+   * player.moveCursor("down"); // the status reads "Network."
+   */
+  moveCursor(direction: Direction): CanvasObject | null {
+    const objects = this.objects();
+    const from = objects.find((object) => object.key === this.cursorKey);
+    if (!from) return this.placeCursor(objects[0] ?? null, "Nothing is shown on the canvas yet.");
+    const to = nearest(objects, from.key, direction);
+    if (!to) {
+      this.announce(`Nothing further ${direction === "left" || direction === "right" ? "to the " : ""}${direction}. ${describeObject(from)}`);
+      return from;
+    }
+    return this.placeCursor(to, "");
+  }
+
+  /** Move the focus to the outline, which describes the whole scene in words. */
+  openOutline(): void {
+    this.elements.outline.focus();
+  }
+
+  private objects(): CanvasObject[] {
+    return objectsAt(this.index, this.position, { reducedMotion: this.state.reducedMotion });
+  }
+
+  private placeCursor(object: CanvasObject | null, otherwise: string): CanvasObject | null {
+    this.cursorKey = object?.key ?? null;
+    this.announce(object ? describeObject(object) : otherwise);
+    this.draw();
+    return object;
+  }
+
+  private announce(text: string): void {
+    this.elements.status.textContent = text;
   }
 
   private get story(): Story {
@@ -261,6 +315,8 @@ export class Player {
 
   private draw(): void {
     const options = { reducedMotion: this.state.reducedMotion };
+    // The ring shows only while the keyboard is on the canvas, as a focus outline does.
+    this.renderer.setCursor(this.canvasFocused ? this.cursorKey : null);
     this.renderer.render(frameAt(this.index, this.position, options));
     this.controls();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
@@ -333,7 +389,7 @@ export class Player {
   }
 
   private wire(): void {
-    const { play, previous, next, restart, reverse, speed, time, chapters, reduce, stage } = this.elements;
+    const { play, previous, next, restart, reverse, speed, time, chapters, reduce, stage, canvas } = this.elements;
     const on = <K extends keyof HTMLElementEventMap>(
       target: HTMLElement | Window,
       type: K,
@@ -357,10 +413,47 @@ export class Player {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-scene]");
       if (button?.dataset["scene"]) this.jump(button.dataset["scene"]);
     });
+    // A click focuses the canvas too, but only the keyboard places the cursor.
+    on(canvas as unknown as HTMLElement, "pointerdown", () => {
+      this.pointerFocus = true;
+    });
+    on(canvas as unknown as HTMLElement, "focus", () => {
+      this.canvasFocused = true;
+      if (this.pointerFocus) {
+        this.pointerFocus = false;
+        this.draw();
+        return;
+      }
+      const cursor = this.cursor;
+      if (cursor) {
+        this.announce(describeObject(cursor));
+        this.draw();
+      } else {
+        this.placeCursor(this.objects()[0] ?? null, "Nothing is shown on the canvas yet.");
+      }
+    });
+    on(canvas as unknown as HTMLElement, "blur", () => {
+      this.canvasFocused = false;
+      this.pointerFocus = false;
+      this.draw();
+    });
     on(window, "keydown", (event) => {
       // A key typed in a field belongs to the field.
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, select, textarea") || event.altKey || event.ctrlKey || event.metaKey) return;
+      // On the canvas, the arrow keys move between its objects instead of between scenes.
+      const arrows: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+      const direction = arrows[event.key];
+      if (direction && target === canvas) {
+        event.preventDefault();
+        this.moveCursor(direction);
+        return;
+      }
+      if (event.key === "o" || event.key === "O") {
+        event.preventDefault();
+        this.openOutline();
+        return;
+      }
       const actions: Record<string, () => void> = {
         " ": () => this.toggle(),
         k: () => this.toggle(),
@@ -392,6 +485,8 @@ export class Player {
 interface Elements {
   stage: HTMLElement;
   canvas: SVGSVGElement;
+  status: HTMLElement;
+  outline: HTMLElement;
   play: HTMLButtonElement;
   previous: HTMLButtonElement;
   next: HTMLButtonElement;
@@ -431,8 +526,14 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
 
   const stage = element("div", { class: "lc-stage" });
   const canvas = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  canvas.setAttribute("aria-label", `The canvas of ${plan.document.title}. The outline describes it.`);
-  stage.append(canvas);
+  canvas.setAttribute(
+    "aria-label",
+    `The canvas of ${plan.document.title}. The arrow keys move between its objects, and O opens the outline, which describes it.`,
+  );
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight O");
+  const status = element("p", { class: "lc-visually-hidden", "aria-live": "polite" });
+  stage.append(canvas, status);
 
   const choices = element("div", { class: "lc-choices", role: "group", "aria-label": "Choices" });
   choices.hidden = true;
@@ -470,7 +571,7 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   }
   chapters.append(element("h2", {}, "Scenes"), list);
 
-  const outline = element("section", { class: "lc-outline", "aria-label": "Outline" });
+  const outline = element("section", { class: "lc-outline", "aria-label": "Outline", tabindex: "-1" });
   const outlineScene = element("h2", { "aria-live": "polite" });
   const outlineShown = element("p");
   const outlineChanges = element("ol");
@@ -492,6 +593,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   return {
     stage,
     canvas,
+    status,
+    outline,
     play,
     previous,
     next,

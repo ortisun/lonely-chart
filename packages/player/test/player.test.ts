@@ -217,6 +217,59 @@ describe("the player", () => {
     expect(choices?.hidden).toBe(true);
   });
 
+  test("moves between the objects of the canvas with the arrow keys, and says what each is", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const canvas = root.querySelector<SVGSVGElement>(".lc-stage svg") as SVGSVGElement;
+    const status = root.querySelector(".lc-stage .lc-visually-hidden");
+    const ring = () => canvas.querySelector("[data-cursor]");
+    const on = (key: string) => canvas.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    player.jump("down-the-sender");
+    player.seek(99_999);
+    expect(canvas.getAttribute("tabindex")).toBe("0");
+    // Reaching the canvas with the keyboard puts the cursor on the first object.
+    canvas.focus();
+    expect(player.cursor?.name).toBe("Sender");
+    expect(status?.textContent).toBe("Sender.");
+    expect(ring()?.hasAttribute("display")).toBe(false);
+    on("ArrowDown");
+    on("ArrowDown");
+    expect(status?.textContent).toBe("Presentation.");
+    // On the canvas the arrows move the cursor, never the story.
+    expect(player.current.path.at(-1)).toBe("down-the-sender");
+    for (let step = 0; step < 5; step += 1) on("ArrowDown");
+    on("ArrowRight");
+    expect(status?.textContent).toBe("The message: 0110 1001 0011 1010 1100 0101, pointed at.");
+    on("ArrowDown");
+    expect(status?.textContent).toBe("The cable between the two hosts.");
+    on("ArrowDown");
+    expect(status?.textContent).toBe("Nothing further down. The cable between the two hosts.");
+    // Leaving the canvas hides the ring and keeps the place; coming back says where it is.
+    canvas.blur();
+    expect(ring()?.getAttribute("display")).toBe("none");
+    canvas.focus();
+    expect(status?.textContent).toBe("The cable between the two hosts.");
+    // Away from the canvas the arrows go back to moving between scenes.
+    canvas.blur();
+    press("ArrowLeft");
+    expect(player.current.timeMs).toBe(0);
+  });
+
+  test("opens the outline with O, and follows the cursor into a scene with fewer objects", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const canvas = root.querySelector<SVGSVGElement>(".lc-stage svg") as SVGSVGElement;
+    canvas.focus();
+    expect(player.cursor).toBeNull();
+    expect(root.querySelector(".lc-stage .lc-visually-hidden")?.textContent).toBe("Nothing is shown on the canvas yet.");
+    player.seek(99_999);
+    expect(player.moveCursor("down")?.name).toBe("The seven layers of the OSI model");
+    player.jump("two-hosts");
+    player.seek(99_999);
+    // The title is not in this scene: the next arrow starts again from the first object.
+    expect(player.cursor).toBeNull();
+    press("o");
+    expect(document.activeElement).toBe(root.querySelector(".lc-outline"));
+  });
+
   test("refuses a plan without a story with a sentence", () => {
     const empty = { ...plan("osi-model"), stories: [] };
     expect(() => new Player(root, empty, theme, { reducedMotion: false })).toThrow(

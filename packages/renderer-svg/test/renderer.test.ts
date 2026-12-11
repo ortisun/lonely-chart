@@ -6,7 +6,7 @@ import { type Frame, type NodeFrame, PlanIndex, frameAt, pathTo } from "@lonely-
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -70,6 +70,30 @@ describe("the SVG renderer", () => {
     expect(group?.querySelector("text")?.getAttribute("fill")).toBe("#e7e9ee");
     expect(element.querySelector("svg > rect")?.getAttribute("fill")).toBe("#15181e");
     expect(element.querySelector("marker path")?.getAttribute("fill")).toBe("#a7aebb");
+  });
+
+  test("rings the node of the keyboard cursor with a dashed line outside it, and follows it", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const ring = () => element.querySelector<SVGRectElement>("[data-cursor]");
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(ring()?.getAttribute("display")).toBe("none");
+    renderer.setCursor("b");
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(ring()?.hasAttribute("display")).toBe(false);
+    expect([ring()?.getAttribute("x"), ring()?.getAttribute("y")]).toEqual([String(600 - CURSOR_GAP), String(100 - CURSOR_GAP)]);
+    expect(ring()?.getAttribute("width")).toBe(String(400 + 2 * CURSOR_GAP));
+    expect(ring()?.getAttribute("stroke")).toBe(theme.focus);
+    expect(ring()?.getAttribute("stroke-dasharray")).toBe("10 6");
+    // Drawn above every node, so no node hides it.
+    expect(element.lastElementChild).toBe(ring());
+    renderer.render(frame([box("a", 100), box("b", 700)]));
+    expect(ring()?.getAttribute("x")).toBe(String(700 - CURSOR_GAP));
+    renderer.render(frame([box("a", 100)]));
+    expect(ring()?.getAttribute("display")).toBe("none");
+    renderer.setCursor(null);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(ring()?.getAttribute("display")).toBe("none");
   });
 
   test("removes what the frame no longer has and keeps the order of the frame", () => {
