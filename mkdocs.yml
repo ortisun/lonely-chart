@@ -32,9 +32,11 @@ nav:
           - guide/language/README.md
           - "Check a document": guide/language/check-a-document.md
           - "Format a document": guide/language/format-a-document.md
+          - "Build a plan": guide/language/build-a-plan.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md
+      - "The plan": reference/plan.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:

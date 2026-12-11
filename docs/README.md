@@ -10,7 +10,7 @@ summary: "The map of the documents: what the product is, how it is to be built, 
 
 lonely-chart is a tool for explaining complex things as stories over one model. These pages
 hold the plan of the product and describe what is built. The compiler of LCL and the
-commands `lonely-chart validate` and `lonely-chart fmt` are built; the rest is planned, and each page says so where
+commands `lonely-chart validate`, `fmt` and `build` are built; the rest is planned, and each page says so where
 it describes something that is not built.
 
 Read in this order to learn the plan:

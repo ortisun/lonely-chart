@@ -59,4 +59,5 @@ enters it when the tool is run.
 *   **Measured.** [The schema stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-schema-stage.md)
 *   **Measured.** [The semantic stage on the fixtures](../verification/2026-12-11-the-semantic-stage.md)
 *   **Measured.** [The WebAssembly spike: the compiler in the browser's engine](../verification/2026-12-11-the-webassembly-spike.md)
+*   **Measured.** [The written plan against its schema, its size and its time](../verification/2026-12-11-the-written-plan.md)
 *   **Measured.** [Transactions on the fixtures, and a drag at 1,000 entities in WebAssembly](../verification/2026-12-11-transactions.md)

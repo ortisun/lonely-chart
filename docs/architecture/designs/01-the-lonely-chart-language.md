@@ -320,13 +320,17 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     description and the execution plan, with timing in milliseconds, the view followed
     through each story, and morphs matched by entity
     ([the lowering stage](../../verification/2026-12-11-the-lowering-stage.md)). An action
-    that names no duration lasts 500 milliseconds. Writing the plan waits for the `build`
-    command and for
-    [decision record 10](../decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md).
+    that names no duration lasts 500 milliseconds. The plan is written as JSON by `build`, in
+    the form of
+    [decision record 10](../decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md),
+    with its JSON Schema generated in `packages/contracts/`
+    ([the written plan](../../verification/2026-12-11-the-written-plan.md)). The TypeScript
+    types are not generated yet.
 *   **Contract 4** is built in part on 2026-12-11: `lonely-chart validate <path>` takes a
     file or a folder, prints each diagnostic with its source line, and ends with the status
     1 on an error and 2 on a path it cannot use
-    ([Commands](../../reference/commands.md)). `build` and `serve` are not built.
+    ([Commands](../../reference/commands.md)). `build <path>` writes the plan of each
+    document; its option `--package` and `serve` are not built.
 *   **Build step 8** and the command `fmt` are built on 2026-12-11, as specified in
     [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
     ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on

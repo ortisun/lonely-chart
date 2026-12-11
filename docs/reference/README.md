@@ -3,7 +3,7 @@ title: "Reference"
 type: index
 area: reference
 date: 2026-12-10
-summary: "Pages for lookup: every command, every diagnostic of the compiler and the words of the project."
+summary: "Pages for lookup: every command, the written plan, every diagnostic of the compiler and the words of the project."
 ---
 
 # Reference
@@ -11,6 +11,7 @@ summary: "Pages for lookup: every command, every diagnostic of the compiler and 
 | Page | What the reader finds |
 |---|---|
 | [Commands](commands.md) | Every command of `lonely-chart`, with its arguments, its output and its exit status |
+| [The plan](plan.md) | Every key of the JSON that `lonely-chart build` writes and the player reads |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by stage, with its meaning, its reason, an example and the fix |
 | [Glossary](glossary.md) | The words of lonely-chart, each with one meaning, in alphabetical order |
 

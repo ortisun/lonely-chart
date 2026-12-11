@@ -74,6 +74,7 @@ below.
 |---|---|---|---|---|
 | The parser | The text of a document | Denial of service by size, depth or a long scalar; a crash | The limits of [design 3, contract 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts): 8 MiB a file (`LCL-P012`), 64 levels (`LCL-P011`), 1 MiB a scalar (`LCL-P013`). Any input gives a tree, never a panic | Built. 5,000 random texts give a tree each, a line of 100,000 brackets gives one diagnostic ([the compiler, "The rules"](compiler.md#the-rules)). The fuzzer of design 1, verification 4 is not built |
 | The command line, reading a folder | Files named `.lcl`, which may be links, devices or huge | Information disclosure and tampering through a symbolic link that leads outside the folder; denial of service by a device such as `/dev/zero` or a file of gigabytes | Under a folder, a symbolic link or a special file is skipped and reported. A file that is not a regular file is refused before it is opened. A file larger than 8 MiB is refused by its size, unread | Built on 2026-12-11, with the tests `a_symbolic_link_in_a_folder_is_skipped_and_its_target_is_left_alone`, `a_file_that_is_not_a_regular_file_is_refused_unread` and `a_file_larger_than_the_limit_is_refused_by_its_size` in `apps/cli/tests/cli.rs` |
+| The command line, writing plans | A file or a link where `build` writes `<name>.plan.json` | Tampering: a symbolic link planted in a folder from someone else, named like a plan, that leads the command to overwrite a file outside the folder | A plan is written only over a regular file or where no file is; a symbolic link or a special file in its place stops the command with the status 2 | Built on 2026-12-11, with the test `build_does_not_write_through_a_symbolic_link` in `apps/cli/tests/cli.rs` |
 | Paths in a document | `source` and `asset` of a view | Information disclosure: a path to a file outside the project, such as `../../.ssh/id_ed25519` | An absolute path, or one whose `..` climb above the document's folder, is refused with `LCL-R003`. The compiler only asks whether a file exists, and reads none | Built, with fixture 28. Not yet defended: a symbolic link inside the package that points outside passes `LCL-R004`, because only existence is checked. Build step 11 must resolve every link before it reads an asset into a bundle, and refuse a target outside the package |
 | Transactions | Operations from the studio, an agent or an importer | Tampering: an edit that destroys content; a result that cannot be read | A transaction applies whole or is refused whole; a result that does not parse is refused; offsets are checked against characters; the inverse gives back the exact bytes ([design 5](designs/05-transactions.md)) | Built. The review of an agent's transactions before they apply arrives with the studio |
 | Expressions | `=height * 2` in a signal or a field | Denial of service by an expression that never ends; code run from a document | A document contains no code ([the architecture, rule 4](architecture.md#the-rules)). Expressions are pure and typed, with a cost limit | Planned, build step 9. Today expressions are not evaluated: the names they read are checked, and nothing runs |
@@ -119,11 +120,12 @@ below.
 *   [The compiler](compiler.md): the limits and the tests of the parser.
 *   [Design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md): the limits,
     and fixture 28, a path that leaves the package.
-*   [Commands](../reference/commands.md): what `validate` and `fmt` read and write.
+*   [Commands](../reference/commands.md): what `validate`, `fmt` and `build` read and write.
 *   [The risks](../project/risks.md): risk 11, a hostile file that harms an author.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `build` writes plans, and refuses to write through a symbolic link ([Commands](../reference/commands.md#build)). |
 | 2026-12-11 | First written. Writing it found that the command line followed symbolic links under a folder, wrote through them with `fmt`, and read a file whole before its size was checked; these are corrected, with tests. |

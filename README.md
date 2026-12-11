@@ -12,8 +12,9 @@ that will edit a document for the studio ([the compiler](docs/architecture/compi
 `lonely-chart validate`
 checks documents with it ([Check a document](docs/guide/language/check-a-document.md)), and
 `lonely-chart fmt` writes them in the canonical form
-([Format a document](docs/guide/language/format-a-document.md)). The player, the studio and
-the other commands are not built yet.
+([Format a document](docs/guide/language/format-a-document.md)), and `lonely-chart build`
+writes the plan the player will play ([Build a plan](docs/guide/language/build-a-plan.md)).
+The player, the studio and `serve` are not built yet.
 
 | To learn | Read |
 |---|---|

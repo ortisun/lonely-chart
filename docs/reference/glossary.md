@@ -56,12 +56,14 @@ synonyms for them. The entries are in alphabetical order.
 | Studio | The surface where a story is made. |
 | Syntax tree | What the parse stage produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
+| Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Written plan, with the command `build` ([the plan](plan.md)). |
 | 2026-12-11 | Inverse, Patch and Path, with transactions ([design 5](../architecture/designs/05-transactions.md)). |
 | 2026-12-11 | Canonical form, with the formatter ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | Reduced form, with the reduced motion of transitions ([the compiler](../architecture/compiler.md)). |

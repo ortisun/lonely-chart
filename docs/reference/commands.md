@@ -12,7 +12,7 @@ This page lists every command of `lonely-chart`, the command line of the product
 arguments, what it prints and its exit status. It is complete: a command that is not on
 this page is not built. The commands are in the order a person uses them;
 [Check a document](../guide/language/check-a-document.md) explains `validate` with a worked
-example.
+example, and [Build a plan](../guide/language/build-a-plan.md) explains `build`.
 
 ## How to read an entry
 
@@ -120,17 +120,48 @@ reported and counted:
 Checked 1 file: 1 refused by the parser.
 ```
 
+### `build`
+
+Compiles documents of LCL and writes the plan of each, the JSON that the player plays.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart build <path>` |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it |
+| **Output** | Each diagnostic as `validate` prints it, `Wrote <file>.` for each plan written, then the line `Checked <n> files: ... Built <n> plans.`, to the standard output. A problem with the path or with a plan file, to the standard error |
+| **Exit status** | `0` when every document has a plan; `1` when a document has an error, and so no plan; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a plan cannot be written |
+| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, replacing a regular file of that name. A symbolic link or a special file in place of the plan is not written through: the command stops with the status 2 |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) |
+
+The plan holds every view, every step of every scene with its start and duration in
+milliseconds, and the defaults the document leaves out; [the plan](plan.md) lists every
+key. A warning or an information does not stop the plan. The same document always gives the
+same bytes. Run from the root of the repository:
+
+```bash
+lonely-chart build examples
+```
+
+```text
+Wrote `examples/golden/osi-model/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+A document with an error is reported and gets no plan; the line ends with
+`Built 0 plans; 1 document with an error has no plan.` and the status is 1.
+
 ## Not built
 
-`build` and `serve` are specified in
+`serve` and the option `--package` of `build` are specified in
 [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) and arrive
 with milestone 1 of [the roadmap](../project/roadmap.md). Until then the command line
-refuses them as unknown commands, with the status 2.
+refuses them, with the status 2.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `build` is built: it writes the plan of each document as JSON ([decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | Corrected: a symbolic link or a special file under a folder was read, and `fmt` wrote through a link; a file larger than the limit was read whole. Now they are skipped, refused or refused by size ([the threat model](../architecture/threat-model.md)). |
 | 2026-12-11 | `fmt` is built ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | 2026-12-11 | First written, with `validate`. |
