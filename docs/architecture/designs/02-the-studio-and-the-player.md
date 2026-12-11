@@ -11,10 +11,10 @@ summary: "The specification of the experience: the three surfaces, the flows an 
 # Design 2: The studio and the player
 
 *   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build step 2, the
-    player, without exploring.
+    player, with exploring of entities.
 *   **What works:** The player plays a plan from the repository with the list of scenes,
-    pause, seek, choices, reduced motion, the outline and the keyboard
-    ([Play a story](../../guide/player/play-a-story.md)).
+    pause, seek, choices, reduced motion, the outline, the keyboard, and exploring an entity
+    with a return to the moment left ([Play a story](../../guide/player/play-a-story.md)).
 *   **Owner's request:** Section 2 and section 3 of
     [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
     "a modern, welcoming, polished web application" that is "approachable for
@@ -261,3 +261,10 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     while the file is over it and a message that names a file that is not a plan; **Open a
     plan** remains the keyboard's way, and the offline file takes no other plan
     ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)).
+*   **2026-12-11.** Contract 2 is built for the state Exploring when the viewer selects an
+    entity: a click or Enter selects it, a panel gives its description, state, relations and
+    views, a relation drills down to its other end and changes the view when needed, Back
+    retraces the steps, and Escape returns to the position left. Selecting a branch is not
+    built. Verification 3 is checked by a test of the runtime at every scene of the OSI
+    Model; Goal 3 holds for one viewer, since there is no presenter until Phase 4
+    ([the note](../../verification/2026-12-11-exploring.md)).

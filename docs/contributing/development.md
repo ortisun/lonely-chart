@@ -59,13 +59,13 @@ of `crates/lcl-wasm`, write their schema again with
     pnpm -s typecheck
     pnpm -s test
     ...
-          Tests  77 passed (77)
+          Tests  89 passed (89)
     uv run python tools/check_npm_licenses.py
     Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    96 pages (6 brief, 6 concept, 12 decision, 5 design, 11 guide, 17 index, 2 plan, 20 record, 8 reference, 1 standard, 8 template)
+    97 pages (6 brief, 6 concept, 12 decision, 5 design, 11 guide, 17 index, 2 plan, 21 record, 8 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...

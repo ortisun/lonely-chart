@@ -160,6 +160,7 @@ its first object. Then:
 | Key, on the canvas | Action |
 |---|---|
 | Up, Down, Left, Right arrow | Move the ring to the nearest object that way, keeping to the row or the column when there is one |
+| Enter | Explore the object under the ring, when it is an entity ([Explore an entity](#explore-an-entity)) |
 | O | Open the outline: the focus moves to it, to read the whole scene |
 | Tab | Leave the canvas for the controls; the ring hides and keeps its place |
 
@@ -183,6 +184,44 @@ The message: 0110 1001 0011 1010 1100 0101, pointed at.
 ring of the keyboard is dashed and stands outside the object. Down from the message reaches
 "The cable between the two hosts", and one more Down says "Nothing further down." The ring
 stays on its object while the story plays, as long as the object is shown.
+
+## Explore an entity
+
+You can leave the story at any moment to look at one entity: what it is, what it is related
+to, and the other views that show it. Then you return to the exact moment you left.
+
+1.  **Select an entity.** Click it on the canvas, or move the ring to it with the arrow keys
+    and press Enter. The pointer turns into a hand over what can be selected. The story
+    pauses, the entity keeps its solid stroke, its relations and their other ends stay
+    lit, and the rest dims. A panel titled **Exploring** opens above the outline.
+2.  **Read the panel.** It gives the title, the scene and time where the story waits, the
+    entity's description, its state now when it has one ("Now: 0110 1001 …" for the
+    message), its relations, and the views it is **Seen in**, the current one marked.
+3.  **Go further.** A relation selects the entity at its other end; when the current view
+    does not show it, the canvas changes to a view that does. A view of **Seen in** shows the
+    same entity in that view. A click on another entity of the canvas selects it.
+4.  **Go back.** **Back** (Backspace) returns to the entity and view before.
+5.  **Return.** **Return to the story** (Escape) shows the frame you left, paused at the same
+    time. Any control of the story, such as **Play**, **Next**, a scene of the list, or the
+    time slider, also returns first and then does what it says.
+
+At the end of "Down the sender", clicking the sender's Transport, then the relation in the
+panel, then Escape, goes like this:
+
+| Action | Canvas | Panel |
+|---|---|---|
+| Click Transport | The view Hosts, Transport pointed at, the other layers dimmed | **Transport**, "The story waits at Down the sender, 4.4 s.", "Delivery from one program to another", the relation "TCP/IP transport layer covers Transport", **Seen in** Stack, Hosts (marked), Models |
+| Click "TCP/IP transport layer covers Transport" | The view Models, the TCP/IP transport layer and its arrow to Transport pointed at, Transport half lit | **TCP/IP transport layer**, the same relation, **Seen in** Models |
+| Escape | The frame of 4.4 s in "Down the sender", as before the click | Hidden |
+
+A screen reader hears "Transport, selected, in the view Hosts. 1 relation. Escape returns
+to the story." on selecting, and "Back in the story: Down the sender, at 4.4 seconds." on
+return. After a button of the panel, the focus goes to the panel's title, since the panel is
+built again.
+
+Only entities can be selected: a box drawn with a text of its own, such as the receiver's
+layers in the view Hosts, is a drawing and not part of the model, so clicking it does
+nothing.
 
 ## Take a choice
 
@@ -217,13 +256,16 @@ line readable: the contrast of each pair of colors is recorded and checked by a 
 *   **The development server runs only from a clone of the repository.** Outside it, play a
     folder with `lonely-chart serve` ([Preview a folder with serve](preview-a-folder-with-serve.md))
     or a story's offline file ([Share a story as one file](share-a-story-as-one-file.md)).
-*   **A viewer follows the story but does not explore it.** Selecting an entity, drilling
-    down and returning to a checkpoint (the "Exploring" state of
+*   **Exploring selects entities, not branches.** Trying a choice that the story did not
+    take and coming back from it (the other half of the "Exploring" state of
     [design 2, contract 2](../../architecture/designs/02-the-studio-and-the-player.md#3-contracts))
-    are not built.
+    is not built; take the choice and use **Previous** to come back. A relation itself, or a
+    connector, cannot be selected; the panel lists the relations.
+*   **The panel comes after the controls in the order of Tab.** From the canvas, Tab passes
+    the playback controls before it reaches the panel; Escape and Backspace work from
+    anywhere.
 *   **The arrow keys reach objects, not their parts or their connectors.** The relations
-    between objects are named in the outline. Selecting an object to explore it is part of
-    exploring, which is not built.
+    between objects are named in the outline and in the panel of exploring.
 *   **No control of the page chooses the theme;** it follows the system. Forced colors, the
     high contrast mode of Windows, are not handled.
 *   **A label smaller than 6 pixels on the screen is not drawn,** so a small window shows
@@ -256,6 +298,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A viewer explores an entity: selects it by a click or Enter, reads its panel, follows its relations and views, goes back, and returns to the frame they left ([the note](../../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan can be dropped on the page to play it, with an invitation while it is dragged and a message for a file that is not a plan ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas is navigable with the keyboard: the arrow keys move a ring between its objects, and O opens the outline ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme, followed from the system's appearance ([the note](../../verification/2026-12-11-the-dark-theme.md)). |

@@ -30,6 +30,7 @@ synonyms for them. The entries are in alphabetical order.
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
+| Exploring | The state of a viewer who left the story to look at one entity, its relations and its views. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Frame | What the canvas shows at one position of a story: the camera, the background and each visible node with its shape, place, labels and opacity. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
@@ -80,6 +81,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Exploring". |
 | 2026-12-11 | "Keyboard cursor". |
 | 2026-12-11 | "Annotation", "Asset set" and "Manifest", and "Asset" names its checksum, with the first asset sets. |
 | 2026-12-11 | "Theme", with the dark theme. |
