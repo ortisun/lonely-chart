@@ -18,6 +18,7 @@ and the usability sessions.
 | Day | Note | Result |
 |---|---|---|
 | 2026-12-11 | [The compiler in the browser](2026-12-11-the-compiler-in-the-browser.md) | The native answer on all 30 fixtures and the OSI Model in Chrome; a module of 129,514 bytes with gzip that starts in 1.2 ms and compiles 1,000 entities in 8.3 ms, against 5.2 natively |
+| 2026-12-11 | [The browser playthrough](2026-12-11-the-browser-playthrough.md) | The offline file of the OSI Model plays to its end and back in Google Chrome, under its policy, with every label in its shape and every text at its contrast; the time slider did nothing, and is corrected |
 | 2026-12-11 | [The math spike](2026-12-11-the-math-spike.md) | A derivation step written as a tree moves its matched terms onto MathJax 4.1.3 output exactly, found by `\cssId`, with no network |
 | 2026-12-11 | [The Mermaid spike](2026-12-11-the-mermaid-spike.md) | Mermaid 12.4.1 names nodes, edges, labels and participants by the source on every render and after an edit; messages need sender, receiver and rank; colliding edge names stop it from rendering |
 | 2026-12-11 | [The slow drags](2026-12-11-the-slow-drags.md) | The slow drags after a series of compilations come back only with other work on the machine: 1 of 10,000 over 16 ms on a quiet machine, a third with every core busy; memory growth and V8 warming ruled out |

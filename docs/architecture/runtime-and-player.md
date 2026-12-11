@@ -272,6 +272,34 @@ labels are drawn and compared too.
 The path is the one the story plays by itself, taking the first way at a choice. Exploring
 is checked apart, by the tests of [exploring](#exploring).
 
+## The browser playthrough
+
+jsdom, where the golden playthrough runs, has no layout, no fonts, no style cascade and no
+policy. `packages/player/test/browser.test.ts` opens the offline file of the OSI Model, as
+`build --html` writes it, in Google Chrome headless at 1280 by 800 pixels, and checks what
+only a browser can show.
+
+| Check | What it refuses |
+|---|---|
+| The policy | A request for anything but the file, an error or a warning in the console, an exception |
+| The playthrough | A story that, played at 2× on Chrome's animation frames, does not pass its scenes in order to the end and back to the start |
+| The same frame | An end, reached by playing, whose canvas differs from the one a jump to the end draws; a start, reached by coming back, that differs from the canvas the page opened with |
+| The labels | A label of a shape wider or taller than its shape in Chrome's measure, at the end of every scene |
+| The contrast | A text of the page or a label of the canvas below 4.5:1, or 3:1 when large, against what is behind it, at the end of every scene, in the light and the dark theme |
+
+Chrome is driven by `packages/player/test/chrome.ts` over the Chrome DevTools Protocol, on
+the WebSocket that Node carries, so the test adds no package. A script given to the page
+before its own makes the player's clock read each frame's time times 5: Chrome draws every
+frame, and the story plays in about 2 seconds. The renderer sizes a label by assuming letters
+0.56 of their size wide; the labels check is where a font wider than that would show. A
+dimmed label, the context behind a spotlight, is left out of the contrast check: at half
+opacity it falls to 2.16:1, which is for design 2 to settle
+([the note](../verification/2026-12-11-the-browser-playthrough.md)).
+
+The test runs in `make check` when Chrome is installed, found at its usual place or named
+in `LONELY_CHART_CHROME`, and is skipped otherwise. In continuous integration it is never
+skipped: a runner without Chrome fails.
+
 ## The accessibility checks
 
 The criteria of WCAG 2.2 that a machine can judge on the page are checked in every run of
@@ -286,7 +314,7 @@ that offers choices, the page without a plan, a message, and the invitation to d
 | 2.4.6 Headings and Labels | An empty heading that is not a live region filled later |
 | 3.1.1 Language of Page | A page of the player, of the offline file or of `serve` whose `<html>` does not give `lang="en"` |
 | 4.1.2 Name, Role, Value | A control or a focusable element without an accessible name; a file input without its label; `aria-pressed` off a button or with a wrong value; a wrong `aria-current`; something focusable inside `aria-hidden`; an `id` used twice |
-| 1.4.3 and 1.4.11, contrast | Checked apart, from the tokens of both themes, by `theme.test.ts` |
+| 1.4.3 and 1.4.11, contrast | Checked apart: from the tokens of both themes by `theme.test.ts`, and on every text of the page and the canvas in Chrome by [the browser playthrough](#the-browser-playthrough) |
 
 The checks are written in the test rather than taken from axe-core, the usual library,
 because axe-core is under the Mozilla Public License 2.0, a weak copyleft license that the
@@ -404,6 +432,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The browser playthrough: the offline file of the OSI Model played to its end and back in Google Chrome, with its policy, its labels and its contrast measured there ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The accessibility checks: the criteria of WCAG 2.2 judged on every state of the page, and why they are written in the test ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
 | 2026-12-11 | The golden playthrough: the frames at every checkpoint kept in a file, and the player played to the end and back against a player that jumps ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | Exploring: the position kept apart from the exploration, the state diagram, the frame on return checked by a test, and the rule that exploring never moves the story ([the note](../verification/2026-12-11-exploring.md)). |

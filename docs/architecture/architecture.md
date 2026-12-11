@@ -252,7 +252,7 @@ Each kind of test guards one rule of this page.
 | Native and WebAssembly builds give the same output for every fixture | One compiler |
 | Frame hash: the same plan and time give the same frame | One clock |
 | Renderer conformance suite | A second renderer can be trusted |
-| Golden presentations played end to end in a browser, forward and backward | The product works as a whole |
+| Golden presentations played end to end in a browser, forward and backward (built for the OSI Model in Google Chrome: [the browser playthrough](runtime-and-player.md#the-browser-playthrough)) | The product works as a whole |
 | Accessibility checks on the studio and the player | The WCAG 2.2 AA target |
 | Content check: every file under `libraries/` and `examples/` compiles and has a license entry | The content of the repository is real |
 
@@ -277,6 +277,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The golden presentation is played end to end in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The math spike is run ([the note](../verification/2026-12-11-the-math-spike.md)). |
 | 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |
 | 2026-12-11 | The fuzzer of the compiler is built ([the note](../verification/2026-12-11-the-fuzzer.md)). |
