@@ -214,6 +214,10 @@ Serving `examples` at http://127.0.0.1:4747/<secret>/
 Open that address in a browser: it works for this session only. Press Control-C to stop.
 ```
 
+The two lines are all `serve` writes to its output. When nothing reads that output any more,
+as with `lonely-chart serve examples | head -1` once the first line is read, the server goes
+on serving.
+
 A port in use gives
 ``The server cannot listen on 127.0.0.1:4747: Address already in use (os error 48). Choose another port with `--port`.``
 and the status 2.
@@ -230,6 +234,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Correction: `serve` goes on serving when its output is closed; it used to stop, which made two of its tests fail at random in continuous integration. |
 | 2026-12-11 | The example of `validate` on a folder checks 13 files, with the fixture of an import. |
 | 2026-12-11 | `serve` is built, for the player ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | `build --html` writes the offline file of each document ([decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
