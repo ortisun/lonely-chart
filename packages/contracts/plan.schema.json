@@ -311,7 +311,7 @@
       ]
     },
     "PropertyValue": {
-      "description": "The value of a property of a view or an appearance, typed by the schema of LCL.\n\nA number, a length or an angle is a number (an angle in degrees, a duration in\nmilliseconds); a point, a size, a region or a range is a list; an expression, a color, a\nchoice or a text is a text. The player reads values, never LCL.\n\n```\nuse lcl::lowering::PropertyValue;\n\nlet source = \"lcl: 1.0\\ndocument:\\n  id: x\\n  title: y\\nviews:\\n  - id: v\\n    kind: canvas\\n    appearances:\\n      - {id: box, at: [10, 20.5], rotate: 45deg, text: '7'}\\n\";\nlet plan = lcl::compile(source).plan.expect(\"no error\");\nlet properties = &plan.views[0].appearances[0].properties;\nassert_eq!(properties[0].1, PropertyValue::List(vec![PropertyValue::Number(10.0), PropertyValue::Number(20.5)]));\nassert_eq!(properties[1].1, PropertyValue::Number(45.0));\nassert_eq!(properties[2].1, PropertyValue::Text(\"7\".to_owned()));\n```",
+      "description": "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range).",
       "anyOf": [
         {
           "description": "A number.",

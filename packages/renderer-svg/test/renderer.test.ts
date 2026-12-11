@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { describe, expect, inject, test } from "vitest";
+
+import type { Plan } from "@lonely-chart/contracts";
+import { type Frame, type NodeFrame, PlanIndex, frameAt, pathTo } from "@lonely-chart/visual-runtime";
+
+import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
+import { SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+
+const theme = themeFromTokens(tokens);
+
+function svg(): SVGSVGElement {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  document.body.append(element);
+  return element;
+}
+
+function box(key: string, x: number, labels = ["Label"]): NodeFrame {
+  return {
+    key,
+    shape: "rectangle",
+    x,
+    y: 100,
+    width: 400,
+    height: 100,
+    points: [],
+    rotate: 0,
+    labels: labels.map((text) => ({ text, opacity: 1 })),
+    opacity: 1,
+    focus: false,
+    fill: null,
+    stroke: null,
+    strokeWidth: null,
+  };
+}
+
+function frame(nodes: NodeFrame[]): Frame {
+  return { view: "v", camera: { x: 0, y: 0, width: 1920, height: 1080 }, background: null, nodes };
+}
+
+describe("the SVG renderer", () => {
+  test("draws each node in one group moved by one transform, and keeps it from frame to frame", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    const first = element.querySelector('[data-key="a"]');
+    expect(first?.getAttribute("transform")).toBe("translate(100 100)");
+    expect(first?.querySelector("rect")?.hasAttribute("x")).toBe(false);
+    renderer.render(frame([box("a", 300), box("b", 600)]));
+    const moved = element.querySelector('[data-key="a"]');
+    // The same element, moved by its transform only.
+    expect(moved).toBe(first);
+    expect(moved?.getAttribute("transform")).toBe("translate(300 100)");
+    expect(element.getAttribute("viewBox")).toBe("0 0 1920 1080");
+  });
+
+  test("removes what the frame no longer has and keeps the order of the frame", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([box("a", 0), box("b", 500), box("c", 1000)]));
+    renderer.render(frame([box("c", 1000), box("a", 0)]));
+    const keys = [...element.querySelectorAll("[data-key]")].map((g) => g.getAttribute("data-key"));
+    expect(keys).toEqual(["c", "a"]);
+  });
+
+  test("does not draw a node outside the camera", () => {
+    const renderer = createRenderer(svg(), theme);
+    renderer.render(frame([box("in", 100), box("out", 5000)]));
+    expect(renderer.drawn).toBe(1);
+  });
+
+  test("does not draw a label too small to read", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    // 1920 scene units on 1920 pixels: a label of 38 units is 38 pixels.
+    renderer.setViewport(1920, 1080);
+    renderer.render(frame([box("a", 100)]));
+    expect(element.querySelectorAll("text")).toHaveLength(1);
+    // On 100 pixels the same label would be 2 pixels high.
+    renderer.setViewport(100, 56);
+    renderer.render(frame([box("a", 100)]));
+    expect(element.querySelectorAll("text")).toHaveLength(0);
+    expect(38 * (100 / 1920)).toBeLessThan(SMALLEST_LABEL_PIXELS);
+  });
+
+  test("writes a title that looks like markup as text", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([box("a", 100, ['<img src=x onerror="alert(1)">'])]));
+    expect(element.querySelector("img")).toBeNull();
+    expect(element.querySelector("text")?.textContent).toBe('<img src=x onerror="alert(1)">');
+  });
+
+  test("draws the last scene of the OSI model with its connectors and the focus of its spotlight", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["osi-model"] as string) as Plan);
+    const path = pathTo(index.story("main"), "what-tcp-ip-implements") as string[];
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(1920, 1080);
+    renderer.render(frameAt(index, { story: "main", path, timeMs: 5200 }));
+    expect(element.querySelectorAll("polyline")).toHaveLength(7);
+    const internet = element.querySelector('[data-key="internet"] rect');
+    expect(internet?.getAttribute("stroke")).toBe(theme.focus);
+    const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);
+    expect(texts).toContain("Internet: IP");
+    expect(texts).toContain("covers");
+  });
+});

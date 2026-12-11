@@ -16,8 +16,12 @@ the versioning rules that the owner set in
 ## Set up the repository
 
 The repository needs `rustup`, which installs the Rust version pinned in
-`rust-toolchain.toml`, `uv` for the Python tools, and `cargo-deny` for the license check
-(`cargo install cargo-deny`).
+`rust-toolchain.toml`, `uv` for the Python tools, `cargo-deny` for the license check
+(`cargo install cargo-deny`), and for the TypeScript packages Node 22 or later with pnpm
+10.26.1, the version that `packageManager` in `package.json` names (`corepack enable`
+installs it). `make check` installs the npm packages from `pnpm-lock.yaml`; to work on the
+player, run `pnpm install` once and `pnpm player`
+([Play a story](../guide/player/play-a-story.md)).
 
 1.  Install the hook that checks commit messages, once after cloning.
 
@@ -37,11 +41,20 @@ The repository needs `rustup`, which installs the Rust version pinned in
     cargo test --workspace
     ...
     uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
-    77 passed in 1.59s
+    82 passed in 1.51s
+    pnpm install --frozen-lockfile --silent
+    pnpm -s contracts:check
+    packages/contracts/src/plan.ts matches plan.schema.json.
+    pnpm -s typecheck
+    pnpm -s test
+    ...
+          Tests  37 passed (37)
+    uv run python tools/check_npm_licenses.py
+    Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    51 pages (5 brief, 4 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 record, 2 reference, 1 standard, 8 template)
+    77 pages (6 brief, 6 concept, 10 decision, 5 design, 6 guide, 16 index, 2 plan, 12 record, 5 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -62,6 +75,7 @@ push to `main` and `develop`.
 | Job | What it refuses |
 |---|---|
 | `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
+| `typescript` | TypeScript types that differ from the schema of the plan (`pnpm contracts:check`), a type error, a failing test of the runtime, the renderer or the player, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line, so the job installs Rust too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -233,6 +247,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Node and pnpm join the setup; `make check` and the job `typescript` check the TypeScript packages and the licenses of npm packages. |
 | 2026-12-11 | `make content` checks the documents under `examples/` ([the monorepo, rule 1](../architecture/monorepo.md#the-rules)). |
 | 2026-12-11 | `make check` also refuses public code without documentation, a branch whose features change no page, and a diagnostic without its entry in the reference. The skill `lonely-chart-documentation` ([the owner's rule](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
 | 2026-12-11 | An agent finishes its feature into `develop`, and a commit names no co-author ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |

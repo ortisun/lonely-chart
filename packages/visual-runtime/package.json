@@ -1,0 +1,13 @@
+{
+  "name": "@lonely-chart/visual-runtime",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@lonely-chart/contracts": "workspace:*"
+  }
+}

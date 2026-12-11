@@ -157,33 +157,34 @@ stories:
       - id: down-the-sender
         covers: [follow-encapsulation]
         actions:
+          # The message is in every spotlight: it is what the scene follows.
           - reveal: message
-          - spotlight: application
+          - spotlight: [application, message]
           - move: {target: message, to: [560, 270], duration: 500ms}
           - move: {target: message, to: [560, 380], duration: 500ms}
           # From here down, each layer adds its own header in front of what it received.
           - together:
               - move: {target: message, to: [560, 490], duration: 600ms}
               - set-state: {target: message, state: segment, duration: 600ms}
-              - spotlight: transport
+              - spotlight: [transport, message]
           - checkpoint: segment-built
           - together:
               - move: {target: message, to: [560, 600], duration: 600ms}
               - set-state: {target: message, state: datagram, duration: 600ms}
-              - spotlight: network
+              - spotlight: [network, message]
           - together:
               - move: {target: message, to: [560, 710], duration: 600ms}
               - set-state: {target: message, state: frame, duration: 600ms}
-              - spotlight: data-link
+              - spotlight: [data-link, message]
           - together:
               - move: {target: message, to: [560, 820], duration: 600ms}
               - set-state: {target: message, state: bits, duration: 600ms}
-              - spotlight: physical
+              - spotlight: [physical, message]
 
       - id: across-the-cable
         covers: [follow-encapsulation]
         actions:
-          - spotlight: cable
+          - spotlight: [cable, message]
           - move: {target: message, to: [560, 930], duration: 400ms}
           - move: {target: message, to: [820, 930], duration: 1s, easing: linear}
           - move: {target: message, to: [820, 820], duration: 400ms}
@@ -195,19 +196,19 @@ stories:
           - together:
               - move: {target: message, to: [820, 710], duration: 600ms}
               - set-state: {target: message, state: frame, duration: 600ms}
-              - spotlight: hosts/receiver-data-link
+              - spotlight: [hosts/receiver-data-link, message]
           - together:
               - move: {target: message, to: [820, 600], duration: 600ms}
               - set-state: {target: message, state: datagram, duration: 600ms}
-              - spotlight: hosts/receiver-network
+              - spotlight: [hosts/receiver-network, message]
           - together:
               - move: {target: message, to: [820, 490], duration: 600ms}
               - set-state: {target: message, state: segment, duration: 600ms}
-              - spotlight: hosts/receiver-transport
+              - spotlight: [hosts/receiver-transport, message]
           - together:
               - move: {target: message, to: [820, 160], duration: 900ms}
               - set-state: {target: message, state: data, duration: 900ms}
-              - spotlight: hosts/receiver-application
+              - spotlight: [hosts/receiver-application, message]
 
       - id: what-tcp-ip-implements
         covers: [map-to-tcp-ip]

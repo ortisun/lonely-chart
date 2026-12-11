@@ -9,9 +9,10 @@ summary: "The map of the documents: what the product is, how it is to be built, 
 # The documents of lonely-chart
 
 lonely-chart is a tool for explaining complex things as stories over one model. These pages
-hold the plan of the product and describe what is built. The compiler of LCL and the
-commands `lonely-chart validate`, `fmt` and `build` are built; the rest is planned, and each page says so where
-it describes something that is not built.
+hold the plan of the product and describe what is built. The compiler of LCL, the
+commands `lonely-chart validate`, `fmt` and `build`, and the player that plays a plan in a
+browser are built; the rest is planned, and each page says so where it describes something
+that is not built.
 
 Read in this order to learn the plan:
 
@@ -24,10 +25,10 @@ Read in this order to learn the plan:
 | Folder | What it holds |
 |---|---|
 | [Overview](overview/README.md) | What the product is |
-| [Guide](guide/README.md) | How each part works and how to use it. Empty until a part is built |
-| [Reference](reference/README.md) | The glossary, and later every command, key and diagnostic |
+| [Guide](guide/README.md) | How each part works and how to use it: the language and the player |
+| [Reference](reference/README.md) | Every command, the plan, the player and every diagnostic, and the glossary |
 | [Operations](operations/README.md) | How a version is released |
 | [Architecture](architecture/README.md) | How it is built, the designs and the decision records |
 | [Project](project/README.md) | The roadmap, the risks, the briefs and the timeline |
-| [Verification](verification/README.md) | What was measured. Empty until Phase 0 |
+| [Verification](verification/README.md) | What was measured, one dated note each |
 | [Contributing](contributing/README.md) | The development guide, the documentation standard and the templates |

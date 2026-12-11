@@ -80,8 +80,8 @@ lonely-chart/
 | Folder | First content | Notes |
 |---|---|---|
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
-| `crates/lcl-wasm`, `packages/contracts`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | |
-| `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone |
+| `crates/lcl-wasm`, `packages/contracts`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | The four packages exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md)); `crates/lcl-wasm` does not |
+| `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden` and `libraries/themes` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
@@ -159,7 +159,9 @@ flowchart, state machine and BPMN.
 
 ### Themes, motion and templates
 
-`libraries/themes/` starts with a light and a dark theme. `libraries/motion/` holds named
+`libraries/themes/` holds the light theme, `light/tokens.json`, in the format of design tokens
+of the W3C community group, with the contrast of every pair of colors in its README. The
+player reads only these tokens. The dark theme arrives with milestone 2. `libraries/motion/` holds named
 motions (reveal, spotlight, trace) that components and scenes reuse.
 `libraries/templates/` holds the storytelling patterns of the prompt (follow the request,
 problem and solution, compare and contrast) as documents with empty slots.
@@ -203,14 +205,14 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | Concern | Tool |
 |---|---|
 | Rust code | One Cargo workspace at the root |
-| TypeScript code | One pnpm workspace at the root, created with the first TypeScript package in milestone 1 |
+| TypeScript code | One pnpm workspace at the root (`pnpm-workspace.yaml`, `package.json`, `tsconfig.json`), created on 2026-12-11. TypeScript checks the types, Vitest runs the tests, Vite serves and builds the player |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
 | Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` until a compiler runs them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
 | Content | A content check that reads the manifests, added with the first asset set |
-| Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`. The check of JavaScript dependencies comes with the pnpm workspace |
-| Continuous integration | `.github/workflows/ci.yml`: format, lint, tests, licenses, documents, fixtures, commit messages, and the branches a pull request may merge. The content check and the golden presentations join it when they exist |
+| Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`, and `tools/check_npm_licenses.py` for npm packages, with the same list and three more permissive licenses |
+| Continuous integration | `.github/workflows/ci.yml`: format, lint, tests of Rust, of the tools and of TypeScript, licenses, documents, fixtures, commit messages, and the branches a pull request may merge. The content check and the golden presentations join it when they exist |
 
 A build cache or a monorepo orchestrator is added when the build time is measured and found
 too long.
@@ -231,6 +233,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |
 | 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |
 | 2026-12-11 | `examples/golden/` is created with the OSI model, and `make content` keeps rule 1 for it. |
 | 2026-12-11 | `apps/cli/` has the command `validate`, and `crates/lcl/` holds every stage of the compiler. |

@@ -305,15 +305,16 @@ which is 0 while the form may still change. The same plan always gives the same 
 flowchart LR
     types["Rust types of<br/>lcl::lowering"] -- "serde" --> json["document.plan.json"]
     types -- "schemars" --> schema["packages/contracts/<br/>plan.schema.json"]
-    schema -. "generated, with the player" .-> ts["TypeScript types"]
-    json --> player["the player<br/>(not built)"]
-    ts -.-> player
+    schema -- "json-schema-to-typescript" --> ts["packages/contracts/<br/>src/plan.ts"]
+    json --> player["the player"]
+    ts --> player
 ```
 
 The diagram shows the one direction in which the types flow: the Rust types give both the
-JSON and its schema, and the schema will give the TypeScript types of the player. Dashed
-arrows are not built. A test compares the generated schema with the committed one, so a
-change to the form is seen in review. Every default is written in, so the player never
+JSON and its schema, and the schema gives the TypeScript types that the player reads the
+plan with ([the runtime and the player](runtime-and-player.md)). A Rust test compares the
+generated schema with the committed one, and `pnpm contracts:check` compares the TypeScript
+types with the schema, so a change to the form is seen in review. Every default is written in, so the player never
 chooses a duration or an easing. [The plan](../reference/plan.md) lists every key, and
 `lonely-chart build` writes the file ([Build a plan](../guide/language/build-a-plan.md)).
 
@@ -479,7 +480,8 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     with no change: 99 kilobytes with gzip, the same diagnostics as natively on every
     fixture, and 5.1 milliseconds for the 1,000 entities in V8
     ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). The
-    boundary with JavaScript is built with the player.
+    player reads a plan that the command line wrote; the boundary with JavaScript is not
+    built.
 *   **Transactions have no client yet.** No command, studio or agent tool sends one, and
     two people's transactions at once are not merged.
 *   **Two commands run it.** `lonely-chart validate` prints its diagnostics and
@@ -512,6 +514,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 | 2026-12-11 | The module `format` writes the canonical form ([design 4](designs/04-the-canonical-form.md)). |
 | 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |
 | 2026-12-11 | Every transition of the plan carries its reduced form, as design 2, decision 7 asks. |
+| 2026-12-11 | The TypeScript types of the plan are generated from its schema, and the player reads the plan ([the runtime and the player](runtime-and-player.md)). |
 | 2026-12-11 | The command `validate` runs the compiler ([Commands](../reference/commands.md)). |
 | 2026-12-11 | The lowering stage is built, with `lcl::compile` and the plan in memory ([the lowering stage](../verification/2026-12-11-the-lowering-stage.md)). |
 | 2026-12-11 | The semantic stage is built ([the semantic stage](../verification/2026-12-11-the-semantic-stage.md)). |

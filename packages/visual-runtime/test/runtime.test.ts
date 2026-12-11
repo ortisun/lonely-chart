@@ -1,0 +1,190 @@
+import { describe, expect, inject, test } from "vitest";
+
+import type { Plan } from "@lonely-chart/contracts";
+import {
+  type NodeFrame,
+  PlanIndex,
+  PlanVersionError,
+  ease,
+  frameAt,
+  outlineAt,
+  pathTo,
+  stateAt,
+} from "../src/index.ts";
+
+function load(name: string): PlanIndex {
+  const plans = inject("plans");
+  const json = plans[name];
+  if (!json) throw new Error(`no plan ${name}`);
+  return new PlanIndex(JSON.parse(json) as Plan);
+}
+
+function node(nodes: readonly NodeFrame[], key: string): NodeFrame {
+  const found = nodes.find((candidate) => candidate.key === key);
+  if (!found) throw new Error(`no node ${key} among ${nodes.map((n) => n.key).join(", ")}`);
+  return found;
+}
+
+const osi = load("osi-model");
+const story = "main";
+const at = (scene: string, timeMs: number) => {
+  const path = pathTo(osi.story(story), scene);
+  if (!path) throw new Error(`no path to ${scene}`);
+  return { story, path, timeMs };
+};
+
+describe("easing", () => {
+  test("follows the CSS curves", () => {
+    expect(ease("linear", 0.3)).toBe(0.3);
+    expect(ease("ease-in-out", 0.5)).toBeCloseTo(0.5, 6);
+    // cubic-bezier(0, 0, 0.58, 1) at 0.5, solved apart from this code to 0.684643187.
+    expect(ease("ease-out", 0.5)).toBeCloseTo(0.684643187, 8);
+    expect(ease("ease-in", 0)).toBe(0);
+    expect(ease("ease-in", 1)).toBe(1);
+  });
+});
+
+describe("the OSI model", () => {
+  test("the same position always gives the same frame", () => {
+    const position = at("down-the-sender", 1234);
+    expect(frameAt(osi, position)).toEqual(frameAt(osi, position));
+  });
+
+  test("starts with nothing shown and reveals the seven layers from the top", () => {
+    expect(frameAt(osi, at("seven-layers", 0)).nodes).toEqual([]);
+    const end = frameAt(osi, at("seven-layers", 4300));
+    expect(end.view).toBe("stack");
+    expect(end.nodes.map((n) => n.key)).toEqual([
+      "stack/stack-title",
+      "application",
+      "presentation",
+      "session",
+      "transport",
+      "network",
+      "data-link",
+      "physical",
+    ]);
+    // The title takes 500 ms and each layer 400 ms, so the presentation layer is revealed
+    // from 900 to 1300 ms, and halfway at 1100.
+    const half = frameAt(osi, at("seven-layers", 1100));
+    expect(node(half.nodes, "presentation").opacity).toBeCloseTo(ease("ease-out", 0.5), 6);
+  });
+
+  test("a morph moves each layer from its place in the stack to the sender's side", () => {
+    // The morph lasts 1.2 s with ease-in-out, so at 600 ms each layer is halfway.
+    const middle = frameAt(osi, at("two-hosts", 600));
+    const application = node(middle.nodes, "application");
+    expect(application.x).toBeCloseTo((760 + 160) / 2, 6);
+    expect(application.width).toBeCloseTo((400 + 360) / 2, 6);
+    expect(application.opacity).toBe(1);
+    // The title, which the new view does not show, fades out.
+    expect(node(middle.nodes, "stack/stack-title").opacity).toBeCloseTo(0.5, 6);
+    // The label changes from "7 Application" to "Application" without the two overlapping.
+    for (let time = 0; time <= 1200; time += 50) {
+      const labels = node(frameAt(osi, at("two-hosts", time)).nodes, "application").labels;
+      expect(labels.filter((label) => label.opacity > 0).length).toBeLessThanOrEqual(1);
+    }
+    const end = frameAt(osi, at("two-hosts", 1200));
+    expect(end.view).toBe("hosts");
+    expect(node(end.nodes, "application").x).toBe(160);
+  });
+
+  test("the packet gains a header at each layer and the frame at a checkpoint is exact", () => {
+    const state = stateAt(osi, at("down-the-sender", 2600));
+    expect(state.states["message"]).toEqual({ from: "data", to: "segment", progress: 1 });
+    expect(state.moved["hosts|message"]).toEqual([560, 490]);
+    const bits = frameAt(osi, at("down-the-sender", 4400));
+    expect(node(bits.nodes, "message").labels).toEqual([
+      { text: "0110 1001 0011 1010 1100 0101", opacity: 1 },
+    ]);
+    // During a change of state the two texts crossfade.
+    const changing = frameAt(osi, at("down-the-sender", 2300));
+    expect(node(changing.nodes, "message").labels.map((l) => l.text)).toEqual([
+      "DATA",
+      "TCP | DATA",
+    ]);
+  });
+
+  test("a spotlight dims what it does not name and marks what it names", () => {
+    const frame = frameAt(osi, at("down-the-sender", 4400));
+    expect(node(frame.nodes, "physical").focus).toBe(true);
+    expect(node(frame.nodes, "physical").opacity).toBe(1);
+    expect(node(frame.nodes, "application").opacity).toBeCloseTo(0.5, 6);
+    expect(node(frame.nodes, "application").focus).toBe(false);
+  });
+
+  test("the receiver's layers are named through their view", () => {
+    const frame = frameAt(osi, at("up-the-receiver", 2700));
+    expect(node(frame.nodes, "hosts/receiver-application").focus).toBe(true);
+    expect(stateAt(osi, at("up-the-receiver", 2700)).states["message"]?.to).toBe("data");
+  });
+
+  test("reduced motion crossfades in 200 ms and highlights the layers for the length of the morph", () => {
+    const reduced = { reducedMotion: true };
+    const early = frameAt(osi, at("two-hosts", 250), reduced);
+    expect(early.view).toBe("hosts");
+    // No layer is between two places.
+    expect(node(early.nodes, "application").x).toBe(160);
+    expect(node(early.nodes, "application").focus).toBe(true);
+    const later = frameAt(osi, at("two-hosts", 1300), reduced);
+    expect(node(later.nodes, "application").focus).toBe(false);
+  });
+
+  test("the outline says what is shown and what the scene did", () => {
+    const outline = outlineAt(osi, at("down-the-sender", 4400));
+    expect(outline.scene).toBe("Down the sender");
+    expect(outline.shown).toContain("Application");
+    expect(outline.shown).toContain("The message");
+    expect(outline.changes[0]).toBe("Shows The message.");
+    expect(outline.changes).toContain("The message becomes TCP | DATA.");
+  });
+
+  test("the last scene draws a connector between each OSI layer and the TCP/IP layer that covers it", () => {
+    const frame = frameAt(osi, at("what-tcp-ip-implements", 5200));
+    const connector = node(frame.nodes, "covers-network");
+    expect(connector.shape).toBe("connector");
+    // From the right edge of Internet to the left edge of Network.
+    expect(connector.points).toEqual([
+      [1200, 670],
+      [660, 670],
+    ]);
+    expect(frame.nodes.some((n) => n.key === "message")).toBe(false);
+    const outline = outlineAt(osi, at("what-tcp-ip-implements", 5200));
+    // In the order the document reveals them.
+    expect(outline.changes).toContain(
+      "Shows TCP/IP transport layer covers Transport, TCP/IP internet layer covers Network, TCP/IP link layer covers Data link, TCP/IP link layer covers Physical.",
+    );
+  });
+});
+
+describe("paths and checkpoints", () => {
+  const plan = load("checkpoints-and-choices");
+  const main = plan.story("main");
+
+  test("a scene reached by a choice starts where its checkpoint says, so a branch leaves no trace", () => {
+    const direct = { story: "main", path: ["scheduling", "summary"], timeMs: 0 };
+    const through = { story: "main", path: ["scheduling", "failure", "summary"], timeMs: 0 };
+    expect(frameAt(plan, through)).toEqual(frameAt(plan, direct));
+    expect(pathTo(main, "summary")).toEqual(["scheduling", "summary"]);
+  });
+
+  test("a first scene starts in the view it names", () => {
+    expect(frameAt(plan, { story: "main", path: ["scheduling"], timeMs: 0 }).view).toBe("cluster");
+  });
+
+  test("a plan of another form is refused with what to do", () => {
+    const other = { ...plan.plan, plan: 1 } as Plan;
+    expect(() => new PlanIndex(other)).toThrow(PlanVersionError);
+    expect(() => new PlanIndex(other)).toThrow(/reads the form 0/);
+  });
+});
+
+describe("the fixture of a morph", () => {
+  test("a crossfade between views that share no entity draws both, keyed apart", () => {
+    const plan = load("morph-between-views");
+    const path = pathTo(plan.story("main"), "the-end") as string[];
+    const middle = frameAt(plan, { story: "main", path, timeMs: 400 });
+    const keys = middle.nodes.map((n) => n.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});

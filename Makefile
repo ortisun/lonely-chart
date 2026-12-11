@@ -5,7 +5,7 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs rustdoc docs-follow fixtures content hooks
+.PHONY: help check fmt fmt-check lint test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -21,7 +21,7 @@ fmt-check: ## Fail if the Rust code is not formatted
 lint: ## Run clippy, with warnings as errors
 	cargo clippy --workspace --all-targets -- -D warnings
 
-test: test-rust test-tools ## Run all tests
+test: test-rust test-tools test-typescript ## Run all tests
 
 test-rust:
 	cargo test --workspace
@@ -29,8 +29,20 @@ test-rust:
 test-tools:
 	uv run --with pytest --with $(RUAMEL) python -m pytest -q tools
 
-licenses: ## Check the licenses, advisories and sources of the Rust dependencies
+# The TypeScript workspace: the generated contracts match the schema, the types check, and
+# the tests of the runtime and the renderer pass. The tests build plans with the command line.
+test-typescript:
+	pnpm install --frozen-lockfile --silent
+	pnpm -s contracts:check
+	pnpm -s typecheck
+	pnpm -s test
+
+licenses: licenses-npm ## Check the licenses of the Rust and npm dependencies, and the advisories and sources of the Rust ones
 	cargo deny check
+
+licenses-npm:
+	pnpm install --frozen-lockfile --silent
+	uv run python tools/check_npm_licenses.py
 
 docs: ## Check the documents against the documentation standard
 	uv run python tools/check_docs.py --strict

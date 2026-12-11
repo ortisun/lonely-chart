@@ -16,13 +16,16 @@ its first page in the milestone of [the roadmap](../project/roadmap.md) that bui
 | [The language](language/README.md) | Writing a story in LCL and checking it |
 | [Check a document](language/check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 | [Format a document](language/format-a-document.md) | Rewrite a document in the canonical form with `lonely-chart fmt` |
+| [Build a plan](language/build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build` |
+| [The player](player/README.md) | Playing a story |
+| [Play a story](player/play-a-story.md) | Open a plan in the player, follow it with the controls and the keyboard, take a choice and reduce motion |
 
 The areas, in the order they are learned:
 
 | Area | What it will cover | First page |
 |---|---|---|
 | `language` | Writing a document in LCL, validating and formatting it | [Check a document](language/check-a-document.md) |
-| `player` | Playing, exploring and exporting a story | Milestone 1 |
+| `player` | Playing, exploring and exporting a story | [Play a story](player/play-a-story.md) |
 | `studio` | Making a story on the canvas | Milestone 2 |
 | `libraries` | Assets, components, themes, templates and packages | Milestone 3 |
 | `diagrams` | Bringing diagrams from other tools into a story | Milestone 3 |

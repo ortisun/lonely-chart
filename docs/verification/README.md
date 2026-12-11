@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The player plays the OSI Model](2026-12-11-the-player-plays-the-osi-model.md) | In Chrome, a median of 8.3 ms between frames and 2 of 2,619 above 17 ms, 0.106 ms a frame, 11.1 kilobytes compressed, 37 tests, 79 npm packages with allowed licenses, and six defects seen and corrected |
 | 2026-12-11 | [The written plan](2026-12-11-the-written-plan.md) | 13 plans conform to the generated schema; the OSI Model in 32,916 bytes, 2,041 with gzip; 1,000 entities written in 0.32 ms; a scene's own view was ignored, now corrected |
 | 2026-12-11 | [The renderer spike](2026-12-11-the-renderer-spike.md) | SVG at 2,000 labeled nodes: 24 to 36 frames a second as drawn, 93 to 104 with labels by level of detail and culled to the view, a morph at 56 with one transform a node, and the same frame on every seek |
 | 2026-12-11 | [A draft of the license review](2026-12-11-the-license-review-draft.md) | 44 license files read at the source: d3-ease is BSD-3-Clause and PlantUML has an MIT build, and ELK.js, Draw.io, bpmn-js and Lightweight Charts bring terms the plan follows |

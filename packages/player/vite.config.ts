@@ -1,0 +1,38 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+import { type Plugin, defineConfig } from "vite";
+
+import { planFile } from "./src/plans-route.ts";
+
+const repository = resolve(import.meta.dirname, "../..");
+
+/**
+ * Serve the plans of the repository at `/plans/<path>` while developing, such as
+ * `/plans/examples/golden/osi-model/document.plan.json`. The rule of what may be served is
+ * `planFile`; anything else answers 404.
+ */
+function plans(): Plugin {
+  return {
+    name: "lonely-chart-plans",
+    configureServer(server) {
+      server.middlewares.use("/plans/", async (request, response) => {
+        const file = await planFile(repository, request.url ?? "");
+        if (!file) {
+          response.statusCode = 404;
+          response.end();
+          return;
+        }
+        response.setHeader("Content-Type", "application/json");
+        response.end(await readFile(file));
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  root: import.meta.dirname,
+  plugins: [plans()],
+  server: { host: "127.0.0.1", port: 5173, strictPort: true },
+  build: { outDir: "dist", emptyOutDir: true },
+});

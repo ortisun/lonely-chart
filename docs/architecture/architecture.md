@@ -100,6 +100,12 @@ The runtime is TypeScript. It owns everything that changes sixty times a second.
 | Layout | Positions that the document does not fix: graph layout through ELK, text measurement, constraints |
 | Interaction dispatcher | Turning pointer and keyboard input into runtime events or transactions |
 
+The state, the clock and the camera of a scene are built, for the player: the package
+`@lonely-chart/visual-runtime` computes the frame at a position of a story from the plan
+alone, and the player owns the one clock
+([the runtime and the player](runtime-and-player.md)). Signals and bindings, layout through
+ELK, semantic zoom and the interaction dispatcher are not built.
+
 ### The renderer
 
 One renderer draws to SVG. It receives patches and frames and never reads the page to learn
@@ -207,7 +213,9 @@ and the license of each package and version is checked when it is added.
 | serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
 | D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC, and BSD-3-Clause for d3-ease | Adopt in Phase 1 |
 | ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
-| React, Vite, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
+| TypeScript, Vitest, jsdom, json-schema-to-typescript | Types, tests, a page without a browser for the tests, the types of the plan | TypeScript Apache-2.0; the others MIT | Adopted on 2026-12-11 as tools of development, for the player of the OSI Model. None is bundled ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
+| Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
+| React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
 | Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
 | MathJax, MathLive, Compute Engine | Math rendering, editing, checking | Apache-2.0, MIT, MIT | Spike in Phase 0, adopt in Phase 3 |
@@ -267,6 +275,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The runtime's state, clock and camera are built for the player; TypeScript, Vitest, jsdom, json-schema-to-typescript and Vite enter as tools of development ([the runtime and the player](runtime-and-player.md)). |
 | 2026-12-11 | serde, serde_json and schemars enter, to write the plan ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | The renderer keeps three rules found by the renderer spike ([the note](../verification/2026-12-11-the-renderer-spike.md)). |
 | 2026-12-11 | The licenses of the dependency table are read at the source by an agent: d3-ease and PlantUML corrected, and the terms of ELK.js, Draw.io, bpmn-js and Lightweight Charts written into the plan ([the draft](../verification/2026-12-11-the-license-review-draft.md)). |

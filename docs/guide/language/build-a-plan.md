@@ -11,7 +11,8 @@ summary: "Compile a document into its plan with lonely-chart build, read the JSO
 `lonely-chart build` compiles a document of LCL and writes its plan: the JSON that the
 player plays, with every view, every step of every scene, and every time in milliseconds.
 This page builds the plan of a short story, reads what the command wrote, and shows what
-happens when the document has an error. The player that plays a plan is not built yet.
+happens when the document has an error. [Play a story](../player/play-a-story.md) opens
+the plan in the player.
 
 ## What it does
 
@@ -27,7 +28,7 @@ flowchart LR
     doc["document.lcl"] --> stages["every stage<br/>of the compiler"]
     stages -- "an error" --> report["diagnostics,<br/>no plan, status 1"]
     stages -- "no error" --> plan["document.plan.json"]
-    plan --> player["the player<br/>(not built)"]
+    plan --> player["the player"]
 ```
 
 ## Build the plan of a story
@@ -153,7 +154,6 @@ kept.
 
 ## Limits
 
-*   **No player plays a plan yet.** The player of milestone 1 reads this file.
 *   **The plan of a folder is one file a document**, beside each. There is no option to
     choose the name or the folder of the plan.
 *   **`--package`**, which writes a bundle, is not built
@@ -180,5 +180,6 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The player plays the plan ([Play a story](../player/play-a-story.md)). |
 | 2026-12-11 | The plan holds the document, the model, and the choices of a scene. |
 | 2026-12-11 | First written, with the command `build`. |

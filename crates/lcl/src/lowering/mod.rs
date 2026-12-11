@@ -179,6 +179,10 @@ pub struct Appearance {
 /// ```
 #[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
+// The schema takes this description instead of the doc comment, whose example is Rust.
+#[schemars(
+    description = "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range)."
+)]
 pub enum PropertyValue {
     /// A number.
     Number(

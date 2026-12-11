@@ -1,0 +1,39 @@
+// Before the tests, compile the documents they play with the command line of this
+// repository, so that the tests read the plan the compiler writes today.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import type { TestProject } from "vitest/node";
+
+const repository = resolve(import.meta.dirname, "../../..");
+
+/** The documents the tests play, by the name a test asks for. */
+const DOCUMENTS: Record<string, string> = {
+  "osi-model": "examples/golden/osi-model/document.lcl",
+  "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl",
+  "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl",
+};
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    plans: Record<string, string>;
+  }
+}
+
+export default function setup(project: TestProject): void {
+  const folder = mkdtempSync(join(tmpdir(), "lonely-chart-plans-"));
+  const plans: Record<string, string> = {};
+  for (const [name, document] of Object.entries(DOCUMENTS)) {
+    const target = join(folder, name);
+    mkdirSync(target);
+    copyFileSync(join(repository, document), join(target, "document.lcl"));
+    execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], {
+      cwd: repository,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    plans[name] = readFileSync(join(target, "document.plan.json"), "utf8");
+  }
+  project.provide("plans", plans);
+}

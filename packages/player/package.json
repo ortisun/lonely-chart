@@ -1,0 +1,12 @@
+{
+  "name": "@lonely-chart/player",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@lonely-chart/contracts": "workspace:*",
+    "@lonely-chart/renderer-svg": "workspace:*",
+    "@lonely-chart/visual-runtime": "workspace:*"
+  }
+}
