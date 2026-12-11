@@ -11,8 +11,8 @@ summary: "Start the player from the repository, open a plan, follow a story with
 The player plays the plan of a story: it draws each scene on a canvas, moves time forward on
 one clock, and describes what is shown in an outline beside the canvas. This page builds the
 plan of the OSI Model, opens it in the player, and follows it with the controls and the
-keyboard. The player runs from a clone of the repository; the offline file that a viewer
-opens without it is not built yet.
+keyboard. The player runs here from a clone of the repository; to give a story to someone
+who has no clone, write its offline file ([Share a story as one file](share-a-story-as-one-file.md)).
 
 ## What it does
 
@@ -146,8 +146,9 @@ on with the story. "Summary" starts from the end of "Scheduling", as the documen
 
 ## Limits
 
-*   **The player runs only from a clone of the repository.** The offline file that
-    `build --package` will write, and `serve`, are not built
+*   **The development server runs only from a clone of the repository.** Outside it, play
+    the offline file ([Share a story as one file](share-a-story-as-one-file.md)). `serve`,
+    which would serve a project folder, is not built
     ([milestone 1](../../project/roadmap.md#milestone-1-a-story-plays-from-text)).
 *   **A viewer follows the story but does not explore it.** Selecting an entity, drilling
     down and returning to a checkpoint (the "Exploring" state of
@@ -174,6 +175,7 @@ player is 11.1 kilobytes compressed without content
 *   [The runtime and the player](../../architecture/runtime-and-player.md): how a frame is
     computed from the plan and the time.
 *   [Build a plan](../language/build-a-plan.md): how the plan is written.
+*   [Share a story as one file](share-a-story-as-one-file.md): the offline file of a story.
 *   [Design 2](../../architecture/designs/02-the-studio-and-the-player.md): the player as
     specified.
 
@@ -181,4 +183,5 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The offline file is built: the limit "runs only from a clone" now points to it ([Share a story as one file](share-a-story-as-one-file.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

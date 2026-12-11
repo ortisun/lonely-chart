@@ -206,6 +206,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 |---|---|
 | Rust code | One Cargo workspace at the root |
 | TypeScript code | One pnpm workspace at the root (`pnpm-workspace.yaml`, `package.json`, `tsconfig.json`), created on 2026-12-11. TypeScript checks the types, Vitest runs the tests, Vite serves and builds the player |
+| The player inside the command line | `pnpm offline` builds the player into `apps/cli/assets/offline-player.html`, the template of the offline file, and `pnpm offline:check`, run by `make check`, fails when the committed template differs from the player ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed) |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
@@ -233,6 +234,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |
 | 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |
 | 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |
 | 2026-12-11 | `examples/golden/` is created with the OSI model, and `make content` keeps rule 1 for it. |

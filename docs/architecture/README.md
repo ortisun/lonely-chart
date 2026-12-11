@@ -12,7 +12,7 @@ summary: "How lonely-chart is to be built: the parts, the repository, the design
 |---|---|
 | [The architecture](architecture.md) | One compiler, one runtime, one renderer, the clients that change a document through transactions, and the state of each candidate dependency |
 | [The compiler](compiler.md) | How `crates/lcl` is built: its stages, the lossless syntax tree, how the parser reads the subset, and the rules it keeps |
-| [The runtime and the player](runtime-and-player.md) | How the player turns a plan and a time into a frame: the position, the state of a scene, the frame, the SVG renderer and the one clock |
+| [The runtime and the player](runtime-and-player.md) | How the player turns a plan and a time into a frame: the position, the state of a scene, the frame, the SVG renderer, the one clock and the offline file |
 | [The threat model](threat-model.md) | What a hostile document, folder, package, diagram, repository or prompt can do, every entry point, and the defense of each, built or planned |
 | [The monorepo](monorepo.md) | The layout of the repository, the asset bank, the component libraries, the diagram gallery, the examples, and the rules its content follows |
 | [Designs](designs/README.md) | The specification of each part |
