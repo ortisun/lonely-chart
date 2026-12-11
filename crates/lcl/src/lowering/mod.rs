@@ -139,7 +139,8 @@ pub struct View {
     pub id: String,
     /// `canvas`, `mermaid` or `image`.
     pub kind: String,
-    /// Its other fields, such as `size` or `background`, typed by the schema.
+    /// Its other fields, such as `size` or `background`, typed by the schema, in the order of
+    /// the schema, then the keys it does not know in the order written.
     #[serde(serialize_with = "write_properties")]
     #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
     pub properties: Vec<(String, PropertyValue)>,
@@ -157,7 +158,9 @@ pub struct Appearance {
     pub entity: Option<String>,
     /// The relation it shows, if any.
     pub relation: Option<String>,
-    /// Its other fields, such as `at` or `text`, typed by the schema, in the order written.
+    /// Its other fields, such as `at` or `text`, typed by the schema, in the order of the
+    /// schema, then the keys it does not know in the order written: the order of the canonical
+    /// form, so formatting a document never changes its plan.
     #[serde(serialize_with = "write_properties")]
     #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
     pub properties: Vec<(String, PropertyValue)>,
@@ -175,9 +178,10 @@ pub struct Appearance {
 /// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {id: box, at: [10, 20.5], rotate: 45deg, text: '7'}\n";
 /// let plan = lcl::compile(source).plan.expect("no error");
 /// let properties = &plan.views[0].appearances[0].properties;
-/// assert_eq!(properties[0].1, PropertyValue::List(vec![PropertyValue::Number(10.0), PropertyValue::Number(20.5)]));
-/// assert_eq!(properties[1].1, PropertyValue::Number(45.0));
-/// assert_eq!(properties[2].1, PropertyValue::Text("7".to_owned()));
+/// let value = |name: &str| properties.iter().find(|(key, _)| key == name).map(|(_, value)| value);
+/// assert_eq!(value("at"), Some(&PropertyValue::List(vec![PropertyValue::Number(10.0), PropertyValue::Number(20.5)])));
+/// assert_eq!(value("rotate"), Some(&PropertyValue::Number(45.0)));
+/// assert_eq!(value("text"), Some(&PropertyValue::Text("7".to_owned())));
 /// ```
 #[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
@@ -198,7 +202,7 @@ pub enum PropertyValue {
     List(Vec<PropertyValue>),
 }
 
-/// Write properties as one JSON object, in the order written.
+/// Write properties as one JSON object, in their order.
 fn write_properties<S: Serializer>(
     properties: &[(String, PropertyValue)],
     serializer: S,
@@ -712,17 +716,32 @@ impl<'a> Lowering<'a> {
         })
     }
 
-    /// The fields of a mapping other than `skip`, each typed by its schema.
+    /// The fields of a mapping other than `skip`, each typed by its schema, in the order of
+    /// the schema with the keys it does not know after, in the order written: the order of the
+    /// canonical form, so that a document and its formatted text give the same bytes.
     fn properties(
         &self,
         node: &Node,
         schema: Option<&ObjectSchema>,
         skip: &[&str],
     ) -> Vec<(String, PropertyValue)> {
-        node.entries()
+        let mut entries: Vec<_> = node
+            .entries()
             .unwrap_or_default()
             .iter()
             .filter(|entry| !skip.contains(&entry.key.name.as_str()))
+            .collect();
+        if let Some(schema) = schema {
+            entries.sort_by_key(|entry| {
+                schema
+                    .fields
+                    .iter()
+                    .position(|field| field.name == entry.key.name)
+                    .unwrap_or(schema.fields.len())
+            });
+        }
+        entries
+            .into_iter()
             .map(|entry| {
                 let ty = schema
                     .and_then(|schema| schema.field(&entry.key.name))

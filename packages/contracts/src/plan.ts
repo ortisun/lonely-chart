@@ -413,7 +413,8 @@ export interface View {
    */
   kind: string;
   /**
-   * Its other fields, such as `size` or `background`, typed by the schema.
+   * Its other fields, such as `size` or `background`, typed by the schema, in the order of
+   * the schema, then the keys it does not know in the order written.
    */
   properties: {
     [k: string]: PropertyValue;
@@ -436,7 +437,9 @@ export interface Appearance {
    */
   name: string;
   /**
-   * Its other fields, such as `at` or `text`, typed by the schema, in the order written.
+   * Its other fields, such as `at` or `text`, typed by the schema, in the order of the
+   * schema, then the keys it does not know in the order written: the order of the canonical
+   * form, so formatting a document never changes its plan.
    */
   properties: {
     [k: string]: PropertyValue;

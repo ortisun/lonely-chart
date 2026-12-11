@@ -249,7 +249,9 @@ that the player can draw a state and read an outline), and two halves.
     drawn. Each appearance has the name a reference gives it after the view and a slash
     (its own `id`, otherwise its entity, otherwise its relation). Its other fields, and the
     fields of the view such as `size`, are typed by the schema: a point is a list of
-    numbers, an angle a number of degrees, a text a text.
+    numbers, an angle a number of degrees, a text a text. They take the order of the schema,
+    the order of the canonical form, so a document and its formatted text give the same
+    plan, byte for byte.
 *   **The execution plan** is, for each story, its scenes. A scene has the view it starts
     in, its steps on a timeline that starts at zero, its checkpoints, its duration and the
     scenes it leads to. The view is followed through the story the way the semantic stage
@@ -506,6 +508,19 @@ answer on every fixture and the OSI Model, 31 documents when it was measured
     file from outside, so a hostile file must give diagnostics, never a crash. A test feeds it
     5,000 random texts built from pieces of YAML, and checks that each gives a tree whose
     tokens cover the text.
+*   **Any input gives diagnostics through every stage, the same way twice.** The fuzzer of
+    `crates/lcl/tests/fuzz.rs` mutates the fixtures and the golden presentations: a byte
+    flipped, a line deleted, duplicated, swapped or moved, a token the subset refuses, two
+    documents spliced, a block repeated, a nesting or a scalar past a limit. Each mutant goes
+    through the compiler twice and through the formatter, which must keep its plan and its
+    diagnostics, within 2 seconds. `make check` runs 1,500 mutants from a fixed seed in 3.7
+    seconds; `make fuzz` runs 200,000 from the clock's seed in 53 seconds, and a failure
+    writes the mutant to a file with its seed. Its first runs found three faults, and the
+    test of one found a fourth, each corrected with a test ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)).
+*   **The same document gives the same bytes.** Nothing that reaches a diagnostic or a plan
+    depends on the order of a hash map: the hint "Did you mean" takes, of two names as close,
+    the first in alphabetical order, and the properties of the plan take the order of the
+    schema.
 *   **The limits are part of the grammar.** Nesting stops at 64 levels, a file at 8 MiB and a
     scalar at 1 MiB, each with its code ([design 3, contract 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
     A line of 100,000 nested brackets gives one diagnostic.
@@ -576,6 +591,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The fuzzer of the whole compiler, and the rule that the same document gives the same bytes: hints break ties by name, and plan properties take the order of the schema ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | Imports of libraries are resolved: the module `library` holds the official libraries, compiled in from `libraries/components/`, and the resolution stage reports `LCL-R005` and `LCL-R006` ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed). The sentence that said imports are not resolved is corrected. |
 | 2026-12-11 | The compiler runs in the browser: `crates/lcl-wasm` and `@lonely-chart/compiler`, with the same answer as natively on every fixture ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). The sentences that said no command writes a plan and that the crate has no dependency are corrected. |
 | 2026-12-11 | The plan carries the document, the model, story titles, and the choices and `from-checkpoint` of scenes; the patch sends the document or the model when only they change, and no longer misses a change of a view's own fields or of a story's title. |

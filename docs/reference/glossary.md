@@ -33,6 +33,7 @@ synonyms for them. The entries are in alphabetical order.
 | Exploring | The state of a viewer who left the story to look at one entity, its relations and its views. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
+| Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Frame | What the canvas shows at one position of a story: the camera, the background and each visible node with its shape, place, labels and opacity. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
@@ -81,6 +82,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | "Exploring". |
 | 2026-12-11 | "Keyboard cursor". |
 | 2026-12-11 | "Annotation", "Asset set" and "Manifest", and "Asset" names its checksum, with the first asset sets. |

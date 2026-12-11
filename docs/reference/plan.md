@@ -90,7 +90,7 @@ view.
 |---|---|---|
 | `id` | string | The identifier of the view |
 | `kind` | string | `canvas`, `mermaid` or `image` |
-| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `source` or `asset`, in the order written |
+| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `source` or `asset`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
 
 ### An appearance
@@ -100,7 +100,7 @@ view.
 | `name` | string | The name a reference gives it after the view and a slash: its own `id`, otherwise its entity, otherwise its relation |
 | `entity` | string or null | The entity it shows |
 | `relation` | string or null | The relation it shows |
-| `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order written |
+| `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written |
 
 ### A value
 
@@ -201,6 +201,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The properties of a view and of an appearance take the order of the schema, so a document and its formatted text give the same plan; found by the fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `components` also holds the components of imported libraries that entities name, under their qualified identifier ([the libraries](libraries.md)). |
 | 2026-12-11 | The document, the model, the title of a story, and the choices and `fromCheckpoint` of a scene enter the plan, for the player. |
 | 2026-12-11 | First written, with version 0 of the form and the command `build`. |
