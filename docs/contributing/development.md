@@ -61,6 +61,22 @@ push to `main` and `develop`.
 | `release` | A pull request into `main` whose `Cargo.toml` or `CHANGELOG.md` does not carry the version of its branch ([the release guide](../operations/release.md)) |
 | `gitflow` | A pull request from a branch that may not merge into its target, by the table of [the branches](#the-branches) |
 
+## The skills for agents
+
+Agents load the skills of the project from `.claude/skills/`, and a person can read them as
+checklists. Each skill gives the practice that experts in its field recommend, with its
+sources, and points at the pages that hold this project's decisions instead of repeating
+them.
+
+| Skill | What it covers |
+|---|---|
+| `lonely-chart-project-organization` | The path of a task: fixture first, branch, small batches, commits, what done means, review, several agents, release |
+| `lonely-chart-architecture` | Decision records, C4 diagrams, quality scenarios, rules turned into checks, deep modules, a pure core, adapters behind ports, hostile input |
+| `lonely-chart-visual-design` | Tokens and themes, color and contrast, type, layout, diagrams, charts, icons, motion |
+| `lonely-chart-ux-patterns` | The usability heuristics, direct manipulation on the canvas, undo, errors, first run, accessibility, learning principles for stories, usability sessions |
+
+A pull request uses `.github/pull_request_template.md`, which asks for the same evidence.
+
 ## The branches
 
 The repository follows Gitflow.
@@ -192,6 +208,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The skills for agents and the template of a pull request. |
 | 2026-12-11 | A release is computed and prepared by `tools/release.py`, with `CHANGELOG.md` and the job `release` ([the release guide](../operations/release.md)). |
 | 2026-12-11 | `make check` also checks the language fixtures, with ruamel.yaml as a tool of the check. |
 | 2026-12-10 | The setup of the repository: `make check`, the commit message hook, and the checks of continuous integration. |
