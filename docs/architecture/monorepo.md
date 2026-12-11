@@ -15,8 +15,8 @@ gives the layout, says in which phase each folder first receives content, and st
 rules that keep the content honest: every file compiles, and every asset has a license.
 
 > **Important.** The layout is a plan. The repository holds `docs/`, `tools/`,
-> `apps/cli/`, a command line that prints its version, and `tests/fixtures/`, the language
-> fixtures, today. A folder is created when its
+> `apps/cli/`, a command line that prints its version, `crates/lcl/`, the compiler with its
+> parser, and `tests/fixtures/`, the language fixtures, today. A folder is created when its
 > first real content arrives, not before.
 
 ## The idea
@@ -230,6 +230,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `crates/lcl/` holds the compiler, with its parser. |
 | 2026-12-11 | The release tool and the changelog ([the release guide](../operations/release.md)). |
 | 2026-12-11 | `tests/fixtures/` holds the 30 language fixtures, checked by `tools/check_fixtures.py` ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |
 | 2026-12-10 | The repository skeleton: the Cargo workspace with `apps/cli`, the `Makefile`, the license check and continuous integration. |

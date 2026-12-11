@@ -3,7 +3,7 @@ title: "Verification notes"
 type: index
 area: verification
 date: 2026-12-10
-summary: "The register of what was measured, by date. Nothing has been measured yet."
+summary: "The register of what was measured, by date."
 ---
 
 # Verification notes
@@ -11,9 +11,10 @@ summary: "The register of what was measured, by date. Nothing has been measured 
 A verification note records one measurement: what was run, on what, the result and what it
 does not cover. Its file name starts with its day.
 
-No note exists. The first ones come from the spikes of Phase 0 of
-[the roadmap](../project/roadmap.md): the parser, the WebAssembly boundary, the renderer,
-Mermaid, mathematics, the license review and the usability sessions.
+The first notes come from the spikes of Phase 0 of [the roadmap](../project/roadmap.md):
+the parser, the WebAssembly boundary, the renderer, Mermaid, mathematics, the license review
+and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The parser spike](2026-12-11-the-parser-spike.md) | The project's parser gives the exact diagnostics of the 7 parse fixtures, writes all 30 back byte for byte, and reads 1,000 entities in 3.5 ms. yaml-edit writes them back but gives none of the subset's diagnostics |

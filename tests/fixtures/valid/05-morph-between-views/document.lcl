@@ -44,7 +44,7 @@ views:
     kind: canvas
     size: [1920, 1080]
     appearances:
-      - {id: closing-text, shape: text, at: [460, 490], size: [1000, 100], text: Seven layers in the model, four in the protocols}
+      - {id: closing-text, shape: text, at: [460, 490], size: [1000, 100], text: "Seven layers in the model, four in the protocols"}
 
 stories:
   - id: main

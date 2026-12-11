@@ -304,4 +304,12 @@ them:
 
 ## 7. What the build changed
 
-Not built.
+*   **2026-12-11.** The parser of `crates/lcl` gives the exact diagnostics of fixtures 13
+    to 19 and writes back all 30 fixtures ([the parser spike](../../verification/2026-12-11-the-parser-spike.md)).
+    Running it corrected three fixtures: the text of fixture 5 is quoted, the span of
+    fixture 16 points at the second key, and the message of fixture 14 no longer names the
+    type of the field, which the parse stage does not know.
+*   The parser also refuses, with `LCL-P016`, a `: ` inside plain text, a quoted text not
+    closed on its line, an unknown escape, an empty item in a flow collection, and a line
+    that does not fit the indentation around it. A document marker after content ends the
+    parse, so the second document of fixture 15 adds no other diagnostic.
