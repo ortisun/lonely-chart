@@ -140,11 +140,11 @@ export class TimelinePlayer {
   /**
    * Run the clock at a speed.
    *
-   * @throws Error when the speed is not one of {@link TIMELINE_SPEEDS}.
+   * @throws RangeError when the speed is not one of {@link TIMELINE_SPEEDS}.
    */
   setSpeed(speed: number): void {
     if (!(TIMELINE_SPEEDS as readonly number[]).includes(speed)) {
-      throw new Error(`The speed ${speed} is not offered: choose one of ${TIMELINE_SPEEDS.join(", ")}.`);
+      throw new RangeError(`The speed ${speed} is not offered: choose 0.5, 1, 1.5 or 2.`);
     }
     this.set({ speed });
   }

@@ -122,7 +122,7 @@ describe("the player of a timeline", () => {
     expect(player.current.timeMs).toBe(1000);
     advance(5000);
     expect(player.current).toMatchObject({ timeMs: 0, playing: false });
-    expect(() => player.setSpeed(3)).toThrow("is not offered");
+    expect(() => player.setSpeed(3)).toThrow(new RangeError("The speed 3 is not offered: choose 0.5, 1, 1.5 or 2."));
   });
 
   test("goes step by step, and to a section", () => {
