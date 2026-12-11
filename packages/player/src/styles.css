@@ -216,6 +216,30 @@ button[aria-pressed="true"]:not(.lc-primary) {
   outline-offset: 2px;
 }
 
+/* The invitation while a file is dragged over the page: the whole page is the target. */
+.lc-drop {
+  position: fixed;
+  inset: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--lc-focus);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lc-canvas) 90%, transparent);
+  pointer-events: none;
+}
+
+.lc-drop[hidden] {
+  display: none;
+}
+
+.lc-drop p {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--lc-text);
+}
+
 /* On a narrow screen the outline goes below the canvas (design 2, question 4). */
 @media (max-width: 800px) {
   .lc-main {

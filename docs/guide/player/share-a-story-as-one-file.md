@@ -89,6 +89,8 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 *   **One document, one file.** A file holds one plan. The bundle that carries the sources,
     the assets and their checksums between tools, `build --package` of
     [design 1](../../architecture/designs/01-the-lonely-chart-language.md), is not built.
+*   **The file plays only its own plan.** A plan dropped on it is opened by the browser in
+    place of the page, not played.
 *   **The limits of the player hold:** no exploring, the arrow keys reach objects but not
     their connectors, and no control to choose the theme, which follows the viewer's system as the
     player does ([Play a story](play-a-story.md#limits)).
@@ -107,6 +109,7 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The file takes no dropped plan; the page of `pnpm player` does. |
 | 2026-12-11 | The file carries the keyboard cursor of the canvas, as the player does. |
 | 2026-12-11 | The file follows the viewer's light or dark appearance, as the player does ([the dark theme](../../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | First written, with `build --html` ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
