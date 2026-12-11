@@ -65,13 +65,17 @@ of `crates/lcl-wasm`, write their schema again with
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    86 pages (6 brief, 6 concept, 11 decision, 5 design, 9 guide, 16 index, 2 plan, 16 record, 6 reference, 1 standard, 8 template)
+    89 pages (6 brief, 6 concept, 12 decision, 5 design, 10 guide, 16 index, 2 plan, 16 record, 7 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
     uv run python tools/check_docs_follow.py --range "<base>..HEAD"
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml --reference
-    30 fixtures, 0 problems
+    34 fixtures, 0 problems
+    cargo run -q -p lonely-chart -- validate libraries
+    Checked 1 file: no problems.
+    cargo run -q -p lonely-chart -- fmt --check libraries
+    Checked 1 file: every one is in the canonical form.
     cargo run -q -p lonely-chart -- validate examples
     Checked 1 file: no problems.
     cargo run -q -p lonely-chart -- fmt --check examples
@@ -85,7 +89,7 @@ push to `main` and `develop`.
 
 | Job | What it refuses |
 |---|---|
-| `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
+| `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `libraries/` or `examples/` with a diagnostic or not in the canonical form (`make content`) |
 | `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
@@ -241,10 +245,13 @@ Three things carry a version, each for a different reader.
 |---|---|---|
 | The product: the command line, the studio, the player, and every crate and package of the repository, under one number | The tag on `main`, and the workspace manifests | A command, an option or a programming interface changed or left |
 | The language | The first line of a document, `lcl: <major>.<minor>` | A document that was valid is refused or means something else. It has no patch number, because a correction of the compiler changes the product version |
-| A content library, a theme, a motion library | Its manifest, and the lockfile of each document that imports it | A component, a property, a state or a token that documents use changed or left |
+| A content library, a theme, a motion library | Its manifest; for a library of components, the `version` of `document` in its `library.lcl`, and the `version` of each import of it | A component, a property, a state, a transition or a token that documents use changed or left |
 
 A release of the product states which language versions it reads. A content library states
-the language version it needs.
+the language version it needs, in its first line. Until packages exist, the official
+libraries of components are compiled into the command line, so a release of the product
+carries one version of each ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
+proposed).
 
 ## Limits
 
@@ -258,6 +265,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `make content` checks `libraries/` as well as `examples/`; a library of components carries its version in its `library.lcl`. |
 | 2026-12-11 | The toolchain carries the WebAssembly target; `make lint` also lints `crates/lcl-wasm` for the browser, and the TypeScript tests compare the compiler in the browser with the native one. |
 | 2026-12-11 | `make check` and the job `typescript` check that the template of the offline file matches the player (`pnpm offline:check`); after changing the player, run `pnpm offline`. |
 | 2026-12-11 | Node and pnpm join the setup; `make check` and the job `typescript` check the TypeScript packages and the licenses of npm packages. |

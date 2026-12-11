@@ -14,6 +14,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The plan](plan.md) | Every key of the JSON that `lonely-chart build` writes and the player reads |
 | [The compiler in the browser](compiler.md) | Every function of `@lonely-chart/compiler`, every export of the WebAssembly module and every key of its answers |
 | [The player](player.md) | Every address, control, key and message of the player, the offline file, and every public function of its three packages |
+| [The libraries](libraries.md) | Every official library a document can import, its version, and each component with its states and transitions |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by stage, with its meaning, its reason, an example and the fix |
 | [Glossary](glossary.md) | The words of lonely-chart, each with one meaning, in alphabetical order |
 

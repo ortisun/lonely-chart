@@ -15,6 +15,7 @@ synonyms for them. The entries are in alphabetical order.
 |---|---|
 | Action | One step of a scene: reveal, spotlight, transition, set a state. Actions run in sequence unless grouped to run together. |
 | Adapter | A plugin that brings a foreign diagram or drawing into a document. An ingested adapter turns it into scene nodes. A hosted adapter runs the foreign editor in an isolated frame. |
+| Alias | The name a document gives an import, with `as` or, without it, the part of the library's name after the last `/`. A component of the library is named with it, as `networking.packet`. An alias is an identifier of the document ([Use a component from a library](../guide/language/use-a-library.md)). |
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: an image, an icon, a sound, an animation. Every asset has a manifest entry with its license. |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
@@ -32,15 +33,17 @@ synonyms for them. The entries are in alphabetical order.
 | Frame | What the canvas shows at one position of a story: the camera, the background and each visible node with its shape, place, labels and opacity. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
+| Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution stage finds the library and checks its version ([the libraries](libraries.md)). |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
-| Library | A versioned set of components, assets, themes or motions, with a manifest. |
+| Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
+| Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
@@ -72,6 +75,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Alias", "Import" and "Official library", with the imports of libraries; "Library" says what a library of components is. |
 | 2026-12-11 | "Place" and "WebAssembly module", with the compiler in the browser; "View" moved before "Written plan" to keep the order. |
 | 2026-12-11 | Secret of a session, with `serve` ([Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md)). |
 | 2026-12-11 | Offline file, with `build --html` ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |

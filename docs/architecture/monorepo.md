@@ -15,10 +15,13 @@ gives the layout, says in which phase each folder first receives content, and st
 rules that keep the content honest: every file compiles, and every asset has a license.
 
 > **Important.** The layout is a plan. The repository holds `docs/`, `tools/`,
-> `apps/cli/`, the command line with the commands `validate`, `fmt` and `build`, `crates/lcl/`, the compiler,
+> `apps/cli/`, the command line with the commands `validate`, `fmt`, `build` and `serve`,
+> `crates/lcl/`, the compiler, and `crates/lcl-wasm/`, its browser build,
 > `tests/fixtures/`, the language fixtures, `examples/golden/osi-model/`, the first
-> golden presentation, and `packages/contracts/`, the generated schema of the plan, today. A folder is created when its
-> first real content arrives, not before.
+> golden presentation, the packages of the player and of the contracts under `packages/`,
+> the light theme in `libraries/themes/`, and the `networking` library in
+> `libraries/components/`, today. A folder is created when its first real content arrives,
+> not before.
 
 ## The idea
 
@@ -82,7 +85,7 @@ lonely-chart/
 |---|---|---|
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
-| `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden` and `libraries/themes` exist since 2026-12-11 |
+| `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
@@ -140,10 +143,19 @@ and reusable motion, written in LCL. A Kubernetes Pod reveals its containers and
 phase. A network packet gains and loses headers. The first libraries are the ones the golden
 presentations use.
 
+Each library is a folder with one document, `library.lcl`, that holds only `document`, whose
+`version` is the library's version, and `components`, with a README that records each
+version. The compiler includes the official libraries when it is built, and a document
+imports one by name and version and names its components with the import's alias, as
+`networking.packet`
+([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
+proposed; [the libraries](../reference/libraries.md)). Components today have states and
+transitions only; properties, ports and motion come with the libraries that need them.
+
 | Library | Needed by | Phase |
 |---|---|---|
 | `shapes`, `annotations` | Every story | 1 |
-| `networking` | OSI Model | 1 |
+| `networking` | OSI Model | 1. Exists since 2026-12-11, at 0.1.0, with `packet` |
 | `software`, `kubernetes`, `cloud` | Kubernetes Internals, Payment Lifecycle | 1 and 2 |
 | `databases`, `messaging`, `security` | Payment Lifecycle | 2 |
 | `math` | Essence of Derivatives | 3 |
@@ -177,7 +189,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 ## The rules
 
 1.  **Every file of content compiles.** Continuous integration runs `lonely-chart validate`
-    on `libraries/` and `examples/`. A library that the current compiler rejects is a failed
+    and `lonely-chart fmt --check` on `libraries/` and `examples/` (`make content`). A library that the current compiler rejects is a failed
     build, because a library nobody compiles is wrong within a month.
 2.  **Every asset has a manifest entry with a license.** The content check fails for a file
     without an entry, an entry without a file, a checksum that differs, or a license outside
@@ -212,9 +224,9 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
 | Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` until a compiler runs them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
-| Content | A content check that reads the manifests, added with the first asset set |
+| Content | `make content`: `validate` and `fmt --check` on `libraries/` and `examples/`, and a test of `crates/lcl` that compiles every official library. The check of asset manifests is added with the first asset set |
 | Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`, and `tools/check_npm_licenses.py` for npm packages, with the same list and three more permissive licenses |
-| Continuous integration | `.github/workflows/ci.yml`: format, lint, tests of Rust, of the tools and of TypeScript, licenses, documents, fixtures, commit messages, and the branches a pull request may merge. The content check and the golden presentations join it when they exist |
+| Continuous integration | `.github/workflows/ci.yml`: format, lint, tests of Rust, of the tools and of TypeScript, licenses, documents, fixtures, the content of `libraries/` and `examples/`, commit messages, and the branches a pull request may merge. The check of asset manifests and the golden presentations played in a browser join it when they exist |
 
 A build cache or a monorepo orchestrator is added when the build time is measured and found
 too long.
@@ -235,6 +247,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |
 | 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |
 | 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |
 | 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |

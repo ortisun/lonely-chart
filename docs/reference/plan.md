@@ -50,7 +50,7 @@ the schema and the types change together.
 |---|---|---|
 | `entities` | array of [entities](#an-entity) | The entities, in the order written |
 | `relations` | array of [relations](#a-relation) | The relations, in the order written |
-| `components` | array of [components](#a-component) | The components the document declares. In LCL they sit beside `model`; in the plan they sit with the entities that use them |
+| `components` | array of [components](#a-component) | The components the document declares, then the components of imported libraries that an entity names. In LCL they sit beside `model`; in the plan they sit with the entities that use them |
 
 ### An entity
 
@@ -59,7 +59,7 @@ the schema and the types change together.
 | `id` | string | The identifier of the entity, which its appearances share |
 | `title` | string or null | Its title, which the outline of a scene reads |
 | `description` | string or null | Its description |
-| `component` | string or null | The component it is drawn with |
+| `component` | string or null | The component it is drawn with, as the `id` of a component of the plan |
 
 ### A relation
 
@@ -77,7 +77,7 @@ view.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `id` | string | The identifier of the component |
+| `id` | string | The identifier of the component; for a component of a library, the import's alias and its identifier, such as `networking.packet` ([the libraries](libraries.md)) |
 | `title` | string or null | Its title |
 | `initial` | string or null | The state an entity starts in: the one the component names, otherwise its first state |
 | `states` | array of objects | Each state: `name`, a string, and `text`, the text an entity shows in it, a string or null |
@@ -201,5 +201,6 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `components` also holds the components of imported libraries that entities name, under their qualified identifier ([the libraries](libraries.md)). |
 | 2026-12-11 | The document, the model, the title of a story, and the choices and `fromCheckpoint` of a scene enter the plan, for the player. |
 | 2026-12-11 | First written, with version 0 of the form and the command `build`. |

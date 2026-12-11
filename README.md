@@ -21,8 +21,10 @@ the offline file, one HTML page that plays the story with no server and no netwo
 plays the documents of a folder while you write them
 ([Preview a folder with serve](docs/guide/player/preview-a-folder-with-serve.md)). The same
 compiler also runs in a browser through WebAssembly, with the same answer
-([Compile in the browser](docs/guide/language/compile-in-the-browser.md)). The studio
-is not built yet.
+([Compile in the browser](docs/guide/language/compile-in-the-browser.md)). A document
+imports components from the official libraries of `libraries/components/`, the first being
+`networking` ([Use a component from a library](docs/guide/language/use-a-library.md)). The
+studio is not built yet.
 
 | To learn | Read |
 |---|---|

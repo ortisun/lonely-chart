@@ -32,6 +32,7 @@ nav:
           - guide/language/README.md
           - "Check a document": guide/language/check-a-document.md
           - "Format a document": guide/language/format-a-document.md
+          - "Use a component from a library": guide/language/use-a-library.md
           - "Build a plan": guide/language/build-a-plan.md
           - "Compile in the browser": guide/language/compile-in-the-browser.md
       - Player:
@@ -45,6 +46,7 @@ nav:
       - "The plan": reference/plan.md
       - "The compiler in the browser": reference/compiler.md
       - "The player": reference/player.md
+      - "The libraries": reference/libraries.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:

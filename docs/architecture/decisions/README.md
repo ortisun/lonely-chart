@@ -24,3 +24,4 @@ spikes in Phase 0 of [the roadmap](../../project/roadmap.md) before code depends
 | 9 | [The product is open source under the MIT license, and its own content is in the public domain](0009-the-product-is-open-source-under-the-mit-license.md) | Accepted |
 | 10 | [The compiled plan is versioned JSON, generated from the Rust types](0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) | Accepted |
 | 11 | [The command line carries the player as a generated page](0011-the-command-line-carries-the-player-as-a-generated-page.md) | Proposed |
+| 12 | [An import resolves to an official library compiled into the compiler](0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md) | Proposed |

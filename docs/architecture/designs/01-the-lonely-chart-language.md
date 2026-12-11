@@ -311,7 +311,7 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     paths refused when they leave the package. Files are reached through the trait
     `Package`, so the compiler reads no file itself
     ([the resolution stage](../../verification/2026-12-11-the-resolution-stage.md)). Imports
-    are not built.
+    were not built then; they are resolved for libraries later the same day, below.
 *   **Build step 5** is built on 2026-12-11 (`lcl::semantic`): state transitions followed
     through each story where the state is known when compiling, cycles of derived signals,
     and scenes no path reaches
@@ -354,4 +354,13 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     native ones on every `make check`
     ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)).
     Transactions are not exported to the module.
+*   **Build step 4** resolves imports of libraries on 2026-12-11. An import names a library,
+    its version and the alias of decision 3, written `as` as in contract 1, and defaulting
+    to the part of the name after the last `/`. The libraries are the official ones of
+    `libraries/components/`, compiled into the compiler, and a version is matched as a caret
+    requirement of Semantic Versioning
+    ([decision record 12](../decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
+    proposed). A library is an LCL document with `document`, which gains `version`, and
+    `components`. The OSI Model imports its packet from `lonely-chart/networking`. A
+    `theme` import is checked for its shape only.
 *   Nothing else is built.
