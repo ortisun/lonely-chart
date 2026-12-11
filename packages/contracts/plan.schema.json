@@ -57,7 +57,7 @@
           "type": "string"
         },
         "properties": {
-          "description": "Its other fields, such as `at` or `text`, typed by the schema, in the order written.",
+          "description": "Its other fields, such as `at` or `text`, typed by the schema, in the order of the\nschema, then the keys it does not know in the order written: the order of the canonical\nform, so formatting a document never changes its plan.",
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/PropertyValue"
@@ -764,7 +764,7 @@
           "type": "string"
         },
         "properties": {
-          "description": "Its other fields, such as `size` or `background`, typed by the schema.",
+          "description": "Its other fields, such as `size` or `background`, typed by the schema, in the order of\nthe schema, then the keys it does not know in the order written.",
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/PropertyValue"

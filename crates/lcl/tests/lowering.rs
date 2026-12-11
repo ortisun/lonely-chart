@@ -44,6 +44,33 @@ fn every_valid_fixture_has_a_plan_and_every_invalid_one_has_none() {
 }
 
 #[test]
+fn properties_take_the_order_of_the_schema_so_formatting_never_changes_a_plan() {
+    // Found by the fuzzer: the same appearance with `shape` last gave other bytes than its
+    // canonical form, where `shape` comes after `entity`.
+    let written = format!(
+        "{HEAD}model:\n  entities:\n    - id: wheel\nviews:\n  - id: main\n    kind: canvas\n    \
+         background: \"#FAFAF7\"\n    size: [1920, 1080]\n    appearances:\n      - entity: wheel\n        \
+         rotate: 45deg\n        at: [460, 440]\n        shape: ellipse\n"
+    );
+    let canonical = lcl::format::format(&written).expect("it formats");
+    assert_ne!(written, canonical, "the test needs a text out of order");
+    let json = |source: &str| serde_json::to_string(&plan(source)).expect("it is written");
+    assert_eq!(json(&written), json(&canonical));
+    let view = &plan(&written).views[0];
+    let names = |properties: &[(String, PropertyValue)]| {
+        properties
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&view.properties), ["size", "background"]);
+    assert_eq!(
+        names(&view.appearances[0].properties),
+        ["shape", "at", "rotate"]
+    );
+}
+
+#[test]
 fn a_scene_that_names_its_view_starts_in_it() {
     // The first scene has no scene before it: only its own `view` says where it starts.
     let plan = fixture("05-morph-between-views");
