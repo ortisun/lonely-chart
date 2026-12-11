@@ -248,6 +248,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   }
 
   function drawImage(element: SVGElement, mark: Extract<Mark, { kind: "image" }>): void {
+    // A picture comes from the page itself or is carried in its address: nothing is fetched
+    // from another place because a frame asked for it (the architecture, rule 5).
+    if (!/^data:image\/(png|jpeg|gif|webp|avif|svg\+xml)[;,]/i.test(mark.href) && /^[a-z][a-z0-9+.-]*:|^\/\//i.test(mark.href)) {
+      throw new Error(`The image "${mark.key}" has an address the renderer does not draw: use a data:image address of a PNG, JPEG, GIF, WebP, AVIF or SVG picture, or a relative address.`);
+    }
     setAttribute(element, "href", mark.href);
     setAttribute(element, "width", String(mark.width));
     setAttribute(element, "height", String(mark.height));

@@ -2,7 +2,7 @@
 import { describe, expect, inject, test } from "vitest";
 
 import type { Plan } from "@lonely-chart/contracts";
-import { type Frame, type NodeFrame, PlanIndex, frameAt, pathTo } from "@lonely-chart/visual-runtime";
+import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, PlanIndex, type TextMark, frameAt, mixPaint, pathTo, token } from "@lonely-chart/visual-runtime";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
@@ -146,5 +146,157 @@ describe("the SVG renderer", () => {
     const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);
     expect(texts).toContain("Internet: IP");
     expect(texts).toContain("covers");
+  });
+});
+
+function path(key: string, change: Partial<PathMark> = {}): PathMark {
+  return { kind: "path", key, d: "M0 0L10 0L10 5Z", fill: BLUE, fillOpacity: 0, stroke: BLUE, strokeOpacity: 1, strokeWidth: 5.4, dash: null, ...change };
+}
+
+function words(key: string, change: Partial<TextMark> = {}): TextMark {
+  return {
+    kind: "text",
+    key,
+    text: "clock",
+    matrix: [0.5, 0, 0, 0.5, 960, 540],
+    fontSize: 100,
+    family: "sans",
+    weight: "normal",
+    italic: false,
+    fill: token("text.default"),
+    opacity: 1,
+    drawn: 1,
+    ...change,
+  };
+}
+
+function marked(marks: Mark[], background: Frame["background"] = null): Frame {
+  return { view: null, camera: { x: 0, y: 0, width: 1920, height: 1080 }, background, nodes: [], marks };
+}
+
+describe("the marks of a timeline", () => {
+  test("a path is one element with the paints of the theme, kept from frame to frame", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(marked([path("shape")]));
+    const first = element.querySelector('path[data-key="shape"]');
+    expect(first?.getAttribute("d")).toBe("M0 0L10 0L10 5Z");
+    expect(first?.getAttribute("stroke")).toBe("#0072b2");
+    expect(first?.getAttribute("stroke-width")).toBe("5.4");
+    expect(first?.getAttribute("fill")).toBe("none");
+    expect(first?.hasAttribute("stroke-opacity")).toBe(false);
+    renderer.render(marked([path("shape", { d: "M0 0L20 0", fillOpacity: 0.5, strokeOpacity: 0.25, dash: [8, 4] })]));
+    const second = element.querySelector('path[data-key="shape"]');
+    expect(second).toBe(first);
+    expect(second?.getAttribute("d")).toBe("M0 0L20 0");
+    expect(second?.getAttribute("fill")).toBe("#0072b2");
+    expect(second?.getAttribute("fill-opacity")).toBe("0.5");
+    expect(second?.getAttribute("stroke-opacity")).toBe("0.25");
+    expect(second?.getAttribute("stroke-dasharray")).toBe("8 4");
+    expect(renderer.drawn).toBe(1);
+  });
+
+  test("a path with no stroke has no stroke attributes", () => {
+    const element = svg();
+    createRenderer(element, theme).render(marked([path("dot", { strokeWidth: 0, fillOpacity: 1 })]));
+    const dot = element.querySelector('path[data-key="dot"]');
+    expect(dot?.hasAttribute("stroke")).toBe(false);
+    expect(dot?.hasAttribute("stroke-width")).toBe(false);
+    expect(dot?.hasAttribute("fill-opacity")).toBe(false);
+  });
+
+  test("a mix of two paints is resolved with the theme, and again in another theme", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const frame = marked([path("shape", { stroke: mixPaint(BLUE, ORANGE, 0.5) })], token("panel"));
+    renderer.render(frame);
+    // Halfway between #0072b2 and #b35f00.
+    expect(element.querySelector('path[data-key="shape"]')?.getAttribute("stroke")).toBe("#5a6959");
+    expect(element.querySelector("rect")?.getAttribute("fill")).toBe("#ffffff");
+    renderer.setTheme(themeFromTokens(darkTokens));
+    renderer.render(frame);
+    // Halfway between #5aa9e6 and #e69f00.
+    expect(element.querySelector('path[data-key="shape"]')?.getAttribute("stroke")).toBe("#a0a473");
+  });
+
+  test("a paint the theme does not have is an error that names its token", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    expect(() => renderer.render(marked([path("shape", { stroke: token("category.pink") })]))).toThrow("`category.pink`");
+  });
+
+  test("a text is placed by one matrix around the middle of its baseline, in the font of the theme", () => {
+    const element = svg();
+    createRenderer(element, theme).render(marked([words("word", { weight: "bold", italic: true }), words("code", { family: "mono", opacity: 0.5 })]));
+    const word = element.querySelector('text[data-key="word"]');
+    expect(word?.textContent).toBe("clock");
+    expect(word?.getAttribute("transform")).toBe("matrix(0.5 0 0 0.5 960 540)");
+    expect(word?.getAttribute("text-anchor")).toBe("middle");
+    expect(word?.getAttribute("font-size")).toBe("100");
+    expect(word?.getAttribute("font-family")).toBe(theme.fontFamily);
+    expect(word?.getAttribute("font-weight")).toBe("bold");
+    expect(word?.getAttribute("font-style")).toBe("italic");
+    expect(word?.getAttribute("fill")).toBe(theme.colors["text.default"]);
+    const code = element.querySelector('text[data-key="code"]');
+    expect(code?.getAttribute("font-family")).toBe(theme.monoFamily);
+    expect(code?.getAttribute("opacity")).toBe("0.5");
+    expect(code?.hasAttribute("font-weight")).toBe(false);
+  });
+
+  test("a text that is being written shows its first letters and keeps the rest in place", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(marked([words("word", { drawn: 0.5 })]));
+    const word = element.querySelector('text[data-key="word"]');
+    // Two letters and a half of five: the third is half shown, the rest takes its room unseen.
+    expect([...(word?.querySelectorAll("tspan") ?? [])].map((span) => [span.textContent, span.getAttribute("fill-opacity")])).toEqual([
+      ["cl", null],
+      ["o", "0.5"],
+      ["ck", "0"],
+    ]);
+    expect(word?.textContent).toBe("clock");
+    renderer.render(marked([words("word")]));
+    expect(word?.querySelector("tspan")).toBeNull();
+    expect(word?.textContent).toBe("clock");
+  });
+
+  test("a text that looks like markup is written as text", () => {
+    const element = svg();
+    createRenderer(element, theme).render(marked([words("word", { text: "<script>alert(1)</script>" })]));
+    expect(element.querySelector("script")).toBeNull();
+    expect(element.querySelector('text[data-key="word"]')?.textContent).toBe("<script>alert(1)</script>");
+  });
+
+  test("an image is drawn from the page or from its own address, and from nowhere else", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const image = (href: string): Mark => ({ kind: "image", key: "picture", href, matrix: [1, 0, 0, 1, 10, 20], width: 300, height: 200, opacity: 1 });
+    renderer.render(marked([image("data:image/png;base64,iVBORw0KGgo=")]));
+    const drawn = element.querySelector('image[data-key="picture"]');
+    expect(drawn?.getAttribute("width")).toBe("300");
+    expect(drawn?.getAttribute("transform")).toBe("matrix(1 0 0 1 10 20)");
+    renderer.render(marked([image("pictures/layers.png")]));
+    expect(drawn?.getAttribute("href")).toBe("pictures/layers.png");
+    for (const address of ["https://example.com/a.png", "//example.com/a.png", "javascript:alert(1)", "data:text/html,<script>", "data:image/x-icon;base64,AAAB"]) {
+      expect(() => renderer.render(marked([image(address)])), address).toThrow("does not draw");
+    }
+  });
+
+  test("marks are drawn in the order of the frame, over the nodes, and leave when the frame drops them", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render({ ...marked([path("a"), words("b"), path("c")]), nodes: [box("node", 100)] });
+    const keys = () => [...element.querySelectorAll("[data-key]")].map((drawn) => (drawn as SVGElement).dataset["key"]);
+    expect(keys()).toEqual(["node", "a", "b", "c"]);
+    const a = element.querySelector('[data-key="a"]');
+    renderer.render(marked([path("c"), path("a")]));
+    expect(keys()).toEqual(["c", "a"]);
+    expect(element.querySelector('[data-key="a"]')).toBe(a);
+    // A key that changes its kind gets the element of its new kind.
+    renderer.render(marked([words("a")]));
+    expect(element.querySelector('[data-key="a"]')?.tagName).toBe("text");
+    expect(element.querySelector("[style]")).toBeNull();
+    renderer.dispose();
+    expect(element.childElementCount).toBe(0);
   });
 });
