@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its stages, the lossless syntax tree, how the parser and the schema read a document, the rules they keep and what is built."
+summary: "How the compiler of LCL in crates/lcl is built: its stages, the lossless syntax tree, how the parser, the schema and the resolution read a document, and the rules they keep."
 ---
 
 # The compiler
@@ -12,8 +12,9 @@ The compiler turns a document of LCL into the plan that the player runs, and say
 wrong with a document in terms an author can act on. It lives in the crate `crates/lcl`, has
 no dependency, and is the only place where LCL is read
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
-page explains its stages, the syntax tree, how the parser and the schema work, and the rules
-they keep. The first two stages, the parse and the schema, are built.
+page explains its stages, the syntax tree, how the parser, the schema and the resolution
+work, and the rules they keep. The first three stages are built: the parse, the schema and
+the resolution.
 
 ## The idea
 
@@ -27,19 +28,21 @@ flowchart LR
     text["document.lcl<br/>bytes"] --> parse
     subgraph lcl["crates/lcl"]
         parse["Parse<br/>syntax tree<br/>LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
-        schema --> resolution["Resolution<br/>references bound<br/>LCL-R"]
+        schema --> resolution["Resolution<br/>identifiers and references bound<br/>LCL-R"]
         resolution --> semantic["Semantic<br/>checked model<br/>LCL-V"]
         semantic --> lowering["Lowering<br/>execution plan<br/>LCL-L"]
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
+    package["Package<br/>folder or browser files"] -. "does this file exist?" .-> resolution
 ```
 
 The diagram shows the stages in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
-keeps every byte of the source. The parse and schema stages are built; `lcl::STAGES` lists
-the built stages, `lcl::check` runs them in order, and the tests compare the diagnostics of
-those stages with the fixtures.
+keeps every byte of the source. The resolution asks a package whether a file exists, and
+reads no file itself. The parse, schema and resolution stages are built; `lcl::STAGES` lists
+the built stages, `lcl::check` runs them in order, `lcl::check_in` runs them with a package,
+and the tests compare the diagnostics of those stages with the fixtures.
 
 The smallest use reads a text and looks at what the parser said. `lcl::check` runs every
 built stage and returns their diagnostics in the order of their spans.
@@ -61,6 +64,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `diagnostic` | `Diagnostic`, `Severity`, `Related` | What the compiler reports, in the shape of [design 3, contract 5](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts) |
 | `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse stage: the subset of YAML read into a tree that keeps every byte |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
+| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
 | the crate root | `check`, `parse_bytes`, `STAGES` | Running the built stages in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
@@ -147,6 +151,41 @@ flowchart TD
 The diagram shows how one entry is checked: the key first, then an empty value, then the
 type of the value, each with the code it gives.
 
+### How the resolution binds
+
+The resolution stage works in three passes over the checked tree.
+
+1.  **It collects the identifiers** of components, entities, relations, signals, views,
+    appearances with their own `id`, stories, objectives, scenes and explicit checkpoints.
+    An identifier names one thing across all of these kinds, so a second use is `LCL-R002`,
+    with the first place as a related span.
+2.  **It binds each reference** to what it names, and checks the kind: a scene's `view`
+    names a view, `covers` names objectives, `reveal` names an entity, a relation or an
+    appearance, `set` names a signal, `from-checkpoint` names a scene or a checkpoint. A
+    reference to nothing is `LCL-R001` with the nearest identifier of the right kind; a
+    reference to the wrong kind is `LCL-R001` with both kinds named. A reference written
+    `cluster/pod` names the view first, then the thing.
+3.  **It checks each path** of a view, `source` or `asset`. An absolute path, or one whose
+    `..` climb above the document's folder, is `LCL-R003` before any file is read. With a
+    package, a path to a file the package does not hold is `LCL-R004`.
+
+```mermaid
+flowchart LR
+    tree["checked tree"] --> collect["1. collect identifiers<br/>LCL-R002"]
+    collect --> bind["2. bind references<br/>LCL-R001"]
+    bind --> paths["3. check paths<br/>LCL-R003, LCL-R004"]
+    package["Package"] -. contains .-> paths
+```
+
+The diagram shows the three passes in order, and the package that the third pass asks.
+
+The compiler reaches files only through the trait `Package`, which has one question: does
+the package hold this file? The command line answers it with `Folder`, the folder of the
+document; a browser will answer it with the files it was given. The compiler that runs in
+the browser is then the same code as the one on the command line
+([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)), and a
+hostile document cannot make it read a file outside its package.
+
 ## The rules
 
 *   **Any input gives a tree and never a panic.** The parser is the first code that touches a
@@ -166,20 +205,21 @@ type of the value, each with the code it gives.
     `make rustdoc` enforce it ([the documentation standard](../contributing/documentation-standard.md#what-a-change-documents)).
 
 The parser reads a document of 1,000 entities and 1,000 appearances, 184 kilobytes, in a
-median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and the schema stage adds about 0.2
-milliseconds, measured on 2026-12-11
-([the parser spike](../verification/2026-12-11-the-parser-spike.md),
-[the schema stage](../verification/2026-12-11-the-schema-stage.md)).
+median of 3.5 to 3.9 milliseconds on an Apple M3 Max. The schema and resolution stages add
+about 0.3 milliseconds together: the three stages take 4.2 milliseconds, measured on
+2026-12-11 ([the parser spike](../verification/2026-12-11-the-parser-spike.md),
+[the schema stage](../verification/2026-12-11-the-schema-stage.md),
+[the resolution stage](../verification/2026-12-11-the-resolution-stage.md)).
 
 ## What it is not
 
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It is not a full validator yet.** The resolution, semantic and lowering stages are not
-    built, so a dangling reference, an identifier used twice or a state change a component
-    does not allow gives no diagnostic today. The schema does not yet produce a typed tree
-    or a JSON Schema.
+*   **It is not a full validator yet.** The semantic and lowering stages are not built, so a
+    state change a component does not allow, two signals defined by each other or a scene
+    no path reaches gives no diagnostic today. Imports are not resolved, and the schema does
+    not yet produce a typed tree or a JSON Schema.
 *   **It is not built for the browser yet.** The crate builds for the native targets; the
     WebAssembly build is the next spike of [the roadmap](../project/roadmap.md).
 *   **It has no command.** The command line prints its version and does not run the compiler
@@ -201,5 +241,6 @@ milliseconds, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The resolution stage is built, with the trait `Package` ([the resolution stage](../verification/2026-12-11-the-resolution-stage.md)). |
 | 2026-12-11 | The schema stage is built ([the schema stage](../verification/2026-12-11-the-schema-stage.md)). |
 | 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)). The parser reports a complex key, a collection open across lines and a text continued on the next line once each, and offers no fix that would change the meaning of a text ([the owner's request for rich documentation](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
