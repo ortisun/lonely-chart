@@ -1,0 +1,38 @@
+# The licenses a Rust dependency may have, by decision record 9:
+# docs/architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md
+# A weak copyleft license (MPL-2.0, EPL-2.0, LGPL) is not listed: it needs the license review
+# first, and then an exception for that one crate. GPL and AGPL are never allowed.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+# The list is the policy, so a license no dependency uses yet is not a warning.
+unused-allowed-license = "allow"
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit whose message breaks the rules of docs/contributing/development.md.
+# Installed by `make hooks`.
+exec uv run --quiet python tools/check_commits.py --file "$1"

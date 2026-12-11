@@ -13,9 +13,50 @@ ends in a release with a version number. This page gives the branches, the commi
 the versioning rules that the owner set in
 [decision record 8](../architecture/decisions/0008-conventional-commits-semantic-versions-and-gitflow.md).
 
-> **Note.** The checks that enforce these rules (a hook for commit messages, the release
-> command) are not built. They are part of the repository skeleton of Phase 0 in
-> [the roadmap](../project/roadmap.md). Until then the rules are followed by hand.
+## Set up the repository
+
+The repository needs `rustup`, which installs the Rust version pinned in
+`rust-toolchain.toml`, `uv` for the Python tools, and `cargo-deny` for the license check
+(`cargo install cargo-deny`).
+
+1.  Install the hook that checks commit messages, once after cloning.
+
+    ```bash
+    make hooks
+    ```
+
+2.  Before opening a pull request, run what continuous integration runs.
+
+    ```bash
+    make check
+    ```
+
+    ```text
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo test --workspace
+    ...
+    uv run --with pytest python -m pytest -q tools
+    33 passed in 0.80s
+    cargo deny check
+    advisories ok, bans ok, licenses ok, sources ok
+    uv run python tools/check_docs.py --strict
+    43 pages (3 brief, 3 concept, 9 decision, 2 design, 1 guide, 13 index, 2 plan, 1 reference, 1 standard, 8 template)
+    0 findings in 0 pages
+    ```
+
+`make help` lists the other commands.
+
+Continuous integration (`.github/workflows/ci.yml`) runs on every pull request and on every
+push to `main` and `develop`.
+
+| Job | What it refuses |
+|---|---|
+| `rust` | Unformatted code, a clippy warning, a failing test |
+| `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
+| `tools-and-docs` | A failing test of the tools, a finding of the documentation standard |
+| `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages) |
+| `gitflow` | A pull request from a branch that may not merge into its target, by the table of [the branches](#the-branches) |
 
 ## The branches
 
@@ -74,8 +115,11 @@ A commit message follows Conventional Commits 1.0.0.
 <footers>
 ```
 
-The summary is in the imperative, starts in lowercase, has no final period and fits in 72
-characters.
+The summary is in the imperative and starts in lowercase (an acronym such as `SVG` may open
+it), and it has no final period. The first line fits in 72 characters. A blank line separates
+it from the body. The hook and continuous integration refuse a message that breaks one of
+these rules, through `tools/check_commits.py`. A merge commit written by Git is accepted as
+it is.
 
 | Type | For | Effect on the version |
 |---|---|---|
@@ -97,7 +141,7 @@ of [the monorepo](../architecture/monorepo.md): `lcl`, `package`, `cli`, `studio
 parts has no scope.
 
 A breaking change has `!` after the type or the scope and a footer that says what breaks and
-what to do:
+what to do. The check refuses one without the other:
 
 ```text
 feat(lcl)!: type every scalar by the schema of its field
@@ -123,7 +167,8 @@ A version follows Semantic Versioning 2.0.0: `MAJOR.MINOR.PATCH`.
 *   **Minor** grows when a release adds a capability and breaks nothing.
 *   **Patch** grows when a release only corrects.
 
-While the major number is 0 the product is in initial development: a breaking change raises
+Until the first release the workspace version is 0.0.0. While the major number is 0 the
+product is in initial development: a breaking change raises
 the minor number, and the breaking commit is still marked with `!`. Version 1.0.0 is the
 first release in which the language, the package formats and the command line are promised
 to stay compatible.
@@ -141,11 +186,16 @@ the language version it needs.
 
 ## Limits
 
-*   The hook, the check in continuous integration and the release command are not built.
+*   The release command is not built. A release is prepared by hand on its branch.
+*   The workflow of continuous integration has not yet run on GitHub. It was checked by
+    running its commands locally.
+*   The pnpm workspace and the license check of JavaScript dependencies are created with
+    the first TypeScript package.
 *   The repository has no release yet. The first one is 0.1.0, at the end of milestone 1.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-10 | The setup of the repository: `make check`, the commit message hook, and the checks of continuous integration. |
 | 2026-12-10 | First written, from the owner's decision on commits, versions and branches. |

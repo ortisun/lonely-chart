@@ -9,7 +9,8 @@ summary: "The map of the documents: what the product is, how it is to be built, 
 # The documents of lonely-chart
 
 lonely-chart is a tool for explaining complex things as stories over one model. These pages
-hold the plan of the product. No code exists yet, and each page says so where it describes
+hold the plan of the product. No part of the product is built yet: the repository holds the
+plan and the skeleton the parts will be built in, and each page says so where it describes
 something that is not built.
 
 Read in this order to learn the plan:
