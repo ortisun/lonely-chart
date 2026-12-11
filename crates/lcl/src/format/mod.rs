@@ -243,6 +243,26 @@ impl<'a> Printer<'a> {
         let start = source[..first.span.start]
             .rfind('\n')
             .map_or(0, |newline| newline + 1);
+        // Blank lines between the header and the first line of content are line feeds at the
+        // start of the value.
+        let header_end = self
+            .tree
+            .tokens
+            .iter()
+            .find(|token| {
+                token.kind == TokenKind::BlockScalarHeader
+                    && token.span.start >= node.span.start
+                    && token.span.end <= first.span.start
+            })
+            .and_then(|header| {
+                source[header.span.end..start]
+                    .find('\n')
+                    .map(|at| header.span.end + at + 1)
+            })
+            .unwrap_or(start);
+        for _ in source[header_end..start].matches('\n') {
+            self.push(0, String::new(), None);
+        }
         let lines: Vec<&str> = source[start..last.span.end]
             .split('\n')
             .map(|line| line.strip_suffix('\r').unwrap_or(line))
@@ -265,6 +285,20 @@ impl<'a> Printer<'a> {
                 self.push(0, String::new(), None);
             } else {
                 self.push(parent + step, rest.to_owned(), None);
+            }
+        }
+        // With the chomping indicator `+`, the blank lines after the last line of content are
+        // line feeds at the end of the value.
+        if header.contains('+') {
+            let after = source[last.span.end..]
+                .find('\n')
+                .map_or(source.len(), |at| last.span.end + at + 1);
+            let kept = source[after..]
+                .split_inclusive('\n')
+                .take_while(|line| line.trim().is_empty() && line.ends_with('\n'))
+                .count();
+            for _ in 0..kept {
+                self.push(0, String::new(), None);
             }
         }
     }
@@ -367,10 +401,21 @@ impl<'a> Printer<'a> {
             }
             write(&mut out, line.indent, &line.text, line.origin);
         }
+        let kept = if at_end.is_empty() {
+            lines
+                .iter()
+                .rev()
+                .take_while(|line| line.text.is_empty())
+                .count()
+        } else {
+            0
+        };
         for comment in at_end {
             write(&mut out, 0, &comment.text, Some(comment.line));
         }
-        while out.ends_with("\n\n") {
+        // Blank lines at the end of the file go, except those of a value: the blank lines a
+        // block with `+` keeps, when it is the last thing in the file.
+        while out.ends_with(&"\n".repeat(kept + 2)) {
             out.pop();
         }
         out
