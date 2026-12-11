@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs rustdoc docs-follow fixtures hooks
+.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs rustdoc docs-follow fixtures content hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs rustdoc docs-follow fixtures ## Run every check of continuous integration
+check: fmt-check lint test licenses docs rustdoc docs-follow fixtures content ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -45,6 +45,12 @@ docs-follow: ## Fail if a feat, fix or perf commit of the branch changes no page
 
 fixtures: ## Check the language fixtures, their expected diagnostics and the reference of codes
 	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml --reference
+
+# Rule 1 of docs/architecture/monorepo.md: every file of content compiles, and is written
+# in the canonical form.
+content: ## Validate and format-check every document under examples/
+	cargo run -q -p lonely-chart -- validate examples
+	cargo run -q -p lonely-chart -- fmt --check examples
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks
