@@ -51,13 +51,15 @@ fn without_arguments_shows_the_help_with_its_commands() {
     assert!(help.contains("Usage: lonely-chart"), "{help}");
     assert!(help.contains("validate"), "{help}");
     assert!(help.contains("fmt"), "{help}");
-    assert!(help.contains("build and serve arrive"), "{help}");
+    assert!(help.contains("build"), "{help}");
+    assert!(help.contains("serve arrives"), "{help}");
 }
 
 #[test]
 fn refuses_a_command_that_is_not_built() {
-    let output = run(&["build"]);
+    let output = run(&["serve", "examples"]);
     assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("unrecognized subcommand"));
 }
 
 #[test]
@@ -276,4 +278,62 @@ fn a_file_larger_than_the_limit_is_refused_by_its_size() {
         "{}",
         stderr(&output)
     );
+}
+
+#[test]
+fn build_writes_the_plan_beside_the_document() {
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl"))
+        .expect("the golden presentation reads");
+    let file = scratch("build-osi", &source);
+    let target = Path::new(&file).with_extension("plan.json");
+    let _ = std::fs::remove_file(&target);
+    let output = run(&["build", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Wrote `{}`.\nChecked 1 file: no problems. Built 1 plan.\n",
+            target.display()
+        )
+    );
+    let plan = std::fs::read_to_string(&target).expect("the plan is written");
+    assert!(plan.starts_with("{\n  \"plan\": 0,\n"));
+    // Building again gives the same bytes.
+    assert!(run(&["build", &file]).status.success());
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), plan);
+}
+
+#[test]
+fn build_writes_no_plan_for_a_document_with_an_error() {
+    let file = scratch(
+        "build-error",
+        b"lcl: 1.0\ndocument:\n  id: x\n  title: y\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - reveal: nothing\n",
+    );
+    let target = Path::new(&file).with_extension("plan.json");
+    let _ = std::fs::remove_file(&target);
+    let output = run(&["build", &file]);
+    assert_eq!(output.status.code(), Some(1));
+    let printed = stdout(&output);
+    assert!(printed.contains("error[LCL-"), "{printed}");
+    assert!(
+        printed.ends_with("Built 0 plans; 1 document with an error has no plan.\n"),
+        "{printed}"
+    );
+    assert!(!target.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn build_does_not_write_through_a_symbolic_link() {
+    let file = scratch("build-link", b"lcl: 1.0\ndocument:\n  id: x\n  title: y\n");
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    let outside = folder.join("outside.txt");
+    std::fs::write(&outside, "kept").unwrap();
+    let target = folder.join("document.plan.json");
+    let _ = std::fs::remove_file(&target);
+    std::os::unix::fs::symlink(&outside, &target).unwrap();
+    let output = run(&["build", &file]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("is not written: it is a symbolic link"));
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
 }

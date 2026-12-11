@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 .claude/settings.local.json
+# Plans that `lonely-chart build` writes beside their documents.
+*.plan.json

@@ -15,7 +15,7 @@ use lcl::resolution::Folder;
     version,
     about,
     arg_required_else_help = true,
-    after_help = "The commands build and serve arrive with milestone 1 of the roadmap, \
+    after_help = "The command serve arrives with milestone 1 of the roadmap, \
                   docs/project/roadmap.md."
 )]
 struct Cli {
@@ -46,6 +46,15 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Compile documents and write each plan, the JSON that the player plays.
+    ///
+    /// The plan of `<name>.lcl` is written beside it, as `<name>.plan.json`. A document with
+    /// an error is reported as `validate` reports it, and gets no plan; the command then ends
+    /// with the status 1. A path to a folder builds every `.lcl` file under it.
+    Build {
+        /// A `.lcl` file, or a folder of them.
+        path: PathBuf,
+    },
 }
 
 /// The status of a command whose input cannot be read, as for a wrong argument.
@@ -55,6 +64,7 @@ fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Validate { path } => validate(&path),
         Command::Fmt { path, check } => fmt(&path, check),
+        Command::Build { path } => build(&path),
     }
 }
 
@@ -192,19 +202,90 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
     }
 }
 
+fn build(path: &Path) -> ExitCode {
+    let files = match documents_or_status(path) {
+        Ok(files) => files,
+        Err(status) => return status,
+    };
+    let mut counts = report::Counts::default();
+    let mut built = 0;
+    for file in &files {
+        let (source, diagnostics, plan) = match read(file) {
+            Ok(Read::Bytes(bytes)) => compile_plan(file, &bytes),
+            Ok(Read::TooLarge(size)) => {
+                (String::new(), vec![lcl::syntax::file_too_large(size)], None)
+            }
+            Err(error) => {
+                eprintln!("`{}` cannot be read: {error}.", file.display());
+                return ExitCode::from(UNUSABLE_INPUT);
+            }
+        };
+        for diagnostic in &diagnostics {
+            print!("{}", report::render(file, &source, diagnostic));
+            counts.add(diagnostic.severity);
+        }
+        let Some(plan) = plan else {
+            continue;
+        };
+        let target = file.with_extension("plan.json");
+        // A link or a special file in place of the plan is not written through, so that a
+        // folder from someone else cannot lead the command to write outside it.
+        if std::fs::symlink_metadata(&target).is_ok_and(|metadata| !metadata.is_file()) {
+            eprintln!(
+                "`{}` is not written: it is a symbolic link or a special file. Remove it, then build again.",
+                target.display()
+            );
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+        if let Err(error) = std::fs::write(&target, plan.to_json()) {
+            eprintln!("`{}` cannot be written: {error}.", target.display());
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+        println!("Wrote `{}`.", target.display());
+        built += 1;
+    }
+    let checked = counts.summary(files.len());
+    let not_built = files.len() - built;
+    if not_built == 0 {
+        println!(
+            "{checked} Built {}.",
+            report::plural(built, "plan", "plans")
+        );
+        ExitCode::SUCCESS
+    } else {
+        println!(
+            "{checked} Built {}; {} with an error {} no plan.",
+            report::plural(built, "plan", "plans"),
+            report::plural(not_built, "document", "documents"),
+            if not_built == 1 { "has" } else { "have" }
+        );
+        ExitCode::FAILURE
+    }
+}
+
 /// The text of a file and its diagnostics. Paths are checked against the folder of the file.
 fn compile(file: &Path, bytes: &[u8]) -> (String, Vec<lcl::Diagnostic>) {
+    let (source, diagnostics, _) = compile_plan(file, bytes);
+    (source, diagnostics)
+}
+
+/// The text of a file, its diagnostics and its plan, which a document with an error does not
+/// have.
+fn compile_plan(
+    file: &Path,
+    bytes: &[u8],
+) -> (String, Vec<lcl::Diagnostic>, Option<lcl::lowering::Plan>) {
     let folder = file
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if let Ok(text) = std::str::from_utf8(bytes) {
-        let diagnostics = lcl::check_in(text, &Folder(folder.to_path_buf()));
-        (text.to_owned(), diagnostics)
+        let compilation = lcl::compile_in(text, &Folder(folder.to_path_buf()));
+        (text.to_owned(), compilation.diagnostics, compilation.plan)
     } else {
         // A file that is not UTF-8 stops at the parse, with `LCL-P015`.
         let tree = lcl::parse_bytes(bytes);
-        (tree.source, tree.diagnostics)
+        (tree.source, tree.diagnostics, None)
     }
 }
 
