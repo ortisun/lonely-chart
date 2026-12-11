@@ -226,7 +226,9 @@ refused, because no arrow goes from `data` to `frame`.
 
 ### What the lowering gives the player
 
-The lowering stage turns the checked document into a `Plan` with two halves.
+The lowering stage turns the checked document into a `Plan`. It carries the document (its
+identifier, title and language) and its model (the entities, relations and components, so
+that the player can draw a state and read an outline), and two halves.
 
 *   **The scene description** is the views and their appearances in the order they are
     drawn. Each appearance has the name a reference gives it after the view and a slash
@@ -367,7 +369,8 @@ The inverse is the list of splices that puts back the bytes, the last first. App
 gives back the exact bytes, and its own inverse is the edit again, so undo and redo are one
 operation. The patch compares the plan before and after by identifier and sends the
 smallest part that changed: one appearance after a drag, a whole view when an appearance
-is added, the whole plan when a view is added.
+is added or the view's own size changes, the model when an entity's title changes, the
+document when its title changes, the whole plan when a view is added.
 
 The example `crates/lcl/examples/transaction.rs` renames an entity, drags it, and undoes
 both, on this document:
@@ -415,6 +418,7 @@ views:
       - {entity: bank, at: [700, 300]}
 
 --- the patch of the rename
+the model
 view `flow`, whole
 --- the line the drag changed
 -       - {entity: customer, at: [100, 300]}
@@ -426,8 +430,8 @@ appearance `customer` of view `flow`: {"name":"customer","entity":"customer","re
 ```
 
 The rename kept the comment `# who pays` and the three spaces after `title:`, and changed
-the reference in the view. Its patch sends the view whole, because the name of an
-appearance changed. The drag replaced the ten bytes of the value, and its patch sends one
+the reference in the view. Its patch sends the model, because an entity's identifier
+changed, and the view whole, because the name of an appearance changed. The drag replaced the ten bytes of the value, and its patch sends one
 appearance, printed here in the JSON of [the plan](../reference/plan.md).
 
 A drag on the document of 1,000 entities takes a median of 9.3 milliseconds natively and
@@ -500,6 +504,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The plan carries the document, the model, story titles, and the choices and `from-checkpoint` of scenes; the patch sends the document or the model when only they change, and no longer misses a change of a view's own fields or of a story's title. |
 | 2026-12-11 | The plan is written as JSON with a generated schema, and the values of views and appearances are typed ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
 | 2026-12-11 | Corrected: a scene that names its `view` started where the scenes before it left the story, so the first scene of a story had no view; it now starts in the view it names ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
 | 2026-12-11 | The form of a written plan is decided ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |

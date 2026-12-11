@@ -24,7 +24,7 @@ five states, from `data` to `bits`.
 The document compiles without a diagnostic, and the test `golden.rs` of `crates/lcl` checks
 its plan: the scenes in order, the two morphs of the seven layers, the eight changes of the
 packet's state, and the lengths above. `lonely-chart build examples` writes its plan,
-`document.plan.json`, 32,916 bytes of JSON. No player plays it yet.
+`document.plan.json`. No player plays it yet.
 
 Two choices wait for parts that are not built:
 

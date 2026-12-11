@@ -80,8 +80,9 @@ The status is 0.
 
 ## Read the plan
 
-The plan starts with the version of its form, then the views, then the stories. This is the
-scene of the story, from the file the command wrote:
+The plan starts with the version of its form, then the document and its model (the entities,
+relations and components), then the views, then the stories. This is the scene of the story,
+from the file the command wrote:
 
 ```json
 {
@@ -94,7 +95,9 @@ scene of the story, from the file the command wrote:
     {"startMs": 1700, "durationMs": 500, "easing": "ease-in-out", "action": "spotlight", "targets": ["validation"]}
   ],
   "checkpoints": [],
-  "next": []
+  "next": [],
+  "choices": [],
+  "fromCheckpoint": null
 }
 ```
 
@@ -177,4 +180,5 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The plan holds the document, the model, and the choices of a scene. |
 | 2026-12-11 | First written, with the command `build`. |

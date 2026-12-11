@@ -29,8 +29,58 @@ the schema and the types change together.
 | Key | Type | Meaning |
 |---|---|---|
 | `plan` | integer | The version of the form, [`PLAN_VERSION`](#the-version). Today `0` |
+| `document` | [document](#the-document) | What the document is |
+| `model` | [model](#the-model) | The entities, relations and components the views show |
 | `views` | array of [views](#a-view) | The views of the document, in the order written |
 | `stories` | array of [stories](#a-story) | The stories of the document, in the order written |
+
+## The document and its model
+
+### The document
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the document |
+| `title` | string | Its title |
+| `language` | string or null | The language of its text, such as `en` |
+
+### The model
+
+| Key | Type | Meaning |
+|---|---|---|
+| `entities` | array of [entities](#an-entity) | The entities, in the order written |
+| `relations` | array of [relations](#a-relation) | The relations, in the order written |
+| `components` | array of [components](#a-component) | The components the document declares. In LCL they sit beside `model`; in the plan they sit with the entities that use them |
+
+### An entity
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the entity, which its appearances share |
+| `title` | string or null | Its title, which the outline of a scene reads |
+| `description` | string or null | Its description |
+| `component` | string or null | The component it is drawn with |
+
+### A relation
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the relation |
+| `from` | string | The entity it starts from |
+| `to` | string | The entity it leads to |
+| `label` | string or null | The label drawn on it |
+
+An appearance of a relation is drawn between the appearances of its two entities in the same
+view.
+
+### A component
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the component |
+| `title` | string or null | Its title |
+| `initial` | string or null | The state an entity starts in: the one the component names, otherwise its first state |
+| `states` | array of objects | Each state: `name`, a string, and `text`, the text an entity shows in it, a string or null |
 
 ## The scene description
 
@@ -75,6 +125,7 @@ A number without a fraction is written as an integer: `560`, not `560.0`.
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The identifier of the story |
+| `title` | string or null | Its title |
 | `scenes` | array of [scenes](#a-scene) | The scenes in the order written. The first one starts the story |
 
 ### A scene
@@ -87,6 +138,8 @@ A number without a fraction is written as an integer: `560`, not `560.0`.
 | `steps` | array of [steps](#a-step) | The actions, each placed on the timeline of the scene |
 | `checkpoints` | array of [checkpoints](#a-checkpoint) | The checkpoints the scene declares, besides the one at its end |
 | `next` | array of strings | The scenes it leads to: its `next`, its choices, or the scene after it |
+| `choices` | array of objects | The choices offered at its end, in the order written: `label`, what the viewer reads, and `scene`, where it leads |
+| `fromCheckpoint` | string or null | The scene whose end it starts from, instead of the end of the scene before it on the viewer's path |
 
 ### A checkpoint
 
@@ -148,4 +201,5 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The document, the model, the title of a story, and the choices and `fromCheckpoint` of a scene enter the plan, for the player. |
 | 2026-12-11 | First written, with version 0 of the form and the command `build`. |
