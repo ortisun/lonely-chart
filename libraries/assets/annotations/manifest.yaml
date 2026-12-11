@@ -1,0 +1,49 @@
+set: lonely-chart/annotations
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: callout-rounded
+    file: callout-rounded.svg
+    title: Rounded callout
+    tags: [callout, speech, note]
+    sha256: 2de2bda8c23e20b041bfc22e7a64e3c59b039cc72b0e46afbe924d294a8746da
+  - id: callout-square
+    file: callout-square.svg
+    title: Square callout
+    tags: [callout, speech, label]
+    sha256: ccc4edeccf35aee6bf7c545f2bc39bdcb849168da8dc8eda2d31bfcaf65afb51
+  - id: brace
+    file: brace.svg
+    title: Curly brace
+    tags: [brace, group, span]
+    sha256: 0aba030b7e796b2c52263c06af60b0a6eb280b99bea01a95f23d38d525bb30e9
+  - id: bracket
+    file: bracket.svg
+    title: Square bracket
+    tags: [bracket, group, span]
+    sha256: 01fbc473f24079070d16870f7db961eb06016515ea744b694f4e599f57b81e7f
+  - id: ring
+    file: ring.svg
+    title: Ring drawn by hand
+    tags: [ring, highlight, circle]
+    sha256: c1a79cf1afd340c59aa97a7de69806310e63e7dbf400db3c1a65479745eba90c
+  - id: underline
+    file: underline.svg
+    title: Wavy underline
+    tags: [underline, highlight, emphasis]
+    sha256: ba79f4d171e042dd7babf20df294f2ab2e1f61048374445d3aa32801bfeb9a12
+  - id: arrow-curved
+    file: arrow-curved.svg
+    title: Curved pointer
+    tags: [arrow, pointer, look-here]
+    sha256: 023f79691a85f83f88521894582b8dc3400c18923df6280455c7328d82b4dc70
+  - id: check
+    file: check.svg
+    title: Check mark
+    tags: [check, correct, done]
+    sha256: b1f2cf1ab465514425ed0cb4011e8c5d49490657c6c54e515fe5655aedf4764a
+  - id: cross
+    file: cross.svg
+    title: Cross mark
+    tags: [cross, wrong, refused]
+    sha256: 631cd1a29c11fca51889f67889141da35f32dc5f2d2b32d0bf42e355605bdd20

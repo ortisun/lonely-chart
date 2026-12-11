@@ -1,0 +1,238 @@
+"""The check of the asset sets, one rule a test."""
+
+import hashlib
+from pathlib import Path
+
+import pytest
+
+import check_content
+
+ROOT = Path(__file__).resolve().parent.parent
+SHAPE = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">'
+    '<rect x="2" y="2" width="116" height="76" fill="none" stroke="currentColor" '
+    'stroke-width="2" vector-effect="non-scaling-stroke"/></svg>\n'
+)
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def write_set(folder: Path, manifest: str | None = None, files: dict | None = None) -> Path:
+    files = {"box.svg": SHAPE} if files is None else files
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (folder / name).write_text(text)
+    if manifest is None:
+        manifest = (
+            f"set: lonely-chart/{folder.name}\n"
+            "version: 0.1.0\n"
+            "license: CC0-1.0\n"
+            "assets:\n"
+            "  - id: box\n"
+            "    file: box.svg\n"
+            "    title: Box\n"
+            "    tags: [box, container]\n"
+            f"    sha256: {digest(SHAPE)}\n"
+        )
+    (folder / "manifest.yaml").write_text(manifest)
+    return folder
+
+
+def problems_of(folder: Path) -> list[str]:
+    return check_content.check_set(folder, check_content.allowed_licenses(ROOT / "deny.toml"))
+
+
+def test_the_real_sets_pass():
+    assert check_content.check(ROOT / "libraries" / "assets") == []
+
+
+def test_the_real_reference_matches_the_manifests():
+    assert (
+        check_content.check(
+            ROOT / "libraries" / "assets", reference=ROOT / "docs" / "reference" / "assets.md"
+        )
+        == []
+    )
+
+
+def test_a_correct_set_passes(tmp_path):
+    assert problems_of(write_set(tmp_path / "shapes")) == []
+
+
+def test_a_file_without_an_entry_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes", files={"box.svg": SHAPE, "stray.svg": SHAPE})
+    assert problems_of(folder) == [
+        "shapes/stray.svg: the file has no entry in manifest.yaml. Add an entry with its id, "
+        "title, tags and sha256, or remove the file."
+    ]
+
+
+def test_an_entry_without_a_file_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes", files={})
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: the file `box.svg` does not exist."
+    ]
+
+
+def test_a_checksum_that_differs_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    (folder / "box.svg").write_text(SHAPE.replace('x="2"', 'x="3"'))
+    [problem] = problems_of(folder)
+    assert problem.startswith("shapes/manifest.yaml: asset `box`: the sha256 of `box.svg` is ")
+    assert problem.endswith(", not the one written. Write the new sum if the change is meant.")
+
+
+@pytest.mark.parametrize("license_name", ["CC-BY-SA-4.0", "CC-BY-NC-4.0", "GPL-3.0-only"])
+def test_a_license_outside_the_policy_fails(tmp_path, license_name):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("CC0-1.0", license_name))
+    assert problems_of(folder) == [
+        f"shapes/manifest.yaml: the license `{license_name}` is not allowed. An asset may be "
+        "under CC0-1.0, CC-BY-4.0 with its attribution, or a license of deny.toml "
+        "(decision record 9)."
+    ]
+
+
+def test_an_asset_from_outside_records_its_source_and_author(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("    title: Box\n", "    title: Box\n    license: CC-BY-4.0\n"))
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 comes from outside, so it "
+        "records `source` and `author`.",
+        "shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 records its "
+        "`attribution`, the text a story that uses it must show.",
+    ]
+
+
+def test_the_set_is_named_after_its_folder(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("lonely-chart/shapes", "lonely-chart/shape"))
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: `set` is `lonely-chart/shape`; the set in the folder `shapes` "
+        "is `lonely-chart/shapes`."
+    ]
+
+
+def test_an_unknown_key_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("    title: Box\n", "    title: Box\n    colour: red\n"))
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: the key `colour` is not part of an asset entry. "
+        "The keys are id, file, title, tags, sha256, license, source, author, attribution "
+        "and trademark."
+    ]
+
+
+def test_a_duplicate_id_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    text = manifest.read_text()
+    manifest.write_text(text + text[text.index("  - id: box"):])
+    assert "shapes/manifest.yaml: the id `box` is used by two assets." in problems_of(folder)
+
+
+def test_a_version_that_is_not_semantic_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("0.1.0", "1.0"))
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: `version` is `1.0`, not a semantic version such as `0.1.0`."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("svg", "problem"),
+    [
+        (
+            SHAPE.replace("<rect", '<script>alert(1)</script><rect'),
+            "the element `script` is not allowed; an asset holds only shapes: svg, g, path, "
+            "rect, circle, ellipse, line, polyline, polygon, title and desc.",
+        ),
+        (
+            SHAPE.replace("<rect", '<rect onclick="alert(1)"'),
+            "the attribute `onclick` of `rect` is not allowed.",
+        ),
+        (
+            SHAPE.replace("<rect", '<g href="https://example.com/track"><rect').replace(
+                "</svg>", "</g></svg>"
+            ),
+            "the attribute `href` of `g` is not allowed.",
+        ),
+        (
+            SHAPE.replace('stroke="currentColor"', 'stroke="#1d5bd1"'),
+            "`stroke` is `#1d5bd1`; an asset takes its color from the theme, so it is "
+            "`currentColor` or `none`.",
+        ),
+        (
+            '<!DOCTYPE svg [<!ENTITY a "aaaa">]>' + SHAPE,
+            "the file declares a document type or an entity; an asset has neither.",
+        ),
+        (
+            SHAPE.replace(' viewBox="0 0 120 80"', ""),
+            "the root `svg` has no `viewBox`, so the asset cannot be scaled.",
+        ),
+        (
+            SHAPE.replace("</svg>", "<rect"),
+            "the file is not well-formed XML: unclosed token: line 1, column 190.",
+        ),
+    ],
+)
+def test_an_unsafe_or_unthemed_svg_fails(tmp_path, svg, problem):
+    folder = tmp_path / "shapes"
+    write_set(folder, files={"box.svg": svg})
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace(digest(SHAPE), digest(svg)))
+    assert problems_of(folder) == [f"shapes/box.svg: {problem}"]
+
+
+def test_a_large_svg_fails(tmp_path):
+    svg = SHAPE.replace("<rect", "<!--" + "x" * 20_000 + "--><rect")
+    folder = tmp_path / "shapes"
+    write_set(folder, files={"box.svg": svg})
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace(digest(SHAPE), digest(svg)))
+    assert problems_of(folder) == [
+        f"shapes/box.svg: the file has {len(svg.encode())} bytes, more than the 16384 an "
+        "asset of a set may have."
+    ]
+
+
+def test_a_reference_that_misses_an_asset_fails(tmp_path):
+    write_set(tmp_path / "shapes")
+    page = tmp_path / "assets.md"
+    page.write_text("### lonely-chart/shapes 0.1.0\n\n| Id | Title | Tags |\n|---|---|---|\n")
+    assert check_content.check(tmp_path, reference=page) == [
+        "assets.md: the set `lonely-chart/shapes` has no row for `box: Box: box, container`."
+    ]
+
+
+def test_a_reference_with_a_row_too_many_fails(tmp_path):
+    write_set(tmp_path / "shapes")
+    page = tmp_path / "assets.md"
+    page.write_text(
+        "### lonely-chart/shapes 0.1.0\n\n| Id | Title | Tags |\n|---|---|---|\n"
+        "| `box` | Box | box, container |\n| `cube` | Cube | cube |\n"
+    )
+    assert check_content.check(tmp_path, reference=page) == [
+        "assets.md: the set `lonely-chart/shapes` has a row for `cube: Cube: cube`, which its "
+        "manifest does not have."
+    ]
+
+
+def test_a_reference_that_names_another_version_fails(tmp_path):
+    write_set(tmp_path / "shapes")
+    page = tmp_path / "assets.md"
+    page.write_text(
+        "### lonely-chart/shapes 0.2.0\n\n| Id | Title | Tags |\n|---|---|---|\n"
+        "| `box` | Box | box, container |\n"
+    )
+    assert check_content.check(tmp_path, reference=page) == [
+        "assets.md: the sets are ['lonely-chart/shapes 0.2.0'], while the manifests give "
+        "['lonely-chart/shapes 0.1.0']."
+    ]

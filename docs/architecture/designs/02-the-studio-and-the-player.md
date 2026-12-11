@@ -248,3 +248,7 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     player takes the dark one when the system asks for a dark appearance, following a change
     at once. No control chooses a theme, and the components of the design system wait for
     the studio ([the note](../../verification/2026-12-11-the-dark-theme.md)).
+*   **2026-12-11.** The content of build step 9 starts before the drawer: the asset sets
+    `shapes` and `annotations` exist under `libraries/assets/`, with manifests that
+    `make assets` checks. The drawer, its search and the library index are not built
+    ([the note](../../verification/2026-12-11-the-first-asset-sets.md)).

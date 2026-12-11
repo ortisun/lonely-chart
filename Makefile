@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content hooks
+.PHONY: help check fmt fmt-check lint test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content assets hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs rustdoc docs-follow fixtures content ## Run every check of continuous integration
+check: fmt-check lint test licenses docs rustdoc docs-follow fixtures content assets ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -67,6 +67,11 @@ content: ## Validate and format-check every document under libraries/ and exampl
 	cargo run -q -p lonely-chart -- fmt --check libraries
 	cargo run -q -p lonely-chart -- validate examples
 	cargo run -q -p lonely-chart -- fmt --check examples
+
+# Rule 2 of docs/architecture/monorepo.md: every asset has a manifest entry with a license,
+# and every SVG holds only shapes that take their color from the theme.
+assets: ## Check the manifests and files of the asset sets under libraries/assets/
+	uv run --with $(RUAMEL) python tools/check_content.py --reference docs/reference/assets.md
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks

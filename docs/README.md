@@ -11,8 +11,8 @@ summary: "The map of the documents: what the product is, how it is to be built, 
 lonely-chart is a tool for explaining complex things as stories over one model. These pages
 hold the plan of the product and describe what is built. The compiler of LCL, the
 commands `lonely-chart validate`, `fmt`, `build` and `serve`, the compiler in the browser, the
-imports of the official libraries, the player that plays a plan in a browser, and the
-offline file that carries both are built; the rest is planned, and each page says so where it describes something
+imports of the official libraries, the first asset sets, the player that plays a plan in a
+browser in a light or a dark theme, and the offline file that carries both are built; the rest is planned, and each page says so where it describes something
 that is not built.
 
 Read in this order to learn the plan:
@@ -26,8 +26,8 @@ Read in this order to learn the plan:
 | Folder | What it holds |
 |---|---|
 | [Overview](overview/README.md) | What the product is |
-| [Guide](guide/README.md) | How each part works and how to use it: the language and the player |
-| [Reference](reference/README.md) | Every command, the plan, the compiler in the browser, the player, the libraries and every diagnostic, and the glossary |
+| [Guide](guide/README.md) | How each part works and how to use it: the language, the player and the libraries |
+| [Reference](reference/README.md) | Every command, the plan, the compiler in the browser, the player, the libraries, the asset sets and every diagnostic, and the glossary |
 | [Operations](operations/README.md) | How a version is released |
 | [Architecture](architecture/README.md) | How it is built, the designs and the decision records |
 | [Project](project/README.md) | The roadmap, the risks, the briefs and the timeline |

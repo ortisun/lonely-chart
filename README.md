@@ -23,8 +23,9 @@ plays the documents of a folder while you write them
 compiler also runs in a browser through WebAssembly, with the same answer
 ([Compile in the browser](docs/guide/language/compile-in-the-browser.md)). A document
 imports components from the official libraries of `libraries/components/`, the first being
-`networking` ([Use a component from a library](docs/guide/language/use-a-library.md)). The
-studio is not built yet.
+`networking` ([Use a component from a library](docs/guide/language/use-a-library.md)), and
+the asset sets of `libraries/assets/` hold shapes and annotations for the studio to come
+([Add an asset to a set](docs/guide/libraries/add-an-asset.md)). The studio is not built yet.
 
 | To learn | Read |
 |---|---|

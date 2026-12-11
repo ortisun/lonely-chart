@@ -40,6 +40,9 @@ nav:
           - "Play a story": guide/player/play-a-story.md
           - "Preview a folder with serve": guide/player/preview-a-folder-with-serve.md
           - "Share a story as one file": guide/player/share-a-story-as-one-file.md
+      - Libraries:
+          - guide/libraries/README.md
+          - "Add an asset to a set": guide/libraries/add-an-asset.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md
@@ -47,6 +50,7 @@ nav:
       - "The compiler in the browser": reference/compiler.md
       - "The player": reference/player.md
       - "The libraries": reference/libraries.md
+      - "The asset sets": reference/assets.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:
