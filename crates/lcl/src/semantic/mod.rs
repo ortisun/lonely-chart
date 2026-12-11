@@ -189,7 +189,7 @@ fn cycle_diagnostic(cycle: &[usize], derived: &[(&str, Span, Vec<&str>)]) -> Dia
 // ---------------------------------------------------------------------- scenes
 
 /// The scenes a scene leads to: its `next`, its choices, or, with neither, the scene after it.
-fn successors(scenes: &[Node], at: usize) -> Vec<usize> {
+pub(crate) fn successors(scenes: &[Node], at: usize) -> Vec<usize> {
     let scene = &scenes[at];
     let position = |id: &str| {
         scenes

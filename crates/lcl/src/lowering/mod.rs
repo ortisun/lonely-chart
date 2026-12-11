@@ -1,0 +1,680 @@
+//! The lowering stage: a checked document becomes the scene description and the execution
+//! plan that the player runs (codes `LCL-L...`).
+//!
+//! The scene description is the views and their appearances, each named the way a
+//! reference names it. The execution plan is, for each story, its scenes in order: the view
+//! a scene starts in, its actions placed on a timeline in milliseconds, its checkpoints and
+//! the scenes it leads to. A morph between two views matches the appearances of the
+//! entities both views show; when they share none, it lowers to a crossfade with the
+//! informational diagnostic `LCL-L001`.
+//!
+//! The plan is a value in memory. Its form is not a stored format yet: no command writes
+//! it, and decision record 10 proposes how it will be written.
+//!
+//! ```
+//! use lcl::lowering::{Action, Effect};
+//!
+//! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: pod\nviews:\n  - id: before\n    kind: canvas\n    appearances:\n      - entity: pod\n  - id: after\n    kind: canvas\n    appearances:\n      - entity: pod\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: before\n        actions:\n          - reveal: pod\n          - transition: {to: after, effect: morph, duration: 1.2s}\n";
+//! let compilation = lcl::compile(source);
+//! let plan = compilation.plan.expect("a document with no error has a plan");
+//! let scene = &plan.stories[0].scenes[0];
+//! assert_eq!(scene.duration_ms, 1_700); // 500 ms for the reveal, then 1.2 s
+//! let Action::Transition { effect, matched, .. } = &scene.steps[1].action else { panic!() };
+//! assert_eq!((*effect, matched.as_slice()), (Effect::Morph, ["pod".to_owned()].as_slice()));
+//! ```
+
+use std::collections::BTreeSet;
+
+use crate::diagnostic::{Diagnostic, Severity};
+use crate::schema::short_field;
+use crate::semantic::successors;
+use crate::syntax::{Node, NodeKind, SyntaxTree};
+
+/// The duration of an action that does not write one, in milliseconds.
+///
+/// Explanatory motion in a story is timed by its author; this is the time of an action
+/// whose author did not time it.
+pub const DEFAULT_DURATION_MS: u32 = 500;
+
+/// What the compiler gives the player: the scene description and the execution plan.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    /// The views of the document, in the order written.
+    pub views: Vec<View>,
+    /// The stories of the document, in the order written.
+    pub stories: Vec<Story>,
+}
+
+/// A view of the scene description.
+#[derive(Clone, Debug, PartialEq)]
+pub struct View {
+    /// The identifier of the view.
+    pub id: String,
+    /// `canvas`, `mermaid` or `image`.
+    pub kind: String,
+    /// The appearances of the view, in the order written, which is the order they are drawn.
+    pub appearances: Vec<Appearance>,
+}
+
+/// One showing of an entity, a relation or a shape of its own, inside one view.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Appearance {
+    /// The name a reference gives it after the view's identifier and a slash: its own `id`,
+    /// otherwise its entity, otherwise its relation.
+    pub name: String,
+    /// The entity it shows, if any.
+    pub entity: Option<String>,
+    /// The relation it shows, if any.
+    pub relation: Option<String>,
+    /// Its other fields, such as `at` or `text`, with their values as written.
+    pub properties: Vec<(String, String)>,
+}
+
+/// The execution plan of one story.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Story {
+    /// The identifier of the story.
+    pub id: String,
+    /// The scenes of the story, in the order written. The first one starts the story.
+    pub scenes: Vec<Scene>,
+}
+
+/// One scene of a story, placed on its own timeline that starts at zero.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Scene {
+    /// The identifier of the scene, which is also the checkpoint at its end.
+    pub id: String,
+    /// The view the scene starts in, when every path into the scene gives the same one.
+    pub view: Option<String>,
+    /// The time from the start of the scene to its end, in milliseconds.
+    pub duration_ms: u32,
+    /// The actions, each with its start and duration.
+    pub steps: Vec<Step>,
+    /// The checkpoints the scene declares, besides the one at its end.
+    pub checkpoints: Vec<Checkpoint>,
+    /// The scenes this scene leads to: its `next`, its choices, or the scene after it.
+    pub next: Vec<String>,
+}
+
+/// A checkpoint inside a scene: a state the player can restore exactly.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Checkpoint {
+    /// The identifier of the checkpoint.
+    pub id: String,
+    /// Its time from the start of the scene, in milliseconds.
+    pub at_ms: u32,
+}
+
+/// An action placed on the timeline of its scene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    /// The time the action starts, from the start of the scene, in milliseconds.
+    pub start_ms: u32,
+    /// How long the action lasts, in milliseconds.
+    pub duration_ms: u32,
+    /// How the action moves through its duration.
+    pub easing: Easing,
+    /// What the action does.
+    pub action: Action,
+}
+
+/// How an action moves through its duration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Easing {
+    /// The same speed throughout, for continuous things such as a clock or a flow.
+    Linear,
+    /// Slow at the start, for what leaves.
+    EaseIn,
+    /// Slow at the end, for what enters.
+    EaseOut,
+    /// Slow at both ends, for what moves on screen.
+    EaseInOut,
+}
+
+/// How a transition between two views is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// Each appearance of an entity both views show moves to its place in the new view.
+    Morph,
+    /// The old view fades out as the new one fades in.
+    Crossfade,
+    /// The camera zooms into the new view.
+    Zoom,
+    /// The new view replaces the old one at once.
+    Cut,
+}
+
+/// What an action does. Targets are written as references: `pod` or `view/pod`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    /// Show the targets.
+    Reveal(Vec<String>),
+    /// Hide the targets.
+    Hide(Vec<String>),
+    /// Draw attention to the targets and dim the rest.
+    Spotlight(Vec<String>),
+    /// Change the opacity of the targets.
+    Fade {
+        /// What fades.
+        targets: Vec<String>,
+        /// The opacity at the end, from 0 to 1.
+        to: f64,
+    },
+    /// Move the targets.
+    Move {
+        /// What moves.
+        targets: Vec<String>,
+        /// The point it moves to, in scene units.
+        to: [f64; 2],
+    },
+    /// Move the camera to frame the targets, or the whole view when there are none.
+    Zoom(Vec<String>),
+    /// Change the view.
+    Transition {
+        /// The view before, when it is known when compiling.
+        from: Option<String>,
+        /// The view after.
+        to: String,
+        /// How the change is drawn.
+        effect: Effect,
+        /// For a morph, the entities that both views show, in the order of the new view.
+        matched: Vec<String>,
+    },
+    /// Change the state of an entity that has a component.
+    SetState {
+        /// The entity.
+        target: String,
+        /// The state it takes.
+        state: String,
+    },
+    /// Change the value of a signal.
+    Set {
+        /// The signal.
+        signal: String,
+        /// The value it takes: a number, or an expression that starts with `=`.
+        to: String,
+    },
+}
+
+/// Lower a checked syntax tree to its plan, with the diagnostics of the lowering stage.
+#[must_use]
+pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
+    let mut lowering = Lowering {
+        source: &tree.source,
+        root: &tree.root,
+        diagnostics: Vec::new(),
+    };
+    let views = list(&tree.root, "views")
+        .iter()
+        .filter_map(|view| lowering.view(view))
+        .collect();
+    let stories = list(&tree.root, "stories")
+        .iter()
+        .filter_map(|story| lowering.story(story))
+        .collect();
+    (Plan { views, stories }, lowering.diagnostics)
+}
+
+fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
+    node.get(key).and_then(Node::items).unwrap_or_default()
+}
+
+fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
+    Some(node.get(key)?.scalar()?.value.as_str())
+}
+
+/// The milliseconds of a duration such as `800ms` or `1.2s`, which the schema has checked.
+fn milliseconds(duration: &str) -> Option<u32> {
+    let (number, scale) = match duration.strip_suffix("ms") {
+        Some(number) => (number, 1.0),
+        None => (duration.strip_suffix('s')?, 1000.0),
+    };
+    let value = number.parse::<f64>().ok()? * scale;
+    // A duration longer than 49 days is refused rather than wrapped.
+    (0.0..=f64::from(u32::MAX)).contains(&value).then(|| {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let rounded = value.round() as u32;
+        rounded
+    })
+}
+
+/// A number written as a scalar.
+fn number(node: &Node) -> Option<f64> {
+    node.scalar()?.value.parse().ok()
+}
+
+/// An action as written: its name and its value, in the short form or in full.
+struct Written<'a> {
+    name: &'a str,
+    value: &'a Node,
+}
+
+impl<'a> Written<'a> {
+    /// A field of the action. The short form, such as `reveal: pod`, fills one field.
+    fn field(&self, key: &str) -> Option<&'a Node> {
+        if matches!(self.value.kind, NodeKind::Mapping { .. }) {
+            self.value.get(key)
+        } else {
+            (short_field(self.name) == Some(key)).then_some(self.value)
+        }
+    }
+
+    /// The words of a field that takes one name or a list of names.
+    fn words(&self, key: &str) -> Vec<String> {
+        let Some(node) = self.field(key) else {
+            return Vec::new();
+        };
+        let word = |node: &Node| node.scalar().map(|scalar| scalar.value.clone());
+        match node.items() {
+            Some(items) => items.iter().filter_map(word).collect(),
+            None => word(node).into_iter().collect(),
+        }
+    }
+
+    fn duration(&self) -> Option<u32> {
+        milliseconds(&self.field("duration")?.scalar()?.value)
+    }
+
+    fn easing(&self) -> Option<Easing> {
+        match self.field("easing")?.scalar()?.value.as_str() {
+            "linear" => Some(Easing::Linear),
+            "ease-in" => Some(Easing::EaseIn),
+            "ease-out" => Some(Easing::EaseOut),
+            "ease-in-out" => Some(Easing::EaseInOut),
+            _ => None,
+        }
+    }
+}
+
+/// What is known of the view at one point of a story.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Known<'a> {
+    Nothing,
+    View(&'a str),
+    Unknown,
+}
+
+impl Known<'_> {
+    fn merge(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Nothing, any) | (any, Self::Nothing) => any,
+            (Self::View(a), Self::View(b)) if a == b => self,
+            _ => Self::Unknown,
+        }
+    }
+
+    fn view(self) -> Option<String> {
+        match self {
+            Self::View(view) => Some(view.to_owned()),
+            _ => None,
+        }
+    }
+}
+
+struct Lowering<'a> {
+    source: &'a str,
+    root: &'a Node,
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// The timeline of a scene while it is built.
+struct Timeline<'a> {
+    steps: Vec<Step>,
+    checkpoints: Vec<Checkpoint>,
+    view: Known<'a>,
+    end_ms: u32,
+}
+
+impl<'a> Lowering<'a> {
+    fn view(&self, view: &Node) -> Option<View> {
+        let id = text(view, "id")?.to_owned();
+        let kind = text(view, "kind")?.to_owned();
+        let appearances = list(view, "appearances")
+            .iter()
+            .filter_map(|appearance| {
+                let entity = text(appearance, "entity").map(str::to_owned);
+                let relation = text(appearance, "relation").map(str::to_owned);
+                let name = text(appearance, "id")
+                    .map(str::to_owned)
+                    .or_else(|| entity.clone())
+                    .or_else(|| relation.clone())?;
+                let properties = appearance
+                    .entries()
+                    .unwrap_or_default()
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(entry.key.name.as_str(), "id" | "entity" | "relation")
+                    })
+                    .map(|entry| (entry.key.name.clone(), self.written(&entry.value)))
+                    .collect();
+                Some(Appearance {
+                    name,
+                    entity,
+                    relation,
+                    properties,
+                })
+            })
+            .collect();
+        Some(View {
+            id,
+            kind,
+            appearances,
+        })
+    }
+
+    /// A value as written: the text of a scalar, or the source of a collection.
+    fn written(&self, node: &Node) -> String {
+        node.scalar().map_or_else(
+            || node.span.text(self.source).to_owned(),
+            |scalar| scalar.value.clone(),
+        )
+    }
+
+    /// The entities a view shows, in the order of its appearances.
+    fn entities_of(&self, view: &str) -> Vec<&'a str> {
+        list(self.root, "views")
+            .iter()
+            .find(|candidate| text(candidate, "id") == Some(view))
+            .map(|view| {
+                list(view, "appearances")
+                    .iter()
+                    .filter_map(|appearance| text(appearance, "entity"))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn story(&mut self, story: &'a Node) -> Option<Story> {
+        let id = text(story, "id")?.to_owned();
+        let scenes = list(story, "scenes");
+        let entry = self.entry_views(scenes);
+        let lowered = scenes
+            .iter()
+            .enumerate()
+            .filter_map(|(at, scene)| {
+                let timeline = self.scene(scene, entry[at], true);
+                Some(Scene {
+                    id: text(scene, "id")?.to_owned(),
+                    view: entry[at].view(),
+                    duration_ms: timeline.end_ms,
+                    steps: timeline.steps,
+                    checkpoints: timeline.checkpoints,
+                    next: successors(scenes, at)
+                        .into_iter()
+                        .filter_map(|next| text(&scenes[next], "id").map(str::to_owned))
+                        .collect(),
+                })
+            })
+            .collect();
+        Some(Story {
+            id,
+            scenes: lowered,
+        })
+    }
+
+    /// The view at the start of each scene, followed through the story until nothing
+    /// changes, as the semantic stage follows states.
+    fn entry_views(&mut self, scenes: &'a [Node]) -> Vec<Known<'a>> {
+        let mut entry = vec![Known::Nothing; scenes.len()];
+        if scenes.is_empty() {
+            return entry;
+        }
+        entry[0] = Known::Unknown;
+        let position = |id: &str| {
+            scenes
+                .iter()
+                .position(|scene| text(scene, "id") == Some(id))
+        };
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for at in 0..scenes.len() {
+                let exit = self.scene(&scenes[at], entry[at], false).view;
+                for next in successors(scenes, at) {
+                    let incoming = match text(&scenes[next], "from-checkpoint") {
+                        Some(from) => position(from).map_or(Known::Unknown, |from| {
+                            self.scene(&scenes[from], entry[from], false).view
+                        }),
+                        None => exit,
+                    };
+                    let merged = entry[next].merge(incoming);
+                    changed |= merged != entry[next];
+                    entry[next] = merged;
+                }
+            }
+        }
+        entry
+    }
+
+    /// Lay out the actions of a scene from the view it is entered in. With `report`, the
+    /// diagnostics of the stage are kept.
+    fn scene(&mut self, scene: &'a Node, entered: Known<'a>, report: bool) -> Timeline<'a> {
+        let view = text(scene, "view").map_or(entered, Known::View);
+        let mut timeline = Timeline {
+            steps: Vec::new(),
+            checkpoints: Vec::new(),
+            view,
+            end_ms: 0,
+        };
+        timeline.end_ms = self.sequence(list(scene, "actions"), 0, &mut timeline, report);
+        timeline
+    }
+
+    /// Lay out actions one after another from `start`, and return the time they end.
+    fn sequence(
+        &mut self,
+        actions: &'a [Node],
+        start: u32,
+        timeline: &mut Timeline<'a>,
+        report: bool,
+    ) -> u32 {
+        actions.iter().fold(start, |at, action| {
+            self.action(action, at, timeline, report)
+        })
+    }
+
+    /// Lay out one action at `start`, and return the time it ends.
+    fn action(
+        &mut self,
+        action: &'a Node,
+        start: u32,
+        timeline: &mut Timeline<'a>,
+        report: bool,
+    ) -> u32 {
+        let Some(entry) = action.entries().and_then(<[_]>::first) else {
+            return start;
+        };
+        let written = Written {
+            name: entry.key.name.as_str(),
+            value: &entry.value,
+        };
+        match written.name {
+            "wait" => start.saturating_add(written.duration().unwrap_or_default()),
+            "checkpoint" => {
+                if let Some(id) = written.field("id").and_then(Node::scalar) {
+                    timeline.checkpoints.push(Checkpoint {
+                        id: id.value.clone(),
+                        at_ms: start,
+                    });
+                }
+                start
+            }
+            "together" => {
+                let children = written.field("actions").and_then(Node::items);
+                children
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|child| self.action(child, start, timeline, report))
+                    .max()
+                    .unwrap_or(start)
+            }
+            "then" => {
+                let children = written.field("actions").and_then(Node::items);
+                self.sequence(children.unwrap_or_default(), start, timeline, report)
+            }
+            _ => {
+                let Some((action, by_direction)) = self.step(&written, timeline, report) else {
+                    return start;
+                };
+                let duration_ms = written.duration().unwrap_or(DEFAULT_DURATION_MS);
+                timeline.steps.push(Step {
+                    start_ms: start,
+                    duration_ms,
+                    easing: written.easing().unwrap_or(by_direction),
+                    action,
+                });
+                start.saturating_add(duration_ms)
+            }
+        }
+    }
+
+    /// The action of a step, with its easing by direction: ease-out for what enters,
+    /// ease-in for what leaves, ease-in-out for what moves or changes on screen.
+    fn step(
+        &mut self,
+        written: &Written<'a>,
+        timeline: &mut Timeline<'a>,
+        report: bool,
+    ) -> Option<(Action, Easing)> {
+        let value = written.value;
+        let targets = || written.words("target");
+        let lowered = match written.name {
+            "reveal" => (Action::Reveal(targets()), Easing::EaseOut),
+            "hide" => (Action::Hide(targets()), Easing::EaseIn),
+            "spotlight" => (Action::Spotlight(targets()), Easing::EaseInOut),
+            "zoom" => (Action::Zoom(targets()), Easing::EaseInOut),
+            "fade" => {
+                let to = written.field("to").and_then(number).unwrap_or_default();
+                let targets = targets();
+                (Action::Fade { targets, to }, Easing::EaseInOut)
+            }
+            "move" => {
+                let point = written
+                    .field("to")
+                    .and_then(Node::items)
+                    .unwrap_or_default();
+                let at = |index: usize| point.get(index).and_then(number).unwrap_or_default();
+                let to = [at(0), at(1)];
+                (
+                    Action::Move {
+                        targets: targets(),
+                        to,
+                    },
+                    Easing::EaseInOut,
+                )
+            }
+            "set-state" => {
+                let target = text(value, "target")?.to_owned();
+                let state = text(value, "state")?.to_owned();
+                (Action::SetState { target, state }, Easing::EaseInOut)
+            }
+            "set" => {
+                let signal = text(value, "signal")?.to_owned();
+                let to = self.written(value.get("to")?);
+                (Action::Set { signal, to }, Easing::EaseInOut)
+            }
+            "transition" => {
+                let to = text(value, "to")?;
+                let action = self.transition(value, to, timeline, report);
+                (action, Easing::EaseInOut)
+            }
+            _ => return None,
+        };
+        Some(lowered)
+    }
+
+    fn transition(
+        &mut self,
+        value: &'a Node,
+        to: &'a str,
+        timeline: &mut Timeline<'a>,
+        report: bool,
+    ) -> Action {
+        let from = timeline.view;
+        timeline.view = Known::View(to);
+        let written = value.get("effect");
+        let effect = match written
+            .and_then(Node::scalar)
+            .map(|scalar| scalar.value.as_str())
+        {
+            Some("crossfade") => Effect::Crossfade,
+            Some("zoom") => {
+                return Action::Transition {
+                    from: from.view(),
+                    to: to.to_owned(),
+                    effect: Effect::Zoom,
+                    matched: Vec::new(),
+                };
+            }
+            Some("cut") => {
+                return Action::Transition {
+                    from: from.view(),
+                    to: to.to_owned(),
+                    effect: Effect::Cut,
+                    matched: Vec::new(),
+                };
+            }
+            _ => Effect::Morph,
+        };
+        let Known::View(before) = from else {
+            // The view before depends on the path; the player matches the entities.
+            return Action::Transition {
+                from: None,
+                to: to.to_owned(),
+                effect,
+                matched: Vec::new(),
+            };
+        };
+        if effect == Effect::Crossfade {
+            return Action::Transition {
+                from: Some(before.to_owned()),
+                to: to.to_owned(),
+                effect,
+                matched: Vec::new(),
+            };
+        }
+        let shown: BTreeSet<&str> = self.entities_of(before).into_iter().collect();
+        let mut matched: Vec<String> = Vec::new();
+        for entity in self.entities_of(to) {
+            if shown.contains(entity) && !matched.iter().any(|seen| seen == entity) {
+                matched.push(entity.to_owned());
+            }
+        }
+        if !matched.is_empty() {
+            return Action::Transition {
+                from: Some(before.to_owned()),
+                to: to.to_owned(),
+                effect: Effect::Morph,
+                matched,
+            };
+        }
+        // A morph the author asked for is reported; one taken by default is not.
+        if report && let Some(written) = written {
+            self.diagnostics.push(Diagnostic::new(
+                "LCL-L001",
+                Severity::Info,
+                written.span,
+                format!("No entity appears in both `{before}` and `{to}`, so this morph plays as a crossfade."),
+            ));
+        }
+        Action::Transition {
+            from: Some(before.to_owned()),
+            to: to.to_owned(),
+            effect: Effect::Crossfade,
+            matched,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::milliseconds;
+
+    #[test]
+    fn a_duration_is_read_in_milliseconds() {
+        assert_eq!(milliseconds("800ms"), Some(800));
+        assert_eq!(milliseconds("1.2s"), Some(1_200));
+        assert_eq!(milliseconds("0.25ms"), Some(0));
+        assert_eq!(milliseconds("5000000s"), None);
+    }
+}
