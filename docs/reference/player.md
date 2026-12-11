@@ -345,6 +345,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Correction: the time slider sets the time it is dragged to; it used to pause and write the old time back into itself ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | Exploring: how it is entered and left, the canvas, the panel, its keys and words; `objectsIn`, the functions of exploring of the runtime, and `explore`, `showIn`, `back`, `returnToStory`, `explored` and `current.exploring` of the player. Enter on the canvas explores ([the note](../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan dropped on the page: where, what it takes and refuses, its three messages, the offer to open another after every problem, and the module `drop.ts` ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas: the keyboard cursor, its keys, ring and words; `objectsAt`, `nearest`, `describeObject`, `Renderer.setCursor`, `CURSOR_GAP`, `cursor`, `moveCursor` and `openOutline`. The row of `dispose` returns to its table ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
