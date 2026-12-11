@@ -1,0 +1,449 @@
+//! The schema of LCL 1.0: which keys each part of a document has, and the type of each.
+//!
+//! The shape is the one of design 3, contract 4. The schema is data, so the same definition
+//! drives validation, the JSON Schema and the editor's completion.
+
+/// The type a field takes. The schema, never the spelling, decides the type of a scalar
+/// (design 3, contract 3).
+#[derive(Clone, Copy, Debug)]
+pub enum Type {
+    /// Any text. Never a boolean, a number or nothing.
+    Text,
+    /// An identifier of the document (design 3, decision 6).
+    Identifier,
+    /// A name local to its part, such as a state of a component.
+    Name,
+    /// An identifier, or a view and an identifier joined by `/`.
+    Reference,
+    /// A version `MAJOR.MINOR.PATCH`.
+    Version,
+    Number,
+    /// A number in scene units.
+    Length,
+    /// A number with `ms` or `s`.
+    Duration,
+    /// A number with `deg`.
+    Angle,
+    /// A quoted hexadecimal color or a token of the theme.
+    Color,
+    /// `true` or `false`.
+    Boolean,
+    /// A path relative to the document's folder.
+    Path,
+    /// A text that starts with `=`.
+    Expression,
+    /// A number or an expression.
+    NumberOrExpression,
+    /// `[x, y]`, each a number or an expression.
+    Point,
+    /// `[width, height]`, each a number or an expression.
+    Size,
+    /// `[x, y, width, height]`.
+    Region,
+    /// `[lowest, highest]`.
+    Range,
+    /// One of a fixed list of words.
+    Choice(&'static [&'static str]),
+    /// A reference, or a list of references.
+    Targets,
+    List(&'static Type),
+    Object(&'static ObjectSchema),
+    /// A view: an object whose fields depend on its `kind`.
+    View,
+    /// An action of a scene: a mapping with one key, the name of the action.
+    Action,
+    /// Data of plugins under their declared names.
+    Extensions,
+}
+
+/// The keys of one part of a document.
+#[derive(Debug)]
+pub struct ObjectSchema {
+    /// The name of the part, as a message says it: `document`, `entity`, `scene`.
+    pub name: &'static str,
+    pub fields: &'static [Field],
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub name: &'static str,
+    pub ty: Type,
+    pub required: bool,
+}
+
+impl ObjectSchema {
+    #[must_use]
+    pub fn field(&self, name: &str) -> Option<&'static Field> {
+        let fields: &'static [Field] = self.fields;
+        fields.iter().find(|field| field.name == name)
+    }
+}
+
+const fn required(name: &'static str, ty: Type) -> Field {
+    Field {
+        name,
+        ty,
+        required: true,
+    }
+}
+
+const fn optional(name: &'static str, ty: Type) -> Field {
+    Field {
+        name,
+        ty,
+        required: false,
+    }
+}
+
+pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
+pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
+pub const CONNECTORS: &[&str] = &["straight", "elbow"];
+pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
+pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
+
+/// The keys of the root, in the order of the canonical form.
+pub static ROOT: ObjectSchema = ObjectSchema {
+    name: "the file",
+    fields: &[
+        required("lcl", Type::Text),
+        required("document", Type::Object(&DOCUMENT)),
+        optional("imports", Type::List(&Type::Object(&IMPORT))),
+        optional("components", Type::List(&Type::Object(&COMPONENT))),
+        optional("model", Type::Object(&MODEL)),
+        optional("views", Type::List(&Type::View)),
+        optional("stories", Type::List(&Type::Object(&STORY))),
+        optional("ext", Type::Extensions),
+    ],
+};
+
+pub static DOCUMENT: ObjectSchema = ObjectSchema {
+    name: "document",
+    fields: &[
+        required("id", Type::Identifier),
+        required("title", Type::Text),
+        optional("language", Type::Text),
+    ],
+};
+
+pub static IMPORT: ObjectSchema = ObjectSchema {
+    name: "import",
+    fields: &[
+        optional("library", Type::Text),
+        optional("theme", Type::Text),
+        required("version", Type::Version),
+    ],
+};
+
+pub static COMPONENT: ObjectSchema = ObjectSchema {
+    name: "component",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("title", Type::Text),
+        optional("initial", Type::Name),
+        required("states", Type::List(&Type::Object(&STATE))),
+        optional("transitions", Type::List(&Type::Object(&TRANSITION))),
+    ],
+};
+
+pub static STATE: ObjectSchema = ObjectSchema {
+    name: "state",
+    fields: &[required("name", Type::Name), optional("text", Type::Text)],
+};
+
+pub static TRANSITION: ObjectSchema = ObjectSchema {
+    name: "transition",
+    fields: &[required("from", Type::Name), required("to", Type::Name)],
+};
+
+pub static MODEL: ObjectSchema = ObjectSchema {
+    name: "model",
+    fields: &[
+        optional("entities", Type::List(&Type::Object(&ENTITY))),
+        optional("relations", Type::List(&Type::Object(&RELATION))),
+        optional("signals", Type::List(&Type::Object(&SIGNAL))),
+    ],
+};
+
+pub static ENTITY: ObjectSchema = ObjectSchema {
+    name: "entity",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("title", Type::Text),
+        optional("description", Type::Text),
+        optional("component", Type::Reference),
+    ],
+};
+
+pub static RELATION: ObjectSchema = ObjectSchema {
+    name: "relation",
+    fields: &[
+        required("id", Type::Identifier),
+        required("from", Type::Reference),
+        required("to", Type::Reference),
+        optional("label", Type::Text),
+    ],
+};
+
+pub static SIGNAL: ObjectSchema = ObjectSchema {
+    name: "signal",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("initial", Type::Number),
+        optional("range", Type::Range),
+        optional("value", Type::Expression),
+    ],
+};
+
+pub static CANVAS: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        optional("size", Type::Size),
+        optional("background", Type::Color),
+        optional("appearances", Type::List(&Type::Object(&CANVAS_APPEARANCE))),
+    ],
+};
+
+pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
+    name: "appearance",
+    fields: &[
+        optional("entity", Type::Reference),
+        optional("relation", Type::Reference),
+        optional("id", Type::Identifier),
+        optional("shape", Type::Choice(SHAPES)),
+        optional("at", Type::Point),
+        optional("size", Type::Size),
+        optional("from", Type::Point),
+        optional("to", Type::Point),
+        optional("text", Type::Text),
+        optional("fill", Type::Color),
+        optional("stroke", Type::Color),
+        optional("stroke-width", Type::Length),
+        optional("rotate", Type::Angle),
+        optional("connector", Type::Choice(CONNECTORS)),
+    ],
+};
+
+pub static MERMAID: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional(
+            "appearances",
+            Type::List(&Type::Object(&MERMAID_APPEARANCE)),
+        ),
+    ],
+};
+
+pub static MERMAID_APPEARANCE: ObjectSchema = ObjectSchema {
+    name: "appearance",
+    fields: &[
+        optional("entity", Type::Reference),
+        optional("relation", Type::Reference),
+        optional("node", Type::Text),
+    ],
+};
+
+pub static IMAGE: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("asset", Type::Path),
+        optional("appearances", Type::List(&Type::Object(&IMAGE_APPEARANCE))),
+    ],
+};
+
+pub static IMAGE_APPEARANCE: ObjectSchema = ObjectSchema {
+    name: "appearance",
+    fields: &[
+        required("entity", Type::Reference),
+        required("region", Type::Region),
+    ],
+};
+
+pub static STORY: ObjectSchema = ObjectSchema {
+    name: "story",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("title", Type::Text),
+        optional("audience", Type::Text),
+        optional("loop", Type::Boolean),
+        optional("objectives", Type::List(&Type::Object(&OBJECTIVE))),
+        optional("scenes", Type::List(&Type::Object(&SCENE))),
+    ],
+};
+
+pub static OBJECTIVE: ObjectSchema = ObjectSchema {
+    name: "objective",
+    fields: &[
+        required("id", Type::Identifier),
+        required("statement", Type::Text),
+    ],
+};
+
+pub static SCENE: ObjectSchema = ObjectSchema {
+    name: "scene",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("view", Type::Reference),
+        optional("covers", Type::List(&Type::Reference)),
+        optional("actions", Type::List(&Type::Action)),
+        optional("choices", Type::List(&Type::Object(&CHOICE))),
+        optional("next", Type::Reference),
+        optional("from-checkpoint", Type::Reference),
+    ],
+};
+
+pub static CHOICE: ObjectSchema = ObjectSchema {
+    name: "choice",
+    fields: &[
+        required("label", Type::Text),
+        required("scene", Type::Reference),
+    ],
+};
+
+/// An action: its name, the field that its short form fills, and its fields.
+#[derive(Debug)]
+pub struct ActionSchema {
+    pub name: &'static str,
+    /// `reveal: pod` fills `target`; `wait: 200ms` fills `duration`.
+    pub short: Option<&'static str>,
+    pub object: ObjectSchema,
+}
+
+const fn action(
+    name: &'static str,
+    short: Option<&'static str>,
+    fields: &'static [Field],
+) -> ActionSchema {
+    ActionSchema {
+        name,
+        short,
+        object: ObjectSchema { name, fields },
+    }
+}
+
+pub static ACTIONS: &[ActionSchema] = &[
+    action(
+        "reveal",
+        Some("target"),
+        &[
+            required("target", Type::Targets),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "hide",
+        Some("target"),
+        &[
+            required("target", Type::Targets),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "spotlight",
+        Some("target"),
+        &[
+            required("target", Type::Targets),
+            optional("duration", Type::Duration),
+        ],
+    ),
+    action(
+        "fade",
+        None,
+        &[
+            required("target", Type::Targets),
+            required("to", Type::Number),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "move",
+        None,
+        &[
+            required("target", Type::Targets),
+            required("to", Type::Point),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "zoom",
+        None,
+        &[
+            optional("target", Type::Targets),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "transition",
+        None,
+        &[
+            required("to", Type::Reference),
+            optional("effect", Type::Choice(EFFECTS)),
+            optional("duration", Type::Duration),
+        ],
+    ),
+    action(
+        "set-state",
+        None,
+        &[
+            required("target", Type::Reference),
+            required("state", Type::Name),
+            optional("duration", Type::Duration),
+        ],
+    ),
+    action(
+        "set",
+        None,
+        &[
+            required("signal", Type::Reference),
+            required("to", Type::NumberOrExpression),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "wait",
+        Some("duration"),
+        &[required("duration", Type::Duration)],
+    ),
+    action(
+        "checkpoint",
+        Some("id"),
+        &[required("id", Type::Identifier)],
+    ),
+    action(
+        "together",
+        Some("actions"),
+        &[required("actions", Type::List(&Type::Action))],
+    ),
+    action(
+        "then",
+        Some("actions"),
+        &[required("actions", Type::List(&Type::Action))],
+    ),
+];
+
+#[must_use]
+pub fn action_schema(name: &str) -> Option<&'static ActionSchema> {
+    ACTIONS.iter().find(|action| action.name == name)
+}
+
+#[must_use]
+pub fn view_schema(kind: &str) -> Option<&'static ObjectSchema> {
+    match kind {
+        "canvas" => Some(&CANVAS),
+        "mermaid" => Some(&MERMAID),
+        "image" => Some(&IMAGE),
+        _ => None,
+    }
+}

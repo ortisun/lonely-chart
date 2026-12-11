@@ -29,6 +29,7 @@ fn show(source: &str, index: &LineIndex, diagnostic: &Diagnostic) -> String {
     match diagnostic.fix.as_deref() {
         Some("") => text.push_str("  fix: remove it\n"),
         Some(replacement) => {
+            let replacement = replacement.replace('\n', "\\n");
             let _ = writeln!(text, "  fix: replace it with `{replacement}`");
         }
         None => {}

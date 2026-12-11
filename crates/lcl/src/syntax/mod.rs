@@ -25,7 +25,7 @@ mod parser;
 use crate::diagnostic::Diagnostic;
 use crate::span::Span;
 
-pub use parser::{MAX_DEPTH, MAX_FILE_BYTES, MAX_SCALAR_BYTES};
+pub use parser::{MAX_DEPTH, MAX_FILE_BYTES, MAX_SCALAR_BYTES, is_name};
 
 /// The kinds of token. Every byte of a source belongs to exactly one token.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

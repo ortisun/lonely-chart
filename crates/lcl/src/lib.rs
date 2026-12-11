@@ -3,7 +3,7 @@
 //! The pipeline of design 1, contract 2, runs in stages, each with its own diagnostics:
 //! parse ([`syntax`]), schema validation, resolution, semantic validation and lowering. A
 //! stage runs only when the stages before it reported no error (design 3, decision 2).
-//! Only the parse stage is built.
+//! The parse and schema stages are built.
 //!
 //! ```
 //! let tree = lcl::parse("lcl: 1.0\ndocument:\n\tid: x\n");
@@ -13,6 +13,7 @@
 //! ```
 
 pub mod diagnostic;
+pub mod schema;
 pub mod span;
 pub mod syntax;
 
@@ -48,12 +49,17 @@ pub fn parse_bytes(bytes: &[u8]) -> SyntaxTree {
 
 /// The stages of the pipeline that are built, in order. A fixture test compares only the
 /// diagnostics of these stages.
-pub const STAGES: &[&str] = &["parse"];
+pub const STAGES: &[&str] = &["parse", "schema"];
 
 /// Run every built stage on a source text and return its diagnostics, in the order of their
 /// spans. A stage runs only when the stages before it reported no error.
 #[must_use]
 pub fn check(source: &str) -> Vec<Diagnostic> {
     let tree = parse(source);
-    tree.diagnostics
+    let mut diagnostics = tree.diagnostics.clone();
+    if !diagnostic::has_error(&diagnostics) {
+        diagnostics.extend(schema::check(&tree));
+    }
+    diagnostic::sort(&mut diagnostics);
+    diagnostics
 }
