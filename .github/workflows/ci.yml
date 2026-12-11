@@ -44,6 +44,19 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
 
+  release:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Cargo.toml and CHANGELOG.md carry the version of the branch
+        env:
+          SOURCE: ${{ github.head_ref }}
+        run: uv run python tools/release.py check "${SOURCE#*/}"
+
   gitflow:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
