@@ -15,6 +15,9 @@ pub enum Type {
     Name,
     /// An identifier, or a view and an identifier joined by `/`.
     Reference,
+    /// An identifier, or the alias of an import and an identifier joined by `.`, such as
+    /// `networking.packet` (design 1, decision 3).
+    Qualified,
     /// A version `MAJOR.MINOR.PATCH`.
     Version,
     Number,
@@ -121,6 +124,7 @@ pub static DOCUMENT: ObjectSchema = ObjectSchema {
     fields: &[
         required("id", Type::Identifier),
         required("title", Type::Text),
+        optional("version", Type::Version),
         optional("language", Type::Text),
     ],
 };
@@ -131,6 +135,7 @@ pub static IMPORT: ObjectSchema = ObjectSchema {
         optional("library", Type::Text),
         optional("theme", Type::Text),
         required("version", Type::Version),
+        optional("as", Type::Identifier),
     ],
 };
 
@@ -170,7 +175,7 @@ pub static ENTITY: ObjectSchema = ObjectSchema {
         required("id", Type::Identifier),
         optional("title", Type::Text),
         optional("description", Type::Text),
-        optional("component", Type::Reference),
+        optional("component", Type::Qualified),
     ],
 };
 

@@ -1,10 +1,12 @@
 //! The resolution stage: identifiers, references and paths (codes `LCL-R...`).
 //!
-//! Every identifier of a document names one thing, across entities, relations, signals,
-//! components, views, appearances, stories, objectives, scenes and checkpoints (design 3,
-//! decision 6). This stage collects them, reports an identifier used twice, binds each
-//! reference to what it names, and refuses a path that leaves the package before any file is
-//! read. It runs only on a document with no parse or schema error.
+//! Every identifier of a document names one thing, across imports, entities, relations,
+//! signals, components, views, appearances, stories, objectives, scenes and checkpoints
+//! (design 3, decision 6). This stage collects them, finds each imported library among the
+//! [official ones](crate::library) at a version that satisfies the import, reports an
+//! identifier used twice, binds each reference to what it names, and refuses a path that
+//! leaves the package before any file is read. It runs only on a document with no parse or
+//! schema error.
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: validation\n\
@@ -18,6 +20,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::diagnostic::Diagnostic;
+use crate::library;
 use crate::schema::nearest;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, SyntaxTree};
@@ -44,6 +47,7 @@ impl Package for Folder {
 /// The kinds of thing an identifier can name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
+    Import,
     Component,
     Entity,
     Relation,
@@ -59,6 +63,7 @@ enum Kind {
 impl Kind {
     const fn noun(self) -> &'static str {
         match self {
+            Self::Import => "import",
             Self::Component => "component",
             Self::Entity => "entity",
             Self::Relation => "relation",
@@ -111,6 +116,11 @@ struct Resolver<'a> {
     source: &'a str,
     names: HashMap<&'a str, (Kind, Span)>,
     duplicated: Vec<&'a str>,
+    /// The components of each imported library, by alias. An import whose library was not
+    /// found has none, and references through it are not reported again.
+    libraries: HashMap<&'a str, Option<Vec<String>>>,
+    /// The alias of each library imported under another name than its own, by its own name.
+    renamed: HashMap<&'a str, &'a str>,
     diagnostics: Vec<Diagnostic>,
     occurrences: Vec<(String, Span)>,
 }
@@ -131,6 +141,8 @@ impl<'a> Resolver<'a> {
             source,
             names: HashMap::new(),
             duplicated: Vec::new(),
+            libraries: HashMap::new(),
+            renamed: HashMap::new(),
             diagnostics: Vec::new(),
             occurrences: Vec::new(),
         }
@@ -188,6 +200,12 @@ impl<'a> Resolver<'a> {
 
     fn name(&mut self, name: &'a str, span: Span, kind: Kind) {
         self.occurrences.push((name.to_owned(), span));
+        self.declare(name, span, kind);
+    }
+
+    /// Declare a name that is not written where it is declared, such as the alias an import
+    /// takes from its library's name, so a rename has no text to replace there.
+    fn declare(&mut self, name: &'a str, span: Span, kind: Kind) {
         if let Some(&(first_kind, first_span)) = self.names.get(name) {
             self.duplicated.push(name);
             let noun = kind.noun();
@@ -208,6 +226,9 @@ impl<'a> Resolver<'a> {
     }
 
     fn collect(&mut self, root: &'a Node) {
+        for import in list(root, "imports") {
+            self.import(import);
+        }
         for component in list(root, "components") {
             self.define(component, Kind::Component);
         }
@@ -238,6 +259,64 @@ impl<'a> Resolver<'a> {
                 self.checkpoints(list(scene, "actions"));
             }
         }
+    }
+
+    /// Declare the alias of an import of a library, and find the library at a version that
+    /// satisfies it (`LCL-R005`, `LCL-R006`).
+    fn import(&mut self, import: &'a Node) {
+        let Some((name, name_span)) = text(import, "library") else {
+            return;
+        };
+        let alias = library::alias(import, name);
+        let own = name.rsplit('/').next().unwrap_or(name);
+        if own != alias {
+            self.renamed.insert(own, alias);
+        }
+        match import.get("as") {
+            Some(written) => self.name(alias, written.span, Kind::Import),
+            None => self.declare(alias, name_span, Kind::Import),
+        }
+        let Some(found) = library::find(name) else {
+            let names = library::OFFICIAL.iter().map(|library| library.name);
+            let suggestion = nearest(name, names);
+            let mut message = format!("There is no library `{name}`.");
+            if let Some(suggestion) = suggestion {
+                message.push_str(" Did you mean `");
+                message.push_str(suggestion);
+                message.push_str("`?");
+            } else {
+                let names: Vec<String> = library::OFFICIAL
+                    .iter()
+                    .map(|library| format!("`{}`", library.name))
+                    .collect();
+                message.push_str(" The libraries are ");
+                message.push_str(&join(&names, "and"));
+                message.push('.');
+            }
+            let mut diagnostic = Diagnostic::error("LCL-R005", name_span, message);
+            diagnostic.fix = suggestion.map(str::to_owned);
+            self.diagnostics.push(diagnostic);
+            self.libraries.insert(alias, None);
+            // The references were likely written for the alias of the right name.
+            if import.get("as").is_none()
+                && let Some(suggestion) = suggestion
+            {
+                let meant = suggestion.rsplit('/').next().unwrap_or(suggestion);
+                self.libraries.entry(meant).or_insert(None);
+            }
+            return;
+        };
+        if let (Some((asked, asked_span)), Some(held)) = (text(import, "version"), found.version())
+            && !library::satisfies(&held, asked)
+        {
+            // No fix: an older version may lack what the document was written for.
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-R006",
+                asked_span,
+                format!("`{name}` {asked} is not available: the library is at version {held}. Ask for `{held}`, and check the library's history for what changed."),
+            ));
+        }
+        self.libraries.insert(alias, Some(found.components()));
     }
 
     fn checkpoints(&mut self, actions: &'a [Node]) {
@@ -290,6 +369,70 @@ impl<'a> Resolver<'a> {
         self.bind_name(name, node.span, allowed, field);
     }
 
+    /// Bind the component of an entity: one of the document, or `alias.name`, one of an
+    /// imported library.
+    fn bind_component(&mut self, node: &Node) {
+        let Some(scalar) = node.scalar() else { return };
+        let Some((alias, name)) = scalar.value.split_once('.') else {
+            self.bind(node, &[Kind::Component], "component");
+            return;
+        };
+        let inside = self.inside(node);
+        if inside.end - inside.start == scalar.value.len() {
+            self.occurrences.push((
+                alias.to_owned(),
+                Span::new(inside.start, inside.start + alias.len()),
+            ));
+        }
+        if self.duplicated.contains(&alias) {
+            return;
+        }
+        let components = match self.libraries.get(alias) {
+            Some(Some(components)) => components,
+            Some(None) => return,
+            None => {
+                let aliases = self.libraries.keys().copied();
+                let suggestion = self
+                    .renamed
+                    .get(alias)
+                    .copied()
+                    .or_else(|| nearest(alias, aliases));
+                let mut message = format!("No import of this document is named `{alias}`.");
+                match suggestion {
+                    Some(suggestion) => {
+                        message.push_str(" Did you mean `");
+                        message.push_str(suggestion);
+                        message.push_str("`?");
+                    }
+                    None => message.push_str(
+                        " Import the library under `imports`, with `as` to give it this name.",
+                    ),
+                }
+                let mut diagnostic = Diagnostic::error("LCL-R001", node.span, message);
+                diagnostic.fix = suggestion.map(|suggestion| format!("{suggestion}.{name}"));
+                self.diagnostics.push(diagnostic);
+                return;
+            }
+        };
+        if components.iter().any(|component| component == name) {
+            return;
+        }
+        let suggestion = nearest(name, components.iter().map(String::as_str));
+        let mut message = format!("The library imported as `{alias}` has no component `{name}`.");
+        if let Some(suggestion) = suggestion {
+            message.push_str(" Did you mean `");
+            message.push_str(suggestion);
+            message.push_str("`?");
+        } else {
+            message.push_str(" Its components are `");
+            message.push_str(&components.join("`, `"));
+            message.push_str("`.");
+        }
+        let mut diagnostic = Diagnostic::error("LCL-R001", node.span, message);
+        diagnostic.fix = suggestion.map(|suggestion| format!("{alias}.{suggestion}"));
+        self.diagnostics.push(diagnostic);
+    }
+
     fn bind_name(&mut self, name: &str, span: Span, allowed: &[Kind], field: &str) {
         if self.duplicated.contains(&name) {
             return;
@@ -332,7 +475,7 @@ impl<'a> Resolver<'a> {
         if let Some(model) = root.get("model") {
             for entity in list(model, "entities") {
                 if let Some(component) = entity.get("component") {
-                    self.bind(component, &[Kind::Component], "component");
+                    self.bind_component(component);
                 }
             }
             for relation in list(model, "relations") {
@@ -493,10 +636,15 @@ fn leaves_package(path: &str) -> Option<&'static str> {
 
 /// `a`, `a or b`, `a, b or c`.
 fn join_or(words: &[String]) -> String {
+    join(words, "or")
+}
+
+/// The words joined by commas, and the last one by `conjunction`.
+fn join(words: &[String], conjunction: &str) -> String {
     match words {
         [] => String::new(),
         [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+        [rest @ .., last] => format!("{} {conjunction} {last}", rest.join(", ")),
     }
 }
 

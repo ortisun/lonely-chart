@@ -1,0 +1,4 @@
+{
+  "summary": "A document imports an official library under an alias and names its component with the alias; the story moves the entity through the transitions the library declares.",
+  "diagnostics": []
+}

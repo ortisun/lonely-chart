@@ -78,7 +78,9 @@ pub struct Model {
     pub entities: Vec<Entity>,
     /// The relations, in the order written.
     pub relations: Vec<Relation>,
-    /// The components the document declares, in the order written.
+    /// The components the document declares, in the order written, then the components of
+    /// imported libraries that an entity uses, named `alias.identifier`, in the order of the
+    /// imports.
     pub components: Vec<Component>,
 }
 
@@ -514,28 +516,51 @@ fn model(root: &Node) -> Model {
                 })
             })
             .collect(),
-        components: list(root, "components")
-            .iter()
-            .filter_map(|component| {
-                let states: Vec<ComponentState> = list(component, "states")
-                    .iter()
-                    .filter_map(|state| {
-                        Some(ComponentState {
-                            name: owned(state, "name")?,
-                            text: owned(state, "text"),
-                        })
-                    })
-                    .collect();
-                Some(Component {
-                    id: owned(component, "id")?,
-                    title: owned(component, "title"),
-                    initial: owned(component, "initial")
-                        .or_else(|| states.first().map(|state| state.name.clone())),
-                    states,
-                })
-            })
-            .collect(),
+        components: components(root, part("entities")),
     }
+}
+
+/// The components of the document, then those of imported libraries that `entities` use.
+fn components(root: &Node, entities: &[Node]) -> Vec<Component> {
+    let used: Vec<&str> = entities
+        .iter()
+        .filter_map(|entity| text(entity, "component"))
+        .collect();
+    let mut components: Vec<Component> = list(root, "components")
+        .iter()
+        .filter_map(|component| component_of(component, String::new()))
+        .collect();
+    for import in crate::library::imported(root) {
+        let prefix = format!("{}.", import.alias);
+        components.extend(
+            import
+                .components()
+                .iter()
+                .filter_map(|component| component_of(component, prefix.clone()))
+                .filter(|component| used.contains(&component.id.as_str())),
+        );
+    }
+    components
+}
+
+/// A component read from its node, with `prefix` before its identifier.
+fn component_of(component: &Node, prefix: String) -> Option<Component> {
+    let states: Vec<ComponentState> = list(component, "states")
+        .iter()
+        .filter_map(|state| {
+            Some(ComponentState {
+                name: owned(state, "name")?,
+                text: owned(state, "text"),
+            })
+        })
+        .collect();
+    Some(Component {
+        id: prefix + text(component, "id")?,
+        title: owned(component, "title"),
+        initial: owned(component, "initial")
+            .or_else(|| states.first().map(|state| state.name.clone())),
+        states,
+    })
 }
 
 fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {

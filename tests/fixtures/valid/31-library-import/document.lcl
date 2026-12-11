@@ -1,0 +1,39 @@
+lcl: 1.0
+document:
+  id: library-import
+  title: A component from an official library
+  language: en
+
+# The packet comes from the library `networking`, imported under the alias `net`. Its
+# components are named with the alias.
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
+    as: net
+
+model:
+  entities:
+    - {id: message, title: The message, component: net.packet}
+
+views:
+  - id: wire
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: message, at: [560, 480], size: [800, 120]}
+
+stories:
+  - id: down-the-stack
+    audience: student
+    objectives:
+      - id: see-encapsulation
+        statement: See a header added at each layer on the way down.
+    scenes:
+      - id: down
+        view: wire
+        covers: [see-encapsulation]
+        actions:
+          - reveal: message
+          - set-state: {target: message, state: segment, duration: 600ms}
+          - set-state: {target: message, state: datagram, duration: 600ms}
+          - set-state: {target: message, state: frame, duration: 600ms}

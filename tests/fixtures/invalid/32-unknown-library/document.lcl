@@ -1,0 +1,37 @@
+lcl: 1.0
+document:
+  id: unknown-library
+  title: An import of a library that does not exist
+  language: en
+
+# The name of the library is misspelled.
+imports:
+  - library: lonely-chart/netwrking
+    version: 0.1.0
+
+model:
+  entities:
+    - {id: message, title: The message, component: networking.packet}
+
+views:
+  - id: wire
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: message, at: [560, 480], size: [800, 120]}
+
+stories:
+  - id: down-the-stack
+    audience: student
+    objectives:
+      - id: see-encapsulation
+        statement: See a header added at each layer on the way down.
+    scenes:
+      - id: down
+        view: wire
+        covers: [see-encapsulation]
+        actions:
+          - reveal: message
+          - set-state: {target: message, state: segment, duration: 600ms}
+          - set-state: {target: message, state: datagram, duration: 600ms}
+          - set-state: {target: message, state: frame, duration: 600ms}

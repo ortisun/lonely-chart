@@ -16,20 +16,21 @@ each header is removed, then sees which OSI layers each TCP/IP layer covers.
 | `what-tcp-ip-implements` | The layers morph into a column beside the four TCP/IP layers, joined by what each covers | 5.2 s |
 
 It uses one model for its three views: the same seven entities appear in each, so the
-player can show a layer moving from one view to the next. The packet is a component with
-five states, from `data` to `bits`.
+player can show a layer moving from one view to the next. The packet is the component
+`packet` of the library `lonely-chart/networking`, imported as `networking`, with five
+states from `data` to `bits`
+([the library](../../../libraries/components/networking/README.md)).
 
 ## State
 
 The document compiles without a diagnostic, and the test `golden.rs` of `crates/lcl` checks
-its plan: the scenes in order, the two morphs of the seven layers, the eight changes of the
-packet's state, and the lengths above. `lonely-chart build examples` writes its plan,
-`document.plan.json`. No player plays it yet.
+its plan: the scenes in order, the two morphs of the seven layers, the packet of the
+library, the eight changes of its state, and the lengths above. `lonely-chart build
+examples` writes its plan, `document.plan.json`, and `build --html` its offline file. The
+player plays it ([Play a story](../../../docs/guide/player/play-a-story.md)).
 
-Two choices wait for parts that are not built:
+One choice waits for a part that is not built:
 
-*   **The packet is declared in the document**, because imports are not resolved yet. It
-    moves to the library `networking` of `libraries/components/` when they are.
 *   **The receiver's stack has appearances of its own**, without the layer entities. A morph
     matches appearances by entity, and two appearances of one entity in a view would leave
     the player to choose which one a layer moves to.
