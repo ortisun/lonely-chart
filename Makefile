@@ -10,7 +10,7 @@ RUAMEL := ruamel.yaml==0.19.1
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs rustdoc docs-follow fixtures content assets ## Run every check of continuous integration
+check: fmt-check lint test licenses docs rustdoc docs-follow showroom-follow fixtures content assets ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -62,6 +62,11 @@ rustdoc: ## Build the documentation of the Rust code, with warnings as errors
 docs-follow: ## Fail if a feat, fix or perf commit of the branch changes no page under docs/
 	@base=$$(git merge-base develop HEAD 2>/dev/null || git rev-parse HEAD); \
 	uv run python tools/check_docs_follow.py --range "$$base..HEAD"
+
+# The owner's rule: a creation or a correction of what a person sees updates the showroom.
+showroom-follow: ## Fail if a feat or fix commit of a visible scope leaves the showroom as it was
+	@base=$$(git merge-base develop HEAD 2>/dev/null || git rev-parse HEAD); \
+	uv run python tools/check_showroom_follow.py --range "$$base..HEAD"
 
 fixtures: ## Check the language fixtures, their expected diagnostics and the reference of codes
 	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml --reference

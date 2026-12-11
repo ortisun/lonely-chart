@@ -64,6 +64,21 @@ the decisions.
 | `lonely-chart-documentation` | Implementing a feature, correcting a bug, adding a diagnostic, a command, a key or a crate, or writing any page or doc comment |
 | `lonely-chart-ux-patterns` | Designing a flow, a control, a shortcut, an error, a first run, the player, or a usability session |
 
+## The showroom follows every change
+
+**A creation or a correction of what a person sees updates the showroom in the same branch.**
+The owner made it a rule on 2026-12-11
+([the brief](docs/project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). The showroom,
+`packages/player/showroom.html`, shows every golden presentation, every timeline of the
+gallery, a specimen of every capability of the animation engine, every asset and both themes.
+A new object, animation or camera move gets a specimen in
+`packages/player/src/showroom/specimens/<area>.ts`; a correction updates the specimen that
+shows the corrected behavior. Golden presentations, assets and color tokens enter by
+themselves. The test of the showroom refuses a name of the engine that no specimen shows, and
+`make showroom-follow` refuses a branch whose `feat` or `fix` commits of a visible scope
+change nothing in the showroom
+([what a change shows](docs/contributing/development.md#what-a-change-shows)).
+
 ## The plan decides what is built
 
 *   A dependency, a notation, a theme or a service enters when a golden presentation needs
