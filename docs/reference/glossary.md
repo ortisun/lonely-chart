@@ -29,14 +29,17 @@ synonyms for them. The entries are in alphabetical order.
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
+| Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions, with a manifest. |
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
+| Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Player | The surface where a story is watched and explored. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
+| Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
@@ -53,6 +56,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Identifier, package and reference, with the resolution stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Schema, with the schema stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Span, stage and syntax tree, with the parser ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Diagnostic and fixture, and a component may be defined in the document ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). |

@@ -325,3 +325,10 @@ them:
     open: `lcl` that is not the first key (`LCL-S003`), a version it does not read
     (`LCL-S002`), a key with no value (`LCL-S006`), and an appearance on a canvas that names
     neither an entity, a relation nor its own `id` (`LCL-S005`).
+*   **2026-12-11.** The resolution stage gives the exact diagnostics of fixtures 26 to 28
+    ([the resolution stage](../../verification/2026-12-11-the-resolution-stage.md)). The
+    identifiers it collects are those of components, entities, relations, signals, views,
+    appearances, stories, objectives, scenes and explicit checkpoints; the identifier of the
+    document is not among them. A reference to an identifier used twice is not reported
+    until the duplicate is corrected, and a reference to a thing of the wrong kind is
+    `LCL-R001` with a message that names both kinds.

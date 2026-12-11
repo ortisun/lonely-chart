@@ -1,11 +1,22 @@
 //! The examples of `docs/reference/diagnostics.md` are run: under each code of a built stage,
 //! every `yaml` block is compiled, and what the compiler reports must equal the `text` block
-//! that follows it. A page whose examples drift from the compiler fails this test.
+//! that follows it. A page whose examples drift from the compiler fails this test. Each
+//! example is compiled as a document alone in an empty folder, so a path names no file.
 
 use std::fmt::Write as _;
 use std::path::Path;
 
+use lcl::resolution::Package;
 use lcl::{Diagnostic, LineIndex};
+
+/// The folder of an example: it holds no file.
+struct Empty;
+
+impl Package for Empty {
+    fn contains(&self, _path: &str) -> bool {
+        false
+    }
+}
 
 /// The form the reference shows a diagnostic in.
 fn show(source: &str, index: &LineIndex, diagnostic: &Diagnostic) -> String {
@@ -97,7 +108,7 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             continue;
         }
         let index = LineIndex::new(source);
-        let diagnostics = lcl::check(source);
+        let diagnostics = lcl::check_in(source, &Empty);
         let actual: String = diagnostics
             .iter()
             .map(|d| show(source, &index, d))

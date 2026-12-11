@@ -12,8 +12,9 @@ This page lists every diagnostic of the compiler of LCL, by stage and then by co
 entry says what the code means, why the rule exists, an example that gives it, the message
 and the fix. The list is complete: `make fixtures` refuses a code of
 `tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
-built are run by a test, so the messages shown are the compiler's own. The parse and schema stages
-are built; the entries of the later stages show the message their fixture expects.
+built are run by a test, so the messages shown are the compiler's own. The parse, schema and
+resolution stages are built; the entries of the later stages show the message their fixture
+expects.
 
 ## How a diagnostic is made
 
@@ -35,8 +36,8 @@ corrected.
 ```mermaid
 flowchart LR
     source["document.lcl"] --> parse["Parse<br/>LCL-P<br/>built"]
-    parse --> schema["Schema<br/>LCL-S"]
-    schema --> resolution["Resolution<br/>LCL-R"]
+    parse --> schema["Schema<br/>LCL-S<br/>built"]
+    schema --> resolution["Resolution<br/>LCL-R<br/>built"]
     resolution --> semantic["Semantic<br/>LCL-V"]
     semantic --> lowering["Lowering<br/>LCL-L"]
     lowering --> plan["execution plan"]
@@ -49,7 +50,8 @@ The diagram shows the five stages in the order they run, with the letter of thei
 
 Each entry has the code and its title, one sentence of what it means, a table, the reason
 for the rule, an example and what to do. The example shows a document and, under it, what
-the compiler reports, one diagnostic a line, in this form:
+the compiler reports when it compiles the example alone in an empty folder, one diagnostic a
+line, in this form:
 
 ```text
 <severity> <code> at <line>:<column>: <message>
@@ -891,8 +893,10 @@ error LCL-S012 at 11:15: `fill` has no value: after a space, `#` starts a commen
 
 ## Resolution: `LCL-R`
 
-The resolution stage checks references, identifiers and paths. It is not built yet: the codes are fixed, and the
-messages below are the ones the fixtures expect, which the stage must give word for word.
+The resolution stage collects the identifiers of the document, reports one that names two
+things, binds each reference to what it names, and checks each path. It runs only when the
+parse and the schema reported no error. A path is refused for its shape before any file is
+read; with the folder of the document, the stage also checks that the file is there.
 
 ### `LCL-R001` A reference names nothing
 
@@ -902,23 +906,52 @@ A reference names nothing in the document.
 |---|---|
 | **Severity** | error |
 | **Stage** | resolution |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 26](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/26-dangling-reference) |
+| **Since** | 2026-12-11 |
 
 **Why.** A reference that names nothing would show nothing at play time. The message proposes the nearest identifier when one is close.
 
-Lines 26 to 28 of the fixture, and the diagnostic it expects:
-
 ```yaml
-        covers: [see-validation]
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: validation, title: Validate payment}
+stories:
+  - id: main
+    scenes:
+      - id: overview
         actions:
           - reveal: validaton
 ```
 
 ```text
-error LCL-R001 at 28:21: Nothing in this document is named `validaton`. Did you mean `validation`?
+error LCL-R001 at 13:21: Nothing in this document is named `validaton`. Did you mean `validation`?
   fix: replace it with `validation`
 ```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: validation, title: Validate payment}
+stories:
+  - id: main
+    scenes:
+      - id: overview
+        view: validation
+```
+
+```text
+error LCL-R001 at 12:15: `validation` names an entity, and `view` takes a view.
+```
+
+**What to do.** Correct the reference, or define what it names. When an identifier of the right kind is close, the message names it and the fix writes it. When the reference names a thing of another kind, the message says which kind the field takes.
 
 ### `LCL-R002` An identifier names two things
 
@@ -928,23 +961,31 @@ An identifier names two things.
 |---|---|
 | **Severity** | error |
 | **Stage** | resolution |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 27](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/27-duplicate-identifier) |
+| **Since** | 2026-12-11 |
 
 **Why.** Identifiers are global in a document, so a reference has one meaning.
 
-Lines 22 to 24 of the fixture, and the diagnostic it expects:
-
 ```yaml
-      - {id: see-the-system, statement: See the whole system.}
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: overview, title: System overview}
+stories:
+  - id: main
     scenes:
       - id: overview
 ```
 
 ```text
-error LCL-R002 at 24:13: The identifier `overview` already names an entity. Give this scene another identifier.
-  related at 9:12: The entity `overview` is here.
+error LCL-R002 at 11:13: The identifier `overview` already names an entity. Give this scene another identifier.
+  related at 7:12: The entity `overview` is here.
 ```
+
+**What to do.** Give one of the two things another identifier, and update the references to it. A reference to an identifier used twice is not reported until it is corrected, because it cannot be bound.
 
 ### `LCL-R003` A path leaves the package
 
@@ -954,22 +995,31 @@ A path leaves the folder of the package, with `..` or as an absolute path.
 |---|---|
 | **Severity** | error |
 | **Stage** | resolution |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 28](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/28-path-outside-package) |
+| **Since** | 2026-12-11 |
 
 **Why.** A document must not read files outside its package: a shared story could otherwise read the files of the person who opens it.
 
-Lines 8 to 10 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
   - id: flow
     kind: mermaid
     source: ../../secrets/payment.mmd
+  - id: screen
+    kind: image
+    asset: /etc/hosts
 ```
 
 ```text
-error LCL-R003 at 10:13: `../../secrets/payment.mmd` leaves the package. A path is relative to the document's folder and stays inside it.
+error LCL-R003 at 8:13: `../../secrets/payment.mmd` leaves the package. A path is relative to the document's folder and stays inside it.
+error LCL-R003 at 11:12: `/etc/hosts` is an absolute path. A path is relative to the document's folder and stays inside it.
 ```
+
+**What to do.** Copy the file into the folder of the document, or a folder under it, and write the path from there.
 
 ### `LCL-R004` A file is not found
 
@@ -979,10 +1029,27 @@ A path names a file that does not exist in the package.
 |---|---|
 | **Severity** | error |
 | **Stage** | resolution |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Correct the path, or add the file.
+**Why.** A view whose file is missing would show nothing. The compiler reads no file itself: the command line gives it the folder of the document, and a browser the files it holds, so the same check runs in both.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/payment.mmd
+```
+
+```text
+error LCL-R004 at 8:13: The package has no file `diagrams/payment.mmd`. Check the path, which is relative to the document's folder.
+```
+
+**What to do.** Correct the path, or add the file to the package. The command line checks the folder of the document; an example on this page is compiled alone, in an empty folder.
 
 ## Semantic: `LCL-V`
 
@@ -1088,5 +1155,6 @@ info LCL-L001 at 69:47: No entity appears in both `tcp-ip` and `closing`, so thi
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The resolution stage is built: its entries show the compiler's own messages, and the examples are compiled in an empty folder. |
 | 2026-12-11 | The schema stage is built: its entries show the compiler's own messages, run by a test. |
 | 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)) and the codes of the later stages as their fixtures expect them. |

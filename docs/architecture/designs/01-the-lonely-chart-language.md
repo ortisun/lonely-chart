@@ -301,4 +301,10 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     `LCL-S001` to `LCL-S012` with their fixes
     ([the schema stage](../../verification/2026-12-11-the-schema-stage.md)). The typed tree,
     the JSON Schema and the TypeScript types are not built.
+*   **Build step 4** is built for one document on 2026-12-11 (`lcl::resolution`):
+    identifiers unique across every kind of thing, references bound to what they name, and
+    paths refused when they leave the package. Files are reached through the trait
+    `Package`, so the compiler reads no file itself
+    ([the resolution stage](../../verification/2026-12-11-the-resolution-stage.md)). Imports
+    are not built.
 *   Nothing else is built.

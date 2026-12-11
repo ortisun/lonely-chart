@@ -188,7 +188,11 @@ impl Checker<'_> {
         self.error(
             "LCL-S005",
             where_missing(node, entries),
-            format!("`{key}` is missing, and every {part} needs it."),
+            if part == "the file" {
+                format!("`{key}` is missing, and the file needs it.")
+            } else {
+                format!("`{key}` is missing, and every {part} needs it.")
+            },
         );
     }
 
@@ -649,7 +653,7 @@ fn to_identifier(text: &str) -> Option<String> {
 
 /// The known name closest to `name`, when it is close enough to be a misspelling: at most
 /// two edits, counting a swap of two neighbors as one, and fewer edits than its length.
-fn nearest<'a>(name: &str, known: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+pub(crate) fn nearest<'a>(name: &str, known: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     known
         .map(|candidate| (distance(name, candidate), candidate))
         .filter(|&(edits, candidate)| edits <= 2 && edits < name.len().min(candidate.len()))

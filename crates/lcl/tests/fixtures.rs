@@ -80,7 +80,8 @@ fn every_fixture_gives_its_expected_diagnostics() {
             .cloned()
             .collect();
         let index = LineIndex::new(&source);
-        let actual: Vec<Value> = lcl::check(&source)
+        let package = lcl::resolution::Folder(path.clone());
+        let actual: Vec<Value> = lcl::check_in(&source, &package)
             .iter()
             .map(|d| diagnostic_json(&source, &index, d))
             .collect();
