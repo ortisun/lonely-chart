@@ -66,7 +66,8 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `diagnostic` | `Diagnostic`, `Severity`, `Related` | What the compiler reports, in the shape of [design 3, contract 5](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts) |
 | `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse stage: the subset of YAML read into a tree that keeps every byte |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
+| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: imports, identifiers, references and paths, and the files of a package |
+| `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed) |
 | `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
@@ -161,29 +162,42 @@ type of the value, each with the code it gives.
 
 The resolution stage works in three passes over the checked tree.
 
-1.  **It collects the identifiers** of components, entities, relations, signals, views,
-    appearances with their own `id`, stories, objectives, scenes and explicit checkpoints.
-    An identifier names one thing across all of these kinds, so a second use is `LCL-R002`,
-    with the first place as a related span.
+1.  **It collects the identifiers** of imports, components, entities, relations, signals,
+    views, appearances with their own `id`, stories, objectives, scenes and explicit
+    checkpoints. An identifier names one thing across all of these kinds, so a second use is
+    `LCL-R002`, with the first place as a related span. The identifier of an import is its
+    alias: its `as`, or the part of the library's name after the last `/`. Each import of a
+    library is looked up among the official libraries: a name the compiler does not hold is
+    `LCL-R005` with the closest name, and a version the library does not satisfy is
+    `LCL-R006`.
 2.  **It binds each reference** to what it names, and checks the kind: a scene's `view`
     names a view, `covers` names objectives, `reveal` names an entity, a relation or an
     appearance, `set` names a signal, `from-checkpoint` names a scene or a checkpoint. A
     reference to nothing is `LCL-R001` with the nearest identifier of the right kind; a
     reference to the wrong kind is `LCL-R001` with both kinds named. A reference written
-    `cluster/pod` names the view first, then the thing.
+    `cluster/pod` names the view first, then the thing. The `component` of an entity written
+    `networking.packet` names an import's alias, then a component of its library; either
+    part that names nothing is `LCL-R001`.
 3.  **It checks each path** of a view, `source` or `asset`. An absolute path, or one whose
     `..` climb above the document's folder, is `LCL-R003` before any file is read. With a
     package, a path to a file the package does not hold is `LCL-R004`.
 
 ```mermaid
 flowchart LR
-    tree["checked tree"] --> collect["1. collect identifiers<br/>LCL-R002"]
+    tree["checked tree"] --> collect["1. collect identifiers<br/>and imports<br/>LCL-R002, R005, R006"]
     collect --> bind["2. bind references<br/>LCL-R001"]
     bind --> paths["3. check paths<br/>LCL-R003, LCL-R004"]
+    official["lcl::library::OFFICIAL<br/>compiled in"] -. "name and version" .-> collect
     package["Package"] -. contains .-> paths
 ```
 
-The diagram shows the three passes in order, and the package that the third pass asks.
+The diagram shows the three passes in order, the official libraries that the first pass
+looks imports up in, and the package that the third pass asks. The libraries are text
+compiled into the crate, so an import reads no file. The semantic stage then follows the
+transitions of a library's component as it does a component of the document, with the
+import as the related place of `LCL-V001`, and the lowering puts the components of a library
+that entities name into the plan under their qualified identifier
+([Use a component from a library](../guide/language/use-a-library.md)).
 
 The compiler reaches files only through the trait `Package`, which has one question: does
 the package hold this file? The command line answers it with `Folder`, the folder of the
@@ -483,7 +497,7 @@ shows a page that uses it.
 The module is 350 kilobytes, 130 kilobytes with gzip. It starts in 1.2 milliseconds in
 Chrome 158 and compiles the 1,000 entities, with the answer written and read, in a median of
 8.3 milliseconds, against 5.2 natively. The tests compare its answer with the native
-answer on the 30 fixtures and the OSI Model
+answer on every fixture and the OSI Model, 31 documents when it was measured
 ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)).
 
 ## The rules
@@ -527,9 +541,10 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It does not read everything a document may say yet.** Imports are not resolved, the
-    names read by expressions in appearance fields are not checked, and the fields of an
-    appearance are kept as written.
+*   **It does not read everything a document may say yet.** Only the official libraries can
+    be imported, a `theme` import is checked for its shape only, the names read by
+    expressions in appearance fields are not checked, and the fields of an appearance are
+    kept as written.
 *   **The browser build has no user yet.** The player reads a plan that the command line
     wrote, and the studio, which will compile as an author types, is not built. Transactions
     are not exported to the module, and it was measured in Chrome only, not in Firefox,
@@ -561,6 +576,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Imports of libraries are resolved: the module `library` holds the official libraries, compiled in from `libraries/components/`, and the resolution stage reports `LCL-R005` and `LCL-R006` ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed). The sentence that said imports are not resolved is corrected. |
 | 2026-12-11 | The compiler runs in the browser: `crates/lcl-wasm` and `@lonely-chart/compiler`, with the same answer as natively on every fixture ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). The sentences that said no command writes a plan and that the crate has no dependency are corrected. |
 | 2026-12-11 | The plan carries the document, the model, story titles, and the choices and `from-checkpoint` of scenes; the patch sends the document or the model when only they change, and no longer misses a change of a view's own fields or of a story's title. |
 | 2026-12-11 | The plan is written as JSON with a generated schema, and the values of views and appearances are typed ([the written plan](../verification/2026-12-11-the-written-plan.md)). |

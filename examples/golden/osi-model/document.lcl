@@ -4,27 +4,10 @@ document:
   title: The OSI model, and what TCP/IP implements
   language: en
 
-# The packet is declared here until imports are resolved; it then moves to the library
-# `networking` of `libraries/components/`.
-components:
-  - id: packet
-    title: Network packet
-    initial: data
-    states:
-      - {name: data, text: DATA}
-      - {name: segment, text: TCP | DATA}
-      - {name: datagram, text: IP | TCP | DATA}
-      - {name: frame, text: ETH | IP | TCP | DATA | FCS}
-      - {name: bits, text: 0110 1001 0011 1010 1100 0101}
-    transitions:
-      - {from: data, to: segment}
-      - {from: segment, to: datagram}
-      - {from: datagram, to: frame}
-      - {from: frame, to: bits}
-      - {from: bits, to: frame}
-      - {from: frame, to: datagram}
-      - {from: datagram, to: segment}
-      - {from: segment, to: data}
+# The packet comes from the library `networking` of `libraries/components/`.
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
 
 model:
   entities:
@@ -41,7 +24,7 @@ model:
     - {id: tcp-ip-transport, title: TCP/IP transport layer}
     - {id: internet, title: TCP/IP internet layer}
     - {id: link, title: TCP/IP link layer}
-    - {id: message, title: The message, component: packet}
+    - {id: message, title: The message, component: networking.packet}
     - {id: cable, title: The cable between the two hosts}
   relations:
     - {id: covers-application, from: tcp-ip-application, to: application, label: covers}

@@ -257,6 +257,7 @@ impl Checker<'_> {
             }
             Type::Identifier | Type::Name => self.identifier(node, field),
             Type::Reference => self.reference(node, field),
+            Type::Qualified => self.qualified(node, field),
             Type::Version => {
                 self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
             }
@@ -383,6 +384,26 @@ impl Checker<'_> {
                     "LCL-S009",
                     node.span,
                     format!("`{text}` is not a reference. A reference is an identifier, or a view and an identifier joined by `/`."),
+                );
+            }
+        }
+    }
+
+    fn qualified(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "a reference");
+            return;
+        };
+        let parts: Vec<&str> = scalar.value.split('.').collect();
+        if parts.len() > 2 || !parts.iter().all(|part| is_name(part)) {
+            if parts.len() == 1 {
+                self.not_an_identifier(node.span, &scalar.value);
+            } else {
+                let text = &scalar.value;
+                self.error(
+                    "LCL-S009",
+                    node.span,
+                    format!("`{text}` is not a reference. A reference is an identifier, or the alias of an import and an identifier joined by `.`, such as `networking.packet`."),
                 );
             }
         }

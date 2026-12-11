@@ -15,5 +15,6 @@ check it. They are in the order a writer needs them.
 |---|---|
 | [Check a document](check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 | [Format a document](format-a-document.md) | Rewrite a document in the canonical form with `lonely-chart fmt`, and check a folder with `--check` |
+| [Use a component from a library](use-a-library.md) | Import an official library, name its components with the import's alias, and correct a wrong import |
 | [Build a plan](build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build`, and read the JSON it writes |
 | [Compile in the browser](compile-in-the-browser.md) | Build the compiler's WebAssembly module, load it in a page with `@lonely-chart/compiler`, and read its diagnostics and plan |

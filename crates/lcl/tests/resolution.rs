@@ -64,3 +64,102 @@ fn nested_actions_are_resolved() {
     );
     assert_eq!(codes(&source), ["LCL-R001"]);
 }
+
+const IMPORT: &str = "imports:\n  - library: lonely-chart/networking\n    version: 0.1.0\n";
+
+fn first(source: &str) -> lcl::Diagnostic {
+    lcl::check(source).into_iter().next().expect("a diagnostic")
+}
+
+#[test]
+fn an_import_takes_its_alias_from_as_or_from_the_name_of_its_library() {
+    let entity = "model:\n  entities:\n    - {id: message, component: networking.packet}\n";
+    assert!(lcl::check(&format!("{HEAD}{IMPORT}{entity}")).is_empty());
+    let aliased = format!("{HEAD}{IMPORT}    as: net\n{entity}");
+    let diagnostic = first(&aliased);
+    assert_eq!(diagnostic.code, "LCL-R001");
+    assert_eq!(
+        diagnostic.message,
+        "No import of this document is named `networking`. Did you mean `net`?"
+    );
+    assert_eq!(diagnostic.fix.as_deref(), Some("net.packet"));
+    assert!(lcl::check(&aliased.replace("networking.packet", "net.packet")).is_empty());
+}
+
+#[test]
+fn an_alias_is_an_identifier_of_the_document() {
+    // Two imports under one alias, and an alias that is also an entity.
+    let twice = format!("{HEAD}{IMPORT}{}", IMPORT.replace("imports:\n", ""));
+    assert_eq!(codes(&twice), ["LCL-R002"]);
+    let entity = format!("{HEAD}{IMPORT}model:\n  entities:\n    - id: networking\n");
+    let diagnostic = first(&entity);
+    assert_eq!(diagnostic.code, "LCL-R002");
+    assert_eq!(
+        diagnostic.message,
+        "The identifier `networking` already names an import. Give this entity another identifier."
+    );
+}
+
+#[test]
+fn a_library_with_no_close_name_is_reported_with_the_list_of_libraries() {
+    let source = format!(
+        "{HEAD}{}",
+        IMPORT.replace("lonely-chart/networking", "acme/kubernetes")
+    );
+    let diagnostic = first(&source);
+    assert_eq!(diagnostic.code, "LCL-R005");
+    assert_eq!(
+        diagnostic.message,
+        "There is no library `acme/kubernetes`. The libraries are `lonely-chart/networking`."
+    );
+    assert_eq!(diagnostic.fix, None);
+}
+
+#[test]
+fn the_version_the_library_has_is_accepted_and_a_newer_or_breaking_one_is_not() {
+    assert!(lcl::check(&format!("{HEAD}{IMPORT}")).is_empty());
+    // 0.0.9 asks for the 0.0 line, 0.2.0 for a later minor version that may break, 1.0.0
+    // for a major version, and 0.1.1 for a newer patch than the library has.
+    for asked in ["0.0.9", "0.2.0", "1.0.0", "0.1.1"] {
+        let source = format!("{HEAD}{}", IMPORT.replace("0.1.0", asked));
+        assert_eq!(codes(&source), ["LCL-R006"], "{asked}");
+    }
+}
+
+#[test]
+fn a_transition_the_library_does_not_declare_points_at_the_import() {
+    let source = format!(
+        "{HEAD}{IMPORT}model:\n  entities:\n    - {{id: message, component: networking.packet}}\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - set-state: {{target: message, state: frame}}\n"
+    );
+    let diagnostic = first(&source);
+    assert_eq!(diagnostic.code, "LCL-V001");
+    assert_eq!(
+        diagnostic.message,
+        "`networking.packet` declares no transition from `data` to `frame`. From `data` it can go to `segment`."
+    );
+    let related = &diagnostic.related[0];
+    assert_eq!(
+        related.message,
+        "The transitions of `networking.packet` are declared in the library `lonely-chart/networking`, imported here."
+    );
+    assert_eq!(
+        &source[related.span.start..related.span.end],
+        "lonely-chart/networking"
+    );
+}
+
+#[test]
+fn renaming_an_alias_changes_the_import_and_every_component_named_with_it() {
+    use lcl::transaction::{Operation, Transaction, apply};
+
+    let source = format!(
+        "{HEAD}{IMPORT}    as: net\nmodel:\n  entities:\n    - {{id: message, component: net.packet}}\n"
+    );
+    let transaction = Transaction {
+        operations: vec![Operation::rename("net", "wire")],
+    };
+    let applied = apply(&source, &transaction).expect("the rename applies");
+    assert!(applied.source.contains("as: wire\n"));
+    assert!(applied.source.contains("component: wire.packet}"));
+    assert!(applied.diagnostics.is_empty(), "{:?}", applied.diagnostics);
+}

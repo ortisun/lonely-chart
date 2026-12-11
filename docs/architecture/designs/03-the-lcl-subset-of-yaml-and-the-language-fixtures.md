@@ -345,3 +345,12 @@ them:
     code of `tests/fixtures/codes.json` now comes from the compiler. `LCL-L001` is reported
     only for `effect: morph` written by the author; a transition with no effect crossfades
     in silence when the views share no entity.
+*   **2026-12-11.** Imports of libraries are resolved, and four fixtures are added after the
+    30 of this design: fixture 31, `31-library-import`, imports `lonely-chart/networking`
+    under the alias `net` and moves `net.packet` through its states; fixture 32,
+    `32-unknown-library`, gives `LCL-R005`; fixture 33, `33-library-version-not-available`,
+    gives `LCL-R006`; fixture 34, `34-unknown-library-component`, gives `LCL-R001` for
+    `networking.pakcet`. The registry gains `LCL-R005` and `LCL-R006`. The schema gains
+    `as` in an import, `version` in `document`, and a `component` written `alias.identifier`
+    ([decision record 12](../decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
+    proposed).

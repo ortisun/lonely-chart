@@ -283,7 +283,7 @@
       "type": "object",
       "properties": {
         "components": {
-          "description": "The components the document declares, in the order written.",
+          "description": "The components the document declares, in the order written, then the components of\nimported libraries that an entity uses, named `alias.identifier`, in the order of the\nimports.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Component"

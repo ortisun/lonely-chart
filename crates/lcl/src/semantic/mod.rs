@@ -15,6 +15,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use crate::diagnostic::Diagnostic;
+use crate::library::{self, Imported};
 use crate::schema::nearest;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, SyntaxTree};
@@ -24,7 +25,8 @@ use crate::syntax::{Node, NodeKind, SyntaxTree};
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     signals(&tree.root, &mut diagnostics);
-    let components = components(&tree.root);
+    let imported = library::imported(&tree.root);
+    let components = components(&tree.root, &imported);
     let entities = entities(&tree.root, &components);
     for story in list(&tree.root, "stories") {
         let scenes = list(story, "scenes");
@@ -247,53 +249,69 @@ fn reachability(scenes: &[Node], diagnostics: &mut Vec<Diagnostic>) {
 
 // ---------------------------------------------------------------------- states
 
-/// A component: its states, its declared transitions, its initial state, and the span of
-/// `transitions` for a related note.
+/// A component: its states, its declared transitions, its initial state, and where a related
+/// note points: the `transitions` of a component of the document, or the import of the
+/// library a component comes from.
 struct Component<'a> {
-    id: &'a str,
+    id: String,
     states: Vec<&'a str>,
     transitions: Vec<(&'a str, &'a str)>,
     initial: Option<&'a str>,
     declared_at: Span,
+    library: Option<&'static str>,
 }
 
-fn components(root: &Node) -> HashMap<&str, Component<'_>> {
-    list(root, "components")
-        .iter()
-        .filter_map(|component| {
-            let id = text(component, "id")?;
-            let states: Vec<&str> = list(component, "states")
-                .iter()
-                .filter_map(|state| text(state, "name"))
-                .collect();
-            let transitions = list(component, "transitions")
-                .iter()
-                .filter_map(|transition| Some((text(transition, "from")?, text(transition, "to")?)))
-                .collect();
-            let initial = text(component, "initial").or_else(|| states.first().copied());
-            let declared_at = component
-                .entries()
-                .and_then(|entries| entries.iter().find(|entry| entry.key.name == "transitions"))
-                .or_else(|| component.entries().and_then(<[_]>::first))
-                .map_or(component.span, |entry| entry.key.span);
-            Some((
-                id,
-                Component {
-                    id,
-                    states,
-                    transitions,
-                    initial,
-                    declared_at,
-                },
-            ))
+/// The components an entity may name: those of the document by their identifier, and those
+/// of each imported library as `alias.identifier`.
+fn components<'a>(root: &'a Node, imported: &'a [Imported]) -> HashMap<String, Component<'a>> {
+    let own = list(root, "components").iter().filter_map(|component| {
+        let mut found = component_of(component, String::new())?;
+        found.declared_at = component
+            .entries()
+            .and_then(|entries| entries.iter().find(|entry| entry.key.name == "transitions"))
+            .or_else(|| component.entries().and_then(<[_]>::first))
+            .map_or(component.span, |entry| entry.key.span);
+        Some(found)
+    });
+    let from_libraries = imported.iter().flat_map(|import| {
+        import.components().iter().filter_map(|component| {
+            let mut found = component_of(component, format!("{}.", import.alias))?;
+            found.declared_at = import.at;
+            found.library = Some(import.library.name);
+            Some(found)
         })
+    });
+    own.chain(from_libraries)
+        .map(|component| (component.id.clone(), component))
         .collect()
+}
+
+/// A component read from its node, with `prefix` before its identifier.
+fn component_of(component: &Node, prefix: String) -> Option<Component<'_>> {
+    let id = text(component, "id")?;
+    let states: Vec<&str> = list(component, "states")
+        .iter()
+        .filter_map(|state| text(state, "name"))
+        .collect();
+    let transitions = list(component, "transitions")
+        .iter()
+        .filter_map(|transition| Some((text(transition, "from")?, text(transition, "to")?)))
+        .collect();
+    let initial = text(component, "initial").or_else(|| states.first().copied());
+    Some(Component {
+        id: prefix + id,
+        states,
+        transitions,
+        initial,
+        declared_at: component.span,
+        library: None,
+    })
 }
 
 /// The entities that have a component, by identifier.
 fn entities<'a>(
     root: &'a Node,
-    components: &'a HashMap<&'a str, Component<'a>>,
+    components: &'a HashMap<String, Component<'a>>,
 ) -> BTreeMap<&'a str, &'a Component<'a>> {
     let Some(model) = root.get("model") else {
         return BTreeMap::new();
@@ -473,7 +491,7 @@ fn check_transition(
     span: Span,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let id = component.id;
+    let id = component.id.as_str();
     if !component.states.contains(&state) {
         let mut message = format!("`{id}` has no state `{state}`.");
         let suggestion = nearest(state, component.states.iter().copied());
@@ -513,7 +531,12 @@ fn check_transition(
             format!("`{id}` declares no transition from `{from}` to `{state}`. {advice}"),
         )
         .with_related(
-            format!("The transitions of `{id}` are declared here."),
+            match component.library {
+                Some(library) => format!(
+                    "The transitions of `{id}` are declared in the library `{library}`, imported here."
+                ),
+                None => format!("The transitions of `{id}` are declared here."),
+            },
             component.declared_at,
         ),
     );

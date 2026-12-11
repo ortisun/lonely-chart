@@ -67,6 +67,20 @@ fn the_osi_model_plays_its_three_objectives() {
         assert_eq!(matched, &layers.map(str::to_owned));
     }
 
+    // The packet is the component of the library `networking`, the only one in the plan.
+    let components: Vec<&str> = plan
+        .model
+        .components
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(components, ["networking.packet"]);
+    let message = plan.model.entities.iter().find(|e| e.id == "message");
+    assert_eq!(
+        message.and_then(|e| e.component.as_deref()),
+        Some("networking.packet")
+    );
+
     // The packet gains a header at each layer on the way down and loses it on the way up.
     let states: Vec<&str> = story
         .scenes

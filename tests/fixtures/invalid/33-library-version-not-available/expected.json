@@ -1,0 +1,21 @@
+{
+  "summary": "An import that asks for a version the library cannot give is an error that names the version it has, with no fix, because an older version may lack what the document needs.",
+  "diagnostics": [
+    {
+      "code": "LCL-R006",
+      "severity": "error",
+      "message": "`lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.0. Ask for `0.1.0`, and check the library's history for what changed.",
+      "span": {
+        "start": {
+          "line": 11,
+          "column": 14
+        },
+        "end": {
+          "line": 11,
+          "column": 19
+        },
+        "text": "0.2.0"
+      }
+    }
+  ]
+}

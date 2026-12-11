@@ -1,0 +1,86 @@
+---
+title: "The libraries"
+type: reference
+area: reference
+date: 2026-12-11
+summary: "Every official library of components that a document can import: its name, its version, how to import it, and each component with its states, their texts and the transitions between them."
+---
+
+# The libraries
+
+This page lists every official library of components that a document can import, with the
+import to write and each component with its states. The list is complete: a test of
+`crates/lcl` compares this page with the libraries the compiler holds, their versions,
+components and states. How to import a library is in
+[Use a component from a library](../guide/language/use-a-library.md), and why the libraries
+are compiled into the compiler is in
+[decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
+proposed.
+
+## How to read an entry
+
+An entry gives the name and the version of a library, the import that brings it in, where
+its source is, and its components. A component has its identifier as a document writes it
+after the alias, its title, its first state, and a table of its states: the text an entity
+shows in each, and the states a `set-state` may go to from it. A move to a state that is
+not listed is `LCL-V001`.
+
+## The keys of an import
+
+| Key | Type | Required | What it is |
+|---|---|---|---|
+| `library` | Text | Yes, for a library | The name of the library, such as `lonely-chart/networking`. A name the compiler does not hold is `LCL-R005` |
+| `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version the document is written for. The library satisfies it with the same major version, the same minor version while the major is 0, and no older version; otherwise `LCL-R006` |
+| `as` | Identifier | No | The alias the components are named with. Without it, the part of the name after the last `/`. An alias is an identifier of the document, so it cannot also name an entity or a second import (`LCL-R002`) |
+| `theme` | Text | No | The name of a theme. Checked for its shape only; the player draws with the light theme |
+
+A component of a library is written `alias.identifier` in the `component` of an entity, such
+as `networking.packet`. The plan holds the components of a library that entities name,
+after the document's own components, with the same qualified identifier
+([the plan](plan.md)). A library is an LCL document with only `document`, whose `version` is
+the library's version, and `components`.
+
+## `lonely-chart/networking` 0.1.0
+
+Components for stories about networks. Needed by the OSI Model.
+
+```yaml
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
+```
+
+Source: [`libraries/components/networking/library.lcl`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/networking/library.lcl),
+under CC0 1.0.
+
+### `packet` Network packet
+
+A unit of data on its way through the layers of a network. On the way down each layer wraps
+it in its header, and on the way up each layer takes its header off. It starts in `data`.
+
+| State | Text | Goes to |
+|---|---|---|
+| `data` | `DATA` | `segment` |
+| `segment` | `TCP \| DATA` | `datagram`, `data` |
+| `datagram` | `IP \| TCP \| DATA` | `frame`, `segment` |
+| `frame` | `ETH \| IP \| TCP \| DATA \| FCS` | `bits`, `datagram` |
+| `bits` | `0110 1001 0011 1010 1100 0101` | `frame` |
+
+The headers are those of TCP, IP and Ethernet: the segment of the transport layer, the
+datagram of the internet layer, and the frame of the link layer with its frame check
+sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
+
+## Related pages
+
+*   [Use a component from a library](../guide/language/use-a-library.md): the task, with a
+    worked example.
+*   [Diagnostics](diagnostics.md): `LCL-R005`, `LCL-R006`, and `LCL-R001` for a component
+    a library does not have.
+*   [The monorepo](../architecture/monorepo.md#smart-component-libraries): where the
+    libraries live and which ones are planned.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with `lonely-chart/networking` 0.1.0 and its component `packet`. |

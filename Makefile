@@ -62,7 +62,9 @@ fixtures: ## Check the language fixtures, their expected diagnostics and the ref
 
 # Rule 1 of docs/architecture/monorepo.md: every file of content compiles, and is written
 # in the canonical form.
-content: ## Validate and format-check every document under examples/
+content: ## Validate and format-check every document under libraries/ and examples/
+	cargo run -q -p lonely-chart -- validate libraries
+	cargo run -q -p lonely-chart -- fmt --check libraries
 	cargo run -q -p lonely-chart -- validate examples
 	cargo run -q -p lonely-chart -- fmt --check examples
 

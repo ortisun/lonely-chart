@@ -80,7 +80,7 @@ warning[LCL-S011]: No installed plugin declares `acme-review`, so its data is ke
 13 |   acme-review:
    |   ^^^^^^^^^^^
 
-Checked 12 files: 0 errors, 1 warning, 1 info.
+Checked 13 files: 0 errors, 1 warning, 1 info.
 ```
 
 The status is 0: a warning and an information do not fail the command.
@@ -230,6 +230,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The example of `validate` on a folder checks 13 files, with the fixture of an import. |
 | 2026-12-11 | `serve` is built, for the player ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | `build --html` writes the offline file of each document ([decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | `build` is built: it writes the plan of each document as JSON ([decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |

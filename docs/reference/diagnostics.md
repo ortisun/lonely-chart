@@ -891,10 +891,13 @@ error LCL-S012 at 11:15: `fill` has no value: after a space, `#` starts a commen
 
 ## Resolution: `LCL-R`
 
-The resolution stage collects the identifiers of the document, reports one that names two
-things, binds each reference to what it names, and checks each path. It runs only when the
-parse and the schema reported no error. A path is refused for its shape before any file is
-read; with the folder of the document, the stage also checks that the file is there.
+The resolution stage collects the identifiers of the document, finds each imported library,
+reports an identifier that names two things, binds each reference to what it names, and
+checks each path. It runs only when the parse and the schema reported no error. A path is
+refused for its shape before any file is read; with the folder of the document, the stage
+also checks that the file is there. A library is found among the official ones the
+compiler holds, so an import reads no file
+([Use a component from a library](../guide/language/use-a-library.md)).
 
 ### `LCL-R001` A reference names nothing
 
@@ -949,7 +952,46 @@ stories:
 error LCL-R001 at 12:15: `validation` names an entity, and `view` takes a view.
 ```
 
-**What to do.** Correct the reference, or define what it names. When an identifier of the right kind is close, the message names it and the fix writes it. When the reference names a thing of another kind, the message says which kind the field takes.
+A component of an imported library is named with the alias of its import, as `networking.packet`. When the library has no such component, or no import has that alias, the message says which part is wrong:
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
+model:
+  entities:
+    - {id: message, component: networking.pakcet}
+```
+
+```text
+error LCL-R001 at 10:32: The library imported as `networking` has no component `pakcet`. Did you mean `packet`?
+  fix: replace it with `networking.packet`
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
+    as: net
+model:
+  entities:
+    - {id: message, component: networking.packet}
+```
+
+```text
+error LCL-R001 at 11:32: No import of this document is named `networking`. Did you mean `net`?
+  fix: replace it with `net.packet`
+```
+
+**What to do.** Correct the reference, or define what it names. When an identifier of the right kind is close, the message names it and the fix writes it. When the reference names a thing of another kind, the message says which kind the field takes. For a component of a library, write the alias the import gives, then a component the library has: [the libraries](libraries.md) lists them.
 
 ### `LCL-R002` An identifier names two things
 
@@ -983,7 +1025,7 @@ error LCL-R002 at 11:13: The identifier `overview` already names an entity. Give
   related at 7:12: The entity `overview` is here.
 ```
 
-**What to do.** Give one of the two things another identifier, and update the references to it. A reference to an identifier used twice is not reported until it is corrected, because it cannot be bound.
+**What to do.** Give one of the two things another identifier, and update the references to it. A reference to an identifier used twice is not reported until it is corrected, because it cannot be bound. The alias of an import is an identifier too, so two imports under one alias, or an entity named like an alias, give this code; give the import another alias with `as`.
 
 ### `LCL-R003` A path leaves the package
 
@@ -1049,6 +1091,84 @@ error LCL-R004 at 8:13: The package has no file `diagrams/payment.mmd`. Check th
 
 **What to do.** Correct the path, or add the file to the package. The command line checks the folder of the document; an example on this page is compiled alone, in an empty folder.
 
+### `LCL-R005` An import names a library that does not exist
+
+An import names a library that is not among the official libraries the compiler holds.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Fixture** | [fixture 32](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/32-unknown-library) |
+| **Since** | 2026-12-11 |
+
+**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: lonely-chart/netwrking
+    version: 0.1.0
+model:
+  entities:
+    - {id: message, component: networking.packet}
+```
+
+```text
+error LCL-R005 at 6:14: There is no library `lonely-chart/netwrking`. Did you mean `lonely-chart/networking`?
+  fix: replace it with `lonely-chart/networking`
+```
+
+When no name is close, the message lists the libraries:
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: acme/kubernetes
+    version: 1.0.0
+```
+
+```text
+error LCL-R005 at 6:14: There is no library `acme/kubernetes`. The libraries are `lonely-chart/networking`.
+```
+
+**What to do.** Correct the name; the fix writes the closest one. A reference through the alias of a misspelled import is not reported until the import is corrected, because it cannot be bound. A library of your own cannot be imported yet: declare its components under `components` in the document.
+
+### `LCL-R006` The version an import asks for is not available
+
+An import asks for a version that the library the compiler holds does not satisfy.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Fixture** | [fixture 33](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/33-library-version-not-available) |
+| **Since** | 2026-12-11 |
+
+**Why.** A library changes between versions, and a document was written for one. The version of an import follows the rules of Semantic Versioning for a caret requirement: the library must have the same major version, the same minor version while the major is 0, and be no older than asked. A newer patch or minor version keeps the components and states the document uses; another major version, or another minor version before 1.0.0, may remove them.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: lonely-chart/networking
+    version: 0.2.0
+```
+
+```text
+error LCL-R006 at 7:14: `lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.0. Ask for `0.1.0`, and check the library's history for what changed.
+```
+
+**What to do.** Ask for the version the message names, then check the document against the library's history in its README: a component or a state the document uses may differ. There is no fix, because an older version may lack what the document was written for.
+
 ## Semantic: `LCL-V`
 
 The semantic stage checks what holds across the document once its references are bound:
@@ -1066,7 +1186,7 @@ A scene sets a component to a state that the component cannot reach from its cur
 | **Fixture** | [fixture 29](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/29-undeclared-state-transition) |
 | **Since** | 2026-12-11 |
 
-**Why.** A component declares its transitions, so a story cannot show a state change the model does not allow.
+**Why.** A component declares its transitions, so a story cannot show a state change the model does not allow. For a component of an imported library, the related place is the import, because the transitions are declared in the library.
 
 ```yaml
 lcl: 1.0

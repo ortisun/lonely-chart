@@ -180,7 +180,9 @@ export interface Document {
  */
 export interface Model {
   /**
-   * The components the document declares, in the order written.
+   * The components the document declares, in the order written, then the components of
+   * imported libraries that an entity uses, named `alias.identifier`, in the order of the
+   * imports.
    */
   components: Component[];
   /**
@@ -472,7 +474,9 @@ export interface Document1 {
  */
 export interface Model1 {
   /**
-   * The components the document declares, in the order written.
+   * The components the document declares, in the order written, then the components of
+   * imported libraries that an entity uses, named `alias.identifier`, in the order of the
+   * imports.
    */
   components: Component[];
   /**

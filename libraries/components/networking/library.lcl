@@ -1,0 +1,28 @@
+lcl: 1.0
+document:
+  id: networking
+  title: Components for stories about networks
+  version: 0.1.0
+  language: en
+
+components:
+  # A unit of data on its way through the layers of a network. On the way down each layer
+  # wraps it in its header, and on the way up each layer takes its header off.
+  - id: packet
+    title: Network packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+      - {name: datagram, text: IP | TCP | DATA}
+      - {name: frame, text: ETH | IP | TCP | DATA | FCS}
+      - {name: bits, text: 0110 1001 0011 1010 1100 0101}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: datagram}
+      - {from: datagram, to: frame}
+      - {from: frame, to: bits}
+      - {from: bits, to: frame}
+      - {from: frame, to: datagram}
+      - {from: datagram, to: segment}
+      - {from: segment, to: data}
