@@ -3,18 +3,19 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, how each stage reads a document, the plan, how a transaction changes a document, and its rules."
+summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
 ---
 
 # The compiler
 
 The compiler turns a document of LCL into the plan that the player runs, and says what is
-wrong with a document in terms an author can act on. It lives in the crate `crates/lcl`, has
-no dependency, and is the only place where LCL is read
+wrong with a document in terms an author can act on. It lives in the crate `crates/lcl` and
+is the only place where LCL is read, natively by the command line and in the browser through
+WebAssembly
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
 page explains its stages, the syntax tree, how each stage works, the plan it gives, how a
-transaction changes a document, and the rules they keep. The five stages and transactions
-are built; the plan stays in memory, because no command writes it yet.
+transaction changes a document, how the same code runs in a browser, and the rules they
+keep. All of it is built.
 
 ## The idea
 
@@ -440,6 +441,51 @@ A drag on the document of 1,000 entities takes a median of 9.3 milliseconds nati
 after a series of compilations, 10 to 20 percent of the drags in V8 took longer, for a
 cause not yet established ([transactions](../verification/2026-12-11-transactions.md)).
 
+### How it runs in the browser
+
+The crate `crates/lcl-wasm` builds `lcl`, unchanged, into a WebAssembly module, and the
+package `@lonely-chart/compiler` loads it in a browser. The module has two functions, one to
+compile and one to format, and answers each with JSON. A browser has no folder, so the page
+gives the paths of the files it has, and the resolution looks a path up in that list where
+the command line asks the disk.
+
+```mermaid
+sequenceDiagram
+    participant page as Page or studio
+    participant ts as "@lonely-chart/compiler"
+    participant wasm as lcl_wasm.wasm
+    participant lcl as crate lcl
+    page->>ts: compile(source, files)
+    ts->>wasm: lcl_input(length), then write UTF-8
+    ts->>wasm: lcl_compile(source bytes, files bytes)
+    wasm->>lcl: compile_in(source, the list of files)
+    lcl-->>wasm: diagnostics and plan
+    wasm-->>ts: length of the answer, JSON at lcl_output()
+    ts-->>page: { diagnostics, plan }
+```
+
+The diagram shows one compilation, from the page down to the crate and back. The module owns
+two buffers: the page asks for room in the input, writes the source, calls a function with
+the lengths, and reads the answer from the output. The module never reads an address the page
+gives, so a mistake in JavaScript cannot make it read outside its own memory. The module
+imports nothing, so it needs no code generated beside it.
+
+The answer gives every diagnostic with its places counted three ways, because each reader
+counts differently: `offset` in bytes of UTF-8, as the compiler counts, `index` in units of
+UTF-16, as a JavaScript string counts, and `line` and `column`, as a person reads them. The
+plan is the text that `lonely-chart build` writes, placed in the answer as it is. Its
+schema, `packages/contracts/compiler.schema.json`, comes from the Rust types of
+`crates/lcl-wasm`, and the TypeScript types come from the schema, the same one-way flow as
+the plan. [The compiler in the browser](../reference/compiler.md) lists the functions and
+every key of the answers, and [Compile in the browser](../guide/language/compile-in-the-browser.md)
+shows a page that uses it.
+
+The module is 350 kilobytes, 130 kilobytes with gzip. It starts in 1.2 milliseconds in
+Chrome 158 and compiles the 1,000 entities, with the answer written and read, in a median of
+8.3 milliseconds, against 5.2 natively. The tests compare its answer with the native
+answer on the 30 fixtures and the OSI Model
+([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)).
+
 ## The rules
 
 *   **Any input gives a tree and never a panic.** The parser is the first code that touches a
@@ -451,10 +497,19 @@ cause not yet established ([transactions](../verification/2026-12-11-transaction
     A line of 100,000 nested brackets gives one diagnostic.
 *   **Nothing is lost.** The test of every fixture writes the tree back and compares it with
     the file byte for byte.
-*   **The compiler has no dependency.** The parser was written for the project instead of
+*   **The parser has no dependency.** The parser was written for the project instead of
     taken from a crate, because the diagnostics of the subset and its recovery need a parser
-    that knows the subset, and because the compiler will run in the browser, where every
+    that knows the subset, and because the compiler runs in the browser, where every
     kilobyte counts ([the parser spike](../verification/2026-12-11-the-parser-spike.md)).
+    The crate's only dependencies are serde, serde_json and schemars, which write the plan
+    and its schema ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)).
+*   **The browser and the command line give the same answer.** It is the same code built
+    twice. A test of `@lonely-chart/compiler` builds the module and compares its answer to
+    the native answer on every fixture and on the OSI Model, diagnostics, places and plan
+    included, so a difference fails `make check`.
+*   **`unsafe` stays out.** The workspace forbids `unsafe_code`. Only the module `exports`
+    of `crates/lcl-wasm` allows it, for the attribute `no_mangle` that keeps the names of
+    the exports, and it holds no `unsafe` block.
 *   **Every public item is documented, with examples that run.** The lint `missing_docs` and
     `make rustdoc` enforce it ([the documentation standard](../contributing/documentation-standard.md#what-a-change-documents)).
 
@@ -472,25 +527,25 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It does not write a plan yet.** The plan is a value in memory; no command writes it
-    and no player reads it. Imports are not resolved, the names read by expressions in
-    appearance fields are not checked, the fields of an appearance are kept as written, and
-    the schema does not yet produce a typed tree or a JSON Schema.
-*   **It is not packaged for the browser yet.** A spike built the crate for WebAssembly
-    with no change: 99 kilobytes with gzip, the same diagnostics as natively on every
-    fixture, and 5.1 milliseconds for the 1,000 entities in V8
-    ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). The
-    player reads a plan that the command line wrote; the boundary with JavaScript is not
-    built.
+*   **It does not read everything a document may say yet.** Imports are not resolved, the
+    names read by expressions in appearance fields are not checked, and the fields of an
+    appearance are kept as written.
+*   **The browser build has no user yet.** The player reads a plan that the command line
+    wrote, and the studio, which will compile as an author types, is not built. Transactions
+    are not exported to the module, and it was measured in Chrome only, not in Firefox,
+    Safari or on a phone.
 *   **Transactions have no client yet.** No command, studio or agent tool sends one, and
     two people's transactions at once are not merged.
-*   **Two commands run it.** `lonely-chart validate` prints its diagnostics and
-    `lonely-chart fmt` writes a document in the canonical form
-    ([Commands](../reference/commands.md)); the command that writes a plan is not built.
+*   **Four commands run it.** `lonely-chart validate` prints its diagnostics,
+    `lonely-chart fmt` writes a document in the canonical form, `lonely-chart build` writes
+    its plan, and `lonely-chart serve` compiles each document when it is opened
+    ([Commands](../reference/commands.md)).
 
 ## Related pages
 
 *   [Diagnostics](../reference/diagnostics.md): every code, with an example and its message.
+*   [The compiler in the browser](../reference/compiler.md): the functions of
+    `@lonely-chart/compiler`, the exports of the module, and every key of its answers.
 *   [Design 1, the Lonely Chart Language](designs/01-the-lonely-chart-language.md): the
     pipeline and the build steps.
 *   [Design 3, the subset of YAML and the fixtures](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md):
@@ -506,6 +561,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler runs in the browser: `crates/lcl-wasm` and `@lonely-chart/compiler`, with the same answer as natively on every fixture ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). The sentences that said no command writes a plan and that the crate has no dependency are corrected. |
 | 2026-12-11 | The plan carries the document, the model, story titles, and the choices and `from-checkpoint` of scenes; the patch sends the document or the model when only they change, and no longer misses a change of a view's own fields or of a story's title. |
 | 2026-12-11 | The plan is written as JSON with a generated schema, and the values of views and appearances are typed ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
 | 2026-12-11 | Corrected: a scene that names its `view` started where the scenes before it left the story, so the first scene of a story had no view; it now starts in the view it names ([the written plan](../verification/2026-12-11-the-written-plan.md)). |

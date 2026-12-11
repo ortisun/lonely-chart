@@ -16,14 +16,19 @@ the versioning rules that the owner set in
 ## Set up the repository
 
 The repository needs `rustup`, which installs the Rust version pinned in
-`rust-toolchain.toml`, `uv` for the Python tools, `cargo-deny` for the license check
+`rust-toolchain.toml` with the target `wasm32-unknown-unknown` for the compiler in the
+browser, `uv` for the Python tools, `cargo-deny` for the license check
 (`cargo install cargo-deny`), and for the TypeScript packages Node 22 or later with pnpm
 10.26.1, the version that `packageManager` in `package.json` names (`corepack enable`
 installs it). `make check` installs the npm packages from `pnpm-lock.yaml`; to work on the
 player, run `pnpm install` once and `pnpm player`
 ([Play a story](../guide/player/play-a-story.md)). After a change to the player, run
 `pnpm offline` so that the command line carries the new player in the offline file, and
-commit `apps/cli/assets/offline-player.html` with the change.
+commit `apps/cli/assets/offline-player.html` with the change. After a change to the answers
+of `crates/lcl-wasm`, write their schema again with
+`LCL_WRITE_SCHEMA=1 cargo test -p lcl-wasm --test schema`, then the TypeScript types with
+`pnpm contracts`, and commit both
+([the compiler in the browser](../reference/compiler.md#crateslcl-wasm)).
 
 1.  Install the hook that checks commit messages, once after cloning.
 
@@ -40,6 +45,7 @@ commit `apps/cli/assets/offline-player.html` with the change.
     ```text
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy -p lcl-wasm --target wasm32-unknown-unknown -- -D warnings
     cargo test --workspace
     ...
     uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
@@ -47,18 +53,19 @@ commit `apps/cli/assets/offline-player.html` with the change.
     pnpm install --frozen-lockfile --silent
     pnpm -s contracts:check
     packages/contracts/src/plan.ts matches plan.schema.json.
+    packages/contracts/src/compiler.ts matches compiler.schema.json.
     pnpm -s offline:check
     apps/cli/assets/offline-player.html matches the player.
     pnpm -s typecheck
     pnpm -s test
     ...
-          Tests  46 passed (46)
+          Tests  52 passed (52)
     uv run python tools/check_npm_licenses.py
     Checked 79 npm packages: every license is allowed.
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    83 pages (6 brief, 6 concept, 11 decision, 5 design, 8 guide, 16 index, 2 plan, 15 record, 5 reference, 1 standard, 8 template)
+    86 pages (6 brief, 6 concept, 11 decision, 5 design, 9 guide, 16 index, 2 plan, 16 record, 6 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -78,8 +85,8 @@ push to `main` and `develop`.
 
 | Job | What it refuses |
 |---|---|
-| `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
-| `typescript` | TypeScript types that differ from the schema of the plan (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer or the player, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line, so the job installs Rust too |
+| `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code, a document under `examples/` with a diagnostic or not in the canonical form (`make content`) |
+| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -251,6 +258,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The toolchain carries the WebAssembly target; `make lint` also lints `crates/lcl-wasm` for the browser, and the TypeScript tests compare the compiler in the browser with the native one. |
 | 2026-12-11 | `make check` and the job `typescript` check that the template of the offline file matches the player (`pnpm offline:check`); after changing the player, run `pnpm offline`. |
 | 2026-12-11 | Node and pnpm join the setup; `make check` and the job `typescript` check the TypeScript packages and the licenses of npm packages. |
 | 2026-12-11 | `make content` checks the documents under `examples/` ([the monorepo, rule 1](../architecture/monorepo.md#the-rules)). |

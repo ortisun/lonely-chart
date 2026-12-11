@@ -17,6 +17,7 @@ its first page in the milestone of [the roadmap](../project/roadmap.md) that bui
 | [Check a document](language/check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 | [Format a document](language/format-a-document.md) | Rewrite a document in the canonical form with `lonely-chart fmt` |
 | [Build a plan](language/build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build` |
+| [Compile in the browser](language/compile-in-the-browser.md) | Run the compiler in a page with `@lonely-chart/compiler` and read its answer |
 | [The player](player/README.md) | Playing a story |
 | [Play a story](player/play-a-story.md) | Open a plan in the player, follow it with the controls and the keyboard, take a choice and reduce motion |
 | [Preview a folder with serve](player/preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve` |

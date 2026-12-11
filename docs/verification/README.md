@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The compiler in the browser](2026-12-11-the-compiler-in-the-browser.md) | The native answer on all 30 fixtures and the OSI Model in Chrome; a module of 129,514 bytes with gzip that starts in 1.2 ms and compiles 1,000 entities in 8.3 ms, against 5.2 natively |
 | 2026-12-11 | [Serve](2026-12-11-serve.md) | The page of the OSI Model, compiled per request, in a median of 0.68 ms; every refusal of the threat model as specified (421, 404, 405); a folder played in Chrome and an edit shown after a reload |
 | 2026-12-11 | [Speed and reverse](2026-12-11-speed-and-reverse.md) | Backward at 2×, the OSI Model goes back through its six scenes in order to the start in 10.8 seconds, a median of 8.3 ms between frames and 2 of 1,294 above 17 ms; 3 new tests |
 | 2026-12-11 | [The offline file plays without a network](2026-12-11-the-offline-file-plays-without-a-network.md) | The OSI Model in one file of 66,661 bytes, 13,496 with gzip; from the disk it shows the story; served alone it makes one request, plays to the end, refuses a request from the page and raises no violation of its policy |
