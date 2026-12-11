@@ -30,6 +30,7 @@ nav:
       - guide/README.md
   - Reference:
       - reference/README.md
+      - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:
       - operations/README.md
@@ -37,6 +38,7 @@ nav:
   - Architecture:
       - architecture/README.md
       - "The architecture": architecture/architecture.md
+      - "The compiler": architecture/compiler.md
       - "The monorepo": architecture/monorepo.md
       - Designs: architecture/designs/README.md
       - Decision records: architecture/decisions/README.md
