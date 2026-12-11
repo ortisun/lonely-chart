@@ -1,5 +1,6 @@
-//! Measures the parse stage on a generated document of 1,000 entities, each with one
-//! appearance, for the note `docs/verification/2026-12-11-the-parser-spike.md`.
+//! Measures the built stages on a generated document of 1,000 entities, each with one
+//! appearance, for the notes `docs/verification/2026-12-11-the-parser-spike.md` and
+//! `docs/verification/2026-12-11-the-schema-stage.md`.
 //!
 //! cargo run --release -p lcl --example `parse_timing`
 
@@ -25,19 +26,23 @@ fn main() {
         );
     }
     let runs = 200;
-    let mut times = Vec::with_capacity(runs);
-    for _ in 0..runs {
-        let start = Instant::now();
-        let tree = lcl::parse(&source);
-        times.push(start.elapsed());
-        assert!(tree.diagnostics.is_empty());
-    }
-    times.sort();
-    println!(
-        "{} bytes, {} lines: median {:?}, slowest {:?} over {runs} runs",
-        source.len(),
-        source.lines().count(),
-        times[runs / 2],
-        times[runs - 1]
-    );
+    let measure = |name: &str, run: &dyn Fn() -> usize| {
+        let mut times = Vec::with_capacity(runs);
+        for _ in 0..runs {
+            let start = Instant::now();
+            let found = run();
+            times.push(start.elapsed());
+            assert_eq!(found, 0, "the generated document is valid");
+        }
+        times.sort();
+        println!(
+            "{name}: {} bytes, {} lines: median {:?}, slowest {:?} over {runs} runs",
+            source.len(),
+            source.lines().count(),
+            times[runs / 2],
+            times[runs - 1]
+        );
+    };
+    measure("parse", &|| lcl::parse(&source).diagnostics.len());
+    measure("parse and schema", &|| lcl::check(&source).len());
 }

@@ -1,0 +1,712 @@
+//! The schema stage: the keys, the types and the values of a document (codes `LCL-S...`).
+//!
+//! The parser keeps every value as text. This stage walks the syntax tree with the schema of
+//! LCL 1.0, written as data in `schema/definition.rs`, and checks each key against the part
+//! it is in and each value against the type of its field, so `title: no` is text and
+//! `loop: yes` is refused (design 3, contract 3). It runs only on a tree with no parse error.
+//!
+//! ```
+//! let source = "lcl: 1.0\ndocument:\n  id: kiosk\n  title: A kiosk\nstories:\n  - id: main\n    loop: yes\n";
+//! let diagnostics = lcl::check(source);
+//! assert_eq!(diagnostics[0].code, "LCL-S010");
+//! assert_eq!(diagnostics[0].fix.as_deref(), Some("true"));
+//! ```
+
+mod definition;
+
+use std::fmt::Write as _;
+
+use definition::{ObjectSchema, Type};
+
+use crate::diagnostic::{Diagnostic, Severity};
+use crate::span::Span;
+use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
+
+/// The versions of the language this compiler reads, as `lcl:` writes them.
+pub const SUPPORTED_VERSIONS: &[&str] = &["1.0"];
+
+/// Check a syntax tree against the schema of LCL 1.0 and return the diagnostics of the
+/// schema stage, in no particular order.
+#[must_use]
+pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
+    let mut checker = Checker {
+        source: &tree.source,
+        diagnostics: Vec::new(),
+    };
+    checker.root(&tree.root);
+    checker.diagnostics
+}
+
+struct Checker<'a> {
+    source: &'a str,
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// Where a value sits, for the words of a message: the field that holds it.
+#[derive(Clone, Copy)]
+struct Field<'a> {
+    name: &'a str,
+}
+
+impl Checker<'_> {
+    fn error(&mut self, code: &'static str, span: Span, message: String) -> &mut Diagnostic {
+        self.diagnostics
+            .push(Diagnostic::error(code, span, message));
+        self.diagnostics
+            .last_mut()
+            .expect("a diagnostic was just pushed")
+    }
+
+    fn text(&self, span: Span) -> &str {
+        span.text(self.source)
+    }
+
+    // ------------------------------------------------------------------ the root
+
+    fn root(&mut self, root: &Node) {
+        let Some(entries) = root.entries() else {
+            let message = if root.is_empty() {
+                "The file is empty. A document starts with `lcl: 1.0` and `document:`.".to_owned()
+            } else {
+                "A document is a mapping of keys, starting with `lcl: 1.0`.".to_owned()
+            };
+            self.error("LCL-S001", Span::empty(root.span.start), message);
+            return;
+        };
+        match entries.iter().position(|entry| entry.key.name == "lcl") {
+            None => {
+                let first = &entries[0].key;
+                let name = &first.name;
+                let fix = format!("lcl: 1.0\n{}", self.text(first.span));
+                self.error(
+                    "LCL-S001",
+                    first.span,
+                    format!(
+                        "The file does not say its version of LCL. Add `lcl: 1.0` before `{name}`."
+                    ),
+                )
+                .fix = Some(fix);
+            }
+            Some(at) => {
+                let entry = &entries[at];
+                if at > 0 {
+                    self.error(
+                        "LCL-S003",
+                        entry.key.span,
+                        "`lcl` is the first key of the file, so that a tool reads the version before the rest. Move it to the top.".to_owned(),
+                    );
+                }
+                self.version(entry);
+            }
+        }
+        self.object(root, &definition::ROOT, Field { name: "the file" });
+    }
+
+    fn version(&mut self, entry: &Entry) {
+        let Some(scalar) = entry.value.scalar() else {
+            self.error(
+                "LCL-S002",
+                value_span(entry),
+                "`lcl` takes the version of the language, such as `1.0`.".to_owned(),
+            );
+            return;
+        };
+        if !SUPPORTED_VERSIONS.contains(&scalar.value.as_str()) {
+            let supported = SUPPORTED_VERSIONS.join("`, `");
+            self.error(
+                "LCL-S002",
+                entry.value.span,
+                format!(
+                    "This compiler reads LCL `{supported}`, and the file is written in `{}`.",
+                    scalar.value
+                ),
+            );
+        }
+    }
+
+    // ------------------------------------------------------------------ objects
+
+    /// Check a mapping against the keys of one part of a document.
+    fn object(&mut self, node: &Node, schema: &'static ObjectSchema, field: Field<'_>) {
+        let Some(entries) = node.entries() else {
+            self.wrong_type(
+                node,
+                field,
+                &format!("a mapping of the keys of {}", article(schema.name)),
+            );
+            return;
+        };
+        for entry in entries {
+            match schema.field(&entry.key.name) {
+                Some(known) => {
+                    if !(schema.name == "the file" && known.name == "lcl") {
+                        self.value(entry, &known.ty, Field { name: known.name });
+                    }
+                }
+                None => self.unknown_key(entry, schema),
+            }
+        }
+        for required in schema.fields.iter().filter(|field| field.required) {
+            if schema.name == "the file" && required.name == "lcl" {
+                continue;
+            }
+            if !entries.iter().any(|entry| entry.key.name == required.name) {
+                self.missing(node, entries, required.name, schema.name);
+            }
+        }
+        if std::ptr::eq(schema, std::ptr::from_ref(&definition::CANVAS_APPEARANCE))
+            && !entries
+                .iter()
+                .any(|entry| matches!(entry.key.name.as_str(), "entity" | "relation" | "id"))
+        {
+            self.error(
+                "LCL-S005",
+                where_missing(node, entries),
+                "This appearance names nothing it shows. Give it `entity`, `relation`, or its own `id`.".to_owned(),
+            );
+        }
+    }
+
+    fn unknown_key(&mut self, entry: &Entry, schema: &ObjectSchema) {
+        let name = &entry.key.name;
+        let owner = if schema.name == "the file" {
+            "The file".to_owned()
+        } else {
+            format!("`{}`", schema.name)
+        };
+        let names = schema.fields.iter().map(|field| field.name);
+        let mut message = format!("{owner} has no key `{name}`.");
+        let suggestion = nearest(name, names);
+        if let Some(suggestion) = suggestion {
+            let _ = write!(message, " Did you mean `{suggestion}`?");
+        }
+        let diagnostic = self.error("LCL-S004", entry.key.span, message);
+        diagnostic.fix = suggestion.map(str::to_owned);
+    }
+
+    fn missing(&mut self, node: &Node, entries: &[Entry], key: &str, part: &str) {
+        self.error(
+            "LCL-S005",
+            where_missing(node, entries),
+            format!("`{key}` is missing, and every {part} needs it."),
+        );
+    }
+
+    // ------------------------------------------------------------------ values
+
+    fn value(&mut self, entry: &Entry, ty: &Type, field: Field<'_>) {
+        if entry.value.is_empty() {
+            if let (Type::Color, Some(comment)) = (ty, entry.trailing_comment)
+                && is_hex_color(self.text(comment))
+            {
+                let text = self.text(comment).to_owned();
+                let name = field.name;
+                self.error(
+                    "LCL-S012",
+                    comment,
+                    format!(
+                        "`{name}` has no value: after a space, `#` starts a comment, so `{text}` was read as a comment. Quote the color."
+                    ),
+                )
+                .fix = Some(format!("\"{text}\""));
+                return;
+            }
+            let name = field.name;
+            self.error(
+                "LCL-S006",
+                entry.key.span,
+                format!(
+                    "`{name}` has no value. Write its value after the colon, or remove the key."
+                ),
+            );
+            return;
+        }
+        self.node(&entry.value, ty, field);
+    }
+
+    fn node(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
+        match ty {
+            Type::Text | Type::Path => {
+                if node.scalar().is_none() {
+                    self.wrong_type(node, field, "text");
+                }
+            }
+            Type::Identifier | Type::Name => self.identifier(node, field),
+            Type::Reference => self.reference(node, field),
+            Type::Version => {
+                self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
+            }
+            Type::Number | Type::Length => self.scalar_matching(node, field, "a number", is_number),
+            Type::Duration => self.with_unit(node, field, "a duration", &["ms", "s"]),
+            Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
+            Type::Color => self.color(node, field),
+            Type::Boolean => self.boolean(node, field),
+            Type::Expression => self.scalar_matching(
+                node,
+                field,
+                "an expression, which starts with `=`",
+                |text| text.starts_with('='),
+            ),
+            Type::NumberOrExpression => self.scalar_matching(
+                node,
+                field,
+                "a number or an expression",
+                is_number_or_expression,
+            ),
+            Type::Point => self.tuple(node, field, 2, "a point `[x, y]`", is_number_or_expression),
+            Type::Size => self.tuple(
+                node,
+                field,
+                2,
+                "a size `[width, height]`",
+                is_number_or_expression,
+            ),
+            Type::Region => self.tuple(
+                node,
+                field,
+                4,
+                "a region `[x, y, width, height]`",
+                is_number_or_expression,
+            ),
+            Type::Range => self.tuple(node, field, 2, "a range `[lowest, highest]`", is_number),
+            Type::Choice(words) => self.choice(node, field, words),
+            Type::Targets => match &node.kind {
+                NodeKind::Sequence { items, .. } => {
+                    for item in items {
+                        self.reference(item, field);
+                    }
+                }
+                _ => self.reference(node, field),
+            },
+            Type::List(inner) => match &node.kind {
+                NodeKind::Sequence { items, .. } => {
+                    for item in items {
+                        self.node(item, inner, field);
+                    }
+                }
+                _ => self.wrong_type(node, field, "a list"),
+            },
+            Type::Object(schema) => self.object(node, schema, field),
+            Type::View => self.view(node, field),
+            Type::Action => self.action(node, field),
+            Type::Extensions => self.extensions(node, field),
+        }
+    }
+
+    /// Report a value whose shape is not the one its field takes.
+    fn wrong_type(&mut self, node: &Node, field: Field<'_>, expected: &str) {
+        let found = match &node.kind {
+            NodeKind::Mapping { .. } => "this is a mapping".to_owned(),
+            NodeKind::Sequence { .. } => "this is a list".to_owned(),
+            NodeKind::Scalar(scalar) => format!("`{}` is not one", scalar.value),
+            NodeKind::Empty => "it has none".to_owned(),
+        };
+        let name = field.name;
+        self.error(
+            "LCL-S006",
+            node.span,
+            format!("`{name}` takes {expected}, and {found}."),
+        );
+    }
+
+    fn scalar_matching(
+        &mut self,
+        node: &Node,
+        field: Field<'_>,
+        expected: &str,
+        accept: impl Fn(&str) -> bool,
+    ) {
+        match node.scalar() {
+            Some(scalar) if accept(&scalar.value) => {}
+            _ => self.wrong_type(node, field, expected),
+        }
+    }
+
+    fn identifier(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "an identifier");
+            return;
+        };
+        if !is_name(&scalar.value) {
+            self.not_an_identifier(node.span, &scalar.value);
+        }
+    }
+
+    fn not_an_identifier(&mut self, span: Span, text: &str) {
+        let mut message = format!(
+            "`{text}` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter."
+        );
+        let suggestion = to_identifier(text).filter(|suggestion| suggestion != text);
+        if let Some(suggestion) = &suggestion {
+            let _ = write!(message, " Write `{suggestion}`.");
+        }
+        self.error("LCL-S009", span, message).fix = suggestion;
+    }
+
+    /// An identifier, or a view and an identifier joined by `/`.
+    fn reference(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "a reference");
+            return;
+        };
+        let parts: Vec<&str> = scalar.value.split('/').collect();
+        if parts.len() > 2 || !parts.iter().all(|part| is_name(part)) {
+            if parts.len() == 1 {
+                self.not_an_identifier(node.span, &scalar.value);
+            } else {
+                let text = &scalar.value;
+                self.error(
+                    "LCL-S009",
+                    node.span,
+                    format!("`{text}` is not a reference. A reference is an identifier, or a view and an identifier joined by `/`."),
+                );
+            }
+        }
+    }
+
+    fn with_unit(&mut self, node: &Node, field: Field<'_>, what: &str, units: &[&str]) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, what);
+            return;
+        };
+        let text = scalar.value.as_str();
+        let digits = text.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+        let unit = &text[digits.len()..];
+        if !is_number(digits) {
+            self.wrong_type(
+                node,
+                field,
+                &format!("{what} such as `{}`", example_with_unit(units)),
+            );
+            return;
+        }
+        let name = field.name;
+        if unit.is_empty() {
+            let advice = if units.contains(&"ms") {
+                let seconds = digits.parse::<f64>().unwrap_or_default() / 1000.0;
+                format!("Write `{digits}ms` or `{seconds}s`.")
+            } else {
+                format!("Write `{digits}{}`.", units[0])
+            };
+            self.error(
+                "LCL-S007",
+                node.span,
+                format!("`{name}` takes {what} with its unit, and `{text}` has none. {advice}"),
+            );
+        } else if !units.contains(&unit) {
+            let known = units.join("` or `");
+            self.error(
+                "LCL-S008",
+                node.span,
+                format!("`{unit}` is not a unit of {what}. Write `{known}`."),
+            );
+        }
+    }
+
+    fn color(&mut self, node: &Node, field: Field<'_>) {
+        let accepted = node.scalar().is_some_and(|scalar| {
+            let quoted = matches!(
+                scalar.style,
+                ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted
+            );
+            (quoted && is_hex_color(&scalar.value)) || is_name(&scalar.value)
+        });
+        if !accepted {
+            self.wrong_type(node, field, "a color: a quoted hexadecimal color such as `\"#1F6FEB\"`, or a token of the theme such as `accent`");
+        }
+    }
+
+    fn boolean(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "`true` or `false`");
+            return;
+        };
+        if scalar.value == "true" || scalar.value == "false" {
+            return;
+        }
+        let name = field.name;
+        let text = &scalar.value;
+        let fix = match text.to_ascii_lowercase().as_str() {
+            "yes" | "y" | "on" | "true" => Some("true"),
+            "no" | "n" | "off" | "false" => Some("false"),
+            _ => None,
+        };
+        self.error(
+            "LCL-S010",
+            node.span,
+            format!("`{name}` takes `true` or `false`, and `{text}` is neither."),
+        )
+        .fix = fix.map(str::to_owned);
+    }
+
+    fn tuple(
+        &mut self,
+        node: &Node,
+        field: Field<'_>,
+        length: usize,
+        expected: &str,
+        accept: fn(&str) -> bool,
+    ) {
+        let fits = node.items().is_some_and(|items| {
+            items.len() == length
+                && items
+                    .iter()
+                    .all(|item| item.scalar().is_some_and(|scalar| accept(&scalar.value)))
+        });
+        if !fits {
+            self.wrong_type(node, field, expected);
+        }
+    }
+
+    fn choice(&mut self, node: &Node, field: Field<'_>, words: &[&str]) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "one word");
+            return;
+        };
+        if words.contains(&scalar.value.as_str()) {
+            return;
+        }
+        let name = field.name;
+        let text = &scalar.value;
+        let list = words.join("`, `");
+        let mut message =
+            format!("`{name}` takes one of `{list}`, and `{text}` is not one of them.");
+        let suggestion = nearest(text, words.iter().copied());
+        if let Some(suggestion) = suggestion {
+            let _ = write!(message, " Did you mean `{suggestion}`?");
+        }
+        self.error("LCL-S006", node.span, message).fix = suggestion.map(str::to_owned);
+    }
+
+    fn view(&mut self, node: &Node, field: Field<'_>) {
+        let Some(entries) = node.entries() else {
+            self.wrong_type(node, field, "a mapping of the keys of a view");
+            return;
+        };
+        let kind = node
+            .get("kind")
+            .and_then(Node::scalar)
+            .map(|scalar| scalar.value.as_str());
+        match kind.and_then(definition::view_schema) {
+            Some(schema) => self.object(node, schema, field),
+            None if kind.is_some() => {
+                let kind_node = node.get("kind").expect("the kind was read from it");
+                self.choice(kind_node, Field { name: "kind" }, definition::VIEW_KINDS);
+            }
+            None => {
+                if node.get("kind").is_some_and(|kind| !kind.is_empty()) {
+                    self.wrong_type(
+                        node.get("kind").expect("checked"),
+                        Field { name: "kind" },
+                        "one word",
+                    );
+                } else {
+                    self.missing(node, entries, "kind", "view");
+                }
+            }
+        }
+    }
+
+    fn action(&mut self, node: &Node, field: Field<'_>) {
+        let entries = match node.entries() {
+            Some(entries) if entries.len() == 1 => entries,
+            _ => {
+                self.wrong_type(node, field, "one action, such as `reveal: pod`");
+                return;
+            }
+        };
+        let entry = &entries[0];
+        let name = entry.key.name.as_str();
+        let Some(action) = definition::action_schema(name) else {
+            let mut message = format!("`{name}` is not an action.");
+            let suggestion = nearest(name, definition::ACTIONS.iter().map(|action| action.name));
+            if let Some(suggestion) = suggestion {
+                let _ = write!(message, " Did you mean `{suggestion}`?");
+            }
+            self.error("LCL-S004", entry.key.span, message).fix = suggestion.map(str::to_owned);
+            return;
+        };
+        let written_in_full = matches!(entry.value.kind, NodeKind::Mapping { .. });
+        match action.short {
+            Some(short) if !written_in_full => {
+                let ty = &action
+                    .object
+                    .field(short)
+                    .expect("the short field is a field")
+                    .ty;
+                self.value(entry, ty, Field { name: action.name });
+            }
+            _ => self.value(
+                entry,
+                &Type::Object(&action.object),
+                Field { name: action.name },
+            ),
+        }
+    }
+
+    fn extensions(&mut self, node: &Node, field: Field<'_>) {
+        let Some(entries) = node.entries() else {
+            self.wrong_type(node, field, "a mapping of the names of plugins");
+            return;
+        };
+        for entry in entries {
+            let name = &entry.key.name;
+            self.diagnostics.push(Diagnostic::new(
+                "LCL-S011",
+                Severity::Warning,
+                entry.key.span,
+                format!(
+                    "No installed plugin declares `{name}`, so its data is kept and not checked."
+                ),
+            ));
+        }
+    }
+}
+
+/// The span to report a value that is wrong or missing after `key:`.
+fn value_span(entry: &Entry) -> Span {
+    if entry.value.is_empty() {
+        entry.key.span
+    } else {
+        entry.value.span
+    }
+}
+
+/// Where to report a key missing from a mapping: a flow mapping as a whole, the first key of
+/// a block mapping, so that the span stays on one line.
+fn where_missing(node: &Node, entries: &[Entry]) -> Span {
+    match (&node.kind, entries.first()) {
+        (NodeKind::Mapping { flow: false, .. }, Some(first)) => first.key.span,
+        _ => node.span,
+    }
+}
+
+/// `a` or `an` before a part of a document.
+fn article(name: &str) -> String {
+    if name.starts_with("the ") {
+        return name.to_owned();
+    }
+    let vowel = name.starts_with(['a', 'e', 'i', 'o', 'u']);
+    format!("{} {name}", if vowel { "an" } else { "a" })
+}
+
+fn is_number(text: &str) -> bool {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, "0"));
+    !whole.is_empty()
+        && !fraction.is_empty()
+        && whole.bytes().all(|byte| byte.is_ascii_digit())
+        && fraction.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn is_number_or_expression(text: &str) -> bool {
+    is_number(text) || text.starts_with('=')
+}
+
+fn is_version(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn is_hex_color(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|hex| {
+        matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|byte| byte.is_ascii_hexdigit())
+    })
+}
+
+fn example_with_unit(units: &[&str]) -> String {
+    format!("400{}", units[0])
+}
+
+/// The identifier a text most likely meant: lowercase, accents removed, spaces as hyphens.
+fn to_identifier(text: &str) -> Option<String> {
+    let mut identifier = String::new();
+    for c in text.chars().flat_map(char::to_lowercase) {
+        let plain = match c {
+            'a'..='z' | '0'..='9' => c,
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+            'ç' => 'c',
+            'è' | 'é' | 'ê' | 'ë' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ñ' => 'n',
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ý' | 'ÿ' => 'y',
+            ' ' | '_' | '-' | '.' => '-',
+            _ => continue,
+        };
+        if plain == '-' && (identifier.is_empty() || identifier.ends_with('-')) {
+            continue;
+        }
+        identifier.push(plain);
+    }
+    let identifier = identifier.trim_end_matches('-').to_owned();
+    is_name(&identifier).then_some(identifier)
+}
+
+/// The known name closest to `name`, when it is close enough to be a misspelling: at most
+/// two edits, counting a swap of two neighbors as one, and fewer edits than its length.
+fn nearest<'a>(name: &str, known: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    known
+        .map(|candidate| (distance(name, candidate), candidate))
+        .filter(|&(edits, candidate)| edits <= 2 && edits < name.len().min(candidate.len()))
+        .min_by_key(|&(edits, _)| edits)
+        .map(|(_, candidate)| candidate)
+}
+
+/// The optimal string alignment distance between two words.
+fn distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut table = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for (i, row) in table.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for (j, cell) in table[0].iter_mut().enumerate() {
+        *cell = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            let mut best = (table[i - 1][j] + 1)
+                .min(table[i][j - 1] + 1)
+                .min(table[i - 1][j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                best = best.min(table[i - 2][j - 2] + 1);
+            }
+            table[i][j] = best;
+        }
+    }
+    table[a.len()][b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{distance, is_number, nearest, to_identifier};
+
+    #[test]
+    fn a_swap_of_two_letters_is_one_edit() {
+        assert_eq!(distance("langauge", "language"), 1);
+        assert_eq!(
+            nearest("langauge", ["id", "title", "language"].into_iter()),
+            Some("language")
+        );
+        assert_eq!(nearest("xyz", ["id", "title"].into_iter()), None);
+    }
+
+    #[test]
+    fn an_identifier_is_proposed_without_accents() {
+        assert_eq!(to_identifier("Introdução").as_deref(), Some("introducao"));
+        assert_eq!(to_identifier("Data Link").as_deref(), Some("data-link"));
+        assert_eq!(to_identifier("42"), None);
+    }
+
+    #[test]
+    fn numbers_are_written_with_digits_and_one_point() {
+        assert!(is_number("0.05") && is_number("-3") && is_number("1920"));
+        assert!(!is_number("1e3") && !is_number(".5") && !is_number("5.") && !is_number("800ms"));
+    }
+}

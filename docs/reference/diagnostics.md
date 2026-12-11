@@ -12,8 +12,8 @@ This page lists every diagnostic of the compiler of LCL, by stage and then by co
 entry says what the code means, why the rule exists, an example that gives it, the message
 and the fix. The list is complete: `make fixtures` refuses a code of
 `tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
-built are run by a test, so the messages shown are the compiler's own. Only the parse stage
-is built; the entries of the later stages show the message their fixture expects.
+built are run by a test, so the messages shown are the compiler's own. The parse and schema stages
+are built; the entries of the later stages show the message their fixture expects.
 
 ## How a diagnostic is made
 
@@ -529,8 +529,10 @@ error LCL-P016 at 1:8: A sequence starts on the line after its key, with each it
 
 ## Schema: `LCL-S`
 
-The schema stage checks the keys, the types and the values. It is not built yet: the codes are fixed, and the
-messages below are the ones the fixtures expect, which the stage must give word for word.
+The schema stage checks each key against the part of the document it is in, and each value
+against the type of its field. It runs only when the parse reported no error, and gives the
+type of every value: `title: no` is the text `no`, and `loop: no` is refused, because a
+boolean is written `true` or `false`.
 
 ### `LCL-S001` The version line is missing
 
@@ -540,22 +542,23 @@ The file does not start with `lcl:`, the version of the language.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 20](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/20-missing-version) |
+| **Since** | 2026-12-11 |
 
 **Why.** A tool reads the version first, so it knows how to read the rest, and a document stays readable when the language changes.
 
-Lines 1 to 2 of the fixture, and the diagnostic it expects:
-
 ```yaml
-# The first key must say which version of LCL the file is written in.
 document:
+  id: no-version
+  title: A document without its version
 ```
 
 ```text
-error LCL-S001 at 2:1: The file does not say its version of LCL. Add `lcl: 1.0` before `document`.
+error LCL-S001 at 1:1: The file does not say its version of LCL. Add `lcl: 1.0` before `document`.
   fix: replace it with `lcl: 1.0\ndocument`
 ```
+
+**What to do.** Add `lcl: 1.0` as the first line. The fix does it.
 
 ### `LCL-S002` The version of the language is not supported
 
@@ -565,10 +568,23 @@ The value of `lcl:` is a version this compiler does not read.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Write a version the compiler supports, `1.0` today.
+**Why.** A document written for a later version may use what this compiler does not know.
+
+```yaml
+lcl: 2.0
+document:
+  id: future
+  title: A later version
+```
+
+```text
+error LCL-S002 at 1:6: This compiler reads LCL `1.0`, and the file is written in `2.0`.
+```
+
+**What to do.** Write a version this compiler reads, `1.0` today, or use a compiler that reads the later version.
 
 ### `LCL-S003` The version line is not the first key
 
@@ -578,10 +594,23 @@ The value of `lcl:` is a version this compiler does not read.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Move `lcl:` to the top, so a tool reads the version before anything else.
+**Why.** A tool reads the version before anything else, to know how to read the rest.
+
+```yaml
+document:
+  id: late-version
+  title: The version comes second
+lcl: 1.0
+```
+
+```text
+error LCL-S003 at 4:1: `lcl` is the first key of the file, so that a tool reads the version before the rest. Move it to the top.
+```
+
+**What to do.** Move `lcl:` to the first line. Comments may stay above it.
 
 ### `LCL-S004` A key is unknown
 
@@ -591,14 +620,14 @@ A key is not one the schema knows in this place.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 21](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/21-unknown-key) |
+| **Since** | 2026-12-11 |
 
 **Why.** A misspelled key would otherwise be ignored without a word. The message proposes the nearest known key when one is close.
 
-Lines 3 to 5 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
   id: unknown-key
   title: A misspelled key
   langauge: en
@@ -609,6 +638,8 @@ error LCL-S004 at 5:3: `document` has no key `langauge`. Did you mean `language`
   fix: replace it with `language`
 ```
 
+**What to do.** Correct the key, or remove it. When a known key is close, the message names it and the fix writes it.
+
 ### `LCL-S005` A required key is missing
 
 A key that the schema requires is missing, such as the `id` of an entity.
@@ -617,10 +648,26 @@ A key that the schema requires is missing, such as the `id` of an entity.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Add the key.
+**Why.** A part without the keys it needs cannot be shown or referred to.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {title: An entity without its identifier}
+```
+
+```text
+error LCL-S005 at 7:7: `id` is missing, and every entity needs it.
+```
+
+**What to do.** Add the key. An appearance on a canvas also needs one of `entity`, `relation` or `id`, to say what it shows.
 
 ### `LCL-S006` A value has the wrong type
 
@@ -630,10 +677,30 @@ A value has the wrong type for its field, such as a list where a text is expecte
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Write a value of the type the field takes ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
+**Why.** Each field has one type, so a value means one thing ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: board
+    kind: canvas
+    size: 1920
+    appearances:
+      - {id: label, shape: circle}
+```
+
+```text
+error LCL-S006 at 8:11: `size` takes a size `[width, height]`, and `1920` is not one.
+error LCL-S006 at 10:28: `shape` takes one of `rectangle`, `ellipse`, `text`, `line`, and `circle` is not one of them.
+```
+
+**What to do.** Write a value of the type the field takes ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The message names the type and, for a list of words, the words; a close word gets a fix.
 
 ### `LCL-S007` A value is missing its unit
 
@@ -643,22 +710,29 @@ A duration has no unit, such as `800` instead of `800ms`.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 22](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/22-missing-unit) |
+| **Since** | 2026-12-11 |
 
 **Why.** `800` could be milliseconds or seconds; the unit removes the doubt ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
 
-Lines 26 to 28 of the fixture, and the diagnostic it expects:
-
 ```yaml
-        covers: [see-the-box]
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    scenes:
+      - id: pause
         actions:
-          - reveal: {target: box, duration: 800}
+          - wait: 800
 ```
 
 ```text
-error LCL-S007 at 28:45: `duration` takes a duration with its unit, and `800` has none. Write `800ms` or `0.8s`.
+error LCL-S007 at 10:19: `wait` takes a duration with its unit, and `800` has none. Write `800ms` or `0.8s`.
 ```
+
+**What to do.** Add the unit: `ms` or `s` for a duration, `deg` for an angle.
 
 ### `LCL-S008` A unit is unknown
 
@@ -668,10 +742,29 @@ A duration or an angle has a unit the language does not know, such as `800sec`.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Use `ms` or `s` for a duration and `deg` for an angle.
+**Why.** The units are few and fixed, so that `800ms` means the same in every document.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    scenes:
+      - id: pause
+        actions:
+          - wait: 2sec
+```
+
+```text
+error LCL-S008 at 10:19: `sec` is not a unit of a duration. Write `ms` or `s`.
+```
+
+**What to do.** Write the unit the field takes: `ms` or `s` for a duration, `deg` for an angle.
 
 ### `LCL-S009` A value is not an identifier
 
@@ -681,23 +774,27 @@ A value that names something is not an identifier: lowercase letters from a to z
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 23](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/23-invalid-identifier) |
+| **Since** | 2026-12-11 |
 
 **Why.** Identifiers are typed in references and in addresses, so they keep to letters every keyboard has ([design 3, decision 6](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The fix proposes the identifier without accents and in lowercase.
 
-Lines 7 to 9 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
+  id: rede-local
+  title: Como um pacote atravessa a rede
 model:
   entities:
     - {title: Introdução à rede, id: Introdução}
 ```
 
 ```text
-error LCL-S009 at 9:38: `Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.
+error LCL-S009 at 7:38: `Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.
   fix: replace it with `introducao`
 ```
+
+**What to do.** Write the identifier in lowercase letters from a to z, digits and hyphens. When one can be made from the text, by removing accents and joining words with hyphens, the fix writes it.
 
 ### `LCL-S010` A boolean is not true or false
 
@@ -707,23 +804,27 @@ A field that takes `true` or `false` holds another word, such as `yes`.
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 24](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/24-boolean-spelling) |
+| **Since** | 2026-12-11 |
 
 **Why.** YAML 1.1 read `yes`, `no`, `on` and `off` as booleans and YAML 1.2 does not, so the same file meant two things. LCL accepts only `true` and `false`.
 
-Lines 8 to 10 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
   - id: main
-    audience: visitor
     loop: yes
 ```
 
 ```text
-error LCL-S010 at 10:11: `loop` takes `true` or `false`, and `yes` is neither.
+error LCL-S010 at 7:11: `loop` takes `true` or `false`, and `yes` is neither.
   fix: replace it with `true`
 ```
+
+**What to do.** Write `true` or `false`. The fix replaces `yes` and `on` with `true`, and `no` and `off` with `false`.
 
 ### `LCL-S011` No installed plugin declares an extension
 
@@ -733,22 +834,26 @@ The document holds data under `ext:` for a plugin that no installed plugin decla
 |---|---|
 | **Severity** | warning |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 12](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/12-extension-namespace) |
+| **Since** | 2026-12-11 |
 
 **Why.** The data is kept as written and not checked, so a document opens in a studio without the plugin and loses nothing.
 
-Lines 11 to 13 of the fixture, and the diagnostic it expects:
-
 ```yaml
-# A plugin keeps its own data under ext, under its declared name.
+lcl: 1.0
+document:
+  id: example
+  title: An example
 ext:
   acme-review:
+    reviewer: Ana
 ```
 
 ```text
-warning LCL-S011 at 13:3: No installed plugin declares `acme-review`, so its data is kept and not checked.
+warning LCL-S011 at 6:3: No installed plugin declares `acme-review`, so its data is kept and not checked.
 ```
+
+**What to do.** Install the plugin that declares the name to have its data checked. Without it, the data stays in the file as written.
 
 ### `LCL-S012` A color was read as a comment
 
@@ -758,23 +863,31 @@ A color field is empty because its value, written `#1F6FEB` without quotes, was 
 |---|---|
 | **Severity** | error |
 | **Stage** | schema |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 25](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/25-color-read-as-comment) |
+| **Since** | 2026-12-11 |
 
 **Why.** After a space, `#` starts a comment in YAML. The parser keeps the comment, so the schema can say why the field is empty instead of only that it is.
 
-Lines 18 to 20 of the fixture, and the diagnostic it expects:
-
 ```yaml
-        at: [860, 490]
-        size: [200, 100]
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - id: box
+        shape: rectangle
         fill: #1F6FEB
 ```
 
 ```text
-error LCL-S012 at 20:15: `fill` has no value: after a space, `#` starts a comment, so `#1F6FEB` was read as a comment. Quote the color.
+error LCL-S012 at 11:15: `fill` has no value: after a space, `#` starts a comment, so `#1F6FEB` was read as a comment. Quote the color.
   fix: replace it with `"#1F6FEB"`
 ```
+
+**What to do.** Quote the color: `fill: "#1F6FEB"`. The fix does it.
 
 ## Resolution: `LCL-R`
 
@@ -975,4 +1088,5 @@ info LCL-L001 at 69:47: No entity appears in both `tcp-ip` and `closing`, so thi
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The schema stage is built: its entries show the compiler's own messages, run by a test. |
 | 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)) and the codes of the later stages as their fixtures expect them. |

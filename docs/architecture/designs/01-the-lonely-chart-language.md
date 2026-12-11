@@ -296,4 +296,9 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     parser and the syntax tree. Tokens cover every byte, and an edit replaces the bytes of a
     span and parses again, so the rest of the file is kept
     ([the parser spike](../../verification/2026-12-11-the-parser-spike.md)).
+*   **Build step 3** is built in part on 2026-12-11 (`lcl::schema`): the schema of LCL 1.0
+    as data, the check of keys, types, units, identifiers and booleans, and the diagnostics
+    `LCL-S001` to `LCL-S012` with their fixes
+    ([the schema stage](../../verification/2026-12-11-the-schema-stage.md)). The typed tree,
+    the JSON Schema and the TypeScript types are not built.
 *   Nothing else is built.
