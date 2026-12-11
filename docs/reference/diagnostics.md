@@ -12,9 +12,9 @@ This page lists every diagnostic of the compiler of LCL, by stage and then by co
 entry says what the code means, why the rule exists, an example that gives it, the message
 and the fix. The list is complete: `make fixtures` refuses a code of
 `tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
-built are run by a test, so the messages shown are the compiler's own. The parse, schema and
-resolution stages are built; the entries of the later stages show the message their fixture
-expects.
+built are run by a test, so the messages shown are the compiler's own. The parse, schema,
+resolution and semantic stages are built; the entries of the lowering stage show the message
+their fixture expects.
 
 ## How a diagnostic is made
 
@@ -38,7 +38,7 @@ flowchart LR
     source["document.lcl"] --> parse["Parse<br/>LCL-P<br/>built"]
     parse --> schema["Schema<br/>LCL-S<br/>built"]
     schema --> resolution["Resolution<br/>LCL-R<br/>built"]
-    resolution --> semantic["Semantic<br/>LCL-V"]
+    resolution --> semantic["Semantic<br/>LCL-V<br/>built"]
     semantic --> lowering["Lowering<br/>LCL-L"]
     lowering --> plan["execution plan"]
 ```
@@ -1053,8 +1053,9 @@ error LCL-R004 at 8:13: The package has no file `diagrams/payment.mmd`. Check th
 
 ## Semantic: `LCL-V`
 
-The semantic stage checks the meaning across the document. It is not built yet: the codes are fixed, and the
-messages below are the ones the fixtures expect, which the stage must give word for word.
+The semantic stage checks what holds across the document once its references are bound:
+the transitions of components along each story, the signals derived from each other, and
+the scenes a story can reach. It runs only when the stages before it reported no error.
 
 ### `LCL-V001` A component does not declare a transition
 
@@ -1064,23 +1065,74 @@ A scene sets a component to a state that the component cannot reach from its cur
 |---|---|
 | **Severity** | error |
 | **Stage** | semantic |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 29](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/29-undeclared-state-transition) |
+| **Since** | 2026-12-11 |
 
 **Why.** A component declares its transitions, so a story cannot show a state change the model does not allow.
 
-Lines 39 to 41 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+components:
+  - id: packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+      - {name: frame, text: ETH | IP | TCP | DATA}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: frame}
+model:
+  entities:
+    - {id: message, component: packet}
+stories:
+  - id: main
+    scenes:
+      - id: down
         actions:
-          - reveal: message
-          - set-state: {target: message, state: frame, duration: 600ms}
+          - set-state: {target: message, state: frame}
 ```
 
 ```text
-error LCL-V001 at 41:49: `packet` declares no transition from `data` to `frame`. From `data` it can go to `segment`.
-  related at 15:5: The transitions of `packet` are declared here.
+error LCL-V001 at 23:49: `packet` declares no transition from `data` to `frame`. From `data` it can go to `segment`.
+  related at 12:5: The transitions of `packet` are declared here.
 ```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+components:
+  - id: packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+      - {name: frame, text: ETH | IP | TCP | DATA}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: frame}
+model:
+  entities:
+    - {id: message, component: packet}
+stories:
+  - id: main
+    scenes:
+      - id: down
+        actions:
+          - set-state: {target: message, state: segmnet}
+```
+
+```text
+error LCL-V001 at 23:49: `packet` has no state `segmnet`. Did you mean `segment`?
+  fix: replace it with `segment`
+```
+
+**What to do.** Declare the transition in the component, or set the states in an order it allows. The check runs only where the state before the action is the same on every path, so a state that depends on a choice is not checked.
 
 ### `LCL-V002` Bindings form a cycle
 
@@ -1090,36 +1142,63 @@ Two or more values are defined by each other.
 |---|---|
 | **Severity** | error |
 | **Stage** | semantic |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 30](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/30-binding-cycle) |
+| **Since** | 2026-12-11 |
 
 **Why.** A cycle has no value to start from, so the player could not compute it.
 
-Lines 8 to 10 of the fixture, and the diagnostic it expects:
-
 ```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
   signals:
     - id: width
       value: =height * 2
+    - id: height
+      value: =width / 2
 ```
 
 ```text
-error LCL-V002 at 10:14: `width` and `height` are defined by each other. Give one of them a value that does not read the other.
-  related at 12:14: `height` reads `width` here.
+error LCL-V002 at 8:14: `width` and `height` are defined by each other. Give one of them a value that does not read the other.
+  related at 10:14: `height` reads `width` here.
 ```
+
+**What to do.** Give one of the signals a value that does not read the other, such as an initial value or an expression of other signals.
 
 ### `LCL-V003` A scene cannot be reached
 
-No path through the story leads to a scene.
+No path through a story leads to one of its scenes.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Stage** | semantic |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
-| **Fixture** | None yet |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11 |
 
-**What to do.** Link the scene with `next` or a choice from another scene, or remove it.
+**Why.** A scene that no path reaches is never played, and its objectives are never met. A story starts at its first scene; a scene leads to its `next`, to the scenes of its choices, or, with neither, to the scene after it.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    scenes:
+      - id: start
+        next: end
+      - id: forgotten
+      - id: end
+```
+
+```text
+error LCL-V003 at 10:13: No path through the story reaches `forgotten`. Lead to it with `next` or a choice from another scene, or remove it.
+```
+
+**What to do.** Lead to the scene with `next` or a choice from another scene, or remove it.
 
 ## Lowering: `LCL-L`
 
@@ -1155,6 +1234,7 @@ info LCL-L001 at 69:47: No entity appears in both `tcp-ip` and `closing`, so thi
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The semantic stage is built: its entries show the compiler's own messages. |
 | 2026-12-11 | The resolution stage is built: its entries show the compiler's own messages, and the examples are compiled in an empty folder. |
 | 2026-12-11 | The schema stage is built: its entries show the compiler's own messages, run by a test. |
 | 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)) and the codes of the later stages as their fixtures expect them. |

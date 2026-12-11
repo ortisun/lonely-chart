@@ -49,3 +49,4 @@ enters it when the tool is run.
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)
 *   **Measured.** [The resolution stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-resolution-stage.md)
 *   **Measured.** [The schema stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-schema-stage.md)
+*   **Measured.** [The semantic stage on the fixtures](../verification/2026-12-11-the-semantic-stage.md)
