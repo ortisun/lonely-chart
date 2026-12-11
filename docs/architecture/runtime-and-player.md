@@ -99,7 +99,7 @@ positions.
     lasts as long as the motion it replaces.
 
 A spotlight dims what it does not name to an opacity of 0.5 (`SPOTLIGHT_DIM`). The dimmed
-labels of the light theme then have a contrast of 3.24 to 1 against the canvas
+labels then have a contrast of 3.24 to 1 in the light theme and 4.09 to 1 in the dark one
 ([the themes](https://github.com/ortisun/lonely-chart/tree/develop/libraries/themes)),
 enough for large text, while the named nodes keep full contrast and the focus stroke.
 
@@ -117,6 +117,38 @@ measured:
 A node's group is created once and kept while its key is in the frame. Its content is
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
 colors detects. Order follows the frame, so what a frame puts later is drawn on top.
+
+## The themes
+
+The player draws with one of two themes of `libraries/themes/`: the light one by default,
+the dark one when the system asks for a dark appearance through the media query
+`prefers-color-scheme`. Both are files of design tokens with the same 17 tokens, so the page
+and the renderer read the same names in either.
+
+```mermaid
+flowchart LR
+    system["the system's appearance<br/>prefers-color-scheme"] -- "dark or light" --> choose["theme.ts<br/>preferredTheme"]
+    tokens["libraries/themes/<br/>light and dark tokens"] --> choose
+    choose -- "CSS variables<br/>and color-scheme" --> page["the page:<br/>header, controls, outline"]
+    choose -- "Theme" --> renderer["renderer-svg:<br/>the canvas"]
+    system -. "change event" .-> redraw["Player.setTheme:<br/>the same frame again"]
+    redraw --> renderer
+```
+
+The diagram shows where a theme comes from and the two places it goes. The module
+`theme.ts` of `@lonely-chart/player` reads the media query, sets the CSS variables of the
+page and its `color-scheme`, which also makes the browser draw its own slider and list in
+the same appearance, and gives the renderer its `Theme`. When the system changes its
+appearance, the page sets the variables again and calls `Player.setTheme`, which gives the
+renderer the new theme and draws the current frame again: the position, the speed and the
+clock are kept. The renderer forgets what it drew for each node, so every node takes the new
+colors on that frame.
+
+Every pair of colors that a person needs to tell apart has its contrast written in the README
+of `libraries/themes/`, and `theme.test.ts` computes each again from the tokens, so a token
+that breaks a pair, or a README that drifts from the tokens, fails `make check`
+([the dark theme](../verification/2026-12-11-the-dark-theme.md)). The offline file carries
+both themes and follows the system the same way.
 
 ## The offline file
 
@@ -205,9 +237,9 @@ with an error gets its diagnostics instead. The rules of the server are in
     ([the threat model](threat-model.md)). The page has a content security policy that allows
     only its own scripts and connections; the policy of the offline file allows no
     connection at all.
-*   **The page reads only tokens.** The colors, the fonts and the strokes come from
-    `libraries/themes/light/tokens.json`, through `themeFromTokens` for the canvas and CSS
-    variables for the page.
+*   **The page reads only tokens.** The colors, the fonts and the strokes come from the
+    tokens of the light or the dark theme of `libraries/themes/`, through `themeFromTokens`
+    for the canvas and CSS variables for the page, so a theme changes no code.
 *   **Two texts are never read on top of each other.** When a label changes, the old text
     fades out over the first half of the change and the new one in over the second.
 *   **The canvas is described in words.** The outline lists what is shown and what the scene
@@ -215,6 +247,8 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 ## What it is not
 
+*   **Not a theme switcher.** The page follows the system's appearance and has no control of
+    its own to choose a theme; a theme a document imports is not applied.
 *   **Not the studio.** The player does not change a document. Editing goes through
     transactions in the studio of milestone 2.
 *   **Not a general animation library.** The runtime plays plans of lonely-chart and nothing
@@ -239,6 +273,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The dark theme: the page follows `prefers-color-scheme` and redraws the same frame when it changes ([the note](../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | The page says that the compiler runs in a browser and that the player does not load it. |
 | 2026-12-11 | `serve` plays a folder with the page of the offline file ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The clock runs at a speed and backward ([the note](../verification/2026-12-11-speed-and-reverse.md)). |

@@ -32,7 +32,7 @@ not listed is `LCL-V001`.
 | `library` | Text | Yes, for a library | The name of the library, such as `lonely-chart/networking`. A name the compiler does not hold is `LCL-R005` |
 | `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version the document is written for. The library satisfies it with the same major version, the same minor version while the major is 0, and no older version; otherwise `LCL-R006` |
 | `as` | Identifier | No | The alias the components are named with. Without it, the part of the name after the last `/`. An alias is an identifier of the document, so it cannot also name an entity or a second import (`LCL-R002`) |
-| `theme` | Text | No | The name of a theme. Checked for its shape only; the player draws with the light theme |
+| `theme` | Text | No | The name of a theme. Checked for its shape only; the player follows the system's light or dark appearance whatever a document imports |
 
 A component of a library is written `alias.identifier` in the `component` of an entity, such
 as `networking.packet`. The plan holds the components of a library that entities name,
@@ -83,4 +83,5 @@ sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with `lonely-chart/networking` 0.1.0 and its component `packet`. |

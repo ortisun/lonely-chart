@@ -174,8 +174,8 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
     does.
 *   **The compiler holds one version of each library.** A document cannot ask for an older
     version than the compiler has once the library moves to a version that breaks it.
-*   **A `theme` import is checked for its shape only.** The player draws with the light
-    theme whatever a document imports.
+*   **A `theme` import is checked for its shape only.** The player follows the system's
+    light or dark appearance whatever a document imports.
 *   **Only `networking` exists,** with one component. The libraries of the other golden
     presentations arrive with them ([the roadmap](../../project/roadmap.md)).
 
@@ -193,4 +193,5 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with the imports of libraries and the `networking` library. |
