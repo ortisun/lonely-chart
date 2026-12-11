@@ -1,6 +1,8 @@
 import type { Appearance } from "@lonely-chart/contracts";
 
 import { lerp } from "./easing.ts";
+import type { Mark } from "./marks.ts";
+import type { Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
@@ -51,9 +53,12 @@ export interface Frame {
   readonly view: string | null;
   /** The region of the scene on screen, in scene units. */
   readonly camera: Rect;
-  readonly background: string | null;
-  /** The nodes in the order they are drawn. */
+  /** The paint of the canvas, or null for the canvas of the theme. */
+  readonly background: Paint | null;
+  /** The nodes of a story in the order they are drawn. A timeline has none. */
   readonly nodes: readonly NodeFrame[];
+  /** The marks of a timeline in the order they are drawn, over the nodes. A story has none. */
+  readonly marks: readonly Mark[];
 }
 
 /** The frame of a story at a position: a pure function of the plan, the path and the time. */
@@ -71,6 +76,7 @@ export function compose(index: PlanIndex, state: WorldState): Frame {
       camera: state.camera ?? wholeView(index, view),
       background: text(index.view(view)?.properties["background"]) ?? null,
       nodes: [...viewNodes(index, state, view).values()].filter(visible),
+      marks: [],
     };
   }
   const p = transition.progress;
@@ -100,6 +106,7 @@ export function compose(index: PlanIndex, state: WorldState): Frame {
     camera: lerpRect(from, wholeView(index, transition.to), p),
     background: text(index.view(transition.to)?.properties["background"]) ?? null,
     nodes: nodes.filter(visible),
+    marks: [],
   };
 }
 

@@ -36,7 +36,7 @@ function box(key: string, x: number, labels = ["Label"]): NodeFrame {
 }
 
 function frame(nodes: NodeFrame[]): Frame {
-  return { view: "v", camera: { x: 0, y: 0, width: 1920, height: 1080 }, background: null, nodes };
+  return { view: "v", camera: { x: 0, y: 0, width: 1920, height: 1080 }, background: null, nodes, marks: [] };
 }
 
 describe("the SVG renderer", () => {
