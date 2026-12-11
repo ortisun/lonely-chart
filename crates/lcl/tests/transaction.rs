@@ -407,3 +407,29 @@ fn the_patch_sends_the_smallest_part_that_changed() {
         [Change::Plan(_)]
     ));
 }
+
+#[test]
+fn the_patch_sends_the_document_the_model_a_view_or_a_story_when_only_its_own_fields_change() {
+    use lcl::transaction::Change;
+
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - {id: a, title: A}\nviews:\n  - id: v\n    kind: canvas\n    size: [800, 600]\n    appearances:\n      - {entity: a, at: [10, 10]}\nstories:\n  - id: main\n    title: The story\n    scenes:\n      - id: one\n        view: v\n        actions:\n          - reveal: a\n";
+    let changes = |from: &str, to: &str| {
+        let before = lcl::compile(source).plan.expect("a plan");
+        let after = lcl::compile(&source.replace(from, to))
+            .plan
+            .expect("a plan");
+        lcl::transaction::diff(Some(&before), &after).changes
+    };
+    assert!(
+        matches!(&changes("title: y", "title: z")[..], [Change::Document(document)] if document.title == "z")
+    );
+    assert!(
+        matches!(&changes("title: A", "title: B")[..], [Change::Model(model)] if model.entities[0].title.as_deref() == Some("B"))
+    );
+    assert!(
+        matches!(&changes("[800, 600]", "[1024, 768]")[..], [Change::View(view)] if view.id == "v")
+    );
+    assert!(
+        matches!(&changes("title: The story", "title: Another")[..], [Change::Story(story)] if story.id == "main")
+    );
+}

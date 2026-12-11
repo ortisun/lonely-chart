@@ -89,3 +89,35 @@ fn the_osi_plan_is_versioned_json_with_typed_values_and_its_defaults_written() {
     assert_eq!(json, osi().0);
     println!("the OSI plan is {} bytes of JSON", json.len());
 }
+
+#[test]
+fn the_plan_carries_the_document_the_model_and_the_choices_the_player_needs() {
+    let (_, plan) = osi();
+    assert_eq!(plan["document"]["id"], "osi-model");
+    assert_eq!(plan["document"]["language"], "en");
+    assert_eq!(plan["model"]["entities"].as_array().unwrap().len(), 13);
+    assert_eq!(plan["model"]["entities"][0]["title"], "Application");
+    assert_eq!(plan["model"]["relations"][0]["from"], "tcp-ip-application");
+    let packet = &plan["model"]["components"][0];
+    assert_eq!(packet["initial"], "data");
+    assert_eq!(
+        packet["states"][1],
+        serde_json::json!({"name": "segment", "text": "TCP | DATA"})
+    );
+
+    let source = std::fs::read_to_string(
+        repository().join("tests/fixtures/valid/09-checkpoints-and-choices/document.lcl"),
+    )
+    .unwrap();
+    let plan: Value = serde_json::from_str(&lcl::compile(&source).plan.unwrap().to_json()).unwrap();
+    let scenes = &plan["stories"][0]["scenes"];
+    assert_eq!(
+        scenes[0]["choices"],
+        serde_json::json!([
+            {"label": "What if the Pod fails?", "scene": "failure"},
+            {"label": "Continue", "scene": "summary"}
+        ])
+    );
+    assert_eq!(scenes[2]["fromCheckpoint"], "scheduling");
+    assert_eq!(scenes[0]["fromCheckpoint"], Value::Null);
+}

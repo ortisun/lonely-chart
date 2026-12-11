@@ -46,13 +46,88 @@ mod json;
 
 pub use json::{PLAN_VERSION, plan_schema};
 
-/// What the compiler gives the player: the scene description and the execution plan.
+/// What the compiler gives the player: the document, its model, the scene description and
+/// the execution plan.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct Plan {
+    /// What the document is.
+    pub document: Document,
+    /// The things the views show: entities, relations and the components entities use.
+    pub model: Model,
     /// The views of the document, in the order written.
     pub views: Vec<View>,
     /// The stories of the document, in the order written.
     pub stories: Vec<Story>,
+}
+
+/// What the document is: its identifier, its title and its language.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Document {
+    /// The identifier of the document.
+    pub id: String,
+    /// The title of the document.
+    pub title: String,
+    /// The language of its text, such as `en`, when it names one.
+    pub language: Option<String>,
+}
+
+/// The model of the document, which every view shows a part of.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Model {
+    /// The entities, in the order written.
+    pub entities: Vec<Entity>,
+    /// The relations, in the order written.
+    pub relations: Vec<Relation>,
+    /// The components the document declares, in the order written.
+    pub components: Vec<Component>,
+}
+
+/// A thing the model describes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Entity {
+    /// The identifier of the entity.
+    pub id: String,
+    /// Its title, which the outline of a scene reads.
+    pub title: Option<String>,
+    /// Its description.
+    pub description: Option<String>,
+    /// The component it is drawn with, whose states `set-state` changes.
+    pub component: Option<String>,
+}
+
+/// A relation between two entities.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Relation {
+    /// The identifier of the relation.
+    pub id: String,
+    /// The entity it starts from.
+    pub from: String,
+    /// The entity it leads to.
+    pub to: String,
+    /// The label drawn on it.
+    pub label: Option<String>,
+}
+
+/// A component: a kind of thing with states, such as a packet that gains headers.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Component {
+    /// The identifier of the component.
+    pub id: String,
+    /// Its title.
+    pub title: Option<String>,
+    /// The state an entity starts in: the one the component names, otherwise its first.
+    pub initial: Option<String>,
+    /// Its states, in the order written.
+    pub states: Vec<ComponentState>,
+}
+
+/// One state of a component.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ComponentState {
+    /// The name of the state.
+    pub name: String,
+    /// The text an entity shows in this state.
+    pub text: Option<String>,
 }
 
 /// A view of the scene description.
@@ -160,6 +235,8 @@ fn write_point<S: Serializer>(value: &[f64; 2], serializer: S) -> Result<S::Ok, 
 pub struct Story {
     /// The identifier of the story.
     pub id: String,
+    /// Its title, when it names one.
+    pub title: Option<String>,
     /// The scenes of the story, in the order written. The first one starts the story.
     pub scenes: Vec<Scene>,
 }
@@ -181,6 +258,20 @@ pub struct Scene {
     pub checkpoints: Vec<Checkpoint>,
     /// The scenes this scene leads to: its `next`, its choices, or the scene after it.
     pub next: Vec<String>,
+    /// The choices the viewer is offered at its end, in the order written.
+    pub choices: Vec<Choice>,
+    /// The scene whose end this scene starts from, instead of the end of the scene before
+    /// it, when it names one.
+    pub from_checkpoint: Option<String>,
+}
+
+/// A choice offered at the end of a scene.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Choice {
+    /// What the viewer reads.
+    pub label: String,
+    /// The scene it leads to.
+    pub scene: String,
 }
 
 /// A checkpoint inside a scene: a state the player can restore exactly.
@@ -369,7 +460,78 @@ pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
         .iter()
         .filter_map(|story| lowering.story(story))
         .collect();
-    (Plan { views, stories }, lowering.diagnostics)
+    let plan = Plan {
+        document: document(&tree.root),
+        model: model(&tree.root),
+        views,
+        stories,
+    };
+    (plan, lowering.diagnostics)
+}
+
+fn owned(node: &Node, key: &str) -> Option<String> {
+    text(node, key).map(str::to_owned)
+}
+
+fn document(root: &Node) -> Document {
+    let Some(document) = root.get("document") else {
+        return Document::default();
+    };
+    Document {
+        id: owned(document, "id").unwrap_or_default(),
+        title: owned(document, "title").unwrap_or_default(),
+        language: owned(document, "language"),
+    }
+}
+
+fn model(root: &Node) -> Model {
+    let model = root.get("model");
+    let part = |key: &str| model.map(|model| list(model, key)).unwrap_or_default();
+    Model {
+        entities: part("entities")
+            .iter()
+            .filter_map(|entity| {
+                Some(Entity {
+                    id: owned(entity, "id")?,
+                    title: owned(entity, "title"),
+                    description: owned(entity, "description"),
+                    component: owned(entity, "component"),
+                })
+            })
+            .collect(),
+        relations: part("relations")
+            .iter()
+            .filter_map(|relation| {
+                Some(Relation {
+                    id: owned(relation, "id")?,
+                    from: owned(relation, "from")?,
+                    to: owned(relation, "to")?,
+                    label: owned(relation, "label"),
+                })
+            })
+            .collect(),
+        components: list(root, "components")
+            .iter()
+            .filter_map(|component| {
+                let states: Vec<ComponentState> = list(component, "states")
+                    .iter()
+                    .filter_map(|state| {
+                        Some(ComponentState {
+                            name: owned(state, "name")?,
+                            text: owned(state, "text"),
+                        })
+                    })
+                    .collect();
+                Some(Component {
+                    id: owned(component, "id")?,
+                    title: owned(component, "title"),
+                    initial: owned(component, "initial")
+                        .or_else(|| states.first().map(|state| state.name.clone())),
+                    states,
+                })
+            })
+            .collect(),
+    }
 }
 
 fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
@@ -614,11 +776,22 @@ impl<'a> Lowering<'a> {
                         .into_iter()
                         .filter_map(|next| text(&scenes[next], "id").map(str::to_owned))
                         .collect(),
+                    choices: list(scene, "choices")
+                        .iter()
+                        .filter_map(|choice| {
+                            Some(Choice {
+                                label: owned(choice, "label")?,
+                                scene: owned(choice, "scene")?,
+                            })
+                        })
+                        .collect(),
+                    from_checkpoint: owned(scene, "from-checkpoint"),
                 })
             })
             .collect();
         Some(Story {
             id,
+            title: owned(story, "title"),
             scenes: lowered,
         })
     }
