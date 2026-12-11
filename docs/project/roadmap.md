@@ -74,7 +74,9 @@ These hold for every milestone from 1 onward, in addition to its own criteria.
     checks it for every presentation of `examples/golden/`).
 *   Every earlier golden presentation still plays.
 *   The round-trip, determinism and hostile-input tests of
-    [design 1](../architecture/designs/01-the-lonely-chart-language.md) pass.
+    [design 1](../architecture/designs/01-the-lonely-chart-language.md) pass (the fuzzer
+    of [the compiler's rules](../architecture/compiler.md#the-rules) is the hostile-input
+    test).
 *   The accessibility checks pass on the surfaces the milestone touched
     ([the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks)
     judge the player's page in every run; a screen reader pass is the owner's).
@@ -230,6 +232,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The hostile-input test of design 1 is built: the fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | The accessibility checks run on every state of the player ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
 | 2026-12-11 | The first criterion that closes a milestone is checked by the golden playthrough ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | A viewer explores an entity in the player ([the note](../verification/2026-12-11-exploring.md)). |

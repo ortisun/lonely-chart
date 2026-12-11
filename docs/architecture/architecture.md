@@ -248,7 +248,7 @@ Each kind of test guards one rule of this page.
 |---|---|
 | Round-trip property test: parse, serialize, parse again gives the same tree | The language is the source of truth |
 | Fixtures of invalid documents with their expected diagnostics | Diagnostics stay clear and stable |
-| Fuzzing of the parser and the package reader | Hostile input ends in a diagnostic within bounded time and memory |
+| Fuzzing of the compiler (built: [the fuzzer](../verification/2026-12-11-the-fuzzer.md)) and of the package reader (not built) | Hostile input ends in a diagnostic within bounded time and memory |
 | Native and WebAssembly builds give the same output for every fixture | One compiler |
 | Frame hash: the same plan and time give the same frame | One clock |
 | Renderer conformance suite | A second renderer can be trusted |
@@ -277,6 +277,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The fuzzer of the compiler is built ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `crates/lcl-wasm` uses serde, serde_json and schemars for the answers of the compiler in the browser; no dependency enters ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |
 | 2026-12-11 | tiny_http and getrandom enter, with `serve` ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The runtime's state, clock and camera are built for the player; TypeScript, Vitest, jsdom, json-schema-to-typescript and Vite enter as tools of development ([the runtime and the player](runtime-and-player.md)). |
