@@ -1,0 +1,46 @@
+/* What the page of timelines adds to the styles of the player. It reads the same tokens. */
+/* The description of a timeline is a sentence or two: it wraps under the title. */
+.lc-header {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.lc-header p {
+  max-width: 75ch;
+}
+.lc-caption {
+  min-height: 3em;
+  margin: 0;
+  padding: 12px 24px 0;
+  max-width: 75ch;
+  font-size: 18px;
+}
+.lc-sections {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+.lc-sections[hidden] {
+  display: none;
+}
+.lc-gallery {
+  margin-top: 0;
+}
+.lc-gallery a {
+  display: block;
+  min-height: 40px;
+  margin-bottom: 4px;
+  padding: 8px 16px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  color: var(--lc-text);
+  text-decoration: none;
+}
+.lc-gallery a[aria-current] {
+  border-color: var(--lc-accent);
+  box-shadow: inset 4px 0 0 var(--lc-accent);
+  font-weight: 600;
+}
+.lc-gallery ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -25,3 +25,4 @@ spikes in Phase 0 of [the roadmap](../../project/roadmap.md) before code depends
 | 10 | [The compiled plan is versioned JSON, generated from the Rust types](0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) | Accepted |
 | 11 | [The command line carries the player as a generated page](0011-the-command-line-carries-the-player-as-a-generated-page.md) | Proposed |
 | 12 | [An import resolves to an official library compiled into the compiler](0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md) | Proposed |
+| 13 | [One engine: the runtime records timelines of objects after Manim, and D3 enters as mathematics only](0013-one-engine-records-timelines-after-manim-in-the-runtime.md) | Proposed |

@@ -190,9 +190,32 @@ describe("the accessibility checks", () => {
     expect(audit(document), "the invitation").toEqual([]);
   });
 
+  test("pass on the page of timelines in each of its states", async () => {
+    history.replaceState(null, "", "?timeline=pythagoras");
+    await import("../src/timelines-main.ts");
+    const timelines = (window as unknown as { lonelyChart: { seek(timeMs: number): void; setReducedMotion(on: boolean): void } }).lonelyChart;
+    expect(document.querySelector("h1")?.textContent).toBe("The theorem of Pythagoras");
+    expect(audit(document), "at the start").toEqual([]);
+    timelines.seek(2000);
+    expect(document.querySelector(".lc-caption")?.textContent).not.toBe("");
+    expect(audit(document), "while a step plays").toEqual([]);
+    timelines.setReducedMotion(true);
+    timelines.seek(99_999);
+    expect(audit(document), "at the end, with reduced motion").toEqual([]);
+  });
+
+  test("pass on the page of timelines when the address names no timeline of the gallery", async () => {
+    history.replaceState(null, "", "?timeline=none-of-them");
+    await import("../src/timelines-main.ts");
+    expect(document.querySelector("h1")?.textContent).toBe("No timeline has this name");
+    expect(audit(document), "a message").toEqual([]);
+    history.replaceState(null, "", location.pathname);
+  });
+
   test("find the language of every page given in its first element (3.1.1 Language of Page)", () => {
     const pages = {
       "the page of pnpm player": readFileSync(resolve(import.meta.dirname, "../index.html"), "utf8"),
+      "the page of timelines": readFileSync(resolve(import.meta.dirname, "../timelines.html"), "utf8"),
       "the offline file": offlineTemplate({ script: "", style: "", scriptHash: "a", styleHash: "b" }),
       "a page of serve": readFileSync(resolve(import.meta.dirname, "../../../apps/cli/src/serve.rs"), "utf8"),
     };

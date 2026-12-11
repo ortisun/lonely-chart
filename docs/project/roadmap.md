@@ -22,7 +22,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 | | 2. A story is edited on the canvas | Kubernetes Internals | Not started |
 | | 3. Diagrams come in, packages go out | Both stories with imported diagrams, as packages | Not started |
 | 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Not started |
-| 3. Domains | 5. Mathematics | Essence of Derivatives | Not started |
+| 3. Domains | 5. Mathematics | Essence of Derivatives | Not started as a milestone. Its drawing and motion are built ahead of it, at the owner's request: the animation engine records timelines of shapes, plots, formulas typeset by MathJax and solids, after Manim, played by the page of timelines ([Animate with a timeline](../guide/engine/animate-with-a-timeline.md), [decision record 13](../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). The language does not hold a timeline yet |
 | | 6. Markets | Market Structure and Trading | Not started |
 | | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Not started |
 | 4. Teams | 8. A shared server | Collaboration, permissions, registries, traces | Not started |
@@ -186,6 +186,12 @@ Lifecycle is generated, corrected by hand, and regenerated after a code change.
 
 ### Milestone 5: mathematics
 
+The animation engine gives this milestone its objects and animations: axes, plots, areas
+and secants, TeX as outlines whose parts can be matched, and the camera
+([the animation engine](../architecture/animation-engine.md)). What it does not give is
+written below: equations as trees of the document, checked steps, and a story of LCL that
+uses them.
+
 *   An equation is a tree whose terms have identifiers, and a derivation step animates the
     terms that persist.
 *   Each step is labeled verified, conditional, numerical or unverified, by a named checker.
@@ -225,7 +231,8 @@ when Phase 3 ends, because they depend on what users of the earlier phases ask f
 
 ## Postponed without a date
 
-Manim and Lean adapters, mobile application capture, PPTX export, learning analytics, GitHub
+A Lean adapter, an adapter that imports Manim's Python scenes (the engine rebuilds Manim's
+model in the runtime instead), mobile application capture, PPTX export, learning analytics, GitHub
 and GitLab applications, editor extensions, and notations no golden presentation uses. The
 reason for each is in
 [the review](briefs/2026-12-10-review-of-the-master-prompt.md#what-the-review-proposes-to-postpone-or-refuse).
@@ -234,6 +241,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The animation engine is built ahead of milestone 5, at the owner's request ([the brief](briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)). |
 | 2026-12-11 | The golden presentation also plays to its end and back in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The math spike is run ([the note](../verification/2026-12-11-the-math-spike.md)). |
 | 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |

@@ -50,9 +50,11 @@ lonely-chart/
   packages/
     contracts/            JSON Schema of the language and TypeScript types, both generated
     compiler/             loads the module of `crates/lcl-wasm` and compiles in a page
-    visual-runtime/       scene graph, state, clock, timeline, camera, interaction
+    visual-runtime/       scene graph, state, clock, timeline, camera, interaction,
+                          and the animation engine (objects, animations, stage)
     renderer-svg/         the SVG renderer and its conformance suite
-    player/               the embeddable player and the offline HTML export
+    player/               the embeddable player, the offline HTML export, and the
+                          page of timelines with its gallery
     editor/               tools, selection, snapping, the transaction client
     design-system/        tokens, React components, their stories
     plugin-sdk/           the contracts an adapter or a domain implements
@@ -257,6 +259,7 @@ too long.
 | 2026-12-11 | `libraries/themes/dark` is created. |
 | 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |
 | 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |
+| 2026-12-11 | `packages/visual-runtime` holds the animation engine, and `packages/player` the page of timelines and its gallery ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
 | 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |
 | 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |
 | 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |

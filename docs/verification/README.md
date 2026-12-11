@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The animation engine](2026-12-11-the-animation-engine.md) | Eight timelines give the same frame at the same time forward, backward and recorded again, the slowest frame takes 6.8 ms in Node, and the offline file stays at 61,219 bytes |
 | 2026-12-11 | [The compiler in the browser](2026-12-11-the-compiler-in-the-browser.md) | The native answer on all 30 fixtures and the OSI Model in Chrome; a module of 129,514 bytes with gzip that starts in 1.2 ms and compiles 1,000 entities in 8.3 ms, against 5.2 natively |
 | 2026-12-11 | [The browser playthrough](2026-12-11-the-browser-playthrough.md) | The offline file of the OSI Model plays to its end and back in Google Chrome, under its policy, with every label in its shape and every text at its contrast; the time slider did nothing, and is corrected |
 | 2026-12-11 | [The math spike](2026-12-11-the-math-spike.md) | A derivation step written as a tree moves its matched terms onto MathJax 4.1.3 output exactly, found by `\cssId`, with no network |

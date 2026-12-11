@@ -16,8 +16,10 @@ synonyms for them. The entries are in alphabetical order.
 | Action | One step of a scene: reveal, spotlight, transition, set a state. Actions run in sequence unless grouped to run together. |
 | Adapter | A plugin that brings a foreign diagram or drawing into a document. An ingested adapter turns it into scene nodes. A hosted adapter runs the foreign editor in an isolated frame. |
 | Alias | The name a document gives an import, with `as` or, without it, the part of the library's name after the last `/`. A component of the library is named with it, as `networking.packet`. An alias is an identifier of the document ([Use a component from a library](../guide/language/use-a-library.md)). |
-| Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
+| Animation | In the animation engine, a change to objects over a time, as a function of a progress from 0 to 1 shaped by a rate function, such as `create`, `transform` or `fadeOut`. Not an action of a scene ([the animation engine](../architecture/animation-engine.md)). |
+| Animation engine | The part of the runtime that records a program of objects and animations, after Manim, into a timeline that gives the frame at any time ([the animation engine](../architecture/animation-engine.md)). |
 | Annotation | A mark that points at, groups or judges what a scene shows: a callout, a brace, a ring, a check. The set `lonely-chart/annotations` holds the first ones ([the asset sets](assets.md)). |
+| Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
@@ -34,47 +36,55 @@ synonyms for them. The entries are in alphabetical order.
 | Exploring | The state of a viewer who left the story to look at one entity, its relations and its views. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
+| Frame | What the canvas shows at one position of a story or one time of a timeline: the camera, the background, each visible node with its shape, place, labels and opacity, and the marks of a timeline. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
-| Frame | What the canvas shows at one position of a story: the camera, the background and each visible node with its shape, place, labels and opacity. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution stage finds the library and checks its version ([the libraries](libraries.md)). |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
-| Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. |
+| Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Lockfile | The file that pins the exact version and checksum of everything a document imports. |
 | Manifest | The `manifest.yaml` of an asset set: its name, version and license, and one entry for each file with its title, tags and sha256 checksum. `make assets` compares it with the files ([the asset sets](assets.md)). |
+| Mark | What a frame of a timeline holds for the renderer: a path, a text or an image, with a key that is the same from frame to frame. A story gives nodes; a timeline gives marks ([the animation engine](../architecture/animation-engine.md)). |
+| Mobject | An object of the animation engine, named as in Manim: points in space, a look, and objects inside it. A `VMobject` is a path of cubic Bézier curves with a fill and a stroke ([the animation engine](../architecture/animation-engine.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
-| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
+| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
+| Paint | A color as an object of the animation engine names it: a token of the theme such as `token("category.blue")`, a CSS color, or a mix of two paints. The renderer resolves it with the theme it draws with ([the animation engine](../architecture/animation-engine.md)). |
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
 | Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses, or with the scenes taken in a position. |
 | Place | In an answer of the compiler in the browser, a point of the source counted three ways: `offset` in bytes, `index` in units of UTF-16 as a JavaScript string counts, and `line` and `column` as a person reads them ([the compiler in the browser](compiler.md#a-place)). |
 | Player | The surface where a story is watched and explored. |
 | Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
+| Rate function | The function that shapes the progress of an animation, from 0 to 1, such as `smooth`, `linear` or `thereAndBack` ([the animation engine](../architecture/animation-engine.md)). |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
-| Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, with no clock of its own. |
+| Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
 | Scene description | The views of a document and their appearances, as the lowering stage gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
-| Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema stage checks a document against it. |
+| Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
-| Stage | One step of the compiler: parse, schema, resolution, semantic or lowering. A stage runs only when the stages before it reported no error. See [the compiler](../architecture/compiler.md). |
+| Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
+| Stage of the compiler | One step of the compiler: parse, schema, resolution, semantic or lowering. A stage runs only when the stages before it reported no error. See [the compiler](../architecture/compiler.md). |
+| Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
 | Studio | The surface where a story is made. |
 | Syntax tree | What the parse stage produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
+| Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
+| Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
@@ -83,6 +93,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The words of the animation engine: animation, animation engine, mark, mobject, paint, rate function, stage of a timeline, step of a timeline, timeline and updater. "Stage" becomes "stage of the compiler"; frame, runtime and key say what a timeline adds. |
 | 2026-12-11 | Chrome DevTools Protocol ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | Fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | "Exploring". |

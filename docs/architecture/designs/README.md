@@ -16,6 +16,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 4 | [The canonical form of LCL and the formatter](04-the-canonical-form.md): the order of keys, indentation, quoting, flow and block, comments and blank lines, and what the formatter refuses | Built |
 | 5 | [Transactions](05-transactions.md): paths of keys and identifiers, the operations as splices of the text, the refusal, the inverse and the patch of the plan | Built |
 | 6 | [Groups and pan](06-groups-and-pan.md): a group of appearances that actions take as one, and a pan of the camera at the same scale; a proposal waiting for the owner | Drafted |
+| 7 | [The animation engine](07-the-animation-engine.md): objects, animations, the stage, steps and the timeline, marks and paints, the camera, the ports for text and TeX, after Manim | Built |
 
 The next designs are written when their milestone starts: the visual runtime and the
 renderer contract, the package format, the evidence model, the agent tools.

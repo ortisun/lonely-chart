@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import type { Frame, NodeFrame } from "@lonely-chart/visual-runtime";
+import { type Frame, type Mark, type NodeFrame, type Paint, resolvePaint } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -16,6 +16,10 @@ export interface Theme {
   readonly connector: string;
   readonly focus: string;
   readonly fontFamily: string;
+  /** The monospaced family, for text a timeline draws as code. */
+  readonly monoFamily: string;
+  /** Every color token of the theme by its path under `color`, which resolves a paint. */
+  readonly colors: Readonly<Record<string, string>>;
   readonly nodeStrokeWidth: number;
   readonly focusStrokeWidth: number;
   readonly connectorStrokeWidth: number;
@@ -62,6 +66,12 @@ export interface Renderer {
   dispose(): void;
 }
 
+interface DrawnMark {
+  readonly element: SVGElement;
+  readonly kind: Mark["kind"];
+  last: string;
+}
+
 interface Drawn {
   readonly group: SVGGElement;
   shape: SVGElement | null;
@@ -98,6 +108,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   background.setAttribute("width", "200000");
   background.setAttribute("height", "200000");
   const layer = make("g");
+  // The marks of a timeline are drawn over the nodes of a story.
+  const markLayer = make("g");
+  markLayer.setAttribute("stroke-linejoin", "round");
   const ring = make("rect");
   ring.dataset["cursor"] = "";
   ring.setAttribute("fill", "none");
@@ -105,17 +118,19 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   ring.setAttribute("vector-effect", "non-scaling-stroke");
   ring.setAttribute("pointer-events", "none");
   ring.setAttribute("display", "none");
-  svg.append(defs, background, layer, ring);
+  svg.append(defs, background, layer, markLayer, ring);
   let cursor: string | null = null;
 
   const drawn = new Map<string, Drawn>();
+  const drawnMarks = new Map<string, DrawnMark>();
+  const paint = (value: Paint): string => resolvePaint(value, theme.colors);
   let pixelWidth = 0;
   let count = 0;
 
   function render(frame: Frame): void {
     const camera = frame.camera;
     svg.setAttribute("viewBox", `${camera.x} ${camera.y} ${camera.width} ${camera.height}`);
-    background.setAttribute("fill", frame.background ?? theme.canvas);
+    background.setAttribute("fill", frame.background === null ? theme.canvas : paint(frame.background));
     // Pixels for one scene unit; 0 when the size on screen is not known, and then every
     // label is drawn.
     const scale = pixelWidth > 0 ? pixelWidth / camera.width : 0;
@@ -147,7 +162,103 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         drawn.delete(key);
       }
     }
+    renderMarks(frame.marks);
     placeRing(frame);
+  }
+
+  function renderMarks(marks: readonly Mark[]): void {
+    const seen = new Set<string>();
+    let previous: Element | null = null;
+    for (const mark of marks) {
+      seen.add(mark.key);
+      let entry = drawnMarks.get(mark.key);
+      if (!entry || entry.kind !== mark.kind) {
+        entry?.element.remove();
+        const element = make(mark.kind);
+        element.dataset["key"] = mark.key;
+        if (mark.kind === "text") {
+          element.setAttribute("text-anchor", "middle");
+          // Spaces at the ends of a line are part of it.
+          element.setAttribute("xml:space", "preserve");
+        }
+        entry = { element, kind: mark.kind, last: "" };
+        drawnMarks.set(mark.key, entry);
+      }
+      const signature = JSON.stringify(mark);
+      if (signature !== entry.last) {
+        entry.last = signature;
+        if (mark.kind === "path") drawPath(entry.element, mark);
+        else if (mark.kind === "text") drawText(entry.element as SVGTextElement, mark);
+        else drawImage(entry.element, mark);
+      }
+      const wanted: Element | null = previous ? previous.nextElementSibling : markLayer.firstElementChild;
+      if (wanted !== entry.element) markLayer.insertBefore(entry.element, wanted);
+      previous = entry.element;
+      count += 1;
+    }
+    for (const [key, entry] of drawnMarks) {
+      if (!seen.has(key)) {
+        entry.element.remove();
+        drawnMarks.delete(key);
+      }
+    }
+  }
+
+  function drawPath(element: SVGElement, mark: Extract<Mark, { kind: "path" }>): void {
+    const stroked = mark.strokeWidth > 0 && mark.strokeOpacity > 0;
+    setAttribute(element, "d", mark.d);
+    setAttribute(element, "fill", mark.fillOpacity > 0 ? paint(mark.fill) : "none");
+    setAttribute(element, "fill-opacity", mark.fillOpacity > 0 && mark.fillOpacity < 1 ? String(mark.fillOpacity) : "");
+    setAttribute(element, "stroke", stroked ? paint(mark.stroke) : "");
+    setAttribute(element, "stroke-opacity", stroked && mark.strokeOpacity < 1 ? String(mark.strokeOpacity) : "");
+    setAttribute(element, "stroke-width", stroked ? String(mark.strokeWidth) : "");
+    setAttribute(element, "stroke-dasharray", stroked && mark.dash ? `${mark.dash[0]} ${mark.dash[1]}` : "");
+  }
+
+  function drawText(element: SVGTextElement, mark: Extract<Mark, { kind: "text" }>): void {
+    setAttribute(element, "transform", `matrix(${mark.matrix.join(" ")})`);
+    setAttribute(element, "font-size", String(mark.fontSize));
+    setAttribute(element, "font-family", mark.family === "mono" ? theme.monoFamily : theme.fontFamily);
+    setAttribute(element, "font-weight", mark.weight === "bold" ? "bold" : "");
+    setAttribute(element, "font-style", mark.italic ? "italic" : "");
+    setAttribute(element, "fill", paint(mark.fill));
+    setAttribute(element, "opacity", mark.opacity < 1 ? String(mark.opacity) : "");
+    // Text, never markup. A text that is being written keeps its hidden letters in place,
+    // so the ones shown do not move as the rest appears.
+    if (mark.drawn >= 1) {
+      if (element.childElementCount > 0 || element.textContent !== mark.text) element.textContent = mark.text;
+      return;
+    }
+    const characters = [...mark.text];
+    const shown = mark.drawn * characters.length;
+    const whole = Math.floor(shown);
+    const parts: Array<[string, number]> = [
+      [characters.slice(0, whole).join(""), 1],
+      [characters[whole] ?? "", shown - whole],
+      [characters.slice(whole + 1).join(""), 0],
+    ];
+    element.textContent = "";
+    for (const [text, opacity] of parts) {
+      if (text === "") continue;
+      const span = make("tspan");
+      span.textContent = text;
+      if (opacity < 1) span.setAttribute("fill-opacity", String(round(opacity)));
+      element.append(span);
+    }
+  }
+
+  function drawImage(element: SVGElement, mark: Extract<Mark, { kind: "image" }>): void {
+    // A picture comes from the page itself or is carried in its address: nothing is fetched
+    // from another place because a frame asked for it (the architecture, rule 5).
+    if (!/^data:image\/(png|jpeg|gif|webp|avif|svg\+xml)[;,]/i.test(mark.href) && /^[a-z][a-z0-9+.-]*:|^\/\//i.test(mark.href)) {
+      throw new Error(`The image "${mark.key}" has an address the renderer does not draw: use a data:image address of a PNG, JPEG, GIF, WebP, AVIF or SVG picture, or a relative address.`);
+    }
+    setAttribute(element, "href", mark.href);
+    setAttribute(element, "width", String(mark.width));
+    setAttribute(element, "height", String(mark.height));
+    setAttribute(element, "transform", `matrix(${mark.matrix.join(" ")})`);
+    setAttribute(element, "preserveAspectRatio", "none");
+    setAttribute(element, "opacity", mark.opacity < 1 ? String(mark.opacity) : "");
   }
 
   function placeRing(frame: Frame): void {
@@ -255,6 +366,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       theme = next;
       tip.setAttribute("fill", theme.connector);
       for (const entry of drawn.values()) entry.last = "";
+      for (const entry of drawnMarks.values()) entry.last = "";
     },
     setCursor(key: string | null): void {
       cursor = key;
@@ -266,8 +378,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       defs.remove();
       background.remove();
       layer.remove();
+      markLayer.remove();
       ring.remove();
       drawn.clear();
+      drawnMarks.clear();
     },
   };
 }
@@ -323,7 +437,21 @@ export function themeFromTokens(tokens: unknown): Theme {
   };
   const color = (path: string) => read(path) as string;
   const dimension = (path: string) => (read(path) as { value: number }).value;
-  const family = (read("font.family.sans") as string[]).map((name) => (name.includes(" ") ? `'${name}'` : name)).join(", ");
+  const families = (path: string): string => (read(path) as string[]).map((name) => (name.includes(" ") ? `'${name}'` : name)).join(", ");
+  const family = families("font.family.sans");
+  const colors: Record<string, string> = {};
+  const collect = (node: unknown, prefix: string): void => {
+    if (typeof node !== "object" || node === null) return;
+    const value = (node as { $value?: unknown }).$value;
+    if (typeof value === "string") {
+      colors[prefix] = value;
+      return;
+    }
+    for (const [key, inner] of Object.entries(node)) {
+      if (!key.startsWith("$")) collect(inner, prefix === "" ? key : `${prefix}.${key}`);
+    }
+  };
+  collect((tokens as { color?: unknown } | undefined)?.color, "");
   return {
     canvas: color("color.canvas"),
     text: color("color.text.default"),
@@ -333,6 +461,8 @@ export function themeFromTokens(tokens: unknown): Theme {
     connector: color("color.connector"),
     focus: color("color.focus"),
     fontFamily: family,
+    monoFamily: families("font.family.mono"),
+    colors,
     nodeStrokeWidth: dimension("stroke.node"),
     focusStrokeWidth: dimension("stroke.focus"),
     connectorStrokeWidth: dimension("stroke.connector"),

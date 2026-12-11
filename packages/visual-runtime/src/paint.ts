@@ -1,0 +1,111 @@
+// Paints: the colors of the engine. A paint is a CSS color, a reference to a token of the
+// theme, or a mix of two paints. The runtime never knows the theme: a frame carries paints,
+// and the renderer resolves them with the tokens it draws with, so the same frame is drawn
+// in the light and in the dark theme (docs/architecture/runtime-and-player.md).
+import { rgb } from "d3-color";
+
+/** A CSS color such as `#1d5bd1`, a token reference made by {@link token}, or a mix of two. */
+export type Paint = string | { readonly mix: readonly [Paint, Paint, number] };
+
+const PREFIX = "token:";
+
+/**
+ * A paint that reads a color token of the theme by its path under `color`.
+ *
+ * @example
+ * token("category.blue"); // the blue of the categorical palette, in either theme
+ */
+export function token(path: string): Paint {
+  return `${PREFIX}${path}`;
+}
+
+/** The path of the token a paint refers to, or null for a color or a mix. */
+export function tokenOf(paint: Paint): string | null {
+  return typeof paint === "string" && paint.startsWith(PREFIX) ? paint.slice(PREFIX.length) : null;
+}
+
+/** The color of text and of a stroke that names none: `color.text.default`. */
+export const FOREGROUND = token("text.default");
+/** The color of the canvas: `color.canvas`. */
+export const BACKGROUND = token("canvas");
+/** The color of secondary text and of guides: `color.text.muted`. */
+export const MUTED = token("text.muted");
+/** The color that points at something: `color.accent`. */
+export const ACCENT = token("accent");
+/** The categorical palette, after Okabe and Ito, with 3 to 1 on the canvas in both themes. */
+export const BLUE = token("category.blue");
+/** Orange of the categorical palette. */
+export const ORANGE = token("category.orange");
+/** Bluish green of the categorical palette. */
+export const TEAL = token("category.teal");
+/** Vermilion of the categorical palette. */
+export const VERMILION = token("category.vermilion");
+/** Reddish purple of the categorical palette. */
+export const PURPLE = token("category.purple");
+/** Sky blue of the categorical palette. */
+export const SKY = token("category.sky");
+/** Yellow of the categorical palette. */
+export const YELLOW = token("category.yellow");
+/** Gray of the categorical palette, for what is context and not content. */
+export const GRAY = token("category.gray");
+
+function channels(color: string): [number, number, number] | null {
+  const parsed = rgb(color);
+  return Number.isNaN(parsed.r) ? null : [parsed.r, parsed.g, parsed.b];
+}
+
+function hex(r: number, g: number, b: number): string {
+  const part = (value: number): string =>
+    Math.max(0, Math.min(255, Math.round(value)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+function same(a: Paint, b: Paint): boolean {
+  if (typeof a === "string" || typeof b === "string") return a === b;
+  return a.mix[2] === b.mix[2] && same(a.mix[0], b.mix[0]) && same(a.mix[1], b.mix[1]);
+}
+
+/**
+ * The paint at `t` between two paints. Two CSS colors give a CSS color; a token stays a
+ * token inside a mix, so that the theme can still change it.
+ *
+ * @example
+ * mixPaint("#000000", "#ffffff", 0.5); // "#808080"
+ * mixPaint(BLUE, ORANGE, 0.5); // { mix: [BLUE, ORANGE, 0.5] }
+ */
+export function mixPaint(a: Paint, b: Paint, t: number): Paint {
+  if (t <= 0 || same(a, b)) return a;
+  if (t >= 1) return b;
+  if (typeof a === "string" && typeof b === "string" && tokenOf(a) === null && tokenOf(b) === null) {
+    const ca = channels(a);
+    const cb = channels(b);
+    if (ca && cb) return hex(ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t);
+  }
+  return { mix: [a, b, Math.round(t * 1e4) / 1e4] };
+}
+
+/**
+ * The CSS color of a paint, with the color tokens of a theme by their path under `color`.
+ *
+ * @example
+ * resolvePaint(token("canvas"), { canvas: "#f6f6f3" }); // "#f6f6f3"
+ *
+ * @throws Error when the paint names a token the theme does not have, or a color that CSS
+ * does not read.
+ */
+export function resolvePaint(paint: Paint, colors: Readonly<Record<string, string>>): string {
+  if (typeof paint === "string") {
+    const path = tokenOf(paint);
+    if (path === null) return paint;
+    const found = colors[path];
+    if (found === undefined) throw new Error(`The theme has no color token \`${path}\`.`);
+    return found;
+  }
+  const [a, b, t] = paint.mix;
+  const ca = channels(resolvePaint(a, colors));
+  const cb = channels(resolvePaint(b, colors));
+  if (!ca || !cb) throw new Error("A paint of a mix is not a color that CSS reads.");
+  return hex(ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t);
+}

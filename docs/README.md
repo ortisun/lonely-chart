@@ -12,8 +12,11 @@ lonely-chart is a tool for explaining complex things as stories over one model. 
 hold the plan of the product and describe what is built. The compiler of LCL, the
 commands `lonely-chart validate`, `fmt`, `build` and `serve`, the compiler in the browser, the
 imports of the official libraries, the first asset sets, the player that plays a plan in a
-browser in a light or a dark theme, and the offline file that carries both are built; the rest is planned, and each page says so where it describes something
-that is not built.
+browser in a light or a dark theme, the offline file that carries both, and the animation
+engine that records timelines of shapes, plots, formulas and solids after Manim are built;
+the rest is planned, and each page says so where it describes something that is not built.
+The [README of the repository](https://github.com/ortisun/lonely-chart#readme) is the short
+way in.
 
 Read in this order to learn the plan:
 
@@ -26,8 +29,8 @@ Read in this order to learn the plan:
 | Folder | What it holds |
 |---|---|
 | [Overview](overview/README.md) | What the product is |
-| [Guide](guide/README.md) | How each part works and how to use it: the language, the player and the libraries |
-| [Reference](reference/README.md) | Every command, the plan, the compiler in the browser, the player, the libraries, the asset sets and every diagnostic, and the glossary |
+| [Guide](guide/README.md) | How each part works and how to use it: the language, the player, the animation engine and the libraries |
+| [Reference](reference/README.md) | Every command, the plan, the compiler in the browser, the player, the animation engine, the libraries, the asset sets and every diagnostic, and the glossary |
 | [Operations](operations/README.md) | How a version is released |
 | [Architecture](architecture/README.md) | How it is built, the designs and the decision records |
 | [Project](project/README.md) | The roadmap, the risks, the briefs and the timeline |

@@ -59,6 +59,20 @@ export function pageStyle(name: ThemeName): Record<string, string> {
   return style;
 }
 
+/**
+ * The theme an address names with `?theme=light` or `?theme=dark`, or null when it names
+ * none. The page of timelines reads it, so that a picture of a timeline can be taken in a
+ * chosen theme whatever the system asks for.
+ *
+ * @example
+ * themeOfAddress("?timeline=shapes&theme=dark"); // "dark"
+ * themeOfAddress("?theme=sepia"); // null
+ */
+export function themeOfAddress(search: string): ThemeName | null {
+  const named = new URLSearchParams(search).get("theme");
+  return named === "light" || named === "dark" ? named : null;
+}
+
 /** The theme the renderer draws the canvas with. */
 export function rendererTheme(name: ThemeName): Theme {
   return themeFromTokens(TOKENS[name]);

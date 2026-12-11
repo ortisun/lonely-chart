@@ -5,6 +5,12 @@ Tokens Community Group (`$value`, `$type`, `$description`). A component reads to
 a raw value ([the visual design rules](../../.claude/skills/lonely-chart-visual-design/SKILL.md)).
 Both themes have the same tokens, so a component works in either without a change.
 
+The colors `color.category.*` are the categorical palette that the objects of a timeline
+take ([Animate with a timeline](../../docs/guide/engine/animate-with-a-timeline.md)): blue,
+orange, bluish green, vermilion, reddish purple, sky blue, yellow and gray, after the
+palette of Okabe and Ito, which people with a color-vision deficiency tell apart. Each
+theme has its own values, darker on the light canvas and lighter on the dark one.
+
 | Theme | What it is |
 |---|---|
 | `light/` | The default theme: the canvas and the controls of the player |
@@ -36,6 +42,14 @@ figure differs or falls under what the pair needs.
 | `color.text.on-accent` on `color.accent` | 6.05:1 | 4.5:1 |
 | `color.accent` on `color.panel` | 6.05:1 | 3:1 |
 | `color.border` on `color.panel` | 3.13:1 | 3:1 |
+| `color.category.blue` on `color.canvas` | 4.79:1 | 3:1 |
+| `color.category.orange` on `color.canvas` | 4.26:1 | 3:1 |
+| `color.category.teal` on `color.canvas` | 4.56:1 | 3:1 |
+| `color.category.vermilion` on `color.canvas` | 4.42:1 | 3:1 |
+| `color.category.purple` on `color.canvas` | 4.61:1 | 3:1 |
+| `color.category.sky` on `color.canvas` | 3.89:1 | 3:1 |
+| `color.category.yellow` on `color.canvas` | 4.24:1 | 3:1 |
+| `color.category.gray` on `color.canvas` | 4.47:1 | 3:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#888c91` on `#fafaf9`, each channel the mean of the two rounded down | 3.24:1 | 3:1 for large text |
 
 ### Dark
@@ -54,12 +68,21 @@ figure differs or falls under what the pair needs.
 | `color.text.on-accent` on `color.accent` | 7.90:1 | 4.5:1 |
 | `color.accent` on `color.panel` | 6.84:1 | 3:1 |
 | `color.border` on `color.panel` | 3.74:1 | 3:1 |
+| `color.category.blue` on `color.canvas` | 6.99:1 | 3:1 |
+| `color.category.orange` on `color.canvas` | 7.89:1 | 3:1 |
+| `color.category.teal` on `color.canvas` | 7.66:1 | 3:1 |
+| `color.category.vermilion` on `color.canvas` | 6.23:1 | 3:1 |
+| `color.category.purple` on `color.canvas` | 7.91:1 | 3:1 |
+| `color.category.sky` on `color.canvas` | 10.27:1 | 3:1 |
+| `color.category.yellow` on `color.canvas` | 13.44:1 | 3:1 |
+| `color.category.gray` on `color.canvas` | 7.00:1 | 3:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#7e8086` on `#1d2129`, each channel the mean of the two rounded down | 4.09:1 | 3:1 for large text |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The categorical palette `color.category`, eight colors after Okabe and Ito for the objects of a timeline, each with its contrast on the canvas in both tables. |
 | 2026-12-11 | The dark theme, chosen by `prefers-color-scheme`; the contrast tables are checked by a test, and three pairs are added to the light one: text, focus and accent on the panel. The dimmed text of the light theme is written `#888c91`, each channel rounded down as the test computes it; its ratio stays 3.24:1. |
 | 2026-12-11 | The light theme, with the player. |
 
