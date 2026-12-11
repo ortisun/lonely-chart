@@ -353,7 +353,7 @@ before by that share of the time one takes.
 
 | Group | Functions | What they do |
 |---|---|---|
-| Creation | `create`, `uncreate`, `drawBorderThenFill`, `write`, `unwrite`, `showIncreasingSubsets`, `showSubmobjectsOneByOne`, `addTextLetterByLetter`, `removeTextLetterByLetter` | Draw a path along its length, or undo it; draw the outline then fill (two seconds); write a text letter by letter or a group piece by piece (one second, two from 15 pieces); letter by letter at 0.06 seconds a character (`SECONDS_PER_CHARACTER`) |
+| Creation | `create`, `uncreate`, `drawBorderThenFill`, `write`, `unwrite`, `showIncreasingSubsets`, `showSubmobjectsOneByOne`, `addTextLetterByLetter`, `removeTextLetterByLetter` | Draw a path along its length, or undo it; draw the outline then fill (two seconds); write a text letter by letter or a group piece by piece (one second, two from 15 pieces); show the members of a group one more at a time, all of them at the end, or one at a time in place of the one before, the last one alone at the end, as in Manim; letter by letter at 0.06 seconds a character (`SECONDS_PER_CHARACTER`) |
 | Fading and growing | `fadeIn(m, { shift?, scale?, targetPosition? })`, `fadeOut`, `growFromPoint`, `growFromCenter`, `growFromEdge`, `growArrow`, `spinInFromNothing` | Bring an object in or take it out; `fadeOut` takes it off the stage at the end |
 | Transform | `transform(m, target, { pathArc? })`, `replacementTransform`, `transformFromCopy`, `clockwiseTransform`, `counterclockwiseTransform`, `fadeTransform`, `moveToTarget`, `restore`, `applyFunction`, `applyPointwiseFunction`, `applyMatrix`, `applyComplexFunction`, `fadeToColor`, `scaleInPlace`, `shrinkToCenter` | Turn an object into another, point by point and in look. `replacementTransform` leaves the target on the stage in its place; `fadeTransform` crossfades two objects that cannot morph, such as a text and a shape |
 | Movement | `rotate(m, angle?, { aboutPoint?, axis? })`, `rotating`, `moveAlongPath(m, path)`, `homotopy((point, t) => point, m)`, `maintainPositionRelativeTo`, `updateFromFunc`, `updateFromAlphaFunc` | Turn along the arc, not straight; follow a path; move each point by a function of time |
@@ -546,4 +546,5 @@ since they quote the tags of a file. The tests of the engine check the messages.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Correction: `showSubmobjectsOneByOne` leaves the last member alone at the end; it used to give the group every member back. Found by the specimen `creation-subsets` of the showroom. |
 | 2026-12-11 | First written, with the engine ([the note](../verification/2026-12-11-the-animation-engine.md)). |
