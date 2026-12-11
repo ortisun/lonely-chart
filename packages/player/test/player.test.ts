@@ -136,6 +136,75 @@ describe("the player", () => {
     expect(root.querySelectorAll("script, foreignObject").length).toBe(0);
   });
 
+  test("plays at the speed the viewer chooses, from the menu or the keyboard", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const speed = root.querySelector<HTMLSelectElement>("select.lc-speed");
+    expect(speed?.value).toBe("1");
+    expect([...(speed?.options ?? [])].map((option) => option.textContent)).toEqual(["0.5×", "1×", "1.5×", "2×"]);
+    player.setSpeed(2);
+    player.play();
+    advance(0);
+    advance(1000);
+    expect(player.current.timeMs).toBe(2000);
+    expect(speed?.value).toBe("2");
+    press(">"); // already the fastest
+    expect(player.current.speed).toBe(2);
+    press("<");
+    press("<");
+    expect(player.current.speed).toBe(1);
+    advance(1500);
+    expect(player.current.timeMs).toBe(2500);
+    if (speed) {
+      speed.value = "0.5";
+      speed.dispatchEvent(new Event("change"));
+    }
+    expect(player.current.speed).toBe(0.5);
+    advance(2500);
+    expect(player.current.timeMs).toBe(3000);
+    expect(() => player.setSpeed(3)).toThrow("The speed 3 is not offered: choose 0.5, 1, 1.5 or 2.");
+  });
+
+  test("plays backward through the scenes of the path and stops at the start of the story", () => {
+    const osi = plan("osi-model");
+    const first = osi.stories[0]?.scenes[0]?.durationMs ?? 0;
+    player = new Player(root, osi, theme, { reducedMotion: false });
+    const reverse = [...root.querySelectorAll("button")].find((button) => button.textContent === "Reverse");
+    expect(reverse?.getAttribute("aria-pressed")).toBe("false");
+    // At the start of the story there is nothing behind.
+    player.setReverse(true);
+    player.play();
+    expect(player.current.playing).toBe(false);
+    press("r");
+    expect(player.current.reverse).toBe(false);
+    player.next();
+    player.seek(500);
+    press("r");
+    expect(reverse?.getAttribute("aria-pressed")).toBe("true");
+    player.play();
+    advance(0);
+    advance(400);
+    expect(player.current).toMatchObject({ path: ["seven-layers", "two-hosts"], timeMs: 100 });
+    advance(600); // past the start of "Two hosts": the end of the scene before
+    expect(player.current).toMatchObject({ path: ["seven-layers"], timeMs: first, playing: true });
+    expect(scenes()[0]?.getAttribute("aria-current")).toBe("step");
+    advance(600 + first + 100); // past the start of the story
+    expect(player.current).toMatchObject({ path: ["seven-layers"], timeMs: 0, playing: false });
+  });
+
+  test("hides the choices while it plays backward through the end of a scene", () => {
+    player = new Player(root, plan("checkpoints-and-choices"), theme, { reducedMotion: false });
+    const choices = root.querySelector<HTMLElement>(".lc-choices");
+    player.choose("failure");
+    player.seek(100);
+    player.setReverse(true);
+    player.play();
+    advance(0);
+    advance(200);
+    expect(player.current.path).toEqual(["scheduling"]);
+    expect(player.current.playing).toBe(true);
+    expect(choices?.hidden).toBe(true);
+  });
+
   test("refuses a plan without a story with a sentence", () => {
     const empty = { ...plan("osi-model"), stories: [] };
     expect(() => new Player(root, empty, theme, { reducedMotion: false })).toThrow(
