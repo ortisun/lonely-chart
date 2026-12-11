@@ -363,4 +363,11 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     proposed). A library is an LCL document with `document`, which gains `version`, and
     `components`. The OSI Model imports its packet from `lonely-chart/networking`. A
     `theme` import is checked for its shape only.
+*   **Verification 4** holds for the compiler on 2026-12-11: a fuzzer mutates the fixtures
+    and the golden presentations, and 1.6 million mutants from eight seeds gave diagnostics
+    through every stage with no panic, the same answer twice, and none over 70 milliseconds.
+    Its first runs found three faults, and the test of one a fourth, all corrected with
+    tests: a hint chosen by the order of a hash map, plan properties in the order written,
+    and two cases of block scalars that the formatter changed. The package reader it also names is not built
+    ([the fuzzer](../../verification/2026-12-11-the-fuzzer.md)).
 *   Nothing else is built.

@@ -141,7 +141,12 @@ Checked 1 file: every one is in the canonical form.
 The formatter keeps the meaning, the comments and the diagnostics of every fixture that
 parses and of 5,437 random texts, and formats a document of 1,000 entities in a median of
 11.4 milliseconds, measured on 2026-12-11
-([the formatter](../../verification/2026-12-11-the-formatter.md)).
+([the formatter](../../verification/2026-12-11-the-formatter.md)). The fuzzer then checks
+it on every `make check` with mutants of every fixture: the formatted text gives the same
+plan and the same diagnostics, except `LCL-S003`, which putting `lcl` first corrects. It
+found that a block scalar lost the blank lines at its start and those that `+` keeps at
+its end, which are line feeds of its value; the formatter keeps them now
+([the fuzzer](../../verification/2026-12-11-the-fuzzer.md)).
 
 ## Related pages
 
@@ -154,4 +159,5 @@ parses and of 5,437 random texts, and formats a document of 1,000 entities in a 
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A block scalar keeps the blank lines at its start and those that `+` keeps at its end; the fuzzer checks the formatter on every run ([the note](../../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | First written, with the command `fmt`. |

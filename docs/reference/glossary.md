@@ -36,6 +36,7 @@ synonyms for them. The entries are in alphabetical order.
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Frame | What the canvas shows at one position of a story or one time of a timeline: the camera, the background, each visible node with its shape, place, labels and opacity, and the marks of a timeline. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
+| Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution stage finds the library and checks its version ([the libraries](libraries.md)). |
@@ -92,6 +93,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The words of the animation engine: animation, animation engine, mark, mobject, paint, rate function, stage of a timeline, step of a timeline, timeline and updater. "Stage" becomes "stage of the compiler"; frame, runtime and key say what a timeline adds. |
+| 2026-12-11 | Fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | "Exploring". |
 | 2026-12-11 | "Keyboard cursor". |
 | 2026-12-11 | "Annotation", "Asset set" and "Manifest", and "Asset" names its checksum, with the first asset sets. |

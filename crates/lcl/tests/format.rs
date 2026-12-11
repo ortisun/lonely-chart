@@ -194,6 +194,25 @@ fn a_block_scalar_keeps_its_lines_and_its_inner_indentation() {
 }
 
 #[test]
+fn a_block_scalar_keeps_the_blank_lines_at_its_start_and_those_its_chomping_keeps() {
+    // Found by the fuzzer: a blank line before the first line of a block is a line feed of
+    // its value, and the formatter dropped it.
+    // With `+`, the blank lines after the last line are line feeds of the value too, before
+    // the next key and at the end of the file.
+    for (header, after) in [
+        (">-", ""),
+        ("|", ""),
+        ("|+", "\n\n  language: en\n"),
+        ("|+", "\n\n"),
+    ] {
+        let source = format!(
+            "lcl: 1.0\ndocument:\n  id: x\n  title: y\n  description: {header}\n\n\n    The text.\n{after}"
+        );
+        assert_canonical(&source, &format!("{header} then {after:?}"));
+    }
+}
+
+#[test]
 fn a_document_the_parser_refuses_is_not_formatted() {
     let errors = format("lcl: 1.0\ndocument:\n\tid: x\n").expect_err("a tab is refused");
     assert_eq!(errors[0].code, "LCL-P008");

@@ -692,18 +692,20 @@ fn to_identifier(text: &str) -> Option<String> {
     is_name(&identifier).then_some(identifier)
 }
 
-/// The known name closest to `name`, when it is close enough to be a misspelling: at most
-/// two edits, counting a swap of two neighbors as one, and fewer edits than its length.
 /// The field that the short form of an action fills, such as `target` for `reveal: pod`.
 pub(crate) fn short_field(action: &str) -> Option<&'static str> {
     definition::action_schema(action).and_then(|action| action.short)
 }
 
+/// The known name closest to `name`, when it is close enough to be a misspelling: at most
+/// two edits, counting a swap of two neighbors as one, and fewer edits than its length.
+/// Of two names as close, the first in alphabetical order, so that the answer never depends on
+/// the order of `known`, which can come from a hash map.
 pub(crate) fn nearest<'a>(name: &str, known: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     known
         .map(|candidate| (distance(name, candidate), candidate))
         .filter(|&(edits, candidate)| edits <= 2 && edits < name.len().min(candidate.len()))
-        .min_by_key(|&(edits, _)| edits)
+        .min()
         .map(|(_, candidate)| candidate)
 }
 
@@ -745,6 +747,11 @@ mod tests {
             Some("language")
         );
         assert_eq!(nearest("xyz", ["id", "title"].into_iter()), None);
+        // Found by the fuzzer: `quest` is two edits from both, and the order of a hash map
+        // chose between them.
+        for known in [["request", "query"], ["query", "request"]] {
+            assert_eq!(nearest("quest", known.into_iter()), Some("query"));
+        }
     }
 
     #[test]

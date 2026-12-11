@@ -94,7 +94,7 @@ written.
     budget fails for solids.
 *   **Timelines written in LCL.** The right end, and not the first step: the vocabulary must
     be proven by programs before it is frozen in a language that authors store. This record
-    leaves it open ([design 6, question 1](../designs/07-the-animation-engine.md#6-open-questions)).
+    leaves it open ([design 7, question 1](../designs/07-the-animation-engine.md#6-open-questions)).
 
 **Consequences.**
 

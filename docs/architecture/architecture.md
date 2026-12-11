@@ -225,8 +225,8 @@ and the license of each package and version is checked when it is added.
 | Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
 | React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
-| Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
-| MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0 | Adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed) |
+| Mermaid | Ingested adapter | MIT | Spike run in Phase 0 with 12.4.1 ([the note](../verification/2026-12-11-the-mermaid-spike.md)), adopt in Phase 1 |
+| MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0 | Spike of MathJax 4.1.3 run in Phase 0 ([the note](../verification/2026-12-11-the-math-spike.md)); adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed) |
 | MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
@@ -256,7 +256,7 @@ Each kind of test guards one rule of this page.
 |---|---|
 | Round-trip property test: parse, serialize, parse again gives the same tree | The language is the source of truth |
 | Fixtures of invalid documents with their expected diagnostics | Diagnostics stay clear and stable |
-| Fuzzing of the parser and the package reader | Hostile input ends in a diagnostic within bounded time and memory |
+| Fuzzing of the compiler (built: [the fuzzer](../verification/2026-12-11-the-fuzzer.md)) and of the package reader (not built) | Hostile input ends in a diagnostic within bounded time and memory |
 | Native and WebAssembly builds give the same output for every fixture | One compiler |
 | Frame hash: the same plan and time give the same frame | One clock |
 | Renderer conformance suite | A second renderer can be trusted |
@@ -286,6 +286,9 @@ Each kind of test guards one rule of this page.
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
+| 2026-12-11 | The math spike is run ([the note](../verification/2026-12-11-the-math-spike.md)). |
+| 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |
+| 2026-12-11 | The fuzzer of the compiler is built ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `crates/lcl-wasm` uses serde, serde_json and schemars for the answers of the compiler in the browser; no dependency enters ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |
 | 2026-12-11 | tiny_http and getrandom enter, with `serve` ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The runtime's state, clock and camera are built for the player; TypeScript, Vitest, jsdom, json-schema-to-typescript and Vite enter as tools of development ([the runtime and the player](runtime-and-player.md)). |
