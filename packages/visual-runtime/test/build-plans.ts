@@ -1,5 +1,5 @@
 // Before the tests, compile the documents they play with the command line of this
-// repository, so that the tests read the plan the compiler writes today.
+// repository, so that the tests read the plan and the offline file it writes today.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,21 +19,26 @@ const DOCUMENTS: Record<string, string> = {
 declare module "vitest" {
   export interface ProvidedContext {
     plans: Record<string, string>;
+    /** The path of the offline file of each document, as `build --html` writes it. */
+    pages: Record<string, string>;
   }
 }
 
 export default function setup(project: TestProject): void {
   const folder = mkdtempSync(join(tmpdir(), "lonely-chart-plans-"));
   const plans: Record<string, string> = {};
+  const pages: Record<string, string> = {};
   for (const [name, document] of Object.entries(DOCUMENTS)) {
     const target = join(folder, name);
     mkdirSync(target);
     copyFileSync(join(repository, document), join(target, "document.lcl"));
-    execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], {
+    execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", "--html", target], {
       cwd: repository,
       stdio: ["ignore", "ignore", "inherit"],
     });
     plans[name] = readFileSync(join(target, "document.plan.json"), "utf8");
+    pages[name] = join(target, "document.html");
   }
   project.provide("plans", plans);
+  project.provide("pages", pages);
 }
