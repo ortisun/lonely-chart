@@ -604,3 +604,24 @@ describe("what a timeline remembers", () => {
     expect(timeline.captionAt(4500)).toBeNull();
   });
 });
+
+describe("a text rewritten while the timeline plays", () => {
+  test("is measured with the measure of its recording, not the estimate", () => {
+    // Every character one em wide: far from the estimate, so the two cannot agree by chance.
+    const measureText = (text: string): number => text.length;
+    const timeline = record(
+      (stage) => {
+        const label = new Text("0");
+        label.name = "label";
+        label.addUpdater((m, { time }) => (m as Text).setText(String(Math.floor(time * 10))));
+        stage.add(label);
+        stage.wait(2);
+      },
+      { measureText },
+    );
+    timeline.frameAt(0);
+    const shown = timeline.seek(1500)[0] as Text;
+    expect(shown.text).toBe("15");
+    expect(shown.ems).toBe(2);
+  });
+});

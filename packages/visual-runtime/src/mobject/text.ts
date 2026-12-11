@@ -1,7 +1,7 @@
 // Text drawn by the browser with the fonts of the theme. A text keeps the four corners of
 // its box as points, so it is moved, scaled and turned like any object, and the renderer
 // places its line from those corners. Its letters are not paths: to morph letters, use TeX.
-import { type FontSpec, measureText } from "../environment.ts";
+import { type FontSpec, type TextMeasure, currentRecording, estimateText } from "../environment.ts";
 import type { Mark, Projection } from "../marks.ts";
 import { DOWN, LEFT, type Vec3, lerp, sub } from "../math/vec.ts";
 import { FOREGROUND, type Paint, mixPaint } from "../paint.ts";
@@ -52,6 +52,11 @@ export class Text extends Mobject {
   drawn = 1;
   /** The width of the line in ems of its font, as it was measured. */
   ems: number;
+  /**
+   * The measure of text of the recording the text was made in. A text rewritten by an updater
+   * while the timeline plays, outside the recording, is measured the same way.
+   */
+  measure: TextMeasure;
 
   constructor(text: string, options: TextOptions = {}) {
     super();
@@ -62,7 +67,8 @@ export class Text extends Mobject {
     this.italic = options.italic ?? false;
     this.fillPaint = options.color ?? FOREGROUND;
     const em = (options.fontSize ?? DEFAULT_FONT_SIZE) / 100;
-    this.ems = Math.max(measureText(text, this.font), 0.01);
+    this.measure = currentRecording()?.measureText ?? estimateText;
+    this.ems = Math.max(this.measure(text, this.font), 0.01);
     const width = this.ems * em;
     this.points = [
       [-width / 2, -em / 2, 0],
@@ -94,7 +100,7 @@ export class Text extends Mobject {
     const up = sub(topLeft, bottomLeft);
     const em = Math.hypot(up[0], up[1], up[2]);
     const old = Math.hypot(along[0], along[1], along[2]);
-    this.ems = Math.max(measureText(text, this.font), 0.01);
+    this.ems = Math.max(this.measure(text, this.font), 0.01);
     const width = this.ems * em;
     const unit: Vec3 = old > 1e-12 ? [along[0] / old, along[1] / old, along[2] / old] : [1, 0, 0];
     // The share of the change of width that goes to the left side.
