@@ -13,8 +13,9 @@ derivation, a market. An author describes the subject once and tells it as a sto
 the audience can stop, look closer and come back. This page says who the product is for,
 what it does, the rules it keeps and how anyone will know that it works.
 
-> **Important.** Nothing described here is built. The order of building is in
-> [the roadmap](../project/roadmap.md).
+> **Important.** This page describes the whole product. Its first parts are built: the
+> language and its compiler, the commands, the player and the animation engine. What is
+> built, and the order of the rest, is in [the roadmap](../project/roadmap.md).
 
 ## The idea
 
@@ -136,5 +137,6 @@ the public domain, so a story made with them owes no attribution
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The note that nothing is built is replaced: the first parts are, and the roadmap says which. |
 | 2026-12-10 | The license ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
 | 2026-12-10 | First written, as the plan before any code. |

@@ -40,6 +40,11 @@ nav:
           - "Play a story": guide/player/play-a-story.md
           - "Preview a folder with serve": guide/player/preview-a-folder-with-serve.md
           - "Share a story as one file": guide/player/share-a-story-as-one-file.md
+          - "Play a timeline": guide/player/play-a-timeline.md
+      - Animation engine:
+          - guide/engine/README.md
+          - "Animate with a timeline": guide/engine/animate-with-a-timeline.md
+          - "Coming from Manim": guide/engine/coming-from-manim.md
       - Libraries:
           - guide/libraries/README.md
           - "Add an asset to a set": guide/libraries/add-an-asset.md
@@ -49,6 +54,7 @@ nav:
       - "The plan": reference/plan.md
       - "The compiler in the browser": reference/compiler.md
       - "The player": reference/player.md
+      - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
       - "Diagnostics": reference/diagnostics.md
@@ -61,6 +67,7 @@ nav:
       - "The architecture": architecture/architecture.md
       - "The compiler": architecture/compiler.md
       - "The runtime and the player": architecture/runtime-and-player.md
+      - "The animation engine": architecture/animation-engine.md
       - "The threat model": architecture/threat-model.md
       - "The monorepo": architecture/monorepo.md
       - Designs: architecture/designs/README.md

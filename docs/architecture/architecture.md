@@ -99,12 +99,18 @@ The runtime is TypeScript. It owns everything that changes sixty times a second.
 | Camera | Position, zoom, paths, and semantic zoom (what detail an object shows at a scale) |
 | Layout | Positions that the document does not fix: graph layout through ELK, text measurement, constraints |
 | Interaction dispatcher | Turning pointer and keyboard input into runtime events or transactions |
+| Animation engine | Objects made of cubic curves, text and formulas, animations as functions of a progress, a stage that records them into a timeline, and a camera that pans, zooms and projects solids, after Manim |
 
 The state, the clock and the camera of a scene are built, for the player: the package
 `@lonely-chart/visual-runtime` computes the frame at a position of a story from the plan
 alone, and the player owns the one clock
 ([the runtime and the player](runtime-and-player.md)). Signals and bindings, layout through
-ELK, semantic zoom and the interaction dispatcher are not built.
+ELK, semantic zoom and the interaction dispatcher are not built. The animation engine is
+built in the same package: a program of objects and animations is recorded into a timeline
+that gives the frame at any time, and a frame carries its marks beside the nodes of a story
+([the animation engine](animation-engine.md),
+[decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md),
+proposed).
 
 ### The renderer
 
@@ -213,14 +219,15 @@ and the license of each package and version is checked when it is added.
 | serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl`; the answers of the compiler in the browser and their schema, in `crates/lcl-wasm`; serde_json also reads the tokens of the light theme for the pages of `serve`, in `apps/cli` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
 | tiny_http, with ascii, chunked_transfer, httpdate and log | The local server of `lonely-chart serve`, in `apps/cli` | MIT or Apache-2.0: each crate carries both texts | Adopted on 2026-12-11 with `serve`, for the OSI Model, whose milestone asks that `serve` work on a project folder. `cargo deny` reports no advisory |
 | getrandom | The secret of a `serve` session, from the operating system, in `apps/cli` | MIT or Apache-2.0, both texts carried. It brings r-efi on UEFI targets only, licensed MIT, Apache-2.0 or LGPL-2.1-or-later, taken as MIT | Adopted on 2026-12-11 with `serve` |
-| D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC, and BSD-3-Clause for d3-ease | Adopt in Phase 1 |
+| D3 modules: color, contour, ease, force, hierarchy, interpolate, scale, shape | Mathematics for the animation engine: mixing colors, implicit curves, rate functions, the layout of graphs, ticks and smooth curves. `d3-selection`, `d3-transition` and `d3-timer` stay out: they draw and keep time | ISC, and BSD-3-Clause for d3-ease | Adopted on 2026-12-11 with the animation engine, for the timelines of the gallery ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). d3-quadtree waits for a need |
 | ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
 | TypeScript, Vitest, jsdom, json-schema-to-typescript | Types, tests, a page without a browser for the tests, the types of the plan | TypeScript Apache-2.0; the others MIT | Adopted on 2026-12-11 as tools of development, for the player of the OSI Model. None is bundled ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
 | Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
 | React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
 | Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
-| MathJax, MathLive, Compute Engine | Math rendering, editing, checking | Apache-2.0, MIT, MIT | Spike in Phase 0, adopt in Phase 3 |
+| MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0 | Adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed) |
+| MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
 | Excalidraw | Hosted adapter and library import | MIT | Phase 3 |
@@ -233,12 +240,13 @@ and the license of each package and version is checked when it is added.
 | PostgreSQL, object storage | Hosted server | PostgreSQL license | Phase 4 |
 | Yjs | Collaboration | MIT | Phase 4 |
 | OpenTelemetry | Trace ingestion, and the product's own telemetry | Apache-2.0 | Phase 4 for ingestion |
-| PixiJS, Three.js | GPU and 3D rendering | MIT | Postponed: enters when the frame rate budget fails or a golden needs 3D |
+| PixiJS, Three.js | GPU and 3D rendering | MIT | Postponed: the animation engine draws solids as projected, sorted and lit faces in SVG. Enters when the frame rate budget fails |
 | Lightweight Charts, ECharts | Financial series | Apache-2.0; Lightweight Charts asks for its attribution and a link to tradingview.com where a chart is shown | Postponed: enters when SVG cannot draw the market golden within budget |
 | Structurizr, PlantUML, Graphviz | More import formats | Apache-2.0; PlantUML in five builds, one under MIT; Graphviz not read | Postponed without a date. Only PlantUML's MIT build may be bundled |
 | pgvector, Apache AGE, NATS, Dragonfly, Kubernetes | Search, graph, messaging, cache, deployment | Mixed, Dragonfly under a source-available license | Postponed: each needs a measured need and an allowed license |
 | tldraw | Canvas | The tldraw license: no production use without a license key | Refused: a second state engine ([decision record 5](decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)) and a license that restricts production use |
-| Motion Canvas | Animation runtime | MIT | Refused as runtime, read for its ideas on signals and tweening |
+| Motion Canvas | Animation runtime | MIT | Refused as runtime, read for its ideas on signals and tweening. The animation engine follows Manim's model instead, in the product's own runtime |
+| Manim (Community and 3Blue1Brown's) | The model and the names of the animation engine | MIT | Read, not a dependency: no Python runs and no code is copied ([the animation engine](animation-engine.md)) |
 
 ## How it is tested
 
@@ -277,6 +285,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
 | 2026-12-11 | `crates/lcl-wasm` uses serde, serde_json and schemars for the answers of the compiler in the browser; no dependency enters ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |
 | 2026-12-11 | tiny_http and getrandom enter, with `serve` ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The runtime's state, clock and camera are built for the player; TypeScript, Vitest, jsdom, json-schema-to-typescript and Vite enter as tools of development ([the runtime and the player](runtime-and-player.md)). |

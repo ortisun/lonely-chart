@@ -1,14 +1,14 @@
 ---
-title: "Design 6: The animation engine"
+title: "Design 7: The animation engine"
 type: design
 area: architecture
-number: 6
+number: 7
 status: partly-built
 date: 2026-12-11
 summary: "The specification of the animation engine: Manim's model of objects and animations, recorded into timelines that the runtime evaluates at any time and the renderer draws as SVG."
 ---
 
-# Design 6: The animation engine
+# Design 7: The animation engine
 
 *   **Status:** Drafted and partly built on 2026-12-11, in one branch, `feature/animation-engine`.
 *   **What works:** `record` and the stage, the objects of geometry and text, the animations

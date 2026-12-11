@@ -15,6 +15,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 3 | [The LCL subset of YAML and the language fixtures](03-the-lcl-subset-of-yaml-and-the-language-fixtures.md): what the parser accepts and refuses, its limits, how a value gets its type, the shape of a diagnostic, the 30 fixtures | Built |
 | 4 | [The canonical form of LCL and the formatter](04-the-canonical-form.md): the order of keys, indentation, quoting, flow and block, comments and blank lines, and what the formatter refuses | Built |
 | 5 | [Transactions](05-transactions.md): paths of keys and identifiers, the operations as splices of the text, the refusal, the inverse and the patch of the plan | Built |
+| 7 | [The animation engine](07-the-animation-engine.md): objects, animations, the stage, steps and the timeline, marks and paints, the camera, the ports for text and TeX, after Manim | Partly built |
 
 The next designs are written when their milestone starts: the visual runtime and the
 renderer contract, the package format, the evidence model, the agent tools.

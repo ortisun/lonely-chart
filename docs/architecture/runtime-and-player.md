@@ -118,12 +118,24 @@ A node's group is created once and kept while its key is in the frame. Its conte
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
 colors detects. Order follows the frame, so what a frame puts later is drawn on top.
 
+A frame also carries **marks**, which a timeline of the animation engine gives and a story
+does not: a path, a text or an image, each with a key. The renderer draws them in a layer
+over the nodes, one element for each key, kept from frame to frame and moved to the place
+the frame gives it. A path keeps its data, a text its matrix and its letters, and the
+renderer resolves the paints of each with the color tokens of the theme. A text that is
+being written shows its first letters and keeps the rest in place, unseen. An image is
+drawn only from the page itself or from a `data:image` address, so a frame cannot make
+the page fetch anything ([the animation engine](animation-engine.md)).
+
 ## The themes
 
 The player draws with one of two themes of `libraries/themes/`: the light one by default,
 the dark one when the system asks for a dark appearance through the media query
-`prefers-color-scheme`. Both are files of design tokens with the same 17 tokens, so the page
-and the renderer read the same names in either.
+`prefers-color-scheme`. Both are files of design tokens with the same 25 tokens, so the page
+and the renderer read the same names in either. Eight of them, `color.category.*`, are the
+categorical palette that the objects of a timeline take; the renderer keeps every color
+token of the theme by its path, and resolves with it each paint a mark names
+([the animation engine](animation-engine.md#the-rules)).
 
 ```mermaid
 flowchart LR
@@ -382,8 +394,12 @@ with an error gets its diagnostics instead. The rules of the server are in
     its own to choose a theme; a theme a document imports is not applied.
 *   **Not the studio.** The player does not change a document. Editing goes through
     transactions in the studio of milestone 2.
-*   **Not a general animation library.** The runtime plays plans of lonely-chart and nothing
-    else; its steps are the actions of the language.
+*   **Not two engines.** The runtime plays the plans of lonely-chart, whose steps are the
+    actions of the language, and records timelines of objects and animations written as
+    programs, after Manim. Both give one type of frame, drawn by one renderer and played by
+    one clock ([the animation engine](animation-engine.md),
+    [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md),
+    proposed).
 *   **Not the compiler.** The player reads a plan that the command line wrote. The
     compiler runs in a browser through `@lonely-chart/compiler`
     ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
@@ -396,6 +412,7 @@ with an error gets its diagnostics instead. The rules of the server are in
     file in use.
 *   [The player](../reference/player.md): every control, key, message and function.
 *   [The plan](../reference/plan.md): what the runtime reads.
+*   [The animation engine](animation-engine.md): the timelines the runtime also records.
 *   [The compiler](compiler.md#what-the-lowering-gives-the-player): how the plan's times and
     reduced forms are computed.
 *   [Design 2](designs/02-the-studio-and-the-player.md): the player as specified.
@@ -404,6 +421,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
 | 2026-12-11 | The accessibility checks: the criteria of WCAG 2.2 judged on every state of the page, and why they are written in the test ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
 | 2026-12-11 | The golden playthrough: the frames at every checkpoint kept in a file, and the player played to the end and back against a player that jumps ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
 | 2026-12-11 | Exploring: the position kept apart from the exploration, the state diagram, the frame on return checked by a test, and the rule that exploring never moves the story ([the note](../verification/2026-12-11-exploring.md)). |

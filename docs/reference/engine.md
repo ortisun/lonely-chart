@@ -83,7 +83,7 @@ changes an object returns it, so calls chain.
 
 | Item | Made with | What it is |
 |---|---|---|
-| `VMobject` | `new VMobject(style?)` | A path of cubic Bézier curves, four points a curve, with `setPoints`, `setPointsAsCorners`, `setPointsSmoothly` (a natural cubic spline through the points), `appendPoints`, `addLineTo`, `closePath`, `pointFromProportion`, `getArcLength`, `reversePoints`, `putStartAndEndOn`, `setStyle`, `setFill(paint, opacity?)`, `setStroke(paint, width?, opacity?)`, `setDash`, `matchStyle` |
+| `VMobject` | `new VMobject(style?)` | A path of cubic Bézier curves, four points a curve, with `setPoints`, `setPointsAsCorners`, `setPointsSmoothly` (a natural cubic spline through the points), `appendPoints`, `addLineTo`, `closePath`, `pointFromProportion`, `getArcLength`, `reversePoints`, `putStartAndEndOn`, `setStyle`, `setFill(paint, opacity?)`, `setStroke(paint, { width?, opacity? })`, `setDash`, `matchStyle` |
 | `VGroup` | `new VGroup(...vmobjects)` | A group of paths, styled together |
 | `StyleOptions` | `{ color?, fillColor?, fillOpacity?, strokeColor?, strokeWidth?, strokeOpacity? }` | The look of a path: `color` sets stroke and fill; a path is not filled unless `fillOpacity` is given; `strokeWidth` is 4 by default (`DEFAULT_STROKE_WIDTH`) |
 | `TracedPath` | `new TracedPath(() => point, { dissipatingTime?, ...style })` | The path a point has traveled while on the stage, up to the time shown; with `dissipatingTime`, only its last seconds. Made inside `record` only |
