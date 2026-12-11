@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan};
+use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan, PropertyValue};
 
 const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
 
@@ -41,6 +41,15 @@ fn every_valid_fixture_has_a_plan_and_every_invalid_one_has_none() {
             assert_eq!(compilation.plan.is_some(), has_plan, "{}", folder.display());
         }
     }
+}
+
+#[test]
+fn a_scene_that_names_its_view_starts_in_it() {
+    // The first scene has no scene before it: only its own `view` says where it starts.
+    let plan = fixture("05-morph-between-views");
+    assert_eq!(plan.stories[0].scenes[0].view.as_deref(), Some("osi"));
+    let plan = fixture("09-checkpoints-and-choices");
+    assert_eq!(plan.stories[0].scenes[0].view.as_deref(), Some("cluster"));
 }
 
 #[test]
@@ -152,11 +161,13 @@ fn the_scene_description_keeps_each_appearance_by_its_name() {
         ["tcp-ip-application", "application", "presentation"]
     );
     assert_eq!(tcp_ip.appearances[0].entity, None);
-    assert!(
-        tcp_ip.appearances[1]
-            .properties
-            .contains(&("at".to_owned(), "[760, 120]".to_owned()))
-    );
+    assert!(tcp_ip.appearances[1].properties.contains(&(
+        "at".to_owned(),
+        PropertyValue::List(vec![
+            PropertyValue::Number(760.0),
+            PropertyValue::Number(120.0)
+        ])
+    )));
 }
 
 #[test]

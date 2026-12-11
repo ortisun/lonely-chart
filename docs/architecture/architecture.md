@@ -204,6 +204,7 @@ and the license of each package and version is checked when it is added.
 
 | Dependency | Use | License read at the source | State |
 |---|---|---|---|
+| serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
 | D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC, and BSD-3-Clause for d3-ease | Adopt in Phase 1 |
 | ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
 | React, Vite, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
@@ -266,6 +267,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | serde, serde_json and schemars enter, to write the plan ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | The renderer keeps three rules found by the renderer spike ([the note](../verification/2026-12-11-the-renderer-spike.md)). |
 | 2026-12-11 | The licenses of the dependency table are read at the source by an agent: d3-ease and PlantUML corrected, and the terms of ELK.js, Draw.io, bpmn-js and Lightweight Charts written into the plan ([the draft](../verification/2026-12-11-the-license-review-draft.md)). |
 | 2026-12-10 | The license policy for dependencies, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |

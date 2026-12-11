@@ -8,9 +8,12 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+# The written plan of decision record 10: serde and serde_json write it, schemars generates
+# its JSON Schema from the same types. All three are under MIT or Apache 2.0, and the OSI
+# golden presentation needs them through `lonely-chart build`.
 [dependencies]
-
-[dev-dependencies]
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [lints]

@@ -12,7 +12,7 @@
 //! assert_eq!(diagnostics[0].fix.as_deref(), Some("true"));
 //! ```
 
-mod definition;
+pub(crate) mod definition;
 
 use std::fmt::Write as _;
 

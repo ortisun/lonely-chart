@@ -15,3 +15,4 @@ summary: "What the owner asked for, as received, and the review of each request,
 | 2026-12-10 | [The owner's answers on the license and on who builds](2026-12-10-the-owner-answers-on-the-license-and-the-builder.md): the most permissive license possible, and one person with agents |
 | 2026-12-11 | [The owner asks for rich documentation](2026-12-11-the-owner-asks-for-rich-documentation.md): a feature or a correction creates or updates its documents, with the best documentation practice, and checks enforce it |
 | 2026-12-11 | [The owner lets agents merge into develop](2026-12-11-the-owner-lets-agents-merge-into-develop.md): an agent finishes a feature into `develop` by Gitflow, and commits and pull requests name no co-author |
+| 2026-12-11 | [The owner accepts decision record 10](2026-12-11-the-owner-accepts-decision-record-10.md): the compiled plan crosses a boundary as versioned JSON generated from the Rust types |

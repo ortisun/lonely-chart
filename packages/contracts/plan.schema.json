@@ -1,0 +1,556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plan",
+  "description": "The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.",
+  "type": "object",
+  "properties": {
+    "plan": {
+      "description": "The version of the form of the plan.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "stories": {
+      "description": "The stories of the document, in the order written.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Story"
+      }
+    },
+    "views": {
+      "description": "The views of the document, in the order written.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/View"
+      }
+    }
+  },
+  "required": [
+    "plan",
+    "views",
+    "stories"
+  ],
+  "$defs": {
+    "Appearance": {
+      "description": "One showing of an entity, a relation or a shape of its own, inside one view.",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "The entity it shows, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name a reference gives it after the view's identifier and a slash: its own `id`,\notherwise its entity, otherwise its relation.",
+          "type": "string"
+        },
+        "properties": {
+          "description": "Its other fields, such as `at` or `text`, typed by the schema, in the order written.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PropertyValue"
+          }
+        },
+        "relation": {
+          "description": "The relation it shows, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "properties"
+      ]
+    },
+    "Checkpoint": {
+      "description": "A checkpoint inside a scene: a state the player can restore exactly.",
+      "type": "object",
+      "properties": {
+        "atMs": {
+          "description": "Its time from the start of the scene, in milliseconds.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "id": {
+          "description": "The identifier of the checkpoint.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "atMs"
+      ]
+    },
+    "Easing": {
+      "description": "How an action moves through its duration.",
+      "oneOf": [
+        {
+          "description": "The same speed throughout, for continuous things such as a clock or a flow.",
+          "type": "string",
+          "const": "linear"
+        },
+        {
+          "description": "Slow at the start, for what leaves.",
+          "type": "string",
+          "const": "ease-in"
+        },
+        {
+          "description": "Slow at the end, for what enters.",
+          "type": "string",
+          "const": "ease-out"
+        },
+        {
+          "description": "Slow at both ends, for what moves on screen.",
+          "type": "string",
+          "const": "ease-in-out"
+        }
+      ]
+    },
+    "Effect": {
+      "description": "How a transition between two views is drawn.",
+      "oneOf": [
+        {
+          "description": "Each appearance of an entity both views show moves to its place in the new view.",
+          "type": "string",
+          "const": "morph"
+        },
+        {
+          "description": "The old view fades out as the new one fades in.",
+          "type": "string",
+          "const": "crossfade"
+        },
+        {
+          "description": "The camera zooms into the new view.",
+          "type": "string",
+          "const": "zoom"
+        },
+        {
+          "description": "The new view replaces the old one at once.",
+          "type": "string",
+          "const": "cut"
+        }
+      ]
+    },
+    "PropertyValue": {
+      "description": "The value of a property of a view or an appearance, typed by the schema of LCL.\n\nA number, a length or an angle is a number (an angle in degrees, a duration in\nmilliseconds); a point, a size, a region or a range is a list; an expression, a color, a\nchoice or a text is a text. The player reads values, never LCL.\n\n```\nuse lcl::lowering::PropertyValue;\n\nlet source = \"lcl: 1.0\\ndocument:\\n  id: x\\n  title: y\\nviews:\\n  - id: v\\n    kind: canvas\\n    appearances:\\n      - {id: box, at: [10, 20.5], rotate: 45deg, text: '7'}\\n\";\nlet plan = lcl::compile(source).plan.expect(\"no error\");\nlet properties = &plan.views[0].appearances[0].properties;\nassert_eq!(properties[0].1, PropertyValue::List(vec![PropertyValue::Number(10.0), PropertyValue::Number(20.5)]));\nassert_eq!(properties[1].1, PropertyValue::Number(45.0));\nassert_eq!(properties[2].1, PropertyValue::Text(\"7\".to_owned()));\n```",
+      "anyOf": [
+        {
+          "description": "A number.",
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "description": "A text, an expression that starts with `=`, a color or a word of a choice.",
+          "type": "string"
+        },
+        {
+          "description": "The items of a point, a size, a region, a range or another list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PropertyValue"
+          }
+        }
+      ]
+    },
+    "Reduced": {
+      "description": "The form of a transition that the player plays when the viewer, or the system, asks for\nreduced motion (design 2, decision 7).\n\nNothing moves in it: a cut stays a cut, and every other effect becomes a short crossfade\nthat highlights the entities a morph would have moved, so the viewer still sees what\nbecomes what.",
+      "type": "object",
+      "properties": {
+        "durationMs": {
+          "description": "How long it lasts, in milliseconds: 0 for a cut, [`REDUCED_DURATION_MS`] otherwise.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "effect": {
+          "description": "[`Effect::Cut`] or [`Effect::Crossfade`].",
+          "$ref": "#/$defs/Effect"
+        },
+        "highlight": {
+          "description": "The entities to highlight in the new view.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "effect",
+        "durationMs",
+        "highlight"
+      ]
+    },
+    "Scene": {
+      "description": "One scene of a story, placed on its own timeline that starts at zero.",
+      "type": "object",
+      "properties": {
+        "checkpoints": {
+          "description": "The checkpoints the scene declares, besides the one at its end.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Checkpoint"
+          }
+        },
+        "durationMs": {
+          "description": "The time from the start of the scene to its end, in milliseconds.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "id": {
+          "description": "The identifier of the scene, which is also the checkpoint at its end.",
+          "type": "string"
+        },
+        "next": {
+          "description": "The scenes this scene leads to: its `next`, its choices, or the scene after it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "description": "The actions, each with its start and duration.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "view": {
+          "description": "The view the scene starts in: the one it names, otherwise the one every path into it\nleaves it in, when they agree.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "durationMs",
+        "steps",
+        "checkpoints",
+        "next"
+      ]
+    },
+    "Step": {
+      "description": "An action placed on the timeline of its scene.",
+      "type": "object",
+      "properties": {
+        "durationMs": {
+          "description": "How long the action lasts, in milliseconds.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "easing": {
+          "description": "How the action moves through its duration.",
+          "$ref": "#/$defs/Easing"
+        },
+        "startMs": {
+          "description": "The time the action starts, from the start of the scene, in milliseconds.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "oneOf": [
+        {
+          "description": "Show the targets.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "reveal"
+            },
+            "targets": {
+              "description": "What appears.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action",
+            "targets"
+          ]
+        },
+        {
+          "description": "Hide the targets.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "hide"
+            },
+            "targets": {
+              "description": "What disappears.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action",
+            "targets"
+          ]
+        },
+        {
+          "description": "Draw attention to the targets and dim the rest.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "spotlight"
+            },
+            "targets": {
+              "description": "What is drawn attention to.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action",
+            "targets"
+          ]
+        },
+        {
+          "description": "Change the opacity of the targets.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "fade"
+            },
+            "targets": {
+              "description": "What fades.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "to": {
+              "description": "The opacity at the end, from 0 to 1.",
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "required": [
+            "action",
+            "targets",
+            "to"
+          ]
+        },
+        {
+          "description": "Move the targets.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "move"
+            },
+            "targets": {
+              "description": "What moves.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "to": {
+              "description": "The point it moves to, in scene units.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            }
+          },
+          "required": [
+            "action",
+            "targets",
+            "to"
+          ]
+        },
+        {
+          "description": "Move the camera to frame the targets, or the whole view when there are none.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "zoom"
+            },
+            "targets": {
+              "description": "What the camera frames.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action",
+            "targets"
+          ]
+        },
+        {
+          "description": "Change the view.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "transition"
+            },
+            "effect": {
+              "description": "How the change is drawn.",
+              "$ref": "#/$defs/Effect"
+            },
+            "from": {
+              "description": "The view before, when it is known when compiling.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "matched": {
+              "description": "For a morph, the entities that both views show, in the order of the new view.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reduced": {
+              "description": "What the player plays instead when the viewer asks for reduced motion.",
+              "$ref": "#/$defs/Reduced"
+            },
+            "to": {
+              "description": "The view after.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "to",
+            "effect",
+            "matched",
+            "reduced"
+          ]
+        },
+        {
+          "description": "Change the state of an entity that has a component.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "set-state"
+            },
+            "state": {
+              "description": "The state it takes.",
+              "type": "string"
+            },
+            "target": {
+              "description": "The entity.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "state"
+          ]
+        },
+        {
+          "description": "Change the value of a signal.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "set"
+            },
+            "signal": {
+              "description": "The signal.",
+              "type": "string"
+            },
+            "to": {
+              "description": "The value it takes: a number, or an expression that starts with `=`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "signal",
+            "to"
+          ]
+        }
+      ],
+      "required": [
+        "startMs",
+        "durationMs",
+        "easing"
+      ]
+    },
+    "Story": {
+      "description": "The execution plan of one story.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The identifier of the story.",
+          "type": "string"
+        },
+        "scenes": {
+          "description": "The scenes of the story, in the order written. The first one starts the story.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Scene"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "scenes"
+      ]
+    },
+    "View": {
+      "description": "A view of the scene description.",
+      "type": "object",
+      "properties": {
+        "appearances": {
+          "description": "The appearances of the view, in the order written, which is the order they are drawn.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Appearance"
+          }
+        },
+        "id": {
+          "description": "The identifier of the view.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`canvas`, `mermaid` or `image`.",
+          "type": "string"
+        },
+        "properties": {
+          "description": "Its other fields, such as `size` or `background`, typed by the schema.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PropertyValue"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "properties",
+        "appearances"
+      ]
+    }
+  }
+}

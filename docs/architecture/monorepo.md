@@ -15,9 +15,9 @@ gives the layout, says in which phase each folder first receives content, and st
 rules that keep the content honest: every file compiles, and every asset has a license.
 
 > **Important.** The layout is a plan. The repository holds `docs/`, `tools/`,
-> `apps/cli/`, the command line with the commands `validate` and `fmt`, `crates/lcl/`, the compiler,
-> `tests/fixtures/`, the language fixtures, and `examples/golden/osi-model/`, the first
-> golden presentation, today. A folder is created when its
+> `apps/cli/`, the command line with the commands `validate`, `fmt` and `build`, `crates/lcl/`, the compiler,
+> `tests/fixtures/`, the language fixtures, `examples/golden/osi-model/`, the first
+> golden presentation, and `packages/contracts/`, the generated schema of the plan, today. A folder is created when its
 > first real content arrives, not before.
 
 ## The idea
@@ -231,6 +231,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |
 | 2026-12-11 | `examples/golden/` is created with the OSI model, and `make content` keeps rule 1 for it. |
 | 2026-12-11 | `apps/cli/` has the command `validate`, and `crates/lcl/` holds every stage of the compiler. |
 | 2026-12-11 | `crates/lcl/` holds the compiler, with its parser. |

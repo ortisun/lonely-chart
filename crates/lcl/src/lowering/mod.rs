@@ -8,8 +8,10 @@
 //! entities both views show; when they share none, it lowers to a crossfade with the
 //! informational diagnostic `LCL-L001`.
 //!
-//! The plan is a value in memory. Its form is not a stored format yet: no command writes
-//! it, and decision record 10 proposes how it will be written.
+//! The plan crosses a boundary, to a file or to the player, as JSON
+//! ([`Plan::to_json`]), in the form of decision record 10: a field `plan` with the version
+//! of the form ([`PLAN_VERSION`]), times in milliseconds, angles in degrees, and every
+//! default written in. [`plan_schema`] gives its JSON Schema, generated from these types.
 //!
 //! ```
 //! use lcl::lowering::{Action, Effect};
@@ -25,7 +27,11 @@
 
 use std::collections::BTreeSet;
 
+use schemars::JsonSchema;
+use serde::{Serialize, Serializer};
+
 use crate::diagnostic::{Diagnostic, Severity};
+use crate::schema::definition::{ObjectSchema, Type, view_schema};
 use crate::schema::short_field;
 use crate::semantic::successors;
 use crate::syntax::{Node, NodeKind, SyntaxTree};
@@ -36,8 +42,12 @@ use crate::syntax::{Node, NodeKind, SyntaxTree};
 /// whose author did not time it.
 pub const DEFAULT_DURATION_MS: u32 = 500;
 
+mod json;
+
+pub use json::{PLAN_VERSION, plan_schema};
+
 /// What the compiler gives the player: the scene description and the execution plan.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct Plan {
     /// The views of the document, in the order written.
     pub views: Vec<View>,
@@ -46,18 +56,22 @@ pub struct Plan {
 }
 
 /// A view of the scene description.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 pub struct View {
     /// The identifier of the view.
     pub id: String,
     /// `canvas`, `mermaid` or `image`.
     pub kind: String,
+    /// Its other fields, such as `size` or `background`, typed by the schema.
+    #[serde(serialize_with = "write_properties")]
+    #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
+    pub properties: Vec<(String, PropertyValue)>,
     /// The appearances of the view, in the order written, which is the order they are drawn.
     pub appearances: Vec<Appearance>,
 }
 
 /// One showing of an entity, a relation or a shape of its own, inside one view.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 pub struct Appearance {
     /// The name a reference gives it after the view's identifier and a slash: its own `id`,
     /// otherwise its entity, otherwise its relation.
@@ -66,12 +80,83 @@ pub struct Appearance {
     pub entity: Option<String>,
     /// The relation it shows, if any.
     pub relation: Option<String>,
-    /// Its other fields, such as `at` or `text`, with their values as written.
-    pub properties: Vec<(String, String)>,
+    /// Its other fields, such as `at` or `text`, typed by the schema, in the order written.
+    #[serde(serialize_with = "write_properties")]
+    #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
+    pub properties: Vec<(String, PropertyValue)>,
+}
+
+/// The value of a property of a view or an appearance, typed by the schema of LCL.
+///
+/// A number, a length or an angle is a number (an angle in degrees, a duration in
+/// milliseconds); a point, a size, a region or a range is a list; an expression, a color, a
+/// choice or a text is a text. The player reads values, never LCL.
+///
+/// ```
+/// use lcl::lowering::PropertyValue;
+///
+/// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {id: box, at: [10, 20.5], rotate: 45deg, text: '7'}\n";
+/// let plan = lcl::compile(source).plan.expect("no error");
+/// let properties = &plan.views[0].appearances[0].properties;
+/// assert_eq!(properties[0].1, PropertyValue::List(vec![PropertyValue::Number(10.0), PropertyValue::Number(20.5)]));
+/// assert_eq!(properties[1].1, PropertyValue::Number(45.0));
+/// assert_eq!(properties[2].1, PropertyValue::Text("7".to_owned()));
+/// ```
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum PropertyValue {
+    /// A number.
+    Number(
+        #[serde(serialize_with = "write_number")]
+        #[schemars(with = "f64")]
+        f64,
+    ),
+    /// A text, an expression that starts with `=`, a color or a word of a choice.
+    Text(String),
+    /// The items of a point, a size, a region, a range or another list.
+    List(Vec<PropertyValue>),
+}
+
+/// Write properties as one JSON object, in the order written.
+fn write_properties<S: Serializer>(
+    properties: &[(String, PropertyValue)],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(properties.iter().map(|(key, value)| (key, value)))
+}
+
+/// Write a number without a fraction as an integer: `560`, not `560.0`.
+#[allow(clippy::trivially_copy_pass_by_ref)] // the signature serde asks for
+fn write_number<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
+    // Below 2 to the 53, every integer is exact in a double.
+    if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
+        #[allow(clippy::cast_possible_truncation)]
+        let integer = *value as i64;
+        serializer.serialize_i64(integer)
+    } else {
+        serializer.serialize_f64(*value)
+    }
+}
+
+/// Write a point with [`write_number`] for each coordinate.
+fn write_point<S: Serializer>(value: &[f64; 2], serializer: S) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeTuple;
+    struct Coordinate(f64);
+    impl Serialize for Coordinate {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            write_number(&self.0, serializer)
+        }
+    }
+    let mut tuple = serializer.serialize_tuple(2)?;
+    for coordinate in value {
+        tuple.serialize_element(&Coordinate(*coordinate))?;
+    }
+    tuple.end()
 }
 
 /// The execution plan of one story.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Story {
     /// The identifier of the story.
     pub id: String,
@@ -80,11 +165,13 @@ pub struct Story {
 }
 
 /// One scene of a story, placed on its own timeline that starts at zero.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Scene {
     /// The identifier of the scene, which is also the checkpoint at its end.
     pub id: String,
-    /// The view the scene starts in, when every path into the scene gives the same one.
+    /// The view the scene starts in: the one it names, otherwise the one every path into it
+    /// leaves it in, when they agree.
     pub view: Option<String>,
     /// The time from the start of the scene to its end, in milliseconds.
     pub duration_ms: u32,
@@ -97,7 +184,8 @@ pub struct Scene {
 }
 
 /// A checkpoint inside a scene: a state the player can restore exactly.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Checkpoint {
     /// The identifier of the checkpoint.
     pub id: String,
@@ -106,7 +194,8 @@ pub struct Checkpoint {
 }
 
 /// An action placed on the timeline of its scene.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Step {
     /// The time the action starts, from the start of the scene, in milliseconds.
     pub start_ms: u32,
@@ -114,12 +203,15 @@ pub struct Step {
     pub duration_ms: u32,
     /// How the action moves through its duration.
     pub easing: Easing,
-    /// What the action does.
+    /// What the action does. In JSON its fields sit beside the step's, under the key
+    /// `action` for its name.
+    #[serde(flatten)]
     pub action: Action,
 }
 
 /// How an action moves through its duration.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
 pub enum Easing {
     /// The same speed throughout, for continuous things such as a clock or a flow.
     Linear,
@@ -132,7 +224,8 @@ pub enum Easing {
 }
 
 /// How a transition between two views is drawn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
 pub enum Effect {
     /// Each appearance of an entity both views show moves to its place in the new view.
     Morph,
@@ -150,7 +243,8 @@ pub enum Effect {
 /// Nothing moves in it: a cut stays a cut, and every other effect becomes a short crossfade
 /// that highlights the entities a morph would have moved, so the viewer still sees what
 /// becomes what.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Reduced {
     /// [`Effect::Cut`] or [`Effect::Crossfade`].
     pub effect: Effect,
@@ -189,19 +283,31 @@ fn transition(from: Option<&str>, to: &str, effect: Effect, matched: Vec<String>
 }
 
 /// What an action does. Targets are written as references: `pod` or `view/pod`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(tag = "action", rename_all = "kebab-case")]
 pub enum Action {
     /// Show the targets.
-    Reveal(Vec<String>),
+    Reveal {
+        /// What appears.
+        targets: Vec<String>,
+    },
     /// Hide the targets.
-    Hide(Vec<String>),
+    Hide {
+        /// What disappears.
+        targets: Vec<String>,
+    },
     /// Draw attention to the targets and dim the rest.
-    Spotlight(Vec<String>),
+    Spotlight {
+        /// What is drawn attention to.
+        targets: Vec<String>,
+    },
     /// Change the opacity of the targets.
     Fade {
         /// What fades.
         targets: Vec<String>,
         /// The opacity at the end, from 0 to 1.
+        #[serde(serialize_with = "write_number")]
+        #[schemars(with = "f64")]
         to: f64,
     },
     /// Move the targets.
@@ -209,10 +315,15 @@ pub enum Action {
         /// What moves.
         targets: Vec<String>,
         /// The point it moves to, in scene units.
+        #[serde(serialize_with = "write_point")]
+        #[schemars(with = "[f64; 2]")]
         to: [f64; 2],
     },
     /// Move the camera to frame the targets, or the whole view when there are none.
-    Zoom(Vec<String>),
+    Zoom {
+        /// What the camera frames.
+        targets: Vec<String>,
+    },
     /// Change the view.
     Transition {
         /// The view before, when it is known when compiling.
@@ -375,6 +486,13 @@ impl<'a> Lowering<'a> {
     fn view(&self, view: &Node) -> Option<View> {
         let id = text(view, "id")?.to_owned();
         let kind = text(view, "kind")?.to_owned();
+        let schema = view_schema(&kind);
+        let appearance_schema = schema
+            .and_then(|schema| schema.field("appearances"))
+            .and_then(|field| match field.ty {
+                Type::List(Type::Object(object)) => Some(*object),
+                _ => None,
+            });
         let appearances = list(view, "appearances")
             .iter()
             .filter_map(|appearance| {
@@ -384,15 +502,8 @@ impl<'a> Lowering<'a> {
                     .map(str::to_owned)
                     .or_else(|| entity.clone())
                     .or_else(|| relation.clone())?;
-                let properties = appearance
-                    .entries()
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|entry| {
-                        !matches!(entry.key.name.as_str(), "id" | "entity" | "relation")
-                    })
-                    .map(|entry| (entry.key.name.clone(), self.written(&entry.value)))
-                    .collect();
+                let properties =
+                    self.properties(appearance, appearance_schema, &["id", "entity", "relation"]);
                 Some(Appearance {
                     name,
                     entity,
@@ -401,11 +512,63 @@ impl<'a> Lowering<'a> {
                 })
             })
             .collect();
+        let properties = self.properties(view, schema, &["id", "kind", "appearances"]);
         Some(View {
             id,
             kind,
+            properties,
             appearances,
         })
+    }
+
+    /// The fields of a mapping other than `skip`, each typed by its schema.
+    fn properties(
+        &self,
+        node: &Node,
+        schema: Option<&ObjectSchema>,
+        skip: &[&str],
+    ) -> Vec<(String, PropertyValue)> {
+        node.entries()
+            .unwrap_or_default()
+            .iter()
+            .filter(|entry| !skip.contains(&entry.key.name.as_str()))
+            .map(|entry| {
+                let ty = schema
+                    .and_then(|schema| schema.field(&entry.key.name))
+                    .map(|field| field.ty);
+                (entry.key.name.clone(), self.typed(&entry.value, ty))
+            })
+            .collect()
+    }
+
+    /// A value typed by the schema, which has checked it.
+    fn typed(&self, node: &Node, ty: Option<Type>) -> PropertyValue {
+        let scalar = node.scalar().map(|scalar| scalar.value.as_str());
+        let as_text = || PropertyValue::Text(self.written(node));
+        match (ty, node.items()) {
+            (Some(Type::Point | Type::Size | Type::Region | Type::Range), Some(items)) => {
+                PropertyValue::List(
+                    items
+                        .iter()
+                        .map(|item| self.typed(item, Some(Type::NumberOrExpression)))
+                        .collect(),
+                )
+            }
+            (_, Some(items)) => {
+                PropertyValue::List(items.iter().map(|item| self.typed(item, None)).collect())
+            }
+            (Some(Type::Number | Type::Length | Type::NumberOrExpression), None) => {
+                number(node).map_or_else(as_text, PropertyValue::Number)
+            }
+            (Some(Type::Angle), None) => scalar
+                .and_then(|value| value.strip_suffix("deg"))
+                .and_then(|degrees| degrees.parse().ok())
+                .map_or_else(as_text, PropertyValue::Number),
+            (Some(Type::Duration), None) => scalar
+                .and_then(milliseconds)
+                .map_or_else(as_text, |ms| PropertyValue::Number(f64::from(ms))),
+            _ => as_text(),
+        }
     }
 
     /// A value as written: the text of a scalar, or the source of a collection.
@@ -439,9 +602,11 @@ impl<'a> Lowering<'a> {
             .enumerate()
             .filter_map(|(at, scene)| {
                 let timeline = self.scene(scene, entry[at], true);
+                // A scene that names its view starts in it; another starts where it is entered.
+                let start = text(scene, "view").map_or(entry[at], Known::View);
                 Some(Scene {
                     id: text(scene, "id")?.to_owned(),
-                    view: entry[at].view(),
+                    view: start.view(),
                     duration_ms: timeline.end_ms,
                     steps: timeline.steps,
                     checkpoints: timeline.checkpoints,
@@ -585,10 +750,10 @@ impl<'a> Lowering<'a> {
         let value = written.value;
         let targets = || written.words("target");
         let lowered = match written.name {
-            "reveal" => (Action::Reveal(targets()), Easing::EaseOut),
-            "hide" => (Action::Hide(targets()), Easing::EaseIn),
-            "spotlight" => (Action::Spotlight(targets()), Easing::EaseInOut),
-            "zoom" => (Action::Zoom(targets()), Easing::EaseInOut),
+            "reveal" => (Action::Reveal { targets: targets() }, Easing::EaseOut),
+            "hide" => (Action::Hide { targets: targets() }, Easing::EaseIn),
+            "spotlight" => (Action::Spotlight { targets: targets() }, Easing::EaseInOut),
+            "zoom" => (Action::Zoom { targets: targets() }, Easing::EaseInOut),
             "fade" => {
                 let to = written.field("to").and_then(number).unwrap_or_default();
                 let targets = targets();

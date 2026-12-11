@@ -1,0 +1,151 @@
+---
+title: "The plan"
+type: reference
+area: reference
+date: 2026-12-11
+summary: "Every key of the written plan, the JSON that lonely-chart build writes and the player reads, with its type and its meaning."
+---
+
+# The plan
+
+This page lists every key of the written plan: the JSON file that
+[`lonely-chart build`](commands.md#build) writes beside a document and the player reads. It
+is complete for version 0 of the form. The keys are in the order the file writes them, from
+the top of the file down. [Build a plan](../guide/language/build-a-plan.md) builds one and
+reads it.
+
+## How to read an entry
+
+Each part of the plan has a table: the key, the type of its value in JSON, and what it
+means. A type such as `string or null` means the key is always written, with `null` when
+there is no value. Times are integers of milliseconds, measured from the start of the scene.
+
+The JSON Schema of the form is `packages/contracts/plan.schema.json`, generated from the
+Rust types of `crates/lcl/src/lowering/`. A test fails when the two differ, so this page,
+the schema and the types change together.
+
+## The file
+
+| Key | Type | Meaning |
+|---|---|---|
+| `plan` | integer | The version of the form, [`PLAN_VERSION`](#the-version). Today `0` |
+| `views` | array of [views](#a-view) | The views of the document, in the order written |
+| `stories` | array of [stories](#a-story) | The stories of the document, in the order written |
+
+## The scene description
+
+### A view
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the view |
+| `kind` | string | `canvas`, `mermaid` or `image` |
+| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `source` or `asset`, in the order written |
+| `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
+
+### An appearance
+
+| Key | Type | Meaning |
+|---|---|---|
+| `name` | string | The name a reference gives it after the view and a slash: its own `id`, otherwise its entity, otherwise its relation |
+| `entity` | string or null | The entity it shows |
+| `relation` | string or null | The relation it shows |
+| `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order written |
+
+### A value
+
+A value of `properties` is typed by the schema of LCL, so the player reads values, never
+LCL.
+
+| Written in LCL | In the plan |
+|---|---|
+| A number or a length: `40` | A number: `40` |
+| An angle: `45deg` | A number of degrees: `45` |
+| A duration: `1.2s` | A number of milliseconds: `1200` |
+| A point, a size, a region or a range: `[200, 480]` | An array of numbers: `[200, 480]` |
+| An expression: `=height * 2` | A string: `"=height * 2"` |
+| A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"` |
+
+A number without a fraction is written as an integer: `560`, not `560.0`.
+
+## The execution plan
+
+### A story
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the story |
+| `scenes` | array of [scenes](#a-scene) | The scenes in the order written. The first one starts the story |
+
+### A scene
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the scene, which is also the checkpoint at its end |
+| `view` | string or null | The view the scene starts in: the one it names, otherwise the one every path into it leaves it in. `null` when the paths disagree, and the player then keeps the view it shows |
+| `durationMs` | integer | The time from the start of the scene to its end |
+| `steps` | array of [steps](#a-step) | The actions, each placed on the timeline of the scene |
+| `checkpoints` | array of [checkpoints](#a-checkpoint) | The checkpoints the scene declares, besides the one at its end |
+| `next` | array of strings | The scenes it leads to: its `next`, its choices, or the scene after it |
+
+### A checkpoint
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the checkpoint |
+| `atMs` | integer | Its time from the start of the scene |
+
+### A step
+
+A step holds its place on the timeline and, beside it, the keys of its action.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `startMs` | integer | When the action starts |
+| `durationMs` | integer | How long it lasts. 500 when the document names no duration |
+| `easing` | string | `linear`, `ease-in`, `ease-out` or `ease-in-out`. When the document names none: `ease-out` for what enters, `ease-in` for what leaves, `ease-in-out` for what moves or changes |
+| `action` | string | The name of the action, which says which other keys the step has |
+
+### The actions
+
+| `action` | Its other keys | What it does |
+|---|---|---|
+| `reveal` | `targets`: array of references | Shows the targets |
+| `hide` | `targets` | Hides the targets |
+| `spotlight` | `targets` | Draws attention to the targets and dims the rest |
+| `zoom` | `targets` | Frames the targets, or the whole view when there are none |
+| `fade` | `targets`; `to`: number from 0 to 1 | Changes the opacity of the targets |
+| `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units |
+| `set-state` | `target`: string; `state`: string | Changes the state of an entity that has a component |
+| `set` | `signal`: string; `to`: string | Changes a signal to a number or an expression, written as text |
+| `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced` | Changes the view |
+
+A reference is an identifier, or a view and an identifier joined by `/`, such as
+`hosts/receiver-network`.
+
+In a `transition`, `effect` is `morph`, `crossfade`, `zoom` or `cut`; `matched` lists, for a
+morph, the entities both views show, in the order of the new view; `from` is `null` when the
+view before is not known when compiling. `reduced` is what the player plays when the viewer
+asks for reduced motion:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `effect` | string | `cut` or `crossfade` |
+| `durationMs` | integer | `0` for a cut, `200` otherwise |
+| `highlight` | array of strings | The entities to highlight in the new view |
+
+`wait`, `together`, `then` and `checkpoint` are not steps: they place the steps on the
+timeline, and a checkpoint becomes an entry of `checkpoints`.
+
+## The version
+
+The form is at version `0` while it may still change. It becomes `1` when the first golden
+presentation plays from it; after that, a change to the form raises the version and comes
+with a migration of stored plans
+([decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)).
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with version 0 of the form and the command `build`. |

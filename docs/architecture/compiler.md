@@ -230,8 +230,9 @@ The lowering stage turns the checked document into a `Plan` with two halves.
 
 *   **The scene description** is the views and their appearances in the order they are
     drawn. Each appearance has the name a reference gives it after the view and a slash
-    (its own `id`, otherwise its entity, otherwise its relation) and keeps its other fields
-    as written, until the typed tree of build step 3 gives them types.
+    (its own `id`, otherwise its entity, otherwise its relation). Its other fields, and the
+    fields of the view such as `size`, are typed by the schema: a point is a list of
+    numbers, an angle a number of degrees, a text a text.
 *   **The execution plan** is, for each story, its scenes. A scene has the view it starts
     in, its steps on a timeline that starts at zero, its checkpoints, its duration and the
     scenes it leads to. The view is followed through the story the way the semantic stage
@@ -291,9 +292,28 @@ moved, so the viewer still sees what becomes what.
 | `effect: zoom` or `effect: crossfade` | As written | Crossfade of 200 ms |
 | `effect: cut` | Cut | Cut |
 
-The form in which a plan is written to a file and read by the player is proposed in
-[decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
-and waits for the owner.
+### How a plan is written
+
+A plan crosses a boundary, to a file or to the player, as JSON
+([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)).
+`Plan::to_json` writes it with a field `plan` for the version of its form, `PLAN_VERSION`,
+which is 0 while the form may still change. The same plan always gives the same bytes.
+
+```mermaid
+flowchart LR
+    types["Rust types of<br/>lcl::lowering"] -- "serde" --> json["document.plan.json"]
+    types -- "schemars" --> schema["packages/contracts/<br/>plan.schema.json"]
+    schema -. "generated, with the player" .-> ts["TypeScript types"]
+    json --> player["the player<br/>(not built)"]
+    ts -.-> player
+```
+
+The diagram shows the one direction in which the types flow: the Rust types give both the
+JSON and its schema, and the schema will give the TypeScript types of the player. Dashed
+arrows are not built. A test compares the generated schema with the committed one, so a
+change to the form is seen in review. Every default is written in, so the player never
+chooses a duration or an easing. [The plan](../reference/plan.md) lists every key, and
+`lonely-chart build` writes the file ([Build a plan](../guide/language/build-a-plan.md)).
 
 ### How a transaction changes a document
 
@@ -400,7 +420,7 @@ view `flow`, whole
 -       - {entity: customer, at: [100, 300]}
 +       - {entity: customer, at: [160, 300]}
 --- the patch of the drag
-appearance `customer` of view `flow`: [("at", "[160, 300]")]
+appearance `customer` of view `flow`: {"name":"customer","entity":"customer","relation":null,"properties":{"at":[160,300]}}
 --- the inverse of the drag: [Splice { start: 246, end: 256, text: "[100, 300]" }]
 --- undone, the bytes are the same: true
 ```
@@ -408,7 +428,7 @@ appearance `customer` of view `flow`: [("at", "[160, 300]")]
 The rename kept the comment `# who pays` and the three spaces after `title:`, and changed
 the reference in the view. Its patch sends the view whole, because the name of an
 appearance changed. The drag replaced the ten bytes of the value, and its patch sends one
-appearance.
+appearance, printed here in the JSON of [the plan](../reference/plan.md).
 
 A drag on the document of 1,000 entities takes a median of 9.3 milliseconds natively and
 11.0 to 12.0 milliseconds in V8, under the budget of 16 milliseconds for a frame. Right
@@ -480,6 +500,9 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The plan is written as JSON with a generated schema, and the values of views and appearances are typed ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
+| 2026-12-11 | Corrected: a scene that names its `view` started where the scenes before it left the story, so the first scene of a story had no view; it now starts in the view it names ([the written plan](../verification/2026-12-11-the-written-plan.md)). |
+| 2026-12-11 | The form of a written plan is decided ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | The module `transaction` changes a document, with the inverse and the patch ([design 5](designs/05-transactions.md), [transactions](../verification/2026-12-11-transactions.md)). |
 | 2026-12-11 | The module `format` writes the canonical form ([design 4](designs/04-the-canonical-form.md)). |
 | 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |
