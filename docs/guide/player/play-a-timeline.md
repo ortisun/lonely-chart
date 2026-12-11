@@ -70,8 +70,22 @@ Each timeline has an address, which the list on the right links to:
 http://127.0.0.1:5173/timelines.html?timeline=pythagoras
 ```
 
-<!-- gallery:start -->
-<!-- gallery:end -->
+| Name in the address | Title | What it shows of the engine |
+|---|---|---|
+| `shapes` | From a square to a circle | Drawing a path, transforming one shape into another, filling, fading |
+| `pythagoras` | The theorem of Pythagoras | Moving and turning objects, sections, text placed beside shapes |
+| `camera` | The camera moves | Panning and zooming the camera, a text fixed in the frame |
+| `follow` | One object follows another | Updaters: a label and a line set from a moving dot |
+| `derivative` | A secant becomes a tangent | Axes with numbers, a plot, a secant set from a value that is animated, numbers that count |
+| `formula` | A square of a sum, expanded | TeX typeset by MathJax, matching terms from one formula to the next, a brace with a label |
+| `solids` | Solids, and a camera that turns | A sphere, a torus and a cone lit by a point of light, a camera that turns around them |
+| `network` | A network, laid out and pointed at | A graph laid out as a ring and as a tree, and the animations that point at something |
+
+A timeline that typesets TeX, `formula`, waits for MathJax before it plays: the page loads
+it the first time, as a part of its own, which takes a moment on a slow network. The other
+timelines do not load it.
+
+![The page of timelines in the light theme, playing "A square of a sum, expanded": the formula a squared plus 2 a b plus b squared, the a in blue and the b in orange, with the words of the step under the canvas.](../../assets/engine/formula-light.jpg)
 
 An address that names no timeline of the gallery shows "No timeline has this name" and the
 list to choose from.

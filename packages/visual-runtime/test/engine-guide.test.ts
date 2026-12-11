@@ -1,9 +1,10 @@
 // The examples of the guide "Animate with a timeline" (docs/guide/engine/animate-with-a-timeline.md),
 // run as they are written there, with the output the page shows. A change that breaks one of
 // them breaks the page, and this test says so.
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 
-import { BLUE, Circle, DOWN, Dot, ORANGE, Square, Text, UP, create, fadeOut, rate, record, transform } from "../src/index.ts";
+import { BLUE, Circle, DOWN, Dot, MathTex, ORANGE, Square, type TexRenderer, Text, UP, create, fadeOut, rate, record, transform, transformMatchingTex, write } from "../src/index.ts";
+import { createMathJaxRenderer } from "../src/tex/mathjax.ts";
 
 describe("the guide to timelines", () => {
   test("records the first timeline, with its steps, its section and its words", () => {
@@ -128,6 +129,38 @@ describe("the guide for a person coming from Manim", () => {
   test("a text does not morph into a shape, and the error says what to use", () => {
     expect(() => record((stage) => stage.play(transform(new Text("a"), new Circle())))).toThrow(
       "A text cannot turn into a shape, nor a shape into a text: use fadeTransform, or TeX for letters that morph.",
+    );
+  });
+});
+
+describe("the guide's formula", () => {
+  let tex: TexRenderer;
+  beforeAll(async () => {
+    tex = await createMathJaxRenderer();
+  });
+
+  test("a square of a sum, expanded, lasts three seconds and ends as one formula of nine glyphs", () => {
+    const timeline = record(
+      (stage) => {
+        const colors = { a: BLUE, b: ORANGE };
+        const square = new MathTex("(", "a", "+", "b", ")^2", { texToColorMap: colors });
+        const expanded = new MathTex("a^2", "+", "2", "a", "b", "+", "b^2", { texToColorMap: colors });
+        stage.play(write(square));
+        stage.play(transformMatchingTex(square, expanded), { runTime: 2 });
+      },
+      { tex },
+    );
+    expect(timeline.durationMs).toBe(3000);
+    expect(timeline.frameAt(3000).marks.length).toBe(9);
+    // The color map isolates each a and b, so a^2 is two parts: 9 parts and 9 glyphs.
+    const shown = timeline.seek(3000);
+    expect(shown.length).toBe(1);
+    expect(shown[0]?.getFamily().length).toBe(19);
+  });
+
+  test("a formula made without a renderer says what to give record", () => {
+    expect(() => record((stage) => stage.add(new MathTex("x^2")))).toThrow(
+      'This recording has no TeX renderer to typeset "x^2": give record a TeX renderer: `record(construct, { tex: await createMathJaxRenderer() })`, with createMathJaxRenderer from `@lonely-chart/visual-runtime/mathjax`.',
     );
   });
 });

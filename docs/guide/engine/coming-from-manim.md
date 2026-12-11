@@ -125,8 +125,50 @@ drawn as it is in both themes; prefer a token.
 
 ## What is built
 
-<!-- capabilities:start -->
-<!-- capabilities:end -->
+Every capability of Manim that explains something on a screen, by area, with its state
+here. "Built" means under Manim's name, camel cased, and with its behavior; "built
+differently" says what differs and why; "not built" says why not. The names are in
+[the reference](../../reference/engine.md).
+
+### Objects, animations and the scene
+
+| State | Capabilities |
+|---|---|
+| Built | `Mobject`, `VMobject`, `Group`, `VGroup`, `VDict`; every shape of `geometry` (arcs, circles, dots, ellipses, annuli, sectors, lines, dashed lines, tangent lines, arrows, vectors, curved and double arrows, polygons, regular polygons, stars, rectangles, squares, rounded rectangles, cubic curves, elbows, angles, right angles, surrounding and background rectangles, crosses, underlines, screen rectangles); `Polygram`, `Cutout`, `ConvexHull`, `ArcPolygon`, `CurvesAsSubmobjects`; the six arrow tips and `StealthTip`; `Create`, `Uncreate`, `DrawBorderThenFill`, `Write`, `Unwrite`, `ShowIncreasingSubsets`, `ShowSubmobjectsOneByOne`, `AddTextLetterByLetter`, `RemoveTextLetterByLetter`; `FadeIn`, `FadeOut` with shift and scale; `GrowFromPoint`, `GrowFromCenter`, `GrowFromEdge`, `GrowArrow`, `SpinInFromNothing`; `Transform`, `ReplacementTransform`, `TransformFromCopy`, `ClockwiseTransform`, `CounterclockwiseTransform`, `FadeTransform`, `FadeTransformPieces`, `MoveToTarget`, `Restore`, `ApplyFunction`, `ApplyPointwiseFunction`, `ApplyMatrix`, `ApplyComplexFunction`, `FadeToColor`, `ScaleInPlace`, `ShrinkToCenter`, `CyclicReplace`, `Swap`, `SpiralIn`; `Rotate`, `Rotating`, `MoveAlongPath`, `Homotopy`, `MaintainPositionRelativeTo`, `UpdateFromFunc`, `UpdateFromAlphaFunc`; `AnimationGroup`, `LaggedStart`, `LaggedStartMap`, `Succession`; `.animate`; every rate function of Manim, and the easings of CSS; sections; subcaptions; `TracedPath`; the moving camera |
+| Built differently | Updaters are told the time, not `dt` (above). `Text` and `Paragraph` are drawn by the browser and do not morph into shapes (above). Colors are tokens of the theme (above). A field is replaced, never changed in place (above). Manim's `Label` is `BoxedLabel`, since `Label` names the label of a node here |
+| Not built | `MarkupText` and Pango markup: the words of a text are one style. `Code`, with its highlighting: no golden presentation needs it yet. `VectorizedPoint` as an object of its own: a `Dot` of radius 0 does its work. The interactive scene (`interactive_embed`), the OpenGL renderer, shaders, sound and the export of a video |
+
+### Coordinates and plots
+
+| State | Capabilities |
+|---|---|
+| Built | `ValueTracker`, `ComplexValueTracker`, `DecimalNumber`, `Integer`, `Variable`, `ChangeDecimalToValue`, `ChangingDecimal`; `ParametricFunction` with discontinuities, `FunctionGraph`, `ImplicitFunction`; `NumberLine` with ticks, numbers, labels, a tip and linear or logarithmic scaling, `UnitInterval`; `Axes` with `c2p` and `p2c`, labels and coordinates, `plot`, parametric, implicit, polar and line graphs, derivative and antiderivative graphs, graph labels, vertical and horizontal lines, `getArea` between two graphs, Riemann rectangles, the slope and angle of a tangent, `getSecantSlopeGroup`; `ThreeDAxes`, `NumberPlane`, `ComplexPlane`, `PolarPlane`; `BarChart` with `changeBarValues`; `ArrowVectorField`, `StreamLines` and their flow |
+| Built differently | A logarithmic axis takes its range in the numbers themselves, `[1, 1000]`, not in exponents. Ticks of a range without a step come from `d3-scale`. An area and Riemann rectangles have one paint, not a gradient, and rectangles under the axis are vermilion. Stream lines are integrated by fourth-order Runge-Kutta from a seeded grid, and each line has one paint. A vector that is not finite is an error, where Manim warns and draws nothing |
+| Not built | `plot_surface` over axes: draw a `Surface`. Gradients along a stroke. `VectorField.nudge` and `start_submobject_movement`, which move objects by small steps one after the other and so cannot be sought. The `@` operator, which TypeScript does not have: call `c2p` |
+
+### TeX, braces, matrices and tables
+
+| State | Capabilities |
+|---|---|
+| Built | `MathTex`, `SingleStringMathTex`, `Tex`, `Title`, `BulletedList`; parts by TeX, `set_color_by_tex`, `substrings_to_isolate`, `{{ }}`, `tex_to_color_map`; `TransformMatchingShapes`, `TransformMatchingTex` with a key map, and `TransformMatchingStrings` of 3Blue1Brown; `Brace`, `BraceLabel`, `BraceText`, `BraceBetweenPoints`; `Matrix`, `IntegerMatrix`, `DecimalMatrix`, `MobjectMatrix`; `Table`, `IntegerTable`, `DecimalTable`, `MathTable`, `MobjectTable` |
+| Built differently | TeX is typeset by MathJax 4 in the browser, not by LaTeX, so there is no preamble and no template: a `macros` option gives what `\newcommand` would. Colors are set with `setColorByTex`, not `\color`, so they follow the theme. A glyph knows what it is, so a matching transform pairs glyphs by identity, not by the order of the source. A `BulletedList` is a stack of formulas |
+| Not built | LaTeX packages outside MathJax's (TikZ, `\usepackage`), line breaks inside `Tex`, `ArcBrace`, and the background rectangles of matrices and tables. A notation drawn with strokes (`\enclose{circle}`) and a character the font lacks are refused with an error that names them |
+
+### Solids and the camera in space
+
+| State | Capabilities |
+|---|---|
+| Built | The camera of a solid scene, with `phi`, `theta`, `gamma`, `zoom` and a focal distance; `move_camera`, the ambient rotation and the illusion of depth; objects fixed in the frame and facing the camera; `Surface` with a checkerboard or colors by value, `Sphere`, `Dot3D`, `Cube`, `Prism`, `Cone`, `Cylinder`, `Torus`, `Line3D`, `Arrow3D`, `Tetrahedron`, `Octahedron`, `Icosahedron`, `Dodecahedron`, `Polyhedron`; the shading of Manim's point of light |
+| Built differently | Each face has one lit paint, not a gradient. Lighting is two sided, so the side seen is the side lit. The faces of a closed opaque solid that look away are not drawn, which halves the marks. A `Line3D` is a stroke as wide as Manim's cylinder |
+| Not built | `ConvexHull3D`, the exponential projection, a light that moves, and the updater that rebuilds a polyhedron from moved corners |
+
+### Indication, graphs and files
+
+| State | Capabilities |
+|---|---|
+| Built | `Indicate`, `Flash`, `FocusOn`, `Circumscribe`, `ShowPassingFlash`, `ShowPassingFlashWithThinningStrokeWidth`, `Wiggle`, `ApplyWave`, `Blink`, `Broadcast`, and the frame flashes of 3Blue1Brown; `Graph` and `DiGraph` with the circular, shell, spiral, partite, random, spring and tree layouts, labels, and vertices and edges added and removed; `LabeledDot`, `AnnotationDot`, `LabeledLine`, `LabeledArrow`; `SVGMobject` as `SvgMobject`; `ImageMobject` |
+| Built differently | `Blink` refuses more than three flashes a second, the limit for content that may cause seizures. The spring layout runs the forces of `d3-force` for a fixed number of steps with a seeded generator, with no timer, and the tree layout is the tidy tree of `d3-hierarchy`. Edges run from rim to rim. An SVG file is read by the engine's own reader, which refuses a script, an external reference, a style sheet and any element it does not draw, by name. An image needs words that say what it shows, `alt`, and takes a `data:` or relative address only |
+| Not built | The planar, spectral and Kamada-Kawai layouts, which need networkx; `WiggleOutThenIn`, `TurnInsideOut` and `FlashyFadeIn` of 3Blue1Brown; the filters and pixel arrays of an image, since the engine decodes no picture |
 
 ## History
 

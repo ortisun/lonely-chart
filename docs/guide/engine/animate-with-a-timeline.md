@@ -157,6 +157,38 @@ animation, as in Manim.
 > for out of order. `clock.time` is the time of the timeline and `clock.elapsed` the time
 > since the updater was added, both in seconds.
 
+## Typeset a formula
+
+A formula is TeX, typeset by MathJax into outlines whose parts can be matched from one
+formula to the next. MathJax is given to `record` as a port, `tex`, because it is large and
+starts once, asynchronously; the program itself stays synchronous:
+
+```ts
+import { BLUE, MathTex, ORANGE, record, transformMatchingTex, write } from "@lonely-chart/visual-runtime";
+import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
+
+const tex = await createMathJaxRenderer();
+const timeline = record(
+  (stage) => {
+    const colors = { a: BLUE, b: ORANGE };
+    const square = new MathTex("(", "a", "+", "b", ")^2", { texToColorMap: colors });
+    const expanded = new MathTex("a^2", "+", "2", "a", "b", "+", "b^2", { texToColorMap: colors });
+    stage.play(write(square));
+    stage.play(transformMatchingTex(square, expanded), { runTime: 2 });
+  },
+  { tex },
+);
+
+timeline.durationMs; // 3000
+timeline.frameAt(3000).marks.length; // 9: one for each glyph
+```
+
+Each string given to `MathTex` is a part, and `texToColorMap` paints each a and each b,
+isolating it as a part of its own, as Manim does: `a^2` becomes the parts `a` and `^2`. `transformMatchingTex` moves the glyphs that appear in both formulas, the a and the b,
+to their new places, and fades the brackets and the exponent out and the new terms in. A
+formula made without `tex` is refused, with the line to add. In the gallery, an entry that
+typesets TeX says so with `tex: true`, and the page of timelines loads MathJax for it.
+
 ## Add it to the gallery and play it
 
 The page of timelines plays the timelines of `packages/player/src/gallery/`. Add one in two
@@ -196,14 +228,16 @@ The engine refuses what it cannot record, with a sentence that says what to do:
 | `stage.play()` | play needs an animation: use wait to let time pass. |
 | `stage.wait(-1)` | wait takes a time of 0 or more seconds. |
 | `new Text("two\nlines")` | A Text holds one line: use Paragraph for several lines. |
+| `new MathTex("x^2")` in a recording without `tex` | This recording has no TeX renderer to typeset "x^2": give record a TeX renderer: `record(construct, { tex: await createMathJaxRenderer() })`, with createMathJaxRenderer from `@lonely-chart/visual-runtime/mathjax`. |
 | Two objects named `"same"` on one stage | Two objects on the stage are named "same": a name is the key of one object. |
 | `record` inside a program given to `record` | A timeline is already being recorded: record one at a time. |
 | A color token the theme does not have, such as `token("category.pink")` | The theme has no color token `category.pink`. (when the renderer draws) |
 
-A mistake the engine cannot see is to change a field of an object in place, such as
-`square.points.push(point)`. The timeline keeps the state of each step by keeping the fields
-of each object, so a change in place changes the past as well. Use the methods of the
-objects, which replace their fields.
+A mistake the engine cannot see is to change a field of an object in place. The timeline
+keeps the state of each step by keeping the fields of each object, so a change in place
+changes the past as well. The types refuse the common case, since the points of a path are
+read only (`square.points[0] = point` does not compile); use the methods of the objects,
+which replace their fields.
 
 ## Limits
 
@@ -212,8 +246,11 @@ objects, which replace their fields.
     ([decision record 13](../../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
 *   **One line of text a `Text`.** Text is drawn by the browser in the font of the theme. A
     text cannot morph letter by letter into another; TeX can, through its outlines.
-*   **Measured once.** The width of a text is measured when it is made, with the measure the
-    page gives to `record`, or estimated from its characters in a test.
+*   **Measured by the page.** The width of a text is measured with the measure the page
+    gives to `record`, or estimated from its characters in a test, when it is made and again
+    when `setText` changes it.
+*   **TeX in a page, not in a story.** MathJax is loaded by the page of timelines when a
+    timeline asks for it; the player of a story and its offline file do not carry it.
 *   What each name of Manim became, and what is not built, is in
     [Coming from Manim](coming-from-manim.md).
 
@@ -229,4 +266,5 @@ objects, which replace their fields.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Typeset a formula with MathJax; the points are read only; a text is measured again by `setText`. |
 | 2026-12-11 | First written, with the engine ([the note](../../verification/2026-12-11-the-animation-engine.md)). |

@@ -3,20 +3,19 @@ title: "Design 7: The animation engine"
 type: design
 area: architecture
 number: 7
-status: partly-built
+status: built
 date: 2026-12-11
 summary: "The specification of the animation engine: Manim's model of objects and animations, recorded into timelines that the runtime evaluates at any time and the renderer draws as SVG."
 ---
 
 # Design 7: The animation engine
 
-*   **Status:** Drafted and partly built on 2026-12-11, in one branch, `feature/animation-engine`.
-*   **What works:** `record` and the stage, the objects of geometry and text, the animations
-    of creation, fading, growing, turning, moving and transforming, their composition,
-    updaters, traced paths, the camera that pans and zooms, the marks and paints drawn by the
-    SVG renderer in both themes, the page of timelines and its gallery. The areas built by
-    parallel engineers on the same day (coordinates and plots, TeX, solids, indication and
-    graphs) are listed with their state in [section 7](#7-what-the-build-changed).
+*   **Status:** Drafted and built on 2026-12-11, in one branch, `feature/animation-engine`.
+*   **What works:** every build step of [section 4](#4-build-steps): the core, coordinates
+    and plots, TeX through MathJax, solids, graphs, SVG files, images and indication, drawn
+    by the SVG renderer in both themes and played by the page of timelines, whose gallery has
+    a timeline for each area. What is not built, and why, is in
+    [Coming from Manim](../../guide/engine/coming-from-manim.md#what-is-built).
 *   **Owner's request:** [the brief](../../project/briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md):
     "refaçam todas as capacidades em algo nativo do browser/d3", then "Deixe uma engine só".
 *   **The page for a user:** [Animate with a timeline](../../guide/engine/animate-with-a-timeline.md).
@@ -157,5 +156,24 @@ The figures are in [the note](../../verification/2026-12-11-the-animation-engine
     the timeline played was measured by the estimate, not by the page's measure it was
     recorded with, so its width could differ from the recording's. Found by the engineer of
     the plotting area; a test in `test/engine.test.ts` holds it.
+*   **`Label` is `BoxedLabel`.** Manim's text in a box clashed with `Label`, the type of the
+    label of a node of a frame, which is public already.
+*   **The `alt` of an image reaches its mark,** found missing by the engineer of the
+    indication area. The page of timelines does not read it yet: the canvas is one image.
 *   **Images are refused at the renderer as well**, not only where an image object is made:
     a frame is data, and the renderer is where it meets the page.
+
+### Gaps the build found and left open
+
+Each was found by the engineer of an area and worked around inside the area; each is a
+change to the core that a later branch can make.
+
+| Gap | Where | Proposed change |
+|---|---|---|
+| `copy` remaps a field that holds a member, or an array of members, but not a `Map` or an array of arrays | `src/mobject/mobject.ts`, `copy` | Remap them too, or keep the limit and say so in the code |
+| A parent's updaters run before its children's | `src/mobject/mobject.ts`, `update` | A hook that runs after the children; `Graph` overrides `update` for now |
+| A group with its own run time rescales its children, so `animationGroup([blink(x)], { runTime: 0.2 })` passes the limit of three flashes a second | `src/animation/composition.ts` | The group asks each child to check its timing at the scale it gets |
+| A line between two circles stops at the corner of their boxes | `src/mobject/vmobject.ts`, `boundaryPoint` | The rim of a circle, as graphs use |
+| The fill of a face is lit without the place of the face, and its stroke is never lit | `src/mobject/vmobject.ts`, `toMark` | Pass the center of the path, and light the stroke; solids do it themselves for now |
+| A camera never turned does not sort by depth, so an open or translucent surface needs `setOrientation({})` first | `src/timeline/stage.ts`, `compose` | Decide it by the objects of the scene, or say so in the reference |
+| A step freezes every object of the recording, so a formula adds one object a glyph to every step | `src/timeline/stage.ts`, `snapshot` | Freeze only what is on the stage or held by an animation, once that is shown safe |

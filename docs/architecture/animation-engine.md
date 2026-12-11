@@ -82,6 +82,18 @@ renderer draws the frame. The three packages are the ones that play a story
 | **Mark** | What a frame holds for the renderer: a path, a text or an image, each with a key that is the same from frame to frame | `src/marks.ts` |
 | **Paint** | A color as an object names it: a token of the theme, a CSS color, or a mix of two paints | `src/paint.ts` |
 
+The objects and animations come in areas, each in its own files, all built on the parts
+above and drawn as the same three kinds of mark:
+
+| Area | What it holds | Where |
+|---|---|---|
+| Geometry and text | Shapes, arrows, polygons, native text | `src/mobject/geometry.ts`, `text.ts`, `polygram.ts`, `tips.ts` |
+| Coordinates and plots | Number lines, axes, planes, plots, areas, secants, numbers that count, bar charts, vector fields | `src/mobject/coordinates.ts`, `functions.ts`, `numbers.ts`, `charts.ts`, `vector-field.ts` |
+| TeX | Formulas as outlines of glyphs that know what they are, matching transforms, braces, matrices, tables | `src/mobject/tex.ts`, `brace.ts`, `matrix.ts`, `table.ts`, `src/animation/matching.ts`, `src/tex/mathjax.ts` |
+| Solids | Surfaces and solids lit by a point of light, sorted by depth, and the moves of the camera in space | `src/mobject/three-d.ts`, `polyhedra.ts`, `src/timeline/solid.ts` |
+| Graphs and files | Graphs and their layouts, SVG files read with limits, images, labeled objects | `src/mobject/graph.ts`, `svg.ts`, `image.ts`, `labeled.ts` |
+| Indication | Animations that point at something: indicate, flash, circumscribe, wave, blink | `src/animation/indication.ts`, `extras.ts` |
+
 ## How a frame is made
 
 `timeline.frameAt(timeMs)` does five things, in this order:
