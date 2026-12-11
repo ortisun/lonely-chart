@@ -114,3 +114,20 @@ def test_the_yaml_check_refuses_a_valid_document_that_is_not_yaml(tmp_path: Path
     root = make(tmp_path, "valid", "01-not-yaml", [], document="lcl: 1.0\ndocument: [unclosed\n")
     problems = check_fixtures.check(root, yaml=True)
     assert any("is valid YAML 1.2" in problem for problem in problems), problems
+
+
+def test_the_reference_of_the_repository_explains_every_code() -> None:
+    codes = json.loads((REAL_ROOT / "codes.json").read_text(encoding="utf-8"))
+    problems: list[str] = []
+    check_fixtures.check_reference(check_fixtures.DEFAULT_REFERENCE, codes, problems)
+    assert problems == []
+
+
+def test_a_code_without_an_entry_and_an_entry_without_a_code_are_reported(tmp_path: Path) -> None:
+    page = tmp_path / "diagnostics.md"
+    page.write_text("### `LCL-P001` An anchor\n\n### `LCL-S009` x\n\n### `LCL-X999` y\n### `LCL-P001` again\n", encoding="utf-8")
+    problems: list[str] = []
+    check_fixtures.check_reference(page, CODES, problems)
+    assert any("LCL-S011" in problem and "no entry" in problem for problem in problems)
+    assert any("LCL-X999" in problem for problem in problems)
+    assert any("LCL-P001 has two entries" in problem for problem in problems)

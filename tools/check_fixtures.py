@@ -5,9 +5,11 @@ give for it (expected.json). This script checks what can be checked without the 
 the layout of the folders, the shape of every expected diagnostic, that each code is in the
 registry (codes.json) with the same severity, and that each span points at the text it
 claims. With --yaml it also loads every valid document with a YAML 1.2 parser, because
-every LCL file is valid YAML.
+every LCL file is valid YAML. With --reference it checks that the reference of diagnostics
+has an entry (a heading ``### `LCL-P001` ...``) for every code of the registry, and no
+entry for a code the registry does not have.
 
-Usage: python tools/check_fixtures.py [--root tests/fixtures] [--yaml]
+Usage: python tools/check_fixtures.py [--root tests/fixtures] [--yaml] [--reference PAGE]
 Exits 1 when a problem is found. The rules are in design 3,
 docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md.
 """
@@ -21,6 +23,8 @@ import sys
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+DEFAULT_REFERENCE = Path(__file__).resolve().parent.parent / "docs" / "reference" / "diagnostics.md"
+ENTRY = re.compile(r"^### `(?P<code>LCL-[A-Z]\d{3})`", re.M)
 GROUPS = ("valid", "invalid")
 FOLDER = re.compile(r"^(?P<number>\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
 CODE = re.compile(r"^LCL-(?P<letter>[PSRVL])\d{3}$")
@@ -178,7 +182,21 @@ def check_yaml(root: Path, problems: list[str]) -> None:
             problems.append(f"{document}: a valid document is valid YAML 1.2, and the parser says: {error}")
 
 
-def check(root: Path, yaml: bool = False) -> list[str]:
+def check_reference(page: Path, codes: dict, problems: list[str]) -> None:
+    """Every code of the registry has one entry in the reference, and every entry a code."""
+    if not page.is_file():
+        problems.append(f"{page}: missing, and it explains every code of codes.json")
+        return
+    entries = ENTRY.findall(page.read_text(encoding="utf-8"))
+    for code in sorted(set(codes) - set(entries)):
+        problems.append(f"{page}: no entry `### `{code}`` for a code of codes.json")
+    for code in sorted(set(entries) - set(codes)):
+        problems.append(f"{page}: the entry {code} is not in codes.json")
+    for code in sorted({code for code in entries if entries.count(code) > 1}):
+        problems.append(f"{page}: {code} has two entries")
+
+
+def check(root: Path, yaml: bool = False, reference: Path | None = None) -> list[str]:
     problems: list[str] = []
     codes = load_codes(root, problems)
     numbers: dict[str, Path] = {}
@@ -198,6 +216,8 @@ def check(root: Path, yaml: bool = False) -> list[str]:
             check_fixture(folder, group, codes, problems)
     if yaml:
         check_yaml(root, problems)
+    if reference is not None:
+        check_reference(reference, codes, problems)
     return problems
 
 
@@ -205,8 +225,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check the language fixtures in tests/fixtures.")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="the folder of the fixtures")
     parser.add_argument("--yaml", action="store_true", help="also load every valid document with a YAML 1.2 parser")
+    parser.add_argument(
+        "--reference",
+        type=Path,
+        nargs="?",
+        const=DEFAULT_REFERENCE,
+        help="also check the reference of diagnostics, by default docs/reference/diagnostics.md",
+    )
     arguments = parser.parse_args(argv)
-    problems = check(arguments.root, arguments.yaml)
+    problems = check(arguments.root, arguments.yaml, arguments.reference)
     for problem in problems:
         print(problem)
     count = sum(len(list((arguments.root / group).glob("*/document.lcl"))) for group in GROUPS)

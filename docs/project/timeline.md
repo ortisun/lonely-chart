@@ -43,6 +43,7 @@ enters it when the tool is run.
 
 ## 2026-12-11
 
+*   **Asked.** [The owner asks for rich documentation](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)
 *   **Asked.** [The owner lets agents merge into develop](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)
 *   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md) (drafted)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)

@@ -37,13 +37,16 @@ The repository needs `rustup`, which installs the Rust version pinned in
     cargo test --workspace
     ...
     uv run --with pytest --with ruamel.yaml==0.19.1 python -m pytest -q tools
-    66 passed in 1.24s
+    77 passed in 1.59s
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    47 pages (4 brief, 3 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 reference, 1 standard, 8 template)
+    51 pages (5 brief, 4 concept, 9 decision, 3 design, 2 guide, 14 index, 2 plan, 1 record, 2 reference, 1 standard, 8 template)
     0 findings in 0 pages
-    uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+    ...
+    uv run python tools/check_docs_follow.py --range "<base>..HEAD"
+    uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml --reference
     30 fixtures, 0 problems
     ```
 
@@ -54,10 +57,10 @@ push to `main` and `develop`.
 
 | Job | What it refuses |
 |---|---|
-| `rust` | Unformatted code, a clippy warning, a failing test |
+| `rust` | Unformatted code, a clippy warning, a public item without documentation, a failing test or example of the documentation, a broken link in the documentation of the code |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
-| `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
-| `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages) |
+| `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
+| `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
 | `release` | A pull request into `main` whose `Cargo.toml` or `CHANGELOG.md` does not carry the version of its branch ([the release guide](../operations/release.md)) |
 | `gitflow` | A pull request from a branch that may not merge into its target, by the table of [the branches](#the-branches) |
 
@@ -73,6 +76,7 @@ them.
 | `lonely-chart-project-organization` | The path of a task: fixture first, branch, small batches, commits, what done means, review, several agents, release |
 | `lonely-chart-architecture` | Decision records, C4 diagrams, quality scenarios, rules turned into checks, deep modules, a pure core, adapters behind ports, hostile input |
 | `lonely-chart-visual-design` | Tokens and themes, color and contrast, type, layout, diagrams, charts, icons, motion |
+| `lonely-chart-documentation` | What each kind of change documents, and how to write rich tutorials, guides, references, concepts, diagnostics and code documentation, after Diátaxis, the Google and Microsoft style guides, *Docs for Developers* and the Rust API guidelines |
 | `lonely-chart-ux-patterns` | The usability heuristics, direct manipulation on the canvas, undo, errors, first run, accessibility, learning principles for stories, usability sessions |
 
 A pull request uses `.github/pull_request_template.md`, which asks for the same evidence.
@@ -103,8 +107,11 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     ```
 
 2.  Commit in small steps, each with a message in the form of the next section.
-3.  Update the pages that describe what changed
-    ([the documentation standard](documentation-standard.md)) and run the checks.
+3.  Write the documents the change needs, in the same branch: a feature and a correction
+    are not done without them
+    ([what a change documents](documentation-standard.md#what-a-change-documents)). Then
+    commit and run `make check`, which refuses a branch whose `feat`, `fix` or `perf`
+    commits change no page (`make docs-follow`).
 4.  Finish the feature into `develop` with a merge commit, and delete the branch. The owner
     or the agent that did the work may do it
     ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
@@ -222,6 +229,7 @@ the language version it needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `make check` also refuses public code without documentation, a branch whose features change no page, and a diagnostic without its entry in the reference. The skill `lonely-chart-documentation` ([the owner's rule](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
 | 2026-12-11 | An agent finishes its feature into `develop`, and a commit names no co-author ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)). |
 | 2026-12-11 | The skills for agents and the template of a pull request. |
 | 2026-12-11 | A release is computed and prepared by `tools/release.py`, with `CHANGELOG.md` and the job `release` ([the release guide](../operations/release.md)). |

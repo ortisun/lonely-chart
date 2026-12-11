@@ -68,8 +68,11 @@ A change is done when all of these hold. The milestone criteria of the roadmap (
 any milestone") add to them.
 
 *   Its fixture or test passes, and `make check` passes.
-*   The pages that describe what changed read as if written today, each with a row in its
-    history table (`documentation-system` skill), and a new record was added to the timeline.
+*   The documents the change needs are written in the same branch, rich and with examples
+    that were run: the table "What a change documents" of the documentation standard says
+    which (`lonely-chart-documentation` skill). Each page reads as if written today, with a
+    row in its history table, and a new record was added to the timeline. `make check`
+    refuses a branch whose `feat`, `fix` or `perf` commits change no page.
 *   A one-way door has a decision record, and the owner was told.
 *   Nothing visible does nothing, and no page describes as built what is not.
 *   The report lists the commits, the branch, what was verified and how, what was not, and

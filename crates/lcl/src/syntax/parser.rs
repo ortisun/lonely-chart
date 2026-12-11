@@ -34,6 +34,11 @@ pub(super) struct Parser<'a> {
     diagnostics: Vec<Diagnostic>,
     reported: HashSet<(&'static str, usize)>,
     anchors: HashMap<String, (Span, Span)>,
+    /// True after a `?` line, so that its `: value` line is not reported a second time.
+    after_complex_key: bool,
+    /// The start of the line of the last `LCL-P010`, so that a collection around an open one
+    /// is not reported as well.
+    open_flow_line: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,6 +73,8 @@ impl<'a> Parser<'a> {
             diagnostics: Vec::new(),
             reported: HashSet::new(),
             anchors: HashMap::new(),
+            after_complex_key: false,
+            open_flow_line: None,
         }
     }
 
@@ -435,8 +442,15 @@ impl<'a> Parser<'a> {
     fn parse_key(&mut self) -> Option<Key> {
         let at = self.pos;
         let end = self.line_end(at);
+        let after_complex_key = std::mem::take(&mut self.after_complex_key);
         match self.peek(at) {
+            // The value of a complex key, already reported with it.
+            Some(b':') if after_complex_key => {
+                self.pos = end;
+                return None;
+            }
             Some(b'?') => {
+                self.after_complex_key = true;
                 let content_end = self.trimmed_line_end(at);
                 self.report(Diagnostic::error(
                     "LCL-P006",
@@ -758,14 +772,16 @@ impl<'a> Parser<'a> {
                 .cloned()
                 .collect::<Vec<_>>()
                 .join(" ");
-            self.report(
-                Diagnostic::error(
-                    "LCL-P009",
-                    Span::new(start, last_end),
-                    "This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.",
-                )
-                .with_fix(one_line),
+            let mut diagnostic = Diagnostic::error(
+                "LCL-P009",
+                Span::new(start, last_end),
+                "This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.",
             );
+            // Joined on one line, the text must still read as one plain text.
+            if !one_line.contains(": ") && !one_line.contains(" #") {
+                diagnostic = diagnostic.with_fix(one_line);
+            }
+            self.report(diagnostic);
         }
         self.check_scalar_length(Span::new(start, last_end), value.len());
         Node {
@@ -1051,12 +1067,17 @@ impl<'a> Parser<'a> {
         loop {
             self.skip_blanks();
             if self.pos >= line_end || self.bytes[self.pos] == b'#' {
-                self.report(Diagnostic::error(
-                    "LCL-P010",
-                    Span::new(start, self.trimmed_line_end(start)),
-                    "This collection continues on the next line. Close it on its line, or write it as a block with one item a line.",
-                ));
-                self.pos = line_end;
+                let line = self.line_start(start);
+                if self.open_flow_line != Some(line) {
+                    self.open_flow_line = Some(line);
+                    self.report(Diagnostic::error(
+                        "LCL-P010",
+                        Span::new(start, self.trimmed_line_end(start)),
+                        "This collection continues on the next line. Close it on its line, or write it as a block with one item a line.",
+                    ));
+                    self.pos = line_end;
+                    self.skip_flow_continuation(start);
+                }
                 break;
             }
             let byte = self.bytes[self.pos];
@@ -1114,6 +1135,24 @@ impl<'a> Parser<'a> {
             NodeKind::Sequence { flow: true, items }
         };
         Node { span, kind }
+    }
+
+    /// After a collection that continues on the next line (`LCL-P010`), pass over the lines
+    /// that continue it, so they are not reported again: the lines indented more than the
+    /// line where it starts, up to the one that closes its last bracket.
+    fn skip_flow_continuation(&mut self, start: usize) {
+        // From the start of the line, so that the collections around this one count too.
+        let line_start = self.line_start(start);
+        let indent = self.indent(line_start);
+        let mut open = bracket_balance(&self.src[line_start..self.pos]);
+        while open > 0 {
+            let line = self.next_line_start(self.pos);
+            if line >= self.end || self.indent(line) <= indent {
+                break;
+            }
+            self.pos = self.line_end(line);
+            open += bracket_balance(&self.src[line..self.pos]);
+        }
     }
 
     fn parse_flow_entry(&mut self, depth: usize, close: u8, line_end: usize) -> Entry {
@@ -1294,6 +1333,25 @@ impl<'a> Parser<'a> {
             self.diagnostics.push(diagnostic);
         }
     }
+}
+
+/// The brackets a line opens minus those it closes, outside quotes and comments.
+fn bracket_balance(text: &str) -> isize {
+    let mut balance = 0;
+    let mut quote = None;
+    let mut previous = b' ';
+    for &byte in text.as_bytes() {
+        match (quote, byte) {
+            (Some(open), _) if byte == open => quote = None,
+            (None, b'"' | b'\'') => quote = Some(byte),
+            (None, b'#') if is_blank(previous) => break,
+            (None, b'[' | b'{') => balance += 1,
+            (None, b']' | b'}') => balance -= 1,
+            _ => {}
+        }
+        previous = byte;
+    }
+    balance
 }
 
 fn is_marker(rest: &str) -> bool {

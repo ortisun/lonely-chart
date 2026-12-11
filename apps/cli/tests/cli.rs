@@ -1,3 +1,5 @@
+//! The command line as a person runs it: the binary, its arguments and its output.
+
 use std::process::{Command, Output};
 
 fn run(arguments: &[&str]) -> Output {

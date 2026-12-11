@@ -313,3 +313,9 @@ them:
     closed on its line, an unknown escape, an empty item in a flow collection, and a line
     that does not fit the indentation around it. A document marker after content ends the
     parse, so the second document of fixture 15 adds no other diagnostic.
+*   **2026-12-11.** Writing [the reference of diagnostics](../../reference/diagnostics.md)
+    with an example for each code found three defects, corrected the same day. The line
+    `: value` after a complex key gave a second diagnostic with an empty key. The lines that
+    continue an open collection were reported again with `LCL-P016`. The fix of `LCL-P009`
+    joined lines into a text that read as a mapping. Each now has a test, and the examples
+    of the reference are run by `crates/lcl/tests/reference.rs`.

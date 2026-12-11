@@ -1,0 +1,120 @@
+//! The examples of `docs/reference/diagnostics.md` are run: under each code of a built stage,
+//! every `yaml` block is compiled, and what the compiler reports must equal the `text` block
+//! that follows it. A page whose examples drift from the compiler fails this test.
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+use lcl::{Diagnostic, LineIndex};
+
+/// The form the reference shows a diagnostic in.
+fn show(source: &str, index: &LineIndex, diagnostic: &Diagnostic) -> String {
+    let at = index.position(source, diagnostic.span.start);
+    let mut text = format!(
+        "{} {} at {}:{}: {}\n",
+        diagnostic.severity.as_str(),
+        diagnostic.code,
+        at.line,
+        at.column,
+        diagnostic.message
+    );
+    for related in &diagnostic.related {
+        let at = index.position(source, related.span.start);
+        let _ = writeln!(
+            text,
+            "  related at {}:{}: {}",
+            at.line, at.column, related.message
+        );
+    }
+    match diagnostic.fix.as_deref() {
+        Some("") => text.push_str("  fix: remove it\n"),
+        Some(replacement) => {
+            let _ = writeln!(text, "  fix: replace it with `{replacement}`");
+        }
+        None => {}
+    }
+    text
+}
+
+fn stage_of(code: &str) -> &'static str {
+    match code.as_bytes().get(4) {
+        Some(b'P') => "parse",
+        Some(b'S') => "schema",
+        Some(b'R') => "resolution",
+        Some(b'V') => "semantic",
+        _ => "lowering",
+    }
+}
+
+/// The fenced blocks of the page, each with the code of the entry it is in.
+fn blocks(page: &str) -> Vec<(String, String, String)> {
+    let mut found = Vec::new();
+    let mut code = String::new();
+    let mut lines = page.lines();
+    while let Some(line) = lines.next() {
+        if let Some(rest) = line.strip_prefix("### `") {
+            rest.split('`')
+                .next()
+                .unwrap_or_default()
+                .clone_into(&mut code);
+        } else if let Some(language) = line.strip_prefix("```") {
+            let mut body = String::new();
+            for inner in lines.by_ref() {
+                if inner == "```" {
+                    break;
+                }
+                body.push_str(inner);
+                body.push('\n');
+            }
+            found.push((code.clone(), language.to_owned(), body));
+        } else if line.starts_with("## ") {
+            code.clear();
+        }
+    }
+    found
+}
+
+#[test]
+fn every_example_of_a_built_stage_gives_what_the_page_shows() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/diagnostics.md");
+    let page = std::fs::read_to_string(path).expect("the reference of diagnostics exists");
+    let found = blocks(&page);
+    let mut checked = 0;
+    let mut failures = String::new();
+    for pair in found.windows(2) {
+        let [
+            (code, language, source),
+            (next_code, next_language, expected),
+        ] = pair
+        else {
+            continue;
+        };
+        if code.is_empty() || language != "yaml" || next_language != "text" || code != next_code {
+            continue;
+        }
+        if !lcl::STAGES.contains(&stage_of(code)) {
+            continue;
+        }
+        let index = LineIndex::new(source);
+        let diagnostics = lcl::check(source);
+        let actual: String = diagnostics
+            .iter()
+            .map(|d| show(source, &index, d))
+            .collect();
+        if !diagnostics.iter().any(|d| d.code == code) {
+            let _ = writeln!(
+                failures,
+                "{code}: the example does not give {code}:\n{source}"
+            );
+        }
+        if &actual != expected {
+            let _ = writeln!(
+                failures,
+                "{code}:\n{source}--- the page shows\n{expected}--- the compiler gives\n{actual}"
+            );
+        }
+        checked += 1;
+    }
+    assert!(failures.is_empty(), "{failures}");
+    assert!(checked >= 14, "only {checked} examples were found");
+}

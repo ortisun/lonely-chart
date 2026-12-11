@@ -1,0 +1,978 @@
+---
+title: "Diagnostics"
+type: reference
+area: reference
+date: 2026-12-11
+summary: "Every code the compiler reports, by stage: what it means, why the rule exists, an example that gives it, the message and the fix."
+---
+
+# Diagnostics
+
+This page lists every diagnostic of the compiler of LCL, by stage and then by code. Each
+entry says what the code means, why the rule exists, an example that gives it, the message
+and the fix. The list is complete: `make fixtures` refuses a code of
+`tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
+built are run by a test, so the messages shown are the compiler's own. Only the parse stage
+is built; the entries of the later stages show the message their fixture expects.
+
+## How a diagnostic is made
+
+A diagnostic has six parts ([design 3, contract 5](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)):
+
+| Part | What it is |
+|---|---|
+| Code | `LCL-` and a letter for the stage, then three digits. A code keeps its meaning across versions |
+| Severity | `error`: the document does not compile, and the later stages do not run. `warning`: it compiles, probably not as meant. `info`: a fact worth knowing |
+| Message | What is wrong and what to do, in one or two sentences, with the author's own text in backticks |
+| Span | Where it is: a line and a column, both from 1, the column counted in characters |
+| Related | Other places that explain it, each with a note |
+| Fix | The text that replaces the span, given only when the repair is certain |
+
+The compiler runs in stages, and a stage runs only when the stages before it reported no
+error, so a document with a parse error gets no schema diagnostic until the parse error is
+corrected.
+
+```mermaid
+flowchart LR
+    source["document.lcl"] --> parse["Parse<br/>LCL-P<br/>built"]
+    parse --> schema["Schema<br/>LCL-S"]
+    schema --> resolution["Resolution<br/>LCL-R"]
+    resolution --> semantic["Semantic<br/>LCL-V"]
+    semantic --> lowering["Lowering<br/>LCL-L"]
+    lowering --> plan["execution plan"]
+```
+
+The diagram shows the five stages in the order they run, with the letter of their codes.
+[The compiler](../architecture/compiler.md) explains how each stage is built.
+
+## How to read an entry
+
+Each entry has the code and its title, one sentence of what it means, a table, the reason
+for the rule, an example and what to do. The example shows a document and, under it, what
+the compiler reports, one diagnostic a line, in this form:
+
+```text
+<severity> <code> at <line>:<column>: <message>
+  related at <line>:<column>: <note>
+  fix: replace it with `<text>`
+```
+
+The command line that prints diagnostics, `lonely-chart validate`, is not built yet; this is
+the form of this page.
+
+## Parse: `LCL-P`
+
+The parse stage reads the text into a syntax tree and refuses what the subset of YAML of
+[design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
+leaves out. It types nothing: every value is text until the schema reads it.
+
+### `LCL-P001` An anchor is refused
+
+An anchor, `&name`, marks a value so that an alias can repeat it. LCL has no anchors.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 13](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/13-anchor-and-alias) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** An anchor lets a small file expand without bound, and an edit in one place silently changes another. A value is written where it is used.
+
+```yaml
+views:
+  - id: first
+    size: &full-hd [1920, 1080]
+  - id: second
+    size: *full-hd
+```
+
+```text
+error LCL-P001 at 3:11: Anchors are not part of LCL. Remove `&full-hd` and write the value in each place that uses it.
+  fix: remove it
+error LCL-P002 at 5:11: Aliases are not part of LCL. Write the value here: `[1920, 1080]`.
+  related at 3:11: The anchor `full-hd` is defined here.
+  fix: replace it with `[1920, 1080]`
+```
+
+**What to do.** Remove the anchor and write the value in each place that uses it. The fix removes the anchor.
+
+### `LCL-P002` An alias is refused
+
+An alias, `*name`, repeats the value of an anchor. LCL has no aliases.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 13](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/13-anchor-and-alias) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** The same reasons as `LCL-P001`.
+
+```yaml
+views:
+  - id: first
+    size: &full-hd [1920, 1080]
+  - id: second
+    size: *full-hd
+```
+
+```text
+error LCL-P001 at 3:11: Anchors are not part of LCL. Remove `&full-hd` and write the value in each place that uses it.
+  fix: remove it
+error LCL-P002 at 5:11: Aliases are not part of LCL. Write the value here: `[1920, 1080]`.
+  related at 3:11: The anchor `full-hd` is defined here.
+  fix: replace it with `[1920, 1080]`
+```
+
+**What to do.** Write the value in place of the alias. When the anchor is in the file, the fix is its value and the message shows it.
+
+### `LCL-P003` A tag is refused
+
+A tag, such as `!!str` or `!custom`, names the type of a value. LCL has no tags.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 14](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/14-tag) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** The field gives the type of its value ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)), so a tag could only contradict it or name a type the reader does not expect.
+
+```yaml
+document:
+  title: !!str 1.0
+```
+
+```text
+error LCL-P003 at 2:10: Tags are not part of LCL, because a value takes its type from its field. Remove `!!str`.
+  fix: remove it
+```
+
+**What to do.** Remove the tag. `title: 1.0` is already text, because `title` takes text.
+
+### `LCL-P004` A directive is refused
+
+A directive is a line that starts with `%`, such as `%YAML 1.2`. LCL has none.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** The version of the language is the value of `lcl:`, the first key of the file.
+
+```yaml
+%YAML 1.2
+lcl: 1.0
+```
+
+```text
+error LCL-P004 at 1:1: Directives are not part of LCL. The version of the language is in `lcl:`. Remove this line.
+```
+
+**What to do.** Remove the line.
+
+### `LCL-P005` A document marker is refused
+
+`---` or `...` at the start of a line marks the start or the end of a YAML document. A file of LCL holds one document.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 15](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/15-several-documents) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** One file is one document, so a path names one document and a diagnostic names one file ([design 3, decision 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The parser stops at the marker, so the second document adds no other diagnostic.
+
+```yaml
+lcl: 1.0
+document:
+  id: first
+---
+lcl: 1.0
+```
+
+```text
+error LCL-P005 at 4:1: A file holds one document. Move the document after `---` into a file of its own.
+```
+
+**What to do.** Move the text after the marker into a file of its own.
+
+### `LCL-P006` A complex key is refused
+
+A complex key starts with `? ` and can be any value, such as a list. A key of LCL is a plain name.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** A key is a name that a person types, a reference finds and a schema checks ([design 3, decision 4](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The line `: value` that follows the complex key is part of it and is not reported again.
+
+```yaml
+ext:
+  acme-table:
+    ? [x, y]
+    : 1
+```
+
+```text
+error LCL-P006 at 3:5: Complex keys are not part of LCL. A key is a plain name followed by `:`.
+```
+
+**What to do.** Write the key as a plain name, such as `x-y: 1`.
+
+### `LCL-P007` A key appears twice in one mapping
+
+A key appears twice in the same mapping.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 16](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/16-duplicate-key) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** YAML forbids it, and many parsers keep the last value without a word, so the first is lost. The diagnostic points at the second key and names the first.
+
+```yaml
+document:
+  id: duplicate-key
+  title: The first title
+  title: The second title
+```
+
+```text
+error LCL-P007 at 4:3: The key `title` appears twice in this mapping. Keep one of them.
+  related at 3:3: The first `title` is here.
+```
+
+**What to do.** Keep one of the two.
+
+### `LCL-P008` A tab is used for indentation
+
+A line is indented with a tab.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 17](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/17-tab-indentation) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** YAML indents with spaces only, and a tab looks like spaces in most editors, so the structure the reader sees is not the one the parser reads. Each tab of the indentation is reported.
+
+```yaml
+document:
+	id: tabs
+```
+
+```text
+error LCL-P008 at 2:1: This line is indented with a tab. LCL, like YAML, indents with spaces only.
+  fix: replace it with `  `
+```
+
+**What to do.** Replace the tab with two spaces. The fix does it for each tab.
+
+### `LCL-P009` A plain scalar continues on the next line
+
+A plain text, written without quotes, goes on to the next line.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 18](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/18-multiline-plain-scalar) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** YAML would join the lines, but a reader cannot see where the value ends, and a line that looks like a new key could be part of the text ([design 3, decision 5](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The fix joins the lines with a space, unless the joined text would read as something else, such as a text that contains `: `.
+
+```yaml
+document:
+  title: A title that goes on
+    over two lines
+```
+
+```text
+error LCL-P009 at 2:10: This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.
+  fix: replace it with `A title that goes on over two lines`
+```
+
+**What to do.** Write the text on one line, or start a block scalar with `>-` and write the lines under it.
+
+### `LCL-P010` A flow collection continues on the next line
+
+A collection written with brackets, `[...]` or `{...}`, is not closed on its line.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** The same reason as `LCL-P009`: a reader sees where a value ends from its line. The lines that continue the collection are passed over, so they are not reported again.
+
+```yaml
+views:
+  - id: board
+    size: [1920,
+      1080]
+```
+
+```text
+error LCL-P010 at 3:11: This collection continues on the next line. Close it on its line, or write it as a block with one item a line.
+```
+
+**What to do.** Close the collection on its line, or write it as a block with one item a line.
+
+### `LCL-P011` Collections are nested past the depth limit
+
+Collections are nested deeper than 64 levels, where the root mapping is level 1.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | [fixture 19](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/19-depth-limit) |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** A limit of the grammar keeps a hostile file from exhausting the stack of the parser ([design 3, contract 2](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The parser reports the bracket or the line where level 65 starts and passes over the rest of that collection. It was measured with 100,000 levels ([the parser spike](../verification/2026-12-11-the-parser-spike.md)).
+
+```yaml
+ext:
+  acme-nesting:
+    value: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+```
+
+```text
+error LCL-P011 at 3:73: This collection is nested 65 levels deep, and the limit is 64. Flatten the structure.
+```
+
+**What to do.** Flatten the structure.
+
+### `LCL-P012` The file is larger than the size limit
+
+The file is larger than 8 MiB, 8,388,608 bytes.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** A limit of the grammar ([design 3, contract 2](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The file is refused before it is read, with a span of no width at its start. The message gives the size: "The file has 8388610 bytes, and the limit is 8388608. Split the document into layers."
+
+**What to do.** Split the document into layers, or move long texts and data into files of their own.
+
+### `LCL-P013` A scalar is longer than the length limit
+
+A scalar is longer than 1 MiB, 1,048,576 bytes, after its quotes, escapes and folding are applied.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** A limit of the grammar ([design 3, contract 2](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The span is the first character of the scalar. The message gives the length: "This text has 1048577 bytes, and the limit is 1048576. Move it into a file of its own."
+
+**What to do.** Move the text into a file of its own.
+
+### `LCL-P014` A key is not a plain name
+
+A key is not a plain name: lowercase letters from a to z, digits and hyphens, starting with a letter.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** Keys are names that a schema checks and a person types ([design 3, decisions 4 and 6](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). A quoted key that is a plain name gets a fix that removes the quotes.
+
+```yaml
+document:
+  Title: A title
+```
+
+```text
+error LCL-P014 at 2:3: `Title` is not a plain name. A key has lowercase letters from a to z, digits and hyphens, and starts with a letter.
+```
+
+```yaml
+document:
+  "title": A title
+```
+
+```text
+error LCL-P014 at 2:3: A key is a plain name, written without quotes.
+  fix: replace it with `title`
+```
+
+**What to do.** Write the key in lowercase, without quotes.
+
+### `LCL-P015` The file is not UTF-8
+
+The file is not UTF-8.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** One encoding gives a span one meaning in every tool. The parser reads the file with a replacement character for each byte that is not valid, and reports the first one, with a span of no width at it. The message names the byte: "The file is not UTF-8 from byte 10 on. Save it as UTF-8."
+
+**What to do.** Save the file as UTF-8 in the editor.
+
+### `LCL-P016` The text is not valid YAML
+
+The text is not YAML, or is YAML in a form the subset does not read. The message says which.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | parse |
+| **Fixture** | None: the example below is the test |
+| **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
+
+**Why.** The parser goes on after it, so one pass reports every problem of a file.
+
+```yaml
+document:
+  title: Note: read this
+```
+
+```text
+error LCL-P016 at 2:14: A `: ` inside a text starts a mapping. Quote the text.
+```
+
+```yaml
+document:
+  title: "not closed
+```
+
+```text
+error LCL-P016 at 2:10: This quoted text is not closed on its line. Close it, or use a block scalar for text over several lines.
+```
+
+```yaml
+document:
+  title: "a \q b"
+```
+
+```text
+error LCL-P016 at 2:13: `\q` is not an escape that YAML knows. Write `\\` for a backslash.
+```
+
+```yaml
+views:
+  - id: board
+    size: [1920, , 1080]
+```
+
+```text
+error LCL-P016 at 3:18: This collection has an empty item. Remove the extra `,`.
+```
+
+```yaml
+document:
+  title: 'Quoted' and more
+```
+
+```text
+error LCL-P016 at 2:19: `and more` follows the value on the same line. Remove it, or start a comment with ` #`.
+```
+
+```yaml
+document:
+  id: x
+just some text
+```
+
+```text
+error LCL-P016 at 3:1: This line is not `key: value`. Each line of a mapping starts with a key followed by `:`.
+```
+
+```yaml
+document:
+  title: "A title"
+    language: en
+```
+
+```text
+error LCL-P016 at 3:5: This line is indented more than the lines around it. Check its indentation.
+```
+
+```yaml
+views: - id: board
+```
+
+```text
+error LCL-P016 at 1:8: A sequence starts on the line after its key, with each item on its own line.
+```
+
+**What to do.** Follow the message. A text that holds `: ` or ` #` is quoted; a quoted text closes on its line; a backslash in double quotes is written `\\`.
+
+## Schema: `LCL-S`
+
+The schema stage checks the keys, the types and the values. It is not built yet: the codes are fixed, and the
+messages below are the ones the fixtures expect, which the stage must give word for word.
+
+### `LCL-S001` The version line is missing
+
+The file does not start with `lcl:`, the version of the language.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 20](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/20-missing-version) |
+
+**Why.** A tool reads the version first, so it knows how to read the rest, and a document stays readable when the language changes.
+
+Lines 1 to 2 of the fixture, and the diagnostic it expects:
+
+```yaml
+# The first key must say which version of LCL the file is written in.
+document:
+```
+
+```text
+error LCL-S001 at 2:1: The file does not say its version of LCL. Add `lcl: 1.0` before `document`.
+  fix: replace it with `lcl: 1.0\ndocument`
+```
+
+### `LCL-S002` The version of the language is not supported
+
+The value of `lcl:` is a version this compiler does not read.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Write a version the compiler supports, `1.0` today.
+
+### `LCL-S003` The version line is not the first key
+
+`lcl:` is not the first key of the file. Comments may come before it, nothing else.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Move `lcl:` to the top, so a tool reads the version before anything else.
+
+### `LCL-S004` A key is unknown
+
+A key is not one the schema knows in this place.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 21](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/21-unknown-key) |
+
+**Why.** A misspelled key would otherwise be ignored without a word. The message proposes the nearest known key when one is close.
+
+Lines 3 to 5 of the fixture, and the diagnostic it expects:
+
+```yaml
+  id: unknown-key
+  title: A misspelled key
+  langauge: en
+```
+
+```text
+error LCL-S004 at 5:3: `document` has no key `langauge`. Did you mean `language`?
+  fix: replace it with `language`
+```
+
+### `LCL-S005` A required key is missing
+
+A key that the schema requires is missing, such as the `id` of an entity.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Add the key.
+
+### `LCL-S006` A value has the wrong type
+
+A value has the wrong type for its field, such as a list where a text is expected.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Write a value of the type the field takes ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
+
+### `LCL-S007` A value is missing its unit
+
+A duration has no unit, such as `800` instead of `800ms`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 22](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/22-missing-unit) |
+
+**Why.** `800` could be milliseconds or seconds; the unit removes the doubt ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
+
+Lines 26 to 28 of the fixture, and the diagnostic it expects:
+
+```yaml
+        covers: [see-the-box]
+        actions:
+          - reveal: {target: box, duration: 800}
+```
+
+```text
+error LCL-S007 at 28:45: `duration` takes a duration with its unit, and `800` has none. Write `800ms` or `0.8s`.
+```
+
+### `LCL-S008` A unit is unknown
+
+A duration or an angle has a unit the language does not know, such as `800sec`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Use `ms` or `s` for a duration and `deg` for an angle.
+
+### `LCL-S009` A value is not an identifier
+
+A value that names something is not an identifier: lowercase letters from a to z, digits and hyphens, starting with a letter.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 23](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/23-invalid-identifier) |
+
+**Why.** Identifiers are typed in references and in addresses, so they keep to letters every keyboard has ([design 3, decision 6](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The fix proposes the identifier without accents and in lowercase.
+
+Lines 7 to 9 of the fixture, and the diagnostic it expects:
+
+```yaml
+model:
+  entities:
+    - {title: Introdução à rede, id: Introdução}
+```
+
+```text
+error LCL-S009 at 9:38: `Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.
+  fix: replace it with `introducao`
+```
+
+### `LCL-S010` A boolean is not true or false
+
+A field that takes `true` or `false` holds another word, such as `yes`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 24](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/24-boolean-spelling) |
+
+**Why.** YAML 1.1 read `yes`, `no`, `on` and `off` as booleans and YAML 1.2 does not, so the same file meant two things. LCL accepts only `true` and `false`.
+
+Lines 8 to 10 of the fixture, and the diagnostic it expects:
+
+```yaml
+  - id: main
+    audience: visitor
+    loop: yes
+```
+
+```text
+error LCL-S010 at 10:11: `loop` takes `true` or `false`, and `yes` is neither.
+  fix: replace it with `true`
+```
+
+### `LCL-S011` No installed plugin declares an extension
+
+The document holds data under `ext:` for a plugin that no installed plugin declares.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 12](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/12-extension-namespace) |
+
+**Why.** The data is kept as written and not checked, so a document opens in a studio without the plugin and loses nothing.
+
+Lines 11 to 13 of the fixture, and the diagnostic it expects:
+
+```yaml
+# A plugin keeps its own data under ext, under its declared name.
+ext:
+  acme-review:
+```
+
+```text
+warning LCL-S011 at 13:3: No installed plugin declares `acme-review`, so its data is kept and not checked.
+```
+
+### `LCL-S012` A color was read as a comment
+
+A color field is empty because its value, written `#1F6FEB` without quotes, was read as a comment.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 25](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/25-color-read-as-comment) |
+
+**Why.** After a space, `#` starts a comment in YAML. The parser keeps the comment, so the schema can say why the field is empty instead of only that it is.
+
+Lines 18 to 20 of the fixture, and the diagnostic it expects:
+
+```yaml
+        at: [860, 490]
+        size: [200, 100]
+        fill: #1F6FEB
+```
+
+```text
+error LCL-S012 at 20:15: `fill` has no value: after a space, `#` starts a comment, so `#1F6FEB` was read as a comment. Quote the color.
+  fix: replace it with `"#1F6FEB"`
+```
+
+## Resolution: `LCL-R`
+
+The resolution stage checks references, identifiers and paths. It is not built yet: the codes are fixed, and the
+messages below are the ones the fixtures expect, which the stage must give word for word.
+
+### `LCL-R001` A reference names nothing
+
+A reference names nothing in the document.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 26](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/26-dangling-reference) |
+
+**Why.** A reference that names nothing would show nothing at play time. The message proposes the nearest identifier when one is close.
+
+Lines 26 to 28 of the fixture, and the diagnostic it expects:
+
+```yaml
+        covers: [see-validation]
+        actions:
+          - reveal: validaton
+```
+
+```text
+error LCL-R001 at 28:21: Nothing in this document is named `validaton`. Did you mean `validation`?
+  fix: replace it with `validation`
+```
+
+### `LCL-R002` An identifier names two things
+
+An identifier names two things.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 27](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/27-duplicate-identifier) |
+
+**Why.** Identifiers are global in a document, so a reference has one meaning.
+
+Lines 22 to 24 of the fixture, and the diagnostic it expects:
+
+```yaml
+      - {id: see-the-system, statement: See the whole system.}
+    scenes:
+      - id: overview
+```
+
+```text
+error LCL-R002 at 24:13: The identifier `overview` already names an entity. Give this scene another identifier.
+  related at 9:12: The entity `overview` is here.
+```
+
+### `LCL-R003` A path leaves the package
+
+A path leaves the folder of the package, with `..` or as an absolute path.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 28](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/28-path-outside-package) |
+
+**Why.** A document must not read files outside its package: a shared story could otherwise read the files of the person who opens it.
+
+Lines 8 to 10 of the fixture, and the diagnostic it expects:
+
+```yaml
+  - id: flow
+    kind: mermaid
+    source: ../../secrets/payment.mmd
+```
+
+```text
+error LCL-R003 at 10:13: `../../secrets/payment.mmd` leaves the package. A path is relative to the document's folder and stays inside it.
+```
+
+### `LCL-R004` A file is not found
+
+A path names a file that does not exist in the package.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Correct the path, or add the file.
+
+## Semantic: `LCL-V`
+
+The semantic stage checks the meaning across the document. It is not built yet: the codes are fixed, and the
+messages below are the ones the fixtures expect, which the stage must give word for word.
+
+### `LCL-V001` A component does not declare a transition
+
+A scene sets a component to a state that the component cannot reach from its current state.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | semantic |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 29](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/29-undeclared-state-transition) |
+
+**Why.** A component declares its transitions, so a story cannot show a state change the model does not allow.
+
+Lines 39 to 41 of the fixture, and the diagnostic it expects:
+
+```yaml
+        actions:
+          - reveal: message
+          - set-state: {target: message, state: frame, duration: 600ms}
+```
+
+```text
+error LCL-V001 at 41:49: `packet` declares no transition from `data` to `frame`. From `data` it can go to `segment`.
+  related at 15:5: The transitions of `packet` are declared here.
+```
+
+### `LCL-V002` Bindings form a cycle
+
+Two or more values are defined by each other.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | semantic |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 30](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/30-binding-cycle) |
+
+**Why.** A cycle has no value to start from, so the player could not compute it.
+
+Lines 8 to 10 of the fixture, and the diagnostic it expects:
+
+```yaml
+  signals:
+    - id: width
+      value: =height * 2
+```
+
+```text
+error LCL-V002 at 10:14: `width` and `height` are defined by each other. Give one of them a value that does not read the other.
+  related at 12:14: `height` reads `width` here.
+```
+
+### `LCL-V003` A scene cannot be reached
+
+No path through the story leads to a scene.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | semantic |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | None yet |
+
+**What to do.** Link the scene with `next` or a choice from another scene, or remove it.
+
+## Lowering: `LCL-L`
+
+The lowering stage checks the translation into the plan the player runs. It is not built yet: the codes are fixed, and the
+messages below are the ones the fixtures expect, which the stage must give word for word.
+
+### `LCL-L001` A morph has no correspondence and plays as a crossfade
+
+A morph between two views has no entity in common, so it plays as a crossfade.
+
+| | |
+|---|---|
+| **Severity** | info |
+| **Stage** | lowering |
+| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
+| **Fixture** | [fixture 05](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/05-morph-between-views) |
+
+**Why.** A morph moves the shapes of the same entities from one view to the other. With none in common there is nothing to move, and the player says so instead of failing.
+
+Lines 67 to 69 of the fixture, and the diagnostic it expects:
+
+```yaml
+      - id: the-end
+        actions:
+          - transition: {to: closing, effect: morph, duration: 800ms}
+```
+
+```text
+info LCL-L001 at 69:47: No entity appears in both `tcp-ip` and `closing`, so this morph plays as a crossfade.
+```
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)) and the codes of the later stages as their fixtures expect them. |
