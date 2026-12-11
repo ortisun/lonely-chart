@@ -137,6 +137,18 @@ describe("the player", () => {
     expect(root.querySelectorAll("script, foreignObject").length).toBe(0);
   });
 
+  test("goes to the time the slider is moved to while it plays, and pauses there", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    player.play();
+    advance(0);
+    advance(300);
+    const slider = root.querySelector<HTMLInputElement>('input[type="range"]') as HTMLInputElement;
+    slider.value = "1500";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(player.current).toMatchObject({ timeMs: 1500, playing: false });
+    expect(slider.value).toBe("1500");
+  });
+
   test("changes its theme without losing its place or stopping", () => {
     player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
     player.jump("down-the-sender");
