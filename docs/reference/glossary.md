@@ -39,6 +39,7 @@ synonyms for them. The entries are in alphabetical order.
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Player | The surface where a story is watched and explored. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
+| Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Scene | A unit of a story: a view, a camera position and a list of actions. |
@@ -57,6 +58,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Reduced form, with the reduced motion of transitions ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Scene description, with the lowering stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Identifier, package and reference, with the resolution stage ([the compiler](../architecture/compiler.md)). |
 | 2026-12-11 | Schema, with the schema stage ([the compiler](../architecture/compiler.md)). |

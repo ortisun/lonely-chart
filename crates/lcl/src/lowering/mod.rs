@@ -144,6 +144,50 @@ pub enum Effect {
     Cut,
 }
 
+/// The form of a transition that the player plays when the viewer, or the system, asks for
+/// reduced motion (design 2, decision 7).
+///
+/// Nothing moves in it: a cut stays a cut, and every other effect becomes a short crossfade
+/// that highlights the entities a morph would have moved, so the viewer still sees what
+/// becomes what.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reduced {
+    /// [`Effect::Cut`] or [`Effect::Crossfade`].
+    pub effect: Effect,
+    /// How long it lasts, in milliseconds: 0 for a cut, [`REDUCED_DURATION_MS`] otherwise.
+    pub duration_ms: u32,
+    /// The entities to highlight in the new view.
+    pub highlight: Vec<String>,
+}
+
+/// The duration of the crossfade that replaces a transition under reduced motion, in
+/// milliseconds.
+pub const REDUCED_DURATION_MS: u32 = 200;
+
+/// A transition with its reduced form.
+fn transition(from: Option<&str>, to: &str, effect: Effect, matched: Vec<String>) -> Action {
+    let reduced = if effect == Effect::Cut {
+        Reduced {
+            effect: Effect::Cut,
+            duration_ms: 0,
+            highlight: Vec::new(),
+        }
+    } else {
+        Reduced {
+            effect: Effect::Crossfade,
+            duration_ms: REDUCED_DURATION_MS,
+            highlight: matched.clone(),
+        }
+    };
+    Action::Transition {
+        from: from.map(str::to_owned),
+        to: to.to_owned(),
+        effect,
+        matched,
+        reduced,
+    }
+}
+
 /// What an action does. Targets are written as references: `pod` or `view/pod`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
@@ -179,6 +223,8 @@ pub enum Action {
         effect: Effect,
         /// For a morph, the entities that both views show, in the order of the new view.
         matched: Vec<String>,
+        /// What the player plays instead when the viewer asks for reduced motion.
+        reduced: Reduced,
     },
     /// Change the state of an entity that has a component.
     SetState {
@@ -593,46 +639,23 @@ impl<'a> Lowering<'a> {
         let from = timeline.view;
         timeline.view = Known::View(to);
         let written = value.get("effect");
+        let from = match from {
+            Known::View(before) => Some(before),
+            _ => None,
+        };
         let effect = match written
             .and_then(Node::scalar)
             .map(|scalar| scalar.value.as_str())
         {
-            Some("crossfade") => Effect::Crossfade,
-            Some("zoom") => {
-                return Action::Transition {
-                    from: from.view(),
-                    to: to.to_owned(),
-                    effect: Effect::Zoom,
-                    matched: Vec::new(),
-                };
-            }
-            Some("cut") => {
-                return Action::Transition {
-                    from: from.view(),
-                    to: to.to_owned(),
-                    effect: Effect::Cut,
-                    matched: Vec::new(),
-                };
-            }
+            Some("crossfade") => return transition(from, to, Effect::Crossfade, Vec::new()),
+            Some("zoom") => return transition(from, to, Effect::Zoom, Vec::new()),
+            Some("cut") => return transition(from, to, Effect::Cut, Vec::new()),
             _ => Effect::Morph,
         };
-        let Known::View(before) = from else {
+        let Some(before) = from else {
             // The view before depends on the path; the player matches the entities.
-            return Action::Transition {
-                from: None,
-                to: to.to_owned(),
-                effect,
-                matched: Vec::new(),
-            };
+            return transition(None, to, effect, Vec::new());
         };
-        if effect == Effect::Crossfade {
-            return Action::Transition {
-                from: Some(before.to_owned()),
-                to: to.to_owned(),
-                effect,
-                matched: Vec::new(),
-            };
-        }
         let shown: BTreeSet<&str> = self.entities_of(before).into_iter().collect();
         let mut matched: Vec<String> = Vec::new();
         for entity in self.entities_of(to) {
@@ -641,12 +664,7 @@ impl<'a> Lowering<'a> {
             }
         }
         if !matched.is_empty() {
-            return Action::Transition {
-                from: Some(before.to_owned()),
-                to: to.to_owned(),
-                effect: Effect::Morph,
-                matched,
-            };
+            return transition(from, to, Effect::Morph, matched);
         }
         // A morph the author asked for is reported; one taken by default is not.
         if report && let Some(written) = written {
@@ -657,12 +675,7 @@ impl<'a> Lowering<'a> {
                 format!("No entity appears in both `{before}` and `{to}`, so this morph plays as a crossfade."),
             ));
         }
-        Action::Transition {
-            from: Some(before.to_owned()),
-            to: to.to_owned(),
-            effect: Effect::Crossfade,
-            matched,
-        }
+        transition(from, to, Effect::Crossfade, matched)
     }
 }
 

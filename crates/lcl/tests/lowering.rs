@@ -180,3 +180,45 @@ fn a_morph_taken_by_default_is_not_reported_and_an_unknown_view_is_left_to_the_p
         [(None, Effect::Morph), (Some("first"), Effect::Crossfade)]
     );
 }
+
+#[test]
+fn every_transition_has_a_reduced_form_in_which_nothing_moves() {
+    use lcl::lowering::{REDUCED_DURATION_MS, Reduced};
+
+    let osi = fixture("05-morph-between-views");
+    let Action::Transition {
+        matched, reduced, ..
+    } = &osi.stories[0].scenes[1].steps[0].action
+    else {
+        panic!()
+    };
+    assert_eq!(
+        reduced,
+        &Reduced {
+            effect: Effect::Crossfade,
+            duration_ms: REDUCED_DURATION_MS,
+            highlight: matched.clone()
+        }
+    );
+    assert_eq!(
+        reduced.highlight.len(),
+        7,
+        "the entities the morph moves are highlighted"
+    );
+
+    let cut = format!(
+        "{HEAD}views:\n  - id: first\n    kind: canvas\n  - id: second\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: first\n        actions:\n          - transition: {{to: second, effect: cut}}\n          - transition: {{to: first, effect: zoom}}\n"
+    );
+    let steps = &plan(&cut).stories[0].scenes[0].steps;
+    let reduced: Vec<(Effect, u32)> = steps
+        .iter()
+        .map(|step| match &step.action {
+            Action::Transition { reduced, .. } => (reduced.effect, reduced.duration_ms),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        reduced,
+        [(Effect::Cut, 0), (Effect::Crossfade, REDUCED_DURATION_MS)]
+    );
+}
