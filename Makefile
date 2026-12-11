@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs fixtures hooks
+.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs rustdoc docs-follow fixtures hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs fixtures ## Run every check of continuous integration
+check: fmt-check lint test licenses docs rustdoc docs-follow fixtures ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -35,8 +35,16 @@ licenses: ## Check the licenses, advisories and sources of the Rust dependencies
 docs: ## Check the documents against the documentation standard
 	uv run python tools/check_docs.py --strict
 
-fixtures: ## Check the language fixtures and their expected diagnostics
-	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml
+rustdoc: ## Build the documentation of the Rust code, with warnings as errors
+	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+
+# The commits of this branch since it left develop. On develop the range is empty.
+docs-follow: ## Fail if a feat, fix or perf commit of the branch changes no page under docs/
+	@base=$$(git merge-base develop HEAD 2>/dev/null || git rev-parse HEAD); \
+	uv run python tools/check_docs_follow.py --range "$$base..HEAD"
+
+fixtures: ## Check the language fixtures, their expected diagnostics and the reference of codes
+	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml --reference
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks
