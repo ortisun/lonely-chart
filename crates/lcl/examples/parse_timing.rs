@@ -43,5 +43,7 @@ fn main() {
         );
     };
     measure("parse", &|| lcl::parse(&source).diagnostics.len());
-    measure("every built stage", &|| lcl::check(&source).len());
+    measure("every stage, plan included", &|| {
+        lcl::compile(&source).diagnostics.len()
+    });
 }

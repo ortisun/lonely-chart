@@ -1,0 +1,182 @@
+//! The lowering stage: the scene description and the execution plan of a checked document.
+
+use std::path::Path;
+
+use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan};
+
+const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
+
+fn fixture(name: &str) -> Plan {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/valid")
+        .join(name);
+    let source = std::fs::read_to_string(folder.join("document.lcl")).expect("the fixture exists");
+    let compilation = lcl::compile_in(&source, &lcl::resolution::Folder(folder));
+    compilation.plan.expect("a valid fixture has a plan")
+}
+
+fn plan(source: &str) -> Plan {
+    let compilation = lcl::compile(source);
+    assert!(
+        !compilation
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.severity == lcl::Severity::Error),
+        "{:?}",
+        compilation.diagnostics
+    );
+    compilation.plan.expect("no error, so a plan")
+}
+
+#[test]
+fn every_valid_fixture_has_a_plan_and_every_invalid_one_has_none() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    for (kind, has_plan) in [("valid", true), ("invalid", false)] {
+        for folder in std::fs::read_dir(root.join(kind)).expect("the folder exists") {
+            let folder = folder.expect("an entry").path();
+            let Ok(source) = std::fs::read_to_string(folder.join("document.lcl")) else {
+                continue;
+            };
+            let compilation = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone()));
+            assert_eq!(compilation.plan.is_some(), has_plan, "{}", folder.display());
+        }
+    }
+}
+
+#[test]
+fn a_morph_matches_the_entities_both_views_show_and_otherwise_crossfades() {
+    let plan = fixture("05-morph-between-views");
+    let scenes = &plan.stories[0].scenes;
+    assert_eq!(
+        scenes[1].view.as_deref(),
+        Some("osi"),
+        "the view is carried from the scene before"
+    );
+    let Action::Transition {
+        from,
+        effect,
+        matched,
+        ..
+    } = &scenes[1].steps[0].action
+    else {
+        panic!()
+    };
+    assert_eq!(
+        (from.as_deref(), *effect, matched.len()),
+        (Some("osi"), Effect::Morph, 7)
+    );
+    let Action::Transition {
+        effect, matched, ..
+    } = &scenes[2].steps[0].action
+    else {
+        panic!()
+    };
+    assert_eq!((*effect, matched.len()), (Effect::Crossfade, 0));
+    assert_eq!(scenes[2].view.as_deref(), Some("tcp-ip"));
+}
+
+#[test]
+fn actions_run_one_after_another_and_together_at_once() {
+    let source = format!(
+        "{HEAD}model:\n  entities:\n    - id: a\n    - id: b\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - reveal: a\n          - together:\n              - hide: {{target: a, duration: 1s}}\n              - then:\n                  - wait: 200ms\n                  - reveal: {{target: b, duration: 300ms, easing: linear}}\n          - checkpoint: middle\n          - spotlight: b\n"
+    );
+    let scene = &plan(&source).stories[0].scenes[0];
+    let timing: Vec<(u32, u32)> = scene
+        .steps
+        .iter()
+        .map(|step| (step.start_ms, step.duration_ms))
+        .collect();
+    assert_eq!(
+        timing,
+        [
+            (0, DEFAULT_DURATION_MS),
+            (500, 1_000),
+            (700, 300),
+            (1_500, 500)
+        ]
+    );
+    let easings: Vec<Easing> = scene.steps.iter().map(|step| step.easing).collect();
+    assert_eq!(
+        easings,
+        [
+            Easing::EaseOut,
+            Easing::EaseIn,
+            Easing::Linear,
+            Easing::EaseInOut
+        ]
+    );
+    assert_eq!(
+        (scene.checkpoints[0].id.as_str(), scene.checkpoints[0].at_ms),
+        ("middle", 1_500)
+    );
+    assert_eq!(scene.duration_ms, 2_000);
+}
+
+#[test]
+fn a_scene_leads_to_its_choices_or_its_next_and_a_checkpoint_has_its_time() {
+    let plan = fixture("09-checkpoints-and-choices");
+    let next: Vec<(&str, Vec<&str>)> = plan.stories[0]
+        .scenes
+        .iter()
+        .map(|scene| {
+            (
+                scene.id.as_str(),
+                scene.next.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        next,
+        [
+            ("scheduling", vec!["failure", "summary"]),
+            ("failure", vec!["summary"]),
+            ("summary", vec![]),
+        ]
+    );
+    let scheduling = &plan.stories[0].scenes[0];
+    assert_eq!(scheduling.checkpoints[0].id, "pod-created");
+    assert!(scheduling.checkpoints[0].at_ms <= scheduling.duration_ms);
+}
+
+#[test]
+fn the_scene_description_keeps_each_appearance_by_its_name() {
+    let plan = fixture("05-morph-between-views");
+    let tcp_ip = &plan.views[1];
+    let names: Vec<&str> = tcp_ip
+        .appearances
+        .iter()
+        .map(|appearance| appearance.name.as_str())
+        .collect();
+    assert_eq!(
+        names[..3],
+        ["tcp-ip-application", "application", "presentation"]
+    );
+    assert_eq!(tcp_ip.appearances[0].entity, None);
+    assert!(
+        tcp_ip.appearances[1]
+            .properties
+            .contains(&("at".to_owned(), "[760, 120]".to_owned()))
+    );
+}
+
+#[test]
+fn a_morph_taken_by_default_is_not_reported_and_an_unknown_view_is_left_to_the_player() {
+    let source = format!(
+        "{HEAD}views:\n  - id: first\n    kind: canvas\n  - id: second\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - transition: {{to: first}}\n          - transition: {{to: second}}\n"
+    );
+    let compilation = lcl::compile(&source);
+    assert!(compilation.diagnostics.is_empty());
+    let scene = &compilation.plan.expect("a plan").stories[0].scenes[0];
+    let effects: Vec<(Option<&str>, Effect)> = scene
+        .steps
+        .iter()
+        .map(|step| match &step.action {
+            Action::Transition { from, effect, .. } => (from.as_deref(), *effect),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        effects,
+        [(None, Effect::Morph), (Some("first"), Effect::Crossfade)]
+    );
+}

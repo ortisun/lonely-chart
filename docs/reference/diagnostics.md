@@ -12,9 +12,7 @@ This page lists every diagnostic of the compiler of LCL, by stage and then by co
 entry says what the code means, why the rule exists, an example that gives it, the message
 and the fix. The list is complete: `make fixtures` refuses a code of
 `tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
-built are run by a test, so the messages shown are the compiler's own. The parse, schema,
-resolution and semantic stages are built; the entries of the lowering stage show the message
-their fixture expects.
+built are run by a test, so the messages shown are the compiler's own. Every stage is built.
 
 ## How a diagnostic is made
 
@@ -39,7 +37,7 @@ flowchart LR
     parse --> schema["Schema<br/>LCL-S<br/>built"]
     schema --> resolution["Resolution<br/>LCL-R<br/>built"]
     resolution --> semantic["Semantic<br/>LCL-V<br/>built"]
-    semantic --> lowering["Lowering<br/>LCL-L"]
+    semantic --> lowering["Lowering<br/>LCL-L<br/>built"]
     lowering --> plan["execution plan"]
 ```
 
@@ -1202,8 +1200,9 @@ error LCL-V003 at 10:13: No path through the story reaches `forgotten`. Lead to 
 
 ## Lowering: `LCL-L`
 
-The lowering stage checks the translation into the plan the player runs. It is not built yet: the codes are fixed, and the
-messages below are the ones the fixtures expect, which the stage must give word for word.
+The lowering stage turns a checked document into the scene description and the execution
+plan that the player runs. It refuses nothing: what it reports is information about how the
+document will play. It runs only when the stages before it reported no error.
 
 ### `LCL-L001` A morph has no correspondence and plays as a crossfade
 
@@ -1213,27 +1212,49 @@ A morph between two views has no entity in common, so it plays as a crossfade.
 |---|---|
 | **Severity** | info |
 | **Stage** | lowering |
-| **Reported** | Not yet: the stage is built in milestone 1 ([the roadmap](../project/roadmap.md)) |
 | **Fixture** | [fixture 05](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/05-morph-between-views) |
+| **Since** | 2026-12-11 |
 
 **Why.** A morph moves the shapes of the same entities from one view to the other. With none in common there is nothing to move, and the player says so instead of failing.
 
-Lines 67 to 69 of the fixture, and the diagnostic it expects:
-
 ```yaml
-      - id: the-end
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: pod
+views:
+  - id: cluster
+    kind: canvas
+    appearances:
+      - entity: pod
+  - id: closing
+    kind: canvas
+    appearances:
+      - {id: thanks, shape: text, text: Thank you}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: cluster
         actions:
+          - reveal: pod
           - transition: {to: closing, effect: morph, duration: 800ms}
 ```
 
 ```text
-info LCL-L001 at 69:47: No entity appears in both `tcp-ip` and `closing`, so this morph plays as a crossfade.
+info LCL-L001 at 24:47: No entity appears in both `cluster` and `closing`, so this morph plays as a crossfade.
 ```
+
+**What to do.** Nothing, if a crossfade is what you want: write `effect: crossfade` and the information goes. For a morph, show at least one entity in both views, so that it has something to move.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The lowering stage is built: every entry shows the compiler's own messages. |
 | 2026-12-11 | The semantic stage is built: its entries show the compiler's own messages. |
 | 2026-12-11 | The resolution stage is built: its entries show the compiler's own messages, and the examples are compiled in an empty folder. |
 | 2026-12-11 | The schema stage is built: its entries show the compiler's own messages, run by a test. |

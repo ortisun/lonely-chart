@@ -311,4 +311,11 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     through each story where the state is known when compiling, cycles of derived signals,
     and scenes no path reaches
     ([the semantic stage](../../verification/2026-12-11-the-semantic-stage.md)).
+*   **Build step 6** is built in memory on 2026-12-11 (`lcl::lowering`): the scene
+    description and the execution plan, with timing in milliseconds, the view followed
+    through each story, and morphs matched by entity
+    ([the lowering stage](../../verification/2026-12-11-the-lowering-stage.md)). An action
+    that names no duration lasts 500 milliseconds. Writing the plan waits for the `build`
+    command and for
+    [decision record 10](../decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md).
 *   Nothing else is built.

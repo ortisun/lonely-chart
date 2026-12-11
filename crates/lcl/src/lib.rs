@@ -3,7 +3,8 @@
 //! The pipeline of design 1, contract 2, runs in stages, each with its own diagnostics:
 //! parse ([`syntax`]), schema validation, resolution, semantic validation and lowering. A
 //! stage runs only when the stages before it reported no error (design 3, decision 2).
-//! The parse, schema, resolution and semantic stages are built.
+//! Every stage is built. [`compile`] gives the diagnostics and, for a document with no
+//! error, the plan of [`lowering`].
 //!
 //! ```
 //! let tree = lcl::parse("lcl: 1.0\ndocument:\n\tid: x\n");
@@ -13,6 +14,7 @@
 //! ```
 
 pub mod diagnostic;
+pub mod lowering;
 pub mod resolution;
 pub mod schema;
 pub mod semantic;
@@ -51,13 +53,13 @@ pub fn parse_bytes(bytes: &[u8]) -> SyntaxTree {
 
 /// The stages of the pipeline that are built, in order. A fixture test compares only the
 /// diagnostics of these stages.
-pub const STAGES: &[&str] = &["parse", "schema", "resolution", "semantic"];
+pub const STAGES: &[&str] = &["parse", "schema", "resolution", "semantic", "lowering"];
 
 /// Run every built stage on a source text and return its diagnostics, in the order of their
 /// spans. A stage runs only when the stages before it reported no error.
 #[must_use]
 pub fn check(source: &str) -> Vec<Diagnostic> {
-    run(source, None)
+    run(source, None).diagnostics
 }
 
 /// Run every built stage, as [`check`] does, and also check that each path of the document
@@ -72,10 +74,41 @@ pub fn check(source: &str) -> Vec<Diagnostic> {
 /// ```
 #[must_use]
 pub fn check_in(source: &str, package: &dyn resolution::Package) -> Vec<Diagnostic> {
+    run(source, Some(package)).diagnostics
+}
+
+/// What the compiler gives for one document.
+#[derive(Clone, Debug)]
+pub struct Compilation {
+    /// The diagnostics of every stage that ran, in the order of their spans.
+    pub diagnostics: Vec<Diagnostic>,
+    /// The plan, when no stage reported an error.
+    pub plan: Option<lowering::Plan>,
+}
+
+/// Run every stage on a source text and return its diagnostics and, when none is an error,
+/// its plan.
+///
+/// ```
+/// let compilation = lcl::compile("lcl: 1.0\ndocument:\n  id: x\n  title: y\n");
+/// assert!(compilation.diagnostics.is_empty());
+/// assert!(compilation.plan.is_some_and(|plan| plan.stories.is_empty()));
+///
+/// let compilation = lcl::compile("lcl: 1.0\n");
+/// assert!(compilation.plan.is_none()); // `document` is missing
+/// ```
+#[must_use]
+pub fn compile(source: &str) -> Compilation {
+    run(source, None)
+}
+
+/// Run every stage, as [`compile`] does, with the files of `package`.
+#[must_use]
+pub fn compile_in(source: &str, package: &dyn resolution::Package) -> Compilation {
     run(source, Some(package))
 }
 
-fn run(source: &str, package: Option<&dyn resolution::Package>) -> Vec<Diagnostic> {
+fn run(source: &str, package: Option<&dyn resolution::Package>) -> Compilation {
     let tree = parse(source);
     let mut diagnostics = tree.diagnostics.clone();
     let stages: [&dyn Fn() -> Vec<Diagnostic>; 3] = [
@@ -89,6 +122,11 @@ fn run(source: &str, package: Option<&dyn resolution::Package>) -> Vec<Diagnosti
         }
         diagnostics.extend(stage());
     }
+    let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
+        let (plan, lowered) = lowering::lower(&tree);
+        diagnostics.extend(lowered);
+        plan
+    });
     diagnostic::sort(&mut diagnostics);
-    diagnostics
+    Compilation { diagnostics, plan }
 }
