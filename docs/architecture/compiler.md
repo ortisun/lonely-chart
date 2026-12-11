@@ -291,9 +291,10 @@ moved, so the viewer still sees what becomes what.
 | `effect: zoom` or `effect: crossfade` | As written | Crossfade of 200 ms |
 | `effect: cut` | Cut | Cut |
 
-The form in which a plan is written to a file and read by the player is proposed in
-[decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
-and waits for the owner.
+A plan crosses a boundary, to a file or to the player, as versioned JSON whose schema is
+generated from these Rust types, with every default written in
+([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md),
+accepted).
 
 ### How a transaction changes a document
 
@@ -480,6 +481,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The form of a written plan is decided ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)). |
 | 2026-12-11 | The module `transaction` changes a document, with the inverse and the patch ([design 5](designs/05-transactions.md), [transactions](../verification/2026-12-11-transactions.md)). |
 | 2026-12-11 | The module `format` writes the canonical form ([design 4](designs/04-the-canonical-form.md)). |
 | 2026-12-11 | A spike built the compiler for WebAssembly unchanged ([the WebAssembly spike](../verification/2026-12-11-the-webassembly-spike.md)). |

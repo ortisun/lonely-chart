@@ -22,4 +22,4 @@ spikes in Phase 0 of [the roadmap](../../project/roadmap.md) before code depends
 | 7 | [A dependency or a service enters when a golden presentation needs it](0007-a-dependency-enters-when-a-golden-presentation-needs-it.md) | Proposed |
 | 8 | [The project follows Conventional Commits, Semantic Versioning and Gitflow](0008-conventional-commits-semantic-versions-and-gitflow.md) | Accepted |
 | 9 | [The product is open source under the MIT license, and its own content is in the public domain](0009-the-product-is-open-source-under-the-mit-license.md) | Accepted |
-| 10 | [The compiled plan is versioned JSON, generated from the Rust types](0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) | Proposed |
+| 10 | [The compiled plan is versioned JSON, generated from the Rust types](0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md) | Accepted |

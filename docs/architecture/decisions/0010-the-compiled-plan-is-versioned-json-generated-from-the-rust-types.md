@@ -3,14 +3,15 @@ title: "0010: The compiled plan is versioned JSON, generated from the Rust types
 type: decision
 area: architecture
 number: 10
-status: proposed
+status: accepted
 date: 2026-12-11
 ---
 
 # 0010: The compiled plan is versioned JSON, generated from the Rust types
 
-Status: proposed on 2026-12-11, by an agent building the lowering stage. It waits for the
-owner.
+Status: accepted on 2026-12-11. Proposed by an agent building the lowering stage, and
+accepted by the owner as written: "Sim aceito"
+([the owner's acceptance](../../project/briefs/2026-12-11-the-owner-accepts-decision-record-10.md)).
 
 **Context.** The lowering stage is built (build step 6 of
 [design 1](../designs/01-the-lonely-chart-language.md)). It gives the scene description and
