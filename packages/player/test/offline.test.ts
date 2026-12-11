@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { beforeEach, describe, expect, inject, test, vi } from "vitest";
+
+import { EMBEDDED_PLAN, PLAN_MARKER, TITLE_MARKER, offlineTemplate } from "../src/offline.ts";
+
+const built = { script: "run()", style: "p{color:red}", scriptHash: "SCRIPT=", styleHash: "STYLE=" };
+
+describe("the template of the offline file", () => {
+  test("holds each marker once, the plan before the script", () => {
+    const page = offlineTemplate(built);
+    expect(page.split(TITLE_MARKER)).toHaveLength(2);
+    expect(page.split(PLAN_MARKER)).toHaveLength(2);
+    expect(page).toContain(`<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`);
+    expect(page.indexOf(PLAN_MARKER)).toBeLessThan(page.indexOf("<script type=\"module\">run()</script>"));
+  });
+
+  test("allows only its own script and style sheet, and no request", () => {
+    const page = offlineTemplate(built);
+    expect(page).toContain(
+      "default-src 'none'; script-src 'sha256-SCRIPT='; style-src 'sha256-STYLE='; base-uri 'none'; form-action 'none'",
+    );
+    expect(page).not.toContain("unsafe-inline");
+    expect(page).not.toContain("connect-src");
+  });
+
+  test("refuses a script or a style sheet that would end its element early", () => {
+    expect(() => offlineTemplate({ ...built, script: 'a("</SCRIPT>")' })).toThrow("would end its element early");
+    expect(() => offlineTemplate({ ...built, style: "p{}</style>" })).toThrow("would end its element early");
+    expect(() => offlineTemplate({ ...built, script: `a("${PLAN_MARKER}")` })).toThrow("holds a marker");
+  });
+
+  test("is committed for the command line, with its markers", () => {
+    const committed = readFileSync(resolve(import.meta.dirname, "../../../apps/cli/assets/offline-player.html"), "utf8");
+    expect(committed.split(TITLE_MARKER)).toHaveLength(2);
+    expect(committed.split(PLAN_MARKER)).toHaveLength(2);
+  });
+});
+
+describe("the page with an embedded plan", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    globalThis.requestAnimationFrame = () => 0;
+    globalThis.cancelAnimationFrame = () => {};
+    globalThis.ResizeObserver = class {
+      observe(): void {}
+      disconnect(): void {}
+      unobserve(): void {}
+    };
+    window.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof window.matchMedia;
+    globalThis.fetch = () => Promise.reject(new Error("the offline page must not fetch"));
+  });
+
+  function page(plan: string): void {
+    document.body.innerHTML = '<div id="app"></div>';
+    const element = document.createElement("script");
+    element.id = EMBEDDED_PLAN;
+    element.type = "application/json";
+    // As the command line writes it: every `<` escaped.
+    element.textContent = plan.replaceAll("<", "\\u003c");
+    document.body.append(element);
+  }
+
+  test("plays the embedded plan without loading anything", async () => {
+    const plan = inject("plans")["osi-model"];
+    if (!plan) throw new Error("no plan osi-model");
+    page(plan);
+    await import("../src/main.ts");
+    expect(document.querySelector("h1")?.textContent).toBe("The OSI model, and what TCP/IP implements");
+    expect(document.title).toBe("The OSI model, and what TCP/IP implements · lonely-chart");
+    expect(document.querySelectorAll("nav button[data-scene]")).toHaveLength(6);
+    expect(document.querySelector("#lc-file")).toBeNull();
+  });
+
+  test("says what is wrong with an embedded plan it cannot read", async () => {
+    page("{ not json");
+    await import("../src/main.ts");
+    expect(document.querySelector("h1")?.textContent).toBe("This plan cannot be played");
+  });
+});
