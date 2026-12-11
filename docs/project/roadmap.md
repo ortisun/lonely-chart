@@ -226,6 +226,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The semantic stage of the compiler is built, build step 5 ([the note](../verification/2026-12-11-the-semantic-stage.md)). |
 | 2026-12-11 | The resolution stage of the compiler is built for one document, build step 4 ([the note](../verification/2026-12-11-the-resolution-stage.md)). |
 | 2026-12-11 | The schema stage of the compiler is built, build step 3 in part ([the note](../verification/2026-12-11-the-schema-stage.md)). |
 | 2026-12-11 | A change brings its documents, and checks enforce it ([the owner's rule](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |

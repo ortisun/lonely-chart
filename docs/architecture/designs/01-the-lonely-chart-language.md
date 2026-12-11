@@ -307,4 +307,8 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     `Package`, so the compiler reads no file itself
     ([the resolution stage](../../verification/2026-12-11-the-resolution-stage.md)). Imports
     are not built.
+*   **Build step 5** is built on 2026-12-11 (`lcl::semantic`): state transitions followed
+    through each story where the state is known when compiling, cycles of derived signals,
+    and scenes no path reaches
+    ([the semantic stage](../../verification/2026-12-11-the-semantic-stage.md)).
 *   Nothing else is built.

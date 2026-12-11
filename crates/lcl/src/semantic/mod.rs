@@ -1,0 +1,536 @@
+//! The semantic stage: what holds across a document once its references are bound (codes
+//! `LCL-V...`).
+//!
+//! Three things are checked. A `set-state` asks a component only for a transition it
+//! declares, when the state before the action is known when compiling. Derived signals do
+//! not read each other in a circle. Every scene of a story can be reached from its first
+//! scene. The stage runs only on a document with no parse, schema or resolution error.
+//!
+//! ```
+//! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  signals:\n    - id: width\n      value: =height * 2\n    - id: height\n      value: =width / 2\n";
+//! let diagnostics = lcl::check(source);
+//! assert_eq!(diagnostics[0].code, "LCL-V002");
+//! ```
+
+use std::collections::{BTreeMap, HashMap};
+
+use crate::diagnostic::Diagnostic;
+use crate::schema::nearest;
+use crate::span::Span;
+use crate::syntax::{Node, NodeKind, SyntaxTree};
+
+/// Check a resolved syntax tree and return the diagnostics of the semantic stage.
+#[must_use]
+pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
+    let mut diagnostics = Vec::new();
+    signals(&tree.root, &mut diagnostics);
+    let components = components(&tree.root);
+    let entities = entities(&tree.root, &components);
+    for story in list(&tree.root, "stories") {
+        let scenes = list(story, "scenes");
+        reachability(scenes, &mut diagnostics);
+        states(scenes, &entities, &mut diagnostics);
+    }
+    diagnostics
+}
+
+fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
+    node.get(key).and_then(Node::items).unwrap_or_default()
+}
+
+fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
+    Some(node.get(key)?.scalar()?.value.as_str())
+}
+
+// ---------------------------------------------------------------------- signals
+
+/// The names an expression reads: words of lowercase letters, digits and hyphens, where a
+/// hyphen joins two parts of one name and a minus sign has spaces around it.
+fn names_in(expression: &str) -> Vec<&str> {
+    let bytes = expression.as_bytes();
+    let mut names = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let byte = bytes[at];
+        let starts_name = byte.is_ascii_lowercase() && (at == 0 || !is_name_byte(bytes[at - 1]));
+        if starts_name {
+            let start = at;
+            while at < bytes.len()
+                && (is_name_byte(bytes[at])
+                    || (bytes[at] == b'-'
+                        && bytes.get(at + 1).is_some_and(|next| is_name_byte(*next))))
+            {
+                at += 1;
+            }
+            names.push(&expression[start..at]);
+        } else {
+            at += 1;
+        }
+    }
+    names
+}
+
+fn is_name_byte(byte: u8) -> bool {
+    byte.is_ascii_lowercase() || byte.is_ascii_digit()
+}
+
+fn signals(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    let Some(model) = root.get("model") else {
+        return;
+    };
+    // Each derived signal, in the order written, with the span of its value and the
+    // signals it reads.
+    let derived: Vec<(&str, Span, Vec<&str>)> = list(model, "signals")
+        .iter()
+        .filter_map(|signal| {
+            let id = text(signal, "id")?;
+            let value = signal.get("value")?;
+            let expression = value.scalar()?.value.as_str();
+            Some((id, value.span, names_in(expression.trim_start_matches('='))))
+        })
+        .collect();
+    let index: HashMap<&str, usize> = derived
+        .iter()
+        .enumerate()
+        .map(|(at, (id, ..))| (*id, at))
+        .collect();
+    let mut reported = vec![false; derived.len()];
+    for start in 0..derived.len() {
+        if reported[start] {
+            continue;
+        }
+        let Some(cycle) = cycle_from(start, &derived, &index) else {
+            continue;
+        };
+        for &member in &cycle {
+            reported[member] = true;
+        }
+        diagnostics.push(cycle_diagnostic(&cycle, &derived));
+    }
+}
+
+/// The signals of a cycle that goes through `start`, in the order they read each other.
+fn cycle_from(
+    start: usize,
+    derived: &[(&str, Span, Vec<&str>)],
+    index: &HashMap<&str, usize>,
+) -> Option<Vec<usize>> {
+    // A depth-first search from `start` that keeps its path, so the cycle is the path.
+    let mut path = vec![start];
+    let mut next_read = vec![0usize];
+    let mut visited = vec![false; derived.len()];
+    visited[start] = true;
+    while let Some(&current) = path.last() {
+        let depth = path.len() - 1;
+        let reads = &derived[current].2;
+        if next_read[depth] >= reads.len() {
+            path.pop();
+            next_read.pop();
+            continue;
+        }
+        let name = reads[next_read[depth]];
+        next_read[depth] += 1;
+        let Some(&target) = index.get(name) else {
+            continue;
+        };
+        if target == start {
+            return Some(path);
+        }
+        if !visited[target] {
+            visited[target] = true;
+            path.push(target);
+            next_read.push(0);
+        }
+    }
+    None
+}
+
+fn cycle_diagnostic(cycle: &[usize], derived: &[(&str, Span, Vec<&str>)]) -> Diagnostic {
+    let name = |at: usize| derived[at].0;
+    let first = cycle[0];
+    let span = derived[first].1;
+    match cycle {
+        [only] => Diagnostic::error(
+            "LCL-V002",
+            span,
+            format!("`{0}` is defined by itself. Give `{0}` a value that does not read it.", name(*only)),
+        ),
+        [a, b] => Diagnostic::error(
+            "LCL-V002",
+            span,
+            format!(
+                "`{}` and `{}` are defined by each other. Give one of them a value that does not read the other.",
+                name(*a),
+                name(*b)
+            ),
+        )
+        .with_related(format!("`{}` reads `{}` here.", name(*b), name(*a)), derived[*b].1),
+        _ => {
+            let names: Vec<String> = cycle.iter().map(|&at| format!("`{}`", name(at))).collect();
+            let (last, rest) = names.split_last().expect("a cycle has members");
+            let mut diagnostic = Diagnostic::error(
+                "LCL-V002",
+                span,
+                format!(
+                    "{} and {last} read each other in a circle. Give one of them a value that does not read the next.",
+                    rest.join(", ")
+                ),
+            );
+            for (position, &member) in cycle.iter().enumerate().skip(1) {
+                let previous = cycle[position - 1];
+                diagnostic =
+                    diagnostic.with_related(format!("`{}` reads `{}` here.", name(member), name(previous)), derived[member].1);
+            }
+            diagnostic
+        }
+    }
+}
+
+// ---------------------------------------------------------------------- scenes
+
+/// The scenes a scene leads to: its `next`, its choices, or, with neither, the scene after it.
+fn successors(scenes: &[Node], at: usize) -> Vec<usize> {
+    let scene = &scenes[at];
+    let position = |id: &str| {
+        scenes
+            .iter()
+            .position(|other| text(other, "id") == Some(id))
+    };
+    let choices = list(scene, "choices");
+    if let Some(next) = text(scene, "next") {
+        return position(next).into_iter().collect();
+    }
+    if !choices.is_empty() {
+        return choices
+            .iter()
+            .filter_map(|choice| text(choice, "scene").and_then(position))
+            .collect();
+    }
+    if at + 1 < scenes.len() {
+        vec![at + 1]
+    } else {
+        Vec::new()
+    }
+}
+
+fn reachability(scenes: &[Node], diagnostics: &mut Vec<Diagnostic>) {
+    if scenes.is_empty() {
+        return;
+    }
+    let mut reached = vec![false; scenes.len()];
+    let mut stack = vec![0];
+    reached[0] = true;
+    while let Some(at) = stack.pop() {
+        for next in successors(scenes, at) {
+            if !reached[next] {
+                reached[next] = true;
+                stack.push(next);
+            }
+        }
+    }
+    for (scene, _) in scenes
+        .iter()
+        .zip(&reached)
+        .filter(|(_, reached)| !**reached)
+    {
+        let Some(id) = scene.get("id") else { continue };
+        let name = id.scalar().map_or("", |scalar| scalar.value.as_str());
+        diagnostics.push(Diagnostic::error(
+            "LCL-V003",
+            id.span,
+            format!(
+                "No path through the story reaches `{name}`. Lead to it with `next` or a choice from another scene, or remove it."
+            ),
+        ));
+    }
+}
+
+// ---------------------------------------------------------------------- states
+
+/// A component: its states, its declared transitions, its initial state, and the span of
+/// `transitions` for a related note.
+struct Component<'a> {
+    id: &'a str,
+    states: Vec<&'a str>,
+    transitions: Vec<(&'a str, &'a str)>,
+    initial: Option<&'a str>,
+    declared_at: Span,
+}
+
+fn components(root: &Node) -> HashMap<&str, Component<'_>> {
+    list(root, "components")
+        .iter()
+        .filter_map(|component| {
+            let id = text(component, "id")?;
+            let states: Vec<&str> = list(component, "states")
+                .iter()
+                .filter_map(|state| text(state, "name"))
+                .collect();
+            let transitions = list(component, "transitions")
+                .iter()
+                .filter_map(|transition| Some((text(transition, "from")?, text(transition, "to")?)))
+                .collect();
+            let initial = text(component, "initial").or_else(|| states.first().copied());
+            let declared_at = component
+                .entries()
+                .and_then(|entries| entries.iter().find(|entry| entry.key.name == "transitions"))
+                .or_else(|| component.entries().and_then(<[_]>::first))
+                .map_or(component.span, |entry| entry.key.span);
+            Some((
+                id,
+                Component {
+                    id,
+                    states,
+                    transitions,
+                    initial,
+                    declared_at,
+                },
+            ))
+        })
+        .collect()
+}
+
+/// The entities that have a component, by identifier.
+fn entities<'a>(
+    root: &'a Node,
+    components: &'a HashMap<&'a str, Component<'a>>,
+) -> BTreeMap<&'a str, &'a Component<'a>> {
+    let Some(model) = root.get("model") else {
+        return BTreeMap::new();
+    };
+    list(model, "entities")
+        .iter()
+        .filter_map(|entity| {
+            let id = text(entity, "id")?;
+            let component = components.get(text(entity, "component")?)?;
+            Some((id, component))
+        })
+        .collect()
+}
+
+/// What is known of the state of an entity at one point of a story.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Known<'a> {
+    /// No path has reached this point yet.
+    Nothing,
+    /// Every path that reaches it gives this state.
+    State(&'a str),
+    /// Paths give different states.
+    Unknown,
+}
+
+impl Known<'_> {
+    fn merge(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Nothing, any) | (any, Self::Nothing) => any,
+            (Self::State(a), Self::State(b)) if a == b => self,
+            _ => Self::Unknown,
+        }
+    }
+}
+
+type States<'a> = BTreeMap<&'a str, Known<'a>>;
+
+fn merge_into<'a>(target: &mut States<'a>, incoming: &States<'a>) -> bool {
+    let mut changed = false;
+    for (entity, known) in incoming {
+        let slot = target.entry(entity).or_insert(Known::Nothing);
+        let merged = slot.merge(*known);
+        changed |= merged != *slot;
+        *slot = merged;
+    }
+    changed
+}
+
+fn states<'a>(
+    scenes: &'a [Node],
+    entities: &BTreeMap<&'a str, &'a Component<'a>>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    if scenes.is_empty() || entities.is_empty() {
+        return;
+    }
+    let initial: States<'a> = entities
+        .iter()
+        .map(|(entity, component)| {
+            (
+                *entity,
+                component.initial.map_or(Known::Unknown, Known::State),
+            )
+        })
+        .collect();
+    let position = |id: &str| {
+        scenes
+            .iter()
+            .position(|scene| text(scene, "id") == Some(id))
+    };
+    // The state at the start of each scene, computed until nothing changes. A scene that
+    // starts from a checkpoint starts from the end of the scene of that name; a checkpoint
+    // inside a scene gives an unknown state, which is never wrong.
+    let mut entry: Vec<States<'a>> = vec![BTreeMap::new(); scenes.len()];
+    entry[0] = initial.clone();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for at in 0..scenes.len() {
+            let exit = run_scene(&scenes[at], entry[at].clone(), entities, None);
+            for next in successors(scenes, at) {
+                let incoming = match text(&scenes[next], "from-checkpoint") {
+                    Some(from) => position(from).map_or_else(
+                        || {
+                            entities
+                                .keys()
+                                .map(|entity| (*entity, Known::Unknown))
+                                .collect()
+                        },
+                        |from| run_scene(&scenes[from], entry[from].clone(), entities, None),
+                    ),
+                    None => exit.clone(),
+                };
+                changed |= merge_into(&mut entry[next], &incoming);
+            }
+        }
+    }
+    for (at, scene) in scenes.iter().enumerate() {
+        let _ = run_scene(scene, entry[at].clone(), entities, Some(diagnostics));
+    }
+}
+
+/// Run the actions of a scene from `states`, reporting a transition the component does not
+/// declare when `diagnostics` is given, and return the states at its end.
+fn run_scene<'a>(
+    scene: &'a Node,
+    mut states: States<'a>,
+    entities: &BTreeMap<&'a str, &'a Component<'a>>,
+    mut diagnostics: Option<&mut Vec<Diagnostic>>,
+) -> States<'a> {
+    run_actions(
+        list(scene, "actions"),
+        &mut states,
+        entities,
+        &mut diagnostics,
+    );
+    states
+}
+
+fn run_actions<'a>(
+    actions: &'a [Node],
+    states: &mut States<'a>,
+    entities: &BTreeMap<&'a str, &'a Component<'a>>,
+    diagnostics: &mut Option<&mut Vec<Diagnostic>>,
+) {
+    for action in actions {
+        let Some(entry) = action.entries().and_then(<[_]>::first) else {
+            continue;
+        };
+        let value = &entry.value;
+        match entry.key.name.as_str() {
+            "set-state" => {
+                let (Some(target), Some(state_node)) = (text(value, "target"), value.get("state"))
+                else {
+                    continue;
+                };
+                let Some(state) = state_node.scalar().map(|scalar| scalar.value.as_str()) else {
+                    continue;
+                };
+                let Some(component) = entities.get(target) else {
+                    if let Some(diagnostics) = diagnostics.as_deref_mut() {
+                        diagnostics.push(Diagnostic::error(
+                            "LCL-V001",
+                            state_node.span,
+                            format!("`{target}` has no component, so it has no state to set."),
+                        ));
+                    }
+                    continue;
+                };
+                let before = states.get(target).copied().unwrap_or(Known::Unknown);
+                if let Some(diagnostics) = diagnostics.as_deref_mut() {
+                    check_transition(component, before, state, state_node.span, diagnostics);
+                }
+                states.insert(target, Known::State(state));
+            }
+            "together" | "then" => {
+                let inner = match value.kind {
+                    NodeKind::Mapping { .. } => value.get("actions"),
+                    _ => Some(value),
+                };
+                run_actions(
+                    inner.and_then(Node::items).unwrap_or_default(),
+                    states,
+                    entities,
+                    diagnostics,
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+fn check_transition(
+    component: &Component<'_>,
+    before: Known<'_>,
+    state: &str,
+    span: Span,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let id = component.id;
+    if !component.states.contains(&state) {
+        let mut message = format!("`{id}` has no state `{state}`.");
+        let suggestion = nearest(state, component.states.iter().copied());
+        if let Some(suggestion) = suggestion {
+            message.push_str(" Did you mean `");
+            message.push_str(suggestion);
+            message.push_str("`?");
+        } else {
+            message.push_str(" Its states are `");
+            message.push_str(&component.states.join("`, `"));
+            message.push_str("`.");
+        }
+        let mut diagnostic = Diagnostic::error("LCL-V001", span, message);
+        diagnostic.fix = suggestion.map(str::to_owned);
+        diagnostics.push(diagnostic);
+        return;
+    }
+    let Known::State(from) = before else { return };
+    if from == state || component.transitions.contains(&(from, state)) {
+        return;
+    }
+    let reachable: Vec<String> = component
+        .transitions
+        .iter()
+        .filter(|(source, _)| *source == from)
+        .map(|(_, to)| format!("`{to}`"))
+        .collect();
+    let advice = match reachable.split_last() {
+        None => format!("From `{from}` it declares no transition."),
+        Some((last, [])) => format!("From `{from}` it can go to {last}."),
+        Some((last, rest)) => format!("From `{from}` it can go to {} or {last}.", rest.join(", ")),
+    };
+    diagnostics.push(
+        Diagnostic::error(
+            "LCL-V001",
+            span,
+            format!("`{id}` declares no transition from `{from}` to `{state}`. {advice}"),
+        )
+        .with_related(
+            format!("The transitions of `{id}` are declared here."),
+            component.declared_at,
+        ),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_in;
+
+    #[test]
+    fn a_hyphen_joins_a_name_and_a_spaced_minus_subtracts() {
+        assert_eq!(names_in("960 + h * unit"), ["h", "unit"]);
+        assert_eq!(names_in("secant-end-x - 10"), ["secant-end-x"]);
+        assert_eq!(
+            names_in("540 - (2 * h + h * h) * unit"),
+            ["h", "h", "h", "unit"]
+        );
+        assert_eq!(names_in("x2-y"), ["x2-y"]);
+    }
+}

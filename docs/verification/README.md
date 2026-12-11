@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The semantic stage](2026-12-11-the-semantic-stage.md) | Exact diagnostics on fixtures 29 and 30, none on the valid ones, and 4.0 ms for every built stage on 1,000 entities |
 | 2026-12-11 | [The resolution stage](2026-12-11-the-resolution-stage.md) | Exact diagnostics on fixtures 26 to 28, the Mermaid file of fixture 11 found in its folder, and 4.2 ms for the three stages on 1,000 entities |
 | 2026-12-11 | [The schema stage](2026-12-11-the-schema-stage.md) | Exact diagnostics on the schema fixtures, none on the valid ones, and 4.1 ms for parse and schema of 1,000 entities |
 | 2026-12-11 | [The parser spike](2026-12-11-the-parser-spike.md) | The project's parser gives the exact diagnostics of the 7 parse fixtures, writes all 30 back byte for byte, and reads 1,000 entities in 3.5 ms. yaml-edit writes them back but gives none of the subset's diagnostics |

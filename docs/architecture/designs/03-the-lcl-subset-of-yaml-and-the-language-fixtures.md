@@ -332,3 +332,9 @@ them:
     document is not among them. A reference to an identifier used twice is not reported
     until the duplicate is corrected, and a reference to a thing of the wrong kind is
     `LCL-R001` with a message that names both kinds.
+*   **2026-12-11.** The semantic stage gives the exact diagnostics of fixtures 29 and 30
+    ([the semantic stage](../../verification/2026-12-11-the-semantic-stage.md)). It decides
+    how a story moves, which the fixtures leave open: a scene leads to its `next`, to the
+    scenes of its choices, or, with neither, to the scene after it. A state name that the
+    component does not have is `LCL-V001` with the nearest state, and a scene no path
+    reaches is `LCL-V003`.

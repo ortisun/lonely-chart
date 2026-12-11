@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its stages, the lossless syntax tree, how the parser, the schema and the resolution read a document, and the rules they keep."
+summary: "How the compiler of LCL in crates/lcl is built: its stages, the lossless syntax tree, how each built stage reads a document, and the rules they keep."
 ---
 
 # The compiler
@@ -12,9 +12,9 @@ The compiler turns a document of LCL into the plan that the player runs, and say
 wrong with a document in terms an author can act on. It lives in the crate `crates/lcl`, has
 no dependency, and is the only place where LCL is read
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
-page explains its stages, the syntax tree, how the parser, the schema and the resolution
-work, and the rules they keep. The first three stages are built: the parse, the schema and
-the resolution.
+page explains its stages, the syntax tree, how each built stage works, and the rules they
+keep. Four of the five stages are built: the parse, the schema, the resolution and the
+semantic validation.
 
 ## The idea
 
@@ -29,7 +29,7 @@ flowchart LR
     subgraph lcl["crates/lcl"]
         parse["Parse<br/>syntax tree<br/>LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
         schema --> resolution["Resolution<br/>identifiers and references bound<br/>LCL-R"]
-        resolution --> semantic["Semantic<br/>checked model<br/>LCL-V"]
+        resolution --> semantic["Semantic<br/>states, cycles, reachable scenes<br/>LCL-V"]
         semantic --> lowering["Lowering<br/>execution plan<br/>LCL-L"]
     end
     lowering --> player["runtime and player"]
@@ -40,7 +40,7 @@ flowchart LR
 The diagram shows the stages in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
 keeps every byte of the source. The resolution asks a package whether a file exists, and
-reads no file itself. The parse, schema and resolution stages are built; `lcl::STAGES` lists
+reads no file itself. Every stage but the lowering is built; `lcl::STAGES` lists
 the built stages, `lcl::check` runs them in order, `lcl::check_in` runs them with a package,
 and the tests compare the diagnostics of those stages with the fixtures.
 
@@ -65,6 +65,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse stage: the subset of YAML read into a tree that keeps every byte |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: identifiers, references and paths, and the files of a package |
+| `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
 | the crate root | `check`, `parse_bytes`, `STAGES` | Running the built stages in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
@@ -186,6 +187,39 @@ the browser is then the same code as the one on the command line
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)), and a
 hostile document cannot make it read a file outside its package.
 
+### How the semantic stage follows a story
+
+The semantic stage checks what only shows across the whole document.
+
+*   **States along a story.** A component declares its states and the transitions between
+    them. The stage follows the state of each entity with a component through each story,
+    as a data-flow analysis. The first scene starts at the initial state. A scene leads to
+    its `next`, to the scenes of its choices, or, with neither, to the scene after it, and a
+    scene with `from-checkpoint` starts where the scene it names ended. Where two paths
+    give different states, the state is unknown. A `set-state` from a known state to a
+    state the component does not allow is `LCL-V001`, and so is a state the component does
+    not have.
+*   **Signals.** A derived signal is an expression, and the names it reads are the words of
+    lowercase letters, digits and hyphens in it, where a minus sign has spaces around it.
+    Signals that read each other in a circle are `LCL-V002`, reported once for the circle.
+*   **Reachable scenes.** A scene that no path from the first scene reaches is `LCL-V003`.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> data: initial
+    data --> segment
+    segment --> datagram
+    datagram --> frame
+    frame --> datagram
+    datagram --> segment
+    segment --> data
+```
+
+The diagram shows the component `packet` of fixture 8: its initial state, its four states
+and the six transitions it declares. A scene that asks for `frame` while the message is `data` is
+refused, because no arrow goes from `data` to `frame`.
+
 ## The rules
 
 *   **Any input gives a tree and never a panic.** The parser is the first code that touches a
@@ -205,21 +239,22 @@ hostile document cannot make it read a file outside its package.
     `make rustdoc` enforce it ([the documentation standard](../contributing/documentation-standard.md#what-a-change-documents)).
 
 The parser reads a document of 1,000 entities and 1,000 appearances, 184 kilobytes, in a
-median of 3.5 to 3.9 milliseconds on an Apple M3 Max. The schema and resolution stages add
-about 0.3 milliseconds together: the three stages take 4.2 milliseconds, measured on
-2026-12-11 ([the parser spike](../verification/2026-12-11-the-parser-spike.md),
+median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage together takes
+4.0 to 4.2 milliseconds, measured on 2026-12-11
+([the parser spike](../verification/2026-12-11-the-parser-spike.md),
 [the schema stage](../verification/2026-12-11-the-schema-stage.md),
-[the resolution stage](../verification/2026-12-11-the-resolution-stage.md)).
+[the resolution stage](../verification/2026-12-11-the-resolution-stage.md),
+[the semantic stage](../verification/2026-12-11-the-semantic-stage.md)).
 
 ## What it is not
 
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It is not a full validator yet.** The semantic and lowering stages are not built, so a
-    state change a component does not allow, two signals defined by each other or a scene
-    no path reaches gives no diagnostic today. Imports are not resolved, and the schema does
-    not yet produce a typed tree or a JSON Schema.
+*   **It does not produce a plan yet.** The lowering stage is not built, so the compiler
+    checks a document but gives the player nothing to run. Imports are not resolved, the
+    names read by expressions in appearance fields are not checked, and the schema does not
+    yet produce a typed tree or a JSON Schema.
 *   **It is not built for the browser yet.** The crate builds for the native targets; the
     WebAssembly build is the next spike of [the roadmap](../project/roadmap.md).
 *   **It has no command.** The command line prints its version and does not run the compiler
@@ -241,6 +276,7 @@ about 0.3 milliseconds together: the three stages take 4.2 milliseconds, measure
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The semantic stage is built ([the semantic stage](../verification/2026-12-11-the-semantic-stage.md)). |
 | 2026-12-11 | The resolution stage is built, with the trait `Package` ([the resolution stage](../verification/2026-12-11-the-resolution-stage.md)). |
 | 2026-12-11 | The schema stage is built ([the schema stage](../verification/2026-12-11-the-schema-stage.md)). |
 | 2026-12-11 | First written, with the parse stage built ([the parser spike](../verification/2026-12-11-the-parser-spike.md)). The parser reports a complex key, a collection open across lines and a text continued on the next line once each, and offers no fix that would change the meaning of a text ([the owner's request for rich documentation](../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)). |
