@@ -137,6 +137,24 @@ describe("the player", () => {
     expect(root.querySelectorAll("script, foreignObject").length).toBe(0);
   });
 
+  test("moves to the time the slider is dragged to, paused or playing", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const time = root.querySelector<HTMLInputElement>('input[aria-label="Time in the scene"]');
+    if (!time) throw new Error("no time slider");
+    // As a browser does while the slider is dragged: the value first, then the event.
+    const drag = (value: number): void => {
+      time.value = String(value);
+      time.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    drag(2000);
+    expect(player.current.timeMs).toBe(2000);
+    expect(time.value).toBe("2000");
+    expect(text(".lc-clock")).toBe("2.0 / 4.3 s");
+    player.play();
+    drag(3000);
+    expect(player.current).toMatchObject({ timeMs: 3000, playing: false });
+  });
+
   test("changes its theme without losing its place or stopping", () => {
     player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
     player.jump("down-the-sender");

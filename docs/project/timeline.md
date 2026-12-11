@@ -58,6 +58,7 @@ enters it when the tool is run.
 *   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
 *   **Measured.** [The accessibility checks: every state of the player passes the criteria a machine can judge, and a page that breaks each one is refused](../verification/2026-12-11-the-accessibility-checks.md)
+*   **Measured.** [The browser playthrough: the offline file of the OSI Model plays to its end and back in Google Chrome, measured by Chrome's layout, and found that the time slider did nothing](../verification/2026-12-11-the-browser-playthrough.md)
 *   **Measured.** [The canvas by keyboard: the arrow keys walk the OSI Model, and a screen reader hears each object](../verification/2026-12-11-the-canvas-by-keyboard.md)
 *   **Measured.** [The compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)
 *   **Measured.** [The dark theme: its contrast, a page that follows the system, and the size it adds](../verification/2026-12-11-the-dark-theme.md)

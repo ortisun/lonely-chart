@@ -20,7 +20,9 @@ The repository needs `rustup`, which installs the Rust version pinned in
 browser, `uv` for the Python tools, `cargo-deny` for the license check
 (`cargo install cargo-deny`), and for the TypeScript packages Node 22 or later with pnpm
 10.26.1, the version that `packageManager` in `package.json` names (`corepack enable`
-installs it). `make check` installs the npm packages from `pnpm-lock.yaml`; to work on the
+installs it), and Google Chrome for [the browser playthrough](../architecture/runtime-and-player.md#the-browser-playthrough),
+found at its usual place or named in `LONELY_CHART_CHROME`; without it that test is skipped
+on your machine, never in continuous integration. `make check` installs the npm packages from `pnpm-lock.yaml`; to work on the
 player, run `pnpm install` once and `pnpm player`
 ([Play a story](../guide/player/play-a-story.md)). After a change to the player, run
 `pnpm offline` so that the command line carries the new player in the offline file, and
@@ -65,7 +67,7 @@ of `crates/lcl-wasm`, write their schema again with
     cargo deny check
     advisories ok, bans ok, licenses ok, sources ok
     uv run python tools/check_docs.py --strict
-    104 pages (6 brief, 6 concept, 12 decision, 6 design, 11 guide, 17 index, 2 plan, 27 record, 8 reference, 1 standard, 8 template)
+    105 pages (6 brief, 6 concept, 12 decision, 6 design, 11 guide, 17 index, 2 plan, 28 record, 8 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -93,7 +95,7 @@ push to `main` and `develop`.
 | Job | What it refuses |
 |---|---|
 | `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a mutant of a fixture that panics the compiler, gives two answers or that the formatter changes (1,500 a run, from a fixed seed; [the fuzzer](../architecture/compiler.md#the-rules)), a broken link in the documentation of the code, a document under `libraries/` or `examples/` with a diagnostic or not in the canonical form (`make content`) |
-| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, a golden presentation that does not play to its end and back with the frames of `packages/player/test/golden/` ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)), a state of the page that breaks [the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks), and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
+| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, a golden presentation that does not play to its end and back with the frames of `packages/player/test/golden/` ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)), a state of the page that breaks [the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks), an offline file that in Google Chrome asks for anything, reports an error, does not play to its end and back, lets a label out of its shape or a text below its contrast ([the browser playthrough](../architecture/runtime-and-player.md#the-browser-playthrough)), and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a finding of the documentation standard, an asset set that breaks [rule 2 of the monorepo](../architecture/monorepo.md#the-rules) (`make assets`), a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -277,6 +279,7 @@ proposed).
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Google Chrome joins the setup, for the browser playthrough in the job `typescript` ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The job `rust` runs the fuzzer, and `make fuzz` runs a long one ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | The job `typescript` refuses a state of the page that breaks the accessibility checks ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
 | 2026-12-11 | The golden playthrough: its row in the job `typescript`, and how to write new frames when a change means them ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |

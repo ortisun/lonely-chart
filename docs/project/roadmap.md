@@ -71,7 +71,9 @@ These hold for every milestone from 1 onward, in addition to its own criteria.
 *   Its golden presentation plays from the first scene to the last and back, in continuous
     integration, with the same frame at every checkpoint on every run
     ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)
-    checks it for every presentation of `examples/golden/`).
+    checks it for every presentation of `examples/golden/`, and
+    [the browser playthrough](../architecture/runtime-and-player.md#the-browser-playthrough)
+    plays the OSI Model in Google Chrome).
 *   Every earlier golden presentation still plays.
 *   The round-trip, determinism and hostile-input tests of
     [design 1](../architecture/designs/01-the-lonely-chart-language.md) pass (the fuzzer
@@ -232,6 +234,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The golden presentation also plays to its end and back in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The math spike is run ([the note](../verification/2026-12-11-the-math-spike.md)). |
 | 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |
 | 2026-12-11 | The slow drags of the WebAssembly spike are explained ([the note](../verification/2026-12-11-the-slow-drags.md)). |

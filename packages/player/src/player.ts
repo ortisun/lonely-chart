@@ -572,8 +572,11 @@ export class Player {
     on(reverse, "click", () => this.setReverse(!this.state.reverse));
     on(speed, "change", () => this.setSpeed(Number(speed.value)));
     on(time, "input", () => {
+      // Read the slider before pausing: pausing draws the controls, which writes the time of
+      // the story back into the slider.
+      const timeMs = Number(time.value);
       this.pause();
-      this.seek(Number(time.value));
+      this.seek(timeMs);
     });
     on(reduce, "change", () => this.setReducedMotion(reduce.checked));
     on(chapters, "click", (event) => {
