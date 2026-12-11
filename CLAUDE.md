@@ -1,0 +1,68 @@
+# lonely-chart
+
+A tool for explaining complex things as stories over one model. The repository holds the plan
+and no code yet. Start with `docs/README.md`.
+
+## Branches, commits and versions
+
+Decided by the owner on 2026-12-10
+([decision record 8](docs/architecture/decisions/0008-conventional-commits-semantic-versions-and-gitflow.md)).
+The rules in full are in [the development guide](docs/contributing/development.md).
+
+*   **Gitflow.** Work on `feature/<subject>` branches cut from `develop`. `main` receives
+    only merges of `release/<version>` and `hotfix/<version>` branches, each with a tag
+    `v<version>`. Never commit to `main` or `develop` directly.
+*   **Conventional Commits.** `<type>(<scope>): <summary>`, with the types and scopes of the
+    development guide. A breaking change has `!` and a `BREAKING CHANGE:` footer.
+*   **Semantic Versioning.** The product, the language and each content library carry their
+    own version. While the major number is 0, a breaking change raises the minor number.
+
+## Who builds, and the license
+
+*   The owner builds the product alone, with agents. An agent works on a feature branch and
+    does not merge into `develop` or `main`, cut a release, or accept a proposed decision
+    record. A build step starts with its fixture or test
+    ([the roadmap](docs/project/roadmap.md#how-the-work-is-done)).
+*   The product is open source under the MIT license, and its own content is under CC0 1.0
+    ([decision record 9](docs/architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+    Add only dependencies with a permissive license. A weak copyleft license needs the
+    license review first. Never link or bundle GPL or AGPL code, and never add an asset
+    with share-alike, non-commercial, no-derivatives or no-repackaging terms.
+
+## The plan decides what is built
+
+*   A dependency, a notation, a theme or a service enters when a golden presentation needs
+    it ([decision record 7](docs/architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)).
+    Name the fixture in the change that adds it, and record the license.
+*   A decision record with the status "proposed" is not settled. Ask the owner before
+    building on it in a way that is expensive to reverse.
+*   Do not describe as built what is not, and add no control or command that does nothing.
+*   A folder of [the monorepo](docs/architecture/monorepo.md) is created when its first real
+    content arrives.
+
+## The documents follow one standard
+
+**Every change updates the documents.** A new feature, a correction and a refactoring each
+end with the pages that describe what changed brought up to date, by
+[the documentation standard](docs/contributing/documentation-standard.md): read it before
+writing a page.
+
+*   **Two orders, kept apart.** The living pages (`docs/overview/`, `docs/guide/<area>/`,
+    `docs/reference/`, `docs/operations/`, the concept pages of `docs/architecture/`, the
+    roadmap and the risks) describe the system as it is now. The records
+    (`docs/project/briefs/`, `docs/architecture/designs/`, `docs/architecture/decisions/`,
+    `docs/verification/`) carry their day and are not rewritten.
+*   **A change goes where its subject is, never at the end.** Edit the page that owns the
+    subject so that it reads as if written today, and add a row to its `## History` table.
+    No section "Update of <date>", no label "new", no second page beside the first.
+*   **Then sweep the related pages:** the folder's index, the glossary, the roadmap, and
+    `mkdocs.yml` when a living page was added.
+*   **Something measured is a new dated note** in `docs/verification/`. A decision that is
+    expensive to reverse is a new decision record.
+*   **Every page has a kind, front matter and a template** in `docs/contributing/templates/`.
+    Plain words, present tense, a rule with its reason, a claim with its evidence, words in
+    full, American spelling, no em dash.
+*   **Run the report before a commit that touches `docs/`:**
+    `uv run python tools/check_docs.py`, and `--write-timeline` after adding a brief, a
+    design, a decision or a note. Leave no finding of your own change.
+*   **The report of a task lists the pages it changed,** and says so when it changed none.

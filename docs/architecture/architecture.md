@@ -1,0 +1,260 @@
+---
+title: "The architecture"
+type: concept
+area: architecture
+date: 2026-12-10
+summary: "How lonely-chart is to be built: one compiler, one runtime, one renderer, the clients that change a document through transactions, and the state of each candidate dependency."
+---
+
+# The architecture
+
+lonely-chart has one language, one compiler, one runtime and one renderer, and every client
+changes a document the same way. This page describes those parts, what each one owns, the
+rules that hold between them, and which of the libraries named by
+[the master prompt](../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
+are adopted, tested or postponed.
+
+> **Important.** Nothing on this page is built. It is the plan that Phase 0 of
+> [the roadmap](../project/roadmap.md) tests. Every number is a hypothesis until a
+> verification note measures it.
+
+## The idea
+
+A document says what exists, how it is shown and in what order it is told. The compiler
+turns the document into a plan that can be played. The runtime plays the plan against a
+clock and tells the renderer what to draw. Nothing else holds state that matters: the editor,
+the command line, the agents and the importers are clients that send transactions to the
+compiler and read what comes back.
+
+## The parts
+
+```mermaid
+flowchart TB
+    subgraph clients["Clients"]
+        studio["Studio<br/>canvas, inspector, storyboard, code editor"]
+        cli["Command line"]
+        agents["Agents and the MCP server"]
+        importers["Importers and adapters"]
+    end
+    subgraph core["Core, in Rust: native and WebAssembly"]
+        syntax["Parser and formatter<br/>concrete syntax tree"]
+        model["Model<br/>typed tree, schema, transactions"]
+        compile["Compiler<br/>resolve, validate, lower"]
+        package["Packages<br/>manifest, lockfile, archive checks"]
+    end
+    subgraph runtime["Runtime, in TypeScript"]
+        scene["Scene graph and state"]
+        clock["Clock, timeline, camera"]
+        layout["Layout"]
+        interact["Interaction dispatcher"]
+    end
+    renderer["SVG renderer"]
+    storage[("Project folder")]
+
+    clients -- "transaction" --> model
+    model --> syntax
+    syntax <--> storage
+    model --> compile
+    compile -- "diagnostics" --> clients
+    compile -- "scene patch and execution plan" --> scene
+    scene --> layout --> renderer
+    clock --> scene
+    renderer -- "hit test" --> interact
+    interact -- "event or transaction" --> scene
+    interact --> model
+    package <--> storage
+```
+
+The diagram shows the path of a change. A client sends a transaction to the model. The model
+edits the syntax tree, which is saved to the project folder, and hands the new tree to the
+compiler. The compiler returns diagnostics to the client and a patch to the runtime. The
+runtime lays out the scene, advances it with the clock and passes a frame to the renderer.
+Interaction comes back from the renderer as a hit test and becomes either a runtime event
+(play, hover, drill down) or a new transaction (move, rename).
+
+### The core
+
+The core is Rust, built for the command line and for the browser
+([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). It
+owns everything that decides whether a document is valid and what it means.
+
+| Part | It is responsible for |
+|---|---|
+| Parser and formatter | Reading the strict YAML subset into a tree that keeps every character, and writing it back ([decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md)) |
+| Model | The typed tree, the schema, identifiers, transactions, undo, migrations between versions of the language |
+| Compiler | Resolving imports and references, semantic validation, type checking of expressions, lowering to the scene description and the execution plan |
+| Packages | Reading and writing bundles and libraries, the lockfile, checksums, and the limits that stop hostile archives |
+
+[Design 1](designs/01-the-lonely-chart-language.md) specifies the language and the pipeline.
+
+### The runtime
+
+The runtime is TypeScript. It owns everything that changes sixty times a second.
+
+| Part | It is responsible for |
+|---|---|
+| Scene graph | The retained tree of what can be drawn, addressed by the same identifiers as the model |
+| State | Signals, component states and bindings, updated by the clock and by interaction |
+| Clock and timeline | One deterministic clock. Presentation time, simulation time and market time are functions of it, so a seek restores all three |
+| Camera | Position, zoom, paths, and semantic zoom (what detail an object shows at a scale) |
+| Layout | Positions that the document does not fix: graph layout through ELK, text measurement, constraints |
+| Interaction dispatcher | Turning pointer and keyboard input into runtime events or transactions |
+
+### The renderer
+
+One renderer draws to SVG. It receives patches and frames and never reads the page to learn
+the state. The contract has the nine operations the prompt lists (initialize, mount, apply
+patch, render a frame, hit test, get bounds, set camera, export, dispose). A second renderer
+and capability negotiation are written when a measured need appears.
+
+### The clients
+
+The studio and the player are one web application in two modes
+([design 2](designs/02-the-studio-and-the-player.md)). The command line is a native binary
+that also serves the studio locally. Agents reach the same transactions through typed tools,
+directly or through an MCP server. No client writes a file or touches the scene by another
+path.
+
+### Adapters
+
+A foreign diagram enters in one of two ways.
+
+| Class | How it works | Examples | What it can do |
+|---|---|---|---|
+| Ingested | The adapter renders or parses the foreign source and emits scene nodes with identifiers mapped in a sidecar | Mermaid, static SVG, images with regions | Everything a native object can: highlight, reveal, morph, navigate |
+| Hosted | The foreign editor runs in an isolated frame and talks through messages | Draw.io, the Excalidraw editor | Editing in its own tool. In a story it is shown as an image with regions, so it zooms and crossfades and does not morph |
+
+Each adapter publishes a fidelity report: what it maps, what it preserves without
+understanding, and what it cannot address.
+
+### Evidence and the knowledge graph
+
+Planned for Phase 2. An evidence record points at a source: a repository at a commit, a path,
+a symbol and lines; a test; a trace; a captured screenshot with its viewport and time. A claim
+in the model links to evidence and carries one class: observed, source-backed, test-backed,
+documented, inferred, unverified or stale. The knowledge graph is the set of typed relations
+between entities (a screen triggers an interface, a use case enforces a rule, a test verifies
+it). It is stored in the document model like any other relation, so no second database is
+needed to draw it.
+
+### Storage
+
+A project is a folder ([decision record 4](decisions/0004-the-project-folder-is-the-first-storage.md)).
+Generated content and human edits are separate files
+([decision record 6](decisions/0006-generated-content-and-edits-live-in-separate-layers.md)).
+
+## The rules
+
+1.  **Transactions are the only way to change a document.** A transaction is a list of
+    operations on identified objects (add, remove, set, move, rename). Undo, review of an
+    agent's proposal, autosave and later collaboration all work on the same unit.
+2.  **Identity belongs to the model.** An entity has one identifier. Its appearances in views
+    and the nodes of the scene derive theirs from it. Transitions match by identifier, which
+    is why a morph can show that two shapes are the same thing.
+3.  **One clock.** No part keeps its own timer. The same plan and the same time always give
+    the same frame, which is what makes seeking, reverse navigation, visual tests and video
+    export reliable.
+4.  **A document contains no code.** Expressions are pure, typed and bounded. Behavior that
+    needs code lives in a plugin with a declared interface.
+5.  **Foreign content is untrusted.** SVG and XML are sanitized on import. Hosted editors run
+    in frames without access to the application. Archives are checked for path traversal,
+    size and expansion ratio before a byte is written. Text from a repository or a document
+    is data for an agent, never an instruction.
+6.  **Nothing is discarded silently.** A field the product does not understand is preserved
+    and reported, or refused with a diagnostic.
+7.  **Modules are few until a boundary is proven.** The core starts as a small number of
+    crates and the runtime as a small number of packages
+    ([the monorepo](monorepo.md)).
+
+## Budgets to measure
+
+These are hypotheses. Phase 0 measures them on a named machine and writes a verification
+note. The roadmap then states the measured figure.
+
+| What | Hypothesis | Why it matters |
+|---|---|---|
+| Compile a document of 1,000 objects, native | Under 100 milliseconds | `validate` runs in continuous integration and on every save |
+| Apply one transaction and return a patch, in the browser | Under 16 milliseconds at 1,000 objects | A drag must not drop frames |
+| Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
+| Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
+| Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
+
+## Dependencies and their state
+
+The product is open source under the MIT license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)),
+so a dependency must leave a user as free as the product does. A permissive license is
+allowed. A weak copyleft license is allowed for a dependency used unmodified, once the
+license review records what a distribution must carry. A strong copyleft license is never
+linked or bundled, and a license that restricts commercial or production use is refused. A
+release and an exported story carry the notices of the third-party parts they contain.
+
+The licenses in the table are written as the reviewer understands them and were not read at
+the source. The license review of Phase 0 confirms each one before it enters the repository
+([decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)).
+
+| Dependency | Use | License as understood | State |
+|---|---|---|---|
+| D3 modules (scale, shape, interpolate, ease, hierarchy, quadtree) | Math for the runtime | ISC | Adopt in Phase 1 |
+| ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, after the license review records what an exported story that contains it must carry |
+| React, Vite, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
+| Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
+| Mermaid | Ingested adapter | MIT | Spike in Phase 0, adopt in Phase 1 |
+| MathJax, MathLive, Compute Engine | Math rendering, editing, checking | Apache-2.0, MIT, MIT | Spike in Phase 0, adopt in Phase 3 |
+| Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
+| Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
+| Excalidraw | Hosted adapter and library import | MIT | Phase 3 |
+| Draw.io | Hosted adapter in a frame | Apache-2.0, with its own terms for embedding | Phase 3 |
+| bpmn-js | BPMN import and rendering | bpmn.io license, which keeps a visible watermark | Phase 3, after the license review |
+| Tiptap or ProseMirror | Rich text in documentation mode | MIT | Phase 3 |
+| FFmpeg | Video export | LGPL or GPL, by build | Phase 3, as a separate program that the user installs, called by an isolated worker and never bundled |
+| DuckDB | Local analysis of market data | MIT | Phase 3 if the market golden needs it |
+| SymPy | Symbolic checks beyond the browser | BSD | Postponed: a worker in Python enters when a derivation cannot be checked in the browser |
+| PostgreSQL, object storage | Hosted server | PostgreSQL license | Phase 4 |
+| Yjs | Collaboration | MIT | Phase 4 |
+| OpenTelemetry | Trace ingestion, and the product's own telemetry | Apache-2.0 | Phase 4 for ingestion |
+| PixiJS, Three.js | GPU and 3D rendering | MIT | Postponed: enters when the frame rate budget fails or a golden needs 3D |
+| Lightweight Charts, ECharts | Financial series | Apache-2.0 | Postponed: enters when SVG cannot draw the market golden within budget |
+| Structurizr, PlantUML, Graphviz | More import formats | Mixed, PlantUML has a GPL build | Postponed without a date. A GPL build is never bundled |
+| pgvector, Apache AGE, NATS, Dragonfly, Kubernetes | Search, graph, messaging, cache, deployment | Mixed, Dragonfly under a source-available license | Postponed: each needs a measured need and an allowed license |
+| tldraw | Canvas | Commercial for production | Refused: a second state engine ([decision record 5](decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)) and a license that restricts production use |
+| Motion Canvas | Animation runtime | MIT | Refused as runtime, read for its ideas on signals and tweening |
+
+## How it is tested
+
+Each kind of test guards one rule of this page.
+
+| Test | What it guards |
+|---|---|
+| Round-trip property test: parse, serialize, parse again gives the same tree | The language is the source of truth |
+| Fixtures of invalid documents with their expected diagnostics | Diagnostics stay clear and stable |
+| Fuzzing of the parser and the package reader | Hostile input ends in a diagnostic within bounded time and memory |
+| Native and WebAssembly builds give the same output for every fixture | One compiler |
+| Frame hash: the same plan and time give the same frame | One clock |
+| Renderer conformance suite | A second renderer can be trusted |
+| Golden presentations played end to end in a browser, forward and backward | The product works as a whole |
+| Accessibility checks on the studio and the player | The WCAG 2.2 AA target |
+| Content check: every file under `libraries/` and `examples/` compiles and has a license entry | The content of the repository is real |
+
+## What it is not
+
+*   **Not a set of services.** It is one binary and one web application until Phase 4, and a
+    modular monolith after that.
+*   **Not a drawing program with an export format.** The file is the model, and the drawing
+    is one view of it.
+*   **Not a process engine, a proof assistant or a trading system.** A simulation illustrates
+    and says so.
+
+## Related pages
+
+*   [The monorepo](monorepo.md): where each part lives.
+*   [Design 1](designs/01-the-lonely-chart-language.md): the language.
+*   [Design 2](designs/02-the-studio-and-the-player.md): the studio and the player.
+*   [The decision records](decisions/README.md).
+*   [The risks](../project/risks.md).
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-10 | The license policy for dependencies, from the owner's choice of a permissive license ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
+| 2026-12-10 | First written, as the plan before any code. |
