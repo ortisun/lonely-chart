@@ -1,0 +1,271 @@
+import type { Appearance } from "@lonely-chart/contracts";
+
+import { lerp } from "./easing.ts";
+import { type PlanIndex, type Point, type Rect, keyOf, number, point, text } from "./plan.ts";
+import {
+  type Position,
+  SPOTLIGHT_DIM,
+  type StateOptions,
+  type WorldState,
+  lerpRect,
+  stateAt,
+  wholeView,
+} from "./state.ts";
+
+/** The size of an appearance that names none, in scene units. */
+export const DEFAULT_SIZE: Point = [200, 80];
+
+/** One line of text of a node, with its own opacity so that two states can crossfade. */
+export interface Label {
+  readonly text: string;
+  readonly opacity: number;
+}
+
+/** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
+export interface NodeFrame {
+  readonly key: string;
+  readonly shape: "rectangle" | "ellipse" | "text" | "line" | "connector";
+  /** The corner of the node, in scene units. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** For a line or a connector, the points it passes through, in scene units. */
+  readonly points: readonly Point[];
+  /** Degrees, clockwise. */
+  readonly rotate: number;
+  readonly labels: readonly Label[];
+  /** From 0 to 1. A node at 0 is not drawn. */
+  readonly opacity: number;
+  /** True when a spotlight or a reduced transition points at it. */
+  readonly focus: boolean;
+  /** A fill, a stroke and a stroke width the document wrote, or null for the theme's. */
+  readonly fill: string | null;
+  readonly stroke: string | null;
+  readonly strokeWidth: number | null;
+}
+
+/** What the renderer draws at one moment. */
+export interface Frame {
+  /** The view on screen, the one being entered during a transition. */
+  readonly view: string | null;
+  /** The region of the scene on screen, in scene units. */
+  readonly camera: Rect;
+  readonly background: string | null;
+  /** The nodes in the order they are drawn. */
+  readonly nodes: readonly NodeFrame[];
+}
+
+/** The frame of a story at a position: a pure function of the plan, the path and the time. */
+export function frameAt(index: PlanIndex, position: Position, options: StateOptions = {}): Frame {
+  return compose(index, stateAt(index, position, options));
+}
+
+/** The frame of a state. */
+export function compose(index: PlanIndex, state: WorldState): Frame {
+  const transition = state.transition;
+  if (!transition) {
+    const view = state.view;
+    return {
+      view,
+      camera: state.camera ?? wholeView(index, view),
+      background: text(index.view(view)?.properties["background"]) ?? null,
+      nodes: [...viewNodes(index, state, view).values()].filter(visible),
+    };
+  }
+  const p = transition.progress;
+  const before = viewNodes(index, state, transition.from);
+  const after = viewNodes(index, state, transition.to);
+  const nodes: NodeFrame[] = [];
+  const morph = transition.effect === "morph";
+  const matched = new Set(morph ? transition.matched : []);
+  for (const [key, node] of before) {
+    if (matched.has(key) && after.has(key)) continue;
+    // A node the new view also shows is drawn twice in a crossfade: the old one gets a key
+    // of its own, so the renderer keeps them apart.
+    const own = after.has(key) ? `${key}~before` : key;
+    nodes.push({ ...node, key: own, opacity: node.opacity * (1 - p) });
+  }
+  for (const [key, node] of after) {
+    const old = before.get(key);
+    if (matched.has(key) && old) {
+      nodes.push(between(old, node, p));
+    } else {
+      nodes.push({ ...node, opacity: node.opacity * p });
+    }
+  }
+  const from = state.camera ?? wholeView(index, transition.from);
+  return {
+    view: transition.to,
+    camera: lerpRect(from, wholeView(index, transition.to), p),
+    background: text(index.view(transition.to)?.properties["background"]) ?? null,
+    nodes: nodes.filter(visible),
+  };
+}
+
+/**
+ * A text that changes fades out over the first half and the new one in over the second, so
+ * that two texts are never read on top of each other.
+ */
+/** The opacity of the old text of a change: it disappears over the first half. */
+export function outgoing(progress: number): number {
+  return Math.max(0, 1 - 2 * progress);
+}
+
+/** The opacity of the new text of a change: it appears over the second half. */
+export function incoming(progress: number): number {
+  return Math.max(0, 2 * progress - 1);
+}
+
+function visible(node: NodeFrame): boolean {
+  return node.opacity > 0.001;
+}
+
+/** A node on its way from its place in one view to its place in the next. */
+function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
+  const same = from.labels.map((l) => l.text).join("\n") === to.labels.map((l) => l.text).join("\n");
+  const labels = same
+    ? to.labels
+    : [
+        ...from.labels.map((label) => ({ ...label, opacity: label.opacity * outgoing(p) })),
+        ...to.labels.map((label) => ({ ...label, opacity: label.opacity * incoming(p) })),
+      ];
+  return {
+    ...to,
+    x: lerp(from.x, to.x, p),
+    y: lerp(from.y, to.y, p),
+    width: lerp(from.width, to.width, p),
+    height: lerp(from.height, to.height, p),
+    rotate: lerp(from.rotate, to.rotate, p),
+    opacity: lerp(from.opacity, to.opacity, p),
+    focus: p < 0.5 ? from.focus : to.focus,
+    labels,
+  };
+}
+
+/** The nodes of one view in a state, by key, in the order they are drawn. */
+function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): Map<string, NodeFrame> {
+  const nodes = new Map<string, NodeFrame>();
+  const view = index.view(viewId);
+  if (!view) return nodes;
+  const relations: Appearance[] = [];
+  for (const appearance of view.appearances) {
+    if (appearance.relation && !appearance.entity) {
+      relations.push(appearance);
+      continue;
+    }
+    const key = keyOf(view.id, appearance);
+    nodes.set(key, shapeNode(index, state, view.id, key, appearance));
+  }
+  // A connector is drawn after the shapes it joins, between their places in this frame.
+  for (const appearance of relations) {
+    const key = keyOf(view.id, appearance);
+    const relation = index.relation(appearance.relation as string);
+    const from = relation && nodes.get(relation.from);
+    const to = relation && nodes.get(relation.to);
+    if (!relation || !from || !to) continue;
+    const elbow = text(appearance.properties["connector"]) === "elbow";
+    nodes.set(key, {
+      key,
+      shape: "connector",
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      points: connect(from, to, elbow),
+      rotate: 0,
+      labels: relation.label ? [{ text: relation.label, opacity: 1 }] : [],
+      opacity: presence(state, key),
+      focus: focused(state, key),
+      fill: null,
+      stroke: text(appearance.properties["stroke"]) ?? null,
+      strokeWidth: number(appearance.properties["stroke-width"]) ?? null,
+    });
+  }
+  return nodes;
+}
+
+function shapeNode(index: PlanIndex, state: WorldState, view: string, key: string, appearance: Appearance): NodeFrame {
+  const properties = appearance.properties;
+  const shape = text(properties["shape"]);
+  const at = state.moved[`${view}|${key}`] ?? point(properties["at"]) ?? [0, 0];
+  const size = point(properties["size"]) ?? DEFAULT_SIZE;
+  const from = point(properties["from"]);
+  const to = point(properties["to"]);
+  return {
+    key,
+    shape: shape === "ellipse" || shape === "text" || shape === "line" ? shape : "rectangle",
+    x: at[0],
+    y: at[1],
+    width: size[0],
+    height: size[1],
+    points: shape === "line" && from && to ? [from, to] : [],
+    rotate: number(properties["rotate"]) ?? 0,
+    labels: labelsOf(index, state, appearance),
+    opacity: presence(state, key),
+    focus: focused(state, key),
+    fill: text(properties["fill"]) ?? null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+  };
+}
+
+/** How present a key is: revealed, faded, and dimmed by a spotlight that does not name it. */
+function presence(state: WorldState, key: string): number {
+  const shown = state.shown[key] ?? 0;
+  const faded = state.opacity[key] ?? 1;
+  const emphasis = state.emphasis[key] ?? 1;
+  return shown * faded * (1 - SPOTLIGHT_DIM * state.dim * (1 - emphasis));
+}
+
+function focused(state: WorldState, key: string): boolean {
+  return (state.dim > 0.5 && (state.emphasis[key] ?? 1) > 0.5) || state.highlight.includes(key);
+}
+
+/** The text of an appearance: its component's state, its own text, or its entity's title. */
+function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): Label[] {
+  const entity = appearance.entity;
+  const component = entity ? index.component(index.entity(entity)?.component) : undefined;
+  if (entity && component) {
+    const change = state.states[entity];
+    if (!change) {
+      const initial = index.initialState(entity);
+      return initial ? [{ text: index.stateText(entity, initial), opacity: 1 }] : [];
+    }
+    if (change.progress >= 1 || change.from === change.to) {
+      return [{ text: index.stateText(entity, change.to), opacity: 1 }];
+    }
+    return [
+      { text: index.stateText(entity, change.from), opacity: outgoing(change.progress) },
+      { text: index.stateText(entity, change.to), opacity: incoming(change.progress) },
+    ];
+  }
+  const written = text(appearance.properties["text"]);
+  const label = written ?? (entity ? (index.entity(entity)?.title ?? undefined) : undefined);
+  return label ? [{ text: label, opacity: 1 }] : [];
+}
+
+/** The points of a connector between two boxes: from edge to edge, straight or with an elbow. */
+function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[] {
+  const a: Point = [from.x + from.width / 2, from.y + from.height / 2];
+  const b: Point = [to.x + to.width / 2, to.y + to.height / 2];
+  if (elbow) {
+    const corner: Point = [b[0], a[1]];
+    return [edge(from, corner), corner, edge(to, corner)];
+  }
+  return [edge(from, b), edge(to, a)];
+}
+
+/** Where the segment from the center of a box toward a point leaves the box. */
+function edge(box: NodeFrame, toward: Point): Point {
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const dx = toward[0] - cx;
+  const dy = toward[1] - cy;
+  if (dx === 0 && dy === 0) return [cx, cy];
+  const scale = Math.min(
+    dx === 0 ? Infinity : box.width / 2 / Math.abs(dx),
+    dy === 0 ? Infinity : box.height / 2 / Math.abs(dy),
+  );
+  return [cx + dx * Math.min(scale, 1), cy + dy * Math.min(scale, 1)];
+}
