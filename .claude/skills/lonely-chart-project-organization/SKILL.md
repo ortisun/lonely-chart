@@ -1,0 +1,105 @@
+---
+name: lonely-chart-project-organization
+description: How work on lonely-chart is organized, from a task to a release. Use at the start of any task in this repository, when choosing what to build next, creating a branch, committing, opening or reviewing a pull request, splitting work between agents, running a spike, reporting the end of a task, or preparing a release. Triggers on "what next", "start a task", "branch", "commit", "pull request", "review", "parallel agents", "spike", "milestone", "release", "changelog", "definition of done".
+---
+
+# Project organization for lonely-chart
+
+One owner builds lonely-chart with agents. Agents can write in parallel, and one person
+reviews, so the owner's attention is the scarce resource and the work is arranged around it
+(`docs/project/roadmap.md`, "How the work is done"). This skill gives the path of a task
+from its start to a release, and the practices behind each step.
+
+## Start a task
+
+1.  **Read the rules**: `CLAUDE.md`, then the open milestone or Phase 0 item in
+    `docs/project/roadmap.md`, then the design and the build step it belongs to.
+2.  **Find or write the fixture first** (Beck, *Test-Driven Development by Example*). A build
+    step starts with its fixture or its test: it says what done means before the code
+    exists. A fixture that the owner has not reviewed is shown to the owner before the code
+    that answers it grows large.
+3.  **Check the decision records it rests on.** A record with the status `proposed` is not
+    settled: ask before building on it in a way that is expensive to reverse.
+4.  **Cut a branch** `feature/<subject>` from `develop`, one subject a branch. If the branch
+    must stack on an unmerged one, say so in the report, so the owner merges in order.
+
+## Keep the work small
+
+*   **Small batches** (Reinertsen, *The Principles of Product Development Flow*; Forsgren,
+    Humble and Kim, *Accelerate*). A small change is reviewed faster, breaks less and is
+    easier to revert. A pull request that a reviewer cannot read in one sitting is split
+    (Google, Engineering Practices, "Small CLs").
+*   **Limit work in progress** (Anderson, *Kanban*). One milestone is open at a time, and an
+    agent holds one branch. Finish before starting.
+*   **Time-box a spike** (Singer, *Shape Up*: the appetite). A spike states its question and
+    its time first, answers in a dated note in `docs/verification/`, and its code is thrown
+    away or promoted on purpose.
+
+## Commit
+
+*   **Conventional Commits** with the types and scopes of
+    `docs/contributing/development.md`. The hook refuses a message out of form.
+*   **One logical change a commit**, each passing `make check`, so that any commit can be
+    reverted alone and `git bisect` works.
+*   **The body says why** when the summary cannot. The diff already says what.
+
+## Done means
+
+A change is done when all of these hold. The milestone criteria of the roadmap ("What closes
+any milestone") add to them.
+
+*   Its fixture or test passes, and `make check` passes.
+*   The pages that describe what changed read as if written today, each with a row in its
+    history table (`documentation-system` skill), and a new record was added to the timeline.
+*   A one-way door has a decision record, and the owner was told.
+*   Nothing visible does nothing, and no page describes as built what is not.
+*   The report lists the commits, the branch, what was verified and how, what was not, and
+    the pages changed.
+
+## Review
+
+A pull request uses the template in `.github/pull_request_template.md`. A reviewer, human or
+agent, looks in this order (Google, Engineering Practices, "What to look for in a code
+review"): the design, the behavior against its fixture, complexity, tests, names, comments,
+and documents. A comment says whether it blocks. An agent never approves its own work as the
+owner's review.
+
+## Work with several agents
+
+*   **Split by scope**, so that no two agents edit the same files. The scopes of the
+    development guide are the parts.
+*   **Brief each agent** with its goal, the files it may change, the fixture that defines
+    done, what is already ruled out, and how to report.
+*   **The owner integrates.** An agent does not merge into `develop` or `main`, cut a
+    release, or accept a decision record.
+*   **Batch the questions** for the owner, each with a recommendation, rather than one at a
+    time.
+
+## Release
+
+The owner releases by `docs/operations/release.md`: the version is computed from the commits
+by Semantic Versioning, `tools/release.py prepare` drafts the section of `CHANGELOG.md`
+(Keep a Changelog), and the release branch merges into `main` with a tag, then back into
+`develop`. An agent may run `uv run python tools/release.py next` and `notes`, which only
+read, to tell the owner what a release would contain.
+
+## Track the plan
+
+*   The roadmap is the backlog. Do not open issues on GitHub or add a tracker without the
+    owner.
+*   A risk discovered while working goes into `docs/project/risks.md`.
+*   A question for the owner that blocks a design goes into the open questions of that
+    design.
+
+## Sources
+
+*   Anderson. *Kanban*, 2010.
+*   Beck. *Test-Driven Development by Example*, 2002.
+*   Conventional Commits 1.0.0, conventionalcommits.org.
+*   Driessen. "A successful Git branching model", nvie.com, 2010.
+*   Forsgren, Humble, Kim. *Accelerate*, 2018.
+*   Google. Engineering Practices documentation, google.github.io/eng-practices.
+*   Keep a Changelog 1.1.0, keepachangelog.com.
+*   Reinertsen. *The Principles of Product Development Flow*, 2009.
+*   Semantic Versioning 2.0.0, semver.org.
+*   Singer. *Shape Up*, Basecamp, 2019.
