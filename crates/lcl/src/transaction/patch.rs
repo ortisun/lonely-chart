@@ -1,13 +1,14 @@
 //! The patch for the scene: what changed in the plan, so that a player updates what it shows
 //! instead of building it again.
 
-use crate::lowering::{Plan, Story, View};
+use crate::lowering::{Document, Model, Plan, Story, View};
 
 /// The changes from one plan to the next, each keyed by identifier. Empty when the plan did
 /// not change, as after an edit of a comment.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Patch {
-    /// The changes, views first, in the order of the plan.
+    /// The changes in the order of the plan: the document, the model, the views, then the
+    /// stories.
     pub changes: Vec<Change>,
 }
 
@@ -26,7 +27,12 @@ pub enum Change {
     /// The whole plan: there was none before, or a view or a story was added, removed or
     /// moved, so the order of the plan changed.
     Plan(Plan),
-    /// A view whose kind changed, or one of whose appearances was added, removed or moved.
+    /// The document, whose title or language changed.
+    Document(Document),
+    /// The model, one of whose entities, relations or components changed.
+    Model(Model),
+    /// A view whose kind or own properties changed, or one of whose appearances was added,
+    /// removed or moved.
     View(View),
     /// An appearance whose properties changed, such as its place after a drag.
     Appearance {
@@ -35,9 +41,9 @@ pub enum Change {
         /// The appearance as it is now. Its `name` finds it in the view.
         appearance: crate::lowering::Appearance,
     },
-    /// A story one of whose scenes was added, removed or moved.
+    /// A story whose title changed, or one of whose scenes was added, removed or moved.
     Story(Story),
-    /// A scene whose steps, duration, checkpoints or next scenes changed.
+    /// A scene whose steps, duration, checkpoints, next scenes or choices changed.
     Scene {
         /// The story that holds it.
         story: String,
@@ -80,6 +86,12 @@ pub fn diff(before: Option<&Plan>, after: &Plan) -> Patch {
         };
     }
     let mut changes = Vec::new();
+    if before.document != after.document {
+        changes.push(Change::Document(after.document.clone()));
+    }
+    if before.model != after.model {
+        changes.push(Change::Model(after.model.clone()));
+    }
     for (old, new) in before.views.iter().zip(&after.views) {
         if old == new {
             continue;
@@ -90,7 +102,7 @@ pub fn diff(before: Option<&Plan>, after: &Plan) -> Patch {
                 .map(|appearance| appearance.name.clone())
                 .collect::<Vec<_>>()
         };
-        if old.kind != new.kind || names(old) != names(new) {
+        if old.kind != new.kind || old.properties != new.properties || names(old) != names(new) {
             changes.push(Change::View(new.clone()));
             continue;
         }
@@ -114,7 +126,7 @@ pub fn diff(before: Option<&Plan>, after: &Plan) -> Patch {
                 .map(|scene| scene.id.clone())
                 .collect::<Vec<_>>()
         };
-        if scene_ids(old) != scene_ids(new) {
+        if old.title != new.title || scene_ids(old) != scene_ids(new) {
             changes.push(Change::Story(new.clone()));
             continue;
         }

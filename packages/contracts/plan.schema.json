@@ -4,6 +4,14 @@
   "description": "The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.",
   "type": "object",
   "properties": {
+    "document": {
+      "description": "What the document is.",
+      "$ref": "#/$defs/Document"
+    },
+    "model": {
+      "description": "The entities, relations and components that the views show.",
+      "$ref": "#/$defs/Model"
+    },
     "plan": {
       "description": "The version of the form of the plan.",
       "type": "integer",
@@ -27,6 +35,8 @@
   },
   "required": [
     "plan",
+    "document",
+    "model",
     "views",
     "stories"
   ],
@@ -86,6 +96,104 @@
         "atMs"
       ]
     },
+    "Choice": {
+      "description": "A choice offered at the end of a scene.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "description": "What the viewer reads.",
+          "type": "string"
+        },
+        "scene": {
+          "description": "The scene it leads to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "scene"
+      ]
+    },
+    "Component": {
+      "description": "A component: a kind of thing with states, such as a packet that gains headers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The identifier of the component.",
+          "type": "string"
+        },
+        "initial": {
+          "description": "The state an entity starts in: the one the component names, otherwise its first.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "states": {
+          "description": "Its states, in the order written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ComponentState"
+          }
+        },
+        "title": {
+          "description": "Its title.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "states"
+      ]
+    },
+    "ComponentState": {
+      "description": "One state of a component.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of the state.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text an entity shows in this state.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Document": {
+      "description": "What the document is: its identifier, its title and its language.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The identifier of the document.",
+          "type": "string"
+        },
+        "language": {
+          "description": "The language of its text, such as `en`, when it names one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "The title of the document.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ]
+    },
     "Easing": {
       "description": "How an action moves through its duration.",
       "oneOf": [
@@ -134,6 +242,72 @@
           "type": "string",
           "const": "cut"
         }
+      ]
+    },
+    "Entity": {
+      "description": "A thing the model describes.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "description": "The component it is drawn with, whose states `set-state` changes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "Its description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The identifier of the entity.",
+          "type": "string"
+        },
+        "title": {
+          "description": "Its title, which the outline of a scene reads.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Model": {
+      "description": "The model of the document, which every view shows a part of.",
+      "type": "object",
+      "properties": {
+        "components": {
+          "description": "The components the document declares, in the order written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Component"
+          }
+        },
+        "entities": {
+          "description": "The entities, in the order written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entity"
+          }
+        },
+        "relations": {
+          "description": "The relations, in the order written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Relation"
+          }
+        }
+      },
+      "required": [
+        "entities",
+        "relations",
+        "components"
       ]
     },
     "PropertyValue": {
@@ -185,6 +359,36 @@
         "highlight"
       ]
     },
+    "Relation": {
+      "description": "A relation between two entities.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The entity it starts from.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The identifier of the relation.",
+          "type": "string"
+        },
+        "label": {
+          "description": "The label drawn on it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "The entity it leads to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ]
+    },
     "Scene": {
       "description": "One scene of a story, placed on its own timeline that starts at zero.",
       "type": "object",
@@ -196,11 +400,25 @@
             "$ref": "#/$defs/Checkpoint"
           }
         },
+        "choices": {
+          "description": "The choices the viewer is offered at its end, in the order written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
         "durationMs": {
           "description": "The time from the start of the scene to its end, in milliseconds.",
           "type": "integer",
           "format": "uint32",
           "minimum": 0
+        },
+        "fromCheckpoint": {
+          "description": "The scene whose end this scene starts from, instead of the end of the scene before\nit, when it names one.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "id": {
           "description": "The identifier of the scene, which is also the checkpoint at its end.",
@@ -233,7 +451,8 @@
         "durationMs",
         "steps",
         "checkpoints",
-        "next"
+        "next",
+        "choices"
       ]
     },
     "Step": {
@@ -511,6 +730,13 @@
           "items": {
             "$ref": "#/$defs/Scene"
           }
+        },
+        "title": {
+          "description": "Its title, when it names one.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

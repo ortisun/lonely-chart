@@ -63,6 +63,8 @@ fn show(title: &str, patch: Option<&lcl::transaction::Patch>) {
     for change in &patch.expect("the document compiles").changes {
         match change {
             Change::Plan(_) => println!("the whole plan"),
+            Change::Document(_) => println!("the document"),
+            Change::Model(_) => println!("the model"),
             Change::View(view) => println!("view `{}`, whole", view.id),
             Change::Appearance { view, appearance } => println!(
                 "appearance `{}` of view `{view}`: {}",

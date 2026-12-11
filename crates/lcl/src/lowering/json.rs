@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{Plan, Story, View};
+use super::{Document, Model, Plan, Story, View};
 
 /// The version of the form of a written plan, in its field `plan`.
 ///
@@ -21,6 +21,10 @@ pub const PLAN_VERSION: u32 = 0;
 struct Written<'a> {
     /// The version of the form of the plan.
     plan: u32,
+    /// What the document is.
+    document: &'a Document,
+    /// The entities, relations and components that the views show.
+    model: &'a Model,
     /// The views of the document, in the order written.
     views: &'a [View],
     /// The stories of the document, in the order written.
@@ -40,7 +44,7 @@ impl Plan {
     /// ```
     /// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: pod\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {entity: pod, at: [100, 80]}\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: v\n        actions:\n          - reveal: pod\n";
     /// let json = lcl::compile(source).plan.expect("no error").to_json();
-    /// assert!(json.starts_with("{\n  \"plan\": 0,\n  \"views\": ["));
+    /// assert!(json.starts_with("{\n  \"plan\": 0,\n  \"document\": {\n    \"id\": \"x\","));
     /// assert!(json.contains("\"at\": [\n              100,\n              80\n            ]"));
     /// assert!(json.contains("\"easing\": \"ease-out\",\n              \"action\": \"reveal\""));
     /// ```
@@ -48,6 +52,8 @@ impl Plan {
     pub fn to_json(&self) -> String {
         let written = Written {
             plan: PLAN_VERSION,
+            document: &self.document,
+            model: &self.model,
             views: &self.views,
             stories: &self.stories,
         };
