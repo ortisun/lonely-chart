@@ -1,0 +1,116 @@
+"""The check of the language fixtures, one rule a test."""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+import check_fixtures
+
+REAL_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+DOCUMENT = "lcl: 1.0\ndocument:\n  id: café\n  title: A title\n"
+
+
+def span(line: int, column: int, text: str) -> dict:
+    return {
+        "start": {"line": line, "column": column},
+        "end": {"line": line, "column": column + len(text)},
+        "text": text,
+    }
+
+
+def error(**changes) -> dict:
+    item = {
+        "code": "LCL-S009",
+        "severity": "error",
+        "message": "`café` is not an identifier.",
+        "span": span(3, 7, "café"),
+    }
+    item.update(changes)
+    return item
+
+
+CODES = {
+    "LCL-P001": {"stage": "parse", "severity": "error", "title": "An anchor is refused"},
+    "LCL-S009": {"stage": "schema", "severity": "error", "title": "A value is not an identifier"},
+    "LCL-S011": {"stage": "schema", "severity": "warning", "title": "No installed plugin declares an extension"},
+}
+
+
+def make(tmp_path: Path, group: str, name: str, diagnostics: list, document: str = DOCUMENT) -> Path:
+    root = tmp_path / "fixtures"
+    for each in check_fixtures.GROUPS:
+        (root / each).mkdir(parents=True, exist_ok=True)
+    (root / "codes.json").write_text(json.dumps(CODES), encoding="utf-8")
+    folder = root / group / name
+    folder.mkdir()
+    (folder / "document.lcl").write_text(document, encoding="utf-8")
+    expected = {"summary": "What the fixture tests.", "diagnostics": diagnostics}
+    (folder / "expected.json").write_text(json.dumps(expected, ensure_ascii=False), encoding="utf-8")
+    return root
+
+
+def test_the_fixtures_of_the_repository_have_no_problem() -> None:
+    assert check_fixtures.check(REAL_ROOT) == []
+
+
+def test_an_invalid_fixture_with_a_correct_span_has_no_problem(tmp_path: Path) -> None:
+    root = make(tmp_path, "invalid", "01-bad-identifier", [error()])
+    assert check_fixtures.check(root) == []
+
+
+@pytest.mark.parametrize(
+    ("group", "diagnostics", "expected"),
+    [
+        ("invalid", [error(span=span(3, 6, "café"))], "the span covers ' caf'"),
+        ("invalid", [error(span=span(9, 1, "café"))], "is outside the document"),
+        ("invalid", [error(code="LCL-X999")], "LCL-X999 is not in codes.json"),
+        ("invalid", [error(severity="warning")], "codes.json says error"),
+        ("invalid", [error(message="no final period")], "ending with a period"),
+        ("invalid", [error(fix="café")], "a fix is"),
+        ("invalid", [], "at least one diagnostic of severity error"),
+        ("valid", [error()], "a valid fixture has no diagnostic of severity error"),
+        (
+            "invalid",
+            [error(), {"code": "LCL-P001", "severity": "error", "message": "An anchor.", "span": span(4, 3, "title")}],
+            "errors come from one stage",
+        ),
+        (
+            "invalid",
+            [error(span=span(4, 3, "title")), error()],
+            "in the order of their spans",
+        ),
+    ],
+)
+def test_a_fixture_that_breaks_a_rule_names_it(tmp_path: Path, group: str, diagnostics: list, expected: str) -> None:
+    root = make(tmp_path, group, "01-some-fixture", diagnostics)
+    problems = check_fixtures.check(root)
+    assert any(expected in problem for problem in problems), problems
+
+
+def test_a_warning_is_allowed_in_a_valid_fixture(tmp_path: Path) -> None:
+    warning = {
+        "code": "LCL-S011",
+        "severity": "warning",
+        "message": "No installed plugin declares `café`.",
+        "span": span(3, 7, "café"),
+    }
+    root = make(tmp_path, "valid", "01-with-warning", [warning])
+    assert check_fixtures.check(root) == []
+
+
+def test_a_folder_name_and_a_number_are_checked(tmp_path: Path) -> None:
+    root = make(tmp_path, "valid", "01-first", [])
+    shutil.copytree(root / "valid" / "01-first", root / "invalid" / "01-second")
+    shutil.copytree(root / "valid" / "01-first", root / "valid" / "Second")
+    problems = check_fixtures.check(root)
+    assert any("number 01 is also used" in problem for problem in problems), problems
+    assert any("a fixture folder is named" in problem for problem in problems), problems
+
+
+def test_the_yaml_check_refuses_a_valid_document_that_is_not_yaml(tmp_path: Path) -> None:
+    pytest.importorskip("ruamel.yaml")
+    root = make(tmp_path, "valid", "01-not-yaml", [], document="lcl: 1.0\ndocument: [unclosed\n")
+    problems = check_fixtures.check(root, yaml=True)
+    assert any("is valid YAML 1.2" in problem for problem in problems), problems

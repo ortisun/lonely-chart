@@ -1,0 +1,218 @@
+"""Check the language fixtures in tests/fixtures before a compiler exists to run them.
+
+A fixture is a folder with a document (document.lcl) and the diagnostics the compiler must
+give for it (expected.json). This script checks what can be checked without the compiler:
+the layout of the folders, the shape of every expected diagnostic, that each code is in the
+registry (codes.json) with the same severity, and that each span points at the text it
+claims. With --yaml it also loads every valid document with a YAML 1.2 parser, because
+every LCL file is valid YAML.
+
+Usage: python tools/check_fixtures.py [--root tests/fixtures] [--yaml]
+Exits 1 when a problem is found. The rules are in design 3,
+docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+GROUPS = ("valid", "invalid")
+FOLDER = re.compile(r"^(?P<number>\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
+CODE = re.compile(r"^LCL-(?P<letter>[PSRVL])\d{3}$")
+STAGE_OF_LETTER = {
+    "P": "parse",
+    "S": "schema",
+    "R": "resolution",
+    "V": "semantic",
+    "L": "lowering",
+}
+SEVERITIES = ("error", "warning", "info")
+DIAGNOSTIC_KEYS = {"code", "severity", "message", "span", "related", "fix"}
+REQUIRED_KEYS = {"code", "severity", "message", "span"}
+
+
+def load_codes(root: Path, problems: list[str]) -> dict:
+    path = root / "codes.json"
+    try:
+        codes = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        problems.append(f"{path}: cannot be read as JSON: {error}")
+        return {}
+    for code, entry in codes.items():
+        match = CODE.match(code)
+        if not match:
+            problems.append(f"{path}: {code} is not of the form LCL-<P|S|R|V|L><three digits>")
+            continue
+        if set(entry) != {"stage", "severity", "title"}:
+            problems.append(f"{path}: {code} needs exactly stage, severity and title")
+            continue
+        if entry["stage"] != STAGE_OF_LETTER[match["letter"]]:
+            problems.append(f"{path}: {code} has stage {entry['stage']}, and its letter says {STAGE_OF_LETTER[match['letter']]}")
+        if entry["severity"] not in SEVERITIES:
+            problems.append(f"{path}: {code} has severity {entry['severity']}, not one of {', '.join(SEVERITIES)}")
+    return codes
+
+
+def offset_of(lines: list[str], point: object) -> int | None:
+    """Return the offset in characters of a {line, column} point, or None if it is outside the text."""
+    if not isinstance(point, dict) or set(point) != {"line", "column"}:
+        return None
+    line, column = point["line"], point["column"]
+    if not isinstance(line, int) or not isinstance(column, int) or line < 1 or column < 1:
+        return None
+    if line > len(lines) or column - 1 > len(lines[line - 1]):
+        return None
+    return sum(len(item) + 1 for item in lines[: line - 1]) + column - 1
+
+
+def check_span(span: object, text: str, where: str, problems: list[str]) -> tuple[int, int] | None:
+    if not isinstance(span, dict) or set(span) != {"start", "end", "text"}:
+        problems.append(f"{where}: a span needs exactly start, end and text")
+        return None
+    lines = text.split("\n")
+    start, end = offset_of(lines, span["start"]), offset_of(lines, span["end"])
+    if start is None or end is None:
+        problems.append(f"{where}: the span {span['start']} to {span['end']} is outside the document")
+        return None
+    if start > end:
+        problems.append(f"{where}: the span starts after it ends")
+        return None
+    if text[start:end] != span["text"]:
+        problems.append(f"{where}: the span covers {text[start:end]!r}, and its text says {span['text']!r}")
+        return None
+    return span["start"]["line"], span["start"]["column"]
+
+
+def check_diagnostic(item: object, text: str, codes: dict, where: str, problems: list[str]) -> tuple | None:
+    if not isinstance(item, dict):
+        problems.append(f"{where}: a diagnostic is a JSON object")
+        return None
+    missing, unknown = REQUIRED_KEYS - set(item), set(item) - DIAGNOSTIC_KEYS
+    if missing or unknown:
+        problems.append(f"{where}: missing keys {sorted(missing)}, unknown keys {sorted(unknown)}")
+        return None
+    code = item["code"]
+    if code not in codes:
+        problems.append(f"{where}: {code} is not in codes.json")
+        return None
+    if item["severity"] != codes[code]["severity"]:
+        problems.append(f"{where}: {code} has severity {item['severity']}, and codes.json says {codes[code]['severity']}")
+    message = item["message"]
+    if not isinstance(message, str) or not message.strip() or message[-1] not in ".?":
+        problems.append(f"{where}: the message is one or more sentences, ending with a period or a question mark")
+    position = check_span(item["span"], text, where, problems)
+    for index, related in enumerate(item.get("related", [])):
+        here = f"{where}, related {index + 1}"
+        if not isinstance(related, dict) or set(related) != {"message", "span"}:
+            problems.append(f"{here}: a related span needs exactly message and span")
+            continue
+        check_span(related["span"], text, here, problems)
+    if "fix" in item:
+        fix = item["fix"]
+        if not isinstance(fix, dict) or set(fix) != {"replacement"} or not isinstance(fix["replacement"], str):
+            problems.append(f"{where}: a fix is {{\"replacement\": <text>}}")
+    if position is None:
+        return None
+    return position, item["severity"], codes[code]["stage"]
+
+
+def check_fixture(folder: Path, group: str, codes: dict, problems: list[str]) -> None:
+    document, expected_path = folder / "document.lcl", folder / "expected.json"
+    if not document.is_file() or not expected_path.is_file():
+        problems.append(f"{folder}: a fixture has document.lcl and expected.json")
+        return
+    try:
+        text = document.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        problems.append(f"{document}: is not UTF-8")
+        return
+    try:
+        expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        problems.append(f"{expected_path}: cannot be read as JSON: {error}")
+        return
+    if not isinstance(expected, dict) or set(expected) != {"summary", "diagnostics"}:
+        problems.append(f"{expected_path}: needs exactly summary and diagnostics")
+        return
+    if not isinstance(expected["summary"], str) or not expected["summary"].strip():
+        problems.append(f"{expected_path}: the summary says what the fixture tests")
+    if not isinstance(expected["diagnostics"], list):
+        problems.append(f"{expected_path}: diagnostics is a list")
+        return
+
+    checked = []
+    for index, item in enumerate(expected["diagnostics"]):
+        result = check_diagnostic(item, text, codes, f"{expected_path}, diagnostic {index + 1}", problems)
+        if result is not None:
+            checked.append(result)
+    positions = [position for position, _, _ in checked]
+    if positions != sorted(positions):
+        problems.append(f"{expected_path}: diagnostics are listed in the order of their spans")
+    errors = [stage for _, severity, stage in checked if severity == "error"]
+    if group == "valid" and errors:
+        problems.append(f"{expected_path}: a valid fixture has no diagnostic of severity error")
+    if group == "invalid":
+        if not errors:
+            problems.append(f"{expected_path}: an invalid fixture has at least one diagnostic of severity error")
+        elif len(set(errors)) > 1:
+            problems.append(f"{expected_path}: errors come from one stage, because a stage with an error stops the pipeline")
+
+
+def check_yaml(root: Path, problems: list[str]) -> None:
+    try:
+        from ruamel.yaml import YAML
+        from ruamel.yaml.error import YAMLError
+    except ImportError:
+        problems.append("--yaml needs ruamel.yaml: run it with `uv run --with ruamel.yaml python tools/check_fixtures.py --yaml`")
+        return
+    parser = YAML(typ="safe", pure=True)
+    for document in sorted((root / "valid").glob("*/document.lcl")):
+        try:
+            parser.load(document.read_text(encoding="utf-8"))
+        except YAMLError as error:
+            problems.append(f"{document}: a valid document is valid YAML 1.2, and the parser says: {error}")
+
+
+def check(root: Path, yaml: bool = False) -> list[str]:
+    problems: list[str] = []
+    codes = load_codes(root, problems)
+    numbers: dict[str, Path] = {}
+    for group in GROUPS:
+        base = root / group
+        if not base.is_dir():
+            problems.append(f"{base}: missing")
+            continue
+        for folder in sorted(path for path in base.iterdir() if path.is_dir()):
+            match = FOLDER.match(folder.name)
+            if not match:
+                problems.append(f"{folder}: a fixture folder is named <two digits>-<words-joined-by-hyphens>")
+                continue
+            if match["number"] in numbers:
+                problems.append(f"{folder}: number {match['number']} is also used by {numbers[match['number']]}")
+            numbers[match["number"]] = folder
+            check_fixture(folder, group, codes, problems)
+    if yaml:
+        check_yaml(root, problems)
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check the language fixtures in tests/fixtures.")
+    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="the folder of the fixtures")
+    parser.add_argument("--yaml", action="store_true", help="also load every valid document with a YAML 1.2 parser")
+    arguments = parser.parse_args(argv)
+    problems = check(arguments.root, arguments.yaml)
+    for problem in problems:
+        print(problem)
+    count = sum(len(list((arguments.root / group).glob("*/document.lcl"))) for group in GROUPS)
+    print(f"{count} fixtures, {len(problems)} problems")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

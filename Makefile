@@ -1,13 +1,16 @@
 # The commands a contributor types. Continuous integration runs the same ones
 # (.github/workflows/ci.yml). Rules: docs/contributing/development.md.
 
+# The YAML 1.2 parser that the fixture check loads valid documents with (MIT license).
+RUAMEL := ruamel.yaml==0.19.1
+
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs hooks
+.PHONY: help check fmt fmt-check lint test test-rust test-tools licenses docs fixtures hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs ## Run every check of continuous integration
+check: fmt-check lint test licenses docs fixtures ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -24,13 +27,16 @@ test-rust:
 	cargo test --workspace
 
 test-tools:
-	uv run --with pytest python -m pytest -q tools
+	uv run --with pytest --with $(RUAMEL) python -m pytest -q tools
 
 licenses: ## Check the licenses, advisories and sources of the Rust dependencies
 	cargo deny check
 
 docs: ## Check the documents against the documentation standard
 	uv run python tools/check_docs.py --strict
+
+fixtures: ## Check the language fixtures and their expected diagnostics
+	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks
