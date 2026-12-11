@@ -275,6 +275,20 @@ crossfade with the informational diagnostic `LCL-L001`. A transition that names 
 morphs when the views share an entity and crossfades when they do not, without a
 diagnostic, because the author did not ask for a morph.
 
+Every transition also carries its reduced form, which the player plays when the viewer or
+the system asks for reduced motion
+([design 2, decision 7](designs/02-the-studio-and-the-player.md)). Nothing moves in it: a
+cut stays a cut, and a morph, a zoom or a crossfade becomes a crossfade of
+`REDUCED_DURATION_MS`, 200 milliseconds, that highlights the entities the morph would have
+moved, so the viewer still sees what becomes what.
+
+| Transition as written | Played | Reduced form |
+|---|---|---|
+| `effect: morph`, views share entities | Morph of the shared entities | Crossfade of 200 ms, the shared entities highlighted |
+| `effect: morph`, views share none | Crossfade, with `LCL-L001` | Crossfade of 200 ms |
+| `effect: zoom` or `effect: crossfade` | As written | Crossfade of 200 ms |
+| `effect: cut` | Cut | Cut |
+
 The form in which a plan is written to a file and read by the player is proposed in
 [decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 and waits for the owner.
@@ -337,6 +351,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Every transition of the plan carries its reduced form, as design 2, decision 7 asks. |
 | 2026-12-11 | The command `validate` runs the compiler ([Commands](../reference/commands.md)). |
 | 2026-12-11 | The lowering stage is built, with `lcl::compile` and the plan in memory ([the lowering stage](../verification/2026-12-11-the-lowering-stage.md)). |
 | 2026-12-11 | The semantic stage is built ([the semantic stage](../verification/2026-12-11-the-semantic-stage.md)). |

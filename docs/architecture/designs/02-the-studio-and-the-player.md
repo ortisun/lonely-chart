@@ -207,4 +207,8 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
 
 ## 7. What the build changed
 
-Not built.
+*   **2026-12-11.** The compiler's side of decision 7 is built: the lowering stage gives
+    every transition a reduced form, a cut for a cut and a crossfade of 200 milliseconds
+    that highlights the matched entities otherwise
+    ([the compiler](../compiler.md#what-the-lowering-gives-the-player)). The player that
+    plays it is not built.
