@@ -214,8 +214,29 @@ renderer sets no `style` attribute, which is what lets the policy leave out
 policy, and a request made from inside the page was refused
 ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
 
-At start, `main.ts` looks for the element `lc-plan` first, then for `?plan=`, then shows the
-empty state. The same player serves the development server and the offline file.
+## Where a plan comes from
+
+The same player serves the development server, the pages of `serve` and the offline file.
+Only where the plan comes from differs, and `main.ts` decides it once, at start:
+
+```mermaid
+flowchart TD
+    start["main.ts starts"] --> embedded{"element lc-plan<br/>in the page?"}
+    embedded -- "yes: offline file, serve" --> play["new Player(plan)"]
+    embedded -- "no" --> drops["acceptDrops(document)"]
+    drops --> address{"?plan= ?"}
+    address -- "yes" --> fetch["fetch, same origin"] --> play
+    address -- "no" --> empty["empty state:<br/>Open a plan"]
+    empty -- "file chosen" --> play
+    drops -- "file dropped,<br/>choosePlan" --> play
+```
+
+The diagram shows the order: a plan held by the page wins, and such a page takes no other,
+because the offline file is one story and `serve` gives each document its own page. Any other
+page listens for dropped files before it loads anything, so a plan can be dropped while the
+address loads, on the empty state, on a message, or over a story that plays. A new plan
+disposes the player before it builds the next one, and so does a message, so no clock or key
+of an old story outlives it. Every source reads the plan in the browser; none sends it.
 
 ## Playing a folder
 
@@ -298,6 +319,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Where a plan comes from: the page's own plan, then `?plan=`, **Open a plan** or a dropped file ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas by keyboard: the runtime gives the objects and the nearest one, the player keeps the cursor, the renderer rings it ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme: the page follows `prefers-color-scheme` and redraws the same frame when it changes ([the note](../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | The page says that the compiler runs in a browser and that the player does not load it. |

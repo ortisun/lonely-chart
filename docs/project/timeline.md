@@ -52,6 +52,7 @@ enters it when the tool is run.
 *   **Decided.** [0010: The compiled plan is versioned JSON, generated from the Rust types](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)
 *   **Decided.** [0011: The command line carries the player as a generated page](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)
 *   **Decided.** [0012: An import resolves to an official library compiled into the compiler](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)
+*   **Measured.** [A plan dropped on the page: the OSI Model plays from a dropped file, and a wrong file is named](../verification/2026-12-11-a-plan-dropped-on-the-page.md)
 *   **Measured.** [Serve: the time of a request, the refusals, and a folder played in Chrome](../verification/2026-12-11-serve.md)
 *   **Measured.** [Speed and reverse: the OSI Model played backward at twice the speed](../verification/2026-12-11-speed-and-reverse.md)
 *   **Measured.** [The canvas by keyboard: the arrow keys walk the OSI Model, and a screen reader hears each object](../verification/2026-12-11-the-canvas-by-keyboard.md)

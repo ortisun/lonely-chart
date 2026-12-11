@@ -257,3 +257,7 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
     row or column, a status line says each object to a screen reader, and O opens the
     outline. Off the canvas the arrows still move between scenes
     ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)).
+*   **2026-12-11.** The player opens a plan dropped on its page, with a dashed invitation
+    while the file is over it and a message that names a file that is not a plan; **Open a
+    plan** remains the keyboard's way, and the offline file takes no other plan
+    ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)).

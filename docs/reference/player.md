@@ -27,7 +27,7 @@ in TypeScript, then what it returns and an example that a test runs.
 | | |
 |---|---|
 | **Syntax** | `http://127.0.0.1:5173/?plan=<address of a plan>` |
-| **Default** | No `?plan=`: the empty state, with **Open a plan** |
+| **Default** | No `?plan=`: the empty state, with **Open a plan** and a plan dropped on the page |
 | **Limits** | The plan is fetched from the same origin: the page's content security policy allows no other connection |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
 
@@ -37,6 +37,18 @@ the repository at `/plans/<path from the root>`, such as
 name ends in `.plan.json` and whose real path, once links are resolved, lies inside the
 repository. Any other path answers 404.
 
+### A plan dropped on the page
+
+| | |
+|---|---|
+| **Where** | Anywhere on the page of `pnpm player`, with or without `?plan=`, while a story plays or not. Not on the offline file or a page of `lonely-chart serve`, which hold their plan |
+| **Accepts** | A drag that carries files. A drag of text or a link is left to the browser |
+| **While dragging** | A dashed frame of `color.focus` around the page, with "Drop the plan to play it". It is hidden from screen readers (`aria-hidden`), since dragging needs a pointer and **Open a plan** does the same from the keyboard |
+| **Takes** | One file whose name ends in `.json`, letters of any case; its text is read in the browser and nothing is sent. It replaces the story that was playing |
+| **Refuses** | No file, more than one, or another name, before reading it, with the messages below. A file that is not a plan this player reads gives the messages of a plan |
+| **Address** | Unchanged: reloading plays `?plan=` again |
+| **Since** | 2026-12-11 ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)) |
+
 ### The offline file
 
 | | |
@@ -44,7 +56,7 @@ repository. Any other path answers 404.
 | **What it is** | `<name>.html`, written by [`lonely-chart build --html`](commands.md#build): the player and one plan in one page |
 | **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">` |
 | **Policy** | `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; base-uri 'none'; form-action 'none'`: the page's own script and style sheet, by their hash, and nothing else |
-| **Default** | Plays the plan it holds; `?plan=` is ignored and **Open a plan** is not offered |
+| **Default** | Plays the plan it holds; `?plan=` is ignored, **Open a plan** is not offered, and a file dropped on it is left to the browser |
 | **Limits** | Makes no request. Tried in Chrome 158 only |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)) |
 
@@ -119,12 +131,18 @@ Transport", and an annotation by its text.
 
 | When | Title | Text |
 |---|---|---|
-| No `?plan=` | Open a plan to play it | A plan is the file that `lonely-chart build <document>` writes beside a document, named `<name>.plan.json`. |
+| No `?plan=` | Open a plan to play it | A plan is the file that `lonely-chart build <document>` writes beside a document, named `<name>.plan.json`. Open one, or drop it anywhere on this page. |
+| Nothing dropped, such as a folder | This plan cannot be played | Nothing was dropped: drop the file of a plan. |
+| Several files dropped | This plan cannot be played | Drop one plan at a time: <n> files were dropped. |
+| A dropped file not named `.json` | This plan cannot be played | The file <name> is not a plan. A plan is the file that lonely-chart build writes, named <name>.plan.json. |
 | The plan takes more than 300 milliseconds to arrive | Loading the plan… | None |
 | The server refuses the address | This plan cannot be played | The plan at <address> could not be loaded: the server answered <status>. |
 | The plan has another form | This plan cannot be played | This plan has the form <n>, and this player reads the form 0. Build the document again with the same version of lonely-chart as the player. |
 | The plan has no story | This plan cannot be played | This plan has no story to play. Add a story with a scene to the document. |
 | The file is not JSON | This plan cannot be played | The message of the browser's JSON reader |
+
+Outside the offline file, every "This plan cannot be played" ends with "Open another plan, or
+drop one on this page." and **Open a plan**, and stops the story that was playing.
 
 ## `@lonely-chart/visual-runtime`
 
@@ -250,6 +268,24 @@ player.setTheme(rendererTheme("dark")); // the same frame, dark
 `packages/player/test/theme.test.ts` checks the first two lines and computes the contrast of
 every pair that `libraries/themes/README.md` records; `player.test.ts` checks the third.
 
+The module `drop.ts` of the same package takes plans dropped on the page:
+
+| Item | Signature | What it does |
+|---|---|---|
+| `acceptDrops` | `(target: Document \| HTMLElement, handlers: DropHandlers) => () => void` | Listens for drags of files on `target` and accepts them, so the browser does not open the file; returns a function that stops listening |
+| `DropHandlers` | `{ over(active: boolean): void; drop(files: readonly File[]): void }` | `over` is true while files are over the target, counted across its inner elements, and false when they leave or drop; `drop` gets the files |
+| `choosePlan` | `(files: readonly File[]) => { file: File } \| { problem: string }` | The plan among dropped files, or the sentence of the message that says why there is none |
+| `carriesFiles` | `(transfer: DataTransfer \| null) => boolean` | Whether a drag carries files |
+
+```ts
+choosePlan([new File(["{}"], "osi.plan.json")]); // { file }
+choosePlan([new File(["x"], "document.lcl")]).problem;
+// "The file document.lcl is not a plan. A plan is the file that lonely-chart build writes, named <name>.plan.json."
+```
+
+`packages/player/test/drop.test.ts` checks these, and drops the plan of the OSI Model on the
+page.
+
 The module `offline.ts` of the same package gives the form of the offline file:
 
 | Item | Signature | What it does |
@@ -270,6 +306,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A plan dropped on the page: where, what it takes and refuses, its three messages, the offer to open another after every problem, and the module `drop.ts` ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas: the keyboard cursor, its keys, ring and words; `objectsAt`, `nearest`, `describeObject`, `Renderer.setCursor`, `CURSOR_GAP`, `cursor`, `moveCursor` and `openOutline`. The row of `dispose` returns to its table ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The theme: dark when the system asks for it, followed at once; `Renderer.setTheme`, `Player.setTheme` and the module `theme.ts` ([the note](../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | Speed and reverse: **Reverse**, the speed menu, their keys, and `setSpeed`, `faster`, `slower`, `setReverse` and `SPEEDS` ([the note](../verification/2026-12-11-speed-and-reverse.md)). |

@@ -25,7 +25,7 @@ computed from the plan and the time alone
 ```mermaid
 flowchart LR
     doc["document.lcl"] -- "lonely-chart build" --> plan["document.plan.json"]
-    plan -- "?plan= or Open a plan" --> player["the player"]
+    plan -- "?plan=, Open a plan<br/>or dropped on the page" --> player["the player"]
     player --> canvas["the canvas<br/>(SVG)"]
     player --> outline["the outline<br/>(text, read aloud)"]
 ```
@@ -71,6 +71,21 @@ used to read another file of the machine.
 
 Without `?plan=`, the player says how to make a plan and offers the button **Open a plan**,
 which reads a plan from a file you choose. The file stays in the browser: nothing is sent.
+
+You can also drag the plan from the file manager and drop it anywhere on the page. While the
+file is over the page, a dashed frame says "Drop the plan to play it"; dropping it plays it
+at once, with the page's title set to the document's. A plan dropped while another story
+plays takes its place. **Open a plan** stays the way to open a file with the keyboard.
+
+The page takes one file whose name ends in `.json`, as `<name>.plan.json` does. Anything else
+is refused before it is read, and the page says why, with **Open a plan** to try again.
+Dropping the source of the document instead of its plan gives:
+
+```text
+This plan cannot be played
+The file document.lcl is not a plan. A plan is the file that lonely-chart build writes, named <name>.plan.json.
+Open another plan, or drop one on this page.
+```
 
 When the plan cannot be played, the player says why instead of drawing. A plan written by
 another version of the compiler gives:
@@ -213,7 +228,11 @@ line readable: the contrast of each pair of colors is recorded and checked by a 
     high contrast mode of Windows, are not handled.
 *   **A label smaller than 6 pixels on the screen is not drawn,** so a small window shows
     fewer labels. The outline still names every object.
-*   **Opening a plan by dragging a file onto the page is not built;** use **Open a plan**.
+*   **A dropped plan does not change the address.** Reloading the page plays the plan of
+    `?plan=` again, or shows the empty state. A dropped file that cannot be played replaces
+    the story that was playing with the message.
+*   **The offline file and `lonely-chart serve` play only their own plan.** A file dropped on
+    them is left to the browser, which opens it in place of the page.
 
 ## What was measured
 
@@ -237,6 +256,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A plan can be dropped on the page to play it, with an invitation while it is dragged and a message for a file that is not a plan ([the note](../../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas is navigable with the keyboard: the arrow keys move a ring between its objects, and O opens the outline ([the note](../../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme, followed from the system's appearance ([the note](../../verification/2026-12-11-the-dark-theme.md)). |
 | 2026-12-11 | `serve` is built: the limit on the development server points to it ([the note](../../verification/2026-12-11-serve.md)). |
