@@ -43,7 +43,5 @@ fn main() {
         );
     };
     measure("parse", &|| lcl::parse(&source).diagnostics.len());
-    measure("parse, schema and resolution", &|| {
-        lcl::check(&source).len()
-    });
+    measure("every built stage", &|| lcl::check(&source).len());
 }
