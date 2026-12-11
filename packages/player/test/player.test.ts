@@ -270,6 +270,96 @@ describe("the player", () => {
     expect(document.activeElement).toBe(root.querySelector(".lc-outline"));
   });
 
+  test("explores an entity from the keyboard, drills down, changes the view, and returns to the same frame", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const canvas = root.querySelector<SVGSVGElement>(".lc-stage svg") as SVGSVGElement;
+    const status = root.querySelector(".lc-stage .lc-visually-hidden");
+    const panel = root.querySelector<HTMLElement>(".lc-explore") as HTMLElement;
+    const on = (key: string) => canvas.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    // The nodes drawn; the ring of the keyboard is left out, since the canvas keeps the focus.
+    const drawing = () => canvas.querySelector(":scope > g")?.outerHTML;
+    player.jump("down-the-sender");
+    player.seek(2_000);
+    player.play();
+    advance(1000);
+    advance(1100);
+    const left = { path: player.current.path, timeMs: player.current.timeMs };
+    player.pause();
+    const before = drawing();
+    expect(panel.hidden).toBe(true);
+    canvas.focus();
+    for (let step = 0; step < 4; step += 1) on("ArrowDown");
+    expect(status?.textContent).toBe("Transport.");
+    on("Enter");
+    // Exploring: the story waits, and the panel tells about Transport.
+    expect(player.current.exploring).toBe("transport");
+    expect(player.current.playing).toBe(false);
+    expect(panel.hidden).toBe(false);
+    expect(panel.querySelector("h2")?.textContent).toBe("Transport");
+    expect(panel.textContent).toContain("Delivery from one program to another");
+    expect(panel.textContent).toContain("The story waits at Down the sender, 2.1 s.");
+    expect(status?.textContent).toBe("Transport, selected, in the view Hosts. 1 relation. Escape returns to the story.");
+    expect(canvas.querySelector('[data-key="network"]')?.getAttribute("opacity")).toBe("0.5");
+    const views = () => [...panel.querySelectorAll<HTMLButtonElement>(".lc-explore-list button")].slice(1);
+    expect(views().map((button) => button.textContent)).toEqual(["Stack", "Hosts", "Models"]);
+    expect(views()[1]?.getAttribute("aria-current")).toBe("true");
+    // Drill down along the relation: the TCP/IP layer is only in the view Models.
+    const relation = panel.querySelector<HTMLButtonElement>(".lc-explore-list button") as HTMLButtonElement;
+    expect(relation.textContent).toBe("TCP/IP transport layer covers Transport");
+    relation.click();
+    expect(player.explored).toEqual({ entity: "tcp-ip-transport", view: "models" });
+    // The button is gone with the panel it was in: the focus is on the new title.
+    expect(document.activeElement).toBe(panel.querySelector("h2"));
+    expect(panel.querySelector("h2")?.textContent).toBe("TCP/IP transport layer");
+    expect(canvas.querySelector('[data-key="covers-transport"]')).not.toBeNull();
+    // Back retraces the trail; at its start it stays.
+    on("Backspace");
+    expect(player.explored).toEqual({ entity: "transport", view: "hosts" });
+    player.showIn("stack");
+    expect(player.explored?.view).toBe("stack");
+    player.back();
+    player.back();
+    expect(player.explored).toEqual({ entity: "transport", view: "hosts" });
+    // Escape returns to the very frame the viewer left (design 2, verification 3).
+    on("Escape");
+    expect(player.current.exploring).toBeNull();
+    expect(panel.hidden).toBe(true);
+    expect({ path: player.current.path, timeMs: player.current.timeMs }).toEqual(left);
+    expect(drawing()).toBe(before);
+    expect(status?.textContent).toBe("Back in the story: Down the sender, at 2.1 seconds.");
+  });
+
+  test("explores what a click selects, and leaves exploring for any control of the story", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const canvas = root.querySelector<SVGSVGElement>(".lc-stage svg") as SVGSVGElement;
+    player.jump("down-the-sender");
+    player.seek(99_999);
+    const click = (key: string) =>
+      canvas.querySelector(`[data-key="${key}"] *`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    canvas.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    canvas.focus();
+    click("message");
+    expect(player.current.exploring).toBe("message");
+    // A pointer selects without the ring of the keyboard.
+    expect(canvas.querySelector("[data-cursor]")?.getAttribute("display")).toBe("none");
+    expect(root.querySelector(".lc-explore")?.textContent).toContain("Now: 0110 1001 0011 1010 1100 0101");
+    expect(root.querySelector(".lc-explore")?.textContent).toContain("No relations.");
+    // A drawing of its own is not an entity: clicking it does nothing.
+    click("hosts/receiver-transport");
+    expect(player.current.exploring).toBe("message");
+    expect(player.explore("hosts/receiver-transport")).toBe(false);
+    // Any control of the story returns to it first.
+    press(" ");
+    expect(player.current.exploring).toBeNull();
+    player.explore("physical");
+    player.next();
+    expect(player.current.exploring).toBeNull();
+    expect(player.current.path.at(-1)).toBe("across-the-cable");
+    player.explore("physical");
+    root.querySelector<HTMLButtonElement>(".lc-explore .lc-primary")?.click();
+    expect(player.current.exploring).toBeNull();
+  });
+
   test("refuses a plan without a story with a sentence", () => {
     const empty = { ...plan("osi-model"), stories: [] };
     expect(() => new Player(root, empty, theme, { reducedMotion: false })).toThrow(

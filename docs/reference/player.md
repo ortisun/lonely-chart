@@ -104,14 +104,30 @@ on a focused button presses that button.
 | **Focus** | The canvas is in the order of Tab, before the controls (`tabindex="0"`). Reaching it with the keyboard puts the cursor on the first object in reading order, or on the object it was on when that object is still shown. A click focuses it without placing the cursor |
 | **Objects** | Every node shown with a name: an entity's appearance, by its title, or an appearance with a text of its own. Connectors are not objects; the outline names them. A node still appearing, or faded out, is not one |
 | **Reading order** | By rows from the top, and from the left within a row. Two objects share a row when their middles are closer than half the height of the lower one |
-| **Keys** | On the canvas, Up, Down, Left and Right arrow move the cursor to the nearest object that way; they do not move the story. Anywhere, O moves the focus to the outline |
+| **Keys** | On the canvas, Up, Down, Left and Right arrow move the cursor to the nearest object that way; they do not move the story. Enter explores the object under the cursor when it is an entity. Anywhere, O moves the focus to the outline |
 | **Nearest** | Among the objects whose middle lies in the direction, those that share the cursor's row (for left and right) or column (for up and down) by any overlap come first, and the closest of them wins. When none shares it, the closest wins, with a step aside counted twice |
 | **Ring** | A dashed line of `color.focus`, of the width of `stroke.focus`, `CURSOR_GAP` scene units outside the object, drawn above every node while the canvas has the focus. A spotlight's stroke is solid and on the node, so the two differ by their shape |
 | **What is said** | A status line read by screen readers (`aria-live="polite"`), not shown: the object's name, its text when a state gives one, and "pointed at" under a spotlight, such as "The message: TCP \| DATA, pointed at." Past the edge: "Nothing further down. <the object>." With nothing shown: "Nothing is shown on the canvas yet." |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md))  |
 
 The cursor stays where it was when the story moves on, as long as its object is shown; when
-the object is gone, the next arrow starts from the first object again.
+the object is gone, the next arrow starts from the first object again. A click on the canvas
+moves the cursor without showing the ring; the ring returns with the next key.
+
+### Exploring
+
+| | |
+|---|---|
+| **Enter it** | A click on an entity of the canvas, or Enter on the canvas with the cursor on one. Only a node whose key is an entity can be selected: not a connector, and not an appearance without an entity. The pointer is a hand over what can be selected |
+| **On entering** | The clock stops; the position (story, path, time) does not change. `current.exploring` is the entity |
+| **Canvas** | The view stays the story's when it shows the entity, otherwise the first view of the document that does. In the story's view, what the story shows stays and the selection and its neighbors are added; in another view, the whole view is shown, with the states of components the story has reached. The camera frames the whole view. The selection and its relations are pointed at, the entities at their other ends keep half their emphasis (75% opacity), and the rest is dimmed to 50% |
+| **Panel** | A section labeled "Exploring", first in the side: the title (`h2`, `aria-live="polite"`, focusable), "The story waits at <scene>, <time> s.", the description, "Now: <state text>" for an entity with a component, **Relations** (one button each, or "No relations."), **Seen in** (one button for each view that shows the entity, the current one with `aria-current`), **Return to the story** and **Back** |
+| **Inside** | A relation selects its other end, changing the view when the current one does not show it. A view of **Seen in** shows the entity there. A click on another entity selects it. Each adds a step to the trail. After a button of the panel, the focus moves to the panel's title |
+| **Keys** | Escape returns to the story, Backspace goes back one step of the trail, from anywhere except a field. On the canvas, the arrows move the cursor among the objects of the exploring frame, and Enter selects |
+| **Leave it** | **Return to the story** or Escape: the frame of the position left, paused, the trail emptied, and "Back in the story: <scene>, at <time> seconds." said. **Play** (Space, K), **Next**, **Previous**, **Restart**, a scene of the list, a choice and the time slider return first, then act. Speed, **Reverse** and **Reduce motion** keep exploring |
+| **What is said** | On selecting: "<title>, selected, in the view <view>. <n> relations. Escape returns to the story." The cursor on the selection says "selected" in place of "pointed at" |
+| **Limits** | A branch not taken cannot be explored. A view's title is its `title` property or its identifier in words |
+| **Since** | 2026-12-11 ([the note](../verification/2026-12-11-exploring.md)) |
 
 ### The outline
 
@@ -162,6 +178,14 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `objectsAt` | `(index, position, options?) => CanvasObject[]` | The objects the keyboard can reach, in reading order: `{ key, name, text, focus, x, y, width, height }` |
 | `nearest` | `(objects, fromKey, direction) => CanvasObject \| null` | The object an arrow key moves to, `direction` being `"left"`, `"right"`, `"up"` or `"down"`; null past the edge or from a key that is not among the objects |
 | `describeObject` | `(object) => string` | What is said when the cursor reaches an object, such as "Physical, pointed at." |
+| `objectsIn` | `(index, state: WorldState) => CanvasObject[]` | The objects of a state, as `objectsAt` gives those of a position; the player gives it the state of exploring |
+| `Exploration` | `{ entity: string; view: string \| null }` | Where a viewer explores: the selected entity and the view on screen. It holds no position, since exploring does not move the story |
+| `startExploring` | `(index, position, entity, options?) => Exploration` | Leaves the story for an entity: the story's view when it shows the entity, otherwise the first view that does. Throws "The plan has no entity `<id>` to explore." |
+| `drillTo` | `(index, from: Exploration, entity) => Exploration` | Selects another entity: the view stays when it shows it, otherwise the first view that does, otherwise it stays. Throws as `startExploring` |
+| `exploreState`, `exploreFrame` | `(index, position, exploration, options?) => WorldState`, `Frame` | The world and the frame while exploring, as the table of exploring above describes them |
+| `detailsOf` | `(index, position, entity, options?) => EntityDetails` | `{ entity, title, description, state, relations, views }`: the panel's content; `relations` holds `{ relation, sentence, entity, title }` and `views` holds `{ id, title }` |
+| `explorable` | `(index, key) => boolean` | Whether a key of a frame names an entity; a key ending in `~before`, drawn during a crossfade, counts as its entity |
+| `viewsOf`, `viewTitle`, `storyView` | `(index, entity)`, `(index, view)`, `(index, position, options?)` | The views that show an entity in document order; a view's title; the view the story shows at a position, the one being entered during a change |
 | `pathTo` | `(story, sceneId) => string[] \| undefined` | The shortest path along `next` from the first scene |
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
 | `sceneTitle` | `(scene) => string` | The identifier of a scene in words: `down-the-sender` gives "Down the sender" |
@@ -169,6 +193,16 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `SPOTLIGHT_DIM` | `0.5` | The opacity of what a spotlight does not name |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none |
+
+Exploring the OSI Model, as `packages/visual-runtime/test/explore.test.ts` checks:
+
+```ts
+const position = { story: "main", path: ["seven-layers", "two-hosts", "down-the-sender"], timeMs: 4400 };
+const transport = startExploring(osi, position, "transport"); // { entity: "transport", view: "hosts" }
+drillTo(osi, transport, "tcp-ip-transport"); // { entity: "tcp-ip-transport", view: "models" }
+detailsOf(osi, position, "message").state; // "0110 1001 0011 1010 1100 0101"
+exploreFrame(osi, position, transport); // frameAt(osi, position) is unchanged afterward
+```
 
 `options` is `{ reducedMotion?: boolean }`. At the end of "Down the sender", the arrow keys
 walk the OSI Model like this, as `packages/visual-runtime/test/navigation.test.ts` checks:
@@ -229,10 +263,15 @@ is not drawn.
 | `setSpeed` | `(speed: number) => void` | Sets one of `SPEEDS`; throws a `RangeError` "The speed 3 is not offered: choose 0.5, 1, 1.5 or 2." for another |
 | `faster`, `slower` | `() => void` | The next or the previous speed of `SPEEDS`, staying at the ends |
 | `SPEEDS` | `readonly [0.5, 1, 1.5, 2]` | The speeds offered, slowest first |
-| `current` | `PlayerState` | `{ story, path, timeMs, playing, reducedMotion, speed, reverse }` |
+| `current` | `PlayerState` | `{ story, path, timeMs, playing, reducedMotion, speed, reverse, exploring }`, `exploring` being the selected entity or null |
 | `cursor` | `CanvasObject \| null` | The object the keyboard is on, or null before an arrow reached one or when its object is gone |
 | `moveCursor` | `(direction) => CanvasObject \| null` | Moves the cursor as an arrow key on the canvas does and says where it is; from no object, to the first |
 | `openOutline` | `() => void` | Moves the focus to the outline, as O does |
+| `explore` | `(entity: string) => boolean` | Leaves the story to explore an entity, or selects another one while exploring; false for a key that names no entity |
+| `showIn` | `(view: string) => void` | While exploring, shows the selection in another view |
+| `back` | `() => void` | While exploring, returns to the step before; at the first one, nothing |
+| `returnToStory` | `() => void` | Returns to the position left, paused; nothing while following |
+| `explored` | `Exploration \| null` | Where the viewer explores, or null while following |
 | `dispose` | `() => void` | Stops the clock and removes every listener |
 
 ```ts
@@ -306,6 +345,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Exploring: how it is entered and left, the canvas, the panel, its keys and words; `objectsIn`, the functions of exploring of the runtime, and `explore`, `showIn`, `back`, `returnToStory`, `explored` and `current.exploring` of the player. Enter on the canvas explores ([the note](../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | A plan dropped on the page: where, what it takes and refuses, its three messages, the offer to open another after every problem, and the module `drop.ts` ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas: the keyboard cursor, its keys, ring and words; `objectsAt`, `nearest`, `describeObject`, `Renderer.setCursor`, `CURSOR_GAP`, `cursor`, `moveCursor` and `openOutline`. The row of `dispose` returns to its table ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The theme: dark when the system asks for it, followed at once; `Renderer.setTheme`, `Player.setTheme` and the module `theme.ts` ([the note](../verification/2026-12-11-the-dark-theme.md)). |

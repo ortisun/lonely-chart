@@ -214,6 +214,37 @@ renderer sets no `style` attribute, which is what lets the policy leave out
 policy, and a request made from inside the page was refused
 ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
 
+## Exploring
+
+A viewer can leave the story to explore an entity and return to the moment they left
+([design 2, contract 2](designs/02-the-studio-and-the-player.md#3-contracts)). The player
+keeps two things apart: the position of the story, which exploring never changes, and an
+exploration, the entity selected and the view it is seen in, with the trail of the ones
+before.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Following
+    Following --> Exploring: click or Enter on an entity<br/>(the clock stops, the position stays)
+    Exploring --> Exploring: a relation, a view, another entity, Back
+    Exploring --> Following: Escape, Return to the story,<br/>or any control of the story
+```
+
+The diagram shows the states as the player builds them: Paused is Following with the clock
+stopped, so it is left out. While exploring, the frame is `exploreFrame` of the position
+and the exploration; after it, `frameAt` of the same position. Both are pure, and
+`exploreState` builds new records instead of changing the state it starts from, so the
+frame on return is the frame that was left: the runtime test computes every scene of the OSI
+Model at four times, explores three entities in each, and compares the frame before and
+after. That is verification 3 of design 2, checked by a test rather than by eye.
+
+The exploring frame reuses the spotlight: the selection and its relations are pointed at,
+its neighbors are half dimmed, and the rest is dimmed as a spotlight dims it, so a viewer
+reads the same visual language in both states. In the story's view, what the story shows
+stays; another view is shown whole, since the story placed nothing in it yet. The states of
+components come from the story either way, so the message reads what it reads at that
+moment.
+
 ## Where a plan comes from
 
 The same player serves the development server, the pages of `serve` and the offline file.
@@ -268,6 +299,9 @@ with an error gets its diagnostics instead. The rules of the server are in
 *   **The runtime is pure.** It has no clock, no DOM and no randomness, so the frame at a
     position can be computed in a test without a browser, and the tests of
     `packages/visual-runtime` do exactly that.
+*   **Exploring never moves the story.** It stops the clock and keeps the position, and
+    every control of the story returns to the story before it acts, so no control acts on a
+    position the viewer cannot see.
 *   **There is one clock, in the player.** Each animation frame moves the time by what
     elapsed since the last one, times the speed, forward or backward. Forward, at the end of
     a scene the clock goes on to the next scene, and it stops where the viewer must decide:
@@ -319,6 +353,7 @@ with an error gets its diagnostics instead. The rules of the server are in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Exploring: the position kept apart from the exploration, the state diagram, the frame on return checked by a test, and the rule that exploring never moves the story ([the note](../verification/2026-12-11-exploring.md)). |
 | 2026-12-11 | Where a plan comes from: the page's own plan, then `?plan=`, **Open a plan** or a dropped file ([the note](../verification/2026-12-11-a-plan-dropped-on-the-page.md)). |
 | 2026-12-11 | The canvas by keyboard: the runtime gives the objects and the nearest one, the player keeps the cursor, the renderer rings it ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md)). |
 | 2026-12-11 | The dark theme: the page follows `prefers-color-scheme` and redraws the same frame when it changes ([the note](../verification/2026-12-11-the-dark-theme.md)). |

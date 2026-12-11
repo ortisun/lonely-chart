@@ -3,17 +3,27 @@ import { type Renderer, type Theme, createRenderer } from "@lonely-chart/rendere
 import {
   type CanvasObject,
   type Direction,
+  type EntityDetails,
+  type Exploration,
   type Outline,
   PlanIndex,
   type Position,
   describeObject,
+  detailsOf,
+  drillTo,
+  exploreFrame,
+  exploreState,
+  explorable,
   frameAt,
   nearest,
   objectsAt,
+  objectsIn,
   onlyNext,
   outlineAt,
   pathTo,
   sceneTitle,
+  startExploring,
+  viewTitle,
 } from "@lonely-chart/visual-runtime";
 
 /** What the player shows at one moment, apart from the canvas. */
@@ -27,6 +37,8 @@ export interface PlayerState {
   readonly speed: number;
   /** Whether the clock runs backward: playing then goes back through the scenes of the path. */
   readonly reverse: boolean;
+  /** The entity the viewer explores, or null while they follow the story. */
+  readonly exploring: string | null;
 }
 
 /** Below this time into a scene, "previous" goes to the scene before instead of its start. */
@@ -59,6 +71,13 @@ export class Player {
   private cursorKey: string | null = null;
   private canvasFocused = false;
   private pointerFocus = false;
+  /** Whether the keyboard placed the cursor; a pointer selects without showing the ring. */
+  private keyboardCursor = false;
+  /** Where the viewer explores, or null while they follow the story. */
+  private exploration: Exploration | null = null;
+  /** The explorations before the current one, the latest last, which Back returns to. */
+  private trail: Exploration[] = [];
+  private detailsKey = "";
 
   constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
     this.index = new PlanIndex(plan);
@@ -74,6 +93,7 @@ export class Player {
       reducedMotion: options.reducedMotion,
       speed: 1,
       reverse: false,
+      exploring: null,
     };
     this.elements = build(root, plan, story);
     this.renderer = createRenderer(this.elements.canvas, theme);
@@ -109,7 +129,7 @@ export class Player {
     if (!from) return this.placeCursor(objects[0] ?? null, "Nothing is shown on the canvas yet.");
     const to = nearest(objects, from.key, direction);
     if (!to) {
-      this.announce(`Nothing further ${direction === "left" || direction === "right" ? "to the " : ""}${direction}. ${describeObject(from)}`);
+      this.announce(`Nothing further ${direction === "left" || direction === "right" ? "to the " : ""}${direction}. ${this.say(from)}`);
       return from;
     }
     return this.placeCursor(to, "");
@@ -120,15 +140,98 @@ export class Player {
     this.elements.outline.focus();
   }
 
+  /** Where the viewer explores, or null while they follow the story. */
+  get explored(): Exploration | null {
+    return this.exploration;
+  }
+
+  /**
+   * Leave the story to explore an entity (design 2, contract 2), or, while exploring, select
+   * another one. The clock stops and the position stays as it was, so returning to the story
+   * shows the frame the viewer left. Returns false for a key that names no entity.
+   *
+   * @example
+   * player.explore("transport"); // the panel tells about Transport; Escape returns
+   */
+  explore(entity: string): boolean {
+    if (!explorable(this.index, entity)) return false;
+    const key = entity.replace(/~before$/, "");
+    const options = { reducedMotion: this.state.reducedMotion };
+    if (this.exploration) {
+      if (this.exploration.entity === key) return true;
+      this.trail.push(this.exploration);
+      this.exploration = drillTo(this.index, this.exploration, key);
+    } else {
+      this.pause();
+      this.exploration = startExploring(this.index, this.position, key, options);
+    }
+    this.cursorKey = key;
+    this.afterExploring();
+    return true;
+  }
+
+  /** While exploring, look at the selected entity in another view that shows it. */
+  showIn(view: string): void {
+    if (!this.exploration || this.exploration.view === view) return;
+    this.trail.push(this.exploration);
+    this.exploration = { ...this.exploration, view };
+    this.afterExploring();
+  }
+
+  /** While exploring, go back to the entity and view before; at the first one, nothing. */
+  back(): void {
+    const before = this.trail.pop();
+    if (!before) return;
+    this.exploration = before;
+    this.cursorKey = before.entity;
+    this.afterExploring();
+  }
+
+  /** Return to the story where the viewer left it: the same position, paused. */
+  returnToStory(): void {
+    if (!this.exploration) return;
+    const inPanel = this.elements.explore.contains(document.activeElement);
+    this.exploration = null;
+    this.trail = [];
+    this.set({ exploring: null });
+    // The panel hides: the keyboard goes on from the canvas, and what is said is the return.
+    if (inPanel) this.elements.canvas.focus();
+    this.announce(`Back in the story: ${sceneTitle(this.scene)}, at ${(this.state.timeMs / 1000).toFixed(1)} seconds.`);
+  }
+
+  private afterExploring(): void {
+    const exploration = this.exploration as Exploration;
+    this.set({ exploring: exploration.entity });
+    const details = this.details(exploration);
+    const relations = details.relations.length === 1 ? "1 relation" : `${details.relations.length} relations`;
+    this.announce(
+      `${details.title}, selected, in the view ${viewTitle(this.index, exploration.view ?? "")}. ${relations}. Escape returns to the story.`,
+    );
+  }
+
+  private details(exploration: Exploration): EntityDetails {
+    return detailsOf(this.index, this.position, exploration.entity, { reducedMotion: this.state.reducedMotion });
+  }
+
   private objects(): CanvasObject[] {
-    return objectsAt(this.index, this.position, { reducedMotion: this.state.reducedMotion });
+    const options = { reducedMotion: this.state.reducedMotion };
+    if (this.exploration) return objectsIn(this.index, exploreState(this.index, this.position, this.exploration, options));
+    return objectsAt(this.index, this.position, options);
   }
 
   private placeCursor(object: CanvasObject | null, otherwise: string): CanvasObject | null {
     this.cursorKey = object?.key ?? null;
-    this.announce(object ? describeObject(object) : otherwise);
+    this.keyboardCursor = true;
+    this.announce(object ? this.say(object) : otherwise);
     this.draw();
     return object;
+  }
+
+  /** What is said of an object: while exploring, the selection is "selected", not pointed at. */
+  private say(object: CanvasObject): string {
+    if (!this.exploration) return describeObject(object);
+    const said = describeObject({ ...object, focus: false });
+    return object.key === this.exploration.entity ? `${said.slice(0, -1)}, selected.` : said;
   }
 
   private announce(text: string): void {
@@ -148,6 +251,7 @@ export class Player {
    * story or at a choice; backward, it does not start at the start of the story.
    */
   play(): void {
+    this.returnToStory();
     if (this.state.playing) return;
     if (this.state.reverse ? this.atStart() : this.atEnd() && !onlyNext(this.scene)) return;
     this.set({ playing: true });
@@ -167,6 +271,7 @@ export class Player {
 
   /** Go to the start of the next scene, or to the end of this one when it ends in a choice. */
   next(): void {
+    this.returnToStory();
     const next = onlyNext(this.scene);
     if (next) {
       this.set({ path: [...this.state.path, next], timeMs: 0 });
@@ -177,6 +282,7 @@ export class Player {
 
   /** Go to the start of this scene, or to the scene before it when already at its start. */
   previous(): void {
+    this.returnToStory();
     if (this.state.timeMs > RESTART_WINDOW_MS || this.state.path.length === 1) {
       this.set({ timeMs: 0 });
     } else {
@@ -185,21 +291,25 @@ export class Player {
   }
 
   restart(): void {
+    this.returnToStory();
     this.set({ path: [(this.story.scenes[0] as Scene).id], timeMs: 0 });
   }
 
   /** Take a choice offered at the end of the current scene. */
   choose(scene: string): void {
+    this.returnToStory();
     this.set({ path: [...this.state.path, scene], timeMs: 0 });
   }
 
   /** Jump to a scene by the shortest path from the start of the story. */
   jump(scene: string): void {
+    this.returnToStory();
     const path = pathTo(this.story, scene);
     if (path) this.set({ path, timeMs: 0 });
   }
 
   seek(timeMs: number): void {
+    this.returnToStory();
     this.set({ timeMs: Math.max(0, Math.min(timeMs, this.scene.durationMs)) });
   }
 
@@ -316,9 +426,14 @@ export class Player {
   private draw(): void {
     const options = { reducedMotion: this.state.reducedMotion };
     // The ring shows only while the keyboard is on the canvas, as a focus outline does.
-    this.renderer.setCursor(this.canvasFocused ? this.cursorKey : null);
-    this.renderer.render(frameAt(this.index, this.position, options));
+    this.renderer.setCursor(this.canvasFocused && this.keyboardCursor ? this.cursorKey : null);
+    this.renderer.render(
+      this.exploration
+        ? exploreFrame(this.index, this.position, this.exploration, options)
+        : frameAt(this.index, this.position, options),
+    );
     this.controls();
+    this.panel();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
     const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}|${this.state.playing}`;
     if (key !== this.outlineKey) {
@@ -347,6 +462,58 @@ export class Player {
       else item.removeAttribute("aria-current");
     }
     reduce.checked = this.state.reducedMotion;
+  }
+
+  /** The panel of exploring: what the selected entity is, its relations and its views. */
+  private panel(): void {
+    const { explore, exploreTitle, exploreWhere, exploreDescription, exploreState: stateLine, exploreRelations, exploreViews, exploreBack } = this.elements;
+    const exploration = this.exploration;
+    explore.hidden = exploration === null;
+    if (!exploration) {
+      this.detailsKey = "";
+      return;
+    }
+    const key = `${exploration.entity}|${exploration.view}|${this.trail.length}|${this.state.reducedMotion}`;
+    if (key === this.detailsKey) return;
+    this.detailsKey = key;
+    const details = this.details(exploration);
+    exploreTitle.textContent = details.title;
+    const seconds = (this.state.timeMs / 1000).toFixed(1);
+    exploreWhere.textContent = `The story waits at ${sceneTitle(this.scene)}, ${seconds} s.`;
+    exploreDescription.textContent = details.description ?? "";
+    exploreDescription.hidden = details.description === null;
+    stateLine.textContent = details.state === null ? "" : `Now: ${details.state}`;
+    stateLine.hidden = details.state === null;
+    const button = (label: string, onClick: () => void, current = false) => {
+      const made = document.createElement("button");
+      made.type = "button";
+      made.textContent = label;
+      if (current) made.setAttribute("aria-current", "true");
+      made.addEventListener("click", () => {
+        onClick();
+        // The panel is built again and this button with it: the keyboard goes on from the title.
+        exploreTitle.focus();
+      });
+      return made;
+    };
+    const item = (child: HTMLElement) => {
+      const li = document.createElement("li");
+      li.append(child);
+      return li;
+    };
+    if (details.relations.length === 0) {
+      const none = document.createElement("li");
+      none.textContent = "No relations.";
+      exploreRelations.replaceChildren(none);
+    } else {
+      exploreRelations.replaceChildren(
+        ...details.relations.map((related) => item(button(related.sentence, () => this.explore(related.entity)))),
+      );
+    }
+    exploreViews.replaceChildren(
+      ...details.views.map((view) => item(button(view.title, () => this.showIn(view.id), view.id === exploration.view))),
+    );
+    exploreBack.disabled = this.trail.length === 0;
   }
 
   private outline(outline: Outline): void {
@@ -416,6 +583,7 @@ export class Player {
     // A click focuses the canvas too, but only the keyboard places the cursor.
     on(canvas as unknown as HTMLElement, "pointerdown", () => {
       this.pointerFocus = true;
+      this.keyboardCursor = false;
     });
     on(canvas as unknown as HTMLElement, "focus", () => {
       this.canvasFocused = true;
@@ -425,13 +593,26 @@ export class Player {
         return;
       }
       const cursor = this.cursor;
+      this.keyboardCursor = true;
       if (cursor) {
-        this.announce(describeObject(cursor));
+        this.announce(this.say(cursor));
         this.draw();
       } else {
         this.placeCursor(this.objects()[0] ?? null, "Nothing is shown on the canvas yet.");
       }
     });
+    // A click on an entity explores it; hovering one shows that it can be clicked.
+    const keyAt = (event: Event) => (event.target as Element | null)?.closest<SVGElement>("[data-key]")?.dataset["key"];
+    on(canvas as unknown as HTMLElement, "click", (event) => {
+      const key = keyAt(event);
+      if (key) this.explore(key);
+    });
+    on(canvas as unknown as HTMLElement, "pointermove", (event) => {
+      const key = keyAt(event);
+      canvas.classList.toggle("lc-pointing", key !== undefined && explorable(this.index, key));
+    });
+    on(this.elements.exploreBack, "click", () => this.back());
+    on(this.elements.exploreReturn, "click", () => this.returnToStory());
     on(canvas as unknown as HTMLElement, "blur", () => {
       this.canvasFocused = false;
       this.pointerFocus = false;
@@ -447,6 +628,21 @@ export class Player {
       if (direction && target === canvas) {
         event.preventDefault();
         this.moveCursor(direction);
+        return;
+      }
+      if (event.key === "Enter" && target === canvas && this.cursorKey) {
+        event.preventDefault();
+        this.explore(this.cursorKey);
+        return;
+      }
+      if (event.key === "Escape" && this.exploration) {
+        event.preventDefault();
+        this.returnToStory();
+        return;
+      }
+      if (event.key === "Backspace" && this.exploration) {
+        event.preventDefault();
+        this.back();
         return;
       }
       if (event.key === "o" || event.key === "O") {
@@ -502,6 +698,15 @@ interface Elements {
   outlineScene: HTMLElement;
   outlineShown: HTMLElement;
   outlineChanges: HTMLElement;
+  explore: HTMLElement;
+  exploreTitle: HTMLElement;
+  exploreWhere: HTMLElement;
+  exploreDescription: HTMLElement;
+  exploreState: HTMLElement;
+  exploreRelations: HTMLElement;
+  exploreViews: HTMLElement;
+  exploreBack: HTMLButtonElement;
+  exploreReturn: HTMLButtonElement;
 }
 
 /** The structure of the player, built with the DOM: every text is set as text. */
@@ -528,10 +733,10 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const canvas = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   canvas.setAttribute(
     "aria-label",
-    `The canvas of ${plan.document.title}. The arrow keys move between its objects, and O opens the outline, which describes it.`,
+    `The canvas of ${plan.document.title}. The arrow keys move between its objects, Enter explores the object, Escape returns to the story, and O opens the outline, which describes it.`,
   );
   canvas.setAttribute("tabindex", "0");
-  canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight O");
+  canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Enter Escape O");
   const status = element("p", { class: "lc-visually-hidden", "aria-live": "polite" });
   stage.append(canvas, status);
 
@@ -583,11 +788,40 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     outlineChanges,
   );
 
+  const explore = element("section", { class: "lc-explore", "aria-label": "Exploring" });
+  explore.hidden = true;
+  const exploreTitle = element("h2", { "aria-live": "polite", tabindex: "-1" });
+  const exploreWhere = element("p", { class: "lc-muted" });
+  const exploreDescription = element("p");
+  const exploreState = element("p");
+  const exploreRelations = element("ul", { class: "lc-explore-list" });
+  const exploreViews = element("ul", { class: "lc-explore-list" });
+  const exploreBack = element("button", { type: "button", "aria-keyshortcuts": "Backspace", title: "Back (Backspace)" }, "Back");
+  const exploreReturn = element(
+    "button",
+    { type: "button", class: "lc-primary", "aria-keyshortcuts": "Escape", title: "Return to the story (Escape)" },
+    "Return to the story",
+  );
+  const exploreActions = element("div", { class: "lc-explore-actions" });
+  exploreActions.append(exploreReturn, exploreBack);
+  explore.append(
+    element("p", { class: "lc-eyebrow" }, "Exploring"),
+    exploreTitle,
+    exploreWhere,
+    exploreDescription,
+    exploreState,
+    element("h3", {}, "Relations"),
+    exploreRelations,
+    element("h3", {}, "Seen in"),
+    exploreViews,
+    exploreActions,
+  );
+
   const main = element("main", { class: "lc-main" });
   const viewer = element("div", { class: "lc-viewer" });
   viewer.append(stage, choices, controls);
   const side = element("aside", { class: "lc-side" });
-  side.append(outline, chapters);
+  side.append(explore, outline, chapters);
   main.append(viewer, side);
   root.replaceChildren(header, main);
   return {
@@ -610,5 +844,14 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     outlineScene,
     outlineShown,
     outlineChanges,
+    explore,
+    exploreTitle,
+    exploreWhere,
+    exploreDescription,
+    exploreState,
+    exploreRelations,
+    exploreViews,
+    exploreBack,
+    exploreReturn,
   };
 }
