@@ -257,10 +257,7 @@ fn the_sandbox_refuses_the_network_the_home_folder_secrets_and_writes_outside() 
     std::fs::write(repository.join("test/hostile.test.mjs"), source).unwrap();
 
     let node = std::fs::canonicalize(on_path("node").unwrap()).unwrap();
-    let readable = vec![
-        node.parent().unwrap().parent().unwrap().to_path_buf(),
-        PathBuf::from("/opt/homebrew"),
-    ];
+    let readable = explore::runtime(&node);
     let sandbox = Sandbox::find().unwrap();
     let ran = explore::run_tests(
         &repository,
@@ -325,10 +322,7 @@ fn tests_that_run_past_the_time_limit_are_stopped_with_every_process() {
     )
     .unwrap();
     let node = std::fs::canonicalize(on_path("node").unwrap()).unwrap();
-    let readable = vec![
-        node.parent().unwrap().parent().unwrap().to_path_buf(),
-        PathBuf::from("/opt/homebrew"),
-    ];
+    let readable = explore::runtime(&node);
     let limits = Limits {
         time: Duration::from_secs(3),
         ..Limits::default()

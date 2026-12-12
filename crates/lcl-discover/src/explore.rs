@@ -439,7 +439,16 @@ fn command(folder: &Path) -> Result<Vec<String>, Refusal> {
 
 /// The folders of the runtime that `node` needs: its own prefix and, for Homebrew, the
 /// folder of the libraries it links.
-fn runtime(node: &Path) -> Vec<PathBuf> {
+///
+/// ```
+/// use lcl_discover::explore::runtime;
+/// use std::path::{Path, PathBuf};
+///
+/// let node = Path::new("/opt/hostedtoolcache/node/26.0.0/x64/bin/node");
+/// assert_eq!(runtime(node), [PathBuf::from("/opt/hostedtoolcache/node/26.0.0/x64")]);
+/// ```
+#[must_use]
+pub fn runtime(node: &Path) -> Vec<PathBuf> {
     let mut readable = Vec::new();
     if let Some(prefix) = node.parent().and_then(Path::parent) {
         readable.push(prefix.to_path_buf());
