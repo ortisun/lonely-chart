@@ -65,16 +65,18 @@ asking, once its checks pass:
 git switch develop
 git merge --no-ff feature/<subject>
 make check
+git branch -d feature/<subject>
 cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."
 git worktree remove ../lc-<subject>
-git branch -d feature/<subject>
 ```
 
-If `git switch develop` is refused because another worktree has `develop` checked out
-(`git worktree list` names it), merge there only when it is on `develop` and clean, then
-remove the worktree and the branch the same way. Remove the worktree before the branch:
-Git does not delete a branch a worktree holds. Never use `--force` on a worktree with
-changes that are not committed.
+Delete the branch inside the feature's worktree, while it is on `develop`: `git branch -d`
+checks the merge against the branch checked out where it runs, so from a checkout on
+another feature branch it refuses even a merged branch. Never answer that with `-D`, and
+never use `--force` on a worktree with changes that are not committed. If
+`git switch develop` is refused because another worktree has `develop` checked out
+(`git worktree list` names it), merge there only when it is on `develop` and clean, delete
+the branch there, then remove the worktree.
 
 If `make check` fails on `develop` after the merge, repair it on a new feature branch at
 once. Once the repository is on GitHub, the merge goes through a pull request into `develop`

@@ -38,7 +38,7 @@ delete it, and an old folder beside the repository is later taken for live work.
 | Rule before | Rule now | Where it is written |
 |---|---|---|
 | A change starts with `git switch -c feature/<subject>` in the checkout at hand | A change starts with `git worktree add -b feature/<subject> ../lc-<subject> develop`, and all its work is done in that folder. A `hotfix/<version>` branch gets a worktree the same way, from `main`. The main checkout is not switched | [The development guide](../../contributing/development.md#work-on-a-change), [the roadmap](../roadmap.md#how-the-work-is-done), `CLAUDE.md`, the skill `lonely-chart-project-organization` |
-| Finishing a feature merges it into `develop` and deletes the branch | Finishing a feature merges it into `develop`, then removes its worktree with `git worktree remove` and deletes the branch with `git branch -d`, in that order, since Git does not delete a branch a worktree holds | The same pages |
+| Finishing a feature merges it into `develop` and deletes the branch | Finishing a feature merges it into `develop` inside the feature's worktree, deletes the branch there with `git branch -d`, and then removes the worktree with `git worktree remove` | The same pages |
 
 ## What it did not change
 
