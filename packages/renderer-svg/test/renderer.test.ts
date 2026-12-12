@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, HANDLES, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, HANDLES, PORTS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -149,7 +149,7 @@ describe("the SVG renderer", () => {
     // the pointer, come after it.
     const children = [...element.children];
     expect(children.indexOf(ring() as Element)).toBeGreaterThan(children.indexOf(element.querySelector("[data-key]")?.parentElement as Element));
-    expect(element.lastElementChild?.previousElementSibling).toBe(ring());
+    expect(element.lastElementChild?.previousElementSibling?.previousElementSibling).toBe(ring());
     renderer.render(frame([box("a", 100), box("b", 700)]));
     expect(ring()?.getAttribute("x")).toBe(String(700 - CURSOR_GAP));
     renderer.render(frame([box("a", 100)]));
@@ -220,7 +220,8 @@ describe("the SVG renderer", () => {
     expect(areas()[0]?.getAttribute("pointer-events")).toBe("all");
     expect(areas().map((each) => each.getAttribute("cursor"))).toEqual(["nwse-resize", "ns-resize", "nesw-resize", "ew-resize", "nwse-resize", "ns-resize", "nesw-resize", "ew-resize"]);
     // Over everything, so the pointer reaches them.
-    expect(element.lastElementChild?.hasAttribute("data-handles")).toBe(true);
+    expect(element.lastElementChild?.previousElementSibling?.hasAttribute("data-handles")).toBe(true);
+    expect(element.lastElementChild?.hasAttribute("data-connect")).toBe(true);
     // A connector and a turned box get none.
     const wire: NodeFrame = { ...box("w", 0), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]] };
     renderer.setHandles("w");
@@ -264,6 +265,40 @@ describe("the SVG renderer", () => {
     renderer.setHandles("b", { resize: false, rotate: false });
     renderer.render(frame([box("b", 600)]));
     expect(element.querySelectorAll("[data-handles] *")).toHaveLength(0);
+  });
+
+  test("draws the four ports of a box outside its handles, the line of a drag and the place to drop", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 540);
+    renderer.setSelection(["b"]);
+    renderer.setHandles("b");
+    renderer.setConnecting({ from: "b" });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    const dots = [...element.querySelectorAll<SVGCircleElement>("[data-connect] circle[data-port]")].filter((_, at) => at % 2 === 1);
+    expect(dots.map((dot) => dot.getAttribute("data-port"))).toEqual([...PORTS]);
+    // Two units a pixel: the outline stands 8 units outside the box, a port 28 more.
+    expect(dots.map((dot) => [dot.getAttribute("cx"), dot.getAttribute("cy")])).toEqual([
+      ["800", "64"],
+      ["1036", "150"],
+      ["800", "236"],
+      ["564", "150"],
+    ]);
+    expect(dots[0]?.getAttribute("r")).toBe("10");
+    expect(element.querySelector("[data-connect] circle[data-port='n']")?.getAttribute("cursor")).toBe("crosshair");
+    // The handles give way to the ports.
+    expect(element.querySelectorAll("[data-handles] *")).toHaveLength(0);
+    expect(element.querySelector<SVGLineElement>("[data-connect-line]")?.getAttribute("display")).toBe("none");
+    renderer.setConnecting({ from: "b", port: "e", to: [1300, 160], target: "c" });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    const line = element.querySelector<SVGLineElement>("[data-connect-line]");
+    expect([line?.getAttribute("x1"), line?.getAttribute("y1"), line?.getAttribute("x2"), line?.getAttribute("y2")]).toEqual(["1036", "150", "1300", "160"]);
+    const drop = element.querySelector<SVGRectElement>("[data-drop-target]");
+    expect([drop?.getAttribute("x"), drop?.getAttribute("display"), drop?.getAttribute("stroke-width")]).toEqual(["1192", "inline", "3"]);
+    renderer.setConnecting(null);
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    expect(element.querySelectorAll("[data-connect] *")).toHaveLength(0);
+    expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
   });
 
   test("removes what the frame no longer has and keeps the order of the frame", () => {

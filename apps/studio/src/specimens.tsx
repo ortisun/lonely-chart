@@ -3,6 +3,7 @@
 // markup in Node when the showroom is built, so the showroom page carries no React; the
 // showroom draws the scene of the document states into the empty canvas with the same
 // renderer the studio uses.
+import type { Connecting } from "@lonely-chart/renderer-svg";
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -37,9 +38,14 @@ export interface ShellSelection {
   readonly keys: readonly string[];
   /** The key of the box whose handles are drawn, as the studio draws them on one box it can resize; null for none. */
   readonly handles: string | null;
+  /** What the canvas draws of a connection under way: the ports of a box, the line of the drag and the box to drop on. */
+  readonly connecting?: Connecting | null;
   readonly from: number;
   readonly to: number;
 }
+
+/** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
+export const CONNECTING: Connecting = { from: "transport", port: "s", to: [960, 680], target: "network" };
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
 export const SELECTED_PATH = "views/stack/appearances/transport";
@@ -179,6 +185,14 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       save: { status: "saving", onRetry: () => {} },
       selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), handles: null, ...itemOf(moved.source, "transport") },
       spoken: "Moved Transport to 920, 490; Session to 920, 360.",
+    },
+    {
+      name: "Connecting",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", connecting: CONNECTING, ...itemOf(source, "transport") },
     },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
     {

@@ -18,7 +18,9 @@ import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
 import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan } from "./move.ts";
+import { keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
+import { connectable, connection, targetsOf } from "./connect.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
 import { grouping, mentionsOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
@@ -476,10 +478,56 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run, showPath],
   );
 
+  // A drag from a port, or the list of A, connects two boxes: a relation and its connector.
+  const [connectList, setConnectList] = useState<{ from: string; title: string; targets: { key: string; title: string }[] } | null>(null);
+  const onConnect = useCallback(
+    (from: string, to: string, view: string | null) => {
+      const plan = editor?.getState().plan;
+      setConnectList(null);
+      if (!editor || !plan) return;
+      const place = placeOf(plan);
+      const made = connection(plan, view, from, to, place ?? undefined);
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
+        setSpoken(outcome.applied ? `Connected ${made.titles[0]} to ${made.titles[1]}${made.made ? "" : `, drawing ${made.relation}`}.` : `Not connected: ${outcome.message}`);
+        if (outcome.applied) await showPath(made.path);
+      });
+    },
+    [editor, run, showPath],
+  );
+
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
   const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
   // The handles show on one box selected, each kind only when it can act: a control that
   // would refuse is not drawn.
+  // The boxes of the view on screen that show a thing of the model, which a connection joins.
+  const connectables = useMemo((): ReadonlySet<string> => {
+    const place = plan ? placeOf(plan) : null;
+    if (!plan || !place) return new Set();
+    const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
+    const shown = plan.views.find((each) => each.id === view);
+    return new Set((shown?.appearances ?? []).map((appearance) => keyOf(shown?.id ?? "", appearance)).filter((key) => !("refused" in connectable(plan, view, key))));
+  }, [plan]);
+  const onConnectList = useCallback(
+    (from: string | null, view: string | null) => {
+      const now = editor?.getState().plan;
+      if (from === null || !now) {
+        setConnectList(null);
+        return;
+      }
+      const one = connectable(now, view, from);
+      if ("refused" in one) {
+        setSpoken(one.refused);
+        return;
+      }
+      setConnectList({ from, title: one.title, targets: targetsOf(now, view, from, [...connectables]).map((each) => ({ key: each.key, title: each.title })) });
+    },
+    [editor, connectables],
+  );
+
   const { handles, handleKinds } = useMemo((): { handles: string | null; handleKinds: HandleKinds } => {
     const none = { handles: null, handleKinds: { resize: false, rotate: false } };
     const place = plan ? placeOf(plan) : null;
@@ -536,7 +584,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, connectables, connectList, onConnect, onConnectList } : undefined}
       />
     </>
   );
