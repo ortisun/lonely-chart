@@ -109,7 +109,11 @@ describe("the OSI model", () => {
     const frame = frameAt(osi, at("down-the-sender", 4400));
     expect(node(frame.nodes, "physical").focus).toBe(true);
     expect(node(frame.nodes, "physical").opacity).toBe(1);
-    expect(node(frame.nodes, "application").opacity).toBeCloseTo(0.5, 6);
+    // The dimming stands apart from the opacity: the renderer dims the shape and turns the
+    // label to the muted color, so the label stays readable.
+    expect(node(frame.nodes, "application").opacity).toBe(1);
+    expect(node(frame.nodes, "application").dimmed).toBeCloseTo(1, 6);
+    expect(node(frame.nodes, "physical").dimmed).toBe(0);
     expect(node(frame.nodes, "application").focus).toBe(false);
   });
 

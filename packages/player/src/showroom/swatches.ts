@@ -1,7 +1,7 @@
 // The colors of a theme as the showroom shows them: each color token with its value and its
 // contrast against the canvas, measured as WCAG 2.2 measures it, so a reader sees which colors
 // may carry a line or a label.
-import { COLOR_WORDS } from "@lonely-chart/visual-runtime";
+import { COLOR_WORDS, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 import { TOKENS, type ThemeName } from "../theme.ts";
 
@@ -63,4 +63,29 @@ export function swatches(name: ThemeName): Swatch[] {
   };
   walk(color, "color");
   return found;
+}
+
+/** A color in hexadecimal laid at an opacity over another, as the browser composes them. */
+function over(top: string, under: string, alpha: number): string {
+  const channels = (hex: string) => [0, 2, 4].map((at) => Number.parseInt(hex.replace("#", "").slice(at, at + 2), 16));
+  const [a, b] = [channels(top), channels(under)];
+  return `#${a.map((value, at) => Math.round(value * alpha + (b[at] as number) * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The contrast of a label behind a spotlight: the muted text of the theme against the fill
+ * of a node dimmed by `SPOTLIGHT_DIM` over the canvas. A spotlight dims the shape and turns
+ * the label to the muted color, so this is the lowest contrast a label of a node reaches.
+ *
+ * @example
+ * dimmedLabel("light"); // 6.32, above the 4.5 that WCAG 2.2 asks of text
+ */
+export function dimmedLabel(name: ThemeName): number {
+  const color = (TOKENS[name] as { color: Record<string, Record<string, { $value: string }> | { $value: string }> }).color;
+  const value = (path: string): string => {
+    const [group, key] = path.split(".") as [string, string | undefined];
+    const found = color[group] as Record<string, { $value: string }> & { $value: string };
+    return key === undefined ? found.$value : (found[key] as { $value: string }).$value;
+  };
+  return contrast(value("text.muted"), over(value("node.fill"), value("canvas"), 1 - SPOTLIGHT_DIM));
 }

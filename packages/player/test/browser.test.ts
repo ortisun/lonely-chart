@@ -107,21 +107,21 @@ const PROBES = `
         const shown = over(parse(style.color), behind, parse(style.color).a * opacity(element, null));
         const size = parseFloat(style.fontSize);
         const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-        found.push({ where: "page", text: element.textContent.trim().slice(0, 40), ratio: ratio(shown, behind), needed: large ? 3 : 4.5, dimmed: false });
+        found.push({ where: "page", text: element.textContent.trim().slice(0, 40), ratio: ratio(shown, behind), needed: large ? 3 : 4.5 });
       }
       const svg = document.querySelector(".lc-stage svg");
       const canvas = parse(getComputedStyle(svg.querySelector(":scope > rect")).fill);
       for (const text of svg.querySelectorAll("g[data-key] > text")) {
-        const group = text.parentElement;
-        const shape = group.querySelector(":scope > rect, :scope > ellipse, :scope > polygon");
+        const shape = text.parentElement.querySelector(":scope > rect, :scope > ellipse, :scope > polygon");
         const alpha = opacity(text, svg);
         if (alpha === 0) continue;
         const fill = shape ? parse(getComputedStyle(shape).fill) : canvas;
-        const groupAlpha = opacity(group, svg);
-        const behind = over(fill, canvas, shape ? groupAlpha : 1);
+        // A spotlight dims the shape alone, so the label is read against the shape at its
+        // own opacity.
+        const behind = over(fill, canvas, shape ? opacity(shape, svg) : 1);
         const shown = over(parse(getComputedStyle(text).fill), canvas, alpha);
         const size = Number(text.getAttribute("font-size")) * svg.getScreenCTM().a;
-        found.push({ where: "canvas", text: text.textContent.slice(0, 40), ratio: ratio(shown, behind), needed: size >= 24 ? 3 : 4.5, dimmed: alpha < 1 });
+        found.push({ where: "canvas", text: text.textContent.slice(0, 40), ratio: ratio(shown, behind), needed: size >= 24 ? 3 : 4.5 });
       }
       return found;
     },
@@ -244,10 +244,9 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
       let measured = 0;
       for (let at = 0; at < 6; at++) {
         await page.evaluate(`__probe.endOf(${at})`);
-        const found = await page.evaluate<Array<{ where: string; text: string; ratio: number; needed: number; dimmed: boolean }>>("__probe.contrasts()");
+        const found = await page.evaluate<Array<{ where: string; text: string; ratio: number; needed: number }>>("__probe.contrasts()");
+        // Every label counts, the context behind a spotlight included: it is read too.
         for (const item of found) {
-          // A dimmed label is context behind the spotlight, drawn faint on purpose.
-          if (item.dimmed) continue;
           measured++;
           if (item.ratio < item.needed) failing.set(`${item.where}: ${item.text}`, { ratio: Number(item.ratio.toFixed(2)), needed: item.needed });
         }

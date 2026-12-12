@@ -42,8 +42,9 @@ describe("leaving the story to explore", () => {
   test("points at the selection over the whole view and dims the rest", () => {
     const frame = exploreFrame(osi, at("down-the-sender"), { entity: "transport", view: "hosts" });
     expect(frame.camera).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
-    expect(node(frame, "transport")).toMatchObject({ focus: true, opacity: 1 });
-    expect(node(frame, "network")).toMatchObject({ focus: false, opacity: 0.5 });
+    expect(node(frame, "transport")).toMatchObject({ focus: true, opacity: 1, dimmed: 0 });
+    // The rest is dimmed apart from its opacity: the renderer dims its shape, not its label.
+    expect(node(frame, "network")).toMatchObject({ focus: false, opacity: 1, dimmed: 1 });
     expect(node(frame, "message")?.labels.at(-1)?.text).toBe(node(frameAt(osi, at("down-the-sender")), "message")?.labels.at(-1)?.text);
   });
 
@@ -74,10 +75,10 @@ describe("drilling down and changing the view", () => {
   test("shows the whole of another view, with the relations of the selection pointed at", () => {
     const frame = exploreFrame(osi, at("down-the-sender"), { entity: "tcp-ip-transport", view: "models" });
     expect(frame.view).toBe("models");
-    expect(node(frame, "tcp-ip-transport")).toMatchObject({ focus: true, opacity: 1 });
-    expect(node(frame, "covers-transport")).toMatchObject({ focus: true, opacity: 1 });
-    expect(node(frame, "transport")).toMatchObject({ focus: false, opacity: 0.75 });
-    expect(node(frame, "internet")).toMatchObject({ focus: false, opacity: 0.5 });
+    expect(node(frame, "tcp-ip-transport")).toMatchObject({ focus: true, opacity: 1, dimmed: 0 });
+    expect(node(frame, "covers-transport")).toMatchObject({ focus: true, opacity: 1, dimmed: 0 });
+    expect(node(frame, "transport")).toMatchObject({ focus: false, opacity: 1, dimmed: 0.5 });
+    expect(node(frame, "internet")).toMatchObject({ focus: false, opacity: 1, dimmed: 1 });
   });
 
   test("reveals the selection in the story's view before the story does", () => {

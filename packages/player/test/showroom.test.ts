@@ -20,7 +20,7 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { storyFeatures } from "../src/showroom/stories.ts";
-import { swatches } from "../src/showroom/swatches.ts";
+import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
 const specimensFolder = `${repository}packages/player/src/showroom/specimens/`;
@@ -199,6 +199,11 @@ describe("the colors of the showroom", () => {
       const words = shown.flatMap((swatch) => (swatch.word === null ? [] : [swatch.word]));
       expect(words.sort()).toEqual(Object.keys(COLOR_WORDS).sort());
     }
+  });
+
+  test("give the contrast of a label behind a spotlight, above 4.5:1 in both themes", () => {
+    expect(dimmedLabel("light")).toBeCloseTo(6.32, 2);
+    expect(dimmedLabel("dark")).toBeCloseTo(7.23, 2);
   });
 });
 

@@ -29,6 +29,7 @@ function box(key: string, x: number, labels = ["Label"]): NodeFrame {
     labels: labels.map((text) => ({ text, opacity: 1 })),
     opacity: 1,
     focus: false,
+    dimmed: 0,
     fill: null,
     stroke: null,
     strokeWidth: null,
@@ -70,6 +71,22 @@ describe("the SVG renderer", () => {
     expect(group?.querySelector("text")?.getAttribute("fill")).toBe("#e7e9ee");
     expect(element.querySelector("svg > rect")?.getAttribute("fill")).toBe("#15181e");
     expect(element.querySelector("marker path")?.getAttribute("fill")).toBe("#a7aebb");
+  });
+
+  test("dims the shape of what a spotlight does not name, and turns its label to the muted color at full opacity", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([{ ...box("a", 100), dimmed: 1 }, { ...box("b", 600), dimmed: 0.5 }, box("c", 1100)]));
+    const shape = (key: string) => element.querySelector(`[data-key="${key}"] > rect`);
+    const label = (key: string) => element.querySelector(`[data-key="${key}"] > text`);
+    expect(shape("a")?.getAttribute("opacity")).toBe("0.5");
+    expect(label("a")?.getAttribute("opacity")).toBe("1");
+    expect(label("a")?.getAttribute("fill")).toBe(theme.muted);
+    // Halfway through the dimming, the label is halfway between the two colors.
+    expect(shape("b")?.getAttribute("opacity")).toBe("0.75");
+    expect(label("b")?.getAttribute("fill")).toBe(mixPaint(theme.text, theme.muted, 0.5));
+    expect(shape("c")?.hasAttribute("opacity")).toBe(false);
+    expect(label("c")?.getAttribute("fill")).toBe(theme.text);
   });
 
   test("draws a color word of the document in the color of the current theme, and a hexadecimal as written", () => {

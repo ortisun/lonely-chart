@@ -15,7 +15,7 @@ import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { storyFeatures } from "./showroom/stories.ts";
-import { swatches } from "./showroom/swatches.ts";
+import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
 import "./styles.css";
@@ -356,7 +356,7 @@ function themeTable(name: ThemeName): HTMLElement {
   return element(
     "table",
     { class: "sr-table" },
-    element("caption", {}, `The ${name} theme`),
+    element("caption", {}, `The ${name} theme. A label behind a spotlight turns to color.text.muted at full opacity: ${dimmedLabel(name).toFixed(1)}:1 on a dimmed node.`),
     element("thead", {}, element("tr", {}, element("th", { scope: "col" }, "Token"), element("th", { scope: "col" }, "In a document"), element("th", { scope: "col" }, "Value"), element("th", { scope: "col", class: "sr-number" }, "On the canvas"))),
     element("tbody", {}, ...rows),
   );
