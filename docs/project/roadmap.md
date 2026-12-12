@@ -197,9 +197,15 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     their nodes and messages, and transitions between them and native views.
 *   A Mermaid source with a callback or unsafe markup is sanitized, with a diagnostic.
 *   A story exports to a bundle and imports on another machine with nothing missing. A
-    library exports and imports the same way.
+    library exports and imports the same way. Built on 2026-12-12 for a story:
+    `build --package` writes a `.lcpkg`, which `validate` and `build` check and `unpack`
+    writes into a new folder ([design 21](../architecture/designs/21-bundles.md),
+    [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)).
+    A bundle of a library is not built: it needs a record that amends decision record 12.
 *   Hostile bundles are refused: a path that leaves the archive, an oversized expansion, a
-    wrong checksum, a script inside an SVG.
+    wrong checksum, a script inside an SVG. Built on 2026-12-12, with the codes `LCL-R020`
+    to `LCL-R032` and more than 70 hostile archives in the tests
+    ([the note](../verification/2026-12-12-bundles.md)).
 *   An `.excalidrawlib` file imports as an asset set.
 *   The didactic linter reports the findings that need no model: an objective no scene
     covers, a scene over a set number of new elements, a symbol used before it is
@@ -301,6 +307,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Bundles of a story are built, with the refusal of hostile bundles, items of milestone 3 ([design 21](../architecture/designs/21-bundles.md), [the note](../verification/2026-12-12-bundles.md)). |
 | 2026-12-12 | The didactic pass is built, the first item of milestone 3 ([design 20](../architecture/designs/20-the-didactic-pass.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |
 | 2026-12-12 | The owner asks to build everything: milestones 2 and 3 open together, and the studio is built before the usability sessions ([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md), [design 10](../architecture/designs/10-the-studio.md)). |
 | 2026-12-12 | Automatic layout routes the connectors of a laid-out view ([the note](../verification/2026-12-12-connector-routing.md)). |

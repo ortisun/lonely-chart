@@ -4,7 +4,8 @@ A tool for explaining complex things as stories over one model. The repository h
 the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `crates/lcl/`
 (every pass, the formatter and transactions), its browser build in `crates/lcl-wasm/` loaded by
 `packages/compiler`, the command line in `apps/cli/`
-with the commands `validate`, `fmt`, `build` and `serve`, the generated schemas and TypeScript types of the plan and of the compiler's answers in `packages/contracts/`, the player
+with the commands `validate`, `fmt`, `build`, `unpack` and `serve`, the reader and writer of
+bundles (`.lcpkg`) in `crates/lcl-package/`, the generated schemas and TypeScript types of the plan and of the compiler's answers in `packages/contracts/`, the player
 (`packages/visual-runtime`, `packages/renderer-svg`, `packages/player`, in a pnpm workspace,
 with the light and dark themes in `libraries/themes/`), the official component libraries in
 `libraries/components/`, compiled into the compiler and imported by name, the asset sets in

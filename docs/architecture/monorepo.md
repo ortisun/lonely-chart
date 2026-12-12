@@ -42,7 +42,7 @@ lonely-chart/
     api/                  the hosted server
   crates/
     lcl/                  parser, model, transactions, compiler, expressions
-    lcl-package/          bundles, libraries, lockfile, archive checks
+    lcl-package/          bundles: the strict ZIP, the manifest, the checks of a hostile archive
     lcl-wasm/             the browser build of `lcl`: a WebAssembly module and its answers as JSON
     knowledge/            evidence, claims, typed relations
     repository/           analyzers for source, interfaces and tests
@@ -90,7 +90,7 @@ lonely-chart/
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor` exists since 2026-12-12 ([the editor's core](editor.md)) |
-| `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it |
+| `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)) |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
 | `apps/api`, `deploy/` | Phase 4 | |
@@ -257,6 +257,7 @@ too long.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `packages/editor` is created, with the editor's core ([the editor's core](editor.md)). |
+| 2026-12-12 | `crates/lcl-package` is created, for bundles. |
 | 2026-12-12 | The library `kubernetes` exists, for Kubernetes Internals. |
 | 2026-12-11 | `packages/player` holds the showroom of every example and capability ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | `libraries/assets/` is created with the sets `shapes` and `annotations`, and `make assets` keeps rule 2. |

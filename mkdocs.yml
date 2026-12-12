@@ -34,6 +34,7 @@ nav:
           - "Format a document": guide/language/format-a-document.md
           - "Use a component from a library": guide/language/use-a-library.md
           - "Build a plan": guide/language/build-a-plan.md
+          - "Move a story to another machine": guide/language/move-a-story-to-another-machine.md
           - "Compile in the browser": guide/language/compile-in-the-browser.md
       - Player:
           - guide/player/README.md

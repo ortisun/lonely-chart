@@ -1,0 +1,21 @@
+[package]
+name = "lcl-package"
+description = "Bundles of lonely-chart: a story with the files it names in one checked archive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# A bundle is a ZIP read by a strict reader of this crate (design 21). The two dependencies
+# entered with fixture 11, the story of the Mermaid view that a bundle carries with its
+# source (decision record 7): `miniz_oxide` inflates and deflates, under MIT, Zlib or
+# Apache-2.0, and `sha2` gives the checksums, under MIT or Apache-2.0.
+[dependencies]
+lcl = { path = "../lcl" }
+miniz_oxide = "0.9"
+sha2 = "0.11"
+
+[lints]
+workspace = true

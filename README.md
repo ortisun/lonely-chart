@@ -32,6 +32,7 @@ page says so where it describes something that is not.
 | Play a story, pause it, go backward, change the speed, take a choice, explore an entity | The player, in a browser | [Play a story](docs/guide/player/play-a-story.md) |
 | See your documents play while you write them | `lonely-chart serve` | [Preview a folder with serve](docs/guide/player/preview-a-folder-with-serve.md) |
 | Give a story to someone who has only a browser | `lonely-chart build --html`, one offline file | [Share a story as one file](docs/guide/player/share-a-story-as-one-file.md) |
+| Move a story and its files to another machine, checked for anything missing or changed | `lonely-chart build --package`, then `unpack` | [Move a story to another machine](docs/guide/language/move-a-story-to-another-machine.md) |
 | Run the compiler inside a web page | `@lonely-chart/compiler`, through WebAssembly | [Compile in the browser](docs/guide/language/compile-in-the-browser.md) |
 | Animate shapes, plots, formulas and solids from a program, as in Manim | The animation engine and the page of timelines | [Animate with a timeline](docs/guide/engine/animate-with-a-timeline.md) |
 | See every example and capability at once, and play any of them | The showroom of the player | [Browse the showroom](docs/guide/player/browse-the-showroom.md) |
@@ -96,6 +97,13 @@ pnpm showroom
 ```text
 Wrote showroom.html: 10.9 MiB. Open it in a browser.
 ```
+
+A pass through the whole showroom, with each of its 74 tiles that play, the 8 timelines of the
+gallery and the 66 specimens of the engine, played to its end, a row at a time, then the
+components, the assets and the colors of the themes. It was recorded from `showroom.html`
+in Chrome on 2026-12-12 and lasts 4 minutes 31 seconds:
+
+![A pass through the showroom in the light theme. It opens on the title and the two golden presentations, then stops at each row of tiles and plays them: the timelines of the gallery, such as a square that becomes a circle and the theorem of Pythagoras, then the specimens of the animation engine area by area, from geometry and text to vector fields, TeX, solids and plots. It ends on the components with their states, the asset sets and the color tokens of both themes.](docs/assets/showroom/showroom-tour.gif)
 
 ## How it fits together
 

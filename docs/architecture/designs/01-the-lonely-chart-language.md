@@ -12,6 +12,7 @@ summary: "The specification of LCL: the shape of a document, identity, typed val
 
 *   **Status:** Drafted on 2026-12-10. Built in part on 2026-12-11: build steps 1 to 8,
     the transactions of contract 3, and the commands `validate` and `fmt` of contract 4.
+    Build step 11 is built for a story on 2026-12-12 ([design 21](21-bundles.md)).
 *   **What works:** `lonely-chart validate <path>` checks documents with every stage of the
     compiler, `lonely-chart fmt <path>` writes them in the canonical form, and the crate
     `lcl` gives the plan of a document in memory and changes a document by transactions
@@ -336,7 +337,15 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     ([decision record 11](../decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
     proposed). `serve <path>` is built on 2026-12-11 for the player: it lists the documents
     of a folder and plays each, compiled when its page is asked for; the studio it will also
-    serve is not built ([the note](../../verification/2026-12-11-serve.md)).
+    serve is not built ([the note](../../verification/2026-12-11-serve.md)). On
+    2026-12-12 `--package` is built: `build --package` writes a bundle, `validate` and
+    `build` take one, and a command this contract does not list, `unpack`, writes its files
+    into a new folder ([design 21](21-bundles.md)).
+*   **Build step 11** is built for a story on 2026-12-12, in `crates/lcl-package`, as
+    specified in [design 21](21-bundles.md): the manifest, the libraries locked in it, and
+    the reader of archives with its limits. Verification 5 is its test, with more than 70
+    hostile archives ([the note](../../verification/2026-12-12-bundles.md)). A bundle of a
+    library, `.lclib`, is not built.
 *   **Build step 8** and the command `fmt` are built on 2026-12-11, as specified in
     [design 4](04-the-canonical-form.md), which gives the rules of decision 11 in full
     ([the formatter](../../verification/2026-12-11-the-formatter.md)). The round-trip test on
@@ -368,6 +377,7 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     through every stage with no panic, the same answer twice, and none over 70 milliseconds.
     Its first runs found three faults, and the test of one a fourth, all corrected with
     tests: a hint chosen by the order of a hash map, plan properties in the order written,
-    and two cases of block scalars that the formatter changed. The package reader it also names is not built
+    and two cases of block scalars that the formatter changed. The package reader it also names is built on 2026-12-12, with hostile archives
+    crafted by hand, and is not fuzzed yet
     ([the fuzzer](../../verification/2026-12-11-the-fuzzer.md)).
 *   Nothing else is built.

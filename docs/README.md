@@ -10,7 +10,8 @@ summary: "The map of the documents: what the product is, how it is to be built, 
 
 lonely-chart is a tool for explaining complex things as stories over one model. These pages
 hold the plan of the product and describe what is built. The compiler of LCL, the
-commands `lonely-chart validate`, `fmt`, `build` and `serve`, the compiler in the browser, the
+commands `lonely-chart validate`, `fmt`, `build`, `unpack` and `serve`, bundles that move a story
+to another machine, the compiler in the browser, the
 imports of the official libraries, the first asset sets, the player that plays a plan in a
 browser in a light or a dark theme, the offline file that carries both, and the animation
 engine that records timelines of shapes, plots, formulas and solids after Manim are built;
