@@ -660,3 +660,17 @@ Each is one branch, with its test or fixture first.
     canvas, clear of the drawer on the left and the zoom at the bottom right, folds to one
     button rather than vanishing, is hidden while the document has an error, and is kept by
     document in the browser, the 50 most recent.
+*   **2026-12-12.** Build step 12 is done
+    ([the note](../../verification/2026-12-12-the-same-story-twice.md)): How tea is made, made on the canvas and
+    written in code, compiles to the same plan, and
+    [Run the usability sessions](../../operations/run-the-usability-sessions.md) is
+    rewritten for the built studio, with six tasks and a folder and a browser profile for
+    each person. Decided by an agent under the owner's instruction, each a two-way door.
+    **Add a box** writes no `text`, so the box says its thing's title and the words typed
+    on it name the thing, by decision 18; a box that said its own words kept the thing as
+    Box 2 in the player and in the list of A. The canvas takes the focus after **Add a
+    box**, so the Enter and the A of its message work. The selection and the scene on
+    screen follow a new identifier. The sessions keep the filmstrip of decision 20 for every
+    person and check it with a reading task on Kubernetes Internals, task 6, rather than
+    half the people on a graph, which is not built. Every build step of this design is
+    done; what the sessions find enters as corrections.

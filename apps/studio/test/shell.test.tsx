@@ -1636,10 +1636,28 @@ describe("adding a box and a scene", () => {
     await settle();
     const text = codeView().state.doc.toString();
     expect(text).toContain("  entities:\n    - {id: box, title: Box}\n");
-    expect(text).toContain("    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}\n");
+    expect(text).toContain("    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200]}\n");
     expect(text).toContain("        actions:\n          - reveal: box\n");
     expect(said()).toBe("Added Box at 800, 440. Press Enter to write its words, or A to connect it.");
     expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("Box");
+    // The canvas has the focus, so Enter writes the words of the box, as the status line says.
+    expect(document.activeElement).toBe(host.querySelector("main.studio-canvas"));
+    await act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    const words = host.querySelector<HTMLInputElement>("input.studio-text-field");
+    expect(words?.value).toBe("Box");
+    // The box writes no text of its own, so its words name the thing in every view.
+    await act(async () => {
+      if (words) words.value = "Kettle";
+      words?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("  entities:\n    - {id: box, title: Kettle}\n");
+    expect(said()).toBe("Renamed Box to Kettle in every view.");
+    await canvasKey("z", { metaKey: true, ctrlKey: true });
+    await settle();
     await canvasKey("r");
     await settle();
     expect(codeView().state.doc.toString()).toContain("{id: box-2, title: Box 2}");

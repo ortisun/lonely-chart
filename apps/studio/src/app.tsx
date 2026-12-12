@@ -33,7 +33,7 @@ import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, STOR
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { momentsOf, spokenMoment } from "./moments.ts";
 import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
-import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
+import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, followedPlace, followedSelection, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
@@ -705,14 +705,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const operations = fieldOperations(part.path, field, input);
       if ("refused" in operations) return operations.refused;
       if (operations.length === 0) return null;
-      // A rename keeps the selection on the thing renamed.
-      const rename = operations.find((operation) => operation.op === "rename");
-      const selectionAfter =
-        rename && rename.op === "rename"
-          ? editor
-              .getState()
-              .selection.map((path) => path.split("/").map((segment) => (segment === rename.from ? rename.to : segment)).join("/"))
-          : undefined;
+      const selectionAfter = followedSelection(editor.getState().selection, part.path, field, operations);
       const outcome = await run(() => editor.edit(operations, { origin: "inspector", keepValid: true, ...(selectionAfter ? { selectionAfter } : {}) }));
       const title = inspected && !("message" in inspected) ? inspected.title : field.label;
       const value = typeof input === "string" ? input.trim() : `${input[0].trim()}, ${input[1].trim()}`;
@@ -720,6 +713,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         setSpoken(`Not changed: ${outcome.message}`);
         return outcome.message;
       }
+      // A rename of the scene on screen, or of its story, keeps the canvas on it.
+      const place = followedPlace(chosen.current, operations);
+      if (place !== chosen.current) setScene(place);
       setSpoken(value === "" ? `Removed ${field.label.toLowerCase()} of ${title}.` : `Changed ${field.label.toLowerCase()} of ${title} to ${value}.`);
       return null;
     },

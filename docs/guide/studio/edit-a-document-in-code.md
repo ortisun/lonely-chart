@@ -169,6 +169,70 @@ pixels wide. **Enter** folds the code; the **Code** button is then not pressed, 
 it shows the code again at 496 pixels. **F6** and **Shift F6** move the focus between the
 top bar, the code and the canvas, skipping the code while it is folded.
 
+## Write what the canvas makes
+
+The canvas writes ordinary code, in the canonical form, so a story can be started on the
+canvas and finished in code, or the other way. How tea is made, made on the canvas from the
+blank template with **Add a box**, **Add a scene**, A and the inspector, is this file, but
+for the template's comment:
+
+```yaml
+lcl: 1.0
+document:
+  id: how-tea-is-made
+  title: How tea is made
+  language: en
+
+model:
+  entities:
+    - {id: kettle, title: Kettle}
+    - {id: teapot, title: Teapot}
+    - {id: cup, title: Cup}
+  relations:
+    - {id: kettle-to-teapot, from: kettle, to: teapot}
+    - {id: teapot-to-cup, from: teapot, to: cup}
+
+views:
+  - id: canvas
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: kettle, shape: rectangle, at: [200, 440], size: [320, 200]}
+      - {entity: teapot, shape: rectangle, at: [800, 440], size: [320, 200]}
+      - {relation: kettle-to-teapot, connector: straight}
+      - {entity: cup, shape: rectangle, at: [1400, 440], size: [320, 200]}
+      - {relation: teapot-to-cup, connector: straight}
+
+stories:
+  - id: main
+    title: How tea is made
+    scenes:
+      - id: boil
+        title: Boil the water
+        view: canvas
+        actions:
+          - reveal: kettle
+      - id: brew
+        title: Brew the tea
+        view: canvas
+        actions:
+          - reveal: teapot
+          - reveal: kettle-to-teapot
+      - id: pour
+        title: Pour a cup
+        view: canvas
+        actions:
+          - reveal: cup
+          - reveal: teapot-to-cup
+```
+
+The same file written by hand compiles to the same plan, byte for byte: `lonely-chart build`
+gave both 5,012 bytes with the same SHA-256 on 2026-12-12
+([the note](../../verification/2026-12-12-the-same-story-twice.md)). A box keeps the words of its thing when its
+**Text** is empty, so the code above writes no `text`.
+
+![The studio over How tea is made after the story was made on the canvas: Kettle, Teapot and Cup on one line with a connector between each, the code at the left with the three entities, the two relations and the appearances, the storyboard with Boil the water, Brew the tea and Pour a cup, and the first steps 3 of 3 done](../../assets/studio/the-same-story-twice-light.jpg)
+
 ## When it goes wrong
 
 | What you see | Why, and what to do |
@@ -218,6 +282,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Write what the canvas makes: How tea is made, the same plan from the canvas and from code ([the note](../../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

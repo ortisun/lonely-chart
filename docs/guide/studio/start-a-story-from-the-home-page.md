@@ -113,7 +113,9 @@ Two commands, and the connection of A, fill it:
 
 1.  Press **Add a box** in the top bar. A box titled Box stands in the middle of the
     canvas, selected, and the studio says "Added Box at 800, 440. Press Enter to write its
-    words, or A to connect it." Press Enter and type to rename it.
+    words, or A to connect it." Press Enter, type Kettle and press Enter: the thing is
+    called Kettle in every view, in the player and in the list of A, and the status line
+    says "Renamed Box to Kettle in every view."
 2.  With the focus on the canvas, press R for the next box, Box 2, which goes to the free
     place nearest the middle, here above the first.
 3.  With Box 2 selected, press A, then Enter: the studio connects Box 2 to Box, and the
@@ -190,6 +192,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The words typed on a new box name its thing. |
 | 2026-12-12 | The first steps of a blank canvas ([the note](../../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |
