@@ -218,7 +218,7 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 ## Limits
 
 *   **A library of your own lives in the story's folder,** at
-    `libraries/<owner>/<name>/library.lcl`, and is imported the same way:
+    `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, and is imported the same way:
     [Make and share a library of your own](../libraries/make-and-share-a-library.md). To use
     a component in one story only, declare it under `components` in the document, as
     [fixture 8](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/08-component-states)
@@ -244,6 +244,7 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library of your own is `library.lcl.xml`, or `library.lcl` in YAML ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | A library of your own is imported from the story's folder; the limit that said it could not be is gone. |
 | 2026-12-12 | "Name each thing of one component": an appearance that writes `text` shows it before the state. The library `kubernetes` exists beside `networking`. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |

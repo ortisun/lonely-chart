@@ -1934,7 +1934,7 @@ An import names a library that is not among the official libraries the compiler 
 | **Fixture** | [fixture 32](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/32-unknown-library) |
 | **Since** | 2026-12-11 |
 
-**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library of your own, named `<owner>/<name>` with an owner other than `lonely-chart`, is looked for in one place only, the story's folder at `libraries/<owner>/<name>/library.lcl`, so that the story finds the same library on every machine and in its bundle ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library of your own, named `<owner>/<name>` with an owner other than `lonely-chart`, is looked for in one place only, the story's folder at `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, so that the story finds the same library on every machine and in its bundle ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ```yaml
 lcl: 1.0
@@ -1983,7 +1983,7 @@ imports:
 ```
 
 ```text
-error LCL-R005 at 6:14: There is no library `acme/databases`: the story's folder holds no `libraries/acme/databases/library.lcl`. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.
+error LCL-R005 at 6:14: There is no library `acme/databases`: the story's folder holds no `libraries/acme/databases/library.lcl.xml`, nor `libraries/acme/databases/library.lcl` in YAML. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.
 ```
 
 **What to do.** Correct the name; the fix writes the closest official one. For a library of your own, put its file where the message says: `lonely-chart unpack <library>.lcpkg <story folder>` writes it there ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). A reference through the alias of an import that names no library is not reported until the import is corrected, because it cannot be bound.
@@ -2012,7 +2012,7 @@ imports:
 ```
 
 ```text
-error LCL-R006 at 7:14: `lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.0. Ask for `0.1.0`, and check the library's history for what changed.
+error LCL-R006 at 7:14: `lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.1. Ask for `0.1.1`, and check the library's history for what changed.
 ```
 
 **What to do.** Ask for the version the message names, then check the document against the library's history in its README: a component or a state the document uses may differ. For a library of your own, the message says `the library in the story's folder is at version …`, and you may instead unpack the version the story was written for. There is no fix, because an older version may lack what the document was written for.
@@ -2126,7 +2126,7 @@ error[LCL-R022]: The archive is refused: the entry `diagrams/link.mmd` is a symb
 
 ### `LCL-R023` Two entries of a bundle collide
 
-Two entries have the same name, names that differ only in case, or one is a file where the other needs a folder. When packing, a view names `document.lcl` or `manifest.yaml`, the names a bundle keeps for its own files.
+Two entries have the same name, names that differ only in case, or one is a file where the other needs a folder. When packing, a view names `document.lcl.xml`, `document.lcl` or `manifest.yaml`, the names a bundle keeps for its own files, or the story's folder holds a library or a generated layer in both spellings, `.lcl.xml` and `.lcl`, which a bundle would carry as one file.
 
 | | |
 |---|---|
@@ -2166,7 +2166,7 @@ error[LCL-R024]: The entry `bomb.png` grows from 10203 to 10485760 bytes, more t
 
 ### `LCL-R025` The manifest of a bundle is missing or refused
 
-The first entry is not `manifest.yaml`, or the manifest is not in the LCL subset of YAML, has a key or a version this lonely-chart does not read, or is of a kind other than `presentation` and `library`. The manifest of a library names a library of your own with `library`, and its document is `library.lcl`; the manifest of a presentation names none.
+The first entry is not `manifest.yaml`, or the manifest is not in the LCL subset of YAML, has a key or a version this lonely-chart does not read, or is of a kind other than `presentation` and `library`. The manifest of a library names a library of your own with `library`, and its document is `library.lcl.xml` or `library.lcl`; the manifest of a presentation names none, and its document is `document.lcl.xml` or `document.lcl`. A bundle written before [decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md) may hold a document of XML under `document.lcl`, and is read.
 
 | | |
 |---|---|
@@ -2206,7 +2206,7 @@ error[LCL-R026]: The SHA-256 of `diagrams/payment.mmd` is not the one the manife
 
 ### `LCL-R027` A file of a bundle is of a kind or content a bundle refuses
 
-A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg`, a `.png`, or a library: `library.lcl`, or `libraries/<owner>/<name>/library.lcl` beside a document, or its content is not what its kind says: a PNG whose bytes are not a PNG or that declares more than 40 million pixels, or a text file that is not UTF-8 or holds a NUL.
+A file is not `manifest.yaml`, the document, `document.lcl.xml` or `document.lcl`, a `.mmd`, an `.svg`, a `.png`, a library: `library.lcl.xml` or `library.lcl`, or `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl` beside a document, or a generated layer at `generated/<repository>.lcl.xml` or `.lcl`, or its content is not what its kind says: a PNG whose bytes are not a PNG or that declares more than 40 million pixels, or a text file that is not UTF-8 or holds a NUL.
 
 | | |
 |---|---|
@@ -2218,7 +2218,7 @@ A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg`, a `.png`, or
 **Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
 
 ```text
-error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`.
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`.
   --> r027.lcpkg: run.exe
 ```
 
@@ -2246,7 +2246,7 @@ error[LCL-R028]: The SVG `logo.svg` is refused: it holds the element `script`. A
 
 ### `LCL-R029` A bundle holds a file its document does not name
 
-The bundle holds a file that no `source` of the document names and that is not a library of your own it imports, or the bundle of a library holds a file beside `library.lcl`.
+The bundle holds a file that no `source` of the document names and that is not a library of your own it imports, or the bundle of a library holds a file beside its `library.lcl.xml` or `library.lcl`.
 
 | | |
 |---|---|
@@ -2687,23 +2687,27 @@ An import names a library of your own whose file is in the story's folder, and t
 **Why.** A library gives the components, states and transitions the story names. Without its text the compiler cannot check the story or lower its plan, so it is an error. A folder in another case is found by macOS and Windows and not by Linux, so the story would play on one machine and not on the next. The limit of 1 MiB is far above the few kilobytes of a library, and stops a hostile folder from making the compiler read a large file ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ```text
-error[LCL-R043]: The file `libraries/acme/billing/library.lcl` of the library `acme/billing` cannot be read: it is not UTF-8 from byte 48 on; save it as UTF-8.
+error[LCL-R043]: The file `libraries/acme/billing/library.lcl.xml` of the library `acme/billing` cannot be read: it is not UTF-8 from byte 48 on; save it as UTF-8.
 ```
 
 **What to do.** Save the library as UTF-8 text with no NUL, under 1 MiB and as a regular file, in folders named as the library's name is written.
 
 ### `LCL-R044` A library of the author's own has a problem
 
-The library of your own that an import names was read, and it is not a library the compiler can use: it holds a key other than `document` and `components`, such as `imports` or `model`, gives an error as a document, has no `document.version`, or its `document.id` is not the part of its name after the `/`.
+The library of your own that an import names was read, and it is not a library the compiler can use: it holds a key other than `document` and `components`, such as `imports` or `model`, gives an error as a document, has no `document.version`, or its `document.id` is not the part of its name after the `/`. The story's folder may also hold the library twice, as `library.lcl.xml` and as `library.lcl`.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 94](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/94-own-library-with-a-problem) |
+| **Fixture** | [fixture 94](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/94-own-library-with-a-problem), and [fixture 106](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/106-own-library-in-both-spellings) for the library held twice |
 | **Since** | 2026-12-12 |
 
-**Why.** A library of your own has the form of an official one, so that it is imported, named and versioned the same way ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library that holds a model or stories would hide part of a story in another file, and an id that differs from the name would let two names stand for one library. At the import the message gives the first problem, with its line in the library; `validate` on the library's file gives each of them where it is.
+**Why.** A library of your own has the form of an official one, so that it is imported, named and versioned the same way ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library that holds a model or stories would hide part of a story in another file, and an id that differs from the name would let two names stand for one library. At the import the message gives the first problem, with its line in the library; `validate` on the library's file gives each of them where it is. A library held in both spellings is refused rather than read in one of them, because the two texts may differ and the compiler would choose which one plays without a word ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)):
+
+```text
+error[LCL-R044]: The story's folder holds the library `acme/billing` twice, as `libraries/acme/billing/library.lcl.xml` and as `libraries/acme/billing/library.lcl`. Keep one of them: the XML one is the primary spelling.
+```
 
 ```yaml title="libraries/acme/billing/library.lcl"
 lcl: 1.0
@@ -2729,7 +2733,7 @@ imports:
 error LCL-R044 at 6:14: The library `acme/billing` has a problem at line 3 of `libraries/acme/billing/library.lcl`, LCL-R044: Its id is `bills`, and a library named `acme/billing` has the id `billing`, the part of its name after the `/`. Run `lonely-chart validate libraries/acme/billing/library.lcl`.
 ```
 
-**What to do.** Run the command the message gives, and correct each problem in the library: move a `model`, `views` or `stories` into the story, remove its `imports`, add `version: 0.1.0` to its `document`, and give it the id the message names. `unpack` refuses the bundle of such a library before it writes anything.
+**What to do.** Run the command the message gives, and correct each problem in the library: move a `model`, `views` or `stories` into the story, remove its `imports`, add `version: 0.1.0` to its `document`, and give it the id the message names. Of a library held twice, remove one file: keep the XML one unless the YAML one is the newer. `unpack` refuses the bundle of such a library before it writes anything.
 
 ### `LCL-R045` A library of the author's own was not read here
 
@@ -2745,7 +2749,7 @@ An import names a library of your own, and this compiler was given the document 
 **Why.** The story cannot be checked or lowered without the library, so it is an error, unlike a Mermaid file that was not read (`LCL-R042`), which is drawn as a note. It has its own code because the remedy is the host, not the file: the file may be perfectly sound ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ```text
-error[LCL-R045]: The library `acme/billing` was not read: this compiler was given the document without its folder, which holds `libraries/acme/billing/library.lcl`. `lonely-chart validate` reads it.
+error[LCL-R045]: The library `acme/billing` was not read: this compiler was given the document without its folder, which holds `libraries/acme/billing/library.lcl.xml`. `lonely-chart validate` reads it.
 ```
 
 **What to do.** Compile the document with its folder: `lonely-chart validate` and `serve` read it, and `serve` gives the studio the texts of the libraries a document imports. In the browser, give `compile(source, files, texts)` of `@lonely-chart/compiler` the library's text ([the guide](../guide/language/compile-in-the-browser.md)).
@@ -2788,7 +2792,7 @@ warning LCL-R046 at 9:9: No entity and no relation cites the evidence `store`. N
 
 ### `LCL-R047` The story's folder holds no generated layer the document names
 
-An item of `generated` names a repository, and the story's folder holds no `generated/<repository>.lcl`.
+An item of `generated` names a repository, and the story's folder holds no `generated/<repository>.lcl.xml`, nor a `generated/<repository>.lcl` in YAML.
 
 | | |
 |---|---|
@@ -2809,10 +2813,10 @@ generated:
 ```
 
 ```text
-error LCL-R047 at 6:17: The story's folder holds no `generated/platform.lcl`, the generated layer of `platform`. Write it with `lonely-chart discover <repository> --id platform --out generated/platform.lcl`, or remove this item.
+error LCL-R047 at 6:17: The story's folder holds no `generated/platform.lcl.xml`, the generated layer of `platform`. Write it with `lonely-chart discover <repository> --id platform --out generated/platform.lcl.xml`, or remove this item.
 ```
 
-**What to do.** Write the layer with `lonely-chart discover <repository> --id <repository> --out generated/<repository>.lcl` from the story's folder, or remove the item.
+**What to do.** Write the layer with `lonely-chart discover <repository> --id <repository> --out generated/<repository>.lcl.xml` from the story's folder, or remove the item.
 
 ### `LCL-R048` A generated layer was not read here
 
@@ -2828,23 +2832,23 @@ An item of `generated` names a repository, and this compiler was given the docum
 **Why.** The story cannot be checked without its layer, so it is an error. It has its own code because the remedy is usually the host, not the file, as for a library of the author's own that was not read (`LCL-R045`, [decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 
 ```text
-error[LCL-R048]: The generated layer `generated/payment-platform.lcl` was not read: this compiler was given the document without its folder. `lonely-chart validate` reads it.
+error[LCL-R048]: The generated layer `generated/payment-platform.lcl.xml` was not read: this compiler was given the document without its folder. `lonely-chart validate` reads it.
 ```
 
 **What to do.** Compile the document with its folder: `lonely-chart validate`, `build` and `serve` read it. When the message says the file cannot be read, write it again with `lonely-chart discover`.
 
 ### `LCL-R049` A generated layer has a problem
 
-The file of a generated layer holds `generated`, `overrides` or `imports`, has an error of its own, or declares no repository with the identifier the item names.
+The file of a generated layer holds `generated`, `overrides` or `imports`, has an error of its own, or declares no repository with the identifier the item names. The story's folder may also hold the layer twice, as `generated/<repository>.lcl.xml` and as `generated/<repository>.lcl`.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 48](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/48-generated-layer-with-a-problem) |
+| **Fixture** | [fixture 48](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/48-generated-layer-with-a-problem), and [fixture 107](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/107-generated-layer-in-both-spellings) for the layer held twice |
 | **Since** | 2026-12-12 |
 
-**Why.** A layer is written by a generator and read whole, so it must be sound alone. It reads no layer and corrects nothing, so that layers never chain and every correction is in one place, the author's document. The diagnostic sits at the item that names the layer, and gives the line of the layer's first error, so `lonely-chart validate` on the layer shows it in full ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+**Why.** A layer is written by a generator and read whole, so it must be sound alone. It reads no layer and corrects nothing, so that layers never chain and every correction is in one place, the author's document. The diagnostic sits at the item that names the layer, and gives the line of the layer's first error, so `lonely-chart validate` on the layer shows it in full ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). Discovery writes the layer in XML; a layer of YAML that an earlier discovery wrote is still read, and a folder that holds both is refused, since only one of them is the last discovery ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The example below writes the layer in YAML, which the compiler reads as it reads XML.
 
 ```yaml title="generated/platform.lcl"
 lcl: 1.0
@@ -2874,7 +2878,7 @@ generated:
 error LCL-R049 at 6:17: The generated layer `generated/platform.lcl` holds `imports`, which a generated layer does not hold: it is written by a generator, reads no layer and imports no library. Run `lonely-chart validate generated/platform.lcl`.
 ```
 
-**What to do.** Run `lonely-chart validate generated/<repository>.lcl`, and write the layer again with `lonely-chart discover` rather than by hand. A correction goes under `overrides` in the author's document.
+**What to do.** Run `lonely-chart validate generated/<repository>.lcl.xml`, and write the layer again with `lonely-chart discover` rather than by hand. A correction goes under `overrides` in the author's document.
 
 ### `LCL-R050` An override names nothing generated
 
@@ -3920,6 +3924,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-R044`, `LCL-R049` and `LCL-R023` refuse a library or a layer held in both spellings; `LCL-R047` names the layer of XML that discovery writes ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `LCL-R062`, a `stroke` or a `stroke-width` on a badge ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `LCL-R061`, a `stroke` or a `stroke-width` on the mark of a product ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

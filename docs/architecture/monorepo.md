@@ -161,7 +161,7 @@ and reusable motion, written in LCL. A Kubernetes Pod reveals its containers and
 phase. A network packet gains and loses headers. The first libraries are the ones the golden
 presentations use.
 
-Each library is a folder with one document, `library.lcl`, that holds only `document`, whose
+Each library is a folder with one document, `library.lcl.xml`, in XML, that holds only `document`, whose
 `version` is the library's version, and `components`, with a README that records each
 version. The compiler includes the official libraries when it is built, and a document
 imports one by name and version and names its components with the import's alias, as
@@ -278,6 +278,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library of components and a reference of the gallery are written in XML ([decision record 42](decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `icons/`, 1,430 technology icons of Tabler Icons, and the list of sets written by the compiler's build script ([decision record 40](decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

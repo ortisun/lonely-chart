@@ -18,7 +18,7 @@ wrong after the copy comes from your change.
 
 ```mermaid
 flowchart LR
-    gallery["libraries/diagrams/flowchart/<br/>document.lcl, diagrams/request.mmd"] -- copy --> story["your-story/<br/>document.lcl, diagrams/*.mmd"]
+    gallery["libraries/diagrams/flowchart/<br/>document.lcl.xml, diagrams/request.mmd"] -- copy --> story["your-story/<br/>document.lcl.xml, diagrams/*.mmd"]
     story -- "edit the file<br/>and the bindings" --> check["lonely-chart validate"]
     check -- "no problems" --> build["lonely-chart build"]
     check -- "LCL-R040 with a fix" --> story
@@ -51,11 +51,19 @@ cp -R libraries/diagrams/flowchart checkout
 rm checkout/fidelity.json checkout/README.md
 ```
 
-Then change the second line of `checkout/document.lcl`:
+Each reference is written in XML ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). Change the sixth line of
+`checkout/document.lcl.xml`, the element `<document>`:
 
-```yaml
-document: {id: checkout, title: How a checkout reaches the shop, language: en}
+```xml
+  <document id="checkout" title="How a checkout reaches the shop" language="en"/>
 ```
+
+The fourth line names the XSD by its place in the repository, `../../../packages/contracts/lcl-1.0.xsd`.
+For your editor to find it from your folder, write the address
+`https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`
+in its place ([Write a document in XML](../language/write-a-document-in-xml.md)); the
+compiler does not read it. To write the story in YAML instead, run
+`lonely-chart convert --to yaml checkout/document.lcl.xml` and remove the XML file.
 
 Check it and build it:
 
@@ -81,8 +89,8 @@ Open `checkout/document.plan.json` in the player, by dropping it on the page or 
     `diagrams/request.mmd`, or put another file beside it and name it in the view's
     `source`. The parts nobody binds stay on screen as the backdrop.
 2.  **Change the model.** Write the entities and relations your story is about.
-3.  **Bind the parts the story tells.** Each appearance writes `node: <name>` for a node or a
-    participant, or `edge: <from>><to>` for an edge or a message, and one of `entity`,
+3.  **Bind the parts the story tells.** Each appearance writes `node="<name>"` for a node or
+    a participant, or `edge="<from>><to>"` for an edge or a message, and one of `entity`,
     `relation` or `id`
     ([Bind the parts to the model](../language/draw-a-view-from-a-mermaid-file.md#bind-the-parts-to-the-model)).
 4.  **Write the scenes** with the names of the appearances, and validate after each change.
@@ -124,4 +132,5 @@ Every code is in [the diagnostics reference](../../reference/diagnostics.md).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The references are written in XML, and the run was made again ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `flowchart`, `sequence` and `block-diagram`. |

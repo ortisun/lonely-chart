@@ -133,6 +133,7 @@ enters it when the tool is run.
 *   **Decided.** [0039: XML is the primary syntax of LCL, and its XSD is the normative contract of a document](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
 *   **Decided.** [0040: The technology icons are Tabler's, compiled into the compiler](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
 *   **Decided.** [0041: A product without a licensed logo is named by a badge](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)
+*   **Decided.** [0042: Every file of LCL is written in XML and checked by a generated XSD](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)
 *   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)

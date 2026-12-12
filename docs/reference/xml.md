@@ -36,6 +36,8 @@ document as `lonely-chart convert --to yaml` writes it.
 | **Namespace** | `https://github.com/ortisun/lonely-chart/lcl/1.0`. The last part is the version of the language: a document of LCL 2.0 would have another namespace, so an editor never checks it against the wrong XSD |
 | **Plugins** | The data of a plugin, under `<ext>`, is in `https://github.com/ortisun/lonely-chart/lcl/plugin/<name>` |
 | **XSD** | `packages/contracts/lcl-1.0.xsd`, named by `xsi:schemaLocation`. A new document names `https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`; a document of the repository names the file by its relative path. The writer keeps the location a document already names |
+| **Kinds** | A story's document, a library of components (`library.lcl.xml`, which holds only `<document>` and `<components>`), a reference of the diagram gallery (`document.lcl.xml`) and a generated layer (`generated/<repository>.lcl.xml`) are all documents of LCL, checked by this one XSD with the root `<lcl>`. What only a library or a layer may hold is checked by the compiler, `LCL-R044` and `LCL-R049`. A file that is not a document of LCL, such as the manifest of an asset set, is not checked by this XSD and stays in YAML for now ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)) |
+| **Both spellings** | A folder that holds a library or a generated layer as `.lcl.xml` and as `.lcl` is refused, `LCL-R044` or `LCL-R049`, and a bundle is not written from it, `LCL-R023`: the compiler never chooses one of two texts |
 | **Limits** | Those of YAML: at most 8,388,608 bytes (`LCL-P012`), 64 levels of elements (`LCL-P011`), and 100 diagnostics (`LCL-P017`) |
 | **Since** | 2026-12-12 |
 
@@ -171,12 +173,14 @@ part of the tree.
 |---|---|---|
 | The XSD has no drift | `cargo test -p lcl --test xml` | The committed XSD is the one the schema gives |
 | The XSD compiles | the same test, with `xmllint` | The generated file is a valid XSD 1.0 |
-| Every valid fixture means the same in XML | the same test | Each of the valid fixtures, written in XML, gives the same diagnostics and plan; YAML to XML to YAML gives the text back; the XML is canonical, its tokens cover every byte, and the XSD accepts it |
+| Every valid fixture means the same in XML | the same test | Each of the valid fixtures, written in XML, gives the same diagnostics and plan; YAML to XML to YAML gives the text back; the XML is canonical, its tokens cover every byte, and the XSD accepts it. The fixtures 02, 06 and 82, where the spelling matters (comments, units, a Mermaid view), hold a twin, `document.lcl.xml`, that is their YAML in XML and gives the same plan and diagnostics |
+| A layer gives one plan in both spellings | `cargo test -p lcl --test layers` | A document over the layer of fixture 46 in XML and over the same layer in YAML gives one plan |
+| A bundle keeps each spelling's name | `cargo test -p lcl-package --test hostile` | A document, a library and a layer travel under `.lcl.xml` or `.lcl` as the folder holds them, once; a bundle that keeps XML at `document.lcl` is still read |
 | The compiler and the XSD agree | the same test | Each invalid fixture written in XML is refused by the XSD exactly when its error is one the XSD says, as the list `XSD_REFUSES` names them; nothing the XSD refuses is accepted by the compiler |
 | The goldens give one plan | the same test | Each golden presentation converted to YAML and back to XML gives a plan byte for byte the same |
 | The fixtures of XML | `tests/fixtures/xml/`, the same test | The reader gives the expected diagnostics on each, and `xmllint` agrees or disagrees as each `expected.json` says |
 | The safe reader | the same test | A billion laughs and an external entity are refused unread, the limits hold, every diagnostic has a place |
-| Every XML file of the repository | `make xml`, in `make check` and in continuous integration | `xmllint --nonet` validates every committed `.lcl.xml` against the XSD, but the invalid fixtures |
+| Every XML file of the repository | `make xml`, in `make check` and in continuous integration | `xmllint --nonet` validates every committed `.lcl.xml` against the XSD, but the invalid fixtures: the golden presentations, the official libraries, the references of the gallery, the layers and libraries of the fixtures, and the twins |
 
 Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 `LCL_REQUIRE_XMLLINT=1`, so the tests that need it fail rather than skip when it is missing.
@@ -185,4 +189,5 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The libraries, the gallery, the generated layers and the twins of three fixtures are in XML and checked by this XSD; a folder that holds a file in both spellings is refused ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the XML spelling, the XSD and the command `convert` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
