@@ -47,7 +47,7 @@ five files (`apps/cli/src/studio.rs`):
 | `studio.js` | React, React Aria Components, the editor's core, the runtime and the renderer, in one script, headed by the notices of every package it bundles | `text/javascript; charset=utf-8` |
 | `studio.css` | The tokens of both themes, the controls of the design system and the shell's layout | `text/css; charset=utf-8` |
 | `worker.js` | The compiler's side of the worker, headed by the product's notice | `text/javascript; charset=utf-8` |
-| `lcl_wasm.wasm` | The compiler, `crates/lcl-wasm`, built with the paths of the machine rewritten so the same sources give the same bytes anywhere | `application/wasm` |
+| `lcl_wasm.wasm` | The compiler, `crates/lcl-wasm`, built with the paths of the machine rewritten, and with the SHA-256 of the sources it was built from in its custom section `lonely-chart-inputs` | `application/wasm` |
 
 They were 1,147,443 bytes in all on 2026-12-12, the module 697,317 of them
 ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). Any other name under
@@ -111,7 +111,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 | Command | What it does |
 |---|---|
 | `pnpm studio` | Builds the studio and the compiler's module and writes the five files of `apps/cli/assets/studio/`, printing their number and their bytes |
-| `pnpm studio:check` | Builds them and writes nothing; fails, naming the files, when the committed ones differ. `make check` runs it, so a change of the studio, the design system, the editor's core, the runtime, the renderer or the compiler is committed with its rebuilt studio |
+| `pnpm studio:check` | Builds them and writes nothing; fails, naming the files, when the committed ones differ. For the module it compares the fingerprint of its sources instead of its bytes, which differ from one platform to another, and does not build it. `make check` runs it, so a change of the studio, the design system, the editor's core, the runtime, the renderer or the compiler is committed with its rebuilt studio |
 
 ## Limits
 
@@ -123,4 +123,5 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module carries the fingerprint of its sources, and `pnpm studio:check` compares it instead of the module's bytes ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
