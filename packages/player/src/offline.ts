@@ -18,6 +18,8 @@ export interface BuiltPlayer {
   style: string;
   scriptHash: string;
   styleHash: string;
+  /** The notices of the product and of what the player bundles, carried in an HTML comment. */
+  notices?: string;
 }
 
 /**
@@ -71,6 +73,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     `<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`,
     `<script type="module">${player.script}</script>`,
     "</body>",
+    ...(player.notices ? [`<!--\n${player.notices}\n-->`] : []),
     "</html>",
     "",
   ].join("\n");

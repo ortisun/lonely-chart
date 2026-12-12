@@ -7,6 +7,8 @@ import { resolve } from "node:path";
 
 import { build } from "vite";
 
+import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+
 import { goldenStories } from "../src/golden-stories.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 
@@ -40,6 +42,10 @@ if (scripts.length !== 1 || styles.length !== 1 || others.length !== 0) {
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
 const script = scripts[0].code.trimEnd();
 const style = String(styles[0].source).trimEnd();
-const page = showroomFile({ script, style, scriptHash: sha256(script), styleHash: sha256(style) });
+// The notices of the product and of every package the showroom bundles, MathJax and its
+// fonts included (decision record 9).
+const folders = bundledPackages(scripts[0].moduleIds);
+const notices = noticesComment(readNotice(repository), folders.map((folder) => readNotice(folder, folders)));
+const page = showroomFile({ script, style, scriptHash: sha256(script), styleHash: sha256(style), notices });
 await writeFile(target, page);
 console.log(`Wrote showroom.html: ${(Buffer.byteLength(page) / 1048576).toFixed(1)} MiB. Open it in a browser.`);
