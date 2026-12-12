@@ -1416,7 +1416,7 @@ error LCL-S035 at 14:13: `symbol` takes names joined by `.`, such as `PaymentSto
 
 ### `LCL-S040` An expression cannot be read
 
-A value that starts with `=` is not an expression the compiler can read: a parenthesis is left open, an operator has no value after it, two values follow each other with no operator, a comparison is chained, or the expression reads a property of a part.
+A value that starts with `=` is not an expression the compiler can read: a parenthesis is left open, an operator has no value after it, two values follow each other with no operator, a comparison is chained, it nests deeper than 32 levels or holds more than 1,000 numbers, names and signs, or the expression reads a property of a part.
 
 | | |
 |---|---|
@@ -3161,7 +3161,7 @@ An expression costs more than 500 operations, counting one for each number, name
 | **Fixture** | [fixture 115](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/115-expression-costs-too-much) |
 | **Since** | 2026-12-12 |
 
-**Why.** The player evaluates every binding at every frame, and a frame has 16 milliseconds. A limit known when compiling keeps a story that plays on one machine playing on every other, and 500 operations for each of 200 bindings stay well inside a frame.
+**Why.** The player evaluates every binding at every frame, and a frame has 16 milliseconds. A limit known when compiling keeps a story that plays on one machine playing on every other: 200 bindings of 479 operations each take a median of 0.44 milliseconds a frame in Node on an Apple M3 Max ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)).
 
 ```yaml
 lcl: 1.0
@@ -3635,6 +3635,8 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-S040` refuses an expression of more than 1,000 parts; `LCL-V022` gives the measured time of the limit. |
+| 2026-12-12 | The codes of expressions: `LCL-S040`, `LCL-R070`, `LCL-R071`, `LCL-V020`, `LCL-V021` and `LCL-V022`. |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
