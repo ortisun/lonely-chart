@@ -136,6 +136,13 @@ pub struct PathAt {
     pub path: Option<String>,
 }
 
+/// The answer of [`Editing::describe`].
+#[derive(Serialize, JsonSchema)]
+pub struct Described {
+    /// What the part may hold, or `null` when the path names no part.
+    pub description: Option<lcl::schema::Description>,
+}
+
 /// A document open in a studio, with the files of its folder.
 ///
 /// ```
@@ -298,6 +305,27 @@ impl Editing {
             },
         };
         serde_json::to_string(&located).expect("the answer is plain JSON")
+    }
+
+    /// What the part at `path` may hold, as a [`Described`] in JSON: its keys, their types,
+    /// which are basic and their values, for the inspector.
+    ///
+    /// ```
+    /// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: Old\n";
+    /// let (editing, _) = lcl_wasm::Editing::open(source, &[]);
+    /// assert!(editing.describe("document").contains("\"value\":\"Old\""));
+    /// assert_eq!(editing.describe("document/title"), "{\"description\":null}");
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Never in practice: the answer is always written as JSON.
+    #[must_use]
+    pub fn describe(&self, path: &str) -> String {
+        serde_json::to_string(&Described {
+            description: self.session.describe(path),
+        })
+        .expect("the answer is plain JSON")
     }
 
     /// The path that holds the place at `index`, counted in units of UTF-16, as a [`PathAt`]

@@ -13,6 +13,9 @@
 //! ```
 
 pub(crate) mod definition;
+mod describe;
+
+pub use describe::{Description, KeyDescription, describe};
 
 use std::fmt::Write as _;
 

@@ -2,7 +2,7 @@
 // crate `lcl` unchanged. It gives the same diagnostics and the same plan as
 // `lonely-chart build`, because it is the same code, and keeps one document open for editing
 // with transactions (design 10, contract 1).
-import type { ApplyAnswer, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
+import type { ApplyAnswer, Described, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
 
 /** The diagnostics of a document and its plan, which a document with an error does not have. */
 export interface Compilation {
@@ -37,6 +37,12 @@ export interface Compiler {
   locate(path: string): Located;
   /** The path of the innermost key or item that holds the place `index`, in units of UTF-16. */
   pathAt(index: number): PathAt;
+  /**
+   * What the part at a path may hold in the open document: every key its part of the schema
+   * allows, its type, whether it is required or basic, and its value; `null` for a path that
+   * names no part, such as a single value.
+   */
+  describe(path: string): Described;
   /** The text of the open document. */
   source(): string;
 }
@@ -52,6 +58,7 @@ interface Exports {
   lcl_apply(length: number): number;
   lcl_locate(length: number): number;
   lcl_path_at(index: number): number;
+  lcl_describe(length: number): number;
   lcl_source(): number;
 }
 
@@ -118,6 +125,10 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
     },
     pathAt(index) {
       return JSON.parse(read(exports.lcl_path_at(index))) as PathAt;
+    },
+    describe(path) {
+      const [length = 0] = write(path);
+      return JSON.parse(read(exports.lcl_describe(length))) as Described;
     },
     source() {
       return read(exports.lcl_source());

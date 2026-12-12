@@ -23,6 +23,7 @@ synonyms for them. The entries are in alphabetical order.
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
+| Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
@@ -139,6 +140,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Basic key. |
 | 2026-12-12 | Zoom of the canvas. |
 | 2026-12-12 | Distribute. |
 | 2026-12-12 | Guide. |

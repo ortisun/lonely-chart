@@ -28,7 +28,8 @@ mod exports;
 mod session;
 
 pub use session::{
-    Applied, ApplyAnswer, Editing, Located, PatchChange, PathAt, Refused, TransactionInput,
+    Applied, ApplyAnswer, Described, Editing, Located, PatchChange, PathAt, Refused,
+    TransactionInput,
 };
 
 use lcl::{Diagnostic, LineIndex, Severity};
@@ -238,6 +239,7 @@ pub fn compiler_schema() -> String {
     generator.subschema_for::<ApplyAnswer>();
     generator.subschema_for::<Located>();
     generator.subschema_for::<PathAt>();
+    generator.subschema_for::<Described>();
     let schema = generator.into_root_schema_for::<Compiled>();
     let mut schema = serde_json::to_value(&schema).expect("a schema is plain JSON");
     // Every field of an answer is written, `null` included, so every property is required.
