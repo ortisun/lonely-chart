@@ -310,7 +310,11 @@ opacity it falls to 2.16:1, which is for design 2 to settle
 
 The test runs in `make check` when Chrome is installed, found at its usual place or named
 in `LONELY_CHART_CHROME`, and is skipped otherwise. In continuous integration it is never
-skipped: a runner without Chrome fails.
+skipped: a runner without Chrome fails. Each test has 60 seconds, and starting or closing
+Chrome as long. A wait inside a test, such as the story arriving at its end, has 20 seconds
+and fails by naming the scenes it saw. The test takes about 8 seconds on an idle machine, and
+vitest's default of 5 seconds a test once cut the playthrough short while the machine was
+busy, with no word of where the story was.
 
 ## The accessibility checks
 
@@ -494,6 +498,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The browser playthrough gives each test 60 seconds, so a busy machine no longer cuts it short. |
 | 2026-12-11 | The showroom records the tiles that come near one per task. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file. |
 | 2026-12-11 | The showroom: where its sections come from, and what keeps its specimens complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
