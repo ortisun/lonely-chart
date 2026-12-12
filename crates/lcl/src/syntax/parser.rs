@@ -1015,19 +1015,25 @@ impl<'a> Parser<'a> {
             _ => 0,
         };
         let hex_end = at + 2 + digits;
+        // `get` gives nothing when the digits would end inside a character of several bytes,
+        // which is not an escape either.
         let decoded = (digits > 0 && hex_end <= line_end)
-            .then(|| {
-                u32::from_str_radix(&self.src[at + 2..hex_end], 16)
-                    .ok()
-                    .and_then(char::from_u32)
-            })
-            .flatten();
+            .then(|| self.src.get(at + 2..hex_end))
+            .flatten()
+            .and_then(|digits| u32::from_str_radix(digits, 16).ok())
+            .and_then(char::from_u32);
         if let Some(c) = decoded {
             value.push(c);
             return hex_end;
         }
         let shown_end = if digits > 0 {
-            hex_end.min(line_end)
+            // The shown text ends after the last character the digits reach; the end of the
+            // line is a boundary, so this stops there at the latest.
+            let mut end = hex_end.min(line_end);
+            while !self.src.is_char_boundary(end) {
+                end += 1;
+            }
+            end
         } else {
             at + 1 + self.src[at + 1..].chars().next().map_or(1, char::len_utf8)
         };
