@@ -7,9 +7,9 @@
 // proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
-import { type Connecting, type Handle, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
 export const DRAG_THRESHOLD_PIXELS = 3;
@@ -79,6 +79,12 @@ export interface CanvasProps {
   readonly connectList?: { readonly from: string; readonly title: string; readonly targets: readonly { readonly key: string; readonly title: string }[] } | null;
   /** Asked to open the list of A for the one box selected, or to close it with null. */
   readonly onConnectList?: (from: string | null, view: string | null) => void;
+  /** The text being edited in place: the box, its words, the name of the field and what an edit changes. */
+  readonly textEdit?: { readonly key: string; readonly value: string; readonly label: string; readonly hint: string } | null;
+  /** Asked to edit the words of a box in place, by Enter with one box selected or a double click. */
+  readonly onTextStart?: (key: string, view: string | null) => void;
+  /** The end of an edit of text: the words typed, or null when Escape left them as they were. */
+  readonly onTextEnd?: (value: string | null) => void;
   /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
   readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
   /** Asked to copy, cut, paste or duplicate, by Ctrl or Cmd with C, X, V or D while the canvas has the focus. */
@@ -110,13 +116,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart };
   // The box under the pointer that shows its ports, and what the renderer draws of a connection.
   const hovered = useRef<string | null>(null);
   const connecting = (state: Connecting | null) => {
@@ -178,12 +184,44 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     paint(shown.current.frame);
   }, [selected, handles, handleKinds, connectList]);
 
+  // The field of text stands over the box on screen, at the size its label is drawn: the scene
+  // fits its element as `xMidYMid meet` draws it, so a point of the scene has one place.
+  const [fieldBox, setFieldBox] = useState<{ left: number; top: number; width: number; height: number; fontSize: number; rotate: number } | null>(null);
+  useLayoutEffect(() => {
+    const host = stage.current;
+    const node = textEdit ? shown.current?.frame.nodes.find((each) => each.key === textEdit.key) : undefined;
+    if (!host || !node || !shown.current) {
+      setFieldBox(null);
+      return;
+    }
+    const camera = shown.current.frame.camera;
+    const { width, height } = size();
+    const scale = Math.max(camera.width / width, camera.height / height);
+    const offsetX = (width - camera.width / scale) / 2 + host.offsetLeft;
+    const offsetY = (height - camera.height / scale) / 2 + host.offsetTop;
+    const fontSize = labelSize(node) / scale;
+    if (node.points.length > 0) {
+      // A connector's label stands at the middle of its line.
+      const [first, last] = [node.points[0] ?? [0, 0], node.points.at(-1) ?? [0, 0]];
+      const [mx, my] = [(first[0] + last[0]) / 2, (first[1] + last[1]) / 2];
+      const fieldWidth = Math.max(160, fontSize * 12);
+      setFieldBox({ left: (mx - camera.x) / scale + offsetX - fieldWidth / 2, top: (my - camera.y) / scale + offsetY - fontSize, width: fieldWidth, height: fontSize * 2, fontSize, rotate: 0 });
+      return;
+    }
+    setFieldBox({ left: (node.x - camera.x) / scale + offsetX, top: (node.y - camera.y) / scale + offsetY, width: node.width / scale, height: node.height / scale, fontSize, rotate: node.rotate ?? 0 });
+  }, [textEdit]);
+
   // When the list of A closes, the focus goes back to the canvas, so its keys go on answering.
   const listed = useRef(false);
   useEffect(() => {
     if (listed.current && !connectList) stage.current?.closest<HTMLElement>("main, [data-canvas-region]")?.focus();
     listed.current = connectList !== null;
   }, [connectList]);
+  const editing = useRef(false);
+  useEffect(() => {
+    if (editing.current && !textEdit) stage.current?.closest<HTMLElement>("main, [data-canvas-region]")?.focus();
+    editing.current = textEdit !== null;
+  }, [textEdit]);
 
   // The pointer: a press on a node selects it, a drag moves what is selected.
   useEffect(() => {
@@ -381,7 +419,17 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     host.addEventListener("pointerup", up);
     host.addEventListener("pointercancel", cancel);
     host.addEventListener("pointerleave", leave);
+    // A double click on a box edits its words in place.
+    const twice = (event: MouseEvent) => {
+      // The press captured the pointer, so the browser may aim the double click at the stage:
+      // the box is the one under the point.
+      const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      const key = ((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key");
+      if (key) latest.current.onTextStart?.(key, view());
+    };
+    host.addEventListener("dblclick", twice);
     return () => {
+      host.removeEventListener("dblclick", twice);
       host.removeEventListener("pointerleave", leave);
       host.removeEventListener("pointerdown", down);
       host.removeEventListener("pointermove", move);
@@ -419,8 +467,14 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       // Only the canvas itself: a button of a banner in the region keeps its own keys.
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
       const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
-      // A, with one box selected that can be connected, opens the list "Connect ... to".
       const [only] = now;
+      // Enter, with one thing selected, edits its words in place.
+      if (event.key === "Enter" && !event.shiftKey && now.length === 1 && only !== undefined) {
+        event.preventDefault();
+        latest.current.onTextStart?.(only, view());
+        return;
+      }
+      // A, with one box selected that can be connected, opens the list "Connect ... to".
       if (event.key.toLowerCase() === "a" && !event.shiftKey && now.length === 1 && only !== undefined && latest.current.connectables.has(only)) {
         event.preventDefault();
         latest.current.onConnectList?.(only, view());
@@ -494,6 +548,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
           )}
         </section>
       ) : null}
+      {textEdit && fieldBox ? <TextField edit={textEdit} box={fieldBox} onEnd={(value) => onTextEnd?.(value)} /> : null}
     </>
   );
 }
@@ -501,3 +556,74 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
 const NONE: readonly string[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 const BOTH: HandleKinds = { resize: true, rotate: true };
+
+/**
+ * The field of text over a box (design 10, decision 18): an HTML input, so input methods and
+ * screen readers work as in any page. Enter ends the edit, unless an input method is composing,
+ * when Enter takes its candidate; leaving the field ends it too; Escape leaves the words as
+ * they were. Its keys stay its own: Ctrl Z undoes typing in the field, not the document.
+ */
+function TextField({
+  edit,
+  box,
+  onEnd,
+}: {
+  readonly edit: NonNullable<CanvasProps["textEdit"]>;
+  readonly box: { left: number; top: number; width: number; height: number; fontSize: number; rotate: number };
+  readonly onEnd: (value: string | null) => void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
+  const ended = useRef(false);
+  const end = (value: string | null) => {
+    if (ended.current) return;
+    ended.current = true;
+    onEnd(value);
+  };
+  useEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, []);
+  const hint = `studio-text-hint-${edit.key.replace(/[^\w-]/g, "-")}`;
+  return (
+    <>
+      <input
+        ref={field}
+        className="studio-text-field"
+        defaultValue={edit.value}
+        aria-label={edit.label}
+        aria-describedby={hint}
+        spellCheck
+        style={{
+          left: `${box.left}px`,
+          top: `${box.top}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+          fontSize: `${box.fontSize}px`,
+          ...(box.rotate ? { transform: `rotate(${box.rotate}deg)` } : {}),
+        }}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={() => {
+          composing.current = false;
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            end(event.currentTarget.value);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            end(null);
+          }
+        }}
+        onBlur={(event) => end(event.currentTarget.value)}
+      />
+      <span id={hint} className="studio-visually-hidden">
+        {edit.hint}
+      </span>
+    </>
+  );
+}

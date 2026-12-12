@@ -120,6 +120,7 @@ enters it when the tool is run.
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
 *   **Measured.** [Bundles: the golden presentations pack into about 3 to 4 KB, a bundle of 8 MB of sources is checked in 39 ms, and every hostile archive of the tests is refused](../verification/2026-12-12-bundles.md)
 *   **Measured.** [Connector routing: 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms in WebAssembly, every route clear of every box, and 7.6 kilobytes more of compiler](../verification/2026-12-12-connector-routing.md)
+*   **Measured.** [Editing text on the canvas](../verification/2026-12-12-editing-text-on-the-canvas.md)
 *   **Measured.** [Excalidraw libraries: eight drawings import into a set of 5,573 bytes in 6 ms, a library at the limits of 500 items and 20,000 elements in 390 ms, and every hostile file is refused](../verification/2026-12-12-excalidraw-libraries.md)
 *   **Measured.** [Mermaid views in the studio](../verification/2026-12-12-mermaid-views-in-the-studio.md)
 *   **Measured.** [Mermaid views: a flowchart of 500 nodes and 1,000 edges builds in 16 ms and a sequence of 64 participants and 2,000 messages in 16 ms, the Kubernetes scenes play in Chrome, and the compiler's module grows by 45,504 bytes with gzip](../verification/2026-12-12-mermaid-views.md)

@@ -162,14 +162,15 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 
 *   The editor does the list of decision 3 of
     [design 2](../architecture/designs/02-the-studio-and-the-player.md). Select, multiple
-    selection, move, resize, rotate, delete, duplicate, copy and paste, group and connect are built on 2026-12-12: a click, Shift, Tab and the
+    selection, move, resize, rotate, delete, duplicate, copy and paste, group, connect and edit text are built on 2026-12-12: a click, Shift, Tab and the
     arrows on the canvas, a drag that writes the `at` of each box as one step of undo, eight
     handles that write its `size`, a round handle that writes its `rotate`, Delete, which removes appearances and the
     connectors that join them unless the document would break, and Ctrl C, X, V and D,
     which copy boxes as new entities or into another view and reveal them, and Ctrl G and
     Ctrl Shift G, which group and ungroup as design 6 draws groups, and four ports and the key
-    A, which connect two boxes with a relation and its connector
-    ([Select, move, resize, turn, delete and copy on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
+    A, which connect two boxes with a relation and its connector, and a field over a box that
+    edits its words, after the spike of risk 18
+    ([Select, move, resize, turn, delete, copy and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
 *   The inspector, the storyboard, the asset drawer and the command palette work. The design
     system they are made of is built on 2026-12-12: eleven controls on React Aria Components,
     read from the tokens of both themes, each shown in every state in the showroom
@@ -362,6 +363,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Edit text on the canvas is built ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | Connect on the canvas is built ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | Group on the canvas is built. |
 | 2026-12-12 | Milestone 4 starts: the sample repository and the evidence a story cites are built ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md), [decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

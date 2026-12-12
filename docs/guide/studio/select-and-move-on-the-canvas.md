@@ -1,12 +1,12 @@
 ---
-title: "Select, move, resize, turn, delete and copy on the canvas"
+title: "Select, move, resize, turn, delete, copy and type on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas, drag or nudge them, resize or turn one with its handles, delete, copy, paste or duplicate them, see the code follow, and undo."
+summary: "Select boxes on the studio's canvas, drag or nudge them, resize or turn one with its handles, delete, copy or connect them, type their words, and undo."
 ---
 
-# Select, move, resize, turn, delete and copy on the canvas
+# Select, move, resize, turn, delete, copy and type on the canvas
 
 The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
 resize them, turn them, delete them and copy them, and the code beside it changes to say
@@ -206,6 +206,24 @@ on the canvas:
 Only a box that shows a thing of the model connects: a text with only an `id` says "This box
 shows no thing of the model, so there is nothing to join. Give it an entity in the code."
 
+## Type the words of a box
+
+Select a box and press **Enter**, or double click it. A field takes the place of its words,
+with them selected: type, then press **Enter** to keep the new words or **Escape** to leave
+them. With an input method that composes characters, Enter first takes the candidate; the
+next Enter keeps the words. If the view writes its own `text` for the box, that changes; if
+the box shows the title of its thing, the title changes in every view.
+
+In this run, double clicking **4 Transport** and typing put the words in a field over the
+box, at the size of its label:
+
+![The field over 4 Transport, with a blue border, reading 4 Transport, end to end; the box is selected and the code shows its line](../../assets/studio/text-light.jpg)
+
+Before that, Enter on Transport, a Japanese composition taken as `トランスポート`, " 4" and
+Enter wrote `text: トランスポート 4` into line 47 and the file, and the status line said
+"Changed the text of Transport to トランスポート 4." Escape after the double click left it so,
+and Cmd Z gave back the golden file.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -230,8 +248,8 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No editing text, snapping or guides yet.** Those, the grid of 20 units and the guides
-    to other boxes arrive with the next branches of the canvas tools
+*   **No snapping or guides yet.** The grid of 20 units and the guides to other boxes
+    arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
@@ -253,7 +271,9 @@ pointer in a square of 24 pixels around its square of 8
 turn took 0.20 milliseconds (median of 30)
 ([the turn](../../verification/2026-12-12-the-turn-on-the-canvas.md)). A frame of a drag from
 a port took 0.10 milliseconds (median of 32)
-([the connection](../../verification/2026-12-12-the-connection-on-the-canvas.md)).
+([the connection](../../verification/2026-12-12-the-connection-on-the-canvas.md)). Enter in the
+field put the new words in the code 16.8 milliseconds after the key
+([editing text](../../verification/2026-12-12-editing-text-on-the-canvas.md)).
 
 ## Related pages
 
@@ -268,6 +288,7 @@ a port took 0.10 milliseconds (median of 32)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Type the words of a box, from a run in Chrome ([the note](../../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | Connect two boxes, from a run in Chrome ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | Group and ungroup, from a run in Chrome |
 | 2026-12-12 | Duplicate, copy and paste, from a run in Chrome |

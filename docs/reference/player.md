@@ -436,6 +436,7 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `Renderer.dispose` | `() => void` | Removes what the renderer added |
 | `themeFromTokens` | `(tokens: unknown) => Theme` | The theme read from a file of design tokens, such as `libraries/themes/dark/tokens.json`. Throws "The theme has no token `<path>`." for a file that lacks one |
 | `SMALLEST_LABEL_PIXELS` | `6` | A label whose letters would be smaller on the screen is not drawn |
+| `labelSize` | `(node: Pick<NodeFrame, "shape" \| "width" \| "height" \| "labels">) => number` | The size of a node's label in scene units: 22 on a connector, otherwise a part of its height shrunk until the longest label fits its width. The studio's field of text takes the same size |
 | `Theme.colors` | `Record<string, string>` | Every color token of the theme by its path under `color`, such as `category.blue`, with which the renderer resolves the paints of marks |
 | `Theme.monoFamily` | `string` | The monospaced family of the theme, for a text of a timeline in `mono` |
 | `exportSvg` | `(frame: Frame, theme: Theme, text: ExportText, document?: Document) => SVGSVGElement` | A detached `<svg>` of the frame, drawn by a renderer of its own with no viewport, so every label is drawn: no cursor ring, no `data-` attribute, the background the size of the camera, `dy="0.35em"` instead of `dominant-baseline`, `width`, `height`, `xml:lang`, and a `<title>` and a `<desc>` named by `aria-labelledby` and `aria-describedby`. The same frame gives the same element whatever was drawn before |
@@ -645,6 +646,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `labelSize`, the size of a node's label, shared with the studio's field of text. |
 | 2026-12-12 | `setConnecting`, `Connecting`, `PORTS` and the sizes of a port ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | `setHandles` takes `HandleKinds`, with the round handle and `ROTATE_HANDLE_PIXELS`, and the outline turns with a turned node ([the note](../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setHandles`, `HANDLE_PIXELS`, `HANDLE_TARGET_PIXELS` and `HANDLES`, the handles of what the studio selects ([the note](../verification/2026-12-12-the-handles-on-the-canvas.md)). |

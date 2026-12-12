@@ -295,6 +295,33 @@ A box with only an `id`, a group, a connector and a part of a Mermaid view are n
 and the studio says why. The label of a connection is written in the code until text is
 edited on the canvas.
 
+## The text
+
+**Enter**, with one thing selected and the canvas focused, or a **double click** on a box,
+puts an HTML field over it, at the size its label is drawn, focused with its words selected
+(`apps/studio/src/text.ts`, tested by `apps/studio/test/text.test.ts` and
+`apps/studio/test/shell.test.tsx`; [design 10, decision 18](../architecture/designs/10-the-studio.md)).
+The edit changes the value that produced the words:
+
+| What the box shows | What the edit sets | Empty words |
+|---|---|---|
+| A `text` its appearance writes | That `text` | Remove it, when the box shows an entity, which then shows its title; otherwise refused |
+| The title of its entity, no `text` written | The entity's `title`, which every view that shows it by its name then says | Refused: "A thing of the model keeps a title." |
+| A connector | The `label` of its relation | Remove it |
+
+| Keys in the field | What they do |
+|---|---|
+| Enter | Ends the edit: one transaction with `keepValid`, one entry of the history, origin `canvas`, unless an input method is composing, when Enter takes its candidate and edits nothing |
+| Escape | Leaves the words as they were |
+| Leaving the field | Ends the edit as Enter does |
+| Ctrl Z, the other keys | The field's own: they never reach the canvas or the document |
+
+The field's name is "Text of <title>", and its description says what the edit changes. The
+words are trimmed and quoted when YAML needs it. The status line says "Changed the text of
+<title> to <words>.", "Renamed <title> to <words> in every view." or "Labeled <title>
+<words>." A group, a box whose words come from the states of a component, a text written as
+an expression and a part of a Mermaid view are refused, with the reason.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -335,6 +362,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
+| Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -348,11 +376,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates, groups
-    and connects; editing text, snapping, guides and the other tools of design 2, decision
-    3, arrive with the next branches of build step 7.
-*   A connector is always `straight`, and its label waits for the edit of text on the
-    canvas.
+*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates, groups,
+    connects and edits text; snapping, guides, align and distribute, and pan and zoom
+    arrive with the next branches of build step 7.
+*   A connector is always `straight`; its label is edited with Enter once it is selected.
+*   The field edits one line; a label of several lines is written in the code.
 *   An ungroup keeps the `reveal` that a group added: it then reveals the members again,
     which changes nothing a viewer sees.
 *   A paste reads only the studio's own copy, not text put on the system's clipboard by
@@ -371,6 +399,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The text: Enter or a double click edits the words of a box in place ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | The connection: ports, the drag that connects and the list of A ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | The group: Ctrl G and Ctrl Shift G |
 | 2026-12-12 | The copy and the paste: Ctrl C, X, V and D on the canvas |

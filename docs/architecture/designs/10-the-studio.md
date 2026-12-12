@@ -427,3 +427,13 @@ Each is one branch, with its test or fixture first.
     the view does not show; the connector is revealed at the end of the scene, as a paste
     is; the list of A is a menu of the design system over the canvas, the first box focused;
     and the label opens nowhere yet, since text is edited on the canvas with decision 18.
+*   **2026-12-12.** The eighth branch of step 7 is built, edit text, after its spike
+    ([the note](../../verification/2026-12-12-editing-text-on-the-canvas.md)), whose code is
+    the tool. Decided while building, with the reasons: the field is a single-line HTML
+    input, the platform's own, so input methods and screen readers work as in any page; it
+    takes the box's place at the size of its label, which the renderer now gives as a
+    function both share; the edit is one transaction at its end, never while composing,
+    which keeps one step of undo; the field keeps its keys, so Ctrl Z undoes typing and not
+    the document; the words of a connector are its relation's label; and a double click
+    finds the box under its point, since the press captured the pointer. The inspector's
+    "This view says it differently" waits for the inspector of step 8.
