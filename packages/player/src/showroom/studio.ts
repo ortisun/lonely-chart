@@ -80,6 +80,6 @@ export function shellTile(states: readonly ShellState[], draw: (stage: HTMLEleme
       "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, and the canvas keeps the last plan that compiled while the text does not parse. ",
       make("code", {}, "apps/studio"),
     ),
-    make("table", {}, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),
+    make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),
   );
 }
