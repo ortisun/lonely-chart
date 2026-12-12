@@ -269,6 +269,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "In this scene" offers Add a choice with nothing selected. |
 | 2026-12-12 | The shell shows "Lanes of a choice", Kubernetes Internals with its lanes, in nineteen states. |
 | 2026-12-12 | The inspector of every state with a document offers the actions "In this scene" adds. |
 | 2026-12-12 | The shell shows "Moved by its move", in eighteen states. |

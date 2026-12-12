@@ -1,10 +1,12 @@
 // The actions the inspector's "In this scene" adds (design 10, decision 21): with a box
 // selected, Show it or Hide it, Put it in the spotlight, Move it, Change its state and Zoom to
-// it; with nothing selected, a wait and a zoom out. Each is one `add` to the actions of the
+// it; with nothing selected, a wait, a zoom out and a choice. Each is one `add` to the actions of the
 // scene on screen, after the moment the canvas shows, so it plays where the person is looking.
 // This module holds no state: it reads the plan and writes the operation.
 import type { Operation, Plan } from "@lonely-chart/contracts";
-import { PlanIndex, frameAt, keyOf, pathTo } from "@lonely-chart/visual-runtime";
+import { PlanIndex, frameAt, keyOf, pathTo, sceneTitle } from "@lonely-chart/visual-runtime";
+
+import { wayOnOf } from "./storyboard.ts";
 
 import { movable } from "./move.ts";
 
@@ -109,4 +111,62 @@ export function offeredFor(plan: Plan, place: Place, part: string, timeMs: numbe
   }
   offered.push({ label: "Zoom to it", source: `zoom: {target: ${name}}`, done: `Added Zoom to ${title}.` });
   return offered;
+}
+
+/** What "Add a choice" writes: the operations, the scene it adds, and what is said once added. */
+export interface AddedChoice {
+  readonly operations: readonly Operation[];
+  /** The identifier of the scene the new choice leads to. */
+  readonly scene: string;
+  readonly done: string;
+}
+
+/** The words of the choice "Add a choice" writes, and the title of its scene. */
+export const NEW_CHOICE = "Another way";
+
+/**
+ * What "Add a choice" writes for the scene on screen (design 10, decision 21): a new scene,
+ * written right after it, that returns to where the main path goes on, and a choice that leads
+ * to it, beside a choice "Continue" to the way on when the scene offered none. A `next` the
+ * scene writes, `nextWritten`, gives way to its choices. Refused, with the reason, at the end of
+ * the story, where a choice has nowhere to come back to, and for a scene of a generated layer.
+ *
+ * @example
+ * choiceOperations(osi, { story: "main", scene: "two-hosts" }, false).scene; // "another-way"
+ */
+export function choiceOperations(plan: Plan, place: Place, nextWritten: boolean): AddedChoice | { readonly refused: string } {
+  const story = plan.stories.find((each) => each.id === place.story);
+  const scene = story?.scenes.find((each) => each.id === place.scene);
+  if (!story || !scene) return { refused: "There is no scene on the canvas to add a choice to." };
+  if (generated(scene)) return { refused: GENERATED };
+  const on = wayOnOf(story.scenes, scene.id);
+  const back = story.scenes.find((each) => each.id === on);
+  if (!on || !back) return { refused: `${sceneTitle(scene)} ends the story, so a choice would have nowhere to come back to. Add a scene after it first.` };
+  const taken = new Set(story.scenes.map((each) => each.id));
+  let id = "another-way";
+  for (let n = 2; taken.has(id); n += 1) id = `another-way-${n}`;
+  const title = id === "another-way" ? NEW_CHOICE : `${NEW_CHOICE} ${id.slice("another-way-".length)}`;
+  const path = `stories/${story.id}/scenes/${scene.id}`;
+  const at = story.scenes.findIndex((each) => each.id === scene.id);
+  const operations: Operation[] = [];
+  if (nextWritten && scene.choices.length === 0) operations.push({ op: "remove", path: `${path}/next` });
+  operations.push({ op: "add", path: `stories/${story.id}/scenes`, position: at + 2, value: { source: `{id: ${id}, title: ${title}, next: ${on}, actions: [{wait: 1s}]}` } });
+  operations.push(
+    scene.choices.length === 0
+      ? { op: "set", path: `${path}/choices`, value: { source: `[{label: Continue, scene: ${on}}, {label: ${title}, scene: ${id}}]` } }
+      : { op: "add", path: `${path}/choices`, value: { source: `{label: ${title}, scene: ${id}}` } },
+  );
+  return {
+    operations,
+    scene: id,
+    done: `Added the choice ${title} to ${sceneTitle(scene)}: it leads to the new scene ${title}, which returns to ${sceneTitle(back)}. Change their words in the code.`,
+  };
+}
+
+/** What is said of a scene of a generated layer, whose actions are not in the author's file. */
+export const GENERATED = "This scene comes from a generated layer; tell the story in a scene of your own.";
+
+/** Whether a scene comes from a generated layer: it has steps, and no text of the file wrote any. */
+export function generated(scene: { readonly steps: readonly { readonly source?: string | null }[] }): boolean {
+  return scene.steps.length > 0 && scene.steps.every((step) => !step.source);
 }

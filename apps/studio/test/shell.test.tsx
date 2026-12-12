@@ -1448,7 +1448,7 @@ describe("in this scene", () => {
     });
     await settle();
     expect(host.querySelector("#studio-inspector .studio-adding p")?.textContent).toBe("New actions go after Reveal Application.");
-    expect([...host.querySelectorAll("#studio-inspector .studio-adding button")].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view"]);
+    expect([...host.querySelectorAll("#studio-inspector .studio-adding button")].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view", "Add a choice"]);
     await act(async () => {
       button("Zoom out to the whole view")?.click();
     });
@@ -1465,6 +1465,64 @@ describe("in this scene", () => {
     });
     await settle();
     expect(codeView().state.doc.toString()).toBe(OSI);
+  });
+
+  test("adds a choice: a new scene in a lane under the scene, chosen, and one step of undo takes it back", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await act(async () => {
+      host.querySelector<HTMLElement>("[data-card='two-hosts']")?.click();
+    });
+    await settle();
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>("#studio-inspector .studio-adding button")].find((each) => each.textContent === "Add a choice")?.click();
+    });
+    await settle();
+    expect(said()).toBe("Added the choice Another way to Two hosts: it leads to the new scene Another way, which returns to Down the sender. Change their words in the code.");
+    expect(codeView().state.doc.toString()).toContain("choices: [{label: Continue, scene: down-the-sender}, {label: Another way, scene: another-way}]");
+    expect(host.querySelector("[data-card='another-way']")?.hasAttribute("data-lane")).toBe(true);
+    expect(host.querySelector(".studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("another-way");
+    expect(canvasLabel()).toBe("The canvas: Another way, at the end of the scene");
+    await act(async () => {
+      host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(OSI);
+    // At the end of the story a choice has nowhere to come back to.
+    await act(async () => {
+      host.querySelector<HTMLElement>("[data-card='what-tcp-ip-implements']")?.click();
+    });
+    await settle();
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>("#studio-inspector .studio-adding button")].find((each) => each.textContent === "Add a choice")?.click();
+    });
+    await settle();
+    expect(said()).toBe("What TCP/IP implements ends the story, so a choice would have nowhere to come back to. Add a scene after it first.");
+  });
+
+  test("says that a scene of a generated layer is told in a scene of the author's own", async () => {
+    vi.useFakeTimers();
+    const folder = resolve(repository, "tests/fixtures/valid/46-generated-layer");
+    const text = readFileSync(resolve(folder, "document.lcl"), "utf8");
+    const layer = readFileSync(resolve(folder, "generated/payment-platform.lcl"), "utf8");
+    await render("pay/document.lcl", fakeServe({ text, texts: { "generated/payment-platform.lcl": layer } }).fetcher);
+    await settle();
+    const story = [...host.querySelectorAll<HTMLElement>(".studio-storyboard [role='option']")];
+    expect(story.length).toBeGreaterThan(0);
+    // The author's story comes first: its scene offers the actions.
+    const where = () => host.querySelector("#studio-inspector .studio-adding p")?.textContent;
+    expect(where()).toBe("New actions go at the end of the scene.");
+    // The generated story, chosen in the storyboard, offers none, and says why.
+    const select = host.querySelector<HTMLSelectElement>(".studio-storyboard select");
+    await act(async () => {
+      if (!select) return;
+      select.value = "main";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle();
+    expect(where()).toBe("This scene comes from a generated layer; tell the story in a scene of your own.");
+    expect(host.querySelectorAll("#studio-inspector .studio-adding button")).toHaveLength(0);
   });
 });
 

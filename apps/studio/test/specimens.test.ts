@@ -122,7 +122,7 @@ describe("the states of the shell in the showroom", () => {
     // With Transport selected, "In this scene" offers the actions for it instead of the list.
     expect(said("A selection")).not.toContain('aria-label="The actions of this scene"');
     expect(said("A selection")).toMatch(/aria-label="Add an action".*Hide it.*Put it in the spotlight.*Move it.*Zoom to it/);
-    expect(said("On the canvas")).toMatch(/New actions go at the end of the scene\..*Wait 1 second.*Zoom out to the whole view/);
+    expect(said("On the canvas")).toMatch(/New actions go at the end of the scene\..*Wait 1 second.*Zoom out to the whole view.*Add a choice/);
     expect(said("A moment of the scene")).toContain("New actions go after Reveal Transport.");
     expect(said("A moment of the scene")).toContain("The canvas shows the moment after Reveal Transport, at 2.1 seconds.");
     expect(said("A moment of the scene")).toMatch(/aria-selected="true"[^>]*data-moment="stories\/main\/scenes\/seven-layers\/actions\/#5"/);

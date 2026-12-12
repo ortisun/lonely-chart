@@ -83,7 +83,7 @@ moment after the new action and the code selects its text.
 
 | Selected | The buttons | What each adds |
 |---|---|---|
-| Nothing | Wait 1 second, Zoom out to the whole view | `wait: 1s`, `zoom: {}` |
+| Nothing | Wait 1 second, Zoom out to the whole view, Add a choice | `wait: 1s`, `zoom: {}`; Add a choice adds a scene and a choice, see [Add a choice](#add-a-choice) |
 | One box of the view on screen | Show it or Hide it, Put it in the spotlight, Move it, Change its state, Zoom to it | `reveal: <box>` when the box is not seen at that moment, otherwise `hide: <box>`; `spotlight: <box>`; `move: {target: <box>, to: [x, y]}` ending where the box stands; `set-state: {target: <box>, state: <next>}`, the state after the one it has then; `zoom: {target: <box>}` |
 
 Move it is offered when a drag could move the box, and Change its state when its entity has
@@ -137,6 +137,36 @@ stays in its lane. Change where the choice leads in the code."
 
 ![Kubernetes Internals in the studio with a tall storyboard: Into a Pod chosen on the row, Every part is a loop after it, and under it two dashed lanes, What if a container crashes? and What if a node is lost?, each ending with then: Every part is a loop](../../assets/studio/lanes-light.jpg)
 
+## Add a choice
+
+With nothing selected, **Add a choice** gives the scene on screen another way, as one step
+of undo: a new scene, Another way, written right after it, which returns to where the story
+goes on, and a choice that leads to it. A scene that offered no choice gains two, Continue
+to the way on and Another way; a scene that offered choices gains one more, Another way 2,
+and so on. The new scene shows in a lane under the scene, and the canvas, the storyboard
+and the code go to it.
+
+1.  **Click the card Two hosts**, with nothing selected.
+2.  **Click Add a choice.** The status line says "Added the choice Another way to Two hosts:
+    it leads to the new scene Another way, which returns to Down the sender. Change their
+    words in the code.", and the code gains:
+
+    ```yaml
+            choices: [{label: Continue, scene: down-the-sender}, {label: Another way, scene: another-way}]
+
+          - {id: another-way, title: Another way, next: down-the-sender, actions: [{wait: 1s}]}
+    ```
+
+3.  **Write the words.** Change the labels of the choices and the title of the new scene in
+    the code or, for the title, in the inspector; then add its actions from **In this
+    scene**.
+
+At the end of the story there is nowhere to come back to, so Add a choice says "What TCP/IP
+implements ends the story, so a choice would have nowhere to come back to. Add a scene after
+it first." A `next` the scene writes gives way to its choices.
+
+![The studio after Add a choice on Two hosts: the code shows the two choices and the new scene Another way, the storyboard shows Another way in a dashed lane under Down the sender ending with then: Down the sender, and the canvas shows the new scene](../../assets/studio/add-choice-light.jpg)
+
 ## Move a scene
 
 1.  **Press End, then Space.** Space picks up the last card, What TCP/IP implements. The
@@ -187,9 +217,11 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 *   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
     title changes in the inspector.
 *   **An action is added, not removed or changed, from "In this scene".** Change or remove
-    an action in the code, where choosing it selects its text. "Add a choice" comes with the
-    lanes of a choice ([design 10](../../architecture/designs/10-the-studio.md), decisions
-    20 and 21).
+    an action in the code, where choosing it selects its text. A choice is added with fixed
+    words, Continue and Another way, which you then change in the code.
+*   **A scene of a generated layer takes no action.** Its actions are not in your file, so
+    "In this scene" says "This scene comes from a generated layer; tell the story in a scene
+    of your own." and offers no button.
 *   **A box not seen yet is selected from the code.** The canvas does not draw a box before
     its reveal, so put the cursor in its appearance to select it and offer Show it.
 *   **One box at a time.** With several selected, no action is offered for them.
@@ -202,7 +234,8 @@ On 2026-12-12, in Google Chrome with Playwright, light and dark, with no message
 console: a click on a card showed its scene on the canvas 16 to 54 milliseconds later, a
 click on an action of "In this scene" showed its moment 33 to 74 milliseconds later
 ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)), Move it was said 143
-milliseconds after the click ([the note](../../verification/2026-12-12-adding-an-action.md)), a
+milliseconds after the click ([the note](../../verification/2026-12-12-adding-an-action.md)), Add a choice was said 130
+milliseconds after the click ([the note](../../verification/2026-12-12-adding-a-choice.md)), a
 card put down was said 107 to 110 milliseconds after Space, a click on a card of Kubernetes
 Internals showed its scene 17 to 53 milliseconds later ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)), the file held the new order
 within 1.5 seconds, Cmd Z gave back the golden file, and the storyboard measured 136 pixels
@@ -219,6 +252,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | "Follow the lanes of a choice" ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "Add an action at the moment shown": the buttons of "In this scene" ([the note](../../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag at a moment changes the move that places the box; the refusal of a box a move places became the refusal while it moves. |

@@ -62,26 +62,39 @@ export interface Storyboard {
  * @example
  * branchesOf(kubernetes).lanes.map((lane) => lane.label); // ["What if a container crashes?", "What if a node is lost?"]
  */
-export function branchesOf(scenes: readonly { readonly id: string; readonly next: readonly string[]; readonly choices: readonly { readonly label: string; readonly scene: string }[] }[]): { main: string[]; lanes: { from: string; label: string; scenes: string[]; then: string | null }[] } {
+/** A scene as the storyboard follows it: where it leads and the choices it offers. */
+type Leading = { readonly id: string; readonly next: readonly string[]; readonly choices: readonly { readonly label: string; readonly scene: string }[] };
+
+/**
+ * The scene the main path goes on to after the scene `id`: its first `next`, or, at a choice,
+ * the scene every other choice reaches, otherwise the last choice; undefined at the end.
+ *
+ * @example
+ * wayOnOf(kubernetes.scenes, "into-a-pod"); // "every-part-is-a-loop"
+ */
+export function wayOnOf(scenes: readonly Leading[], id: string): string | undefined {
   const byId = new Map(scenes.map((scene) => [scene.id, scene]));
   const reach = (start: string): Set<string> => {
     const seen = new Set<string>();
     const queue = [start];
     while (queue.length > 0) {
-      const id = queue.shift() ?? "";
-      if (seen.has(id) || !byId.has(id)) continue;
-      seen.add(id);
-      queue.push(...(byId.get(id)?.next ?? []));
+      const each = queue.shift() ?? "";
+      if (seen.has(each) || !byId.has(each)) continue;
+      seen.add(each);
+      queue.push(...(byId.get(each)?.next ?? []));
     }
     return seen;
   };
-  const wayOn = (id: string): string | undefined => {
-    const scene = byId.get(id);
-    if (!scene) return undefined;
-    if (scene.choices.length === 0) return scene.next[0];
-    const targets = scene.choices.map((choice) => choice.scene);
-    return targets.find((target) => targets.every((other) => other === target || reach(other).has(target))) ?? targets.at(-1);
-  };
+  const scene = byId.get(id);
+  if (!scene) return undefined;
+  if (scene.choices.length === 0) return scene.next[0];
+  const targets = scene.choices.map((choice) => choice.scene);
+  return targets.find((target) => targets.every((other) => other === target || reach(other).has(target))) ?? targets.at(-1);
+}
+
+export function branchesOf(scenes: readonly Leading[]): { main: string[]; lanes: { from: string; label: string; scenes: string[]; then: string | null }[] } {
+  const byId = new Map(scenes.map((scene) => [scene.id, scene]));
+  const wayOn = (id: string): string | undefined => wayOnOf(scenes, id);
   const main: string[] = [];
   for (let id: string | undefined = scenes[0]?.id; id !== undefined && byId.has(id) && !main.includes(id); id = wayOn(id)) main.push(id);
   const placed = new Set(main);

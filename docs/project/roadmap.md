@@ -189,7 +189,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     scene" lists the actions of the scene, and the canvas shows the moment after the one
     chosen, where a drag of a box that a `move` places changes that move's `to`, and buttons add an action at that moment, for the scene or
     the box selected. A story with a choice shows each other way of it as a lane under the
-    scene that offers it; "Add a choice" follows
+    scene that offers it, and "Add a choice" adds a scene in a new lane; the asset drawer
+    follows
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
@@ -388,6 +389,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Add a choice" in "In this scene" ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | An author's document reads a generated layer and overrides it by identifier ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown ([the note](../verification/2026-12-12-adding-an-action.md)). |

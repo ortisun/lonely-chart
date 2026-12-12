@@ -117,7 +117,7 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(5) td.lc-light section[aria-label='In this scene']")?.querySelectorAll(".studio-moment")).toHaveLength(9);
     expect(tile.querySelector("tbody tr:nth-child(10) td.lc-dark .studio-moment[aria-selected='true']")?.textContent).toContain("Reveal Transport");
     // "In this scene" offers the actions to add: for the scene with nothing selected, for Transport when it is selected.
-    expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view"]);
+    expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view", "Add a choice"]);
     expect([...(tile.querySelector("tbody tr:nth-child(6) td.lc-dark .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Hide it", "Put it in the spotlight", "Move it", "Zoom to it"]);
     // "Lanes of a choice" shows Kubernetes Internals: the two other ways of Into a Pod's choice in lanes, back to Every part is a loop.
     const lanes = tile.querySelector("tbody tr:nth-child(19) td.lc-light .studio-filmstrip");
