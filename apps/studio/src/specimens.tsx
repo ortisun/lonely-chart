@@ -6,6 +6,7 @@
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
 import { CODE_MIN, type CodeRegion, type SaveRegion, Shell, type Surface } from "./shell.tsx";
 
@@ -14,9 +15,10 @@ export interface RenderedShellState {
   readonly name: string;
   /**
    * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
-   * the states, 1 for the document with a Mermaid view, null when the canvas is empty.
+   * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
+   * the move of `movedDocument`, null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | null;
+  readonly plan: 0 | 1 | 2 | null;
   /**
    * The text the showroom shows, read only, in the code editor of its `.studio-code-mount`,
    * with its diagnostics; null when the state has no code region.
@@ -39,6 +41,33 @@ export interface ShellSelection {
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
 export const SELECTED_PATH = "views/stack/appearances/transport";
+
+/** The appearances the state "Moved" moves together: Transport and Session, of the seven layers. */
+export const MOVED_KEYS = ["transport", "session"] as const;
+/** How far the state "Moved" moves them, in scene units: a drag of 80 pixels to the right on a canvas at half size. */
+export const MOVED_BY = [160, 0] as const;
+
+/**
+ * The document after the drag of the state "Moved": its plan, drawn as the canvas draws a move,
+ * and its text with the `at` each operation of the move writes. A test of the studio compiles
+ * that text and finds the same places.
+ *
+ * @example
+ * movedDocument({ plan, source }).source.includes("{entity: transport, shape: rectangle, at: [920, 490]"); // true
+ */
+export function movedDocument(document: ShellDocument): ShellDocument {
+  const story = document.plan.stories[0];
+  const scene = story?.scenes[0];
+  const nodes = MOVED_KEYS.map((key) => movable(document.plan, scene?.view ?? null, story?.id ?? "", scene?.id ?? "", key)).filter((each): each is Movable => "path" in each);
+  let source = document.source;
+  for (const [at, node] of nodes.entries()) {
+    const operation = moveOperations([node], MOVED_BY[0], MOVED_BY[1])[0];
+    const written = operation && "value" in operation && "source" in operation.value ? operation.value.source : "";
+    const item = itemOf(source, MOVED_KEYS[at] ?? "");
+    source = `${source.slice(0, item.from)}${source.slice(item.from, item.to).replace(`at: [${node.at[0]}, ${node.at[1]}]`, `at: ${written}`)}${source.slice(item.to)}`;
+  }
+  return { plan: movedPlan(document.plan, nodes, MOVED_BY[0], MOVED_BY[1]), source };
+}
 
 /** The span of the text of the first item of a flow list that starts with `{entity: <id>,`. */
 function itemOf(source: string, entity: string): { from: number; to: number } {
@@ -94,7 +123,8 @@ const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () 
 /**
  * Every state of the shell around `document`, the document the showroom draws: no document,
  * the opening after 300 milliseconds, a document that could not be opened, one that does not
- * compile, one on the canvas beside its code, one whose text stopped parsing, a write that
+ * compile, one on the canvas beside its code, one with a selection, two boxes just moved
+ * together, one whose text stopped parsing, a write that
  * failed, and a file that changed on disk while text was unsaved. With `mermaid`, a document
  * whose view is drawn from a Mermaid file, a last state shows it on the canvas, as the studio
  * draws it from the text `serve` reads.
@@ -104,6 +134,8 @@ const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () 
  */
 export function renderShellStates(options: { readonly document: ShellDocument; readonly path?: string; readonly mermaid?: ShellDocument }): RenderedShellState[] {
   const { plan, source } = options.document;
+  const moved = movedDocument(options.document);
+  const movedPaths = MOVED_KEYS.map((key) => `views/stack/appearances/${key}`);
   const path = options.path ?? "osi-model/document.lcl";
   const broken = unclosed(source);
   const error = placed(UNCLOSED_TITLE, broken);
@@ -113,7 +145,8 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1;
+    plan?: 1 | 2;
+    spoken?: string;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
     selection?: ShellSelection;
@@ -134,6 +167,16 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       code: { text: source, diagnostics: [] },
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), ...itemOf(source, "transport") },
+    },
+    {
+      name: "Moved",
+      path,
+      surface: { kind: "document", plan: moved.plan, parses: true },
+      plan: 2,
+      code: { text: moved.source, diagnostics: [] },
+      save: { status: "saving", onRetry: () => {} },
+      selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), ...itemOf(moved.source, "transport") },
+      spoken: "Moved Transport to 920, 490; Session to 920, 360.",
     },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
     {
@@ -179,7 +222,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
         code={state.code ? CODE_REGION : undefined}
         save={state.save}
         onShowProblem={state.code ? () => {} : undefined}
-        selection={state.code ? { keys: state.selection?.keys ?? [], spoken: state.selection ? spokenSelection(plan, [SELECTED_PATH]) : "", onPick: () => {} } : undefined}
+        selection={state.code ? { keys: state.selection?.keys ?? [], spoken: state.spoken ?? (state.selection ? spokenSelection(plan, [SELECTED_PATH]) : ""), onPick: () => {} } : undefined}
       />,
     ),
   }));

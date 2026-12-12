@@ -1,11 +1,28 @@
 // The canvas region: the scene drawn by the runtime and the renderer in a `div` React never
 // renders into (design 10, decision 2). It shows the end of the first scene of the first story,
-// outlines what is selected and tells which node was clicked; it moves nothing until the
-// canvas tools of build step 7.
+// outlines what is selected, and is the select and move tool of design 2, decision 3: a click
+// selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
+// the drop, Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
+// decision 12).
 import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
-import { type Frame, PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
-import { type MouseEvent, useEffect, useRef } from "react";
+import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
+import { useEffect, useRef } from "react";
+
+/** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
+export const DRAG_THRESHOLD_PIXELS = 3;
+
+/** How far an arrow nudges what is selected, in scene units, and with Shift. */
+export const NUDGE = 1;
+export const NUDGE_FAR = 10;
+
+/** A move under way: the plan to draw while it goes on, and the edit at its end. */
+export interface MoveSession {
+  /** The plan with what is moved moved by `dx`, `dy` scene units, to draw before the drop. */
+  preview(dx: number, dy: number): Plan;
+  /** The one edit of the move. */
+  commit(dx: number, dy: number): void;
+}
 
 /** What the canvas draws: a plan, the story and scene of it, and the tokens of the theme. */
 export interface CanvasProps {
@@ -16,55 +33,213 @@ export interface CanvasProps {
   readonly label: string;
   /** The keys of the nodes to outline as selected. */
   readonly selected?: readonly string[];
-  /** Told the key of the node clicked, or null for the empty canvas, with the view on screen. */
-  readonly onPick?: (key: string | null, view: string | null) => void;
+  /**
+   * Told the key of the node picked, or null for nothing, with the view on screen; `additive`
+   * when Shift adds the node to the selection or takes it out.
+   */
+  readonly onPick?: (key: string | null, view: string | null, additive: boolean) => void;
+  /** Asked to move these nodes; null when one of them cannot move, which the studio says. */
+  readonly onMoveStart?: (keys: readonly string[], view: string | null) => MoveSession | null;
+}
+
+interface Press {
+  readonly pointer: number;
+  readonly key: string | null;
+  readonly shift: boolean;
+  readonly x: number;
+  readonly y: number;
+  /** Scene units for one pixel on screen. */
+  readonly scale: number;
+  readonly keys: readonly string[];
+  moving: MoveSession | null;
+  dragged: boolean;
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
-  const drawing = useRef<{ renderer: Renderer; draw: () => void; frame: Frame } | null>(null);
-  const shown = useRef(selected);
-  shown.current = selected;
+  const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
+  const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
+  // The latest props, for the listeners that live as long as the element.
+  const latest = useRef({ selected, onPick, onMoveStart, plan });
+  latest.current = { selected, onPick, onMoveStart, plan };
+
+  const size = () => {
+    const host = stage.current;
+    return { width: host?.clientWidth || 960, height: host?.clientHeight || 540 };
+  };
+  const paint = (frame: Frame) => {
+    if (!drawing.current) return;
+    const { width, height } = size();
+    drawing.current.renderer.setViewport(width, height);
+    drawing.current.renderer.render(frame);
+  };
+
+  // The renderer, kept while the plan changes, so an edit redraws without a new element.
   useEffect(() => {
     const host = stage.current;
     if (!host) return undefined;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", label);
     host.replaceChildren(svg);
-    const renderer = createRenderer(svg, themeFromTokens(tokens));
-    const index = new PlanIndex(plan);
-    const durationMs = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
-    const frame = frameAt(index, { story, path: [scene], timeMs: durationMs });
-    const draw = () => {
-      renderer.setViewport(host.clientWidth || 960, host.clientHeight || 540);
-      renderer.render(frame);
-    };
-    drawing.current = { renderer, draw, frame };
-    renderer.setSelection(shown.current);
-    draw();
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(draw);
+    drawing.current = { renderer: createRenderer(svg, themeFromTokens(tokens)), svg };
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => shown.current && paint(shown.current.frame));
     resized?.observe(host);
     return () => {
       resized?.disconnect();
       drawing.current = null;
       host.replaceChildren();
     };
-  }, [plan, story, scene, tokens, label]);
+  }, [tokens]);
+
+  useEffect(() => {
+    drawing.current?.svg.setAttribute("aria-label", label);
+  }, [label, tokens]);
+
   useEffect(() => {
     if (!drawing.current) return;
+    const index = new PlanIndex(plan);
+    const durationMs = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
+    const position = { story, path: [scene], timeMs: durationMs };
+    const frame = frameAt(index, position);
+    shown.current = { frame, index, position };
+    drawing.current.renderer.setSelection(latest.current.selected);
+    paint(frame);
+  }, [plan, story, scene, tokens]);
+
+  useEffect(() => {
+    if (!drawing.current || !shown.current) return;
     drawing.current.renderer.setSelection(selected);
-    drawing.current.draw();
+    paint(shown.current.frame);
   }, [selected]);
-  const pick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!onPick) return;
-    const node = (event.target as Element).closest("[data-key]");
-    onPick(node?.getAttribute("data-key") ?? null, drawing.current?.frame.view ?? null);
-  };
-  // The canvas is reached by keyboard as a region; what it selects by pointer, the code
-  // selects by cursor, so a click here has its equal at the keyboard.
-  return <div ref={stage} className="studio-stage" onClick={pick} />;
+
+  // The pointer: a press on a node selects it, a drag moves what is selected.
+  useEffect(() => {
+    const host = stage.current;
+    if (!host) return undefined;
+    let press: Press | null = null;
+    let frameRequest = 0;
+    const view = () => shown.current?.frame.view ?? null;
+    const scaleOf = () => {
+      const camera = shown.current?.frame.camera;
+      const { width, height } = size();
+      if (!camera) return 1;
+      // The scene fits its element and keeps its proportions, as `xMidYMid meet` draws it.
+      return Math.max(camera.width / width, camera.height / height);
+    };
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const key = (event.target as Element).closest("[data-key]")?.getAttribute("data-key") ?? null;
+      const { selected: now, onPick: pick } = latest.current;
+      let keys = now;
+      if (key !== null && !now.includes(key)) {
+        pick?.(key, view(), event.shiftKey);
+        keys = event.shiftKey ? [...now, key] : [key];
+      }
+      press = { pointer: event.pointerId, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys, moving: null, dragged: false };
+      host.setPointerCapture?.(event.pointerId);
+    };
+    const move = (event: PointerEvent) => {
+      if (!press || event.pointerId !== press.pointer || press.key === null) return;
+      const pixels = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      if (!press.dragged) {
+        if (pixels < DRAG_THRESHOLD_PIXELS) return;
+        press.dragged = true;
+        press.moving = latest.current.onMoveStart?.(press.keys, view()) ?? null;
+      }
+      const moving = press.moving;
+      if (!moving || !shown.current) return;
+      const dx = (event.clientX - press.x) * press.scale;
+      const dy = (event.clientY - press.y) * press.scale;
+      const position = shown.current.position;
+      cancelAnimationFrame(frameRequest);
+      frameRequest = requestAnimationFrame(() => paint(frameAt(new PlanIndex(moving.preview(dx, dy)), position)));
+    };
+    const up = (event: PointerEvent) => {
+      if (!press || event.pointerId !== press.pointer) return;
+      const done = press;
+      press = null;
+      cancelAnimationFrame(frameRequest);
+      if (done.dragged) {
+        if (done.moving) done.moving.commit((event.clientX - done.x) * done.scale, (event.clientY - done.y) * done.scale);
+        else if (shown.current) paint(shown.current.frame);
+        return;
+      }
+      const { selected: now, onPick: pick } = latest.current;
+      // A click without a drag: the empty canvas lets go; a node already selected is taken out
+      // with Shift, or becomes the only one without it.
+      if (done.key === null) {
+        if (!done.shift) pick?.(null, view(), false);
+      } else if (done.keys === now && now.includes(done.key)) {
+        pick?.(done.key, view(), done.shift);
+      }
+    };
+    const cancel = () => {
+      press = null;
+      cancelAnimationFrame(frameRequest);
+      if (shown.current) paint(shown.current.frame);
+    };
+    host.addEventListener("pointerdown", down);
+    host.addEventListener("pointermove", move);
+    host.addEventListener("pointerup", up);
+    host.addEventListener("pointercancel", cancel);
+    return () => {
+      host.removeEventListener("pointerdown", down);
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerup", up);
+      host.removeEventListener("pointercancel", cancel);
+    };
+  }, []);
+
+  // The keys of the canvas region: Tab from object to object, the arrows to nudge, Escape to let
+  // go, and a second Escape to let Tab leave the canvas (design 10, decision 12).
+  useEffect(() => {
+    const region = stage.current?.closest<HTMLElement>("main, [data-canvas-region]");
+    if (!region) return undefined;
+    let leaving = false;
+    const view = () => shown.current?.frame.view ?? null;
+    const keydown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !shown.current) return;
+      // Only the canvas itself: a button of a banner in the region keeps its own keys.
+      if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+      const { selected: now, onPick: pick, onMoveStart: start } = latest.current;
+      if (event.key === "Tab") {
+        if (leaving) return;
+        const objects = objectsAt(shown.current.index, shown.current.position).map((object) => object.key);
+        if (objects.length === 0) return;
+        const last = now.at(-1);
+        const at = last === undefined ? -1 : objects.indexOf(last);
+        const next = at < 0 ? (event.shiftKey ? objects.length - 1 : 0) : (at + (event.shiftKey ? objects.length - 1 : 1)) % objects.length;
+        event.preventDefault();
+        pick?.(objects[next] ?? null, view(), false);
+        return;
+      }
+      if (event.key === "Escape") {
+        if (now.length > 0) {
+          event.preventDefault();
+          pick?.(null, view(), false);
+        } else leaving = true;
+        return;
+      }
+      const step = event.shiftKey ? NUDGE_FAR : NUDGE;
+      const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+      if (nudge && now.length > 0) {
+        event.preventDefault();
+        start?.(now, view())?.commit(nudge[0] ?? 0, nudge[1] ?? 0);
+      }
+    };
+    const focusin = () => {
+      leaving = false;
+    };
+    region.addEventListener("keydown", keydown);
+    region.addEventListener("focusin", focusin);
+    return () => {
+      region.removeEventListener("keydown", keydown);
+      region.removeEventListener("focusin", focusin);
+    };
+  }, []);
+
+  return <div ref={stage} className="studio-stage" />;
 }
 
 const NONE: readonly string[] = [];

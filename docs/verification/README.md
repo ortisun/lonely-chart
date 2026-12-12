@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The move on the canvas](2026-12-12-the-move-on-the-canvas.md) | A frame of a drag costs 0.10 ms of work and the code shows the new place 16.2 ms after the release; a drag is one step of undo and one save, and a change of the system's theme no longer loses the document's history |
 | 2026-12-12 | [The selection in the studio](2026-12-12-the-selection-in-the-studio.md) | A click in the code outlines its box on the canvas in 15.9 ms, and a click on the canvas selects the box's text in the code without taking the focus; a 1-pixel outline 4 pixels out, in both themes, with a clean console |
 | 2026-12-12 | [The code editor of the studio](2026-12-12-the-code-editor-of-the-studio.md) | A key typed in the code changes the count of problems in 15.9 ms and reaches the file in 1.04 s, under the page's policy with a clean console, once CodeMirror's rules go to an adopted style sheet; a conflict with a change on disk writes nothing until the person chooses; the script 120,650 bytes larger with gzip |
 | 2026-12-12 | [The diagram gallery](2026-12-12-the-diagram-gallery.md) | Three references compile with no diagnostic, give their fidelity reports, and play to their last scene in the showroom |

@@ -14,9 +14,11 @@ import { type StudioAddress, listAddress, playAddress } from "./address.ts";
 import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
+import type { MoveSession } from "./canvas.tsx";
+import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
-import { keysOf, pathOfKey, selectable, spokenSelection } from "./selection.ts";
-import { CODE_MAX, CODE_MIN, Shell, type Surface } from "./shell.tsx";
+import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
+import { CODE_MAX, CODE_MIN, Shell, type Surface, placeOf } from "./shell.tsx";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -225,15 +227,18 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor],
   );
 
-  // A click on the canvas selects the node's appearance, and the code shows its text.
+  // A click on the canvas selects the node's appearance, and the code shows its text; with
+  // Shift it is added to the selection, or taken out of it.
   const onPick = useCallback(
-    (key: string | null, view: string | null) => {
+    (key: string | null, view: string | null, additive: boolean) => {
       const plan = editor?.getState().plan;
       if (!editor || !plan) return;
       const path = key === null ? null : pathOfKey(plan, view, key);
-      editor.select(path ? [path] : []);
-      setSpoken(spokenSelection(plan, path ? [path] : []));
-      if (!path) return;
+      const now = editor.getState().selection;
+      const paths = !path ? (additive ? now : []) : !additive ? [path] : now.includes(path) ? now.filter((each) => each !== path) : [...now, path];
+      editor.select(paths);
+      setSpoken(spokenSelection(plan, paths));
+      if (!path || !paths.includes(path)) return;
       editor
         .locate(path)
         .then(({ start, end }) => {
@@ -242,6 +247,38 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         .catch(() => undefined);
     },
     [editor],
+  );
+
+  // A drag or an arrow moves what is selected: the at of each appearance, as one edit.
+  const onMoveStart = useCallback(
+    (keys: readonly string[], view: string | null): MoveSession | null => {
+      const plan = editor?.getState().plan;
+      const place = plan ? placeOf(plan) : null;
+      if (!editor || !plan || !place) return null;
+      const found = keys.map((key) => movable(plan, view, place.story, place.scene, key));
+      const refused = found.find((each) => "refused" in each);
+      if (refused && "refused" in refused) {
+        setSpoken(refused.refused);
+        return null;
+      }
+      const nodes = found as Movable[];
+      return {
+        preview: (dx, dy) => movedPlan(plan, nodes, dx, dy),
+        commit: (dx, dy) => {
+          const targets = nodes.map((node) => [Math.round(node.at[0] + dx), Math.round(node.at[1] + dy)] as const);
+          // A press that came back to where it started changes nothing, and adds no step of undo.
+          if (nodes.every((node, at) => targets[at]?.[0] === node.at[0] && targets[at]?.[1] === node.at[1])) return;
+          void run(() => editor.edit(moveOperations(nodes, dx, dy), { origin: "canvas" })).then((outcome) => {
+            setSpoken(
+              outcome.applied
+                ? `Moved ${nodes.map((node, at) => `${titleOf(plan, node.path)} to ${targets[at]?.join(", ")}`).join("; ")}.`
+                : `Not moved: ${outcome.message}`,
+            );
+          });
+        },
+      };
+    },
+    [editor, run],
   );
 
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
@@ -293,7 +330,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart } : undefined}
       />
     </>
   );

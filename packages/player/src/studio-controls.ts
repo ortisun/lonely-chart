@@ -39,22 +39,28 @@ export async function renderedControls(repository: string): Promise<RenderedSpec
 
 /**
  * Render every state of the shell of the studio around the OSI Model, and the document with a
- * Mermaid view, both compiled by the command line, which reads the Mermaid file from disk.
+ * Mermaid view, both compiled by the command line, which reads the Mermaid file from disk; the
+ * third plan is the OSI Model after the move of the state "Moved".
  */
 export async function renderedShell(repository: string): Promise<RenderedShell> {
   const [compiled, mermaid] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT), join(repository, SHELL_MERMAID_DOCUMENT)]);
   if (!compiled || !mermaid) throw new Error(`${SHELL_DOCUMENT} or ${SHELL_MERMAID_DOCUMENT} did not compile.`);
   const source = join(repository, "apps/studio/src/specimens.tsx");
-  const { module } = await runnerImport<{ renderShellStates: (options: { document: { plan: unknown; source: string }; mermaid: { plan: unknown; source: string } }) => RenderedShellState[] }>(source, {
+  type Document = { plan: unknown; source: string };
+  const { module } = await runnerImport<{
+    renderShellStates: (options: { document: Document; mermaid: Document }) => RenderedShellState[];
+    movedDocument: (document: Document) => Document;
+  }>(source, {
     configFile: false,
     root: repository,
     logLevel: "silent",
   });
   const text = (file: string) => readFileSync(join(repository, file), "utf8");
+  const document = { plan: JSON.parse(compiled.plan), source: text(SHELL_DOCUMENT) };
   return {
-    plans: [compiled.plan, mermaid.plan],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan)],
     states: module.renderShellStates({
-      document: { plan: JSON.parse(compiled.plan), source: text(SHELL_DOCUMENT) },
+      document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
     }),
   };

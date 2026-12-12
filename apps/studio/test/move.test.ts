@@ -1,0 +1,63 @@
+// What a drag edits, on the plans the compiler gives for the OSI Model and fixture 82: the
+// `at` of an appearance on a canvas, and nothing it cannot honestly change.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import type { Plan } from "@lonely-chart/contracts";
+import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
+import { beforeAll, describe, expect, inject, test } from "vitest";
+
+import { type Movable, movable, moveOperations, movedPlan } from "../src/move.ts";
+
+const repository = resolve(import.meta.dirname, "../../..");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
+
+let compiler: Compiler;
+let plan: Plan;
+beforeAll(async () => {
+  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  plan = compiler.compile(OSI).plan as Plan;
+});
+
+describe("what a drag moves", () => {
+  test("is the at of an appearance on a canvas", () => {
+    expect(movable(plan, "stack", "main", "seven-layers", "transport")).toEqual({ key: "transport", path: "views/stack/appearances/transport", at: [760, 490] });
+    expect(movable(plan, "stack", "main", "seven-layers", "stack/stack-title")).toMatchObject({ path: "views/stack/appearances/stack-title", at: [660, 20] });
+  });
+
+  test("is refused, with the reason, for what a drag cannot honestly change", () => {
+    expect(movable(plan, "stack", "main", "seven-layers", "no-such-node")).toMatchObject({ refused: expect.stringContaining("drawn by no appearance") });
+    expect(movable(plan, "models", "main", "seven-layers", "covers-session")).toMatchObject({ refused: "A connector follows the boxes it joins. Move one of them." });
+    expect(movable(plan, "hosts", "main", "down-the-sender", "message")).toMatchObject({ refused: expect.stringContaining("comes from a move of the scene") });
+    const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
+    const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl"), "utf8"), Object.keys(texts), texts).plan as Plan;
+    expect(movable(order, "order", "main", "the-steps", "cart")).toMatchObject({ refused: "A view of kind mermaid places its parts from its source. Change the source to move them." });
+  });
+
+  test("writes one set of at a node, rounded, which the compiler applies as one transaction", () => {
+    const nodes = [movable(plan, "stack", "main", "seven-layers", "transport"), movable(plan, "stack", "main", "seven-layers", "session")] as Movable[];
+    const operations = moveOperations(nodes, 20.4, -10.6);
+    expect(operations).toEqual([
+      { op: "set", path: "views/stack/appearances/transport/at", value: { source: "[780, 479]" } },
+      { op: "set", path: "views/stack/appearances/session/at", value: { source: "[780, 349]" } },
+    ]);
+    compiler.open(OSI);
+    const answer = compiler.apply({ operations, acceptUnparsed: false });
+    expect(answer.applied).toBeTruthy();
+    expect(compiler.source()).toContain("{entity: transport, shape: rectangle, at: [780, 479], size: [400, 100], text: 4 Transport}");
+  });
+
+  test("draws the moved plan while the drag goes on, the rest untouched", () => {
+    const nodes = [movable(plan, "stack", "main", "seven-layers", "transport")] as Movable[];
+    const moved = movedPlan(plan, nodes, 100, 0);
+    const scene = plan.stories[0]?.scenes[0];
+    const at = (which: Plan) => frameAt(new PlanIndex(which), { story: "main", path: [scene?.id ?? ""], timeMs: scene?.durationMs ?? 0 }).nodes;
+    const before = at(plan);
+    const after = at(moved);
+    expect(after.find((node) => node.key === "transport")?.x).toBe((before.find((node) => node.key === "transport")?.x ?? 0) + 100);
+    expect(after.find((node) => node.key === "session")?.x).toBe(before.find((node) => node.key === "session")?.x);
+    expect(moved.views.find((view) => view.id === "hosts")).toBe(plan.views.find((view) => view.id === "hosts"));
+  });
+});

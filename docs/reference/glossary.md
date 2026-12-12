@@ -42,6 +42,7 @@ synonyms for them. The entries are in alphabetical order.
 | Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
+| Drag threshold | How far, 3 pixels on screen, a press on the studio's canvas travels before it is a drag that moves and not a click that selects (`DRAG_THRESHOLD_PIXELS`, [the studio](studio.md#the-move)). |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
 | Excalidraw library | A `.excalidrawlib` file of drawings made in Excalidraw. `tools/import_excalidrawlib.py` turns one into a new asset set, each item drawn clean in the theme's color ([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md)). |
@@ -71,6 +72,7 @@ synonyms for them. The entries are in alphabetical order.
 | Mobject | An object of the animation engine, named as in Manim: points in space, a look, and objects inside it. A `VMobject` is a path of cubic Bézier curves with a fill and a stroke ([the animation engine](../architecture/animation-engine.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
 | New thing | In the didactic pass, an entity or a relation of the model that a scene shows for the first time on every path to it. The relations of one label count once, and the entities of one component revealed in one action count once. A scene that shows more than seven gets `LCL-D004` ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
+| Nudge | A move of what is selected on the studio's canvas by an arrow key: 1 scene unit, or 10 with Shift, each one step of undo ([the studio](studio.md#the-move)). |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
@@ -98,7 +100,7 @@ synonyms for them. The entries are in alphabetical order.
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema pass checks a document against it. |
-| Selection | What is chosen in the studio, kept by the editor's core as the path of one appearance, entity or relation: the cursor of the code and a click on the canvas make it, the canvas outlines it thinly in `color.selection`, and the code selects its text ([the studio](studio.md#the-selection)). |
+| Selection | What is chosen in the studio, kept by the editor's core as paths of appearances, entities or relations: the cursor of the code selects one, a click, Shift and Tab on the canvas select one or more, the canvas outlines each thinly in `color.selection`, and the code selects the text of the last one clicked ([the studio](studio.md#the-selection)). |
 | Session of the compiler | A document kept open in the compiler for a studio: its text, its tree and the last plan that compiled, edited by transactions whose splices count units of UTF-16 ([the compiler in the browser](compiler.md#the-session)). Not to be confused with the secret of a session of `serve`, or with a usability session. |
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
@@ -112,7 +114,7 @@ synonyms for them. The entries are in alphabetical order.
 | State of a surface | What a list, a panel or a canvas of the studio shows besides its content: an empty state that names the next action, a loading state shown only after 300 milliseconds, and an error state that says what failed and what to do ([the studio](studio.md#the-states-of-the-canvas)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
-| Studio | The surface where a story is made: a page that `lonely-chart serve` carries inside the binary, at `/<secret>/studio/`. It opens a document, shows its code beside its first scene, counts its problems, saves what is typed in the code and follows the file; editing on the canvas is not built yet ([the shell of the studio](../architecture/studio.md)). |
+| Studio | The surface where a story is made: a page that `lonely-chart serve` carries inside the binary, at `/<secret>/studio/`. It opens a document, shows its code beside its first scene, counts its problems, saves what is typed in the code or moved on the canvas, and follows the file; the canvas selects and moves, and its other tools are not built yet ([the shell of the studio](../architecture/studio.md)). |
 | Syntax tree | What the parse pass produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
 | Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
@@ -128,6 +130,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Drag threshold and Nudge; Selection holds several paths; the studio moves on the canvas. |
 | 2026-12-12 | Selection, with the selection of the studio. |
 | 2026-12-12 | Diagram gallery, and the fidelity report of a reference. |
 | 2026-12-12 | Autosave and Conflict of a save, with the code editor of the studio. |

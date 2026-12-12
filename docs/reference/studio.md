@@ -126,12 +126,44 @@ The editor's core keeps what is selected as paths; the code and the canvas show 
 |---|---|---|
 | The cursor of the code, moved or typing | The appearance, entity or relation that holds the cursor, through the compiler's `pathAt`; nothing elsewhere | The canvas outlines the node of an appearance, or every node of an entity or a relation |
 | A click on a node of the canvas | `views/<view>/appearances/<name>` of the appearance that draws it, in the view on screen first; nothing for a node no appearance writes | The outline, and the code selects the span `locate` gives for the path, scrolled to the middle, without taking the focus |
+| A click with Shift on a node | That appearance added to the selection, or taken out of it when it is there | One outline a node; the code selects the text of the node clicked |
+| Tab, Shift Tab while the canvas has the focus | The next object of the canvas, or the one before, in reading order (by rows from the top, then from the left), wrapping; the first or the last when nothing is selected | As a click |
 | A click on the empty canvas, or Escape while the canvas has the focus | Nothing | No outline |
 
 | Item | What it is |
 |---|---|
 | The outline | A rectangle one pixel wide (`vector-effect: non-scaling-stroke`), square, `SELECTION_GAP_PIXELS` (4) pixels outside the node or around the points of a connector, in `color.selection`, drawn over the nodes and under the cursor's ring, taking no pointer |
-| What is said | A status line read by screen readers (`aria-live="polite"`, class `studio-announce`), not shown, after a selection made on the canvas: "<title> is selected." by the entity's title, the relation's label or the appearance's own text, or "Nothing is selected." |
+| What is said | A status line read by screen readers (`aria-live="polite"`, class `studio-announce`), not shown, after a selection made on the canvas: "<title> is selected.", "<title> and <title> are selected." by the entity's title, the relation's label or the appearance's own text, or "Nothing is selected."; after a move, what moved and where, or why it did not |
+
+## The move
+
+A drag on the canvas, or an arrow while the canvas has the focus, moves what is selected
+(`apps/studio/src/move.ts` and `apps/studio/src/canvas.tsx`, tested by
+`apps/studio/test/move.test.ts` and `apps/studio/test/shell.test.tsx`). It edits the value
+that produced what is seen ([design 10](../architecture/designs/10-the-studio.md), decision
+14): the `at` of each appearance, which a box placed by automatic layout gains.
+
+| Made by | What happens |
+|---|---|
+| A press on a node, then a move of `DRAG_THRESHOLD_PIXELS` (3) pixels or more | The press selects the node if it is not selected; the drag moves every node selected. While it goes on the canvas draws the moved plan at each frame, and nothing is edited |
+| The release | One transaction of `set` operations, one a node, `views/<view>/appearances/<name>/at` to `[x, y]` rounded to whole scene units; one entry of the history, origin `canvas`; saved as any edit |
+| A release less than 3 pixels from the press | A click: no transaction |
+| The arrows | Each node selected moves by `NUDGE` (1) scene unit, one entry of the history a key |
+| Shift and an arrow | By `NUDGE_FAR` (10) scene units |
+
+A move is refused, with nothing edited, when one node of it cannot move. The reason is said
+in the status line:
+
+| When | What is said |
+|---|---|
+| A connector is in it | "A connector follows the boxes it joins. Move one of them." |
+| A node of a view of another kind, such as `mermaid` | "A view of kind mermaid places its parts from its source. Change the source to move them." |
+| A node that a `move` of the scene on screen places | "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." |
+| A node whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." |
+| A node drawn by no appearance, such as an inner part of a Mermaid drawing | "This part is drawn by no appearance of the document, so it has no place to change." |
+
+After a move, the status line says "Moved <title> to <x>, <y>.", with one "<title> to <x>,
+<y>" a node separated by semicolons, or "Not moved:" and the compiler's refusal.
 
 ## The save states
 
@@ -165,7 +197,9 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl Shift Z, Ctrl Y | Anywhere | Redoes |
 | Ctrl S, Cmd S | Anywhere | Saves at once |
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
-| Escape | On the canvas | Lets go of what is selected |
+| Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
+| The arrows, Shift and the arrows | On the canvas, with a selection | Move it by 1 scene unit, or by 10 |
+| Escape | On the canvas | Lets go of what is selected; with nothing selected, lets the next Tab leave the canvas |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -179,9 +213,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The selection holds one thing, and the canvas moves nothing; Tab between objects of the
-    canvas and the handles of a selection arrive with the canvas tools.
-*   The canvas shows one scene, read only.
+*   The canvas selects and moves; the handles of a selection, snapping, guides and the other
+    tools of design 2, decision 3, arrive with the next branches of build step 7.
+*   The cursor of the code selects one thing; Shift on the canvas selects more.
+*   The canvas shows the end of one scene. A node a `move` of that scene places is not
+    moved by a drag yet: the plan does not say which action of the text wrote the step.
 *   A change of a file the document reads opens the document again, and the history starts
     over.
 *   It runs only under `serve`.
@@ -190,6 +226,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The move: a drag or an arrow moves what is selected, Shift adds to the selection, Tab goes from object to object, and a move that cannot be made says why |
 | 2026-12-12 | A change of the system's theme keeps the document, its history and its selection, where it read the file again and dropped them |
 | 2026-12-12 | The selection: what makes it, what it selects, the outline and what is said; Escape on the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, the save states, the write through `serve`, the keys of the history and of saving, and the preference kept in the browser ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

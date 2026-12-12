@@ -79,8 +79,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     waits on a compilation.
 *   **One text, one history** (design 10, contract 2). The core holds the text; the code
     holds a copy that it keeps equal. CodeMirror's own history is not loaded, so Ctrl Z
-    always undoes the last change of the document, made in the code, on disk or, later, on
-    the canvas. Each change of the code goes to the core as splices; each change of another
+    always undoes the last change of the document, made in the code, on disk or on the
+    canvas. Each change of the code goes to the core as splices; each change of another
     origin comes back as splices and is put in the code, marked so that it is not sent back.
     While typing waits for the compiler, a change that comes back is held, and the code is
     brought equal to the core when the typing has drained; an undo or a change from disk
@@ -94,6 +94,29 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     screen first; and a path becomes the keys the renderer outlines and, through `locate`,
     the span the code selects (`apps/studio/src/selection.ts`). A selection the studio
     shows in the code is marked so that it does not come back as a move of the cursor.
+*   **A drag edits the value that produced what is seen** (decision 14). A box on the canvas
+    stands at the `at` of its appearance, or where automatic layout put it, so a move writes
+    that `at`, which a box laid out gains. A drag edits nothing while it goes on: the canvas
+    draws, at each frame, a copy of the plan with the moved appearances placed again, which
+    costs the runtime and the renderer a fraction of a millisecond, and the release is one
+    transaction, so one step of undo and one save. What a drag cannot honestly change is
+    refused with its reason, never moved for show: a connector, which follows its boxes; a
+    part of a view drawn from a Mermaid file; a box a `move` of the scene places, whose
+    place is that move's `to`; and a place written as an expression
+    (`apps/studio/src/move.ts`).
+
+    ```mermaid
+    flowchart LR
+        press["press on a node"] -- "3 pixels or more" --> drag["drag:<br/>the moved plan drawn<br/>at each frame"]
+        press -- "less than 3 pixels" --> click["click:<br/>selects"]
+        drag -- "release" --> tx["one transaction:<br/>set at, a node"]
+        tx --> core["the editor's core:<br/>one entry of undo"]
+        core --> code["the code"]
+        core --> save["the save, 1 s later"]
+    ```
+
+    The diagram follows a press of the pointer from the canvas to the file; each box is a
+    step, and each arrow is labeled with what leads to the next.
 *   **Nothing is written over a change it did not see** (contract 3). Every write names the
     digest the studio last read, and `serve` answers `412` when the file has another. A
     change on disk is taken in only while the studio has nothing unsaved; otherwise the
@@ -132,9 +155,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
-*   **Not yet an editor of the canvas.** The canvas selects but moves nothing; the canvas
-    tools, the inspector, the storyboard and the asset drawer are the next build steps of
-    design 10.
+*   **Not yet a full editor of the canvas.** The canvas selects and moves; the handles,
+    snapping and guides, connecting and the other tools, then the inspector, the storyboard
+    and the asset drawer, are the next build steps of design 10.
 
 ## Related pages
 
@@ -149,6 +172,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The rule that a drag edits the value that produced what is seen, with its diagram: the canvas moves what is selected |
 | 2026-12-12 | One selection, kept as paths, shown by the code and the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, in CodeMirror without a history of its own, and the autosave through `serve`, with the rules of one history and of nothing written over an unseen change ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | `serve` gives the studio the texts of the files a document reads ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
