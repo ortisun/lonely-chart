@@ -207,7 +207,7 @@ flowchart LR
     collect --> bind["2. bind references<br/>LCL-R001"]
     bind --> paths["3. check paths<br/>LCL-R003, LCL-R004"]
     official["lcl::library::OFFICIAL<br/>compiled in"] -. "name and version" .-> collect
-    own["libraries/owner/name/library.lcl<br/>read through the package"] -. "a library of the author's own" .-> collect
+    own["libraries/owner/name/library.lcl.xml<br/>read through the package"] -. "a library of the author's own" .-> collect
     package["Package"] -. contains .-> paths
 ```
 
@@ -215,12 +215,12 @@ The diagram shows the three steps in order, the libraries that the first step lo
 imports up in, and the package that the third step asks. The official libraries are text
 compiled into the crate, so their import reads no file. A library of the author's own,
 named with an owner other than `lonely-chart`, is read before the first step from one path
-of the package, `libraries/<owner>/<name>/library.lcl`, at most 1 MiB, and checked for the
+of the package, `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, never both, at most 1 MiB, and checked for the
 form of a library (`LCL-R043`, `LCL-R044`); the semantic pass and the lowering take it from
 there ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 Before these three steps, a document that names generated layers is composed with them
 ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). The compiler reads each layer from
-`generated/<repository>.lcl` of the package and checks it alone: an error of its own, a key
+`generated/<repository>.lcl.xml` or `.lcl` of the package, never both, and checks it alone: an error of its own, a key
 a layer does not hold, or no repository of that identifier is `LCL-R049`, a missing file
 `LCL-R047`, a file not given `LCL-R048`. It then joins the texts, the author's first and
 each layer after it, so that every span still points at text, adds the layer's objects to
@@ -784,6 +784,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library of the author's own and a generated layer are read in either spelling, and refused when the package holds both ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The source of the player compiles its document with the browser build, once **Edit** is pressed ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The resolution pass composes a document with its generated layers and applies its overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

@@ -87,6 +87,21 @@ pub(crate) fn write(tree: &SyntaxTree, to: Syntax) -> Result<String, String> {
     }
 }
 
+/// A value of a tree of either spelling written on one line of YAML, as a transaction's
+/// `source` writes it, for a tool that writes a document of YAML from the values of another.
+///
+/// ```
+/// let tree = lcl::parse(r#"<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+///   <evidence><source id="a" lines="40, 56" claim="unverified"/></evidence>
+/// </lcl>"#);
+/// let record = &tree.root.get("evidence").and_then(lcl::syntax::Node::items).unwrap()[0];
+/// assert_eq!(lcl::convert::inline(record.get("lines").unwrap()), "[40, 56]");
+/// ```
+#[must_use]
+pub fn inline(node: &crate::syntax::Node) -> String {
+    yaml::inline(node)
+}
+
 fn refusal(message: String) -> Diagnostic {
     Diagnostic::error("LCL-P026", Span::empty(0), message)
 }

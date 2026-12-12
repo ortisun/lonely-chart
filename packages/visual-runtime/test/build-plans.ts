@@ -22,7 +22,7 @@ const DOCUMENTS: Record<string, string> = {
   "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl",
   "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl",
   "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl",
-  "product-logos": "tests/fixtures/valid/105-product-logos/document.lcl",
+  "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl",
 };
 
 declare module "vitest" {

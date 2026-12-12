@@ -462,8 +462,11 @@ fn pointer(node: &Node) -> Option<Pointer> {
 
 /// The written value of a node, a sequence written in flow form.
 fn written(node: &Node, source: &str) -> String {
-    match node.items() {
-        Some(items) => format!(
+    match (node.items(), source.trim_start().starts_with('<')) {
+        // A layer of XML: its values written as YAML, the text the new layer is made of
+        // before it is written in XML (decision record 43).
+        (_, true) => lcl::convert::inline(node),
+        (Some(items), false) => format!(
             "[{}]",
             items
                 .iter()
@@ -471,7 +474,7 @@ fn written(node: &Node, source: &str) -> String {
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
-        None => node.span.text(source).trim().to_owned(),
+        (None, false) => node.span.text(source).trim().to_owned(),
     }
 }
 

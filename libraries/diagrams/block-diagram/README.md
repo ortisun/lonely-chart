@@ -6,7 +6,7 @@ relations and routes each connector around the boxes between.
 
 | File | What it is |
 |---|---|
-| `document.lcl` | Eight entities and eight relations on one canvas laid out from left to right, and three scenes |
+| `document.lcl.xml` | Eight entities and eight relations on one canvas laid out from left to right, and three scenes |
 | `fidelity.json` | Each appearance and whether the layout made it a box or a connector |
 
 ## What it shows

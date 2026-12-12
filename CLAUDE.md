@@ -64,7 +64,7 @@ The rules in full are in [the development guide](docs/contributing/development.m
     with share-alike, non-commercial, no-derivatives or no-repackaging terms. The one
     exception is `libraries/assets/logos/`, the logos of products held as their owners'
     trademarks outside the project's licenses, written only by `tools/import_logos.py`
-    ([decision record 43](docs/architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+    ([decision record 44](docs/architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
 
 ## The skills of the project
 

@@ -133,7 +133,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 33 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 38 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -723,43 +723,90 @@ fn serve_serves_an_empty_folder_so_the_studio_can_start_a_story_in_it() {
 #[test]
 fn serve_keeps_serving_when_its_output_is_closed() {
     // As `lonely-chart serve | head -1` does once it has read its line: the server's output
-    // goes nowhere. Here it is closed before the server writes anything.
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
-        .args(["serve", "--port", &port.to_string(), "examples/golden"])
-        .current_dir(root())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .expect("the server starts");
-    drop(child.stdout.take());
-    let mut answered = None;
-    for _ in 0..100 {
+    // goes nowhere. Here it is closed before the server writes anything, so the server cannot
+    // say its port, and the test chooses one. Nothing holds a port for another process:
+    // another program may take it between the choice and the server's bind, and then the
+    // server stops, saying that it cannot listen, and the test chooses another.
+    for _ in 0..10 {
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
+            .args(["serve", "--port", &port.to_string(), "examples/golden"])
+            .current_dir(root())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("the server starts");
+        drop(child.stdout.take());
+        let started = first_answer(&mut child, port);
+        let running = child.try_wait().unwrap().is_none();
+        let _ = child.kill();
+        let _ = child.wait();
+        match started {
+            Started::Answered(line) => {
+                // Without the token the server answers 404, and answers at all only if it is
+                // alive.
+                assert_eq!(line, "HTTP/1.1 404 Not Found");
+                assert!(running, "the server stopped when its output was closed");
+                return;
+            }
+            Started::Stopped(why) if why.contains("The server cannot listen") => {}
+            Started::Stopped(why) => panic!("the server stopped without answering: {why}"),
+        }
+    }
+    panic!("ten ports in a row were taken before the server could listen on them");
+}
+
+/// How the wait for a server whose output is closed ended.
+enum Started {
+    /// It answered: the first line of its answer.
+    Answered(String),
+    /// It stopped before answering: its status and what it wrote to its error output.
+    Stopped(String),
+}
+
+/// Wait until the server of `child` answers a request on `port`, or stops.
+///
+/// The wait counts no attempts, since how long a start takes is not the server's: macOS
+/// checks a program that was just linked before its first run, one program at a time, and
+/// with other new programs starting, as when other builds and tests run, that check alone
+/// took up to 13.8 seconds (the note of 2026-12-12 on the tests that failed at random).
+/// Five seconds of attempts failed there 4 times in 5. Its limit only turns a server that
+/// neither answers nor stops into a failure instead of a test that never ends.
+fn first_answer(child: &mut std::process::Child, port: u16) -> Started {
+    use std::io::{Read as _, Write as _};
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            let mut why = String::new();
+            let _ = child.stderr.take().unwrap().read_to_string(&mut why);
+            return Started::Stopped(format!("{status}: {why}"));
+        }
+        let left = limit.saturating_duration_since(std::time::Instant::now());
+        assert!(
+            !left.is_zero(),
+            "the server neither answered nor stopped in 120 seconds"
+        );
+        // Connected, the server listens; it answers once it takes the connection.
         if let Ok(mut stream) = std::net::TcpStream::connect(("127.0.0.1", port)) {
-            use std::io::{Read as _, Write as _};
+            stream.set_read_timeout(Some(left)).unwrap();
             write!(
                 stream,
                 "GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
             )
             .unwrap();
             let mut response = String::new();
-            if stream.read_to_string(&mut response).is_ok() && !response.is_empty() {
-                answered = response.lines().next().map(str::to_owned);
-                break;
+            if stream.read_to_string(&mut response).is_ok()
+                && let Some(line) = response.lines().next()
+            {
+                return Started::Answered(line.to_owned());
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(50));
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let running = child.try_wait().unwrap().is_none();
-    let _ = child.kill();
-    let _ = child.wait();
-    // Without the token the server answers 404, and answers at all only if it is alive.
-    assert_eq!(answered.as_deref(), Some("HTTP/1.1 404 Not Found"));
-    assert!(running, "the server stopped when its output was closed");
 }
 
 /// A hostile document with one error on each of 40,000 lines indented by a tab, each a `: `
@@ -1442,8 +1489,12 @@ fn a_document_in_xml_goes_through_a_bundle_and_unpacks_under_its_xml_name() {
     let bundle = folder.join("document.lcpkg");
     let output = run(&["validate", bundle.to_str().unwrap()]);
     assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
-    // The bundle keeps `document.lcl`; on disk the extension decides the spelling, so the
-    // document of XML comes out as `document.lcl.xml`, byte for byte.
+    // The bundle keeps the document under the name of its spelling, and unpacks it as it
+    // was, byte for byte (decision record 43).
+    let read = lcl_package::read(&std::fs::read(&bundle).unwrap())
+        .bundle
+        .expect("a bundle");
+    assert_eq!(read.document_name(), "document.lcl.xml");
     let copy = folder.join("unpacked");
     let _ = std::fs::remove_dir_all(&copy);
     let output = run(&["unpack", bundle.to_str().unwrap(), copy.to_str().unwrap()]);
@@ -1609,6 +1660,49 @@ fn copy_fixture(fixture: &str, name: &str) -> PathBuf {
 }
 
 #[test]
+fn a_library_of_xml_packs_and_unpacks_under_its_xml_name() {
+    let first = copy_fixture("valid/105-own-library-in-xml", "own-library-xml-first");
+    let library = first.join("libraries/acme/billing/library.lcl.xml");
+    let output = run(&["build", "--package", library.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let bundle = first.join("libraries/acme/billing/library.lcpkg");
+    let read = lcl_package::read(&std::fs::read(&bundle).unwrap())
+        .bundle
+        .expect("a bundle");
+    assert_eq!(read.document_name(), "library.lcl.xml");
+
+    let second = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-xml-second");
+    let _ = std::fs::remove_dir_all(&second);
+    std::fs::create_dir_all(&second).unwrap();
+    std::fs::copy(first.join("document.lcl"), second.join("document.lcl")).unwrap();
+    let output = run(&["unpack", bundle.to_str().unwrap(), second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        std::fs::read(second.join("libraries/acme/billing/library.lcl.xml")).unwrap(),
+        std::fs::read(&library).unwrap()
+    );
+    assert!(!second.join("libraries/acme/billing/library.lcl").exists());
+    let output = run(&["validate", second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    // The story's bundle carries the library in its spelling.
+    let output = run(&[
+        "build",
+        "--package",
+        second.join("document.lcl").to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let story = lcl_package::read(&std::fs::read(second.join("document.lcpkg")).unwrap())
+        .bundle
+        .expect("a bundle");
+    let held: Vec<&str> = story.files().map(|(path, _)| path).collect();
+    assert_eq!(
+        held,
+        ["document.lcl", "libraries/acme/billing/library.lcl.xml"]
+    );
+}
+
+#[test]
 fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it() {
     let first = copy_fixture("valid/92-own-library", "own-library-first");
     let library = first.join("libraries/acme/billing/library.lcl");
@@ -1700,12 +1794,16 @@ fn a_generated_layer_is_checked_has_no_plan_and_travels_in_the_bundle_of_its_sto
         "{}",
         stdout(&output)
     );
-    assert!(elsewhere.join("generated/payment-platform.lcl").is_file());
+    assert!(
+        elsewhere
+            .join("generated/payment-platform.lcl.xml")
+            .is_file()
+    );
     let output = run(&["validate", elsewhere.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
 
     // Without its layer, the document reports where it looked.
-    std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl")).unwrap();
+    std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl.xml")).unwrap();
     let output = run(&["validate", elsewhere.join("document.lcl").to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
     assert!(
@@ -1790,7 +1888,7 @@ fn unpack_checks_a_library_before_it_writes_it() {
 
 #[test]
 fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
-    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered.lcl");
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered.lcl.xml");
     let _ = std::fs::remove_file(&out);
     let out_text = out.to_string_lossy().into_owned();
     let arguments = [
@@ -1813,7 +1911,7 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     );
     let written = std::fs::read_to_string(&out).unwrap();
     let kept = std::fs::read_to_string(
-        root().join("crates/lcl-discover/tests/payment-platform/document.lcl"),
+        root().join("crates/lcl-discover/tests/payment-platform/document.lcl.xml"),
     )
     .unwrap();
     assert_eq!(written, kept);
@@ -1844,7 +1942,12 @@ fn discover_makes_the_folder_of_a_generated_layer_that_a_document_reads() {
         layer.to_str().unwrap(),
     ]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert!(layer.is_file());
+    // A layer named `.lcl` is written in YAML, the spelling its name gives.
+    assert!(
+        std::fs::read_to_string(&layer)
+            .unwrap()
+            .starts_with("lcl: 1.0\n")
+    );
     std::fs::write(
         story.join("document.lcl"),
         "lcl: 1.0\ndocument: {id: lifecycle, title: Lifecycle}\ngenerated:\n  - repository: payment-platform\noverrides:\n  model:\n    entities:\n      - {id: capture-payment, title: Capture the payment}\n",
@@ -1861,7 +1964,7 @@ fn discover_regenerates_a_layer_and_keeps_what_the_authors_document_names() {
     let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("regenerated-layer");
     let _ = std::fs::remove_dir_all(&story);
     std::fs::create_dir_all(&story).unwrap();
-    let layer = story.join("generated/payment-platform.lcl");
+    let layer = story.join("generated/payment-platform.lcl.xml");
     let layer_text = layer.to_str().unwrap();
     let first = run(&[
         "discover",
@@ -1902,6 +2005,11 @@ fn discover_regenerates_a_layer_and_keeps_what_the_authors_document_names() {
     ];
     let output = run(&arguments);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        std::fs::read_to_string(&layer)
+            .unwrap()
+            .starts_with("<?xml")
+    );
     let shown = stdout(&output);
     assert!(
         shown.contains("Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment` and the record `src-payments-capture-payment`."),
@@ -2021,7 +2129,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
     }
     let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("explored-layer");
     let _ = std::fs::remove_dir_all(&story);
-    let layer = story.join("generated/payment-platform.lcl");
+    let layer = story.join("generated/payment-platform.lcl.xml");
     let layer_text = layer.to_str().unwrap();
     let revision = "076d833c88aebe2da6ed245dddd7b36daf2badcd";
     let sample = "examples/repositories/payment-platform";
@@ -2073,7 +2181,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
         "{printed}"
     );
     let after = std::fs::read_to_string(&layer).unwrap();
-    assert_eq!(after.matches("claim: test-backed").count(), 13);
+    assert_eq!(after.matches(r#"claim="test-backed""#).count(), 13);
     let valid = run(&["validate", layer_text]);
     assert!(valid.status.success(), "{}", stdout(&valid));
 

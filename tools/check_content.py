@@ -8,7 +8,7 @@ another such license without its ``LICENSE``, a key it does not know, and an SVG
 code, reach the network or ignore the theme. A set of ``kind: badges`` holds no files: each
 entry is a product's name and, when it has one, its brand color, which the renderer draws as a
 badge (decision record 41). The folders of ``TRADEMARK_SETS``, ``logos`` alone, hold the
-trademarks of their owners outside the project's licenses (decision record 43): their set is
+trademarks of their owners outside the project's licenses (decision record 44): their set is
 under ``LicenseRef-Trademark``, every entry is a mark with its source and color, records the
 license its source gives whatever it is, may weigh 64 KiB, and the folder carries its notice in
 ``LICENSE``. With ``--reference``, given once for each page, it also compares the sets with the
@@ -54,7 +54,7 @@ ATTRIBUTES = {
 COLORS = ("currentColor", "none")
 LARGEST = 16 * 1024
 # The folders whose drawings are trademarks of their owners, outside the project's licenses
-# (decision record 43): the set's license is this one, every entry is a mark and records the
+# (decision record 44): the set's license is this one, every entry is a mark and records the
 # license its source gives, if any, and a logo may be as large as its owner draws it.
 TRADEMARK_SETS = ("logos",)
 TRADEMARK_LICENSE = "LicenseRef-Trademark"
@@ -161,7 +161,7 @@ def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = F
     if trademarks and not mark:
         problems.append(
             f"{label}: every asset of this set is the trademark of its owner; write "
-            "`trademark: true` (decision record 43)."
+            "`trademark: true` (decision record 44)."
         )
     if mark:
         needed = ("color", "source") if trademarks else ("owner", "color", "source")
@@ -346,12 +346,12 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     if trademarks and set_license != TRADEMARK_LICENSE:
         problems.append(
             f"{where}: `license` is `{TRADEMARK_LICENSE}`: the drawings of this set are the "
-            "trademarks of their owners, outside the project's licenses (decision record 43)."
+            "trademarks of their owners, outside the project's licenses (decision record 44)."
         )
     elif not trademarks and set_license == TRADEMARK_LICENSE:
         problems.append(
             f"{where}: only the folders {words(TRADEMARK_SETS)} hold trademarks outside the "
-            "project's licenses (decision record 43); a set here is under a license of decision "
+            "project's licenses (decision record 44); a set here is under a license of decision "
             "record 9."
         )
     elif not trademarks and "license" in manifest and set_license not in allowed:

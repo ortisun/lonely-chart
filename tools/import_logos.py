@@ -5,7 +5,7 @@ record 38). The drawings come from Simple Icons, whose package is under CC0 1.0 
 logos remain the trademarks of their owners, some under a license of their own. The project
 holds them in a folder of their own, outside its MIT and CC0 licenses, each recorded as a
 trademark with its source, its color, its owner's rules when Simple Icons gives them and its
-license when Simple Icons records one (decision record 43). The identifiers are those of
+license when Simple Icons records one (decision record 44). The identifiers are those of
 `lonely-chart/badges`, so that `logos.postgresql` and `badges.postgresql` name one product.
 
     uv run --with ruamel.yaml python tools/import_logos.py <package folder> --version 16.40.0 \\
@@ -184,7 +184,7 @@ def manifest_text(logos: list[Logo], version: str) -> str:
     head = (
         f"# The logos of {len(logos)} products, written by tools/import_logos.py from Simple\n"
         f"# Icons {version}. Each is a trademark of its owner, outside the project's licenses:\n"
-        "# read LICENSE before using one (decision record 43).\n"
+        "# read LICENSE before using one (decision record 44).\n"
         f"set: {SET}\nversion: {VERSION}\nlicense: {check_content.TRADEMARK_LICENSE}\nassets:\n"
     )
     return head + "\n".join(entry_line(logo) for logo in logos) + "\n"
@@ -245,7 +245,7 @@ The logo of each of {len(logos):,} products, from [Simple Icons](https://simplei
 
 **These logos are trademarks of their owners, outside the project's licenses.** The code of
 lonely-chart is under MIT and its content under CC0 1.0; this folder is under neither, and
-[`LICENSE`](LICENSE) says what that means (decision record 43). {hard} logos carry terms the
+[`LICENSE`](LICENSE) says what that means (decision record 44). {hard} logos carry terms the
 project's own content never carries, share-alike, non-commercial, no-derivatives or the GPL;
 the catalog lists them.
 

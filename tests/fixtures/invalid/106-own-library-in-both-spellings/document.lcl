@@ -1,0 +1,15 @@
+lcl: 1.0
+document:
+  id: own-library-twice
+  title: A library of the author's own written twice
+  language: en
+
+# The folder holds `acme/billing` twice, as `library.lcl.xml` and as `library.lcl`: the
+# compiler does not choose between them.
+imports:
+  - library: acme/billing
+    version: 0.2.0
+
+model:
+  entities:
+    - {id: bill, title: The bill, component: billing.invoice}

@@ -68,7 +68,7 @@ export interface ShowroomMark {
 /**
  * The marks of products of a manifest, by the file of each: its owner and its color. A mark is
  * shown as its owner draws it (decision record 38), and `make assets` checks that a mark gives
- * its color, and its owner outside a set of trademarks (decision record 43). An entry is
+ * its color, and its owner outside a set of trademarks (decision record 44). An entry is
  * written as a block, as in `messaging`, or on one line, as `tools/import_logos.py` writes it.
  *
  * @example

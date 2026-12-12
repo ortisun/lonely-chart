@@ -46,6 +46,14 @@ The extension decides the spelling: `.lcl.xml` is XML and `.lcl` is YAML. The ro
 the version of the language. `xsi:schemaLocation` pairs that namespace with the place of the
 XSD, which is what an editor reads to find it.
 
+The same XSD checks every file of LCL, not only a story: a library of your own,
+`libraries/<owner>/<name>/library.lcl.xml`
+([Make and share a library of your own](../libraries/make-and-share-a-library.md)), and the
+generated layer that `lonely-chart discover` writes, `generated/<repository>.lcl.xml`
+([Correct a generated story](../repository/correct-a-generated-story.md)). Keep each file in
+one spelling: after `convert`, remove the file you converted from, since a folder that holds
+a library or a layer twice is refused ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+
 ## Write a story
 
 Make a folder `stories` with the XSD beside it, and write `stories/a-letter.lcl.xml`. A
@@ -300,5 +308,6 @@ document of XML back as `document.lcl.xml`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The editor's setup as LemMinX 0.40.1 answered it: the address on GitHub answers 404, the association of the files makes a new document checked, and what the server gives ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | First written. |

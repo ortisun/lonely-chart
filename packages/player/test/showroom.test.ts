@@ -260,7 +260,8 @@ describe("the stories of the showroom", () => {
   test("show in Repositories documents of the repository whose plans cite evidence", () => {
     const documents = repositoryDocuments(repository.slice(0, -1));
     expect(documents.map((document) => document.slice(repository.length))).toEqual([...REPOSITORY_DOCUMENTS]);
-    for (const document of documents) expect(readFileSync(document, "utf8")).toMatch(/^evidence:$/m);
+    // A document of YAML lists `evidence:`, one of XML `<evidence>`.
+    for (const document of documents) expect(readFileSync(document, "utf8")).toMatch(/^(evidence:|\s*<evidence>)$/m);
   });
 
   test("say under each story what the didactic pass found, from the output of the command line", () => {

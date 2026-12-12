@@ -19,7 +19,7 @@ appearance of each reference with what it draws.
 
 | File | Required | What it holds |
 |---|---|---|
-| `document.lcl` | Yes | The story: a model, the view in the notation, and two or three scenes. It compiles in its folder with no diagnostic at all, not even an info |
+| `document.lcl.xml` | Yes | The story, in XML, which `make xml` validates against the XSD of LCL: a model, the view in the notation, and two or three scenes. It compiles in its folder with no diagnostic at all, not even an info |
 | `diagrams/<name>.mmd` | For a Mermaid notation | The native file. Every file of `diagrams/` is the `source` of a view of the document |
 | `fidelity.json` | Yes | The fidelity report below, which `crates/lcl/tests/gallery.rs` compares with what the compiler gives |
 | `README.md` | Yes | What the reference shows, how to start from it, and what the notation leaves out |
@@ -148,4 +148,5 @@ to oneself and a note, and addresses messages between the same two with `#n`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `block-diagram`, `flowchart` and `sequence`. |

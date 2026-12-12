@@ -25,23 +25,23 @@ export const LAYOUT_FIXTURES: readonly string[] = [
  * `tests/fixtures/valid/`: a canvas whose boxes are drawn by assets of an imported set
  * (decision record 35), compiled when the page is built.
  */
-export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas", "100-product-mark", "103-name-badges", "105-product-logos"];
+export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas", "100-product-mark", "103-name-badges", "108-product-logos"];
 
 /**
  * The folder of the diagram gallery, from the root of the repository: every folder of it that
- * holds a `document.lcl` is a reference the section Diagram gallery shows, compiled when the
- * page is built (design 25).
+ * holds a `document.lcl.xml`, in XML, or a `document.lcl`, in YAML, is a reference the section
+ * Diagram gallery shows, compiled when the page is built (design 25).
  */
 export const DIAGRAM_GALLERY = "libraries/diagrams";
 
 /**
  * The documents whose claims cite evidence in a repository, from the root of the repository,
  * which the section Repositories shows: the fixture of the language that holds every kind of
- * record, and the document `lonely-chart discover` writes from the sample payment platform,
- * kept beside the test of discovery (design 26). Exploring an entity of either lists what it
+ * record, and the document `lonely-chart discover` writes in XML from the sample payment
+ * platform, kept beside the test of discovery (design 26). Exploring an entity of either lists what it
  * rests on, with a link to the line.
  */
-export const REPOSITORY_DOCUMENTS: readonly string[] = ["tests/fixtures/valid/96-evidence/document.lcl", "crates/lcl-discover/tests/payment-platform/document.lcl"];
+export const REPOSITORY_DOCUMENTS: readonly string[] = ["tests/fixtures/valid/96-evidence/document.lcl", "crates/lcl-discover/tests/payment-platform/document.lcl.xml"];
 
 /** A finding of the didactic pass on a story, as the command line printed it. */
 export interface Finding {

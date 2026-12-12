@@ -96,14 +96,15 @@ enum Command {
     /// relation, and records of evidence point at their source, at the operations of
     /// `openapi.json` and at the tests that call them. Nothing of the repository is run, and
     /// its comments are never read. Every text is scanned for secrets first: one stops the
-    /// command, and nothing is written. The document is written to `<repository>.lcl` in
-    /// the current folder, never over a file that exists. With `--regenerate`, the layer
+    /// command, and nothing is written. The document is written in XML to
+    /// `<repository>.lcl.xml` in the current folder, never over a file that exists; an
+    /// `--out` that ends in `.lcl` gives it in YAML. With `--regenerate`, the layer
     /// `--out` names is replaced: identifiers are kept for what they point at, and what the
     /// author's documents beside its folder `generated` name is kept while its code is gone.
     Discover {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
-        /// The file to write; by default `<repository>.lcl` in the current folder.
+        /// The file to write; by default `<repository>.lcl.xml` in the current folder.
         #[arg(long)]
         out: Option<PathBuf>,
         /// The identifier of the repository; by default made from its folder's name.
@@ -132,7 +133,7 @@ enum Command {
     Explore {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
-        /// The generated layer whose claims are rewritten, `generated/<repository>.lcl`.
+        /// The generated layer whose claims are rewritten, `generated/<repository>.lcl.xml`.
         #[arg(long)]
         out: Option<PathBuf>,
         /// The full hash of the commit the files are at; by default read from Git's `HEAD`.
@@ -294,15 +295,12 @@ fn compile_file(file: &Path) -> Result<Compiled, ExitCode> {
                 plan: None,
             });
         };
-        let shown = match bundle.library() {
-            Some(_) => file.join(lcl::library::FILE),
-            None => shown,
-        };
+        let shown = file.join(package::disk_name(&bundle));
         let (source, diagnostics, plan) = if let Ok(text) = std::str::from_utf8(bundle.document()) {
-            let mut compilation = lcl::compile_in(text, &bundle);
+            let mut compilation = lcl::compile_as(text, bundle.syntax(), &bundle);
             // A library is checked as a library, and has no plan to build.
             if let Some(name) = bundle.library() {
-                compilation.diagnostics = lcl::library::check(name, text);
+                compilation.diagnostics = lcl::library::check_as(name, text, bundle.syntax());
                 compilation.plan = None;
             }
             (text.to_owned(), compilation.diagnostics, compilation.plan)
@@ -481,7 +479,8 @@ fn offline_source(file: &Path, source: &str) -> Result<offline::Source, ExitCode
     if package::is_bundle(file) {
         let reading = package::open(file)?;
         let bundle = reading.bundle.ok_or(ExitCode::from(UNUSABLE_INPUT))?;
-        return Ok(api::source_of(lcl_package::DOCUMENT, source, bundle));
+        let name = package::disk_name(&bundle);
+        return Ok(api::source_of(&name, source, bundle));
     }
     let name = file
         .file_name()

@@ -37,17 +37,19 @@ A component of a library is written `alias.identifier` in the `component` of an 
 as `networking.packet`. The plan holds the components of a library that entities name,
 after the document's own components, with the same qualified identifier
 ([the plan](plan.md)). A library is an LCL document with only `document`, whose `version` is
-the library's version, and `components`.
+the library's version, and `components`. It is written in XML, the primary spelling, and
+validated by the XSD of documents, `packages/contracts/lcl-1.0.xsd`, as any document is; a
+library in YAML is also read ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
 
 A `library` whose owner, the part before the `/`, is not `lonely-chart` names a library of
 the author's own, such as `acme/billing`: lowercase letters, digits and hyphens in each
 part, at most 64 bytes each. It is read from the story's folder at
-`libraries/<owner>/<name>/library.lcl`, has the same form, and its `document.id` is the part
-after the `/`. It is not listed on this page, which lists the official libraries
+`libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, has the same form, and
+its `document.id` is the part after the `/`. A folder that holds both files is `LCL-R044`. It is not listed on this page, which lists the official libraries
 ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md),
 [decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
-## `lonely-chart/kubernetes` 0.1.0
+## `lonely-chart/kubernetes` 0.1.1
 
 Components for stories about Kubernetes. Needed by Kubernetes Internals.
 
@@ -57,7 +59,7 @@ imports:
     version: 0.1.0
 ```
 
-Source: [`libraries/components/kubernetes/library.lcl`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/kubernetes/library.lcl),
+Source: [`libraries/components/kubernetes/library.lcl.xml`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/kubernetes/library.lcl.xml),
 under CC0 1.0.
 
 ### `pod` Pod
@@ -91,7 +93,7 @@ A container of a Pod. Its state is the one the kubelet reports for it. It starts
 A crashed container goes from `terminated` to `waiting` while the kubelet waits before it
 restarts it, longer after each crash (the reason `CrashLoopBackOff`), then to `running`.
 
-## `lonely-chart/networking` 0.1.0
+## `lonely-chart/networking` 0.1.1
 
 Components for stories about networks. Needed by the OSI Model.
 
@@ -101,7 +103,7 @@ imports:
     version: 0.1.0
 ```
 
-Source: [`libraries/components/networking/library.lcl`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/networking/library.lcl),
+Source: [`libraries/components/networking/library.lcl.xml`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/networking/library.lcl.xml),
 under CC0 1.0.
 
 ### `packet` Network packet
@@ -134,6 +136,7 @@ sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The official libraries are written in XML, at version 0.1.1 with the same components; a library of the author's own is `library.lcl.xml`, or `library.lcl` in YAML ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Libraries of the author's own, named `<owner>/<name>` and read from the story's folder ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `lonely-chart/kubernetes` 0.1.0, with `pod` and `container`, for Kubernetes Internals. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |

@@ -71,4 +71,4 @@ as its owner draws it, in the owner's color, never in the theme's
 of their owners, drawn by Simple Icons; the project gives no license to them, and some carry
 share-alike, non-commercial, no-derivatives or GPL terms. Read [`logos/LICENSE`](logos/LICENSE)
 and the owner's rules before publishing a story that shows one
-([decision record 43](../../docs/architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+([decision record 44](../../docs/architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).

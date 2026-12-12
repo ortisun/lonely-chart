@@ -73,7 +73,7 @@ A logo of `lonely-chart/logos` is drawn like a mark, in its brand color, and poi
 says that it is outside the project's licenses: `logos.postgresql, a trademark of its owner`,
 or `logos.apache-kafka, Apache-2.0, a mark of its owner` for one whose license Simple Icons
 records. Searching `postgres` finds the badge, the icon of SQL files and the logo, one under
-each set ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). The drawer's
+each set ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). The drawer's
 first opening fetches every set, the 6.1 MB of the logos among them, and takes about 400 ms
 on the computer of [the note](../../verification/2026-12-12-product-logos.md); the next ones
 take about 10 ms.
@@ -178,7 +178,7 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
-| 2026-12-12 | The drawer shows `lonely-chart/logos`, a logo as a trademark of its owner, and its first opening takes about 400 ms ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
+| 2026-12-12 | The drawer shows `lonely-chart/logos`, a logo as a trademark of its owner, and its first opening takes about 400 ms ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The drawer fetches the sets the first time it opens, and names a set that did not arrive ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The drawer shows the 3,537 badges of `lonely-chart/badges`, and the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The drawer shows the 1,430 icons of `lonely-chart/icons`, and finds a drawing by its name before its tags. |

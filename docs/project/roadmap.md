@@ -161,16 +161,28 @@ take both; `convert --to xml|yaml` writes one from the other; the golden present
 the templates of the studio are in XML ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
 [the XML spelling](../reference/xml.md)). What remains of it:
 
-*   The libraries of `libraries/components/` (`library.lcl`), the asset manifests, the
-    references of the diagram gallery and the generated layers that `discover` writes are
-    still in YAML. Their files keep the fixed names `library.lcl` and
-    `generated/<repository>.lcl`, which have no form in `.lcl.xml` yet; the compiler reads
-    their text in the spelling its first character gives.
+The files of LCL beyond the document were moved on 2026-12-12 ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)): the
+official libraries (`library.lcl.xml`, at 0.1.1), a library of the author's own, the
+references of the diagram gallery, the generated layers and what `discover` writes are in
+XML and validated by `make xml`; a bundle keeps each file under the name of its spelling; a
+folder that holds a library or a layer in both spellings is refused. YAML is still read
+everywhere. What remains of it:
+
+*   The asset manifests of `libraries/assets/` (`manifest.yaml`) are still in YAML. Their
+    move is decided and not built: an XSD of their own, generated from a definition in Rust,
+    in a namespace of their own, with `manifest.xml` read by `crates/lcl/build.rs`,
+    `crates/lcl/src/assets.rs`, `tools/check_content.py`, the three importers of
+    `tools/` and the readers of the player, including the bundles of asset sets that
+    [decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)
+    builds from the manifests.
 *   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
-    XML by the test `xml`; the fixtures of the reader of XML are in `tests/fixtures/xml/`.
-*   A bundle keeps its document at `document.lcl` in either spelling.
+    XML by the test `xml`; three valid fixtures, 02, 06 and 82, carry a twin of XML, and the
+    fixtures of the reader of XML are in `tests/fixtures/xml/`.
 *   The inspector of the studio shows and takes the value of a field in the short form of
-    YAML, such as `[760, 490]`, for a document of either spelling.
+    YAML, such as `[760, 490]`, for a document of either spelling. Showing it in the
+    document's own spelling, `760, 490` in XML, needs the description of a key and the
+    transactions to carry a value written as an attribute of XML.
+*   `discover --regenerate` rewrites a layer of YAML in YAML; it does not offer to convert it.
 *   The address on GitHub that a new document names for its XSD answers 404 until the
     repository is public and a release puts the XSD on `main`. LemMinX 0.40.1, the server
     of the Red Hat extension, validates and completes a document that names the XSD by a
@@ -291,7 +303,7 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     writes into a new folder ([design 21](../architecture/designs/21-bundles.md),
     [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)).
     A library of the author's own was built the same day: it lives in the story's folder at
-    `libraries/<owner>/<name>/library.lcl`, a story's bundle carries it, `build --package`
+    `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, a story's bundle carries it, `build --package`
     on it writes the bundle of the library, and `unpack` writes that bundle into another
     story's folder ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md),
     [the guide](../guide/libraries/make-and-share-a-library.md)).
@@ -392,7 +404,7 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     The set `logos` holds the 3,477 logos of Simple Icons, at the owner's request, as
     trademarks outside the project's licenses, every set reaching a page on demand
     ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md),
-    [decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+    [decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
     The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
@@ -476,7 +488,8 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
+| 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
+| 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The slide show was measured in Firefox and WebKit, and the editor's checks from the XSD with LemMinX, whose download of the address answers 404 ([the slide show](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md), [the editor](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

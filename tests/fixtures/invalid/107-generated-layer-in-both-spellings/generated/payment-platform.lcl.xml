@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="payment-platform-discovered" title="What discovery read in payment-platform"/>
+  <repositories>
+    <repository id="payment-platform" revision="076d833c88aebe2da6ed245dddd7b36daf2badcd" url="https://github.com/ortisun/lonely-chart" root="examples/repositories/payment-platform"/>
+  </repositories>
+  <evidence>
+    <source id="src-payments-authorize-payment" claim="unverified" repository="payment-platform" path="src/payments.ts" symbol="authorizePayment" lines="40, 56"/>
+    <source id="src-payments-capture-payment" claim="unverified" repository="payment-platform" path="src/payments.ts" symbol="capturePayment" lines="58, 65"/>
+    <interface id="openapi-get-payments-id" claim="documented" repository="payment-platform" path="openapi.json" operation="GET /payments/{id}"/>
+  </evidence>
+  <model>
+    <entities>
+      <entity id="authorize-payment" title="authorizePayment" evidence="src-payments-authorize-payment"/>
+      <entity id="capture-payment" title="capturePayment" evidence="src-payments-capture-payment"/>
+      <entity id="get-payment" title="GET /payments/{id}" evidence="openapi-get-payments-id"/>
+    </entities>
+    <relations>
+      <relation id="capture-payment-calls-authorize-payment" from="capture-payment" to="authorize-payment" label="calls" evidence="src-payments-capture-payment"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="code" size="1920, 1080" layout="right">
+      <appearances>
+        <appearance entity="authorize-payment" shape="rectangle" text="authorizePayment"/>
+        <appearance entity="capture-payment" shape="rectangle" text="capturePayment"/>
+        <appearance entity="get-payment" shape="rectangle" text="GET /payments/{id}"/>
+        <appearance relation="capture-payment-calls-authorize-payment"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <scenes>
+        <scene id="part-1" view="code">
+          <actions>
+            <reveal target="authorize-payment capture-payment capture-payment-calls-authorize-payment get-payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

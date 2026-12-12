@@ -158,7 +158,7 @@ and no paths: the player draws the product's name on its color in that frame.
 | `title` | string | What it shows, from the set's manifest |
 | `license` | string | Its SPDX license, its own or the set's. Example: `"CC0-1.0"` |
 | `attribution` | string, absent when none | The text a story that shows it must show, for an asset under CC BY 4.0 |
-| `mark.owner` | string, absent when the drawing is not a mark or its set does not record the owner | For the mark of a product, the company or foundation that owns it. Example: `"The Apache Software Foundation"`. A logo of `lonely-chart/logos` has none ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)) |
+| `mark.owner` | string, absent when the drawing is not a mark or its set does not record the owner | For the mark of a product, the company or foundation that owns it. Example: `"The Apache Software Foundation"`. A logo of `lonely-chart/logos` has none ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)) |
 | `mark.color` | string | The color the player draws the mark in, `#` and six uppercase hexadecimal digits, whatever the theme or the appearance's `stroke`; on a plate of the theme's text color when it has less than 3:1 against the canvas ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). Example: `"#231F20"` |
 | `mark.guidelines` | string, absent when none | The address of the owner's rules for the mark |
 | `badge.name` | string, absent when the asset is not a badge | For a badge, the product's name it shows. Example: `"PostgreSQL"` |
@@ -305,7 +305,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
+| 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | An asset gives the `badge` of a product, a name and a color drawn in the frame of a drawing without paths ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | An asset gives the `mark` of a product, which the player draws in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

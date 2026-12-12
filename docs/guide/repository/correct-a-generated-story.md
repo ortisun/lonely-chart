@@ -24,19 +24,21 @@ A story's folder holds two kinds of file:
 payment-lifecycle/
   document.lcl                     yours: the story, and what you correct
   generated/
-    payment-platform.lcl           discovery's: the layer of the repository
+    payment-platform.lcl.xml       discovery's: the layer of the repository
 ```
 
 ```mermaid
 flowchart LR
-    layer["generated/payment-platform.lcl<br/>written by discover"] -- "read by its repository" --> composed["one composed document"]
+    layer["generated/payment-platform.lcl.xml<br/>written by discover"] -- "read by its repository" --> composed["one composed document"]
     author["document.lcl<br/>written by you"] -- "generated: and overrides:" --> composed
     composed --> checked["checked and lowered<br/>as one document"]
 ```
 
 The diagram shows the two files becoming one document before any check. Your document
-names the layer under `generated`. The compiler reads it from `generated/<repository>.lcl`,
-applies your `overrides`, and checks and plays the result as one document. You never edit
+names the layer under `generated`. The compiler reads it from
+`generated/<repository>.lcl.xml`, in XML, the spelling discovery writes, or from
+`generated/<repository>.lcl`, a layer of YAML that an earlier discovery wrote, applies your
+`overrides`, and checks and plays the result as one document. You never edit
 the layer. Discovery owns it, and `discover --regenerate` writes over it when the code
 changes ([decision record 34](../../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 
@@ -48,11 +50,11 @@ file, and `discover` makes the folder `generated` when it is missing:
 ```bash
 lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
   --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd \
-  --id payment-platform --out generated/payment-platform.lcl
+  --id payment-platform --out generated/payment-platform.lcl.xml
 ```
 
 ```text
-Read 11 files of `payment-platform` at 076d833. Wrote `generated/payment-platform.lcl`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 076d833. Wrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 ```
 
 The layer holds the entities, such as `capture-payment`, the relations, such as
@@ -177,11 +179,11 @@ on a copy of the sample with that change, given the revision
 ```bash
 lonely-chart discover ../repo-copy/payment-platform \
   --revision 2222222222222222222222222222222222222222 \
-  --out generated/payment-platform.lcl --regenerate
+  --out generated/payment-platform.lcl.xml --regenerate
 ```
 
 ```text
-Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl`: 16 entities, 19 relations and 36 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 16 entities, 19 relations and 36 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment`, the relation `route-calls-capture-payment` and the record `src-payments-capture-payment`. A record kept is marked `stale` at the revision where it last held.
 note: `capture-payment` may now be `capture-funds`: both cite the same operation or tests. Move what names `capture-payment` to `capture-funds`, and the next regeneration drops `capture-payment`.
 Dropped 2 identifiers that no document names.
@@ -193,9 +195,15 @@ still prints `Checked 2 files: no problems.`: your overrides and your story stil
 `document.lcl`, and regenerate again. The old entity is dropped:
 
 ```text
-Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 Dropped 3 identifiers that no document names.
 ```
+
+A regeneration writes the layer in the spelling its name gives: a layer of YAML,
+`generated/<repository>.lcl`, from a discovery before [decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md), is rewritten in YAML. To
+move it to XML, run `lonely-chart convert --to xml generated/<repository>.lcl`, remove the
+YAML file, and regenerate with the new name: a folder that holds both is refused with
+`LCL-R049`.
 
 A regeneration also reports, as a note, a generated value that changed under one of your
 overrides, and, as a warning, an override that names an object the new layer no longer
@@ -205,13 +213,14 @@ has, which `LCL-R050` then reports in your document.
 
 | What you see | Why | What to do |
 |---|---|---|
-| `` error[LCL-R047]: The story's folder holds no `generated/payment-platform.lcl`, ... `` | Discovery has not written the layer | Run the `discover` command the message gives |
-| `` error[LCL-R048]: The generated layer `generated/payment-platform.lcl` was not read: ... `` | The compiler was given the document without its folder | Compile with `validate`, `build` or `serve`, which read the folder |
-| `` error[LCL-R049]: The generated layer `generated/payment-platform.lcl` holds `overrides`, ... `` | The layer has a problem, or was edited by hand | Run `lonely-chart validate generated/payment-platform.lcl`, and write the layer again with `discover` |
+| `` error[LCL-R047]: The story's folder holds no `generated/payment-platform.lcl.xml`, ... `` | Discovery has not written the layer | Run the `discover` command the message gives |
+| `` error[LCL-R048]: The generated layer `generated/payment-platform.lcl.xml` was not read: ... `` | The compiler was given the document without its folder | Compile with `validate`, `build` or `serve`, which read the folder |
+| `` error[LCL-R049]: The generated layer `generated/payment-platform.lcl.xml` holds `overrides`, ... `` | The layer has a problem, or was edited by hand | Run `lonely-chart validate generated/payment-platform.lcl.xml`, and write the layer again with `discover` |
+| `` error[LCL-R049]: The story's folder holds the generated layer of `payment-platform` twice, ... `` | The folder holds the layer as `.lcl.xml` and as `.lcl`, as after a `convert` | Keep the one the last discovery wrote, and remove the other |
 | `` error[LCL-R050]: No generated layer has the entity `capture`. ... `` | The override names an identifier the layer does not have | Copy the identifier from the layer |
 | `` error[LCL-R051]: The entity `issuer` is written in this document, not in a generated layer. ... `` | The override names an object of your own | Change it where you wrote it |
 | `` error[LCL-R002]: The entity `capture-payment` is already overridden. ... `` | Two overrides of one object | Write its changes in one override |
-| `` error: `--regenerate` replaces a generated layer: name it with `--out`. `` | `--regenerate` without the layer | Give `--out generated/<repository>.lcl` |
+| `` error: `--regenerate` replaces a generated layer: name it with `--out`. `` | `--regenerate` without the layer | Give `--out generated/<repository>.lcl.xml` |
 | `` error: `document.lcl` is not a layer that discovery wrote: ... `` | `--out` names your own document | Give the layer, never your document |
 | `` error: The layer replaced is the layer of `payment-platform`, not of `shop`. ... `` | `--id` names another repository | Leave `--id` out: it comes from the layer |
 
@@ -237,7 +246,7 @@ share one set of identifiers.
 ## Bundles and the studio
 
 `build --package` puts the layer into the bundle of your document, at
-`generated/<repository>.lcl`, and `unpack` writes it back beside the document
+`generated/<repository>.lcl.xml`, or `.lcl` for a layer of YAML, and `unpack` writes it back beside the document
 ([Move a story to another machine](../language/move-a-story-to-another-machine.md)).
 `serve` gives the studio the layer's text, so the studio compiles the same composed
 document. A step of a generated story has no `source` in the plan, because its action is
@@ -272,6 +281,7 @@ not written in your file: the studio does not edit it there.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Discovery writes the layer in XML, `generated/<repository>.lcl.xml`; a layer of YAML is still read and regenerated in YAML, and a folder that holds both is refused ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The runs were made again on 2026-12-12. |
 | 2026-12-12 | A document is `.lcl.xml`, in XML, or `.lcl`, in YAML, and both are read ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Regenerate after the code changes, with `discover --regenerate`. |
 | 2026-12-12 | First written, with generated layers and overrides. |

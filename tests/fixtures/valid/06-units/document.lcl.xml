@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="units" title="Every value carries its unit" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="wheel" title="Wheel"/>
+    </entities>
+  </model>
+
+  <views>
+    <!-- A hexadecimal color is quoted: after a space, # starts a comment. -->
+    <canvas id="garage" size="1920, 1080" background="#FAFAF7">
+      <appearances>
+        <!-- a token of the theme
+             a length, in scene units -->
+        <appearance entity="wheel" shape="ellipse" at="460, 440" size="200, 200" fill="#1F6FEB" stroke="accent" stroke-width="4" rotate="45deg"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="anyone">
+      <objectives>
+        <objective id="see-units">
+          <statement>See a duration, an angle, a length and a color written with their units.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="roll" view="garage" covers="see-units">
+          <actions>
+            <reveal target="wheel" duration="800ms"/>
+            <move target="wheel" to="1260, 440" duration="1.2s" easing="ease-in-out"/>
+            <wait duration="0.5s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -131,7 +131,7 @@ pub fn badge_frame(name: &str) -> Drawing {
 pub struct Mark {
     /// The company or foundation that owns the mark, such as `The Apache Software Foundation`,
     /// when its set records it. The logos of `lonely-chart/logos` do not: Simple Icons, where
-    /// they come from, does not say who owns each (decision record 43).
+    /// they come from, does not say who owns each (decision record 44).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
     /// The color the mark is drawn in: `#` and six uppercase hexadecimal digits.

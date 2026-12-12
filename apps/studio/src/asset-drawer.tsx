@@ -27,7 +27,7 @@ export interface AssetDrawerProps {
   readonly initialQuery?: string;
 }
 
-/** The license of the logos, which are their owners' trademarks outside the project's licenses (decision record 43). */
+/** The license of the logos, which are their owners' trademarks outside the project's licenses (decision record 44). */
 const TRADEMARK_LICENSE = "LicenseRef-Trademark";
 
 /**

@@ -18,7 +18,7 @@ imports:
 
 The states are those of the Kubernetes documentation, "Pod Lifecycle": the five phases of a
 Pod and the three states of a container. Their texts and transitions are listed in
-[the reference of the libraries](../../../docs/reference/libraries.md#lonely-chartkubernetes-010).
+[the reference of the libraries](../../../docs/reference/libraries.md#lonely-chartkubernetes-011).
 
 An appearance that writes `text` shows it before the state, so `{entity: web-2, text: web-2}`
 reads `web-2: Running`, and several Pods can be told apart.
@@ -27,6 +27,7 @@ reads `web-2: Running`, and several Pods can be told apart.
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.1.1 | 2026-12-12 | Written in XML, the primary spelling of LCL, as `library.lcl.xml` ([decision record 43](../../../docs/architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The components, their states and their transitions are the same; an import of `0.1.0` is satisfied by it. |
 | 0.1.0 | 2026-12-12 | First version, with `pod` and `container`, for Kubernetes Internals. |
 
 ## License

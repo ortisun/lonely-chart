@@ -49,7 +49,8 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 40 | [The technology icons are Tabler's, compiled into the compiler](0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md) | Accepted |
 | 41 | [A product without a licensed logo is named by a badge](0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md) | Accepted |
 | 42 | [Asset sets reach the browser as bundles loaded on demand](0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md) | Accepted |
-| 43 | [The logos of products are held as trademarks, outside the project's licenses](0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md) | Accepted |
+| 43 | [Every file of LCL is written in XML and checked by a generated XSD](0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md) | Accepted |
+| 44 | [The logos of products are held as trademarks, outside the project's licenses](0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before

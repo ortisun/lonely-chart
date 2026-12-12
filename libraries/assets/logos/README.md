@@ -7,7 +7,7 @@ The logo of each of 3,477 products, from [Simple Icons](https://simpleicons.org)
 
 **These logos are trademarks of their owners, outside the project's licenses.** The code of
 lonely-chart is under MIT and its content under CC0 1.0; this folder is under neither, and
-[`LICENSE`](LICENSE) says what that means (decision record 43). 75 logos carry terms the
+[`LICENSE`](LICENSE) says what that means (decision record 44). 75 logos carry terms the
 project's own content never carries, share-alike, non-commercial, no-derivatives or the GPL;
 the catalog lists them.
 

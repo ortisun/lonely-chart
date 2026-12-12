@@ -365,7 +365,7 @@ box of the theme ([the note](../../verification/2026-12-12-name-badges.md)).
 `lonely-chart/logos` holds the logo of each of the 3,477 products of Simple Icons, in its brand
 color. **The logos are trademarks of their owners and are outside the project's licenses**:
 the code of lonely-chart is under MIT and its content under CC0 1.0, and this set is under
-neither ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). Read
+neither ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). Read
 [the logo catalog](../../reference/logo-catalog.md#before-you-publish-a-story-with-logos)
 before you publish a story that shows one.
 
@@ -393,7 +393,7 @@ before you publish a story that shows one.
     license with attribution, and check the 75 logos the catalog lists under restrictive
     terms.
 
-Fixture 105, `tests/fixtures/valid/105-product-logos/document.lcl`, is the order service of
+Fixture 108, `tests/fixtures/valid/108-product-logos/document.lcl`, is the order service of
 fixture 103 drawn with logos: Python, PostgreSQL, Apache Kafka and Kubernetes. Copied into a
 folder of its own and built:
 
@@ -434,7 +434,7 @@ so it stands on a light plate, as the mark of `messaging.kafka` does
 ![The same canvas in the dark theme: Kafka's logo stands on a light plate](../../assets/libraries/logos-canvas-dark.jpg)
 
 Given a `stroke`, a logo is refused with `LCL-R061`, which calls it "the mark of a product"
-(fixture 106):
+(fixture 109):
 
 ```text
 error[LCL-R061]: `logos.postgresql` is the mark of a product, drawn as its owner draws it, in `#4169E1`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.
@@ -503,7 +503,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
-| 2026-12-12 | "Show a product by its logo", with fixtures 105 and 106 and the 3,477 logos of `lonely-chart/logos` ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
+| 2026-12-12 | "Show a product by its logo", with fixtures 108 and 109 and the 3,477 logos of `lonely-chart/logos` ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

@@ -14,7 +14,7 @@ Each folder holds:
 
 | File | What it is |
 |---|---|
-| `document.lcl` | The story: its model, its view and two or three scenes, valid with no diagnostic |
+| `document.lcl.xml` | The story: its model, its view and two or three scenes, valid with no diagnostic |
 | `diagrams/<name>.mmd` | The native file, for a notation that has one |
 | `fidelity.json` | Every appearance of the view: what it draws and the part of the file it maps, or the box or connector the layout made of it |
 | `README.md` | What the reference shows, how to start from it, and what the notation leaves out |

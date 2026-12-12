@@ -1,5 +1,5 @@
 ---
-title: "0043: The logos of products are held as trademarks, outside the project's licenses"
+title: "0044: The logos of products are held as trademarks, outside the project's licenses"
 type: decision
 area: architecture
 number: 43
@@ -7,7 +7,7 @@ status: accepted
 date: 2026-12-12
 ---
 
-# 0043: The logos of products are held as trademarks, outside the project's licenses
+# 0044: The logos of products are held as trademarks, outside the project's licenses
 
 Status: accepted on 2026-12-12. The owner chose it: "Eu quero mesmo são os logos de cada
 tecnologia. Mesmo as com licenças", what I really want are the logos of each technology, even

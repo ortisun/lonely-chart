@@ -175,7 +175,7 @@ file the parser cannot read in full is kept with what it could read, with a note
 One file, `<repository>.lcl` in the current folder, or the file `--out` names, whose folder
 it makes when missing. It never writes over a file, and it writes nothing into the
 repository. To correct the story without editing this file, write it as a generated layer,
-`--out generated/<repository>.lcl`, beside a document of your own that reads it
+`--out generated/<repository>.lcl.xml`, beside a document of your own that reads it
 ([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
 

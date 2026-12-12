@@ -12,7 +12,7 @@ This page lists every logo of the asset set `lonely-chart/logos`: the logo of ea
 [Simple Icons](https://simpleicons.org) 16.40.0 holds, drawn in its brand color. **The logos
 are trademarks of their owners, and they are outside the project's licenses**: the code of
 lonely-chart is under MIT and its content under CC0 1.0, and this set is under neither
-([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
 The list is complete: `make assets` compares its rows with the set's manifest, in the same
 order. How a document places a logo, and the rules every set follows, are in
 [the asset sets](assets.md#lonely-chartlogos-the-logo-of-a-product).
