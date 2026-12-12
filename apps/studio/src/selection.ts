@@ -68,10 +68,18 @@ export function pathOfKey(plan: Plan, view: string | null, key: string): string 
 export function spokenSelection(plan: Plan, paths: readonly string[]): string {
   if (paths.length === 0) return "Nothing is selected.";
   const names = paths.map((path) => titleOf(plan, path));
-  return `${names.join(", ")} ${names.length === 1 ? "is" : "are"} selected.`;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${list} ${names.length === 1 ? "is" : "are"} selected.`;
 }
 
-function titleOf(plan: Plan, path: string): string {
+/**
+ * The name a person knows a selected thing by: the entity's title, the relation's label, the
+ * appearance's own text, or its name in the document.
+ *
+ * @example
+ * titleOf(plan, "views/stack/appearances/transport"); // "Transport"
+ */
+export function titleOf(plan: Plan, path: string): string {
   const parts = path.split("/");
   const named = (id: string | undefined | null) =>
     id ? (plan.model.entities.find((each) => each.id === id)?.title ?? plan.model.relations.find((each) => each.id === id)?.label ?? id) : undefined;

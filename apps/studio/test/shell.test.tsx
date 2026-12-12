@@ -13,12 +13,19 @@ import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest";
 
+import dark from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import light from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { CODE_PREFERENCE, LOADING_DELAY_MS, Studio } from "../src/app.tsx";
 import { POLL_MS } from "../src/disk.ts";
 import { SAVE_DELAY_MS } from "../src/save.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// jsdom lays nothing out, and CodeMirror measures a range to scroll a selection into view.
+if (!Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+}
 
 const repository = resolve(import.meta.dirname, "../../..");
 const FIXTURE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
@@ -226,10 +233,24 @@ describe("the document", () => {
 
 describe("the selection", () => {
   const outlines = () => host.querySelectorAll("[data-selection] rect").length;
-  const clickNode = async (key: string) =>
+  // A press of the pointer on a node, or on the empty canvas, dragged by `dx`, `dy` pixels.
+  const press = async (key: string | null, options: { dx?: number; dy?: number; shift?: boolean } = {}) =>
     act(async () => {
-      host.querySelector(`[data-key='${key}']`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      const target = key === null ? host.querySelector(".studio-stage svg") : host.querySelector(`[data-key='${key}']`);
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100, shiftKey: options.shift ?? false };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      if (options.dx || options.dy) {
+        target?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 100 + (options.dx ?? 0) / 2, clientY: 100 + (options.dy ?? 0) / 2 }));
+        target?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 100 + (options.dx ?? 0), clientY: 100 + (options.dy ?? 0) }));
+      }
+      target?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 100 + (options.dx ?? 0), clientY: 100 + (options.dy ?? 0) }));
     });
+  const clickNode = (key: string) => press(key);
+  const key = async (name: string, shift = false) =>
+    act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: name, shiftKey: shift, bubbles: true, cancelable: true }));
+    });
+  const said = () => host.querySelector(".studio-announce")?.textContent;
 
   test("a click on the canvas selects the node, outlines it, shows its text in the code and says it", async () => {
     vi.useFakeTimers();
@@ -243,9 +264,7 @@ describe("the selection", () => {
     expect(FIXTURE.slice(shown.from, shown.to)).toBe("{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver}");
     expect(host.querySelector(".studio-announce")?.textContent).toBe("Receiver is selected.");
     // The empty canvas lets go of it.
-    await act(async () => {
-      host.querySelector(".studio-stage svg")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
+    await press(null);
     await settle();
     expect(outlines()).toBe(0);
     expect(host.querySelector(".studio-announce")?.textContent).toBe("Nothing is selected.");
@@ -267,6 +286,128 @@ describe("the selection", () => {
     expect(outlines()).toBe(0);
   });
 
+  test("Shift adds a node to the selection and takes it out again", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await clickNode("sender");
+    await press("receiver", { shift: true });
+    await settle();
+    expect(outlines()).toBe(2);
+    expect(said()).toBe("Sender → network and Receiver are selected.");
+    await press("sender", { shift: true });
+    await settle();
+    expect(outlines()).toBe(1);
+    expect(said()).toBe("Receiver is selected.");
+    // A click without Shift on a selected node makes it the only one.
+    await press("sender", { shift: true });
+    await clickNode("receiver");
+    await settle();
+    expect(outlines()).toBe(1);
+  });
+
+  test("Tab goes from object to object, and a second Escape lets Tab leave the canvas", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    (host.querySelector("main") as HTMLElement).focus();
+    await key("Tab");
+    await settle();
+    expect(said()).toBe("Sender → network is selected.");
+    await key("Tab");
+    await settle();
+    expect(said()).toBe("Receiver is selected.");
+    await key("Tab");
+    await settle();
+    expect(said()).toBe("Sender → network is selected.");
+    await key("Tab", true);
+    await settle();
+    expect(said()).toBe("Receiver is selected.");
+    await key("Escape");
+    await settle();
+    expect(outlines()).toBe(0);
+    const leaves = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    await act(async () => {
+      host.querySelector("main")?.dispatchEvent(leaves);
+      host.querySelector("main")?.dispatchEvent(tab);
+    });
+    expect(tab.defaultPrevented).toBe(false);
+  });
+});
+
+describe("the move", () => {
+  const press = async (key: string, dx: number, dy: number) =>
+    act(async () => {
+      const target = host.querySelector(`[data-key='${key}']`);
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 100 + dx, clientY: 100 + dy }));
+      target?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 100 + dx, clientY: 100 + dy }));
+    });
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const nudge = async (name: string, shift = false) =>
+    act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: name, shiftKey: shift, bubbles: true, cancelable: true }));
+    });
+
+  test("a drag writes the at of the box as one step of undo, and saves it", async () => {
+    vi.useFakeTimers();
+    const disk = { text: FIXTURE };
+    await render("document.lcl", fakeServe(disk).fetcher);
+    await settle();
+    // The canvas is 960 pixels wide in jsdom for a scene of 1920: a pixel is two units.
+    await press("receiver", 30, -20);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1300, 440], size: [360, 120], text: Receiver}");
+    expect(said()).toBe("Moved Receiver to 1300, 440.");
+    // The outline, 4 pixels outside the box, follows it to its new place.
+    expect(host.querySelector("[data-selection] rect")?.getAttribute("x")).toBe(String(1300 - 4 * 2));
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text).toContain("at: [1300, 440]");
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("a press that moves less than the threshold is a click, and moves nothing", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("sender", 1, 1);
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(said()).toBe("Sender → network is selected.");
+  });
+
+  test("the arrows nudge what is selected by one unit, and by ten with Shift", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("sender", 0, 0);
+    await nudge("ArrowRight");
+    await settle();
+    await nudge("ArrowDown", true);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: sender, shape: rectangle, at: [321, 490], size: [360, 120], text: Sender}");
+    expect(said()).toBe("Moved Sender → network to 321, 490.");
+  });
+
+  test("a connector is not moved, and the studio says why", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("sends-to", 40, 0);
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(said()).toBe("A connector follows the boxes it joins. Move one of them.");
+  });
+});
+
+describe("the cursor", () => {
+  const outlines = () => host.querySelectorAll("[data-selection] rect").length;
   test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
@@ -312,6 +453,33 @@ describe("the code", () => {
     // The studio's own write, read back at the next poll, changes nothing.
     await settle(POLL_MS);
     expect(codeView().state.doc.toString()).toBe(document.text);
+  });
+
+  test("keeps the document, its history and its place when the system changes theme", async () => {
+    vi.useFakeTimers();
+    const disk = { text: FIXTURE };
+    const serve = fakeServe(disk);
+    await render("document.lcl", serve.fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: 0, insert: "# A first line.\n" }, userEvent: "input.type" });
+    });
+    await settle();
+    const view = codeView();
+    const reads = serve.calls.filter((call) => call.method === "GET").length;
+    // The page gives a new fetcher and the dark tokens when the system turns dark.
+    const again: typeof fetch = (input, init) => serve.fetcher(input, init);
+    await act(() => root.render(<Studio address={{ root: ROOT, path: "document.lcl" }} fetcher={again} session={session} tokens={dark} storage={memoryStorage()} />));
+    await settle();
+    expect(codeView()).toBe(view);
+    expect(serve.calls.filter((call) => call.method === "GET").length).toBe(reads);
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text.startsWith("# A first line.")).toBe(true);
+    await act(async () => {
+      globalThis.document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text).toBe(FIXTURE);
   });
 
   test("undoes with Ctrl Z from anywhere, and the undone text is saved too", async () => {

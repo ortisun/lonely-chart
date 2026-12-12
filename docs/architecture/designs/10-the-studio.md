@@ -347,3 +347,21 @@ Each is one branch, with its test or fixture first.
     of the cursor, which the code already reads; and the active line of the code is
     translucent, since CodeMirror draws a selection under the lines. The showroom shows the
     state "A selection", ten states of the shell in all.
+*   **2026-12-12.** The first branch of step 7 is built, select, multiple selection and move
+    ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)): a click selects,
+    Shift adds or takes out, Tab and Shift Tab go from object to object in reading order,
+    Escape lets go and a second Escape lets Tab leave, a drag moves what is selected, and
+    the arrows nudge it by 1 unit, by 10 with Shift. Decided while building: a press becomes
+    a drag after 3 pixels on screen, so a click that trembles selects; the drag edits nothing
+    until the release, drawing at each frame a copy of the plan with the moved appearances
+    placed again, so one drag is one transaction, one step of undo and one save, which
+    makes "move carries the measure of the drag" hold by construction; each nudge is a step
+    of undo of its own; the place written is rounded to whole scene units; a move with one
+    node that cannot move moves nothing, and says why; the second half of decision 14, a
+    drag of a box that a `move` of the scene places changing that move's `to`, waits until
+    the plan says which action of the text wrote each step, which the storyboard of step 9
+    needs as well, and until then such a drag is refused with the way to do it in the code;
+    and the selection of the code stays one path, while the canvas selects several. The
+    showroom shows the state "Moved", eleven states of the shell in all. The run found that a
+    change of the system's theme opened the document again and lost its history, and the
+    branch corrects it.

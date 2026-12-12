@@ -57,6 +57,9 @@ describe("the selection", () => {
     expect(spokenSelection(plan, [])).toBe("Nothing is selected.");
     expect(spokenSelection(plan, ["views/stack/appearances/transport"])).toBe("Transport is selected.");
     expect(spokenSelection(plan, ["model/relations/covers-session"])).toBe("covers is selected.");
-    expect(spokenSelection(plan, ["views/stack/appearances/stack-title", "model/entities/session"])).toBe("The seven layers of the OSI model, Session are selected.");
+    expect(spokenSelection(plan, ["views/stack/appearances/transport", "views/stack/appearances/session", "views/stack/appearances/network"])).toBe(
+      "Transport, Session and Network are selected.",
+    );
+    expect(spokenSelection(plan, ["views/stack/appearances/stack-title", "model/entities/session"])).toBe("The seven layers of the OSI model and Session are selected.");
   });
 });

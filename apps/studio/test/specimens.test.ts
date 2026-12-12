@@ -7,7 +7,9 @@ import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 import { describe, expect, inject, test } from "vitest";
 
-import { SELECTED_PATH, UNCLOSED_TITLE, renderShellStates, unclosed } from "../src/specimens.tsx";
+import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
+
+import { MOVED_KEYS, SELECTED_PATH, UNCLOSED_TITLE, movedDocument, renderShellStates, unclosed } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -42,12 +44,13 @@ describe("the states of the shell in the showroom", () => {
       ["Does not compile", null, true],
       ["On the canvas", 0, true],
       ["A selection", 0, true],
+      ["Moved", 2, true],
       ["Last plan kept", 0, true],
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(9);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(10);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -72,6 +75,26 @@ describe("the states of the shell in the showroom", () => {
     const located = compiler.locate(SELECTED_PATH);
     expect([selected?.from, selected?.to]).toEqual([located.start?.index, located.end?.index]);
     expect(said("A selection")).toContain("Transport is selected.");
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection"]);
+    expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
+    expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved"]);
+  });
+
+  test("show a move whose text compiles to the places its canvas draws", async () => {
+    const compiler = await createCompiler(readFileSync(inject("compilerModule")));
+    const plan = compiler.compile(OSI).plan as Plan;
+    const moved = movedDocument({ plan, source: OSI });
+    expect(moved.source).toContain("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}");
+    const compiled = compiler.compile(moved.source);
+    expect(compiled.diagnostics).toEqual([]);
+    const end = (which: Plan) => {
+      const scene = which.stories[0]?.scenes[0];
+      return frameAt(new PlanIndex(which), { story: which.stories[0]?.id ?? "", path: [scene?.id ?? ""], timeMs: scene?.durationMs ?? 0 }).nodes;
+    };
+    const drawn = end(moved.plan);
+    const real = end(compiled.plan as Plan);
+    for (const key of [...MOVED_KEYS, "network"]) {
+      expect(drawn.find((node) => node.key === key)?.x).toBe(real.find((node) => node.key === key)?.x);
+    }
   });
 });
