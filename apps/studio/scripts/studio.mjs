@@ -66,6 +66,7 @@ if (process.argv.includes("--check")) {
     console.error(`${shown} differs from the studio built now (${[...differs, ...extra].join(", ")}). Run \`pnpm studio\` and commit the result.`);
     process.exit(1);
   }
+  console.log(`${shown} matches the studio.`);
 } else {
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });

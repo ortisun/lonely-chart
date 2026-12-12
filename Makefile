@@ -44,6 +44,7 @@ test-typescript:
 	pnpm -s contracts:check
 	pnpm -s offline:check
 	pnpm -s tokens:check
+	pnpm -s studio:check
 	pnpm -s typecheck
 	pnpm -s test
 	pnpm -s showroom
