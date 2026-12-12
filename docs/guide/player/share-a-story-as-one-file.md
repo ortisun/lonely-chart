@@ -61,7 +61,11 @@ The page does not offer **Open a plan**: it plays the plan it holds and no other
 
 Send the file as it is: by mail, in a chat, on a shared drive. The person who receives it
 needs only a browser. The file holds the document's text as it appears in the story, its
-titles, labels and notes, so send it only where that text may go.
+titles, labels and notes, so send it only where that text may go. A story that cites
+[evidence](../language/cite-evidence.md) also carries its repository's address, the paths
+of its files, the names of its symbols and tests and its revision, and shows them to the
+person who explores an entity: leave `url` out of a story about a private repository before
+you send it outside its team.
 
 The file keeps playing after lonely-chart changes, because it carries its own player. To
 give someone a later version of the story, build again and send the new file.
@@ -92,7 +96,9 @@ and images at the `blob:` addresses it makes itself to draw the PNG of
 [Export frame](export-a-frame.md), and nothing else. It makes no request: it loads no font,
 no image and no script from anywhere, and sends nothing. A document's text cannot change that, because the plan sits in
 the page as data that the browser never runs, with every `<` written as `\u003c`
-([the threat model](../../architecture/threat-model.md)).
+([the threat model](../../architecture/threat-model.md)). A link to the line of a record of evidence is followed only
+when the viewer clicks it, opens in a new tab and sends no referrer
+([Read what a claim rests on](play-a-story.md#read-what-a-claim-rests-on)).
 
 ## When it goes wrong
 
@@ -129,6 +135,7 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A story that cites evidence carries and shows its repository's address and paths; its links open only on a click, with no referrer. |
 | 2026-12-12 | The policy allows the `blob:` images of **Export frame**, and a bundle carries the sources between machines. |
 | 2026-12-11 | The file carries the license notices of the product and of `d3-color`, which it had carried with no notice. |
 | 2026-12-11 | The file explores entities, as the player does. |

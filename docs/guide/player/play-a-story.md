@@ -198,7 +198,9 @@ to, and the other views that show it. Then you return to the exact moment you le
     lit, and the rest dims. A panel titled **Exploring** opens above the outline.
 2.  **Read the panel.** It gives the title, the scene and time where the story waits, the
     entity's description, its state now when it has one ("Now: 0110 1001 …" for the
-    message), its relations, and the views it is **Seen in**, the current one marked.
+    message), its relations, the views it is **Seen in**, the current one marked, and, in a
+    story whose claims cite a repository, its **Evidence**
+    ([Read what a claim rests on](#read-what-a-claim-rests-on)).
 3.  **Go further.** A relation selects the entity at its other end; when the current view
     does not show it, the canvas changes to a view that does. A view of **Seen in** shows the
     same entity in that view. A click on another entity of the canvas selects it.
@@ -224,6 +226,40 @@ built again.
 Only entities can be selected: a box drawn with a text of its own, such as the receiver's
 layers in the view Hosts, is a drawing and not part of the model, so clicking it does
 nothing.
+
+## Read what a claim rests on
+
+A story generated from a repository, or written with
+[evidence](../language/cite-evidence.md), says for each entity what it rests on. Explore an
+entity, and the panel's **Evidence** lists every record it cites, in the order it cites
+them:
+
+1.  **The class in words,** in bold: "Cited as source-backed", "Cited as documented",
+    "Cited as unverified". The player says a claim is cited as such, never that it is
+    verified, since the compiler checks how a record is written, not whether it holds.
+2.  **What the record points at:** a symbol and its lines ("capturePayment, lines 58 to
+    65"), an operation ("POST /payments/{id}/capture"), or the names of a test, from its
+    group to the test.
+3.  **Where:** the file, and the first seven characters of the revision it was read at.
+    When the repository's `url` is on GitHub, GitLab or Codeberg, the file is a link to its
+    lines at that revision, with the host beside it: "src/payments.ts on github.com, at
+    076d833". The link opens in a new tab and sends no referrer. On any other host, or with
+    no `url`, the file is plain text with the repository's name: "src/a.ts in shop, at
+    2222222".
+4.  **A note,** and "Held last at 1a2b3c4" when the record no longer holds.
+
+In the section Repositories of [the showroom](browse-the-showroom.md), open "What
+discovery read in payment-platform", go to Part 5 and click capturePayment: the panel lists
+seven records, its source, its operation and the five tests that call it.
+
+![The player in the light theme, exploring capturePayment in the story discover wrote from the sample payment platform: capturePayment and its relations are lit on the canvas, and the panel lists its relations, the view Code, and its evidence, the first record "Cited as unverified, capturePayment, lines 58 to 65, src/payments.ts on github.com, at 076d833", the second "Cited as documented, POST /payments/{id}/capture".](../../assets/player/evidence-light.jpg)
+
+Every text of a record is shown as text: a note written as markup, such as
+`<img src=x onerror=...>`, reads as those characters, since a record comes from a
+repository the author may not control. A screen reader hears the number of records on
+selecting, "capturePayment, selected, in the view Code. 3 relations. 7 records of evidence.
+Escape returns to the story." A story with no evidence has no list; in one that has, an
+entity that cites none reads "Cites no evidence."
 
 ## Take a choice
 
@@ -274,6 +310,11 @@ when the system changes its appearance. The offline file reads it too, after its
     [design 2, contract 2](../../architecture/designs/02-the-studio-and-the-player.md#3-contracts))
     is not built; take the choice and use **Previous** to come back. A relation itself, or a
     connector, cannot be selected; the panel lists the relations.
+*   **The evidence of a relation is not shown.** A relation cannot be selected, so the
+    records it cites are in the plan but not in the panel.
+*   **A link is made for GitHub, GitLab and Codeberg only,** whose form of link the player
+    knows; a repository elsewhere, or behind an address with a user, a port, a query or a
+    fragment, gets its file as text.
 *   **The panel comes after the controls in the order of Tab.** From the canvas, Tab passes
     the playback controls before it reaches the panel; Escape and Backspace work from
     anywhere.
@@ -311,6 +352,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Exploring an entity lists the evidence it cites, with a link to the line on a host the player knows (design 26, Build step 4, [the section](#read-what-a-claim-rests-on)). |
 | 2026-12-11 | The outline and the list of scenes name a scene by its title ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The player of a story is at `/play.html`; the showroom took `/`, and an old address `/?plan=` goes on to `/play.html` ([Browse the showroom](browse-the-showroom.md)). |
 | 2026-12-11 | The address may name the theme with `?theme=light` or `?theme=dark`. |

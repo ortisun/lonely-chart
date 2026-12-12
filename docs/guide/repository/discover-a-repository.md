@@ -138,6 +138,12 @@ Checked 1 file: no problems. Built 1 plan.
 
 ![The last scene of the discovered story in the light theme: createPaymentServer calls PaymentStore and route; route calls createPayment, capturePayment, refundPayment and authorizePayment; those call money, checkAmount, checkCurrency, PaymentError and askIssuer, which calls signRequest; checkAmount and checkCurrency call MoneyError; the operation GET /payments/{id} stands alone at the bottom left. The side panel lists what is shown and the five scenes.](../../assets/repository/discovered-light.jpg)
 
+Select a box, capturePayment for one, and the panel lists the records it cites, each with a
+link to its lines when you gave `--url` of a repository on GitHub, GitLab or Codeberg
+([Read what a claim rests on](../player/play-a-story.md#read-what-a-claim-rests-on)). The
+file carries the address and the paths, so give `--url` only for a repository whose code may
+be shown to those you send the story to.
+
 The operation `GET /payments/{id}` stands alone: the server answers it inside `route`, with
 no function of that name.
 
@@ -185,7 +191,6 @@ writes over a file, and it writes nothing into the repository. See
 *   **Regeneration is not built.** A second discovery writes a new file; keeping the edits of
     an author and marking a claim `stale` come with the layers of
     [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md), Build step 5.
-*   **The player does not show the evidence yet**: it plays the boxes and arrows.
 
 ## Related pages
 
@@ -199,4 +204,5 @@ writes over a file, and it writes nothing into the repository. See
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The player shows the evidence of a selected box, with a link to its lines when `--url` names a known host. |
 | 2026-12-12 | First written, with the first cut of discovery. |
