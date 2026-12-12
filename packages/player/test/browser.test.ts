@@ -133,8 +133,13 @@ const chromePath = findChrome();
 // In continuous integration a missing browser is an error; on a machine without Chrome the
 // tests are skipped, and say so.
 const required = process.env.CI !== undefined;
+// A real browser plays a real story, so a test takes seconds, and longer on a loaded machine.
+// Each wait inside a test has its own budget of 20 seconds and fails with what it saw, so the
+// limit of a test is larger than that: vitest's default of 5 seconds cut a playthrough short
+// while the machine was busy, with no word of where the story was.
+const BROWSER_TIMEOUT_MS = 60_000;
 
-describe.skipIf(chromePath === undefined && !required)("the OSI model in Google Chrome", () => {
+describe.skipIf(chromePath === undefined && !required)("the OSI model in Google Chrome", { timeout: BROWSER_TIMEOUT_MS }, () => {
   let chrome: Chrome;
   const file = (): string => {
     const path = inject("pages")["osi-model"];
@@ -156,11 +161,11 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
   beforeAll(async () => {
     if (chromePath === undefined) throw new Error("Chrome is required here: install it, or name it in LONELY_CHART_CHROME.");
     chrome = await Chrome.launch(chromePath);
-  });
+  }, BROWSER_TIMEOUT_MS);
 
   afterAll(async () => {
     await chrome?.close();
-  });
+  }, BROWSER_TIMEOUT_MS);
 
   test("opens under its own policy, asks for nothing, and reports no error", async () => {
     const page = await opened();
