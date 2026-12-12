@@ -49,10 +49,13 @@ fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
 
 // ---------------------------------------------------------------------- groups
 
+/// A name written in a document, with where it is written.
+type Named<'a> = (&'a str, Span);
+
 /// The groups of a view, in the order written: each one's name, the span of its name, and
 /// its members with their spans, a reference through the view such as `hosts/sender` read as
 /// its name.
-fn groups_of(view: &Node) -> Vec<(&str, Span, Vec<(&str, Span)>)> {
+fn groups_of(view: &Node) -> Vec<(&str, Span, Vec<Named<'_>>)> {
     list(view, "appearances")
         .iter()
         .filter(|appearance| appearance.get("members").is_some())
