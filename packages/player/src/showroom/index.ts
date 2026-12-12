@@ -51,32 +51,43 @@ export interface ShowroomAsset {
   /** The name of the file, without `.svg`. */
   readonly id: string;
   readonly url: string;
-  /** For the mark of a product, its owner and the color the drawing is shown in. */
-  readonly mark?: { readonly owner: string; readonly color: string };
+  /** For the mark of a product, its owner when its set records one, and the color the drawing is shown in. */
+  readonly mark?: ShowroomMark;
 }
 
 const assetFiles = import.meta.glob<string>("../../../../libraries/assets/*/*.svg", { query: "?raw", import: "default", eager: true });
 const manifests = import.meta.glob<string>("../../../../libraries/assets/*/manifest.yaml", { query: "?raw", import: "default", eager: true });
 
+/** The mark of a product as the showroom shows it: in its color, with its owner when known. */
+export interface ShowroomMark {
+  /** The owner, when the set records it; the logos of `lonely-chart/logos` record none. */
+  readonly owner?: string;
+  readonly color: string;
+}
+
 /**
  * The marks of products of a manifest, by the file of each: its owner and its color. A mark is
  * shown as its owner draws it (decision record 38), and `make assets` checks that a mark gives
- * both.
+ * its color, and its owner outside a set of trademarks (decision record 44). An entry is
+ * written as a block, as in `messaging`, or on one line, as `tools/import_logos.py` writes it.
  *
  * @example
  * marksOf('assets:\n  - id: kafka\n    file: kafka.svg\n    trademark: true\n    owner: The ASF\n    color: "#231F20"\n').get("kafka.svg");
  * // { owner: "The ASF", color: "#231F20" }
+ * marksOf('assets:\n  - {id: "go", file: "go.svg", trademark: true, color: "#00ADD8"}\n').get("go.svg");
+ * // { color: "#00ADD8" }
  */
-export function marksOf(manifest: string): Map<string, { readonly owner: string; readonly color: string }> {
-  const marks = new Map<string, { owner: string; color: string }>();
+export function marksOf(manifest: string): Map<string, ShowroomMark> {
+  const marks = new Map<string, ShowroomMark>();
   for (const entry of manifest.replaceAll("\r\n", "\n").split(/\n {2}- /).slice(1)) {
-    if (!/\n {4}trademark: true\b/.test(entry)) continue;
-    const file = /file: (\S+)/.exec(entry)?.[1];
-    const owner = /\n {4}owner: (.+)/.exec(entry)?.[1]?.trim();
-    const color = /\n {4}color: "(#[0-9A-F]{6})"/.exec(entry)?.[1];
+    const line = entry.startsWith("{");
+    if (!(line ? /[{,] trademark: true[,}]/ : /\n {4}trademark: true\b/).test(entry)) continue;
+    const file = (line ? /[{,] ?file: "([^"]+)"/ : /file: (\S+)/).exec(entry)?.[1];
+    const owner = (line ? /, owner: "((?:[^"\\]|\\.)*)"/ : /\n {4}owner: (.+)/).exec(entry)?.[1]?.trim();
+    const color = (line ? /, color: "(#[0-9A-F]{6})"/ : /\n {4}color: "(#[0-9A-F]{6})"/).exec(entry)?.[1];
     // `make assets` refuses such an entry; the showroom refuses to show the mark in another color.
-    if (!file || !owner || !color) throw new Error(`A product mark of a manifest gives no file, owner or color in the form \`color: "#231F20"\`: ${entry.split("\n")[0]}`);
-    marks.set(file, { owner, color });
+    if (!file || !color) throw new Error(`A product mark of a manifest gives no file or color in the form \`color: "#231F20"\`: ${entry.split("\n")[0]}`);
+    marks.set(file, owner ? { owner, color } : { color });
   }
   return marks;
 }

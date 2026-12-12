@@ -415,8 +415,11 @@
           ]
         },
         "owner": {
-          "description": "The company or foundation that owns the mark.",
-          "type": "string"
+          "description": "The company or foundation that owns the mark, when its set records it.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

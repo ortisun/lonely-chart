@@ -401,7 +401,11 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     The set `badges` names 3,537 products by a badge, the product's name on its brand color,
     from the data of Simple Icons under CC0 and 60 products named without a color
     ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
-    The logos whose license allows them come next, then the other sets, the `ai` set first. The public catalog of sets and the kits that
+    The set `logos` holds the 3,477 logos of Simple Icons, at the owner's request, as
+    trademarks outside the project's licenses, every set reaching a page on demand
+    ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md),
+    [decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+    The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -484,6 +488,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The slide show was measured in Firefox and WebKit, and the editor's checks from the XSD with LemMinX, whose download of the address answers 404 ([the slide show](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md), [the editor](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |

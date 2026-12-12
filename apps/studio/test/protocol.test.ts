@@ -95,7 +95,7 @@ describe("the worker's sets", () => {
     expect((resultOf(opened) as { diagnostics: unknown[] }).diagnostics).toEqual([]);
     expect(fetched).toEqual([["lonely-chart/shapes"]]);
     const sets = await answerRequest(ready, { id: 2, method: "assetSets", args: [] }, fetchSets);
-    expect(fetched[1]).toHaveLength(5);
+    expect(fetched[1]).toHaveLength(6);
     expect((resultOf(sets) as { sets: Array<{ loaded: boolean }> }).sets.every((set) => set.loaded)).toBe(true);
   });
 

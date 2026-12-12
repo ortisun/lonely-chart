@@ -412,6 +412,24 @@ describe("the SVG renderer", () => {
     expect(element.querySelector("[style]")).toBeNull();
   });
 
+  test("draws a logo of lonely-chart/logos, which records no owner, in its color, the near-black of Kafka on a plate in the dark", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["product-logos"] as string) as Plan);
+    const drawn = (tokensOfTheme: typeof tokens) => {
+      const element = svg();
+      const renderer = createRenderer(element, themeFromTokens(tokensOfTheme));
+      renderer.setViewport(1000, 460);
+      renderer.render(frameAt(index, { story: "main", path: ["order"], timeMs: 5000 }));
+      return element;
+    };
+    const light = drawn(tokens);
+    expect(light.querySelector('[data-key="store"] g > path')?.getAttribute("fill")).toBe("#4169E1");
+    expect(light.querySelector('[data-key="cluster"] g > path')?.getAttribute("fill")).toBe("#326CE5");
+    expect(light.querySelector('[data-key="events"] g > rect')?.getAttribute("display")).toBe("none");
+    const dark = drawn(darkTokens);
+    expect(dark.querySelector('[data-key="events"] g > path')?.getAttribute("fill")).toBe("#231F20");
+    expect(dark.querySelector('[data-key="events"] g > rect')?.getAttribute("display")).not.toBe("none");
+  });
+
   test("draws the mark of a product in its owner's color, on a plate only where the canvas hides it", () => {
     const index = new PlanIndex(JSON.parse(inject("plans")["product-mark"] as string) as Plan);
     const drawn = (tokensOfTheme: typeof tokens) => {

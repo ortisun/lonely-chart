@@ -1,0 +1,21 @@
+{
+  "summary": "A logo of lonely-chart/logos, whose set records no owner, is given the accent color of the theme, which a mark does not take.",
+  "diagnostics": [
+    {
+      "code": "LCL-R061",
+      "message": "`logos.postgresql` is the mark of a product, drawn as its owner draws it, in `#4169E1`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 98,
+          "line": 18
+        },
+        "start": {
+          "column": 92,
+          "line": 18
+        },
+        "text": "accent"
+      }
+    }
+  ]
+}

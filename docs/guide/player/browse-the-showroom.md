@@ -296,6 +296,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Assets shows the 3,477 logos of `lonely-chart/logos`, each in its brand color and captioned "A trademark of its owner", and the file grows to 20.1 MiB ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |
 | 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | The tile The slide show, in six states and both themes ([the note](../../verification/2026-12-12-the-slide-show.md)). |

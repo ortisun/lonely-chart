@@ -576,9 +576,9 @@ export interface OfferedMark {
    */
   guidelines: string | null;
   /**
-   * The company or foundation that owns the mark.
+   * The company or foundation that owns the mark, when its set records it.
    */
-  owner: string;
+  owner: string | null;
 }
 /**
  * The answer of [`Editing::describe`].

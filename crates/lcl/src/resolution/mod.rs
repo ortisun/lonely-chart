@@ -595,8 +595,11 @@ impl<'a> Resolver<'a> {
             "LCL-R061",
             value.span,
             format!(
-                "`{name}` is a mark of {owner}, drawn as its owner draws it, in `{color}`, so it takes no `{key}`. Remove the `{key}`: only a drawing of a concept takes a color or a width of line.",
-                owner = mark.owner,
+                "`{name}` is {whose}, drawn as its owner draws it, in `{color}`, so it takes no `{key}`. Remove the `{key}`: only a drawing of a concept takes a color or a width of line.",
+                whose = mark
+                    .owner
+                    .as_ref()
+                    .map_or_else(|| "the mark of a product".to_owned(), |owner| format!("a mark of {owner}")),
                 color = mark.color,
             ),
         ));

@@ -148,8 +148,51 @@ def words_of(text: str) -> str:
     return re.sub(r"-+", "-", text)
 
 
-def read_badges(package: Path) -> list[Badge]:
-    """The badges of the data file of Simple Icons and of ``ADDED``, in the order of their ids."""
+def identifiers(entries: list[dict]) -> list[str]:
+    """The identifier of each entry of the data of Simple Icons, in the order of the file.
+
+    The badges and the logos take the same identifiers, so `badges.postgresql` and
+    `logos.postgresql` name one product. Two products of one name, such as two companies
+    called Backstage, take the words of Simple Icons' slug for the second.
+
+    >>> identifiers([{"title": "Backstage", "slug": "backstage", "hex": "9BF0E1"},
+    ...              {"title": "Backstage", "slug": "backstage_casting", "hex": "F22F46"}])
+    ['backstage', 'backstage-casting']
+    """
+    taken: set[str] = set()
+    names = []
+    for entry in entries:
+        title, slug, color = entry.get("title"), entry.get("slug"), entry.get("hex")
+        if not (isinstance(title, str) and isinstance(slug, str) and isinstance(color, str)):
+            raise Refused(f"an entry has no title, slug or hex: {entry}.")
+        if not re.fullmatch(r"[0-9A-F]{6}", color):
+            raise Refused(f"`{title}`: the hex `{color}` is not six uppercase digits.")
+        name = words_of(title)
+        if name in taken:
+            name = words_of(slug.replace("_", " "))
+        if name in taken or not name:
+            raise Refused(f"`{title}` gives the identifier `{name}`, which is taken.")
+        taken.add(name)
+        names.append(name)
+    return names
+
+
+def tags_of(entry: dict, name: str) -> list[str]:
+    """The words a product is also known by, from the aliases of its entry, as tags.
+
+    >>> tags_of({"aliases": {"aka": ["Postgres", "PostgreSQL"]}}, "postgresql")
+    ['postgres']
+    """
+    tags: list[str] = []
+    for alias in entry.get("aliases", {}).get("aka", []):
+        tag = words_of(alias)
+        if tag and tag != name and tag not in tags and check_content.TAG.match(tag):
+            tags.append(tag)
+    return tags
+
+
+def read_entries(package: Path) -> list[dict]:
+    """The entries of the data file of Simple Icons, after checking the package's license."""
     data_path = package / "data" / "simple-icons.json"
     if not data_path.is_file():
         raise Refused(f"{package} holds no data/simple-icons.json.")
@@ -159,31 +202,19 @@ def read_badges(package: Path) -> list[Badge]:
     entries = json.loads(data_path.read_text(encoding="utf-8"))
     if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
         raise Refused("data/simple-icons.json is not a list of entries.")
+    return entries
+
+
+def read_badges(package: Path) -> list[Badge]:
+    """The badges of the data file of Simple Icons and of ``ADDED``, in the order of their ids."""
+    entries = read_entries(package)
     badges: list[Badge] = []
     taken: set[str] = set()
     titles: set[str] = set()
-    for entry in entries:
-        title, slug, color = entry.get("title"), entry.get("slug"), entry.get("hex")
-        if not (isinstance(title, str) and isinstance(slug, str) and isinstance(color, str)):
-            raise Refused(f"an entry has no title, slug or hex: {entry}.")
-        if not re.fullmatch(r"[0-9A-F]{6}", color):
-            raise Refused(f"`{title}`: the hex `{color}` is not six uppercase digits.")
-        # Two products of one name, such as two companies called Backstage, take the
-        # identifier of Simple Icons' slug for the second.
-        name = words_of(title)
-        if name in taken:
-            name = words_of(slug.replace("_", " "))
-        if name in taken or not name:
-            raise Refused(f"`{title}` gives the identifier `{name}`, which is taken.")
+    for entry, name in zip(entries, identifiers(entries), strict=True):
         taken.add(name)
-        titles.add(title.casefold())
-        aliases = entry.get("aliases", {}).get("aka", [])
-        tags = []
-        for alias in aliases:
-            tag = words_of(alias)
-            if tag and tag != name and tag not in tags and check_content.TAG.match(tag):
-                tags.append(tag)
-        badges.append(Badge(name, title, f"#{color}", tags))
+        titles.add(entry["title"].casefold())
+        badges.append(Badge(name, entry["title"], f"#{entry['hex']}", tags_of(entry, name)))
     for title, tags in ADDED:
         if title.casefold() in titles:
             raise Refused(f"`{title}` is in the data of Simple Icons now; remove it from ADDED.")

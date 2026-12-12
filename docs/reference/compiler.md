@@ -477,7 +477,7 @@ an editable offline file carries under `sets`.
 | `tags` | list of strings | The words a search finds it by |
 | `license` | string | Its SPDX license |
 | `attribution` | string or null | The text a story that shows it must show |
-| `mark` | object or null | For the mark of a product, `owner`, `color` and `guidelines`, as in [an asset of the plan](plan.md#an-asset), named `OfferedMark` in the types; null for a drawing in the theme's color. The drawer draws a mark in its `color` |
+| `mark` | object or null | For the mark of a product, `owner`, null for a logo of `lonely-chart/logos`, `color` and `guidelines`, as in [an asset of the plan](plan.md#an-asset), named `OfferedMark` in the types; null for a drawing in the theme's color. The drawer draws a mark in its `color` |
 | `drawing` | object | `view_box`, `stroke_width` and `paths`, each `d`, `filled` and `stroked`: the form of [an asset of the plan](plan.md#an-asset), named `OfferedDrawing` and `OfferedPath` in the types so that they do not clash with the plan's |
 
 ### A description
@@ -625,6 +625,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The `owner` of an offered mark is null for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The module holds no drawing of an asset set: `createCompiler` takes `sets`, with `provideSet`, `missingSets`, `refresh`, their answers, a bundle of an asset set, `loaded` on an offered set, the exports `lcl_provide`, `lcl_missing` and `lcl_refresh`, and `@lonely-chart/compiler/folder` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | An offered asset gives the `mark` of a product, with its owner and color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

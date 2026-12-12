@@ -71,6 +71,7 @@ describe("the notices of what a built page bundles", () => {
     const notices = assetNotices(repository);
     expect(notices.map((notice) => `${notice.name} ${notice.version} (${notice.license})`)).toEqual([
       "lonely-chart/icons 0.1.0 (MIT)",
+      "lonely-chart/logos 0.1.0 (LicenseRef-Trademark)",
       "lonely-chart/messaging 0.1.0 (Apache-2.0)",
     ]);
     expect(notices[0]?.text).toMatch(/^MIT License\n\nCopyright \(c\) 2020-2026 Paweł Kuna/);

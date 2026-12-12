@@ -23,11 +23,12 @@ describe("a compiler given no set", () => {
       "lonely-chart/badges",
       "lonely-chart/icons",
       "lonely-chart/infrastructure",
+      "lonely-chart/logos",
       "lonely-chart/messaging",
       "lonely-chart/shapes",
     ]);
     expect(sets.every((set) => !set.loaded && set.assets.length === 0)).toBe(true);
-    expect(compiler.missingSets()).toHaveLength(6);
+    expect(compiler.missingSets()).toHaveLength(7);
     expect(compiler.missingSets(IMPORTS)).toEqual(["lonely-chart/shapes"]);
   });
 

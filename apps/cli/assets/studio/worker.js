@@ -49,6 +49,99 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+lonely-chart/logos 0.1.0 (LicenseRef-Trademark)
+
+The logos of lonely-chart/logos
+
+The 3,477 files of this folder are the logos of products, drawn by Simple Icons
+16.40.0 (https://simpleicons.org) after their owners' own drawings. The work of Simple
+Icons is under CC0 1.0, but each logo is a trademark of its owner and may be protected by
+copyright. The logos are NOT under the MIT license of lonely-chart nor under the CC0 1.0
+of its content: the project gives no license to them, and no right to use them.
+
+Using a logo to refer to its product, in the colors and proportions its owner gives, is
+how Simple Icons and the owners' rules mostly allow it. A story that shows a logo does not
+say that the owner endorses it. Before showing a logo in a product, a publication or an
+advertisement, read the owner's rules: the manifest gives their address under
+`guidelines` when Simple Icons records it, and the drawing's origin under `source`.
+
+Simple Icons records a license for 203 of the logos. Those under a Creative Commons
+license with attribution carry their `attribution`, the text a story must show beside them.
+Those marked below as restrictive ask what the project's own content never asks: to share
+alike, not to sell, not to change, or the terms of the GPL. Check them before you publish.
+
+Apache-2.0, https://spdx.org/licenses/Apache-2.0.html:
+    ab-download-manager, aiohttp, airbrake, alacritty, apache, apache-airflow, apache-ant, apache-arrow, apache-avro, apache-cassandra, apache-cloudstack, apache-cordova, apache-couchdb, apache-dolphinscheduler, apache-doris, apache-druid, apache-echarts, apache-flink, apache-freemarker, apache-groovy, apache-guacamole, apache-hadoop, apache-hbase, apache-hive, apache-jmeter, apache-kafka, apache-kylin, apache-lucene, apache-maven, apache-netbeans-ide, apache-nifi, apache-openoffice, apache-parquet, apache-pdfbox, apache-pulsar, apache-rocketmq, apache-solr, apache-spark, apache-storm, apache-superset, apache-tomcat, authelia, fluentd, gleam, jhipster, material-design-icons, owasp-dependency-check, rook, salt-project
+
+MIT, https://spdx.org/licenses/MIT.html:
+    ajv, backbone-js, bootstrap, browserslist, cheerio, conventional-commits, deno, github-copilot, gnu-bash, gradle-play-publisher, iconify, javascript, mantine, nano-stores, omarchy, packagist, phosphor-icons, sanity, setuptools, sqlalchemy, stopstalk, storybook, textual, typeorm, umami, v, vala, vuetify, wayland, zod
+
+CC-BY-SA-4.0 (restrictive), https://spdx.org/licenses/CC-BY-SA-4.0.html:
+    bioconductor, devuan, dicebear, dolibarr, floorp, forgejo, freecodecamp, gimp, iota, kiwix, minds, monero, niri, open-source-hardware, openbao, oshkosh, pandoc, peertube, php, r, rocky-linux, rust, sagemath, sidekiq, softcatala, spacemacs, svg, zig, zola
+
+CC-BY-4.0, https://spdx.org/licenses/CC-BY-4.0.html:
+    angular, development-containers, gin, godot-engine, jekyll, kando, ngrx, nixos, opentelemetry, pelican, purescript, radiant-earth, rocksdb, root, solidity, three-0-seconds-of-code, vivaldi, webgpu, yarn
+
+CC0-1.0, https://spdx.org/licenses/CC0-1.0.html:
+    activitypub, ada, aspire, codeberg, dot-net, gnu-social, gulp, hashcat, liberapay, markdown, simple-icons, sourcehut
+
+CC-BY-SA-3.0 (restrictive), https://spdx.org/licenses/CC-BY-SA-3.0.html:
+    canonical, debian, f-droid, gtk, inkscape, ipfs, jenkins, luanti, maas, neovim, snapcraft
+
+GPL-3.0-only (restrictive), https://spdx.org/licenses/GPL-3.0-only.html:
+    akaunting, deluge, garuda-linux, greasy-fork, kitty, monkeytype, mx-linux, weblate
+
+MPL-2.0, https://spdx.org/licenses/MPL-2.0.html:
+    libreoffice-base, libreoffice-calc, libreoffice-draw, libreoffice-impress, libreoffice-math, libreoffice-writer, spidermonkey
+
+BSD-3-Clause, https://spdx.org/licenses/BSD-3-Clause.html:
+    have-i-been-pwned, lobsters, openjdk, sphinx, vega
+
+CC-BY-3.0, https://spdx.org/licenses/CC-BY-3.0.html:
+    android, exercism, flatpak, git
+
+CC-BY-NC-4.0 (restrictive), https://spdx.org/licenses/CC-BY-NC-4.0.html:
+    cocoapods, let-s-encrypt, nodebb, rubocop
+
+GPL-3.0-or-later (restrictive), https://spdx.org/licenses/GPL-3.0-or-later.html:
+    appmanager, gnu-privacy-guard, kicad, quicklook
+
+CC-BY-NC-ND-4.0 (restrictive), https://spdx.org/licenses/CC-BY-NC-ND-4.0.html:
+    gamebanana, pycqa, tauri
+
+CC-BY-NC-SA-4.0 (restrictive), https://spdx.org/licenses/CC-BY-NC-SA-4.0.html:
+    misskey, robot-framework, vue-js
+
+CC-BY-SA-2.5 (restrictive), https://spdx.org/licenses/CC-BY-SA-2.5.html:
+    gentoo, redmine, ruby
+
+GPL-2.0-or-later (restrictive), https://spdx.org/licenses/GPL-2.0-or-later.html:
+    freedesktop-org, gnu-emacs, mercurial
+
+CC-BY-ND-4.0 (restrictive), https://spdx.org/licenses/CC-BY-ND-4.0.html:
+    jpeg, slint
+
+AGPL-3.0-only (restrictive), https://spdx.org/licenses/AGPL-3.0-only.html:
+    anki
+
+AGPL-3.0-or-later (restrictive), https://spdx.org/licenses/AGPL-3.0-or-later.html:
+    hedgedoc
+
+CC-BY-2.5, https://spdx.org/licenses/CC-BY-2.5.html:
+    jabber
+
+CC-BY-NC-SA-3.0 (restrictive), https://spdx.org/licenses/CC-BY-NC-SA-3.0.html:
+    sass
+
+CC-BY-SA-2.0 (restrictive), https://spdx.org/licenses/CC-BY-SA-2.0.html:
+    gnu
+
+GPL-2.0-only (restrictive), https://spdx.org/licenses/GPL-2.0-only.html:
+    fish-shell
+
+Unlicense, https://spdx.org/licenses/Unlicense.html:
+    ocaml
+
 lonely-chart/messaging 0.1.0 (Apache-2.0)
 
 The file kafka.svg of this set is the logo of Apache Kafka, from
