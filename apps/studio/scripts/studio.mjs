@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { build } from "vite";
 
 import { INPUTS_SECTION, buildWasm, sectionOf, wasmFingerprint, withSection } from "../../../packages/compiler/scripts/wasm.mjs";
-import { bundledPackages, noticesComment, readNotice } from "../../../packages/player/src/notices.ts";
+import { assetNotices, bundledPackages, noticesComment, readNotice } from "../../../packages/player/src/notices.ts";
 
 const studio = resolve(import.meta.dirname, "..");
 const repository = resolve(studio, "../..");
@@ -44,8 +44,9 @@ for (const file of built) {
   else files.set(file.fileName, typeof file.source === "string" ? file.source : Buffer.from(file.source));
 }
 // The worker is an asset of the build, so its modules are not listed: it bundles the compiler's
-// package and the product's own code, whose notice is the product's.
-files.set("worker.js", `/*!\n${noticesComment(readNotice(repository), []).replaceAll("*/", "* /")}\n*/\n${files.get("worker.js")}`);
+// package and the product's own code, whose notice is the product's, and it loads the
+// compiler's module, which holds the official asset sets, so it carries their notices too.
+files.set("worker.js", `/*!\n${noticesComment(readNotice(repository), assetNotices(repository)).replaceAll("*/", "* /")}\n*/\n${files.get("worker.js")}`);
 const check = process.argv.includes("--check");
 // The check reads the fingerprint of the committed module and does not build one, since a
 // module built here may differ in its bytes from one built on another platform.

@@ -3,14 +3,16 @@ title: "The asset sets"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every asset set under libraries/assets/: the keys of a manifest, what an SVG may hold, the check, the importer of Excalidraw libraries, and each asset."
+summary: "Every asset set under libraries/assets/: the keys of a manifest, what an SVG may hold, the check, the importers of Excalidraw libraries and of Tabler Icons, and each asset."
 ---
 
 # The asset sets
 
 This page lists every asset set of the repository, with the keys of its manifest, the rules
 its files follow and each asset it holds. The list is complete: `make assets` compares the
-tables of this page with the manifests and fails when they differ. How to add an asset is
+tables of this page with the manifests and fails when they differ. The 1,430 technology icons
+of `lonely-chart/icons` are listed on a page of their own, [the icon catalog](icon-catalog.md),
+which the same check compares. How to add an asset is
 in [Add an asset to a set](../guide/libraries/add-an-asset.md), and why every asset carries
 a license is in [the monorepo, rule 2](../architecture/monorepo.md#the-rules).
 
@@ -42,15 +44,22 @@ drawing of every set.
 
 ## A set
 
-A set is a folder of `libraries/assets/` with three kinds of file:
+A set is a folder of `libraries/assets/` with these files:
 
 | File | What it is |
 |---|---|
 | `manifest.yaml` | The name, version and license of the set, and one entry for every file |
 | `README.md` | What the set is for and the history of its versions |
+| `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records |
 | `<id>.svg` | One asset, listed in the manifest |
 
-Any other file in the folder is a problem of the check. A set is versioned on its own, by
+Any other file in the folder is a problem of the check. The compiler holds every folder of
+`libraries/assets/`: its build script, `crates/lcl/build.rs`, lists them in the order of their
+names into `lcl::assets::OFFICIAL`, so a new folder needs no line of code. The manifest it
+compiles in leaves out the keys `sha256`, `source` and `author` of each entry, which only the
+check reads. Every page the product builds that carries the compiler or the drawings of a plan
+carries each set's `LICENSE` with the notices of what it bundles: the offline file of
+`build --html`, the studio's worker and the showroom. A set is versioned on its own, by
 [Semantic Versioning](https://semver.org/): a new asset raises the minor version, a changed
 drawing the patch version, and a removed or renamed asset is a breaking change.
 
@@ -157,6 +166,7 @@ file it is in, and ends with 1 when there is one:
 | A version that is not semantic | ``shapes/manifest.yaml: `version` is `1.0`, not a semantic version such as `0.1.0`.`` |
 | An element that is not a shape | ``shapes/box.svg: the element `script` is not allowed; an asset holds only shapes: svg, g, path, rect, circle, ellipse, line, polyline, polygon, title and desc.`` |
 | An attribute that is not allowed | ``shapes/box.svg: the attribute `onclick` of `rect` is not allowed.`` |
+| A license whose text is missing | `shapes: assets under MIT need the text of the license beside them. Add it to LICENSE, which a page the product builds carries.` |
 | A color written in the file | ``shapes/box.svg: `stroke` is `#1d5bd1`; an asset takes its color from the theme, so it is `currentColor` or `none`.`` |
 | A document type or an entity | `shapes/box.svg: the file declares a document type or an entity; an asset has neither.` |
 | No `viewBox` | ``shapes/box.svg: the root `svg` has no `viewBox`, so the asset cannot be scaled.`` |
@@ -165,13 +175,17 @@ file it is in, and ends with 1 when there is one:
 | This page misses an asset | ``assets.md: the set `lonely-chart/shapes` has no row for `box: Box: box, container`.`` |
 | This page has an asset too many | ``assets.md: the set `lonely-chart/shapes` has a row for `cube: Cube: cube`, which its manifest does not have.`` |
 | This page names another version | `assets.md: the sets are ['lonely-chart/shapes 0.2.0'], while the manifests give ['lonely-chart/shapes 0.1.0'].` |
+| A set in two pages | ``icon-catalog.md: the set `lonely-chart/icons 0.1.0` has a second section.`` |
 
 Each line of this table is a test of `tools/test_check_content.py`. A set with no problem
 gives:
 
 ```text
-Checked 4 asset sets with 36 assets: no problems.
+Checked 5 asset sets with 1466 assets: no problems.
 ```
+
+`make assets` gives `--reference` once for each page that lists sets, this one and the icon
+catalog, and reads them together: each set has its section in one of them.
 
 ## The importer of Excalidraw libraries
 
@@ -193,6 +207,7 @@ uv run --with ruamel.yaml python tools/import_excalidrawlib.py <file> --set <fol
 | `--license` | Yes | The license of the library, allowed as an asset's license is above |
 | `--source`, `--author` | Unless the license is `CC0-1.0` with no source | Where the library was taken from and who made it, written into every entry |
 | `--attribution` | For `CC-BY-4.0` | The text a story that uses an asset must show |
+| `--license-file` | For a license other than `CC0-1.0` and `CC-BY-4.0`, such as `MIT` | The text of the library's license, written into the set's `LICENSE` |
 | `--tag` | No, repeatable | A word every asset is found by, after the words of its name |
 | `--root` | No | Another folder of sets, for a try outside the repository |
 | `--report` | No | A file for the report as JSON: the library's sha256, and for each item its id, bytes, `viewBox`, elements by type and what changed, or why it was refused |
@@ -234,13 +249,47 @@ bytes on every run, and nothing from the file is written into an SVG but numbers
 |---|---|---|
 | The whole file | More than 4 MiB, not UTF-8, not JSON, a `type` other than `excalidrawlib`, a `version` other than 1 or 2, a key twice in one object, `NaN` or `Infinity`, nested deeper than 32, a string of more than 64 KiB, more than 500 items or 20,000 elements, no item, a symbolic link | ``library.excalidrawlib: refused: the key `type` appears twice in one object.`` |
 | One item | More than 1,000 elements, 5,000 points in one element or 20,000 in the item, a coordinate beyond 1,000,000 or not a number, nothing left to draw, an SVG over 16,384 bytes | `every-case.excalidrawlib: item 8 "Picture": refused: nothing is left to draw.` |
-| The command | A folder that exists, a license outside the policy, a library from outside without `--source` and `--author`, a tag that is not lowercase words | ``library.excalidrawlib: not imported: the folder `taken` already exists; import into a new set.`` |
+| The command | A folder that exists, a license outside the policy, a library from outside without `--source` and `--author`, a license such as MIT without `--license-file`, a tag that is not lowercase words | ``library.excalidrawlib: not imported: the folder `taken` already exists; import into a new set.`` |
 
 Each line of these tables is a test of `tools/test_import_excalidrawlib.py`, on the libraries
 of `tests/conformance/excalidraw-library/`.
 
+## The importer of Tabler Icons
+
+`tools/import_tabler_icons.py` writes `lonely-chart/icons` from the package `@tabler/icons`
+that npm serves, after its integrity is checked against the one npm records:
+
+```bash
+uv run --with ruamel.yaml python tools/import_tabler_icons.py <package folder> --version 3.57.0
+```
+
+It keeps the outline icons of nine categories of Tabler (Development, Database, Computers,
+Devices, System, Version control, Charts, Electrical and Logic), the files of a type and of
+code of the category Document, such as `file-type-ts` and `file-code`, and never the category
+Brand,
+whose icons are drawings of other companies' logos
+([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
+In each file it drops the first path, `M0 0h24v24H0z`, drawn in `none`, which only marks the
+grid; drops the attributes `class`, `width` and `height`; and adds a `<title>`, the name in
+words, so `device-desktop` becomes "Device desktop". Every path stays as Tabler draws it. The
+tags of an entry are the category, then Tabler's own tags, each written as a tag of the check
+and kept once. Each entry records `license: MIT`, the file it came from as `source`, and the
+authors of Tabler Icons as `author`. The import writes the whole folder, with Tabler's
+`LICENSE`, and the rows of [the icon catalog](icon-catalog.md) between its two markers; it
+refuses a package whose license is not MIT, an element that is not a path, an attribute or a
+color it does not expect and a grid that is not 24 by 24, and then writes nothing:
+
+```text
+Wrote lonely-chart/icons: 1430 icons, and their rows in docs/reference/icon-catalog.md.
+```
+
+Its tests, in `tools/test_import_tabler_icons.py`, build a package of three icons, one of them
+in the category Brand, and check the set it writes with `make assets`.
+
 ## The sets
 
+`icons` holds 1,430 technology icons of [Tabler Icons](https://tabler.io/icons) 3.57.0 under
+the MIT license, listed in [the icon catalog](icon-catalog.md).
 `shapes` and `annotations` are drawn for the project by hand. `infrastructure` is imported
 from an Excalidraw library drawn for the project,
 `tests/conformance/excalidraw-library/infrastructure.excalidrawlib`, and a test imports it
@@ -335,6 +384,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
 | 2026-12-12 | `lonely-chart/messaging` 0.1.0 with the logo of Apache Kafka, the keys `owner`, `color` and `guidelines` of a product mark, and the rule that a mark is drawn in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The studio's asset drawer offers the sets. |
 | 2026-12-12 | How a document places an asset, and the name a document writes ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

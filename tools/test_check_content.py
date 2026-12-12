@@ -51,10 +51,36 @@ def test_the_real_sets_pass():
 def test_the_real_reference_matches_the_manifests():
     assert (
         check_content.check(
-            ROOT / "libraries" / "assets", reference=ROOT / "docs" / "reference" / "assets.md"
+            ROOT / "libraries" / "assets",
+            reference=[ROOT / "docs" / "reference" / "assets.md", ROOT / "docs" / "reference" / "icon-catalog.md"],
         )
         == []
     )
+
+
+def test_a_set_listed_in_no_reference_page_fails():
+    problems = check_content.check(ROOT / "libraries" / "assets", reference=ROOT / "docs" / "reference" / "assets.md")
+    assert len(problems) == 1
+    assert "lonely-chart/icons 0.1.0" in problems[0]
+
+
+def test_a_set_under_mit_carries_the_text_of_its_license(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace(
+        "    title: Box\n", "    title: Box\n    license: MIT\n    source: https://example.org\n    author: Someone\n"))
+    assert problems_of(folder) == [
+        "shapes: assets under MIT need the text of the license beside them. Add it to LICENSE, "
+        "which a page the product builds carries."
+    ]
+    (folder / "LICENSE").write_text("MIT License\n")
+    assert problems_of(folder) == []
+
+
+def test_a_set_under_cc0_needs_no_license_file(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    assert not (folder / "LICENSE").exists()
+    assert problems_of(folder) == []
 
 
 def test_a_correct_set_passes(tmp_path):

@@ -406,6 +406,8 @@ export function renderShellStates(options: {
     storyboardHeight?: number;
     /** Whether the asset drawer is open over the canvas. */
     drawer?: boolean;
+    /** The words in the drawer's search field. */
+    drawerQuery?: string;
     /** Whether the first steps show over the canvas. */
     steps?: boolean;
   }> = [
@@ -552,6 +554,15 @@ export function renderShellStates(options: {
             drawer: true,
             spoken: "Placed Cylinder as cylinder at 900, 492, and imported lonely-chart/shapes.",
           },
+          {
+            name: "Asset drawer, searched",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            drawer: true,
+            drawerQuery: "database",
+          },
         ]
       : []),
     ...(options.blank
@@ -605,7 +616,7 @@ export function renderShellStates(options: {
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         onAddBox={state.code ? () => {} : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
-        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} /> } : undefined}
+        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code

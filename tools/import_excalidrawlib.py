@@ -8,7 +8,8 @@ that is broken or past a limit of the whole file is refused before anything is w
 (design 24, decision record 30).
 
     uv run --with ruamel.yaml python tools/import_excalidrawlib.py <file> --set <folder> \\
-        --license CC0-1.0 [--author <who>] [--source <where>] [--tag <word>]...
+        --license CC0-1.0 [--author <who>] [--source <where>] [--tag <word>]... \\
+        [--license-file <the license's text>]
 
 The conversion is pure: :func:`read_library` turns bytes into items, :func:`convert` turns one
 item into the text of an SVG and its findings, and :func:`import_library` writes the folder.
@@ -632,6 +633,7 @@ class Options:
     attribution: str | None = None
     tags: list[str] = field(default_factory=list)
     strict: bool = False
+    license_file: Path | None = None
 
 
 @dataclass
@@ -727,6 +729,10 @@ def import_library(path: Path, root: Path, options: Options) -> Result:
             problems.append(f"an asset under {_shown(options.license)} comes from outside: give --source and --author")
     if options.license == "CC-BY-4.0" and not options.attribution:
         problems.append("an asset under CC-BY-4.0 needs --attribution, the text a story that uses it must show")
+    if options.license in allowed and options.license not in check_content.NO_TEXT_LICENSES:
+        if options.license_file is None or not options.license_file.is_file():
+            problems.append(f"an asset under {_shown(options.license)} travels with the text of its license: "
+                            "give --license-file, the library's license as its author wrote it")
     bad_tags = [tag for tag in options.tags if not check_content.TAG.match(tag)]
     if bad_tags:
         problems.append(f"the tag `{_shown(bad_tags[0])}` is not lowercase words joined by `-`")
@@ -810,6 +816,9 @@ def import_library(path: Path, root: Path, options: Options) -> Result:
             file.write(_yaml_text(manifest))
         with (staging / "README.md").open("x", encoding="utf-8", newline="\n") as file:
             file.write(_readme(options, name, digest, rows, refused))
+        if options.license_file is not None:
+            with (staging / "LICENSE").open("x", encoding="utf-8", newline="\n") as file:
+                file.write(options.license_file.read_text(encoding="utf-8"))
         checked = check_content.check_set(staging, allowed)
         if checked:
             raise RuntimeError("the imported set breaks a rule of the asset sets: " + "; ".join(checked))
@@ -845,12 +854,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", help="where the library was taken from")
     parser.add_argument("--attribution", help="for CC-BY-4.0: the text a story must show")
     parser.add_argument("--tag", action="append", default=[], help="a word every asset is found by")
+    parser.add_argument("--license-file", type=Path, help="the text of the library's license, for MIT, Apache 2.0 and the like")
     parser.add_argument("--root", type=Path, default=ROOT / "libraries" / "assets")
     parser.add_argument("--report", type=Path, help="write the report as JSON to this file")
     parser.add_argument("--strict", action="store_true", help="write nothing if one item is refused")
     arguments = parser.parse_args(argv)
     options = Options(arguments.folder, arguments.license, arguments.author, arguments.source,
-                      arguments.attribution, arguments.tag, arguments.strict)
+                      arguments.attribution, arguments.tag, arguments.strict, arguments.license_file)
     result = import_library(arguments.library, arguments.root, options)
     for line in result.lines:
         print(line)

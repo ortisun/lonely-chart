@@ -75,6 +75,7 @@ synonyms for them. The entries are in alphabetical order.
 | Group | An appearance of a canvas that names other appearances of its view in `members`, so that an action takes them as one. A group has no place or size of its own; it may hold another group, an appearance may belong to several groups, and a group may draw a frame ([Build a plan](../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera)). |
 | Guide | A pink line the studio's canvas draws while a drag snaps: through the edges or centers the moved box shares with other boxes, or across two equal gaps, with a tick at each end ([the studio](studio.md#the-snap)). |
 | Handle | One of the eight small squares on the outline of one box selected on the studio's canvas, at its corners and the middles of its sides: dragging one resizes the box, writing its `size` ([the studio](studio.md#the-resize)). The round handle above the outline turns the box, writing its `rotate` ([the studio](studio.md#the-turn)). |
+| Icon | A drawing of the set `lonely-chart/icons`: one of the 1,430 technology icons of Tabler Icons, under MIT, such as `icons.database` or `icons.file-type-ts`, drawn in lines of the theme's color. Not a product's logo, which is a product mark ([the icon catalog](icon-catalog.md), [decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Import | An entry of `imports` that brings one library, theme or asset set into a document: its name under `library`, `theme` or `assets`, the version the document is written for, and an optional alias. The resolution pass finds it and checks its version ([the libraries](libraries.md), [the asset sets](assets.md)). |
 | History of the editor | The one list of what was edited in the studio, whatever surface made it: each entry holds its inverse, the selection before and after, and its origin ([the editor's core](../architecture/editor.md)). |
@@ -167,6 +168,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Conversion, Namespace of LCL, Spelling, XSD; LCL, Canonical form and Syntax tree name both spellings. |
+| 2026-12-12 | "Icon", with the 1,430 technology icons of `lonely-chart/icons`. |
 | 2026-12-12 | "Product mark", "Plate" and "Clear space" ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Worktree. |
 | 2026-12-12 | Play-only file; the offline file and the player edit their source. |

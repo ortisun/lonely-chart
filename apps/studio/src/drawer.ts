@@ -34,21 +34,27 @@ export interface FoundSet {
 /**
  * The sets and assets a search finds: an asset is found when every word of `query` begins a
  * word of its title, its identifier, one of its tags or the name of its set, case aside. An
- * empty query finds everything; a set with nothing found is left out.
+ * empty query finds everything; a set with nothing found is left out. In a set, the assets
+ * whose title or identifier holds every word come first, then those found by a tag or the
+ * set's name, each group in the order of the manifest: in a set of a thousand icons,
+ * `database` shows the icon Database before an icon only tagged `database`.
  *
  * @example
  * searchAssets(sets, "data"); // [{ set: shapes, assets: [cylinder] }]: the cylinder is tagged `database`
  */
 export function searchAssets(sets: readonly OfferedSet[], query: string): FoundSet[] {
   const wanted = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (...texts: readonly string[]): string[] => texts.join(" ").toLowerCase().split(/[\s/-]+/);
+  const holds = (found: readonly string[]): boolean => wanted.every((word) => found.some((each) => each.startsWith(word)));
   const found: FoundSet[] = [];
   for (const set of sets) {
-    const assets = set.assets.filter((asset) => {
-      if (wanted.length === 0) return true;
-      const words = [asset.title, asset.id, set.name, ...asset.tags].join(" ").toLowerCase().split(/[\s/-]+/);
-      return wanted.every((word) => words.some((each) => each.startsWith(word)));
-    });
-    if (assets.length > 0) found.push({ set, assets });
+    const named: OfferedAsset[] = [];
+    const tagged: OfferedAsset[] = [];
+    for (const asset of set.assets) {
+      if (wanted.length === 0 || holds(words(asset.title, asset.id))) named.push(asset);
+      else if (holds(words(asset.title, asset.id, set.name, ...asset.tags))) tagged.push(asset);
+    }
+    if (named.length + tagged.length > 0) found.push({ set, assets: [...named, ...tagged] });
   }
   return found;
 }

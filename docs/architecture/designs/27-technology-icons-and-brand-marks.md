@@ -10,8 +10,9 @@ summary: "Technology icons and company marks: sets by domain in one color with a
 
 # Design 27: Technology icons and brand marks
 
-*   **Status:** Drafted on 2026-12-12. Built in part the same day: Build step 1, and Build
-    step 2 for the `messaging` set, with the changes of section 7.
+*   **Status:** Drafted on 2026-12-12. Built in part the same day: Build step 1, Build
+    step 2 for the `messaging` set, and the technology icons of `lonely-chart/icons` in
+    place of the concept icons of Build step 3, with the changes of section 7.
 *   **What works:** today, a document places the drawings of three official sets with
     `asset` ([decision record 35](../decisions/0035-a-document-places-an-asset-of-an-imported-set.md)),
     the studio's drawer offers them, and a maintainer imports an Excalidraw library as a new
@@ -361,7 +362,11 @@ starts. The stages are in the order an author meets them.
 
 *   **Question 1.** When the official marks pass a budget of the WebAssembly module, say
     200 KB, do the domain sets stay compiled in, or move to bundles the command line carries
-    and the compiler reads through its package? Answered by Verification 4.
+    and the compiler reads through its package? Answered by Verification 4 on 2026-12-12:
+    they stay compiled in while the module grows by less than about 200 KB in gzip. The
+    1,430 icons of Tabler add 122 KB
+    ([decision record 40](../decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md),
+    [the note](../../verification/2026-12-12-technology-icons.md)).
 *   **Question 2.** Should an official set hold a drawing in several colors, for a logo whose
     meaning is its colors? Decision 18 builds the drawing of the plan with a paint for each
     path, for sets of the author's own. Recommended: not in the official sets before a golden
@@ -406,10 +411,33 @@ starts. The stages are in the order an author meets them.
         100.
     *   **The showroom** draws a concept through a mask of the theme's text color. Before,
         every drawing of the section Assets showed black in the dark theme.
+*   **The technology icons** are built on 2026-12-12, after the owner asked for at least a
+    thousand icons with care for their licenses
+    ([the brief](../../project/briefs/2026-12-12-the-owner-asks-for-a-thousand-icons-and-logos.md)).
+    They change the plan of the domain sets, which
+    [decision record 40](../decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
+    settles ([the note](../../verification/2026-12-12-technology-icons.md)):
+    *   **One set of icons, not a set of concepts for each domain.** `lonely-chart/icons`
+        holds 1,430 outline icons of Tabler Icons under MIT, in its technology categories:
+        servers, devices, databases, code, version control, charts, systems and the files of
+        a type. A domain set of Contract 7 adds only the concepts Tabler does not draw, as
+        `messaging` does.
+    *   **Marks of products do not come from Simple Icons by default.** Only 116 of its 3,477
+        logos carry a license the project allows. A product without one is shown by a badge
+        with its name and color, the next step of the brief, not by a mark.
+    *   **The license text travels.** A set under MIT or Apache 2.0 carries its `LICENSE`,
+        which `make assets` requires, and the offline file, the studio's worker and the
+        showroom carry it with their notices. That is the license text of Build step 8; the
+        trademark notice in a story's credits and on export is not built.
+    *   **The compiler** writes its list of sets from the folders with a build script,
+        compiles the manifests without `sha256`, `source` and `author`, and reads a set the
+        first time a document asks for it.
+    *   **The drawer** finds an asset by its title or identifier before its tags, so a search
+        among 1,466 drawings shows the drawing it names first.
 *   **Not built:**
-    *   the `ai` set and the other domain sets of Contract 7;
-    *   Build steps 3 to 11;
-    *   the trademark notice and the license text in a story's credits and on export
-        (Build step 8). The reviewer of decision record 38 found that the ASF policy and
-        section 4 of the Apache License ask for both. Until Build step 8 is built, the set's
-        README carries them.
+    *   the `ai` set and the other domain sets of Contract 7, for the concepts the icons do
+        not draw;
+    *   Build steps 4 to 11, and Build step 3 beyond the icons;
+    *   the trademark notice in a story's credits and on export (Build step 8). The
+        reviewer of decision record 38 found that the ASF policy and section 4 of the Apache
+        License ask for it. Until Build step 8 is built, the set's README carries it.

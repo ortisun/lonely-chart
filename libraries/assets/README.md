@@ -2,16 +2,19 @@
 
 The asset bank: drawings an author drags onto a canvas from the studio's asset drawer.
 Each folder is a set with a `manifest.yaml` that lists every file with its title, tags,
-license and checksum, a `README.md` with its history, and the files themselves
+license and checksum, a `README.md` with its history, a `LICENSE` when a license asks for its
+text to travel with the drawings, and the files themselves
 ([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)).
 
 A document imports a set and places its drawings with `asset`, as `asset:
 infrastructure.server` ([Place an asset on a canvas](../../docs/guide/language/place-an-asset.md)).
-The compiler carries every file of every set, listed in `lcl::assets::OFFICIAL` in
-`crates/lcl/src/assets.rs`, and a test refuses a file of a folder that the list leaves out.
+The compiler carries every file of every set in `lcl::assets::OFFICIAL`, which its build
+script, `crates/lcl/build.rs`, writes from these folders, and a test refuses a file of a folder
+that the list leaves out.
 
 | Set | Version | What it holds |
 |---|---|---|
+| [`icons/`](icons/README.md) | 0.1.0 | 1,430 technology icons of Tabler Icons under MIT: computers and devices, development, databases, systems, version control, charts, electricity and logic, listed in [the icon catalog](../../docs/reference/icon-catalog.md) |
 | [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
 | [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
 | [`infrastructure/`](infrastructure/README.md) | 0.1.0 | Servers and networks: a server, a computer, a cloud, a container, a lock, a queue, a user and a cable, imported from an Excalidraw library |
@@ -28,9 +31,11 @@ Every asset and every rule are listed in
 *   a file without an entry, an entry without a file, or a checksum that differs;
 *   a license outside the policy of decision record 9, or an asset from outside without its
     `source`, `author` and, under CC BY 4.0, its `attribution`;
+*   a set under MIT, Apache 2.0 or another license of deny.toml without its `LICENSE`;
 *   an SVG that holds anything but shapes, writes a color of its own, declares an entity or
     is larger than 16 KiB;
-*   a reference page that does not list the sets, their versions and their assets.
+*   a reference page that does not list the sets, their versions and their assets: the
+    reference of the asset sets, and the icon catalog for `icons`.
 
 ## Versions
 
@@ -43,7 +48,9 @@ renaming an asset also raises the minor version, with a line in the history that
 
 The drawings of the project are dedicated to the public domain under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), so a story made from
-them owes no attribution. A product mark, such as `messaging/kafka.svg`, is under its owner's
+them owes no attribution. The icons of `icons/` are under the MIT license of Tabler Icons,
+whose text is in [`icons/LICENSE`](icons/LICENSE) and travels in every page the product
+builds; a story drawn with them owes no credit on its slides. A product mark, such as `messaging/kafka.svg`, is under its owner's
 license, named in its entry of the manifest, and remains its owner's trademark. It is drawn
 as its owner draws it, in the owner's color, never in the theme's
 ([decision record 38](../../docs/architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).

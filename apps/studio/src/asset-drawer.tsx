@@ -23,6 +23,8 @@ export interface AssetDrawerProps {
    * the canvas would hide it, as on the canvas; null draws every mark without a plate.
    */
   readonly tokens?: unknown;
+  /** The words in the search field when the drawer opens; none when absent. */
+  readonly initialQuery?: string;
 }
 
 /** What a mark is measured against in a tile, and the plates it may stand on. */
@@ -95,9 +97,9 @@ function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly col
  * @example
  * <AssetDrawer sets={sets} onPlace={(set, asset) => place(set, asset)} onClose={() => setDrawer(false)} />
  */
-export function AssetDrawer({ sets, onPlace, onClose, tokens = null }: AssetDrawerProps) {
+export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuery = "" }: AssetDrawerProps) {
   const colors = useMemo(() => plateColors(tokens), [tokens]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     panel.current?.querySelector("input")?.focus();

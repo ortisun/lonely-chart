@@ -41,6 +41,11 @@ transaction of the editor's core, which the compiler checks before it is kept.
 2.  Type a word, such as `serv`. The drawer keeps the drawings that have a word of their
     name, identifier, tags or set beginning with each word you type: `serv` finds **Server**,
     `data` finds the **Cylinder**, tagged `database`, and the **Parallelogram**, tagged `data`.
+    In each set, the drawings whose name or identifier holds the words come first, then
+    those found by a tag, so among the 1,430 technology icons `database` shows **Database**
+    first, and **Column insert left**, only tagged `database`, after every icon named by it.
+
+    ![The asset drawer with the word database in its search: lonely-chart/icons 0.1.0 with Database first, then Database bolt, cancel, check, code, cog, dollar, down and edit.](../../assets/libraries/icons-drawer-search.jpg)
 3.  Press Escape, or **Close the assets**, to close it. The focus goes back to **Assets**.
 
 ![The studio with the asset drawer open over the left of the canvas: the title Assets with a close button, a search field with its focus, the line "Press a drawing to place it in the middle of the view, or drag it onto the canvas.", then lonely-chart/annotations 0.1.0 with nine marks and lonely-chart/infrastructure 0.1.0 with a server, a computer, a cloud, a user, a container, a cable, a queue and a lock, each drawn above its name; the OSI Model's seven layers on the canvas beside it](../../assets/studio/drawer-light.jpg)
@@ -145,6 +150,7 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The drawer shows the 1,430 icons of `lonely-chart/icons`, and finds a drawing by its name before its tags. |
 | 2026-12-12 | The drawer shows the set `messaging`, and a product mark in its owner's color, with its owner in the tooltip. |
 | 2026-12-12 | The image of both placements shows the inspector with **Asset** first and no shape or fill. |
 | 2026-12-12 | Written, with the drawer ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |

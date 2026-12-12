@@ -9,13 +9,14 @@ summary: "Import an asset set, draw a box of a canvas view with one of its drawi
 # Place an asset on a canvas
 
 The asset sets of `libraries/assets/` hold drawings an author places in a story: shapes,
-marks that point and group, infrastructure such as a server, a user or a lock, and the
-concepts and products of messaging, such as a topic or Apache Kafka. You
+marks that point and group, infrastructure such as a server, a user or a lock, 1,430
+technology icons, and the concepts and products of messaging, such as a topic or Apache
+Kafka. You
 import a set once at the top of a document and draw a box with one of its drawings, so a
 server looks like a server without a picture of your own. This page imports
 `lonely-chart/infrastructure`, draws three boxes with it, and corrects what the compiler
-reports when a name is wrong. Its last sections show a product by its mark, which is drawn
-in its owner's color.
+reports when a name is wrong. Its last sections draw a technology with an icon of
+`lonely-chart/icons` and show a product by its mark, which is drawn in its owner's color.
 
 ## What it does
 
@@ -137,6 +138,79 @@ connector between their boxes, and the padlock in the accent color:
 A word of the theme keeps the contrast of both themes; a hexadecimal is drawn as written in
 both, so check it against the dark canvas too.
 
+## Draw a technology with an icon
+
+The set `lonely-chart/icons` holds 1,430 technology icons: computers, phones and devices,
+servers, databases, code and version control, systems, charts, electricity, logic, and
+files of a type, such as `file-type-ts` for TypeScript or `file-type-sql` for SQL. They
+are the outline icons of [Tabler Icons](https://tabler.io/icons) 3.57.0, under the MIT license,
+drawn on a grid of 24 by 24 with lines of width 2, in the theme's color.
+
+1.  **Find the icon.** Search [the icon catalog](../../reference/icon-catalog.md) by a word,
+    or type it in the studio's asset drawer, which finds an icon by a word of its title, its
+    identifier or its tags: `storage` finds `database`, and `version control` finds
+    `git-branch`.
+2.  **Import the set** under `imports`:
+
+    ```yaml
+    imports:
+      - assets: lonely-chart/icons
+        version: 0.1.0
+    ```
+
+3.  **Draw each entity with an icon**, giving the box a square `size`, since every icon is
+    square:
+
+    ```yaml
+    - {entity: store, asset: icons.database, at: [960, 140], size: [120, 120], text: Orders database}
+    ```
+
+Fixture 102, `tests/fixtures/valid/102-technology-icons/document.lcl`, draws a request from a
+phone through an API gateway and a service to a database with four icons, and colors the
+gateway with `stroke: accent`:
+
+```yaml
+appearances:
+  - {entity: phone, asset: icons.device-mobile, at: [60, 140], size: [120, 120], text: Phone}
+  - {entity: gateway, asset: icons.api, at: [360, 140], size: [120, 120], text: API gateway, stroke: accent}
+  - {entity: service, asset: icons.server, at: [660, 140], size: [120, 120], text: Orders service}
+  - {entity: store, asset: icons.database, at: [960, 140], size: [120, 120], text: Orders database}
+```
+
+Built, it gives:
+
+```text
+$ lonely-chart build technology-icons.lcl
+Wrote `technology-icons.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan carries each icon once, with the title a screen reader says, its license and its
+paths on the grid of 24 by 24:
+
+| `id` | `title` | `license` | Paths |
+|---|---|---|---|
+| `icons.device-mobile` | Device mobile | MIT | 3 |
+| `icons.api` | API | MIT | 4 |
+| `icons.server` | Server | MIT | 4 |
+| `icons.database` | Database | MIT | 3 |
+
+An icon is drawn in lines, never filled, so `stroke` colors it and `stroke-width` makes its
+lines thicker or thinner, as for any drawing of a set. Its lines keep the width of 2 at any
+size, the width of the theme's boxes, so a canvas keeps one weight of line. Tabler draws its
+icons at 24 pixels, where 2 is a twelfth of the icon; at 120 they are lighter than Tabler's,
+and the dots of an icon, such as the lights of `server`, are small. For a bolder icon in a
+large box, write `stroke-width: 4`. The MIT license asks that its text
+travel with the icons, and it does: every page the product builds, the offline file of
+`build --html` among them, carries the text of Tabler's license with its notices. A story
+drawn with the icons owes no credit on its slides.
+
+The set holds no logo of a company or a product. Tabler's category Brand, which redraws
+other companies' logos, is not imported, because a logo redrawn is still its owner's
+trademark ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
+To name a product, draw it with an icon and write its name in `text`, as
+`{asset: icons.database, text: PostgreSQL}`, or show its mark when a set holds one, below.
+
 ## Show a product by its mark
 
 A set may hold the marks of products, such as `messaging.kafka`, beside the concepts it
@@ -242,6 +316,8 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 ## Related pages
 
 *   [The asset sets](../../reference/assets.md): every set, its rules and its drawings.
+*   [The icon catalog](../../reference/icon-catalog.md): every icon of `lonely-chart/icons`
+    with its tags.
 *   [Add an asset to a set](../libraries/add-an-asset.md): draw a new one and check it.
 *   [Use a component from a library](use-a-library.md): the import of a library, which an
     import of a set follows.
@@ -251,5 +327,6 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | "Show a product by its mark", with fixtures 100 and 101 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Written, with fixtures 60 to 63 ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

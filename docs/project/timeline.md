@@ -97,6 +97,7 @@ enters it when the tool is run.
 ## 2026-12-12
 
 *   **Asked.** [The owner asks for a presentation mode](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md)
+*   **Asked.** [The owner asks for a thousand icons and logos](briefs/2026-12-12-the-owner-asks-for-a-thousand-icons-and-logos.md)
 *   **Asked.** [The owner asks for a worktree per branch](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)
 *   **Asked.** [The owner asks for technology icons and logos](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md)
 *   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
@@ -130,6 +131,7 @@ enters it when the tool is run.
 *   **Decided.** [0037: An offline file carries its source and the compiler](../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)
 *   **Decided.** [0038: A product mark is drawn as its owner draws it](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)
 *   **Decided.** [0039: XML is the primary syntax of LCL, and its XSD is the normative contract of a document](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
+*   **Decided.** [0040: The technology icons are Tabler's, compiled into the compiler](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
 *   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)
@@ -147,6 +149,7 @@ enters it when the tool is run.
 *   **Measured.** [Product marks in their owner's color](../verification/2026-12-12-product-marks.md)
 *   **Measured.** [Scene export: the last scene of the OSI Model exports as an SVG of 8 KB in under 1 ms, a PNG of 3,840 by 2,160 pixels in 132 ms and a PDF of 10 KB in 2 ms, and Poppler and Ghostscript read the PDF](../verification/2026-12-12-scene-export.md)
 *   **Measured.** [Snapping on the canvas](../verification/2026-12-12-snapping-on-the-canvas.md)
+*   **Measured.** [A thousand technology icons, and the licenses of logos](../verification/2026-12-12-technology-icons.md)
 *   **Measured.** [The asset drawer](../verification/2026-12-12-the-asset-drawer.md)
 *   **Measured.** [The code editor of the studio](../verification/2026-12-12-the-code-editor-of-the-studio.md)
 *   **Measured.** [The connection on the canvas](../verification/2026-12-12-the-connection-on-the-canvas.md)

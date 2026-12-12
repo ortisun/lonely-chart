@@ -43,6 +43,7 @@ describe("the sets of the drawer", () => {
     const sets = setsFor(OSI);
     expect(sets.map((each) => [each.name, each.alias, each.imported, each.assets.length])).toEqual([
       ["lonely-chart/annotations", "annotations", false, 9],
+      ["lonely-chart/icons", "icons", false, 1430],
       ["lonely-chart/infrastructure", "infrastructure", false, 8],
       ["lonely-chart/messaging", "messaging", false, 8],
       ["lonely-chart/shapes", "shapes", false, 11],
@@ -54,11 +55,29 @@ describe("the sets of the drawer", () => {
 
   test("a search finds by the beginning of a word of the title, identifier, tags or set", () => {
     const sets = setsFor(OSI);
-    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(36);
+    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(1466);
     expect(searchAssets(sets, "data").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("cylinder");
     expect(searchAssets(sets, "ROUNDED call").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["callout-rounded"]);
-    expect(searchAssets(sets, "infra").map((found) => found.set.name)).toEqual(["lonely-chart/infrastructure"]);
+    expect(searchAssets(sets, "infra").map((found) => found.set.name)).toContain("lonely-chart/infrastructure");
     expect(searchAssets(sets, "zebra")).toEqual([]);
+  });
+
+  test("offer the technology icons of Tabler under MIT, each found by its tags", () => {
+    const icons = named(setsFor(OSI), "lonely-chart/icons");
+    const database = icons.assets.find((each) => each.id === "database");
+    expect(database?.title).toBe("Database");
+    expect(database?.license).toBe("MIT");
+    expect(database?.mark).toBeNull();
+    expect(database?.drawing.paths.every((path) => path.stroked && !path.filled)).toBe(true);
+    // Tabler's tags, such as "storage" for a database, and its category, find an icon.
+    // The icons named by the word come before those only tagged with it.
+    const ranked = (searchAssets([icons], "database")[0]?.assets ?? []).map((asset) => asset.id);
+    expect(ranked[0]).toBe("database");
+    expect(ranked.indexOf("column-insert-left")).toBeGreaterThan(ranked.indexOf("database-x"));
+    expect(searchAssets([icons], "storage").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("database");
+    expect(searchAssets([icons], "version control").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("git-branch");
+    // No icon of Tabler's category Brand is in the set: those are other companies' logos.
+    expect(icons.assets.some((each) => each.id.startsWith("brand-"))).toBe(false);
   });
 
   test("offer the mark of a product with its owner and color, and a concept without", () => {
