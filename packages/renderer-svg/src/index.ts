@@ -79,9 +79,24 @@ interface Drawn {
   readonly group: SVGGElement;
   shape: SVGElement | null;
   shapeKind: string;
+  /** The dashed lifeline under a participant of a sequence diagram. */
+  lifeline: SVGPolylineElement | null;
   labels: SVGTextElement[];
   last: string;
 }
+
+/**
+ * The tips of a connector, each a filled path so that every exporter reads it the same way:
+ * an arrow, an open arrow for an asynchronous message, and a cross (design 23).
+ */
+const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string }> = [
+  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 z", refX: "9" },
+  { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9" },
+  { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5" },
+];
+
+/** The dashes of a dashed connector and of a lifeline, in scene units. */
+export const DASH = "10 6";
 
 /** Make a renderer that draws into an `<svg>` element, which it owns from now on. */
 export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
@@ -92,19 +107,23 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.setAttribute("role", "img");
   const defs = make("defs");
-  const marker = make("marker");
-  marker.setAttribute("id", "lc-arrow");
-  marker.setAttribute("viewBox", "0 0 10 10");
-  marker.setAttribute("refX", "9");
-  marker.setAttribute("refY", "5");
-  marker.setAttribute("markerWidth", "6");
-  marker.setAttribute("markerHeight", "6");
-  marker.setAttribute("orient", "auto-start-reverse");
-  const tip = make("path");
-  tip.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
-  tip.setAttribute("fill", theme.connector);
-  marker.append(tip);
-  defs.append(marker);
+  const tips: SVGPathElement[] = [];
+  for (const kind of TIPS) {
+    const marker = make("marker");
+    marker.setAttribute("id", kind.id);
+    marker.setAttribute("viewBox", "0 0 10 10");
+    marker.setAttribute("refX", kind.refX);
+    marker.setAttribute("refY", "5");
+    marker.setAttribute("markerWidth", "6");
+    marker.setAttribute("markerHeight", "6");
+    marker.setAttribute("orient", "auto-start-reverse");
+    const tip = make("path");
+    tip.setAttribute("d", kind.d);
+    tip.setAttribute("fill", theme.connector);
+    marker.append(tip);
+    defs.append(marker);
+    tips.push(tip);
+  }
   const background = make("rect");
   background.setAttribute("x", "-100000");
   background.setAttribute("y", "-100000");
@@ -147,7 +166,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       if (!entry) {
         const group = make("g");
         group.dataset["key"] = node.key;
-        entry = { group, shape: null, shapeKind: "", labels: [], last: "" };
+        entry = { group, shape: null, shapeKind: "", lifeline: null, labels: [], last: "" };
         drawn.set(node.key, entry);
       }
       update(entry, node, scale);
@@ -301,29 +320,47 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     const kind = node.shape === "line" ? "connector" : node.shape;
     if (entry.shapeKind !== kind) {
       entry.shape?.remove();
-      entry.shape = kind === "rectangle" || kind === "frame" ? make("rect") : kind === "ellipse" ? make("ellipse") : kind === "connector" ? make("polyline") : null;
+      entry.shape =
+        kind === "rectangle" || kind === "rounded" || kind === "note" || kind === "frame"
+          ? make("rect")
+          : kind === "ellipse"
+            ? make("ellipse")
+            : kind === "diamond"
+              ? make("path")
+              : kind === "connector"
+                ? make("polyline")
+                : null;
       entry.shapeKind = kind;
       if (entry.shape) group.prepend(entry.shape);
     }
     // The frame of a group draws in the line of a connector, so it reads as a boundary around
     // nodes and not as a node of its own.
-    const quiet = connector || kind === "frame";
+    const quiet = connector || kind === "frame" || kind === "note";
     // A color the document wrote is a hexadecimal, drawn as written, or a word of the theme,
     // drawn in the color of the current theme.
     const written = (color: string | null): string | null => (color === null ? null : paint(documentPaint(color)));
     const fill = written(node.fill);
     const stroke = node.focus ? theme.spotlight : (written(node.stroke) ?? (quiet ? theme.connector : theme.nodeStroke));
+    const thick = node.line === "thick" ? 2 : 1;
     const strokeWidth = node.focus
       ? theme.focusStrokeWidth
-      : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth : theme.nodeStrokeWidth));
+      : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth * thick : theme.nodeStrokeWidth));
     const shape = entry.shape;
     if (shape) {
       setAttribute(shape, "stroke", stroke);
       setAttribute(shape, "stroke-width", String(strokeWidth));
-      if (kind === "rectangle") {
+      if (kind === "rectangle" || kind === "rounded" || kind === "note") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
-        setAttribute(shape, "rx", String(theme.radius));
+        // A rounded box of a Mermaid file is a pill; a note has square corners and the canvas
+        // behind it, so it reads as a remark and not as a part.
+        const radius = kind === "rounded" ? Math.min(node.width, node.height) / 2 : kind === "note" ? 0 : theme.radius;
+        setAttribute(shape, "rx", radius > 0 ? String(round(radius)) : "");
+        setAttribute(shape, "fill", fill ?? (kind === "note" ? theme.canvas : theme.nodeFill));
+      } else if (kind === "diamond") {
+        const w = round(node.width);
+        const h = round(node.height);
+        setAttribute(shape, "d", `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
         setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "frame") {
         setAttribute(shape, "width", String(node.width));
@@ -340,14 +377,40 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       } else {
         setAttribute(shape, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
         setAttribute(shape, "fill", "none");
-        if (node.shape === "connector") setAttribute(shape, "marker-end", "url(#lc-arrow)");
+        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : "");
+        const tip = TIPS.find((each) => each.head === (node.head ?? "arrow"));
+        setAttribute(shape, "marker-end", node.shape === "connector" && tip ? `url(#${tip.id})` : "");
       }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
       const kept = round(1 - SPOTLIGHT_DIM * node.dimmed);
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
     }
+    lifeline(entry, node);
     labels(entry, node, scale);
+  }
+
+  /** The lifeline of a participant: a dashed line down from the middle of its box. */
+  function lifeline(entry: Drawn, node: NodeFrame): void {
+    const length = node.lifeline ?? 0;
+    if (length <= 0) {
+      entry.lifeline?.remove();
+      entry.lifeline = null;
+      return;
+    }
+    if (!entry.lifeline) {
+      entry.lifeline = make("polyline");
+      entry.lifeline.setAttribute("fill", "none");
+      if (entry.shape) entry.shape.after(entry.lifeline);
+      else entry.group.prepend(entry.lifeline);
+    }
+    const middle = round(node.width / 2);
+    setAttribute(entry.lifeline, "points", `${middle},${round(node.height)} ${middle},${round(node.height + length)}`);
+    setAttribute(entry.lifeline, "stroke", theme.connector);
+    setAttribute(entry.lifeline, "stroke-width", String(theme.connectorStrokeWidth));
+    setAttribute(entry.lifeline, "stroke-dasharray", DASH);
+    const kept = round(1 - SPOTLIGHT_DIM * node.dimmed);
+    setAttribute(entry.lifeline, "opacity", kept < 1 ? String(kept) : "");
   }
 
   function labels(entry: Drawn, node: NodeFrame, scale: number): void {
@@ -356,7 +419,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // Letters of about 0.56 of their size wide: shrink a label until it fits its node.
     const size = connector
       ? 22
-      : Math.min(node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)), (node.width * 0.9) / (longest * 0.56));
+      : Math.min(
+          node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)),
+          // The middle of a diamond or an ellipse is narrower than its box.
+          (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
+        );
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
     const wanted = readable ? node.labels.filter((label) => label.text !== "") : [];
     while (entry.labels.length > wanted.length) entry.labels.pop()?.remove();
@@ -367,7 +434,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.group.append(label);
       entry.labels.push(label);
     }
-    const [cx, cy] = connector ? middle(node) : [node.width / 2, node.height / 2];
+    const [cx, cy] = connector ? (node.line !== undefined ? linkLabelAt(node) : middle(node)) : [node.width / 2, node.height / 2];
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
       setAttribute(element, "x", String(round(cx)));
@@ -392,7 +459,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     },
     setTheme(next: Theme): void {
       theme = next;
-      tip.setAttribute("fill", theme.connector);
+      for (const tip of tips) tip.setAttribute("fill", theme.connector);
       for (const entry of drawn.values()) entry.last = "";
       for (const entry of drawnMarks.values()) entry.last = "";
     },
@@ -426,7 +493,7 @@ function inside(node: NodeFrame, camera: Frame["camera"]): boolean {
   return (
     node.x + node.width + reach >= camera.x &&
     node.x - reach <= camera.x + camera.width &&
-    node.y + node.height + reach >= camera.y &&
+    node.y + node.height + (node.lifeline ?? 0) + reach >= camera.y &&
     node.y - reach <= camera.y + camera.height
   );
 }
@@ -439,6 +506,20 @@ function middle(node: NodeFrame): [number, number] {
   if (corner) return [corner[0], corner[1]];
   if (node.points.length <= 2) return [(first[0] + last[0]) / 2, (first[1] + last[1]) / 2];
   return halfway(node.points);
+}
+
+/**
+ * Where the label of a link of a Mermaid file stands (design 23): halfway along a straight
+ * one; over the first segment of a loop to the same box; otherwise over the last segment,
+ * which runs straight into the box it names, as Mermaid places an edge's label.
+ */
+function linkLabelAt(node: NodeFrame): [number, number] {
+  const points = node.points;
+  if (points.length <= 2) return middle(node);
+  const first = points[0] as readonly [number, number];
+  const last = points.at(-1) as readonly [number, number];
+  const [a, b] = first[0] === last[0] ? [first, points[1] as readonly [number, number]] : [points.at(-2) as readonly [number, number], last];
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
 /** The point halfway along a line of several segments, for the label of a routed connector. */

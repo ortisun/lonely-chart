@@ -144,6 +144,34 @@ describe("the PDF export", () => {
     }
   });
 
+  test("draws the shapes, lines and tips of a Mermaid file", () => {
+    const nodes = [
+      box("decide", "Any node left?", { shape: "diamond", width: 200, height: 140 }),
+      box("api", "API server", { x: 600, lifeline: 400 }),
+      box("reply", "created", {
+        shape: "connector",
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        points: [
+          [600, 300],
+          [300, 300],
+        ],
+        line: "dashed",
+        head: "cross",
+      }),
+    ];
+    const svg = exportSvg(frame(nodes), theme, { title: "Mermaid", description: "" });
+    expect(svg.querySelector("path:not(marker path)")?.getAttribute("d")).toMatch(/^M /);
+    expect(svg.querySelectorAll("polyline[stroke-dasharray]")).toHaveLength(2);
+    expect(svg.querySelector('polyline[marker-end="url(#lc-cross)"]')).not.toBeNull();
+    const file = text(pdfFromSvg(svg, { title: "Mermaid", producer: "test" }));
+    // The two dashed lines, the lifeline and the reply, and the filled cross at the reply's end.
+    expect(file.match(/\[10 6\] 0 d/g)).toHaveLength(2);
+    expect(file).toMatch(/ rg\n[^Q]*f\nQ/);
+  });
+
   test("is the same file each time", () => {
     const make = () => text(pdfFromSvg(exportSvg(osiFrame(), theme, words), { title: words.title, producer: "test" }));
     expect(make()).toBe(make());
