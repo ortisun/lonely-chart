@@ -161,7 +161,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 ([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md)).
 
 *   The editor does the list of decision 3 of
-    [design 2](../architecture/designs/02-the-studio-and-the-player.md).
+    [design 2](../architecture/designs/02-the-studio-and-the-player.md). Select, multiple
+    selection and move are built on 2026-12-12: a click, Shift, Tab and the arrows on the
+    canvas, and a drag that writes the `at` of each box as one step of undo
+    ([Select and move on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
 *   The inspector, the storyboard, the asset drawer and the command palette work. The design
     system they are made of is built on 2026-12-12: eleven controls on React Aria Components,
     read from the tokens of both themes, each shown in every state in the showroom
@@ -347,6 +350,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Milestone 3: a library of the author's own imports from the story's folder and travels as a bundle ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
+| 2026-12-12 | Select, multiple selection and move on the canvas are built ([the note](../verification/2026-12-12-the-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | Milestone 3: the diagram gallery has its first three references ([design 25](../architecture/designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | The code editor of the studio and its autosave are built ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

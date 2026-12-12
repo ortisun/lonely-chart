@@ -355,6 +355,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The help of `serve` says that it writes a document of the folder when the studio saves one, where it said that it writes nothing |
 | 2026-12-12 | The read of a document gives `texts`, the texts of the files it reads such as a Mermaid file, and `version`, which changes with them; `If-None-Match` names the version ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `serve` serves the studio it carries at `/<secret>/studio/`, links each document of its list to it, and the read of a document lists the files of its folder ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The command line draws no picture: a scene exports from **Export frame** in the player ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |

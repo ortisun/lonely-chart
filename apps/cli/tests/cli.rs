@@ -57,6 +57,20 @@ fn without_arguments_shows_the_help_with_its_commands() {
 }
 
 #[test]
+fn the_help_of_serve_says_that_it_writes_what_the_studio_saves() {
+    let output = run(&["serve", "--help"]);
+    assert!(output.status.success());
+    let help = stdout(&output);
+    assert!(!help.contains("it writes nothing"), "{help}");
+    assert!(
+        help.contains(
+            "it writes a document of the folder only when the studio it serves saves one"
+        ),
+        "{help}"
+    );
+}
+
+#[test]
 fn refuses_a_command_that_is_not_built() {
     let output = run(&["export", "examples"]);
     assert_eq!(output.status.code(), Some(2));

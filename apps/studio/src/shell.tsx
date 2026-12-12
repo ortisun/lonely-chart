@@ -8,7 +8,7 @@ import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, 
 import { Code } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { Canvas } from "./canvas.tsx";
+import { Canvas, type MoveSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
 
 /** What the canvas region shows. */
@@ -74,8 +74,13 @@ export interface SelectionRegion {
   readonly keys: readonly string[];
   /** What a screen reader hears after a selection made on the canvas, or "" for nothing. */
   readonly spoken: string;
-  /** Select the node with this key, or nothing with null; `view` is the view on screen. */
-  readonly onPick: (key: string | null, view: string | null) => void;
+  /**
+   * Select the node with this key, or nothing with null; `view` is the view on screen, and
+   * `additive` adds the node to the selection or takes it out.
+   */
+  readonly onPick: (key: string | null, view: string | null, additive: boolean) => void;
+  /** Start moving these nodes, or say why they cannot move and give null. */
+  readonly onMoveStart?: ((keys: readonly string[], view: string | null) => MoveSession | null) | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -165,6 +170,7 @@ function CanvasSurface({
           tokens={tokens}
           label={`The canvas: ${place.label}, at the end of the scene`}
           {...(selection ? { selected: selection.keys, onPick: selection.onPick } : {})}
+          {...(selection?.onMoveStart ? { onMoveStart: selection.onMoveStart } : {})}
         />
       );
     }
@@ -252,19 +258,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             />
           </>
         ) : null}
-        <main
-          ref={canvas}
-          className="studio-canvas"
-          tabIndex={-1}
-          aria-label="Canvas"
-          onKeyDown={(event) => {
-            // Escape lets go of what is selected (design 10, decision 12).
-            if (event.key === "Escape" && selection && selection.keys.length > 0) {
-              event.preventDefault();
-              selection.onPick(null, null);
-            }
-          }}
-        >
+        <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
           <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} />
           {selection ? (
             <p className="studio-announce" aria-live="polite">

@@ -1,0 +1,136 @@
+---
+title: "Select and move on the canvas"
+type: guide
+area: studio
+date: 2026-12-12
+summary: "Select one or more boxes on the studio's canvas with the pointer or with Tab, drag them or nudge them with the arrows, see the code follow, undo, and read why a move is refused."
+---
+
+# Select and move on the canvas
+
+The studio's canvas is a tool, not only a picture: you select boxes on it and move them,
+and the code beside it changes to say where they now stand. This page moves layers of the
+OSI Model with the pointer and with the keyboard, undoes a move, and lists the moves the
+studio refuses and why. It starts where
+[Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
+open, with its code shown.
+
+## What a move changes
+
+A box stands where its appearance says, with `at`, or where automatic layout put it when it
+says nothing. A move writes that `at` ([design 10](../../architecture/designs/10-the-studio.md),
+decision 14), so the place you see is the place the file keeps, and every scene that shows
+the view shows it there.
+
+```mermaid
+flowchart LR
+    press["press on a box"] -- "3 pixels or more" --> drag["the box follows<br/>the pointer"]
+    press -- "less than 3 pixels" --> click["a click:<br/>it is selected"]
+    drag -- "release" --> code["the code: at: [x, y]"]
+    code --> undo["one step of undo"]
+    code --> file["the file, 1 s later"]
+```
+
+The diagram follows one press of the pointer: a short press selects, a longer one drags, and
+only the release changes the document.
+
+## Select
+
+| To | Do this |
+|---|---|
+| Select a box | Click it. Its text is selected in the code |
+| Add a box, or take it out | Click it with **Shift** held |
+| Go from box to box by keyboard | Press **F6** until the canvas has the focus, then **Tab**, or **Shift Tab** to go back. The boxes come in reading order, by rows from the top, then from the left |
+| Select nothing | Click the empty canvas, or press **Escape** |
+| Leave the canvas by keyboard | Press **Escape** with nothing selected, then **Tab** |
+
+In this run, Tab from the canvas selected "The seven layers of the OSI model", the title at
+the top, then "Application", and the status line read by screen readers said each one, such as "Application is
+selected." A click on **4 Transport** and a Shift click on **5 Session** selected both, and
+it said "Transport and Session are selected."
+
+## Drag
+
+1.  Press on a box and move the pointer. The box follows it, with the others selected, and
+    the code does not change yet.
+2.  Release. The code changes the `at` of each box moved, the save state says "Saving",
+    and one second later "Saved".
+
+In this run, at 1280 by 800 pixels, the canvas drew the scene at one pixel for 2.42 scene
+units. Dragging **4 Transport** 80 pixels to the right moved it 194 units, and line 47 of
+the code became:
+
+```yaml
+- {entity: transport, shape: rectangle, at: [954, 490], size: [400, 100], text: 4 Transport}
+```
+
+and the status line said "Moved Transport to 954, 490." The file on disk held the same line
+when it was read 1.4 seconds after the release. With **Transport** and **Session** selected, one drag moved
+both, and the code changed both lines:
+
+![The studio after a drag of two boxes: on the canvas, 5 Session and 4 Transport stand to the right of the other layers, each outlined; in the code, line 46 says at: [920, 360] and line 47 at: [920, 490]; the save state says Saved](../../assets/studio/move-light.jpg)
+
+A press that moves less than 3 pixels before its release is a click, not a drag: it
+selects, and changes nothing.
+
+## Nudge with the arrows
+
+With the canvas focused and something selected, each arrow moves it by one scene unit, and
+with **Shift** by ten. In this run, **Shift Right** with Transport and Session selected
+moved both from 760 to 770, and the status line said "Moved Transport to 770, 490; Session
+to 770, 360." Each key press is one step of undo.
+
+## Undo a move
+
+A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
+every box it moved back, in the code and in the file. In this run, Ctrl Z after the drag of
+Transport gave back `at: [760, 490]`, and the file held it when read 1.4 seconds later.
+
+## When a move is refused
+
+The studio moves only what it can write honestly. When one box of a move cannot move,
+nothing moves, and the status line read by screen readers says why:
+
+| What you tried | What is said | What to do |
+|---|---|---|
+| Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins |
+| Drag a part of a view drawn from a Mermaid file | "A view of kind mermaid places its parts from its source. Change the source to move them." | Edit the `.mmd` file; its layout places the parts |
+| Drag a box that a `move` of the scene on screen puts in place | "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." | Change that `to` in the code |
+| Drag a box whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." | Change the expression in the code |
+| Drag a part that no appearance draws, such as the diamond of a Mermaid flowchart | "This part is drawn by no appearance of the document, so it has no place to change." | Nothing: it has no place of its own |
+
+If the compiler refuses the edit itself, the status line says "Not moved:" and the
+compiler's reason, and the code is unchanged.
+
+## Limits
+
+*   **No handles, snapping or guides yet.** Resizing, rotating, the grid of 20 units and the
+    guides to other boxes arrive with the next branches of the canvas tools
+    ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
+*   **The end of one scene.** The canvas shows the end of the first scene, and a move places
+    a box in its view, for every scene that shows that view.
+*   **A box a scene moves is moved in the code.** The plan does not yet say which action of
+    the text wrote a step, so the studio cannot find the `to` to change.
+*   **Whole scene units.** A move is rounded to whole units of the scene.
+
+## What was measured
+
+On 2026-12-12, in Google Chrome, at 1280 by 800 pixels: the work of each frame of a drag,
+composing the moved plan and drawing it, took 0.10 milliseconds (median of 189 frames; the
+slowest 2.4), and the code showed the new place 16.2 milliseconds after the release (median
+of 10). The console had no message ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)).
+
+## Related pages
+
+*   [Edit a document in code](edit-a-document-in-code.md): the code, the selection both
+    ways, undo and the save.
+*   [The studio](../../reference/studio.md#the-move): every gesture and key of the move, the
+    constants and each refusal.
+*   [The shell of the studio](../../architecture/studio.md): why a drag edits the value that
+    produced what is seen.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-12 | First written, with the select and move tool of the canvas ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)). |
