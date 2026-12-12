@@ -1506,8 +1506,8 @@ describe("in this scene", () => {
     vi.useFakeTimers();
     const folder = resolve(repository, "tests/fixtures/valid/46-generated-layer");
     const text = readFileSync(resolve(folder, "document.lcl"), "utf8");
-    const layer = readFileSync(resolve(folder, "generated/payment-platform.lcl"), "utf8");
-    await render("pay/document.lcl", fakeServe({ text, texts: { "generated/payment-platform.lcl": layer } }).fetcher);
+    const layer = readFileSync(resolve(folder, "generated/payment-platform.lcl.xml"), "utf8");
+    await render("pay/document.lcl", fakeServe({ text, texts: { "generated/payment-platform.lcl.xml": layer } }).fetcher);
     await settle();
     const story = [...host.querySelectorAll<HTMLElement>(".studio-storyboard [role='option']")];
     expect(story.length).toBeGreaterThan(0);

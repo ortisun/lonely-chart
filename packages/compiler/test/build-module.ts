@@ -91,7 +91,7 @@ export default function setup(project: TestProject): void {
 
 /**
  * The texts of the files a compilation reads under a folder, the Mermaid files and the
- * libraries of the author's own at `libraries/<owner>/<name>/library.lcl`, as a studio gives
+ * libraries of the author's own at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, as a studio gives
  * them: a file that does not decode as UTF-8 is left out, since a string cannot hold it, so
  * the compiler says it was not read.
  */
@@ -99,7 +99,7 @@ function textsOf(folder: string, files: readonly string[]): Record<string, strin
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const texts: Record<string, string> = {};
   const read = (name: string) =>
-    name.toLowerCase().endsWith(".mmd") || /^libraries\/[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\/library\.lcl$/.test(name);
+    name.toLowerCase().endsWith(".mmd") || /^libraries\/[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\/library\.lcl(\.xml)?$/.test(name);
   for (const file of files.filter(read)) {
     try {
       texts[file] = decoder.decode(readFileSync(join(folder, file)));
