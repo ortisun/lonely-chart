@@ -1,0 +1,468 @@
+/* The controls of the studio. Every value is a token of libraries/themes/, through the
+   variables of tokens.css; a state is a data attribute of React Aria Components, such as
+   data-hovered, data-pressed, data-focus-visible, data-disabled and data-selected. */
+@import "./tokens.css";
+
+.ds-button,
+.ds-icon-button,
+.ds-tool,
+.ds-problems,
+.ds-input,
+.ds-splitter {
+  transition:
+    background-color var(--lc-motion-duration-quick) var(--lc-motion-easing-standard),
+    border-color var(--lc-motion-duration-quick) var(--lc-motion-easing-standard),
+    color var(--lc-motion-duration-quick) var(--lc-motion-easing-standard);
+}
+
+.ds-icon {
+  width: var(--lc-size-icon);
+  height: var(--lc-size-icon);
+  flex: none;
+}
+
+.ds-icon-rail {
+  width: var(--lc-size-icon-rail);
+  height: var(--lc-size-icon-rail);
+}
+
+/* Buttons. */
+
+.ds-button {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lc-space-1);
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-weight-regular) var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+  cursor: default;
+  outline: none;
+}
+
+.ds-button[data-hovered] {
+  background: var(--lc-color-hover);
+}
+
+.ds-button[data-pressed] {
+  background: var(--lc-color-pressed);
+}
+
+.ds-button[data-variant="primary"] {
+  border-color: var(--lc-color-accent);
+  background: var(--lc-color-accent);
+  color: var(--lc-color-text-on-accent);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.ds-button[data-variant="primary"][data-hovered] {
+  border-color: var(--lc-color-accent-hover);
+  background: var(--lc-color-accent-hover);
+}
+
+.ds-button[data-variant="primary"][data-pressed] {
+  border-color: var(--lc-color-accent-pressed);
+  background: var(--lc-color-accent-pressed);
+}
+
+.ds-button[data-variant="quiet"] {
+  border-color: transparent;
+  background: transparent;
+}
+
+.ds-button[data-variant="quiet"][data-hovered] {
+  background: var(--lc-color-hover);
+}
+
+.ds-button[data-variant="quiet"][data-pressed] {
+  background: var(--lc-color-pressed);
+}
+
+.ds-icon-button,
+.ds-tool {
+  display: inline-grid;
+  place-items: center;
+  width: var(--lc-size-control);
+  height: var(--lc-size-control);
+  padding: 0;
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: var(--lc-radius-control);
+  background: transparent;
+  color: var(--lc-color-text-default);
+  cursor: default;
+  outline: none;
+}
+
+.ds-tool {
+  width: calc(var(--lc-size-control) + var(--lc-space-2));
+  height: calc(var(--lc-size-control) + var(--lc-space-2));
+}
+
+.ds-icon-button[data-hovered],
+.ds-tool[data-hovered] {
+  background: var(--lc-color-hover);
+}
+
+.ds-icon-button[data-pressed],
+.ds-tool[data-pressed] {
+  background: var(--lc-color-pressed);
+}
+
+/* The chosen tool: the background of the current item, the accent on its icon and a bar at
+   its side, so it differs by shape as well as by color. */
+.ds-tool[data-selected] {
+  background: var(--lc-color-selected);
+  color: var(--lc-color-accent);
+  box-shadow: inset var(--lc-space-1) 0 0 0 var(--lc-color-accent);
+}
+
+.ds-button[data-focus-visible],
+.ds-icon-button[data-focus-visible],
+.ds-tool[data-focus-visible],
+.ds-problems[data-focus-visible],
+.ds-menu-item[data-focus-visible],
+.ds-splitter:focus-visible,
+.ds-splitter[data-focus-visible] {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.ds-button[data-disabled],
+.ds-icon-button[data-disabled],
+.ds-tool[data-disabled] {
+  border-color: var(--lc-color-divider);
+  background: transparent;
+  color: var(--lc-color-text-muted);
+}
+
+.ds-button[data-variant="primary"][data-disabled] {
+  border-color: var(--lc-color-divider);
+  background: var(--lc-color-hover);
+  color: var(--lc-color-text-muted);
+  font-weight: var(--lc-font-weight-regular);
+}
+
+/* Keys, tooltips, menus and dialogs. */
+
+.ds-keys {
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ds-tooltip,
+.ds-popover,
+.ds-dialog {
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  background: var(--lc-color-floating);
+  color: var(--lc-color-text-default);
+  box-shadow: var(--lc-shadow-floating);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-tooltip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lc-space-2);
+  padding: var(--lc-space-1) var(--lc-space-2);
+  border-radius: var(--lc-radius-control);
+}
+
+.ds-popover {
+  min-width: var(--lc-size-menu);
+  border-radius: var(--lc-radius-floating);
+  padding: var(--lc-space-1);
+}
+
+.ds-menu {
+  outline: none;
+}
+
+.ds-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lc-space-5);
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border-radius: var(--lc-radius-control);
+  outline: none;
+  cursor: default;
+}
+
+.ds-menu-item[data-hovered],
+.ds-menu-item[data-focused] {
+  background: var(--lc-color-hover);
+}
+
+.ds-menu-item[data-disabled] {
+  color: var(--lc-color-text-muted);
+}
+
+.ds-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--lc-color-overlay);
+}
+
+.ds-dialog {
+  display: grid;
+  gap: var(--lc-space-4);
+  width: min(var(--lc-size-dialog), calc(100vw - var(--lc-space-6)));
+  padding: var(--lc-space-5);
+  border-radius: var(--lc-radius-floating);
+  outline: none;
+}
+
+.ds-dialog .ds-dialog-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--lc-font-size-lg);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.ds-dialog-content {
+  font-size: var(--lc-font-size-md);
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.ds-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lc-space-2);
+}
+
+/* Fields. */
+
+.ds-field {
+  display: grid;
+  gap: var(--lc-space-1);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-label {
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.ds-input {
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  font: inherit;
+  outline: none;
+}
+
+.ds-input[data-hovered] {
+  border-color: var(--lc-color-text-muted);
+}
+
+.ds-input[data-focused] {
+  border-color: var(--lc-color-focus);
+  box-shadow: 0 0 0 var(--lc-stroke-divider) var(--lc-color-focus);
+}
+
+.ds-input[data-invalid] {
+  border-color: var(--lc-color-status-danger);
+}
+
+.ds-input[data-disabled] {
+  border-color: var(--lc-color-divider);
+  background: var(--lc-color-hover);
+  color: var(--lc-color-text-muted);
+}
+
+.ds-help {
+  color: var(--lc-color-text-muted);
+}
+
+.ds-error {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+  color: var(--lc-color-status-danger);
+}
+
+/* The save state, the count of problems and banners. */
+
+.ds-save,
+.ds-save-word,
+.ds-problems,
+.ds-problem,
+.ds-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+}
+
+.ds-save {
+  gap: var(--lc-space-2);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+  color: var(--lc-color-text-muted);
+}
+
+.ds-save[data-status="saved"] .ds-icon {
+  color: var(--lc-color-status-success);
+}
+
+.ds-save[data-status="saving"] .ds-icon {
+  animation: ds-turn var(--lc-motion-duration-turn) linear infinite;
+}
+
+.ds-save[data-status="not-saved"] .ds-save-word {
+  color: var(--lc-color-status-danger);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+@keyframes ds-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.ds-problems {
+  gap: var(--lc-space-3);
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border: none;
+  border-radius: var(--lc-radius-control);
+  background: transparent;
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  cursor: default;
+}
+
+.ds-problems[data-hovered] {
+  background: var(--lc-color-hover);
+}
+
+.ds-problems[data-pressed] {
+  background: var(--lc-color-pressed);
+}
+
+.ds-problem[data-kind="none"] .ds-icon {
+  color: var(--lc-color-status-success);
+}
+
+.ds-problem[data-kind="error"] .ds-icon {
+  color: var(--lc-color-status-danger);
+}
+
+.ds-problem[data-kind="warning"] .ds-icon {
+  color: var(--lc-color-status-warning);
+}
+
+.ds-banner {
+  display: flex;
+  gap: var(--lc-space-2);
+  min-height: var(--lc-size-control);
+  padding: var(--lc-space-1) var(--lc-space-3);
+  border-block: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-banner-message {
+  flex: 1;
+}
+
+.ds-banner[data-tone="info"] > .ds-icon {
+  color: var(--lc-color-accent);
+}
+
+.ds-banner[data-tone="warning"] {
+  border-inline-start: var(--lc-space-1) solid var(--lc-color-status-warning);
+}
+
+.ds-banner[data-tone="warning"] > .ds-icon {
+  color: var(--lc-color-status-warning);
+}
+
+.ds-banner[data-tone="danger"] {
+  border-inline-start: var(--lc-space-1) solid var(--lc-color-status-danger);
+}
+
+.ds-banner[data-tone="danger"] > .ds-icon {
+  color: var(--lc-color-status-danger);
+}
+
+/* The splitter: a line of the divider color in a target of 8 pixels, the accent while it is
+   under the pointer or held. */
+
+.ds-splitter {
+  position: relative;
+  flex: none;
+  background: transparent;
+  touch-action: none;
+}
+
+.ds-splitter[data-orientation="vertical"] {
+  width: var(--lc-space-2);
+  cursor: col-resize;
+}
+
+.ds-splitter[data-orientation="horizontal"] {
+  height: var(--lc-space-2);
+  cursor: row-resize;
+}
+
+.ds-splitter::after {
+  content: "";
+  position: absolute;
+  background: var(--lc-color-divider);
+}
+
+.ds-splitter[data-orientation="vertical"]::after {
+  inset: 0 calc(50% - var(--lc-stroke-divider) / 2);
+}
+
+.ds-splitter[data-orientation="horizontal"]::after {
+  inset: calc(50% - var(--lc-stroke-divider) / 2) 0;
+}
+
+.ds-splitter:hover::after,
+.ds-splitter[data-hovered]::after {
+  background: var(--lc-color-accent);
+}
+
+.ds-splitter[data-orientation="vertical"]:hover::after,
+.ds-splitter[data-orientation="vertical"][data-hovered]::after {
+  inset: 0 calc(50% - var(--lc-stroke-ring) / 2);
+}
+
+.ds-splitter[data-orientation="horizontal"]:hover::after,
+.ds-splitter[data-orientation="horizontal"][data-hovered]::after {
+  inset: calc(50% - var(--lc-stroke-ring) / 2) 0;
+}
+
+/* With reduced motion nothing eases or turns: a change is shown at once (design 2,
+   decision 7). */
+@media (prefers-reduced-motion: reduce) {
+  .ds-button,
+  .ds-icon-button,
+  .ds-tool,
+  .ds-problems,
+  .ds-input,
+  .ds-splitter {
+    transition: none;
+  }
+
+  .ds-save[data-status="saving"] .ds-icon {
+    animation: none;
+  }
+}
