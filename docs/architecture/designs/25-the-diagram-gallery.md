@@ -5,7 +5,7 @@ area: architecture
 number: 25
 status: built
 date: 2026-12-12
-summary: "One small, correct reference for each notation the compiler reads, in libraries/diagrams/: a document, its native file, and a fidelity report a test compares, shown in the showroom and copied by authors."
+summary: "One small, correct reference for each notation the compiler reads, in libraries/diagrams/: a document, its native file and a fidelity report a test compares, copied by authors."
 ---
 
 # Design 25: The diagram gallery

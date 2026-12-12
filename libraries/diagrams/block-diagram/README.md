@@ -13,7 +13,7 @@ relations and routes each connector around the boxes between.
 
 *   **Automatic layout:** no appearance writes `at`, and the view writes `layout: right`.
     Each box has the default size of 200 by 80, except the content delivery network, which
-    writes `size` so its name keeps its size.
+    writes `size` to give its longer name room.
 *   **Routed connectors:** each relation is drawn as an orthogonal line from the side of one
     box to the side of the other, turning only in the gaps.
 *   **A story in three scenes,** each showing at most seven new things, which the didactic
