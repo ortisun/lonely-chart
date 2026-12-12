@@ -649,3 +649,14 @@ Each is one branch, with its test or fixture first.
     first story. The first steps of decision 22 are the next part: their third step, "make
     it appear in a scene", is now something a person can do on the canvas, with **Add a
     scene** then **Add a box**.
+*   **2026-12-12.** Build step 11 is complete with the first steps of decision 22
+    ([the note](../../verification/2026-12-12-the-first-steps.md)). Decided by an agent under the owner's
+    instruction, each a two-way door. The checklist is ticked from the plan alone, so the code
+    and an undo tick and untick it as the canvas does. It is offered only to a document whose
+    views showed nothing when first opened, so an author opening a finished story, or a
+    template without a connection, is not told what to do. The third step counts a reveal in
+    a scene after the first, since every box added to the first scene is revealed there: it
+    teaches that a story moves from scene to scene. The list stands over the top right of the
+    canvas, clear of the drawer on the left and the zoom at the bottom right, folds to one
+    button rather than vanishing, is hidden while the document has an error, and is kept by
+    document in the browser, the 50 most recent.

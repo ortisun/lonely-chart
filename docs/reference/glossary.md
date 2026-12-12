@@ -54,6 +54,7 @@ synonyms for them. The entries are in alphabetical order.
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations, its views and the evidence it cites. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter or an importer states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. The importer of Excalidraw libraries writes one into the README of the set, a row for each item, and each reference of the diagram gallery keeps one as `fidelity.json`. |
+| First steps | The checklist over a blank canvas in the studio: add your first thing, connect it to another, make it appear in a scene, each ticked from the document ([the studio](studio.md#the-first-steps)). |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Frame | What the canvas shows at one position of a story or one time of a timeline: the camera, the background, each visible node with its shape, place, labels and opacity, and the marks of a timeline. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Frame of a group | The line a group draws around its members, when it has `shape: rectangle`: their bounds with 20 units around them. It is drawn at the group's place among the appearances, and only while a member shows ([design 6](../architecture/designs/06-groups-and-pan.md)). |
@@ -153,6 +154,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | First steps. |
 | 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |

@@ -65,8 +65,9 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
       ["Asset drawer", 0, true],
+      ["First steps, all done", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(17);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(18);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
