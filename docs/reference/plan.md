@@ -90,6 +90,7 @@ view.
 |---|---|---|
 | `id` | string | The identifier of the view |
 | `kind` | string | `canvas`, `mermaid` or `image` |
+| `size` | array of two whole numbers, absent for a view of 1920 by 1080 | The size of a Mermaid view whose drawing does not fit 1920 by 1080 with a margin of 40: the drawing and its margins at 16:9, in scene units. The player reads it when `properties` has no `size` ([design 23](../architecture/designs/23-mermaid-views.md), decision 14). Example: `[2304, 1296]` |
 | `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
 
@@ -103,7 +104,32 @@ view.
 | `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape` |
 | `placed` | object, absent when the box writes `at` or the view is not laid out | Where automatic layout put a box of a canvas view that writes no `at`: `at`, its top-left corner, and `size`, its own `size` or 200 by 80, each an array of two whole numbers in scene units. The player draws the box at `properties.at`, otherwise at `placed.at` ([design 8](../architecture/designs/08-automatic-layout.md)). Example: `{"at": [600, 260], "size": [200, 80]}` |
 | `route` | array of points, absent unless automatic layout placed both boxes of a relation | For the appearance of a relation, the points of the connector the layout routed, each an array of two whole numbers in scene units: an orthogonal line from the side of the box of the relation's `from` to the side of the box of its `to`. The player draws it while both boxes stand at their `placed` places, otherwise a line from edge to edge. Example: `[[666, 740], [666, 700], [560, 700], [560, 540], [666, 540], [666, 500]]` |
+| `part` | object, absent outside a Mermaid view | The [part of the Mermaid file](#a-part-of-a-diagram) it draws. Every part of the file is an appearance: the ones the document names under their own name, the others, the backdrop, under `~` and their address, such as `~cart>check`. A box also writes `placed`, a link `route` |
 | `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written. For a group, only the keys of its frame: `shape`, `stroke`, `stroke-width` and `fill` |
+
+### A part of a diagram
+
+What an appearance of a Mermaid view draws, placed by the compiler from the file
+([design 23](../architecture/designs/23-mermaid-views.md)).
+
+| Key | Type | Meaning |
+|---|---|---|
+| `kind` | string | `node` or `edge` in a flowchart; `participant`, `message` or `note` in a sequence diagram |
+| `address` | string | Its address in the file: a name, `from>to`, `from>to#n` for the n-th of several links between the same two, or `note-n` |
+| `backdrop` | `true`, absent when false | Drawn from the first frame of the view and out of reach of actions, because no appearance of the document names it. A backdrop link is drawn once both its ends are |
+| `text` | string, absent for a link with no label | Its label in the file, as plain text, or its name when it has none. With `autonumber`, a message's number comes first, as `3. No session` |
+| `shape` | string, absent for a link | `rectangle`, `rounded`, `ellipse`, `diamond` or `note` |
+| `joins` | array of two strings, absent for a box | For a link, the names of the appearances of its two ends, from and to |
+| `line` | string, absent for a box | `solid`, `dashed` or `thick` |
+| `head` | string, absent for a box | `arrow`, `open`, `cross` or `none` |
+| `lifeline` | whole number, absent but for a participant | How far below the participant's box its lifeline reaches, in scene units |
+
+An example, the diamond and an edge of [fixture 82](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/82-mermaid-flowchart-and-canvas):
+
+```json
+{"name": "stock-check", "part": {"kind": "node", "address": "check", "text": "In stock?", "shape": "diamond"}}
+{"name": "~check>wait", "part": {"kind": "edge", "address": "check>wait", "backdrop": true, "text": "no", "joins": ["stock-check", "~wait"], "line": "solid", "head": "arrow"}}
+```
 
 ### A value
 
@@ -206,6 +232,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `size` of a view and `part` of an appearance, the drawing of a Mermaid file ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | `route` of an appearance, the points of a connector between two laid-out boxes ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | `placed` of an appearance, the place automatic layout gave a box that writes no `at` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The title of a scene enters the plan ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |

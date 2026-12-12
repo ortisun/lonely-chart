@@ -137,7 +137,8 @@ explains every code.
 | The bundle holds a file its document does not name | `` error[LCL-R029]: The bundle holds `notes.mmd`, which the document does not name. A bundle holds only the files its document uses. `` | Write the bundle again with `build --package`, which packs only what the document names |
 | An entry's name could leave the folder | `` error[LCL-R021]: The entry `../outside.mmd` has a name a bundle refuses: its part `..` starts or ends with `.`. `` | Do not use this bundle; it was not written by `build --package` |
 | An SVG holds a script | `` error[LCL-R028]: The SVG `logo.svg` is refused: it holds the element `script`. ... `` | Export the SVG as plain shapes, or use a PNG |
-| A file a view names is a symbolic link | `` error[LCL-R032]: The file `diagrams/payment.mmd` cannot be packed: `payment-flow/diagrams/payment.mmd` is a symbolic link, ... `` | Put the file itself in the folder, in place of the link |
+| A Mermaid file a view names is a symbolic link | `` error[LCL-R033]: The Mermaid file `diagrams/payment.mmd` cannot be read: `diagrams/payment.mmd` is a symbolic link, and the compiler follows no link. `` | Put the file itself in the folder, in place of the link |
+| Another file a view names, such as an image, is a symbolic link | `` error[LCL-R032]: The file `screens/login.png` cannot be packed: `payment-flow/screens/login.png` is a symbolic link, ... `` | Put the file itself in the folder, in place of the link |
 | The archive was made or changed by another program | `` error[LCL-R020]: The archive is not a bundle that this version reads: ... `` | Write it again with `build --package` |
 | The compiler holds a newer version of a library | `` warning[LCL-R031]: The bundle was written with the library ... `` | Play the story and check it; the bundle is still used |
 
@@ -177,4 +178,5 @@ advice to unpack it first.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A Mermaid file that is a link is refused by the compiler, `LCL-R033`, before the bundle is written ([design 23](../../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | First written, with `build --package`, bundles read by `validate` and `build`, and `unpack` ([design 21](../../architecture/designs/21-bundles.md)). |

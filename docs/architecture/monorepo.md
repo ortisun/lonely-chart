@@ -91,7 +91,7 @@ lonely-chart/
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system` and `apps/studio` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md)) |
-| `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)) |
+| `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)). The Mermaid reader is the module `mermaid` of `crates/lcl` since 2026-12-12, because the compiler must read the file to check its bindings ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)); `plugins/diagram-adapters/` is created with a notation whose adapter is a plugin |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
 | `apps/api`, `deploy/` | Phase 4 | |
@@ -258,6 +258,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The Mermaid reader lives in `crates/lcl`, not in `plugins/diagram-adapters/mermaid` ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | `apps/studio` is created, with the shell of the studio, and `apps/cli/assets/studio/` holds its build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | `packages/design-system` is created, with the controls of the studio ([the design system](design-system.md)). |
 | 2026-12-12 | `packages/editor` is created, with the editor's core ([the editor's core](editor.md)). |

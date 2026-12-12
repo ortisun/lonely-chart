@@ -27,6 +27,9 @@ answer where things are written, without parsing the whole text from JavaScript 
 A browser has no folder to look in, so the page says which files the document's folder
 holds, as paths relative to the document such as `diagrams/payment.mmd`. A path the
 document names that is not in the list gives `LCL-R004`, as a missing file does on disk.
+A Mermaid view draws its file, so the page also gives the text of each Mermaid file, by its
+path; without it the view is drawn as a note, with the warning `LCL-R042`
+([Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md)).
 
 ## How it works
 
@@ -34,7 +37,7 @@ document names that is not in the list gives `LCL-R004`, as a missing file does 
 flowchart LR
     crate["crate lcl<br/>unchanged"] -- "cargo build<br/>--target wasm32" --> wasm["lcl_wasm.wasm"]
     wasm -- "bytes" --> pkg["@lonely-chart/compiler<br/>createCompiler"]
-    page["your page"] -- "source and file paths" --> pkg
+    page["your page"] -- "source, file paths<br/>and Mermaid texts" --> pkg
     pkg -- "diagnostics and plan" --> page
 ```
 
@@ -87,10 +90,11 @@ views:
       - {entity: validaton, node: validation}
 ```
 
-This program loads the module, compiles the draft with the one file of its folder, prints
-each diagnostic with the text it points at, then compiles the corrected draft, and the same
-draft with no list of files. It is TypeScript that Node 26 runs as it is; in a page, the
-bytes come from `fetch` instead of `readFileSync`.
+This program loads the module, compiles the draft with the one file of its folder and its
+text, prints each diagnostic with the text it points at, then compiles the corrected draft,
+the same draft without the file's text, and with no list of files. It is TypeScript that
+Node 26 runs as it is; in a page, the bytes and the texts come from `fetch` or from the
+files a person picked, instead of `readFileSync`.
 
 ```ts
 import { readFileSync } from "node:fs";
@@ -99,8 +103,9 @@ import { createCompiler } from "@lonely-chart/compiler";
 const compiler = await createCompiler(readFileSync("lcl_wasm.wasm"));
 const source = readFileSync("draft.lcl", "utf8");
 const files = ["diagrams/payment.mmd"];
+const texts = { "diagrams/payment.mmd": readFileSync("diagrams/payment.mmd", "utf8") };
 
-const { diagnostics, plan } = compiler.compile(source, files);
+const { diagnostics, plan } = compiler.compile(source, files, texts);
 for (const d of diagnostics) {
   console.log(`${d.severity} ${d.code} at ${d.start.line}:${d.start.column}: ${d.message}`);
   console.log(`  the text: ${JSON.stringify(source.slice(d.start.index, d.end.index))}, the fix: ${d.fix}`);
@@ -108,20 +113,34 @@ for (const d of diagnostics) {
 console.log("plan:", plan === null ? "none" : plan.document.title);
 
 const fixed = source.replace("validaton", "validation");
-const second = compiler.compile(fixed, files);
+const second = compiler.compile(fixed, files, texts);
 console.log("after the fix:", second.diagnostics.length, "diagnostics, plan:", second.plan?.document.title);
+console.log("parts:", second.plan?.views[0]?.appearances.map((a) => a.part?.address));
+
+const unread = compiler.compile(fixed, files);
+console.log("without the text:", unread.diagnostics.map((d) => `${d.code} ${d.message}`));
 
 const unlisted = compiler.compile(fixed, []);
 console.log("without the list:", unlisted.diagnostics.map((d) => `${d.code} ${d.message}`));
 ```
 
-It prints, from a run on 2026-12-11:
+It prints, from a run on 2026-12-12:
 
 ```text
 error LCL-R001 at 15:18: Nothing in this document is named `validaton`. Did you mean `validation`?
   the text: "validaton", the fix: validation
 plan: none
 after the fix: 0 diagnostics, plan: How a payment moves
+parts: [
+  'request',
+  'validation',
+  'ledger',
+  'request>validation',
+  'validation>ledger'
+]
+without the text: [
+  'LCL-R042 The Mermaid file `diagrams/payment.mmd` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `node` and `edge` are not checked. `lonely-chart validate` reads it.'
+]
 without the list: [
   "LCL-R004 The package has no file `diagrams/payment.mmd`. Check the path, which is relative to the document's folder."
 ]
@@ -139,6 +158,11 @@ Read it this way:
     repair is certain. Here it is the one identifier that is close to the mistake.
 *   **`plan` is `null` while a diagnostic is an error**, and the plan of
     [the plan reference](../../reference/plan.md) otherwise.
+*   **Every part of the Mermaid file is an appearance of the plan**, the ledger and both
+    edges too, though the draft names two nodes: the parts it does not name are the
+    backdrop.
+*   **A Mermaid file needs its text.** Without it the plan holds a note in place of the
+    drawing, with `LCL-R042`, so a page can show a plan while it reads the file.
 *   **A file the document names must be in the list.** Without it the same document gives
     `LCL-R004`.
 
@@ -222,6 +246,7 @@ these answers.
 | What you see | Why | What to do |
 |---|---|---|
 | `CompileError: WebAssembly.compile(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive` | The page's content security policy does not allow WebAssembly | Add `'wasm-unsafe-eval'` to `script-src`. It allows WebAssembly only, not `eval` of JavaScript |
+| `LCL-R042` for a Mermaid view | The text of its file was not given to `compile` or `open`, or the page left it out because it is not UTF-8 | Read the file and pass it in `texts`, by the same path as in `files`; save a file that is not UTF-8 as UTF-8 |
 | `LCL-R004` for a file that is in the folder | The path is not in the list given to `compile`, or is written differently | Give every file of the folder, relative to the document, with `/` between folders |
 | ``error[E0463]: can't find crate for `core` `` from `cargo build` | The target `wasm32-unknown-unknown` is not installed | `rustup target add wasm32-unknown-unknown` |
 | `refused` with "The document does not parse, so nothing can be found by its path" | An edit by path came while the text has an error of the parse | Send splices until the text parses, or undo the typing first |
@@ -269,6 +294,7 @@ step of seven edits and their undo on every fixture.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `compile` and `open` take the texts of Mermaid files, and a view without its text gives `LCL-R042` ([design 23](../../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The module the studio carries is built with the paths of the machine rewritten, and the studio is its first user ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: open a document, edit it by path and by splice, locate a path, find the path at a place, undo ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | First written, with the compiler built for the browser ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)). |

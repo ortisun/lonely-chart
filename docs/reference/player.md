@@ -238,7 +238,7 @@ development server and as one offline file
 | Section | What it holds | Where it comes from |
 |---|---|---|
 | Stories | Each golden presentation: the end of its first scene, its views and scenes, what the didactic pass found in it, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
-| Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, what the didactic pass found, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55 and 56 of `tests/fixtures/valid/`, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
+| Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, what the didactic pass found, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55, 56, 82, 83 and 89 of `tests/fixtures/valid/`, the last three drawn from Mermaid files, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
 | Edits | Each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
@@ -370,7 +370,11 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `ease` | `(easing, progress) => number` | The eased progress of a CSS cubic Bézier curve |
 | `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
-| `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none |
+| `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none, unless the plan gives `View.size` for a Mermaid view that does not fit it |
+| `NodeFrame.shape` | `"rectangle" \| "rounded" \| "ellipse" \| "diamond" \| "note" \| "text" \| "line" \| "connector" \| "frame"` | The shape the renderer draws; a part of a Mermaid view has the shape its file gave it ([design 23](../architecture/designs/23-mermaid-views.md)) |
+| `NodeFrame.line`, `NodeFrame.head` | `LineStyle`, `"solid" \| "dashed" \| "thick"`; `HeadStyle`, `"arrow" \| "open" \| "cross" \| "none"` | The line and the tip of a link of a Mermaid view, absent elsewhere |
+| `NodeFrame.lifeline` | `number` | How far below its box a participant's lifeline reaches, in scene units |
+| `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
 
 Exploring the OSI Model, as `packages/visual-runtime/test/explore.test.ts` checks:
 
@@ -431,6 +435,15 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `PdfOptions` | `{ title: string; producer: string; language?: string }` | The title in the document information and shown by a reader in its window, the program, and the language of the catalog, `en` when not given |
 | `PdfRefusal` | `class extends Error` | A frame the PDF cannot draw. Its message names what and says what to do: "The scene holds an image, which the PDF export does not draw. Export it as SVG or PNG." |
 | `POINTS_PER_UNIT` | `0.75` | Points of the page for one unit of the scene, as 72 points are 96 CSS pixels |
+| `DASH` | `"10 6"` | The dashes of a dashed link and of a lifeline, in scene units |
+
+The renderer draws the parts of a Mermaid view with the elements the PDF reads: a `rect` for
+a rectangle, a pill (its corners half its smaller side) and a note (the canvas color and a
+quiet stroke), an `ellipse`, a `path` for a diamond, and a `polyline` for a link and for a
+lifeline, dashed with `DASH`. A thick link has twice the connector's stroke. Its tip is the
+marker of its head, defined once in the `defs` of the drawing and colored by the theme:
+`lc-arrow`, a filled triangle; `lc-open`, a filled chevron; `lc-cross`, a filled cross;
+none for `none`. A diamond fits its label to 55% of its width and an ellipse to 75%.
 
 `Renderer.render` also draws the marks of a frame, which a timeline gives, in a layer over
 the nodes and in the order of the frame. A path mark is a `path` with `d`, `fill`, `stroke`
@@ -620,6 +633,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The shapes `rounded`, `diamond` and `note`, the `line`, `head`, `lifeline` and `backdrop` of a node, the tips and `DASH` of the renderer, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The section Studio controls opens with the tile The shell, the studio's shell in its six states. |
 | 2026-12-12 | **Export frame** saves the frame on screen as SVG, PNG or PDF; `exportSvg`, `pngOf` and `pdfFromSvg` of the renderer; the policies allow `img-src blob:` ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | The section Studio controls of the showroom. A spotlight draws its border in its own token, `color.spotlight`, which has the value of `color.focus` in both themes. |
