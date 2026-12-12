@@ -312,6 +312,33 @@ A box with only an `id`, a group, a connector and a part of a Mermaid view are n
 and the studio says why. The label of a connection is written in the code until text is
 edited on the canvas.
 
+## The alignment
+
+While the canvas has the focus, **Alt** (Option on a Mac) with a letter lines up the boxes
+selected on the box around them, and with **Shift** too spaces them evenly
+(`apps/studio/src/align.ts`, tested by `apps/studio/test/align.test.ts` and
+`apps/studio/test/shell.test.tsx`). The keys are read from the physical key, so Option,
+which changes the character a Mac types, still works, and nothing is typed.
+
+| Keys | What lines up | Said |
+|---|---|---|
+| Alt A | The left edges, on the leftmost | "Aligned the left edges of <titles>." |
+| Alt H | The centers across, on the middle of the box around them | "Aligned the centers of <titles> across." |
+| Alt D | The right edges, on the rightmost | "Aligned the right edges of <titles>." |
+| Alt W | The tops, on the highest | "Aligned the tops of <titles>." |
+| Alt V | The middles down, on the middle of the box around them | "Aligned the middles of <titles> down." |
+| Alt S | The bottoms, on the lowest | "Aligned the bottoms of <titles>." |
+| Alt Shift H | Three boxes or more across: the first and the last, in the order of their centers, stay; the others move so that the gaps between neighbors are equal | "Spaced <titles> evenly across." |
+| Alt Shift V | The same, down | "Spaced <titles> evenly down." |
+
+An arrangement is a move of each box it shifts, written as a drag writes it: one
+transaction of `set .../at`, rounded to whole units, one entry of the history, origin
+`canvas`. A group moves its members, and a member selected with its group moves once.
+Connectors selected are left out. Fewer than two boxes to align, or three to distribute, is
+refused: "Select two boxes or more to align them.", "Select three boxes or more to space
+them evenly." When every box already stands where it would go, nothing changes and the
+status line adds ": they already are."
+
 ## The text
 
 **Enter**, with one thing selected and the canvas focused, or a **double click** on a box,
@@ -380,6 +407,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
 | Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
+| Alt with A, H, D, W, V or S | On the canvas, two boxes or more selected | Align their left edges, centers across, right edges, tops, middles down or bottoms |
+| Alt Shift with H or V | On the canvas, three boxes or more selected | Space them evenly across or down |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -394,8 +423,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 ## Limits
 
 *   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
-    duplicates, groups, connects and edits text; align and distribute, and pan and zoom
-    arrive with the next branches of build step 7.
+    duplicates, groups, connects, aligns, distributes and edits text; pan and zoom arrive
+    with the next branch of build step 7.
+*   Align and distribute have keys only until the command palette and the inspector show
+    them.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
 *   The field edits one line; a label of several lines is written in the code.
@@ -417,6 +448,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The alignment: Alt with a letter aligns, Alt Shift distributes ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | The snap: a drag snaps to edges, centers, equal gaps and the grid, with guides ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | The text: Enter or a double click edits the words of a box in place ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | The connection: ports, the drag that connects and the list of A ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |

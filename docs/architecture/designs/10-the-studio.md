@@ -447,3 +447,12 @@ Each is one branch, with its test or fixture first.
     layers; the grid is dots, light behind the boxes, since lines every 8 pixels compete with
     the content; Ctrl or Cmd hides grid and guides with the snap; the ports of the box under
     the pointer hide during a move. A resize does not snap yet.
+*   **2026-12-12.** The tenth branch of step 7 is built, align and distribute
+    ([the note](../../verification/2026-12-12-align-and-distribute-on-the-canvas.md)).
+    Decided while building, as decision 12 leaves their keys open: Alt with A, H, D, W, V
+    and S aligns, and Alt Shift with H and V distributes, the keys Figma and Penpot give
+    them, so a person who knows a design tool finds them; they are read from the physical
+    key, since Option on a Mac changes the character, and are taken only while the canvas
+    has the focus. Alignment is on the box around the selection, the default of those
+    tools; distribution keeps the two boxes at the ends and equalizes the gaps. The command
+    palette and the inspector show these commands when they are built.

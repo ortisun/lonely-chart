@@ -219,6 +219,24 @@ on the canvas:
 Only a box that shows a thing of the model connects: a text with only an `id` says "This box
 shows no thing of the model, so there is nothing to join. Give it an entity in the code."
 
+## Align and distribute
+
+Select two boxes or more, then press **Alt** (Option on a Mac) with a letter: **A** for the
+left edges, **H** for the centers across, **D** for the right edges, **W** for the tops,
+**V** for the middles down, **S** for the bottoms. With three boxes or more, **Alt Shift H**
+spaces them evenly across and **Alt Shift V** down; the two at the ends stay.
+
+In this run, Session, Transport and Network of the OSI Model stood at 260, 890 and 1140
+across, each 400 wide. With the three selected, Alt Shift H moved Transport to 700, halfway,
+and said "Spaced Session, Transport and Network evenly across." Alt H then lined them up on
+the middle of the box around them, and the code held `at: [700, 360]`, `[700, 490]` and
+`[700, 620]`:
+
+![The canvas after Alt H: 5 Session, 4 Transport and 3 Network selected and stacked one under the other, a little to the left of the other layers; lines 46 to 48 of the code say at 700](../../assets/studio/align-light.jpg)
+
+Pressed again, Alt H changed nothing and said "Aligned the centers of Session, Transport
+and Network across: they already are." Each arrangement is one step of undo.
+
 ## Type the words of a box
 
 Select a box and press **Enter**, or double click it. A field takes the place of its words,
@@ -303,6 +321,7 @@ drag that snaps, with its guides, took 0.30 milliseconds of work (median of 43)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Align and distribute, from a run in Chrome ([the note](../../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | A drag snaps, with guides; the example of a drag is from a new run ([the note](../../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | Type the words of a box, from a run in Chrome ([the note](../../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | Connect two boxes, from a run in Chrome ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). |
