@@ -1,0 +1,41 @@
+lcl: 1.0
+document:
+  id: kubernetes
+  title: Components for stories about Kubernetes
+  version: 0.1.0
+  language: en
+
+components:
+  # A Pod: one or more containers that share a network address and run on one node. Its
+  # phase says where it is in its life, as the Pod's status reports it.
+  - id: pod
+    title: Pod
+    initial: pending
+    states:
+      - {name: pending, text: Pending}
+      - {name: running, text: Running}
+      - {name: succeeded, text: Succeeded}
+      - {name: failed, text: Failed}
+      - {name: unknown, text: Unknown}
+    transitions:
+      - {from: pending, to: running}
+      - {from: pending, to: failed}
+      - {from: running, to: succeeded}
+      - {from: running, to: failed}
+      - {from: running, to: unknown}
+      - {from: unknown, to: running}
+      - {from: unknown, to: failed}
+  # A container of a Pod. Its state is the one the kubelet reports for it.
+  - id: container
+    title: Container
+    initial: waiting
+    states:
+      - {name: waiting, text: Waiting}
+      - {name: running, text: Running}
+      - {name: terminated, text: Terminated}
+    transitions:
+      - {from: waiting, to: running}
+      - {from: waiting, to: terminated}
+      - {from: running, to: terminated}
+      - {from: terminated, to: waiting}
+      - {from: terminated, to: running}

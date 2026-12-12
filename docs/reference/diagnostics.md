@@ -1319,12 +1319,12 @@ document:
   id: example
   title: An example
 imports:
-  - library: acme/kubernetes
+  - library: acme/databases
     version: 1.0.0
 ```
 
 ```text
-error LCL-R005 at 6:14: There is no library `acme/kubernetes`. The libraries are `lonely-chart/networking`.
+error LCL-R005 at 6:14: There is no library `acme/databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`.
 ```
 
 **What to do.** Correct the name; the fix writes the closest one. A reference through the alias of a misspelled import is not reported until the import is corrected, because it cannot be bound. A library of your own cannot be imported yet: declare its components under `components` in the document.

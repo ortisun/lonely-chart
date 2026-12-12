@@ -7,13 +7,13 @@ a library by name and names its components with the import's alias, as `networki
 
 The compiler includes these files when it is built, so an import reads no file and gives the
 same answer on the command line and in a browser
-([decision record 12](../../docs/architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
-proposed). A new library is added to `lcl::library::OFFICIAL` in `crates/lcl/src/library.rs`
+([decision record 12](../../docs/architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A new library is added to `lcl::library::OFFICIAL` in `crates/lcl/src/library.rs`
 and to [the reference of the libraries](../../docs/reference/libraries.md), which a test
 compares with the compiler.
 
 | Library | Version | What it holds | Needed by |
 |---|---|---|---|
+| [`kubernetes/`](kubernetes/README.md) | 0.1.0 | The Pod with its phases, and the container with the states the kubelet reports | Kubernetes Internals |
 | [`networking/`](networking/README.md) | 0.1.0 | The packet that gains and loses headers | The OSI Model |
 
 ## The checks

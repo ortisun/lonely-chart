@@ -18,10 +18,10 @@ are compiled into the compiler is in
 
 ## How to read an entry
 
-An entry gives the name and the version of a library, the import that brings it in, where
+The libraries are listed by name. An entry gives the name and the version of a library, the import that brings it in, where
 its source is, and its components. A component has its identifier as a document writes it
 after the alias, its title, its first state, and a table of its states: the text an entity
-shows in each, and the states a `set-state` may go to from it. A move to a state that is
+shows in each, and the states a `set-state` may go to from it, or None for a state that ends the component's life. A move to a state that is
 not listed is `LCL-V001`.
 
 ## The keys of an import
@@ -38,6 +38,50 @@ as `networking.packet`. The plan holds the components of a library that entities
 after the document's own components, with the same qualified identifier
 ([the plan](plan.md)). A library is an LCL document with only `document`, whose `version` is
 the library's version, and `components`.
+
+## `lonely-chart/kubernetes` 0.1.0
+
+Components for stories about Kubernetes. Needed by Kubernetes Internals.
+
+```yaml
+imports:
+  - library: lonely-chart/kubernetes
+    version: 0.1.0
+```
+
+Source: [`libraries/components/kubernetes/library.lcl`](https://github.com/ortisun/lonely-chart/blob/develop/libraries/components/kubernetes/library.lcl),
+under CC0 1.0.
+
+### `pod` Pod
+
+One or more containers that share a network address and run on one node. Its state is the
+phase the Pod's status reports. It starts in `pending`.
+
+| State | Text | Goes to |
+|---|---|---|
+| `pending` | `Pending` | `running`, `failed` |
+| `running` | `Running` | `succeeded`, `failed`, `unknown` |
+| `succeeded` | `Succeeded` | None |
+| `failed` | `Failed` | None |
+| `unknown` | `Unknown` | `running`, `failed` |
+
+The five phases are those of the Kubernetes documentation, "Pod Lifecycle". A Pod is
+`pending` until it is bound to a node and its containers have started, and `unknown` when
+its node stops reporting. A container that crashes and restarts leaves its Pod `running`.
+
+### `container` Container
+
+A container of a Pod. Its state is the one the kubelet reports for it. It starts in
+`waiting`.
+
+| State | Text | Goes to |
+|---|---|---|
+| `waiting` | `Waiting` | `running`, `terminated` |
+| `running` | `Running` | `terminated` |
+| `terminated` | `Terminated` | `waiting`, `running` |
+
+A crashed container goes from `terminated` to `waiting` while the kubelet waits before it
+restarts it, longer after each crash (the reason `CrashLoopBackOff`), then to `running`.
 
 ## `lonely-chart/networking` 0.1.0
 
@@ -82,5 +126,6 @@ sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `lonely-chart/kubernetes` 0.1.0, with `pod` and `container`, for Kubernetes Internals. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with `lonely-chart/networking` 0.1.0 and its component `packet`. |
