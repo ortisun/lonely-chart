@@ -399,13 +399,19 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         Err(status) => return status,
     };
     let mut counts = report::Counts::default();
-    let (mut plans, mut bundles, mut libraries) = (0, 0, 0);
+    let (mut plans, mut bundles, mut libraries, mut layers) = (0, 0, 0, 0);
     for file in &files {
         let compiled = match compile_file(file) {
             Ok(compiled) => compiled,
             Err(status) => return status,
         };
         compiled.report(file, &mut counts);
+        // A generated layer is played and packed through the author's document that reads it
+        // (decision record 34): it is checked, and gives no plan and no bundle of its own.
+        if lcl::layers::is_layer(&file.to_string_lossy()) {
+            layers += usize::from(!lcl::diagnostic::has_error(&compiled.diagnostics));
+            continue;
+        }
         // A library of the author's own holds no story: it has no plan, and with `--package`
         // it gives the bundle of the library (decision record 31).
         if library_name(file).is_some() {
@@ -444,7 +450,7 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         );
     }
     let mut missing = Vec::new();
-    let no_plan = files.len() - plans - libraries;
+    let no_plan = files.len() - plans - libraries - layers;
     if no_plan > 0 {
         missing.push(format!(
             "{} with an error {} no plan",
@@ -563,6 +569,11 @@ fn compile_plan(
         // that `validate` shows what its import reports, and has no plan.
         if let Some(name) = library_name(file) {
             compilation.diagnostics = lcl::library::check(&name, text);
+            compilation.plan = None;
+        }
+        // A generated layer is played through the author's document that reads it
+        // (decision record 34), so it is checked and has no plan of its own.
+        if lcl::layers::is_layer(&file.to_string_lossy()) {
             compilation.plan = None;
         }
         (text.to_owned(), compilation.diagnostics, compilation.plan)
