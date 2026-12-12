@@ -64,6 +64,7 @@ synonyms for them. The entries are in alphabetical order.
 | Player | The surface where a story is watched and explored. |
 | Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
+| Provisional fixture | A named timeline of the gallery of the player, recorded and checked by `make check`, that stands for a golden presentation not written yet, so that a dependency may enter for it ([decision record 7](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)). When that presentation is written it uses the dependency, or the dependency leaves. |
 | Rate function | The function that shapes the progress of an animation, from 0 to 1, such as `smooth`, `linear` or `thereAndBack` ([the animation engine](../architecture/animation-engine.md)). |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution stage binds it to what it names. |
@@ -96,6 +97,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Provisional fixture. |
 | 2026-12-11 | Showroom: at the root of the development server and as one offline file. |
 | 2026-12-11 | Showroom and specimen. |
 | 2026-12-11 | Usability session ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)). |

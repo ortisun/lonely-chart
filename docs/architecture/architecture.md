@@ -109,8 +109,7 @@ ELK, semantic zoom and the interaction dispatcher are not built. The animation e
 built in the same package: a program of objects and animations is recorded into a timeline
 that gives the frame at any time, and a frame carries its marks beside the nodes of a story
 ([the animation engine](animation-engine.md),
-[decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md),
-proposed).
+[decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
 
 ### The renderer
 
@@ -219,20 +218,20 @@ and the license of each package and version is checked when it is added.
 | serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl`; the answers of the compiler in the browser and their schema, in `crates/lcl-wasm`; serde_json also reads the tokens of the light theme for the pages of `serve`, in `apps/cli` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
 | tiny_http, with ascii, chunked_transfer, httpdate and log | The local server of `lonely-chart serve`, in `apps/cli` | MIT or Apache-2.0: each crate carries both texts | Adopted on 2026-12-11 with `serve`, for the OSI Model, whose milestone asks that `serve` work on a project folder. `cargo deny` reports no advisory |
 | getrandom | The secret of a `serve` session, from the operating system, in `apps/cli` | MIT or Apache-2.0, both texts carried. It brings r-efi on UEFI targets only, licensed MIT, Apache-2.0 or LGPL-2.1-or-later, taken as MIT | Adopted on 2026-12-11 with `serve` |
-| D3 modules: color, contour, ease, force, hierarchy, interpolate, scale, shape | Mathematics for the animation engine: mixing colors, implicit curves, rate functions, the layout of graphs, ticks and smooth curves. `d3-selection`, `d3-transition` and `d3-timer` stay out: they draw and keep time | ISC, and BSD-3-Clause for d3-ease | Adopted on 2026-12-11 with the animation engine, for the timelines of the gallery ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). d3-quadtree waits for a need |
-| ELK.js | Graph layout | EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
+| D3 modules: color, contour, ease, force, hierarchy, interpolate, scale, shape | Mathematics for the animation engine: mixing colors, implicit curves, rate functions, the layout of graphs, ticks and smooth curves. `d3-selection`, `d3-transition` and `d3-timer` stay out: they draw and keep time | ISC, and BSD-3-Clause for d3-ease; d3-interpolate, d3-array, d3-format, d3-time, d3-path, d3-quadtree and their own dependencies come with them, all ISC | Adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). Provisional fixtures of [decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md): the gallery's `derivative` and `formula` for color, ease, scale and shape (Essence of Derivatives), `network` for force and hierarchy (the automatic layout of milestone 2); contour for the implicit curves the owner asked for with every capability of Manim. The offline file of a story bundles `d3-color` and carries its notice |
+| ELK.js | Graph layout | `EPL-2.0 OR GPL-3.0-or-later` on npm; the product elects EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
 | TypeScript, Vitest, jsdom, json-schema-to-typescript | Types, tests, a page without a browser for the tests, the types of the plan | TypeScript Apache-2.0; the others MIT | Adopted on 2026-12-11 as tools of development, for the player of the OSI Model. None is bundled ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
 | Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
 | React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
 | Monaco | Code editor in the studio | MIT | Adopt in Phase 1 |
 | Mermaid | Ingested adapter | MIT | Spike run in Phase 0 with 12.4.1 ([the note](../verification/2026-12-11-the-mermaid-spike.md)), adopt in Phase 1 |
-| MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0 | Spike of MathJax 4.1.3 run in Phase 0 ([the note](../verification/2026-12-11-the-math-spike.md)); adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed) |
+| MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0; the font declares Apache-2.0 and carries no license file, and its glyphs come from New Computer Modern under the GUST Font License | Spike of MathJax 4.1.3 run in Phase 0 ([the note](../verification/2026-12-11-the-math-spike.md)); adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)), with the gallery's `formula` and `derivative` as provisional fixtures. Kept out of the offline file of a story until the font's license is confirmed with MathJax ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
 | MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
 | Excalidraw | Hosted adapter and library import | MIT | Phase 3 |
 | Draw.io | Hosted adapter in a frame | Apache-2.0 for the code; its icon sets and stencils may not be used in Atlassian products; a trademark | Phase 3, in a frame. Its icon sets and stencils do not enter the asset bank |
-| bpmn-js, bpmn-moddle | BPMN import and rendering | MIT, and for bpmn-js a clause that keeps a visible watermark | Phase 3: import with bpmn-moddle, which has no watermark clause, and draw with the product's renderer |
+| bpmn-js, bpmn-moddle | BPMN import and rendering | bpmn-moddle MIT; bpmn-js a license of its own, with no SPDX identifier, that keeps a visible watermark and restricts modification | Phase 3: import with bpmn-moddle and draw with the product's renderer. bpmn-js is not allowed for bundling |
 | Tiptap or ProseMirror | Rich text in documentation mode | MIT | Phase 3 |
 | FFmpeg | Video export | LGPL or GPL, by build | Phase 3, as a separate program that the user installs, called by an isolated worker and never bundled |
 | DuckDB | Local analysis of market data | MIT | Phase 3 if the market golden needs it |
@@ -242,7 +241,7 @@ and the license of each package and version is checked when it is added.
 | OpenTelemetry | Trace ingestion, and the product's own telemetry | Apache-2.0 | Phase 4 for ingestion |
 | PixiJS, Three.js | GPU and 3D rendering | MIT | Postponed: the animation engine draws solids as projected, sorted and lit faces in SVG. Enters when the frame rate budget fails |
 | Lightweight Charts, ECharts | Financial series | Apache-2.0; Lightweight Charts asks for its attribution and a link to tradingview.com where a chart is shown | Postponed: enters when SVG cannot draw the market golden within budget |
-| Structurizr, PlantUML, Graphviz | More import formats | Apache-2.0; PlantUML in five builds, one under MIT; Graphviz not read | Postponed without a date. Only PlantUML's MIT build may be bundled |
+| Structurizr, PlantUML, Graphviz | More import formats | Structurizr Apache-2.0; PlantUML's repository GPL-3.0, with an MIT build published as `net.sourceforge.plantuml:plantuml-mit`; Graphviz EPL-2.0 | Postponed without a date. Only the artifact `plantuml-mit` may be bundled; Graphviz only as a separate program |
 | pgvector, Apache AGE, NATS, Dragonfly, Kubernetes | Search, graph, messaging, cache, deployment | Mixed, Dragonfly under a source-available license | Postponed: each needs a measured need and an allowed license |
 | tldraw | Canvas | The tldraw license: no production use without a license key | Refused: a second state engine ([decision record 5](decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)) and a license that restricts production use |
 | Motion Canvas | Animation runtime | MIT | Refused as runtime, read for its ideas on signals and tweening. The animation engine follows Manim's model instead, in the product's own runtime |
@@ -285,7 +284,8 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
-| 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
+| 2026-12-11 | The dependency table carries the corrections of the license review read again at its sources, and the provisional fixtures of the D3 modules and MathJax ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
+| 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). |
 | 2026-12-11 | The golden presentation is played end to end in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The math spike is run ([the note](../verification/2026-12-11-the-math-spike.md)). |
 | 2026-12-11 | The Mermaid spike is run ([the note](../verification/2026-12-11-the-mermaid-spike.md)). |

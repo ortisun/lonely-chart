@@ -3,15 +3,15 @@ title: "0001: The documents follow one standard, ordered by learning and by date
 type: decision
 area: architecture
 number: 1
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
 # 0001: The documents follow one standard, ordered by learning and by date
 
-Status: proposed on 2026-12-10. The pages of the project already follow it, because the
-owner's own documentation skill prescribes it for a new project. The owner confirms or
-changes it.
+Status: proposed on 2026-12-10 and accepted on 2026-12-11 with the changes below, by the
+owner's delegation of the pending decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). The owner made it a
+rule the same day ([the brief on documentation](../../project/briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)).
 
 **Context.** The project starts with planning pages only: a brief, its review, designs,
 decision records and a roadmap. [The master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
@@ -34,4 +34,6 @@ rewritten. `tools/check_docs.py` reports what departs from the standard and writ
     is written only for a choice that is expensive to reverse.
 
 **Consequences.** A task ends with the owning page, its index and the navigation updated.
-A page for a part that is not built says so where the reader meets it.
+A page for a part that is not built says so where the reader meets it. `make docs` refuses a
+page that departs from the standard, and `make docs-follow` a branch whose features change no
+page; both run in `make check` and in continuous integration.

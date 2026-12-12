@@ -302,8 +302,7 @@ Three things carry a version, each for a different reader.
 A release of the product states which language versions it reads. A content library states
 the language version it needs, in its first line. Until packages exist, the official
 libraries of components are compiled into the command line, so a release of the product
-carries one version of each ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
-proposed).
+carries one version of each ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)).
 
 ## Limits
 

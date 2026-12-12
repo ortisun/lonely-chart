@@ -3,14 +3,15 @@ title: "0012: An import resolves to an official library compiled into the compil
 type: decision
 area: architecture
 number: 12
-status: proposed
+status: accepted
 date: 2026-12-11
 ---
 
 # 0012: An import resolves to an official library compiled into the compiler
 
-Status: proposed on 2026-12-11 by an agent building the `networking` library of milestone 1.
-It waits for the owner. It builds the imports of
+Status: proposed on 2026-12-11 by an agent building the `networking` library of milestone 1,
+and accepted the same day with the change below, by the owner's delegation of the pending
+decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). It builds the imports of
 [design 1, contract 1](../designs/01-the-lonely-chart-language.md) for libraries, and leaves
 the packages of `crates/lcl-package`, planned for milestone 3, to replace how a library is
 found.
@@ -65,8 +66,10 @@ documents, so how a version is matched and how a component is named are kept onc
 **Consequences.**
 
 *   A library ships with the compiler: a new version of a library is a new version of the
-    command line. A document cannot ask for an older version the compiler no longer holds;
-    holding several versions waits for a library to need it.
+    command line. While a library's major version is 0, the compiler also holds its previous
+    minor version, so that a breaking release of a library does not strand every document
+    written for the one before with `LCL-R006`; the text of a library is small, so holding
+    two costs little. An older version than that is not held.
 *   An official library is compiled by `make content` and by a test of `crates/lcl`, which
     refuses a library with a diagnostic, a key other than `document` and `components`, or no
     version.

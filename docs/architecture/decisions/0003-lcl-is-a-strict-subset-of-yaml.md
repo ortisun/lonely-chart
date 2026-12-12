@@ -3,21 +3,24 @@ title: "0003: LCL is a strict subset of YAML, read by the project's own lossless
 type: decision
 area: architecture
 number: 3
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
 # 0003: LCL is a strict subset of YAML, read by the project's own lossless parser
 
-Status: proposed on 2026-12-10. Phase 0 compares it with an existing parser before it is
-accepted ([the roadmap](../../project/roadmap.md)).
+Status: proposed on 2026-12-10 and accepted on 2026-12-11 with the changes below, by the
+owner's delegation of the pending decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)), on the evidence of
+[the parser spike](../../verification/2026-12-11-the-parser-spike.md).
 
 **Context.** [The master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
 asks for a YAML syntax, source locations in every diagnostic, comments and formatting
 preserved where feasible, deterministic serialization, and protection against hostile input.
 Full YAML has features that work against each of these: anchors and aliases allow a small
 file to expand without bound, tags can name types the reader did not expect, and plain
-scalars are typed by guessing, so `no` becomes false and `1.0` becomes a number.
+scalars are typed by guessing, so one file reads differently from one reader to the next: a
+YAML 1.1 reader takes `no` as false, a YAML 1.2 reader takes it as text, and both take `1.0`
+as a number.
 
 **Problem.** The visual editor rewrites the file on every change. If it cannot keep the
 author's comments and layout, nobody will edit a file by hand twice. A parser that keeps
@@ -37,7 +40,9 @@ LCL, and the diagnostic says which construct is refused.
 **Alternatives.**
 
 *   *An existing Rust YAML crate.* Less code to write. The ones the reviewer knows drop
-    comments or positions. Phase 0 checks the current crates before this record is accepted.
+    comments or positions. The spike tried yaml-edit 0.3.6, which keeps them: it gave none of
+    the subset's diagnostics and has no place to recover after an error
+    ([the parser spike](../../verification/2026-12-11-the-parser-spike.md)).
 *   *A new syntax.* It could be smaller and stricter still. Authors and agents already write
     YAML, and editors already support it.
 *   *JSON.* It has no comments, and a person does not enjoy writing it.
@@ -47,5 +52,10 @@ LCL, and the diagnostic says which construct is refused.
 *   The project owns a parser: a grammar, fixtures and a fuzzing target
     ([design 1](../designs/01-the-lonely-chart-language.md)).
 *   A file copied from another YAML tool may be refused until its anchors are expanded.
-*   Limits on depth, size and scalar length are part of the grammar, so the parser needs no
-    separate defense against oversized input.
+*   Limits on depth, size and scalar length are part of the grammar. They were not enough:
+    a document under the size limit could give tens of thousands of diagnostics, and their
+    report took minutes, so a fourth limit, 100 diagnostics a document (`LCL-P017`), is part
+    of the compiler.
+*   Generic YAML tools see a valid YAML file and type its scalars by spelling: a JSON Schema
+    in an editor reads `title: no` as a boolean. Editor support never types scalars through
+    a JSON Schema, and only the project's formatter rewrites a file.

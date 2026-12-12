@@ -3,20 +3,22 @@ title: "0011: The command line carries the player as a generated page"
 type: decision
 area: architecture
 number: 11
-status: proposed
+status: accepted
 date: 2026-12-11
 ---
 
 # 0011: The command line carries the player as a generated page
 
-Status: proposed on 2026-12-11 by an agent building the offline file of milestone 1. It
-waits for the owner. It changes no earlier record; it adds the option `--html` beside the
+Status: proposed on 2026-12-11 by an agent building the offline file of milestone 1, and
+accepted the same day with the changes below, by the owner's delegation of the pending
+decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). It changes no earlier record; it adds the option `--html` beside the
 commands of [design 1, contract 4](../designs/01-the-lonely-chart-language.md).
 
 **Context.** Milestone 1 of [the roadmap](../../project/roadmap.md#milestone-1-a-story-plays-from-text)
 asks that `build` write one offline HTML file that plays without a network. The player is
-TypeScript, built by Vite into one script and one style sheet of about 29 kilobytes
-([the runtime and the player](../runtime-and-player.md)). The command line is a Rust binary,
+TypeScript, built by Vite into one script and one style sheet
+([the runtime and the player](../runtime-and-player.md)); `pnpm offline:check` gives the
+size of the template it compares. The command line is a Rust binary,
 and a person who has only the binary has no Node, no pnpm and no clone of the repository.
 Design 1 already names an option `--package`, which writes a bundle: a compressed archive
 with the sources, the assets and their checksums (contract 5). That bundle is for moving a
@@ -57,7 +59,7 @@ no request. The bundle of `--package` stays as design 1 specifies it, and is not
 
 *   The command line plays nothing itself and still writes a page that plays: a person needs
     only the binary and a browser.
-*   A change to the player changes a committed file of about 29 kilobytes. Its diff is
+*   A change to the player changes the committed template. Its diff is
     generated code, reviewed through the source; the check keeps the two from drifting.
 *   The page is built by Vite 8 and must stay one script and one style sheet. The script
     refuses a build that splits, and a template whose script would end its element early.
@@ -67,3 +69,8 @@ no request. The bundle of `--package` stays as design 1 specifies it, and is not
 *   The content security policy is the defense of the page: a plan's text cannot load
     anything. Any later feature that needs a request (fonts, images of a library) needs a
     new rule in that policy and an entry in [the threat model](../threat-model.md).
+*   The offline file is output only: no tool of the product reads one back, so the layout of
+    its markers is free to change and never becomes a contract.
+*   The file carries, in a comment after its body, the license notices of the product and of
+    every package its player bundles, which `pnpm offline` reads from the packages
+    ([decision record 9](0009-the-product-is-open-source-under-the-mit-license.md)).

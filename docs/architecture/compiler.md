@@ -67,7 +67,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse stage: the subset of YAML read into a tree that keeps every byte |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: imports, identifiers, references and paths, and the files of a package |
-| `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed) |
+| `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
@@ -591,7 +591,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
     inverse and the patch.
 *   [The parser spike](../verification/2026-12-11-the-parser-spike.md): the measurements
     and the comparison with yaml-edit.
-*   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md), proposed: LCL is
+*   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md): LCL is
     a strict subset of YAML.
 
 ## History

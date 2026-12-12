@@ -3,13 +3,14 @@ title: "0007: A dependency or a service enters when a golden presentation needs 
 type: decision
 area: architecture
 number: 7
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
 # 0007: A dependency or a service enters when a golden presentation needs it
 
-Status: proposed on 2026-12-10.
+Status: proposed on 2026-12-10 and accepted on 2026-12-11 with the change below, by the
+owner's delegation of the pending decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
 
 **Context.** [The master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
 names more than forty libraries, engines and services, most of them with the words
@@ -26,6 +27,14 @@ request that adds it names the fixture that needs it and records the license. An
 by the prompt that no fixture needs yet is listed as postponed in
 [the architecture](../architecture.md), with the measurement or the fixture that would
 bring it in.
+
+A provisional fixture may stand in for a golden presentation that is not written yet: a named
+timeline of the gallery of the player that `make check` records and checks, bound to a named
+golden presentation of the roadmap. When that presentation is written it uses the
+dependency, or the dependency leaves. A specimen of the showroom never counts, because the
+showroom has a specimen of every capability by rule. MathJax and the modules of D3 entered
+this way, for Essence of Derivatives and the networks of milestone 2
+([decision record 13](0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
 
 **Alternatives.**
 
