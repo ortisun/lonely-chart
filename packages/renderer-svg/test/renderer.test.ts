@@ -277,8 +277,10 @@ describe("the marks of a timeline", () => {
     expect(drawn?.getAttribute("transform")).toBe("matrix(1 0 0 1 10 20)");
     renderer.render(marked([image("pictures/layers.png")]));
     expect(drawn?.getAttribute("href")).toBe("pictures/layers.png");
-    for (const address of ["https://example.com/a.png", "//example.com/a.png", "javascript:alert(1)", "data:text/html,<script>", "data:image/x-icon;base64,AAAB"]) {
-      expect(() => renderer.render(marked([image(address)])), address).toThrow("does not draw");
+    // The renderer holds a mark to the same rule as the engine, imageAddress: a backslash, a
+    // control character or space at an end could turn a relative address into another host.
+    for (const address of ["https://example.com/a.png", "//example.com/a.png", "javascript:alert(1)", "data:text/html,<script>", "data:image/x-icon;base64,AAAB", "/\\example.com/a.png", " //example.com/a.png", "\t//example.com/a.png", "java\nscript:alert(1)", ""]) {
+      expect(() => renderer.render(marked([image(address)])), JSON.stringify(address)).toThrow("does not draw");
     }
   });
 
