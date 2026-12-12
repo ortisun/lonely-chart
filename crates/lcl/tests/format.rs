@@ -120,7 +120,7 @@ fn every_fixture_that_parses_keeps_its_meaning_and_its_comments() {
         formatted += 1;
     }
     // The fixtures the parser refuses are not formatted: 13 to 19, and 41.
-    assert_eq!(formatted, 35);
+    assert_eq!(formatted, 36);
 }
 
 #[test]
@@ -162,6 +162,31 @@ stories:
         actions: [] # nothing yet
 ";
     assert_eq!(assert_canonical(source, "order"), expected);
+}
+
+#[test]
+fn the_title_of_a_scene_comes_right_after_its_identifier() {
+    let source = "\
+lcl: 1.0
+document: {id: titled, title: Titled}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        actions: []
+        title: What TCP/IP implements
+";
+    let expected = "\
+lcl: 1.0
+document: {id: titled, title: Titled}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        title: What TCP/IP implements
+        actions: []
+";
+    assert_eq!(assert_canonical(source, "scene title"), expected);
 }
 
 #[test]

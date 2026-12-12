@@ -346,6 +346,11 @@ export interface Scene {
    */
   steps: Step[];
   /**
+   * What a viewer reads as the scene's name, when it names one. The player names a scene
+   * without a title after its identifier.
+   */
+  title?: string | null;
+  /**
    * The view the scene starts in: the one it names, otherwise the one every path into it
    * leaves it in, when they agree.
    */

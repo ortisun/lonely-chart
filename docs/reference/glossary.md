@@ -75,7 +75,7 @@ synonyms for them. The entries are in alphabetical order.
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
-| Scene | A unit of a story: a view, a camera position and a list of actions. |
+| Scene | A unit of a story: a view, a camera position and a list of actions, with an optional title that a viewer reads as its name. |
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema pass checks a document against it. |
@@ -102,6 +102,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A scene has an optional title. |
 | 2026-12-11 | Spotlight, which dims the shape of what it does not name and keeps its label readable. |
 | 2026-12-11 | Stage of the compiler becomes pass of the compiler, so "stage" names only the stage of a timeline. |
 | 2026-12-11 | Color of the theme. |

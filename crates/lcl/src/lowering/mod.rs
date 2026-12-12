@@ -261,6 +261,9 @@ pub struct Story {
 pub struct Scene {
     /// The identifier of the scene, which is also the checkpoint at its end.
     pub id: String,
+    /// What a viewer reads as the scene's name, when it names one. The player names a scene
+    /// without a title after its identifier.
+    pub title: Option<String>,
     /// The view the scene starts in: the one it names, otherwise the one every path into it
     /// leaves it in, when they agree.
     pub view: Option<String>,
@@ -842,6 +845,7 @@ impl<'a> Lowering<'a> {
                 let start = text(scene, "view").map_or(entry[at], Known::View);
                 Some(Scene {
                     id: text(scene, "id")?.to_owned(),
+                    title: owned(scene, "title"),
                     view: start.view(),
                     duration_ms: timeline.end_ms,
                     steps: timeline.steps,

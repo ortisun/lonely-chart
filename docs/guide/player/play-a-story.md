@@ -149,7 +149,9 @@ In this scene:
 10. Points at Network, The message.
 ```
 
-The title of the scene is announced by a screen reader when the scene changes.
+The name of the scene is announced by a screen reader when the scene changes. It is the
+scene's `title` when the document writes one, so the last scene of the OSI Model reads
+"What TCP/IP implements", and otherwise its identifier in words.
 
 ## Move around the canvas with the keyboard
 
@@ -309,6 +311,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The outline and the list of scenes name a scene by its title ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The player of a story is at `/play.html`; the showroom took `/`, and an old address `/?plan=` goes on to `/play.html` ([Browse the showroom](browse-the-showroom.md)). |
 | 2026-12-11 | The address may name the theme with `?theme=light` or `?theme=dark`. |
 | 2026-12-11 | Correction: dragging the time slider moves the story to the time dragged to; it used to pause and stay where it was ([the note](../../verification/2026-12-11-the-browser-playthrough.md)). |

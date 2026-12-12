@@ -35,8 +35,15 @@ export function onlyNext(scene: Scene): string | undefined {
   return scene.choices.length === 0 && scene.next.length === 1 ? scene.next[0] : undefined;
 }
 
-/** A scene's identifier as words: `two-hosts` reads "Two hosts". */
-export function sceneTitle(scene: Pick<Scene, "id">): string {
+/**
+ * The name a viewer reads for a scene: its title, or else its identifier as words.
+ *
+ * @example
+ * sceneTitle({ id: "what-tcp-ip-implements", title: "What TCP/IP implements" }); // "What TCP/IP implements"
+ * sceneTitle({ id: "two-hosts", title: null }); // "Two hosts"
+ */
+export function sceneTitle(scene: Pick<Scene, "id" | "title">): string {
+  if (scene.title) return scene.title;
   const words = scene.id.replaceAll("-", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
