@@ -109,6 +109,14 @@ def test_a_folder_name_and_a_number_are_checked(tmp_path: Path) -> None:
     assert any("a fixture folder is named" in problem for problem in problems), problems
 
 
+def test_a_number_of_three_digits_follows_99(tmp_path: Path) -> None:
+    root = make(tmp_path, "valid", "100-past-ninety-nine", [])
+    assert check_fixtures.check(root) == []
+    shutil.copytree(root / "valid" / "100-past-ninety-nine", root / "valid" / "1000-too-long")
+    problems = check_fixtures.check(root)
+    assert any("1000-too-long: a fixture folder is named" in problem for problem in problems), problems
+
+
 def test_the_yaml_check_refuses_a_valid_document_that_is_not_yaml(tmp_path: Path) -> None:
     pytest.importorskip("ruamel.yaml")
     root = make(tmp_path, "valid", "01-not-yaml", [], document="lcl: 1.0\ndocument: [unclosed\n")

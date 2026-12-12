@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { type Frame, documentPaint, imageAddress, type Mark, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
+import { type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -326,11 +326,14 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   const paint = (value: Paint): string => resolvePaint(value, theme.colors);
   let pixelWidth = 0;
   let count = 0;
+  // The color behind the nodes of the frame being drawn, which a product mark is measured against.
+  let ground = theme.canvas;
 
   function render(frame: Frame): void {
     const camera = frame.camera;
     svg.setAttribute("viewBox", `${camera.x} ${camera.y} ${camera.width} ${camera.height}`);
-    background.setAttribute("fill", frame.background === null ? theme.canvas : paint(frame.background));
+    ground = frame.background === null ? theme.canvas : paint(frame.background);
+    background.setAttribute("fill", ground);
     // Pixels for one scene unit; 0 when the size on screen is not known, and then every
     // label is drawn.
     const scale = pixelWidth > 0 ? pixelWidth / camera.width : 0;
@@ -859,26 +862,60 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
    * (decision record 35): one path for each path of the drawing, in the color of the stroke,
    * filled where the drawing fills. Its coordinates are moved into the box rather than scaled
    * by a transform, so its lines keep their width at any size, as the file draws them.
+   *
+   * The mark of a product is drawn in its owner's color whatever the stroke or the theme, and
+   * stands on a plate of the theme's text color when its color has less than 3:1 against the
+   * canvas (decision record 38). The plate is the group's first child, hidden when not needed.
    */
   function drawAsset(group: SVGElement, node: NodeFrame, stroke: string): void {
     const drawing = node.drawing;
     const paths = drawing?.paths ?? [];
-    while (group.childElementCount > paths.length) group.lastElementChild?.remove();
-    while (group.childElementCount < paths.length) group.append(make("path"));
+    if (group.firstElementChild?.tagName !== "rect") group.prepend(make("rect"));
+    const plate = group.firstElementChild as SVGElement;
+    while (group.childElementCount > paths.length + 1) group.lastElementChild?.remove();
+    while (group.childElementCount < paths.length + 1) group.append(make("path"));
     setAttribute(group, "fill", "none");
     setAttribute(group, "stroke-linecap", "round");
     setAttribute(group, "stroke-linejoin", "round");
-    if (!drawing) return;
+    if (!drawing) {
+      setAttribute(plate, "display", "none");
+      return;
+    }
     const [vx, vy, vw, vh] = drawing.view_box;
-    const scale = Math.min(node.width / vw, node.height / vh);
-    const dx = (node.width - vw * scale) / 2 - vx * scale;
-    const dy = (node.height - vh * scale) / 2 - vy * scale;
-    const width = String(node.strokeWidth ?? drawing.stroke_width);
+    const mark = node.productMark;
+    // A mark keeps its clear space inside the box, plate or not, so it does not spill over
+    // the box that selection and layout read, and keeps its size when the theme changes.
+    const room = mark ? 2 * MARK_MARGIN * Math.max(vw, vh) : 0;
+    const scale = Math.min(node.width / (vw + room), node.height / (vh + room));
+    const left = (node.width - vw * scale) / 2;
+    const top = (node.height - vh * scale) / 2;
+    const dx = left - vx * scale;
+    const dy = top - vy * scale;
+    // A mark is drawn as its owner draws it: no width but its own either.
+    const width = String((mark ? null : node.strokeWidth) ?? drawing.stroke_width);
+    const color = mark ? mark.color : stroke;
+    const behind = mark ? markPlate(mark.color, [ground], [theme.text, theme.canvas]) : null;
+    // The spotlight cannot recolor a mark, so it rings the mark's clear space instead.
+    const ringed = mark !== undefined && node.focus;
+    if (behind === null && !ringed) {
+      setAttribute(plate, "display", "none");
+    } else {
+      const margin = MARK_MARGIN * Math.max(vw, vh) * scale;
+      setAttribute(plate, "display", "");
+      setAttribute(plate, "x", String(round(left - margin)));
+      setAttribute(plate, "y", String(round(top - margin)));
+      setAttribute(plate, "width", String(round(vw * scale + 2 * margin)));
+      setAttribute(plate, "height", String(round(vh * scale + 2 * margin)));
+      setAttribute(plate, "rx", String(theme.radius));
+      setAttribute(plate, "fill", behind ?? "none");
+      setAttribute(plate, "stroke", ringed ? theme.spotlight : "none");
+      setAttribute(plate, "stroke-width", ringed ? String(theme.focusStrokeWidth) : "");
+    }
     paths.forEach((path, at) => {
-      const element = group.children[at] as SVGElement;
+      const element = group.children[at + 1] as SVGElement;
       setAttribute(element, "d", fitted(path.d, node.asset ?? "", scale, dx, dy));
-      setAttribute(element, "fill", path.filled ? stroke : "none");
-      setAttribute(element, "stroke", path.stroked ? stroke : "none");
+      setAttribute(element, "fill", path.filled ? color : "none");
+      setAttribute(element, "stroke", path.stroked ? color : "none");
       setAttribute(element, "stroke-width", width);
     });
   }

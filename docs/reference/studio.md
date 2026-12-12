@@ -591,6 +591,29 @@ step 11). Each is one transaction of the editor's core, so one step of undo.
 An empty `[]`, such as the `actions: []` of the blank template, becomes a block list when
 the first item is added, as [the compiler's `add`](compiler.md#an-operation) writes it.
 
+## The first steps
+
+A checklist over the top right of the canvas, offered to a document whose views showed
+nothing when the studio first opened it, such as a story started from the blank template
+(`apps/studio/src/first-steps.ts`, `apps/studio/src/first-steps-panel.tsx`, tested by
+`apps/studio/test/first-steps.test.ts` and `apps/studio/test/shell.test.tsx`; design 10,
+decision 22). Each step is ticked from the plan, never from what was pressed, so a step done
+in the code is ticked too, and an undo unticks it. The list is hidden while the document has
+an error, and while no scene is on screen.
+
+| Step | Ticked when | How, shown under the next step not done |
+|---|---|---|
+| Add your first thing | A canvas view shows an entity | "Press Add a box in the top bar, or R on the canvas, then Enter to name it." |
+| Connect it to another | A view draws a relation | "Add a second box, select the first, press A and choose the second." |
+| Make it appear in a scene | A scene after the first scene of its story reveals something | "Press Add a scene in the storyboard, then add a box: it arrives in the new scene." |
+
+| Part | What it shows or does |
+|---|---|
+| The head | "First steps" and the count, such as "1 of 3 done", said politely when it changes |
+| A step | A check mark when done, a circle otherwise; a screen reader hears "Done:" or "To do:" before it |
+| **Fold** | While a step is left: folds the list to one button, **First steps, 1 of 3 done**, which opens it again |
+| When all three are done | "Your story has a thing, a connection and a scene of its own. Press Play to watch it." and **Close**, which puts the list away for good |
+
 ## The asset drawer
 
 The panel `#studio-drawer`, named "Assets", stands over the left of the canvas while
@@ -715,6 +738,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 |---|---|---|
 | `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | Whether the code is shown and its width, for the next document; when it cannot be read, the code is shown at 480 pixels |
 | `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is shown at 288 pixels |
+| `lonely-chart:studio:first-steps` | `{"<path>": "open" \| "folded" \| "closed"}` | How [the first steps](#the-first-steps) show for each document, by its path, the 50 most recent; a document not listed, and not blank when first opened, is offered none |
 | `lonely-chart:studio:storyboard` | `{"open": <boolean>, "width": <pixels>}` | Whether the storyboard is shown and its height, kept under `width` as the other regions keep their size; when it cannot be read, it is shown at 136 pixels |
 
 ## The keys
@@ -808,6 +832,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The asset drawer: **Assets** in the top bar, the panel, what a placement writes and says, its keys, and the inspector of a box drawn by an asset ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

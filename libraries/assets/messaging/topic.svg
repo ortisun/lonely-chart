@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 92" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="2" width="116" height="88" rx="8" vector-effect="non-scaling-stroke"/>
+  <path d="M14 16L89 16L89 32L14 32Z" vector-effect="non-scaling-stroke"/>
+  <path d="M29 16L29 32" vector-effect="non-scaling-stroke"/>
+  <path d="M44 16L44 32" vector-effect="non-scaling-stroke"/>
+  <path d="M59 16L59 32" vector-effect="non-scaling-stroke"/>
+  <path d="M74 16L74 32" vector-effect="non-scaling-stroke"/>
+  <path d="M14 38L74 38L74 54L14 54Z" vector-effect="non-scaling-stroke"/>
+  <path d="M29 38L29 54" vector-effect="non-scaling-stroke"/>
+  <path d="M44 38L44 54" vector-effect="non-scaling-stroke"/>
+  <path d="M59 38L59 54" vector-effect="non-scaling-stroke"/>
+  <path d="M14 60L104 60L104 76L14 76Z" vector-effect="non-scaling-stroke"/>
+  <path d="M29 60L29 76" vector-effect="non-scaling-stroke"/>
+  <path d="M44 60L44 76" vector-effect="non-scaling-stroke"/>
+  <path d="M59 60L59 76" vector-effect="non-scaling-stroke"/>
+  <path d="M74 60L74 76" vector-effect="non-scaling-stroke"/>
+  <path d="M89 60L89 76" vector-effect="non-scaling-stroke"/>
+</svg>

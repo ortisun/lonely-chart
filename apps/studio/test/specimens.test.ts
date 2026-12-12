@@ -65,8 +65,9 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
       ["Asset drawer", 0, true],
+      ["First steps, all done", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(17);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(18);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -86,7 +87,7 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
     // The drawer shows every set and the button Assets is pressed only in its own state.
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
-    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(28);
+    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(36);
     expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
     expect(said("On the canvas")).toContain('aria-label="Assets"');
     expect(said("On the canvas")).not.toContain('id="studio-drawer"');

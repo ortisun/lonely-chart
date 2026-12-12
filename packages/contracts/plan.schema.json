@@ -170,6 +170,17 @@
           "description": "Its license, as an SPDX identifier.",
           "type": "string"
         },
+        "mark": {
+          "description": "For the mark of a product, its owner and the color the player draws it in, never the\ntheme's (decision record 38); absent for a drawing in the theme's color.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mark"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "set": {
           "description": "The asset set it comes from, such as `lonely-chart/infrastructure`.",
           "type": "string"
@@ -674,6 +685,31 @@
           "type": "string",
           "const": "document"
         }
+      ]
+    },
+    "Mark": {
+      "description": "The mark of a product, a trademark of its owner, which is drawn as its owner draws it: in\nthe owner's color, never in the theme's (decision record 38).",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "The color the mark is drawn in: `#` and six uppercase hexadecimal digits.",
+          "type": "string"
+        },
+        "guidelines": {
+          "description": "The address of the owner's rules for the mark, when it publishes them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "description": "The company or foundation that owns the mark, such as `The Apache Software Foundation`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "color"
       ]
     },
     "Model": {

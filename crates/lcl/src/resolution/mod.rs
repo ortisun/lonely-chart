@@ -262,6 +262,8 @@ struct Resolver<'a> {
     /// The asset sets imported, by alias, with the identifiers of their assets; `None` for an
     /// import already reported (decision record 35).
     sets: HashMap<&'a str, Option<Vec<String>>>,
+    /// The asset sets found, by alias, to tell a product mark from a drawing of the theme.
+    held: HashMap<&'a str, &'static assets::Set>,
     /// The alias of each library imported under another name than its own, by its own name.
     renamed: HashMap<&'a str, &'a str>,
     diagnostics: Vec<Diagnostic>,
@@ -287,6 +289,7 @@ impl<'a> Resolver<'a> {
             duplicated: Vec::new(),
             libraries: HashMap::new(),
             sets: HashMap::new(),
+            held: HashMap::new(),
             renamed: HashMap::new(),
             diagnostics: Vec::new(),
             occurrences: Vec::new(),
@@ -534,6 +537,40 @@ impl<'a> Resolver<'a> {
             alias,
             Some(set.assets().iter().map(|asset| asset.id.clone()).collect()),
         );
+        self.held.insert(alias, set);
+    }
+
+    /// Refuse a `stroke` or a `stroke-width` on an appearance drawn by the mark of a product,
+    /// which is drawn as its owner draws it, in its owner's color and never recolored
+    /// (`LCL-R061`, decision record 38). An alias already reported as imported twice gives no
+    /// second message.
+    fn mark_stroke(&mut self, asset: &Node, key: &str, value: &Node) {
+        let Some(name) = asset.scalar().map(|scalar| scalar.value.as_str()) else {
+            return;
+        };
+        let Some((alias, id)) = name.split_once('.') else {
+            return;
+        };
+        if self.duplicated.contains(&alias) {
+            return;
+        }
+        let Some(mark) = self
+            .held
+            .get(alias)
+            .and_then(|set| set.asset(id))
+            .and_then(|found| found.mark.as_ref())
+        else {
+            return;
+        };
+        self.diagnostics.push(Diagnostic::error(
+            "LCL-R061",
+            value.span,
+            format!(
+                "`{name}` is a mark of {owner}, drawn as its owner draws it, in `{color}`, so it takes no `{key}`. Remove the `{key}`: only a drawing of a concept takes a color or a width of line.",
+                owner = mark.owner,
+                color = mark.color,
+            ),
+        ));
     }
 
     /// Bind the `asset` of an appearance: `alias.identifier`, an asset of an imported set
@@ -843,6 +880,11 @@ impl<'a> Resolver<'a> {
                 }
                 if let Some(asset) = appearance.get("asset") {
                     self.bind_asset(asset);
+                    for key in ["stroke", "stroke-width"] {
+                        if let Some(value) = appearance.get(key) {
+                            self.mark_stroke(asset, key, value);
+                        }
+                    }
                 }
             }
             self.members(view);

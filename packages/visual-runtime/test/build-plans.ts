@@ -20,6 +20,7 @@ const DOCUMENTS: Record<string, string> = {
   "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl",
   evidence: "tests/fixtures/valid/96-evidence/document.lcl",
   "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl",
+  "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl",
 };
 
 declare module "vitest" {

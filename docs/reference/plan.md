@@ -146,7 +146,8 @@ The compiler checks how a record is written, never whether it still holds.
 
 The drawing of an asset set that an appearance places with `asset` in its `properties`. The
 player fits its paths into the box of the appearance, its proportions kept, and draws each
-in the appearance's `stroke` or the line color of the theme.
+in the appearance's `stroke` or the line color of the theme; the mark of a product, which
+gives `mark`, in its owner's color.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -156,6 +157,9 @@ in the appearance's `stroke` or the line color of the theme.
 | `title` | string | What it shows, from the set's manifest |
 | `license` | string | Its SPDX license, its own or the set's. Example: `"CC0-1.0"` |
 | `attribution` | string, absent when none | The text a story that shows it must show, for an asset under CC BY 4.0 |
+| `mark.owner` | string, absent when the drawing is not a mark | For the mark of a product, the company or foundation that owns it. Example: `"The Apache Software Foundation"` |
+| `mark.color` | string | The color the player draws the mark in, `#` and six uppercase hexadecimal digits, whatever the theme or the appearance's `stroke`; on a plate of the theme's text color when it has less than 3:1 against the canvas ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). Example: `"#231F20"` |
+| `mark.guidelines` | string, absent when none | The address of the owner's rules for the mark |
 | `drawing.view_box` | array of four numbers | The `viewBox` of its file: x, y, width, height |
 | `drawing.stroke_width` | number | The width of its lines in the file, which the player keeps when the appearance writes no `stroke-width` |
 | `drawing.paths` | array of objects | Its paths in the order of the file, each `d`, path data of the absolute commands `M`, `L`, `C` and `Z` only, `filled` and `stroked`. The player refuses path data of another form |
@@ -292,6 +296,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | An asset gives the `mark` of a product, which the player draws in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `source` of a step: the path of the action that wrote it. |
 | 2026-12-12 | `repositories` and `evidence` of the file, and `evidence` of an entity and a relation ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

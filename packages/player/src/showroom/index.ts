@@ -51,14 +51,53 @@ export interface ShowroomAsset {
   /** The name of the file, without `.svg`. */
   readonly id: string;
   readonly url: string;
+  /** For the mark of a product, its owner and the color the drawing is shown in. */
+  readonly mark?: { readonly owner: string; readonly color: string };
 }
 
-const assetFiles = import.meta.glob<string>("../../../../libraries/assets/*/*.svg", { query: "?url", import: "default", eager: true });
+const assetFiles = import.meta.glob<string>("../../../../libraries/assets/*/*.svg", { query: "?raw", import: "default", eager: true });
+const manifests = import.meta.glob<string>("../../../../libraries/assets/*/manifest.yaml", { query: "?raw", import: "default", eager: true });
 
-/** Every SVG file of the asset sets, set by set, in the order of their names. */
+/**
+ * The marks of products of a manifest, by the file of each: its owner and its color. A mark is
+ * shown as its owner draws it (decision record 38), and `make assets` checks that a mark gives
+ * both.
+ *
+ * @example
+ * marksOf('assets:\n  - id: kafka\n    file: kafka.svg\n    trademark: true\n    owner: The ASF\n    color: "#231F20"\n').get("kafka.svg");
+ * // { owner: "The ASF", color: "#231F20" }
+ */
+export function marksOf(manifest: string): Map<string, { readonly owner: string; readonly color: string }> {
+  const marks = new Map<string, { owner: string; color: string }>();
+  for (const entry of manifest.replaceAll("\r\n", "\n").split(/\n {2}- /).slice(1)) {
+    if (!/\n {4}trademark: true\b/.test(entry)) continue;
+    const file = /file: (\S+)/.exec(entry)?.[1];
+    const owner = /\n {4}owner: (.+)/.exec(entry)?.[1]?.trim();
+    const color = /\n {4}color: "(#[0-9A-F]{6})"/.exec(entry)?.[1];
+    // `make assets` refuses such an entry; the showroom refuses to show the mark in another color.
+    if (!file || !owner || !color) throw new Error(`A product mark of a manifest gives no file, owner or color in the form \`color: "#231F20"\`: ${entry.split("\n")[0]}`);
+    marks.set(file, { owner, color });
+  }
+  return marks;
+}
+
+const MARKS = new Map(
+  Object.entries(manifests).map(([path, text]) => [path.split("/").at(-2) as string, marksOf(text)]),
+);
+
+/** Every SVG file of the asset sets, set by set, in the order of their names; a mark in its owner's color. */
 export const ASSETS: readonly ShowroomAsset[] = Object.entries(assetFiles)
-  .map(([path, url]) => {
+  .map(([path, text]) => {
     const parts = path.split("/");
-    return { set: parts.at(-2) as string, id: (parts.at(-1) as string).replace(/\.svg$/, ""), url };
+    const set = parts.at(-2) as string;
+    const file = parts.at(-1) as string;
+    const mark = MARKS.get(set)?.get(file);
+    const svg = mark ? text.replaceAll("currentColor", mark.color) : text;
+    return {
+      set,
+      id: file.replace(/\.svg$/, ""),
+      url: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+      ...(mark ? { mark } : {}),
+    };
   })
   .sort((a, b) => a.set.localeCompare(b.set) || a.id.localeCompare(b.id));

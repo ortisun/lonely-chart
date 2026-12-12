@@ -4,6 +4,8 @@
 // on the canvas. Escape closes the drawer and gives the focus back to the button Assets.
 import type { OfferedAsset, OfferedSet } from "@lonely-chart/contracts";
 import { Field, IconButton } from "@lonely-chart/design-system";
+import { themeFromTokens } from "@lonely-chart/renderer-svg";
+import { MARK_MARGIN, markPlate } from "@lonely-chart/visual-runtime";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -16,6 +18,28 @@ export interface AssetDrawerProps {
   /** Place an asset in the middle of the view on screen. */
   readonly onPlace: (set: OfferedSet, asset: OfferedAsset) => void;
   readonly onClose: () => void;
+  /**
+   * The tokens of the theme on screen, so that the mark of a product stands on a plate where
+   * the canvas would hide it, as on the canvas; null draws every mark without a plate.
+   */
+  readonly tokens?: unknown;
+}
+
+/** What a mark is measured against in a tile, and the plates it may stand on. */
+interface PlateColors {
+  /** The surface of the drawer and the tile under the pointer. */
+  readonly behind: readonly string[];
+  /** The theme's text and canvas colors. */
+  readonly plates: readonly string[];
+}
+
+/** The colors a tile measures a mark against, or null when the tokens are not given. */
+function plateColors(tokens: unknown): PlateColors | null {
+  if (tokens === null || tokens === undefined) return null;
+  const theme = themeFromTokens(tokens as Parameters<typeof themeFromTokens>[0]);
+  const color = (tokens as { color?: Record<string, { $value?: unknown }> }).color ?? {};
+  const surface = (name: string): string[] => (typeof color[name]?.$value === "string" ? [color[name].$value as string] : []);
+  return { behind: [...surface("floating"), ...surface("hover"), theme.canvas], plates: [theme.text, theme.canvas] };
 }
 
 /** The text a drag carries: the set and the asset, which only the canvas of the studio reads. */
@@ -31,17 +55,31 @@ export function draggedAsset(sets: readonly OfferedSet[], text: string): { set: 
   return set && asset ? { set, asset } : null;
 }
 
-/** A drawing of an asset in a tile: its paths in the text color, in its own frame. */
-function Preview({ asset }: { readonly asset: OfferedAsset }) {
+/**
+ * A drawing of an asset in a tile, in its own frame: its paths in the text color, or, for the
+ * mark of a product, in its owner's color, on a plate of the text color where the canvas would
+ * hide it (decision record 38).
+ */
+function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly colors: PlateColors | null }) {
   const [x, y, width, height] = asset.drawing.view_box;
+  const color = asset.mark ? asset.mark.color : "currentColor";
+  const plate = asset.mark && colors ? markPlate(asset.mark.color, colors.behind, colors.plates) : null;
+  // A mark keeps its clear space, plate or not, as the canvas draws it.
+  const margin = asset.mark ? MARK_MARGIN * Math.max(width, height) : 0;
   return (
-    <svg className="studio-drawer-preview" viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true" focusable="false">
+    <svg
+      className="studio-drawer-preview"
+      viewBox={`${x - margin} ${y - margin} ${width + 2 * margin} ${height + 2 * margin}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {plate ? <rect x={x - margin} y={y - margin} width={width + 2 * margin} height={height + 2 * margin} rx={margin / 2} fill={plate} /> : null}
       {asset.drawing.paths.map((path, at) => (
         <path
           key={at}
           d={path.d}
-          fill={path.filled ? "currentColor" : "none"}
-          stroke={path.stroked ? "currentColor" : "none"}
+          fill={path.filled ? color : "none"}
+          stroke={path.stroked ? color : "none"}
           strokeWidth={asset.drawing.stroke_width}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -57,7 +95,8 @@ function Preview({ asset }: { readonly asset: OfferedAsset }) {
  * @example
  * <AssetDrawer sets={sets} onPlace={(set, asset) => place(set, asset)} onClose={() => setDrawer(false)} />
  */
-export function AssetDrawer({ sets, onPlace, onClose }: AssetDrawerProps) {
+export function AssetDrawer({ sets, onPlace, onClose, tokens = null }: AssetDrawerProps) {
+  const colors = useMemo(() => plateColors(tokens), [tokens]);
   const [query, setQuery] = useState("");
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -106,14 +145,14 @@ export function AssetDrawer({ sets, onPlace, onClose }: AssetDrawerProps) {
                       className="studio-drawer-tile"
                       draggable
                       aria-describedby="studio-drawer-hint"
-                      title={`${set.alias}.${asset.id}, ${asset.license}`}
+                      title={`${set.alias}.${asset.id}, ${asset.license}${asset.mark ? `, a mark of ${asset.mark.owner}` : ""}`}
                       onClick={() => onPlace(set, asset)}
                       onDragStart={(event) => {
                         event.dataTransfer.setData(ASSET_DRAG_TYPE, dragText(set, asset));
                         event.dataTransfer.effectAllowed = "copy";
                       }}
                     >
-                      <Preview asset={asset} />
+                      <Preview asset={asset} colors={colors} />
                       <span className="studio-drawer-tile-title">{asset.title}</span>
                     </button>
                   </li>

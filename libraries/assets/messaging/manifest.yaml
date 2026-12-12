@@ -1,0 +1,51 @@
+set: lonely-chart/messaging
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: queue
+    file: queue.svg
+    title: Queue
+    tags: [queue, fifo, message, broker]
+    sha256: a4f1998046e4ac95a933f4a2947f764405741cf792fc331ec3784ed4be6090b2
+  - id: topic
+    file: topic.svg
+    title: Topic
+    tags: [topic, log, partitions, publish-subscribe]
+    sha256: 5f0337c70aabdd1b6bac4e521053b567cb9c35872c301b082db50aeced97391c
+  - id: partition
+    file: partition.svg
+    title: Partition
+    tags: [partition, log, offset, append]
+    sha256: 619a6f46ed761563dce878aed179e377b795a149bf6bd96325497da654f7a16a
+  - id: event
+    file: event.svg
+    title: Event
+    tags: [event, fact, trigger, notification]
+    sha256: c6c432ea6724bd696e10ee8841d94b151a103b8b3630f26d9713f9dca51eed40
+  - id: stream
+    file: stream.svg
+    title: Stream
+    tags: [stream, flow, real-time, continuous]
+    sha256: d9aaaaff34971982fb3d31a0ec3348639ff1ad0263aa826028d48add521ea03e
+  - id: producer
+    file: producer.svg
+    title: Producer
+    tags: [producer, publisher, sender, application]
+    sha256: 72f7f6b8c5d7a05b8b4c0fd37c5ecd53ddf9b56f4fb2fa282d8c7d32846921cc
+  - id: consumer
+    file: consumer.svg
+    title: Consumer
+    tags: [consumer, subscriber, receiver, application]
+    sha256: b41bdfd15349b672a7da00203aaf2e0ce3df3c0d4381d7167a5f64f20e6a8596
+  - id: kafka
+    file: kafka.svg
+    title: Apache Kafka
+    tags: [kafka, apache, streaming, broker, product]
+    sha256: a19cef4e31fcd15f19f340275cb94a2e4b08ddb1f2a2274c120c0a29ae417c9e
+    license: Apache-2.0
+    source: https://apache.org/logos/res/kafka/kafka.pdf, its paths written as SVG, unchanged
+    author: The Apache Software Foundation
+    trademark: true
+    owner: The Apache Software Foundation
+    color: "#231F20"
+    guidelines: https://www.apache.org/foundation/marks

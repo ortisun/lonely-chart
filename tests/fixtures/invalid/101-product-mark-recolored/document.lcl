@@ -1,0 +1,16 @@
+lcl: 1.0
+document:
+  id: product-mark-recolored
+  title: A product mark given a color and a width of line
+
+imports:
+  - assets: lonely-chart/messaging
+    version: 0.1.0
+
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: broker, asset: messaging.kafka, at: [100, 100], stroke: accent}
+      - {id: log, asset: messaging.topic, at: [400, 100], stroke: accent, stroke-width: 4}
+      - {id: cluster, asset: messaging.kafka, at: [700, 100], stroke-width: 4}

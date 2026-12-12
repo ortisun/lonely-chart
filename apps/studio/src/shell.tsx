@@ -110,6 +110,8 @@ export interface ShellProps {
   readonly storyboard?: StoryboardRegion | undefined;
   /** The asset drawer, once a document is open. */
   readonly drawer?: DrawerRegion | undefined;
+  /** The first steps of a blank canvas, shown over the canvas while the document has no error. */
+  readonly firstSteps?: ReactNode | undefined;
   /** Add a box to the view on screen, from **Add a box** in the top bar, once a document is open. */
   readonly onAddBox?: (() => void) | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
@@ -305,7 +307,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, onAddBox, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, onAddBox, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -412,6 +414,8 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
           <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} />
           {showsDocument && drawer?.open ? drawer.panel : null}
+          {/* The steps say what to do next, which an error must be corrected before. */}
+          {showsDocument && place && errors === 0 ? firstSteps : null}
           {selection ? (
             <p className="studio-announce" aria-live="polite">
               {selection.spoken}

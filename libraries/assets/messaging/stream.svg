@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 66" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 6C10 6 14 18 22 18C30 18 34 6 42 6C50 6 54 18 62 18C70 18 74 6 82 6C90 6 94 18 102 18L114 18" vector-effect="non-scaling-stroke"/>
+  <path d="M108 12L114 18L108 24" vector-effect="non-scaling-stroke"/>
+  <path d="M2 26C10 26 14 38 22 38C30 38 34 26 42 26C50 26 54 38 62 38C70 38 74 26 82 26C90 26 94 38 102 38L114 38" vector-effect="non-scaling-stroke"/>
+  <path d="M108 32L114 38L108 44" vector-effect="non-scaling-stroke"/>
+  <path d="M2 46C10 46 14 58 22 58C30 58 34 46 42 46C50 46 54 58 62 58C70 58 74 46 82 46C90 46 94 58 102 58L114 58" vector-effect="non-scaling-stroke"/>
+  <path d="M108 52L114 58L108 64" vector-effect="non-scaling-stroke"/>
+</svg>

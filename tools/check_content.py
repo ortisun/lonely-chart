@@ -46,7 +46,10 @@ SUFFIXES = (".svg",)
 
 SET_KEYS = ("set", "version", "license", "assets")
 ASSET_KEYS = ("id", "file", "title", "tags", "sha256", "license", "source", "author",
-              "attribution", "trademark")
+              "attribution", "trademark", "owner", "color", "guidelines")
+# A product mark is drawn as its owner draws it (decision record 38): in its owner's color,
+# written as six hexadecimal digits, never in the theme's.
+MARK_COLOR = re.compile(r"^#[0-9A-F]{6}$")
 REQUIRED = ("id", "file", "title", "tags", "sha256")
 IDENTIFIER = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 SEMANTIC = re.compile(r"^\d+\.\d+\.\d+$")
@@ -63,7 +66,9 @@ def allowed_licenses(deny: Path) -> set[str]:
 
 
 def words(items: tuple[str, ...]) -> str:
-    """``a, b and c``."""
+    """``a, b and c``, or ``a`` alone."""
+    if len(items) == 1:
+        return items[0]
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
@@ -120,6 +125,36 @@ def check_svg(path: Path, where: str, problems: list[str]) -> None:
                 )
 
 
+def check_mark(item: dict, label: str, problems: list[str]) -> None:
+    """Check the keys of a product mark: its owner, its color and its guidelines."""
+    mark = item.get("trademark") is True
+    if mark:
+        missing = [key for key in ("owner", "color", "source") if not item.get(key)]
+        if missing:
+            problems.append(
+                f"{label}: a product mark records {words(tuple(missing))}: who owns it, the "
+                "color it is drawn in, and where it was taken from."
+            )
+    else:
+        for key in ("owner", "color", "guidelines"):
+            if key in item:
+                problems.append(
+                    f"{label}: `{key}` belongs to a product mark; write `trademark: true`, or "
+                    "remove it."
+                )
+    color = item.get("color")
+    if "color" in item and (not isinstance(color, str) or not MARK_COLOR.match(color)):
+        problems.append(
+            f"{label}: `color` is `{color}`; it is written as `#` and six uppercase "
+            "hexadecimal digits, such as `#231F20`."
+        )
+    guidelines = item.get("guidelines")
+    if "guidelines" in item and (
+        not isinstance(guidelines, str) or not guidelines.startswith("https://")
+    ):
+        problems.append(f"{label}: `guidelines` is the https address of the owner's rules.")
+
+
 def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
                 where: str, problems: list[str]) -> str | None:
     """Check one entry and its file. Returns the id, or None when the entry has none."""
@@ -150,6 +185,7 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
         problems.append(f"{label}: `tags` is a list of lowercase words, at least one.")
     if "trademark" in item and not isinstance(item["trademark"], bool):
         problems.append(f"{label}: `trademark` is true or false.")
+    check_mark(item, label, problems)
     license_name = item.get("license", set_license)
     if "license" in item and item["license"] not in allowed:
         problems.append(f"{label}: the license `{item['license']}` is not allowed.")

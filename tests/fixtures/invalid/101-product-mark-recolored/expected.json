@@ -1,0 +1,37 @@
+{
+  "summary": "The mark of a product is given the accent color of the theme, and once more a width of line, which a mark does not take; the drawing of a concept beside it takes both.",
+  "diagnostics": [
+    {
+      "code": "LCL-R061",
+      "message": "`messaging.kafka` is a mark of The Apache Software Foundation, drawn as its owner draws it, in `#231F20`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 76,
+          "line": 14
+        },
+        "start": {
+          "column": 70,
+          "line": 14
+        },
+        "text": "accent"
+      }
+    },
+    {
+      "code": "LCL-R061",
+      "message": "`messaging.kafka` is a mark of The Apache Software Foundation, drawn as its owner draws it, in `#231F20`, so it takes no `stroke-width`. Remove the `stroke-width`: only a drawing of a concept takes a color or a width of line.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 78,
+          "line": 16
+        },
+        "start": {
+          "column": 77,
+          "line": 16
+        },
+        "text": "4"
+      }
+    }
+  ]
+}

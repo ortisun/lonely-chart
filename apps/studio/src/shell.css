@@ -681,3 +681,88 @@
   text-align: center;
   overflow-wrap: break-word;
 }
+
+/* The first steps of a blank canvas, over its top right, clear of the drawer on the left and
+   of the zoom at the bottom right. */
+.studio-steps {
+  position: absolute;
+  top: var(--lc-space-2);
+  right: var(--lc-space-2);
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lc-space-2);
+  width: var(--lc-size-drawer);
+  max-width: calc(100% - 2 * var(--lc-space-2));
+  padding: var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  color: var(--lc-color-text-default);
+  box-shadow: var(--lc-shadow-floating);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.studio-steps-folded {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.studio-steps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.studio-steps-head h2 {
+  margin: 0;
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-steps-head p,
+.studio-steps-done {
+  margin: 0;
+}
+
+.studio-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-step {
+  display: flex;
+  gap: var(--lc-space-2);
+  align-items: flex-start;
+}
+
+.studio-step-mark {
+  flex: none;
+  width: var(--lc-space-4);
+  height: var(--lc-space-4);
+  color: var(--lc-color-text-muted);
+}
+
+.studio-step[data-done] .studio-step-mark {
+  color: var(--lc-color-status-success);
+}
+
+.studio-step[data-done] > span {
+  color: var(--lc-color-text-muted);
+}
+
+.studio-step-how {
+  display: block;
+  margin-top: var(--lc-space-1);
+  color: var(--lc-color-text-muted);
+}

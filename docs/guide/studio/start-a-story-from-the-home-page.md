@@ -103,15 +103,25 @@ nothing in them yet. Place drawings on it from the
 
 ## Draw on the blank canvas
 
-A blank story has one scene and nothing in it. Two commands fill it:
+A blank story has one scene and nothing in it. Over the top right of the canvas, the
+studio lists its first steps: add your first thing, connect it to another, make it appear in
+a scene. Each step ticks itself when the document has it, and the next one says how:
+
+![The studio over How tea is made with one box: the checklist First steps over the top right of the canvas says 1 of 3 done, Add your first thing ticked, Connect it to another with how to do it under it, Make it appear in a scene, and Fold](../../assets/studio/first-steps-light.jpg)
+
+Two commands, and the connection of A, fill it:
 
 1.  Press **Add a box** in the top bar. A box titled Box stands in the middle of the
     canvas, selected, and the studio says "Added Box at 800, 440. Press Enter to write its
     words, or A to connect it." Press Enter and type to rename it.
 2.  With the focus on the canvas, press R for the next box, Box 2, which goes to the free
     place nearest the middle, here above the first.
-3.  Press **Add a scene** in the storyboard. Scene 2 follows First scene and shows where it
-    ends; a box added now arrives in Scene 2.
+3.  With Box 2 selected, press A, then Enter: the studio connects Box 2 to Box, and the
+    second step ticks.
+4.  Press **Add a scene** in the storyboard. Scene 2 follows First scene and shows where it
+    ends; a box added now arrives in Scene 2, and the third step ticks. The list says "Your
+    story has a thing, a connection and a scene of its own. Press Play to watch it."; press
+    **Close** to put it away for good, or **Fold** earlier to keep it on one line.
 
 ![The studio over How tea is made: the code shows three entities, Box, Box 2 and Box 3, and the scenes First scene and Scene 2; the canvas shows the three boxes in a column, Box 3 selected with its handles; the inspector shows Box 3; the storyboard shows First scene and Scene 2, chosen, with Add a scene at its head](../../assets/studio/add-a-box-and-a-scene-light.jpg)
 
@@ -154,7 +164,9 @@ Every command is one step of undo.
 *   The two other ways into the studio of design 2, contract 1, a prompt and a package, are
     not built.
 *   **Add a box** adds a rectangle; another shape is chosen in the inspector, or a drawing
-    placed from the asset drawer. A blank canvas does not yet list its first steps.
+    placed from the asset drawer.
+*   The first steps are offered only to a document blank when first opened in this
+    browser, and are kept in this browser alone.
 
 ## What was measured
 
@@ -178,6 +190,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The first steps of a blank canvas ([the note](../../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |
 | 2026-12-12 | Written, with the home page ([the note](../../verification/2026-12-12-the-home-page.md)). |
