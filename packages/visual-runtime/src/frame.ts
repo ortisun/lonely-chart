@@ -188,7 +188,9 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       nodes.set(key, shapes.get(key) as NodeFrame);
     }
   }
-  // A connector is drawn after the shapes it joins, between their places in this frame.
+  // A connector is drawn after the shapes it joins, between their places in this frame: along
+  // the route automatic layout gave it while both boxes stand where the layout put them,
+  // otherwise from edge to edge.
   for (const appearance of relations) {
     const key = keyOf(view.id, appearance);
     const relation = index.relation(appearance.relation as string);
@@ -196,6 +198,8 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
     const to = relation && nodes.get(relation.to);
     if (!relation || !from || !to) continue;
     const elbow = text(appearance.properties["connector"]) === "elbow";
+    const still = (end: string) => state.moved[`${view.id}|${end}`] === undefined;
+    const route = appearance.route && still(relation.from) && still(relation.to) ? appearance.route : undefined;
     nodes.set(key, {
       key,
       shape: "connector",
@@ -203,7 +207,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       y: 0,
       width: 0,
       height: 0,
-      points: connect(from, to, elbow),
+      points: route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, elbow),
       rotate: 0,
       labels: relation.label ? [{ text: relation.label, opacity: 1 }] : [],
       opacity: presence(state, key),

@@ -53,6 +53,38 @@ describe("a view the compiler laid out", () => {
     expect(reads.points[0]?.[1]).toBe(desired.y + desired.height);
     expect(placeOf(laid, "loop", "observe")).toEqual([600, 740]);
   });
+
+  test("draws a connector along the route the plan gives it, around the box between", () => {
+    const observed = node(frameAt(laid, end).nodes, "observed");
+    // From the top of Observe, left of Act, into the bottom of Compare.
+    expect(observed.points).toEqual([
+      [666, 740],
+      [666, 700],
+      [560, 700],
+      [560, 540],
+      [666, 540],
+      [666, 500],
+    ]);
+  });
+
+  test("leaves the route for a line from edge to edge once a box it joins has moved", () => {
+    const plan = JSON.parse(inject("plans")["automatic-layout"] ?? "null") as Plan;
+    const scene = plan.stories[0]?.scenes[0];
+    if (!scene) throw new Error("the fixture has a scene");
+    const last = scene.steps.at(-1);
+    const startMs = (last?.startMs ?? 0) + (last?.durationMs ?? 0);
+    scene.steps.push({ startMs, durationMs: 500, easing: "ease-in-out", action: "move", targets: ["node"], to: [1300, 700] } as (typeof scene.steps)[number]);
+    scene.durationMs = startMs + 500;
+    const frame = frameAt(new PlanIndex(plan), end);
+    const binds = node(frame.nodes, "binds");
+    const moved = node(frame.nodes, "node");
+    expect(moved).toMatchObject({ x: 1300, y: 700 });
+    // Two points, the last on the edge of the box where it now stands.
+    expect(binds.points).toHaveLength(2);
+    expect(binds.points[1]?.[1]).toBeGreaterThanOrEqual(700);
+    // A connector whose boxes stayed keeps its route.
+    expect(node(frame.nodes, "observed").points).toHaveLength(6);
+  });
 });
 
 describe("the name of a scene", () => {

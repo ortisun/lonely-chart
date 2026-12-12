@@ -8,7 +8,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
-import { STORIES } from "virtual:golden-stories";
+import { LAYOUTS, STORIES } from "virtual:golden-stories";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
@@ -107,7 +107,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -117,6 +117,7 @@ function build(): void {
         {},
         ...[
           ["stories", "Stories"],
+          ["layout", "Automatic layout"],
           ["timelines", "Timelines"],
           ["capabilities", "Capabilities"],
           ["components", "Components"],
@@ -127,7 +128,13 @@ function build(): void {
     ),
   );
 
-  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story.", grid(STORIES.map(storyTile)));
+  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story.", grid(STORIES.map((story) => storyTile(story))));
+  const layout = section(
+    "layout",
+    "Automatic layout",
+    "Views whose boxes write no position: the compiler places the boxes in layers along their relations and routes each connector around the boxes between, turning only in the gaps. Compiled from fixtures of the language when this page was built.",
+    grid(LAYOUTS.map((story) => storyTile(story, "layout", "tests/fixtures/valid"))),
+  );
   const timelines = section("timelines", "Timelines", "The longer timelines of the gallery, each one a short explanation made with the animation engine.", grid(GALLERY.map((entry) => timelineTile(entry, []))));
   const capabilities = section(
     "capabilities",
@@ -153,7 +160,7 @@ function build(): void {
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, timelines, capabilities, components, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, timelines, capabilities, components, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -169,8 +176,8 @@ function grid(tiles: HTMLElement[]): HTMLElement {
   return element("ul", { class: "sr-grid" }, ...tiles.map((tile) => element("li", {}, tile)));
 }
 
-/** A tile of a golden presentation: the end of its first scene, and Open. */
-function storyTile(story: (typeof STORIES)[number]): HTMLElement {
+/** A tile of a story: the end of its first scene, and Open. A golden presentation by default. */
+function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "examples/golden"): HTMLElement {
   const plan = story.plan as Plan;
   const svg = canvas(`${story.title}: the end of the first scene`);
   const stage = element("div", { class: "sr-canvas" });
@@ -191,10 +198,10 @@ function storyTile(story: (typeof STORIES)[number]): HTMLElement {
   const scenes = plan.stories.reduce((total, each) => total + each.scenes.length, 0);
   return element(
     "article",
-    { class: "sr-tile", id: `story-${story.id}` },
+    { class: "sr-tile", id: `${kind}-${story.id}` },
     stage,
     element("h3", {}, story.title),
-    element("p", { class: "sr-muted" }, `examples/golden/${story.id}: ${count(plan.views.length, "view")}, ${count(scenes, "scene")}.`),
+    element("p", { class: "sr-muted" }, `${folder}/${story.id}: ${count(plan.views.length, "view")}, ${count(scenes, "scene")}.`),
     element("p", { class: "sr-muted" }, `Uses ${storyFeatures(plan).join(", ")}.`),
     element("div", { class: "sr-actions" }, open),
   );

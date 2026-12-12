@@ -8,6 +8,8 @@ import { join } from "node:path";
 
 import type { Plugin } from "vite";
 
+import { LAYOUT_FIXTURES } from "./showroom/stories.ts";
+
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
@@ -39,6 +41,11 @@ export function goldenDocuments(repository: string): string[] {
     .sort();
 }
 
+/** The documents of the fixtures the showroom shows laid out, in the order of `LAYOUT_FIXTURES`. */
+export function layoutDocuments(repository: string): string[] {
+  return LAYOUT_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
+}
+
 /**
  * Compile every golden presentation with `lonely-chart build`, in a folder of its own outside
  * the repository, and give their plans.
@@ -46,9 +53,19 @@ export function goldenDocuments(repository: string): string[] {
  * @throws Error with the diagnostics of the command line when a document does not compile.
  */
 export function compileGoldenStories(repository: string): CompiledStory[] {
+  return compileDocuments(repository, goldenDocuments(repository));
+}
+
+/**
+ * Compile the given documents of the repository as `compileGoldenStories` does, each named by
+ * its folder.
+ *
+ * @throws Error with the diagnostics of the command line when a document does not compile.
+ */
+export function compileDocuments(repository: string, documents: readonly string[]): CompiledStory[] {
   const scratch = mkdtempSync(join(tmpdir(), "lonely-chart-showroom-"));
   try {
-    return goldenDocuments(repository).map((document) => {
+    return documents.map((document) => {
       const id = document.split(/[\\/]/).at(-2) as string;
       const target = join(scratch, id);
       mkdirSync(target);
@@ -63,10 +80,13 @@ export function compileGoldenStories(repository: string): CompiledStory[] {
   }
 }
 
-/** The source of the module the page imports: the stories with their plans as objects. */
-export function goldenModule(stories: readonly CompiledStory[]): string {
-  const entries = stories.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan} }`);
-  return `export const STORIES = [${entries.join(",\n")}];\n`;
+/**
+ * The source of the module the page imports: the golden presentations as `STORIES` and the
+ * laid-out fixtures as `LAYOUTS`, with their plans as objects.
+ */
+export function goldenModule(stories: readonly CompiledStory[], layouts: readonly CompiledStory[] = []): string {
+  const entries = (list: readonly CompiledStory[]) => list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan} }`).join(",\n");
+  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\n`;
 }
 
 /**
@@ -82,8 +102,8 @@ export function goldenStories(repository: string): Plugin {
     resolveId: (id) => (id === GOLDEN_MODULE ? resolved : undefined),
     load(id) {
       if (id !== resolved) return undefined;
-      for (const document of goldenDocuments(repository)) this.addWatchFile(document);
-      return goldenModule(compileGoldenStories(repository));
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository)]) this.addWatchFile(document);
+      return goldenModule(compileGoldenStories(repository), compileDocuments(repository, layoutDocuments(repository)));
     },
   };
 }

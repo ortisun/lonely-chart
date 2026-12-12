@@ -3,7 +3,7 @@
 // creation and correction: a name of the engine that no specimen shows is refused, each
 // specimen plays as a timeline of the gallery must, and the golden presentations and the
 // assets are all there.
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { beforeAll, describe, expect, inject, test } from "vitest";
@@ -20,7 +20,8 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { storyFeatures } from "../src/showroom/stories.ts";
+import { layoutDocuments } from "../src/golden-stories.ts";
+import { LAYOUT_FIXTURES, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -214,9 +215,15 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(osi)).toEqual(["groups", "reveal", "spotlight", "move", "zoom", "pan", "states of a component", "morph", "checkpoints"]);
   });
 
-  test("name automatic layout first when the compiler placed a box", () => {
+  test("name automatic layout and routed connectors first when the compiler placed a box", () => {
     const laid = JSON.parse(inject("plans")["automatic-layout"] ?? "null") as Plan;
-    expect(storyFeatures(laid)).toEqual(["automatic layout", "reveal"]);
+    expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
+  });
+
+  test("show laid-out fixtures that exist and compile", () => {
+    const documents = layoutDocuments(repository);
+    expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...LAYOUT_FIXTURES]);
+    for (const document of documents) expect(existsSync(document)).toBe(true);
   });
 });
 

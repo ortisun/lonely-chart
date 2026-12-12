@@ -433,7 +433,22 @@ function middle(node: NodeFrame): [number, number] {
   const first = node.points[0] ?? [0, 0];
   const last = node.points.at(-1) ?? first;
   const corner = node.points.length === 3 ? (node.points[1] as readonly [number, number]) : undefined;
-  return corner ? [corner[0], corner[1]] : [(first[0] + last[0]) / 2, (first[1] + last[1]) / 2];
+  if (corner) return [corner[0], corner[1]];
+  if (node.points.length <= 2) return [(first[0] + last[0]) / 2, (first[1] + last[1]) / 2];
+  return halfway(node.points);
+}
+
+/** The point halfway along a line of several segments, for the label of a routed connector. */
+function halfway(points: readonly (readonly [number, number])[]): [number, number] {
+  const lengths = points.slice(1).map((point, i) => Math.hypot(point[0] - (points[i] as readonly [number, number])[0], point[1] - (points[i] as readonly [number, number])[1]));
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [i, length] of lengths.entries()) {
+    const [a, b] = [points[i] as readonly [number, number], points[i + 1] as readonly [number, number]];
+    if (left <= length && length > 0) return [a[0] + ((b[0] - a[0]) * left) / length, a[1] + ((b[1] - a[1]) * left) / length];
+    left -= length;
+  }
+  const end = points.at(-1) as readonly [number, number];
+  return [end[0], end[1]];
 }
 
 function setAttribute(element: Element, name: string, value: string): void {

@@ -6,4 +6,6 @@ declare module "virtual:golden-stories" {
   import type { Plan } from "@lonely-chart/contracts";
   /** Every golden presentation of `examples/golden/`, compiled when the page was built. */
   export const STORIES: ReadonlyArray<{ readonly id: string; readonly title: string; readonly plan: Plan }>;
+  /** The fixtures of `tests/fixtures/valid/` that the showroom shows laid out, compiled with the stories. */
+  export const LAYOUTS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly plan: Plan }>;
 }
