@@ -19,7 +19,7 @@ import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { didacticLines, storyFeatures } from "./showroom/stories.ts";
-import { shellTile, studioTiles } from "./showroom/studio.ts";
+import { type ShellState, shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
@@ -180,7 +180,7 @@ function build(): void {
     "studio",
     "Studio controls",
     "The shell of the studio in each of its states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
-    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: (mount, code) => void drawCode(mount, code.text, code.diagnostics) }), ...studioTiles(CONTROLS)),
+    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode }), ...studioTiles(CONTROLS)),
   );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
@@ -193,7 +193,7 @@ function build(): void {
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[]): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
@@ -202,11 +202,18 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number): vo
   const svg = canvas(`The canvas of the studio: ${scene.title ?? scene.id}, at the end of the scene`);
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(theme));
+  renderer.setSelection(selected);
   const index = new PlanIndex(plan);
   requestAnimationFrame(() => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);
     renderer.render(frameAt(index, { story: story.id, path: [scene.id], timeMs: scene.durationMs }));
   });
+}
+
+/** Draw the text of a state of the shell into its code region, read only, with its selection. */
+function drawShellCode(mount: HTMLElement, code: NonNullable<ShellState["code"]>, selection: ShellState["selection"]): void {
+  const view = drawCode(mount, code.text, code.diagnostics);
+  if (selection) view.dispatch({ selection: { anchor: selection.from, head: selection.to }, scrollIntoView: true });
 }
 
 function count(value: number, word: string): string {
