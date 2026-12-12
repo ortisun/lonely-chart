@@ -417,6 +417,72 @@ export interface Refused {
   problems: string[];
 }
 /**
+ * The answer of [`Editing::describe`].
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Described".
+ */
+export interface Described {
+  /**
+   * What the part may hold, or `null` when the path names no part.
+   */
+  description: Description | null;
+}
+/**
+ * What a part of a document may hold: the answer of [`describe`].
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Description".
+ */
+export interface Description {
+  /**
+   * Every key the part allows, in the order of the canonical form.
+   */
+  keys: KeyDescription[];
+  /**
+   * The name of the part, as a message says it: `entity`, `appearance`, `scene`.
+   */
+  part: string;
+  /**
+   * The path of the part, as it was asked for.
+   */
+  path: string;
+}
+/**
+ * One key a part allows.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "KeyDescription".
+ */
+export interface KeyDescription {
+  /**
+   * Whether it is one of the few keys that matter first, shown before the others.
+   */
+  basic: boolean;
+  /**
+   * The words a `choice` takes; empty for any other type.
+   */
+  choices: string[];
+  /**
+   * The type of its value, in one word: `text`, `identifier`, `reference`, `number`,
+   * `length`, `angle`, `color`, `boolean`, `point`, `size`, `choice`, `list`, `object` and
+   * the others of the schema.
+   */
+  kind: string;
+  /**
+   * The key, as it is written.
+   */
+  name: string;
+  /**
+   * Whether the part needs it.
+   */
+  required: boolean;
+  /**
+   * Its value as the document writes it, or `null` when the part does not have it.
+   */
+  value: string | null;
+}
+/**
  * The answer of [`format()`].
  *
  * This interface was referenced by `Compiled`'s JSON-Schema

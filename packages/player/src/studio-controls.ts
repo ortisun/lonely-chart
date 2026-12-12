@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createCompiler } from "@lonely-chart/compiler";
 import type { Plugin } from "vite";
 import { runnerImport } from "vite";
 
@@ -19,6 +20,9 @@ export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl";
 
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
 export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl";
+
+/** The compiler the studio carries, which answers the inspector of the states. */
+export const STUDIO_COMPILER = "apps/cli/assets/studio/lcl_wasm.wasm";
 
 /** The states of the shell around the golden presentation, with the plans for the canvas. */
 export interface RenderedShell {
@@ -48,7 +52,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; describe: (source: string, path: string) => unknown }) => RenderedShellState[];
     movedDocument: (document: Document) => Document;
   }>(source, {
     configFile: false,
@@ -57,11 +61,18 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   });
   const text = (file: string) => readFileSync(join(repository, file), "utf8");
   const document = { plan: JSON.parse(compiled.plan), source: text(SHELL_DOCUMENT) };
+  // The inspector of each state asks the compiler the studio carries what a part may hold.
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  const describe = (source: string, path: string) => {
+    if (compiler.source() !== source) compiler.open(source);
+    return compiler.describe(path);
+  };
   return {
     plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
+      describe,
     }),
   };
 }

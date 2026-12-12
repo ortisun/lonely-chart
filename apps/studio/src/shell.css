@@ -192,3 +192,132 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The inspector: a column at the right of the canvas, 288 pixels at first, its width set from
+   script between 240 and 400 (design 10, decision 11). Its parts are separated by a divider,
+   and "Advanced" folds the keys that are not basic. */
+.studio-inspector {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--studio-inspector-width, 288px);
+  min-width: 0;
+  overflow-y: auto;
+  border-left: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.studio-inspector[hidden] {
+  display: none;
+}
+
+.studio-inspector:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: calc(var(--lc-stroke-ring) * -1);
+}
+
+.studio-inspector-body {
+  display: grid;
+  gap: var(--lc-space-4);
+  padding: var(--lc-space-4);
+}
+
+.studio-inspector-head {
+  display: grid;
+  gap: var(--lc-space-1);
+}
+
+.studio-inspector-title {
+  margin: 0;
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.studio-inspector-head p,
+.studio-inspector-body > p {
+  margin: 0;
+}
+
+.studio-inspector-part {
+  display: grid;
+  gap: var(--lc-space-3);
+  padding-top: var(--lc-space-3);
+  border-top: var(--lc-stroke-divider) solid var(--lc-color-divider);
+}
+
+.studio-inspector-heading {
+  margin: 0;
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-xs);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-inspector-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--lc-space-1) var(--lc-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.studio-inspector-pair legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: var(--lc-space-1);
+}
+
+.studio-inspector-pair .ds-field {
+  min-width: 0;
+}
+
+.studio-inspector-pair .ds-label {
+  font-weight: var(--lc-font-weight-regular);
+  color: var(--lc-color-text-muted);
+}
+
+.studio-inspector-pair .ds-input {
+  min-width: 0;
+}
+
+.studio-inspector-mono .ds-input {
+  font-family: var(--lc-font-family-mono);
+}
+
+.studio-inspector-structure {
+  display: grid;
+  justify-items: start;
+  gap: var(--lc-space-1);
+}
+
+.studio-inspector-shortcut {
+  display: grid;
+  justify-items: start;
+  gap: var(--lc-space-2);
+  padding: var(--lc-space-2) var(--lc-space-3);
+  border-left: var(--lc-stroke-ring) solid var(--lc-color-accent);
+  background: var(--lc-color-hover);
+}
+
+.studio-inspector-shortcut p {
+  margin: 0;
+}
+
+.studio-inspector-advanced summary {
+  cursor: default;
+  font-weight: var(--lc-font-weight-strong);
+  padding: var(--lc-space-1) 0;
+}
+
+.studio-inspector-advanced summary:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-divider);
+}
+
+.studio-inspector-advanced[open] {
+  display: grid;
+  gap: var(--lc-space-3);
+}

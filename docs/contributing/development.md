@@ -72,7 +72,7 @@ of `crates/lcl-wasm`, write their schema again with
     uv run python tools/check_actions.py
     Checked 2 workflows: no problems.
     uv run python tools/check_docs.py --strict
-    190 pages (11 brief, 10 concept, 24 decision, 17 design, 27 guide, 20 index, 2 plan, 57 record, 13 reference, 1 standard, 8 template)
+    192 pages (11 brief, 10 concept, 24 decision, 17 design, 28 guide, 20 index, 2 plan, 58 record, 13 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...

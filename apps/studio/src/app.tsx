@@ -5,7 +5,7 @@
 // What is selected is kept by the editor's core as paths: the cursor of the code selects the
 // thing it is in, a click on the canvas selects a node and shows its text in the code, and the
 // canvas outlines whatever is selected (design 2, decision 6).
-import type { Operation, Plan, Reported } from "@lonely-chart/contracts";
+import type { Described, Operation, Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, type SaveStatus } from "@lonely-chart/design-system";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +29,9 @@ import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./r
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
-import { CODE_MAX, CODE_MIN, Shell, type Surface, placeOf } from "./shell.tsx";
+import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, Shell, type Surface, placeOf } from "./shell.tsx";
+import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
+import { Inspector, type InspectorSection } from "./inspector-panel.tsx";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -39,6 +41,12 @@ export const CODE_PREFERENCE = "lonely-chart:studio:code";
 
 /** The code region's place when nothing is kept: open, 480 pixels wide. */
 const CODE_DEFAULT = { open: true, width: 480 };
+
+/** Where the studio keeps the inspector's place between visits. */
+export const INSPECTOR_PREFERENCE = "lonely-chart:studio:inspector";
+
+/** The inspector's place when nothing is kept: open, 288 pixels wide. */
+const INSPECTOR_DEFAULT = { open: true, width: INSPECTOR_WIDTH };
 
 /** What the studio needs from outside: the address, the network and the compiler. */
 export interface StudioProps {
@@ -50,17 +58,17 @@ export interface StudioProps {
   readonly storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }
 
-/** The code region's place, as kept, or the default when nothing valid is kept. */
-function keptCode(storage: StudioProps["storage"]): { open: boolean; width: number } {
+/** A region's place, as kept under `name`, or the default when nothing valid is kept. */
+function keptRegion(storage: StudioProps["storage"], name: string, fallback: { open: boolean; width: number }, min: number, max: number): { open: boolean; width: number } {
   try {
-    const kept = JSON.parse(storage?.getItem(CODE_PREFERENCE) ?? "null") as { open?: unknown; width?: unknown } | null;
+    const kept = JSON.parse(storage?.getItem(name) ?? "null") as { open?: unknown; width?: unknown } | null;
     if (kept && typeof kept.open === "boolean" && typeof kept.width === "number") {
-      return { open: kept.open, width: Math.min(CODE_MAX, Math.max(CODE_MIN, kept.width)) };
+      return { open: kept.open, width: Math.min(max, Math.max(min, kept.width)) };
     }
   } catch {
     // A value written by hand or by another version: the default.
   }
-  return CODE_DEFAULT;
+  return fallback;
 }
 
 /** The status of the top bar for a state of the saving. */
@@ -83,7 +91,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saver, setSaver] = useState<Saver | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "saved" });
-  const [code, setCode] = useState(() => keptCode(storage));
+  const [code, setCode] = useState(() => keptRegion(storage, CODE_PREFERENCE, CODE_DEFAULT, CODE_MIN, CODE_MAX));
+  const [inspecting, setInspecting] = useState(() => keptRegion(storage, INSPECTOR_PREFERENCE, INSPECTOR_DEFAULT, INSPECTOR_MIN, INSPECTOR_MAX));
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [spoken, setSpoken] = useState("");
   const controller = useRef<CodeController | null>(null);
@@ -95,6 +104,14 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       // A browser that keeps nothing: the place lasts for this visit.
     }
   }, [code, storage]);
+
+  useEffect(() => {
+    try {
+      storage?.setItem(INSPECTOR_PREFERENCE, JSON.stringify(inspecting));
+    } catch {
+      // A browser that keeps nothing: the place lasts for this visit.
+    }
+  }, [inspecting, storage]);
 
   useEffect(() => {
     if (!path) return undefined;
@@ -621,6 +638,72 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     return kinds.resize || kinds.rotate ? { handles: key, handleKinds: kinds } : none;
   }, [plan, outlined]);
 
+  // The inspector describes the parts of what is selected, or the scene, after every change of
+  // the document or of the selection; a later answer replaces an earlier one only if it is the
+  // latest asked.
+  const inspected = useMemo(() => {
+    if (!editor) return null;
+    return notDescribable(surface) ?? (plan ? inspectedParts(plan, selected, placeOf(plan)) : null);
+  }, [plan, selected, editor, surface]);
+  const [described, setDescribed] = useState<ReadonlyMap<string, Described>>(new Map());
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!editor || !inspected || "message" in inspected) return;
+    asked.current += 1;
+    const ask = asked.current;
+    void Promise.all(inspected.parts.map(async (part) => [part.path, await editor.describe(part.path)] as const))
+      .then((answers) => {
+        if (ask === asked.current) setDescribed(new Map(answers));
+      })
+      .catch(() => undefined);
+  }, [editor, inspected, surface]);
+
+  const onInspectorCommit = useCallback(
+    async (part: InspectedPart, field: InspectorField, input: FieldInput): Promise<string | null> => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return null;
+      const operations = fieldOperations(part.path, field, input);
+      if ("refused" in operations) return operations.refused;
+      if (operations.length === 0) return null;
+      // A rename keeps the selection on the thing renamed.
+      const rename = operations.find((operation) => operation.op === "rename");
+      const selectionAfter =
+        rename && rename.op === "rename"
+          ? editor
+              .getState()
+              .selection.map((path) => path.split("/").map((segment) => (segment === rename.from ? rename.to : segment)).join("/"))
+          : undefined;
+      const outcome = await run(() => editor.edit(operations, { origin: "inspector", keepValid: true, ...(selectionAfter ? { selectionAfter } : {}) }));
+      const title = inspected && !("message" in inspected) ? inspected.title : field.label;
+      const value = typeof input === "string" ? input.trim() : `${input[0].trim()}, ${input[1].trim()}`;
+      if (!outcome.applied) {
+        setSpoken(`Not changed: ${outcome.message}`);
+        return outcome.message;
+      }
+      setSpoken(value === "" ? `Removed ${field.label.toLowerCase()} of ${title}.` : `Changed ${field.label.toLowerCase()} of ${title} to ${value}.`);
+      return null;
+    },
+    [editor, run, inspected],
+  );
+
+  const inspectorSections = useMemo((): InspectorSection[] => {
+    if (!plan || !editor || !inspected || "message" in inspected) return [];
+    return inspected.parts.map((part) => ({
+      part,
+      described: described.get(part.path) ?? null,
+      inherited: inheritedOf(plan, part.path),
+      shortcuts: shortcutsOf(plan, part.path).map((shortcut) => ({
+        label: shortcut.label,
+        note: shortcut.note,
+        run: () => {
+          void run(() => editor.edit(shortcut.operations, { origin: "inspector", keepValid: true })).then((outcome) => {
+            setSpoken(outcome.applied ? shortcut.done : `Not changed: ${outcome.message}`);
+          });
+        },
+      })),
+    }));
+  }, [plan, editor, inspected, described, run]);
+
   const conflict =
     saveState.kind === "conflict" && saver && editor
       ? {
@@ -667,6 +750,17 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
+        inspector={
+          editor
+            ? {
+                open: inspecting.open,
+                width: inspecting.width,
+                onOpenChange: (open) => setInspecting((now) => ({ ...now, open })),
+                onWidthChange: (width) => setInspecting((now) => ({ ...now, width })),
+                panel: <Inspector inspected={inspected} sections={inspectorSections} onCommit={onInspectorCommit} onShowInCode={(path) => void showPath(path)} />,
+              }
+            : undefined
+        }
         selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
       />
     </>

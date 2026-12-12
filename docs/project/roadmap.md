@@ -175,9 +175,13 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     pan and zoom, which finish the canvas tools of design 10, step 7
     ([Select, move, resize, turn, delete, copy and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
 *   The inspector, the storyboard, the asset drawer and the command palette work. The design
-    system they are made of is built on 2026-12-12: eleven controls on React Aria Components,
+    system they are made of is built on 2026-12-12: twelve controls on React Aria Components,
     read from the tokens of both themes, each shown in every state in the showroom
-    ([the design system](../architecture/design-system.md)).
+    ([the design system](../architecture/design-system.md)). The inspector is built on
+    2026-12-12, step 8 of design 10: it shows what the compiler's `describe` gives for what
+    is selected or for the scene, the basic keys first and the others under "Advanced", and
+    each field's edit is one step of undo
+    ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -370,6 +374,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `discover`, the first cut of discovery, is built ([decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
+| 2026-12-12 | The inspector, step 8 of design 10 ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | Pan and zoom finish the canvas tools ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | Align and distribute on the canvas are built ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | Snapping and guides on the canvas are built ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |

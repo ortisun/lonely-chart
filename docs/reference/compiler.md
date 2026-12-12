@@ -160,6 +160,46 @@ Gives the path of the innermost key or item that holds the place `index`, counte
 of UTF-16, named as a transaction names it: `model/entities/app/title`. An item is named by
 its `id`, its `entity`, its `relation`, its value in a list of names, or `#n` counted from 1.
 
+### `Compiler.describe`
+
+```ts
+describe(path: string): Described;
+```
+
+Gives [what the part at a path may hold](#the-answer-of-describe): every key its part of the
+schema allows, in the order of the canonical form, with its type, whether the part needs it,
+whether it is basic, and its value as the document writes it. The inspector of the studio
+shows the basic keys first and the others under "Advanced"; an agent sets the basic keys
+first ([design 2](../architecture/designs/02-the-studio-and-the-player.md), decision 4).
+
+*   **A view takes the keys of its `kind`**, so a canvas view and a Mermaid view differ.
+*   **An appearance with `members` is a group** and takes only the keys a group may have:
+    `id`, `members`, `shape`, `fill`, `stroke` and `stroke-width`. Its `part` is `group`.
+*   **The answer is `null`** when the path names nothing, names a single value such as
+    `document/title`, names an action or a record of evidence, or the text does not parse.
+
+```ts
+compiler.open("lcl: 1.0\ndocument: {id: layers, title: Layers}\n");
+compiler.describe("document").description?.keys.map((key) => [key.name, key.basic]);
+// [["id", false], ["title", true], ["version", false], ["language", false]]
+```
+
+The keys that are basic:
+
+| Part | Basic keys |
+|---|---|
+| `document` | `title` |
+| `entity` | `title`, `description` |
+| `relation` | `label` |
+| `view` of kind `canvas` | `size`, `background` |
+| `appearance` of a canvas view | `shape`, `at`, `size`, `text`, `fill`, `stroke` |
+| `story` | `title`, `audience` |
+| `objective` | `statement` |
+| `scene` | `title`, `view` |
+| `choice` | `label`, `scene` |
+
+Every other part has no basic key, and its keys show in the order of the canonical form.
+
 ### `Compiler.source`
 
 ```ts
@@ -275,6 +315,31 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 |---|---|---|
 | `path` | string or null | The path, or `null` outside every key |
 
+### The answer of `describe`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `description` | [a description](#a-description) or null | What the part may hold, or `null` when the path names no part |
+
+### A description
+
+| Key | Type | Meaning |
+|---|---|---|
+| `part` | string | The name of the part, as a message says it: `entity`, `appearance`, `group`, `scene` |
+| `path` | string | The path, as it was asked for |
+| `keys` | list of [a key](#a-key) | Every key the part allows, in the order of the canonical form |
+
+### A key
+
+| Key | Type | Meaning |
+|---|---|---|
+| `name` | string | The key, as it is written, such as `stroke-width` |
+| `kind` | string | The type of its value in one word: `text`, `identifier`, `name`, `reference`, `qualified`, `version`, `number`, `length`, `duration`, `angle`, `color`, `boolean`, `path`, `expression`, `number-or-expression`, `point`, `size`, `region`, `range`, `choice`, `targets`, `list`, `object`, `action`, `extensions`, `repository-path`, `revision`, `lines`, `operation`, `url`, `symbol` or `test-names` |
+| `choices` | list of strings | The words a `choice` takes, such as `rectangle`, `ellipse`, `text` and `line` for `shape`; empty for any other kind |
+| `required` | boolean | Whether the part needs it |
+| `basic` | boolean | Whether it is one of the few keys that matter first |
+| `value` | string or null | Its value as the document writes it, `[200, 120]` or `{id: app, title: App}`, or `null` when the part does not have it |
+
 ### A related place
 
 | Key | Type | Meaning |
@@ -337,6 +402,7 @@ these exports; a page calls them only to load the module without the package.
 | `lcl_apply` | `(length) → length` | Applies the transaction in the first `length` bytes of the input, as JSON, to the open document |
 | `lcl_locate` | `(length) → length` | Answers where the path in the first `length` bytes of the input is written |
 | `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
+| `lcl_describe` | `(length) → length` | Answers what the part at the path in the first `length` bytes of the input may hold |
 | `lcl_source` | `() → length` | Writes the text of the open document as the answer |
 | `lcl_output` | `() → address` | Where the answer of the last call starts: JSON in UTF-8 of the given length |
 
@@ -360,7 +426,11 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | `Editing::apply(&mut self, input: &str) -> String` | The answer of `apply`, from a transaction in JSON |
 | `Editing::locate(&self, path: &str) -> String` | The answer of `locate` |
 | `Editing::path_at(&self, index: usize) -> String` | The answer of `pathAt` |
+| `Editing::describe(&self, path: &str) -> String` | The answer of `describe` |
 | `Editing::source(&self) -> &str` | The text of the open document |
+
+`describe` rests on `lcl::schema::describe`, which reads the schema of the language, the
+same data that validates a document, and the mark `basic` of each key.
 
 The session rests on `lcl::transaction::Session` and `lcl::transaction::apply_with`, whose
 `Options` choose units of UTF-16 and accept a text that does not parse; their documentation
@@ -383,6 +453,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `Compiler.describe`, its answer, `lcl_describe`, `Editing::describe` and the basic keys of every part ([design 10](../architecture/designs/10-the-studio.md), step 8). |
 | 2026-12-12 | The module is the same bytes on one platform only, not on any machine ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | `texts` of `compile` and `open`, the third length of `lcl_compile` and `lcl_open`, `compile_with` and `Editing::open_with`, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The build the studio carries, with the paths of the machine rewritten, and the size of the module today ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

@@ -85,7 +85,9 @@ describe("the compiler in WebAssembly", () => {
               ? compiler.apply(JSON.parse(step.input) as TransactionInput)
               : step.kind === "locate"
                 ? compiler.locate(step.path)
-                : compiler.pathAt(step.index);
+                : step.kind === "describe"
+                  ? compiler.describe(step.path)
+                  : compiler.pathAt(step.index);
         expect(answer, `${document.path}: ${step.kind}`).toStrictEqual(native);
       }
       // Every edit was undone: the module holds the first text again.
@@ -112,6 +114,21 @@ describe("the compiler in WebAssembly", () => {
     const title = compiler.locate("document/title");
     expect(copy.slice(title.start?.index, title.end?.index)).toBe("title: Camadas 🧅 de comunicação em rede");
     expect(compiler.pathAt(copy.indexOf("🧅") + 2)).toEqual({ path: "document/title" });
+  });
+
+  test("describes the keys a part may hold, the basic ones first in the inspector, with their values", () => {
+    const source = "lcl: 1.0\ndocument:\n  id: x\n  title: Layers\nmodel:\n  entities:\n    - {id: pod, title: Pod}\n";
+    compiler.open(source);
+    const pod = compiler.describe("model/entities/pod").description;
+    expect(pod?.part).toBe("entity");
+    expect(pod?.keys.map((key) => [key.name, key.kind, key.required, key.basic, key.value])).toEqual([
+      ["id", "identifier", true, false, "pod"],
+      ["title", "text", false, true, "Pod"],
+      ["description", "text", false, true, null],
+      ["component", "qualified", false, false, null],
+      ["evidence", "list", false, false, null],
+    ]);
+    expect(compiler.describe("document/title")).toEqual({ description: null });
   });
 
   test("accepts typing that does not parse, and refuses an edit by path until it does", () => {

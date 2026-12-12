@@ -61,15 +61,15 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
-    // Every state with a document shows its code, in both themes: eleven states.
-    expect(coded).toHaveLength(22);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    // Every state with a document shows its code, in both themes: twelve states.
+    expect(coded).toHaveLength(24);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved.
-    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "transport", "transport", "transport", "transport"]);
+    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
     // of Transport, whose ports take the place of its handles, joins it to Network.
-    expect(handled).toEqual(["transport", "transport", "transport", "transport", "transport", "transport"]);
+    expect(handled).toEqual(["transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
     expect(joined).toEqual(["transport network", "transport network"]);
     // Transport held over its column draws the grid and its guides, in both themes.
     expect(guided).toHaveLength(2);
@@ -79,7 +79,7 @@ describe("the shell of the studio in the showroom", () => {
     expect(spans).toEqual([
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}"),
-      ...Array(6).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
+      ...Array(8).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
     ]);
     expect(coded.filter((text) => text.includes("[The OSI model"))).toHaveLength(4);
     for (const row of rows) {
@@ -90,9 +90,12 @@ describe("the shell of the studio in the showroom", () => {
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(14) .studio-top")?.textContent).toContain("How an order is paid");
-    expect(tile.querySelector("tbody tr:nth-child(12)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
-    expect(tile.querySelector("tbody tr:nth-child(13)")?.textContent).toContain("Keep my version");
+    expect(tile.querySelector("tbody tr:nth-child(15) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(13)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
+    expect(tile.querySelector("tbody tr:nth-child(14)")?.textContent).toContain("Keep my version");
+    // The inspector stands beside the canvas in both themes; its own state opens "Advanced".
+    expect(tile.querySelector("tbody tr:nth-child(6) td.lc-light .studio-inspector")?.textContent).toContain("In this view");
+    expect(tile.querySelector("tbody tr:nth-child(8) td.lc-dark details.studio-inspector-advanced[open]")).not.toBeNull();
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });

@@ -70,5 +70,9 @@ pub fn rehearse(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Vec<Va
         let answer = editing.apply(&inverse.to_string());
         steps.push(json!({ "kind": "apply", "input": inverse.to_string(), "answer": answer }));
     }
+    // What the inspector asks, after the undo, so the steps before keep their numbers.
+    for path in ["document", "model/entities/#1", "views/#1/appearances/#1"] {
+        steps.push(json!({ "kind": "describe", "path": path, "answer": editing.describe(path) }));
+    }
     (steps, editing.source().to_owned())
 }

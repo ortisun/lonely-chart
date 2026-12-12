@@ -118,6 +118,13 @@ impl Session {
         path_at(&self.tree, offset)
     }
 
+    /// What the part at `path` may hold: its keys, their types, which are basic and their
+    /// values, as [`crate::schema::describe`] gives them. `None` when the path names no part.
+    #[must_use]
+    pub fn describe(&self, path: &str) -> Option<crate::schema::Description> {
+        crate::schema::describe(&self.tree, path)
+    }
+
     /// The tree of the text as it is now.
     #[must_use]
     pub const fn tree(&self) -> &SyntaxTree {

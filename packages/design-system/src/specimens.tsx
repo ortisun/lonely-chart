@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Banner } from "./banner.tsx";
 import { Button } from "./button.tsx";
 import { DialogBody } from "./dialog.tsx";
+import { ChoiceField } from "./choice-field.tsx";
 import { Field } from "./field.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { MenuButton, MenuList } from "./menu.tsx";
@@ -59,6 +60,8 @@ const hovered = (className: string, index = 0): Forced => ({ className, index, a
 const pressed = (className: string): Forced => ({ className, attributes: ["data-hovered", "data-pressed"] });
 const focused = (className: string, index = 0): Forced => ({ className, index, attributes: ["data-focused", "data-focus-visible"] });
 const noop = () => {};
+
+const SHAPES = ["rectangle", "ellipse", "text", "line"].map((id) => ({ id, label: id }));
 
 const MENU = [
   { id: "add", label: "Add scene", keys: ["Mod", "Enter"] },
@@ -145,6 +148,18 @@ export const SPECIMENS: readonly Specimen[] = [
       { name: "focused", element: <Field label="Title" defaultValue="The control plane" />, forced: [{ className: "ds-input", attributes: ["data-focused", "data-focus-visible"] }] },
       { name: "invalid", element: <Field label="Identifier" defaultValue="control plane" isInvalid errorMessage="An identifier has no space: write control-plane." /> },
       { name: "disabled", element: <Field label="Title" defaultValue="The control plane" isDisabled /> },
+      { name: "empty", element: <Field label="Text" placeholder="Transport, the name" /> },
+    ],
+  },
+  {
+    component: "ChoiceField",
+    title: "Choice field",
+    description: "One word from a short list, such as the shape of a box; the list opens under the button.",
+    states: [
+      { name: "rest", element: <ChoiceField label="Shape" items={SHAPES} value="rectangle" onChange={noop} description="How the box is drawn." /> },
+      { name: "not set", element: <ChoiceField label="Connector" items={[{ id: "straight", label: "straight" }, { id: "elbow", label: "elbow" }]} value={null} onChange={noop} /> },
+      { name: "focused", element: <ChoiceField label="Shape" items={SHAPES} value="ellipse" onChange={noop} />, forced: [{ className: "ds-input", attributes: ["data-focused", "data-focus-visible"] }] },
+      { name: "disabled", element: <ChoiceField label="Shape" items={SHAPES} value="rectangle" onChange={noop} isDisabled /> },
     ],
   },
   {

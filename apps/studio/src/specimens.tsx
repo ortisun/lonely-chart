@@ -5,14 +5,16 @@
 // renderer the studio uses.
 import type { Connecting, Guides } from "@lonely-chart/renderer-svg";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
-import type { Plan, Reported } from "@lonely-chart/contracts";
+import type { Described, Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
-import { CODE_MIN, type CodeRegion, type SaveRegion, Shell, type Surface } from "./shell.tsx";
+import { CODE_MIN, INSPECTOR_WIDTH, type CodeRegion, type InspectorRegion, type SaveRegion, Shell, type Surface, placeOf } from "./shell.tsx";
+import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
+import { Inspector } from "./inspector-panel.tsx";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -173,6 +175,34 @@ function placed(diagnostic: Reported, text: string): Reported {
   };
 }
 
+/** What the compiler says the part at `path` of the document `source` may hold. */
+export type DescribeIn = (source: string, path: string) => Described;
+
+/**
+ * The inspector of a specimen, as the studio shows it for this surface and selection, with the
+ * answers of the compiler; "Advanced" open when asked.
+ */
+function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false): InspectorRegion {
+  const plan = surface.kind === "document" ? surface.plan : null;
+  const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, placeOf(plan)) : null);
+  const sections =
+    plan && inspected && !("message" in inspected)
+      ? inspected.parts.map((part) => ({
+          part,
+          described: describe(source, part.path),
+          inherited: inheritedOf(plan, part.path),
+          shortcuts: shortcutsOf(plan, part.path).map((shortcut) => ({ label: shortcut.label, note: shortcut.note, run: () => {} })),
+        }))
+      : [];
+  return {
+    open: true,
+    width: INSPECTOR_WIDTH,
+    onOpenChange: () => {},
+    onWidthChange: () => {},
+    panel: <Inspector inspected={inspected} sections={sections} onCommit={async () => null} advancedOpen={advancedOpen} />,
+  };
+}
+
 /** The code region of a specimen: open at its narrowest, with a mount the showroom fills. */
 const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () => {}, onWidthChange: () => {}, panel: <div className="studio-code-mount" /> };
 
@@ -188,7 +218,13 @@ const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () 
  * @example
  * renderShellStates({ document: { plan, source } }).map((state) => state.name)[0]; // "No document"
  */
-export function renderShellStates(options: { readonly document: ShellDocument; readonly path?: string; readonly mermaid?: ShellDocument }): RenderedShellState[] {
+export function renderShellStates(options: {
+  readonly document: ShellDocument;
+  readonly path?: string;
+  readonly mermaid?: ShellDocument;
+  /** The compiler's `describe`, for the inspector of each state with a document; without it the states have no inspector. */
+  readonly describe?: DescribeIn;
+}): RenderedShellState[] {
   const { plan, source } = options.document;
   const moved = movedDocument(options.document);
   const movedPaths = MOVED_KEYS.map((key) => `views/stack/appearances/${key}`);
@@ -206,6 +242,8 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
     selection?: ShellSelection;
+    /** Whether the inspector shows "Advanced" open. */
+    advanced?: boolean;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -233,6 +271,15 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       save: { status: "saving", onRetry: () => {} },
       selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), handles: null, ...itemOf(moved.source, "transport") },
       spoken: "Moved Transport to 920, 490; Session to 920, 360.",
+    },
+    {
+      name: "Inspector, advanced",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      advanced: true,
     },
     {
       name: "Connecting",
@@ -303,6 +350,17 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
         code={state.code ? CODE_REGION : undefined}
         save={state.save}
         onShowProblem={state.code ? () => {} : undefined}
+        inspector={
+          state.code && options.describe
+            ? inspectorRegion(
+                state.surface,
+                state.code.text,
+                state.name === "Moved" ? movedPaths : state.selection ? [SELECTED_PATH] : [],
+                options.describe,
+                state.advanced ?? false,
+              )
+            : undefined
+        }
         selection={
           state.code
             ? {

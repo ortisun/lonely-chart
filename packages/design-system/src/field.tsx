@@ -9,6 +9,8 @@ export interface FieldProps extends Omit<TextFieldProps, "className" | "style" |
   readonly description?: string;
   /** The error, shown when the field is invalid. */
   readonly errorMessage?: string;
+  /** What the empty field says, in the muted color, such as the value used when none is written. */
+  readonly placeholder?: string;
 }
 
 /**
@@ -17,11 +19,11 @@ export interface FieldProps extends Omit<TextFieldProps, "className" | "style" |
  * @example
  * <Field label="Title" description="What a viewer reads as the scene's name." value={title} onChange={setTitle} />
  */
-export function Field({ label, description, errorMessage, ...props }: FieldProps) {
+export function Field({ label, description, errorMessage, placeholder, ...props }: FieldProps) {
   return (
     <TextField {...props} className="ds-field">
       <Label className="ds-label">{label}</Label>
-      <Input className="ds-input" />
+      <Input className="ds-input" {...(placeholder ? { placeholder } : {})} />
       {description && !props.isInvalid ? (
         <Text slot="description" className="ds-help">
           {description}

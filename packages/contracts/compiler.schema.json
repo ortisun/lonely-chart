@@ -72,6 +72,52 @@
       ],
       "type": "object"
     },
+    "Described": {
+      "description": "The answer of [`Editing::describe`].",
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Description"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the part may hold, or `null` when the path names no part."
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "type": "object"
+    },
+    "Description": {
+      "description": "What a part of a document may hold: the answer of [`describe`].",
+      "properties": {
+        "keys": {
+          "description": "Every key the part allows, in the order of the canonical form.",
+          "items": {
+            "$ref": "#/$defs/KeyDescription"
+          },
+          "type": "array"
+        },
+        "part": {
+          "description": "The name of the part, as a message says it: `entity`, `appearance`, `scene`.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The path of the part, as it was asked for.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "keys",
+        "part",
+        "path"
+      ],
+      "type": "object"
+    },
     "Formatted": {
       "description": "The answer of [`format()`].",
       "properties": {
@@ -93,6 +139,50 @@
       "required": [
         "diagnostics",
         "text"
+      ],
+      "type": "object"
+    },
+    "KeyDescription": {
+      "description": "One key a part allows.",
+      "properties": {
+        "basic": {
+          "description": "Whether it is one of the few keys that matter first, shown before the others.",
+          "type": "boolean"
+        },
+        "choices": {
+          "description": "The words a `choice` takes; empty for any other type.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "description": "The type of its value, in one word: `text`, `identifier`, `reference`, `number`,\n`length`, `angle`, `color`, `boolean`, `point`, `size`, `choice`, `list`, `object` and\nthe others of the schema.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The key, as it is written.",
+          "type": "string"
+        },
+        "required": {
+          "description": "Whether the part needs it.",
+          "type": "boolean"
+        },
+        "value": {
+          "description": "Its value as the document writes it, or `null` when the part does not have it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "basic",
+        "choices",
+        "kind",
+        "name",
+        "required",
+        "value"
       ],
       "type": "object"
     },

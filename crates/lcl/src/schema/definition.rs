@@ -88,6 +88,19 @@ pub struct Field {
     pub name: &'static str,
     pub ty: Type,
     pub required: bool,
+    /// One of the few keys that matter first: the inspector shows it before the others, and
+    /// an agent sets it first (design 2, decision 4).
+    pub basic: bool,
+}
+
+impl Field {
+    /// The same field, marked basic.
+    const fn basic(self) -> Self {
+        Self {
+            basic: true,
+            ..self
+        }
+    }
 }
 
 impl ObjectSchema {
@@ -103,6 +116,7 @@ const fn required(name: &'static str, ty: Type) -> Field {
         name,
         ty,
         required: true,
+        basic: false,
     }
 }
 
@@ -111,6 +125,7 @@ const fn optional(name: &'static str, ty: Type) -> Field {
         name,
         ty,
         required: false,
+        basic: false,
     }
 }
 
@@ -154,7 +169,7 @@ pub static DOCUMENT: ObjectSchema = ObjectSchema {
     name: "document",
     fields: &[
         required("id", Type::Identifier),
-        required("title", Type::Text),
+        required("title", Type::Text).basic(),
         optional("version", Type::Version),
         optional("language", Type::Text),
     ],
@@ -262,8 +277,8 @@ pub static ENTITY: ObjectSchema = ObjectSchema {
     name: "entity",
     fields: &[
         required("id", Type::Identifier),
-        optional("title", Type::Text),
-        optional("description", Type::Text),
+        optional("title", Type::Text).basic(),
+        optional("description", Type::Text).basic(),
         optional("component", Type::Qualified),
         optional("evidence", Type::List(&Type::Identifier)),
     ],
@@ -275,7 +290,7 @@ pub static RELATION: ObjectSchema = ObjectSchema {
         required("id", Type::Identifier),
         required("from", Type::Reference),
         required("to", Type::Reference),
-        optional("label", Type::Text),
+        optional("label", Type::Text).basic(),
         optional("evidence", Type::List(&Type::Identifier)),
     ],
 };
@@ -295,8 +310,8 @@ pub static CANVAS: ObjectSchema = ObjectSchema {
     fields: &[
         required("id", Type::Identifier),
         required("kind", Type::Choice(VIEW_KINDS)),
-        optional("size", Type::Size),
-        optional("background", Type::Color),
+        optional("size", Type::Size).basic(),
+        optional("background", Type::Color).basic(),
         optional("layout", Type::Choice(LAYOUT_DIRECTIONS)),
         optional("appearances", Type::List(&Type::Object(&CANVAS_APPEARANCE))),
     ],
@@ -309,14 +324,14 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("relation", Type::Reference),
         optional("id", Type::Identifier),
         optional("members", Type::List(&Type::Reference)),
-        optional("shape", Type::Choice(SHAPES)),
-        optional("at", Type::Point),
-        optional("size", Type::Size),
+        optional("shape", Type::Choice(SHAPES)).basic(),
+        optional("at", Type::Point).basic(),
+        optional("size", Type::Size).basic(),
         optional("from", Type::Point),
         optional("to", Type::Point),
-        optional("text", Type::Text),
-        optional("fill", Type::Color),
-        optional("stroke", Type::Color),
+        optional("text", Type::Text).basic(),
+        optional("fill", Type::Color).basic(),
+        optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),
         optional("rotate", Type::Angle),
         optional("connector", Type::Choice(CONNECTORS)),
@@ -379,8 +394,8 @@ pub static STORY: ObjectSchema = ObjectSchema {
     name: "story",
     fields: &[
         required("id", Type::Identifier),
-        optional("title", Type::Text),
-        optional("audience", Type::Text),
+        optional("title", Type::Text).basic(),
+        optional("audience", Type::Text).basic(),
         optional("loop", Type::Boolean),
         optional("objectives", Type::List(&Type::Object(&OBJECTIVE))),
         required("scenes", Type::List(&Type::Object(&SCENE))),
@@ -391,7 +406,7 @@ pub static OBJECTIVE: ObjectSchema = ObjectSchema {
     name: "objective",
     fields: &[
         required("id", Type::Identifier),
-        required("statement", Type::Text),
+        required("statement", Type::Text).basic(),
     ],
 };
 
@@ -399,8 +414,8 @@ pub static SCENE: ObjectSchema = ObjectSchema {
     name: "scene",
     fields: &[
         required("id", Type::Identifier),
-        optional("title", Type::Text),
-        optional("view", Type::Reference),
+        optional("title", Type::Text).basic(),
+        optional("view", Type::Reference).basic(),
         optional("covers", Type::List(&Type::Reference)),
         optional("actions", Type::List(&Type::Action)),
         optional("choices", Type::List(&Type::Object(&CHOICE))),
@@ -412,8 +427,8 @@ pub static SCENE: ObjectSchema = ObjectSchema {
 pub static CHOICE: ObjectSchema = ObjectSchema {
     name: "choice",
     fields: &[
-        required("label", Type::Text),
-        required("scene", Type::Reference),
+        required("label", Type::Text).basic(),
+        required("scene", Type::Reference).basic(),
     ],
 };
 

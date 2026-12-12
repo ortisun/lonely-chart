@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The inspector](2026-12-12-the-inspector.md) | The inspector shows what `describe` gives for the selection or the scene; a field writes on Enter in under 20 ms, a refusal stays under its field, the shortcuts and a choice by the keyboard write what they say, and undo gives back the golden file |
 | 2026-12-12 | [Pan and zoom on the canvas](2026-12-12-pan-and-zoom-on-the-canvas.md) | A pinch zooms under the pointer within a pixel, Space or the middle button pans, plus, minus, Shift 1 and Shift 2 zoom; nothing reaches the document |
 | 2026-12-12 | [Align and distribute on the canvas](2026-12-12-align-and-distribute-on-the-canvas.md) | Alt with a letter aligns the boxes selected and Alt Shift H spaces them evenly, with Option on a Mac; each is one step of undo |
 | 2026-12-12 | [Snapping on the canvas](2026-12-12-snapping-on-the-canvas.md) | A drag snaps to the edges, centers and equal gaps of the other boxes or to the grid, with guides; Ctrl drags freely; a frame takes 0.30 ms |

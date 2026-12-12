@@ -38,6 +38,8 @@ describe("the specimens of the design system", () => {
     expect(of("Main button", "disabled")).toContain("data-disabled");
     expect(of("Tool", "selected")).toContain("data-selected");
     expect(of("Field", "invalid")).toContain("An identifier has no space");
+    expect(of("Choice field", "not set")).toContain("Not set");
+    expect(of("Field", "empty")).toContain('placeholder="Transport, the name"');
     expect(of("Save state", "not saved")).toContain("Retry");
     expect(of("Problems", "errors")).toContain('aria-label="2 errors, 1 warning"');
     expect(of("Menu", "open")).toContain("Duplicate scene");

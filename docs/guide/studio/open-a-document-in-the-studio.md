@@ -163,9 +163,11 @@ address it prints.
 
 ## Limits
 
-*   **It edits in code, and moves on the canvas.** The canvas selects and moves
-    ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)); its other tools, the
-    inspector, the storyboard and the asset drawer are the next build steps
+*   **It edits in code, on the canvas and in the inspector.** The canvas has the tools of
+    [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md),
+    and the inspector changes properties
+    ([Change properties in the inspector](change-properties-in-the-inspector.md)); the
+    storyboard and the asset drawer are the next build steps
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **One scene.** The canvas shows the end of the first scene of the first story. Play shows
     the whole story.
@@ -193,6 +195,7 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The inspector changes properties ([Change properties in the inspector](change-properties-in-the-inspector.md)). |
 | 2026-12-12 | The canvas moves what is selected ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The canvas selects, as the code does ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The studio shows the code beside the canvas and saves what is typed, so the screenshots, the top bar, the regions, the states and the limits are rewritten ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
