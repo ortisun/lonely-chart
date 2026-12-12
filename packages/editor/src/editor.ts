@@ -28,7 +28,11 @@ export interface Splice {
  * (`@lonely-chart/compiler`, or the same calls through a worker). Each call answers later.
  */
 export interface CompilerSession {
-  open(source: string, files?: readonly string[]): Promise<{ readonly diagnostics: readonly Reported[]; readonly plan: Plan | null }>;
+  open(
+    source: string,
+    files?: readonly string[],
+    texts?: Readonly<Record<string, string>>,
+  ): Promise<{ readonly diagnostics: readonly Reported[]; readonly plan: Plan | null }>;
   apply(transaction: TransactionInput): Promise<ApplyAnswer>;
   locate(path: string): Promise<Located>;
   pathAt(index: number): Promise<PathAt>;
@@ -77,8 +81,12 @@ export interface EditOptions {
 
 /** The editor's core. */
 export interface Editor {
-  /** Open a document, in place of the one before, with an empty history. */
-  open(source: string, files?: readonly string[]): Promise<void>;
+  /**
+   * Open a document, in place of the one before, with an empty history. `files` are the paths
+   * of its folder and `texts` the texts of the files it reads, such as the Mermaid file of a
+   * view, by path; every later edit compiles with the same files and texts.
+   */
+  open(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Promise<void>;
   /** Apply operations from the canvas, the inspector or the storyboard. */
   edit(operations: readonly Operation[], options: EditOptions): Promise<Outcome>;
   /**
@@ -226,9 +234,9 @@ export function createEditor(session: CompilerSession, options: { readonly now?:
   }
 
   return {
-    open: (source, files) =>
+    open: (source, files, texts) =>
       serially(async () => {
-        const opened = await session.open(source, files);
+        const opened = await session.open(source, files, texts);
         undoStack.length = 0;
         redoStack.length = 0;
         open = null;
