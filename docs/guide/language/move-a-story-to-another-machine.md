@@ -148,7 +148,8 @@ advice to unpack it first.
 ## Limits
 
 *   **A bundle holds a presentation**: one document, its `.mmd`, `.svg` and `.png` files,
-    and the libraries of your own it imports, at `libraries/<owner>/<name>/library.lcl`. A
+    the libraries of your own it imports, at `libraries/<owner>/<name>/library.lcl`, and the
+    generated layers it reads, at `generated/<repository>.lcl`. A
     library has a bundle of its own, `library.lcpkg`, which `unpack` writes into a story's
     folder ([Make and share a library of your own](../libraries/make-and-share-a-library.md)).
 *   **Names are ASCII letters, digits, `.`, `_` and `-`**, at most 8 levels deep and 240
@@ -179,6 +180,7 @@ advice to unpack it first.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A bundle holds the generated layers its document reads. |
 | 2026-12-12 | A story's bundle carries the libraries of your own it imports, and a library has a bundle of its own. |
 | 2026-12-12 | A Mermaid file that is a link is refused by the compiler, `LCL-R033`, before the bundle is written ([design 23](../../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | First written, with `build --package`, bundles read by `validate` and `build`, and `unpack` ([design 21](../../architecture/designs/21-bundles.md)). |

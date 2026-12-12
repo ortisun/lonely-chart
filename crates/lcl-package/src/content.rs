@@ -92,6 +92,9 @@ pub enum Kind {
     /// `libraries/<owner>/<name>/library.lcl` beside the document of a story (decision
     /// record 31).
     Library,
+    /// A generated layer, `generated/<repository>.lcl` beside the document of a story
+    /// (decision record 34).
+    Layer,
     /// A Mermaid source, `.mmd`.
     Mermaid,
     /// An SVG image, `.svg`.
@@ -113,6 +116,16 @@ impl Kind {
         if lcl::library::name_at(path).is_some_and(|name| lcl::library::path_of(&name) == path) {
             return Some(Self::Library);
         }
+        if path
+            .strip_prefix(lcl::layers::FOLDER)
+            .and_then(|rest| rest.strip_prefix('/'))
+            .and_then(|file| file.strip_suffix(".lcl"))
+            .is_some_and(|repository| {
+                lcl::layers::path_of(repository) == path && !repository.contains('/')
+            })
+        {
+            return Some(Self::Layer);
+        }
         match path.rsplit_once('.').map(|(_, end)| end) {
             Some("mmd") => Some(Self::Mermaid),
             Some("svg") => Some(Self::Svg),
@@ -125,7 +138,7 @@ impl Kind {
     #[must_use]
     pub fn largest(self) -> usize {
         match self {
-            Self::Document => lcl::syntax::MAX_FILE_BYTES,
+            Self::Document | Self::Layer => lcl::syntax::MAX_FILE_BYTES,
             Self::Library => lcl::library::MAX_BYTES,
             Self::Manifest | Self::Mermaid | Self::Svg => 1024 * 1024,
             Self::Png => 16 * 1024 * 1024,
@@ -138,7 +151,7 @@ pub(crate) fn refused_content(kind: Kind, bytes: &[u8]) -> Option<(&'static str,
     match kind {
         // The compiler reports a document that is not UTF-8 with `LCL-P015`, where it is.
         Kind::Document => None,
-        Kind::Manifest | Kind::Mermaid | Kind::Library => {
+        Kind::Manifest | Kind::Mermaid | Kind::Library | Kind::Layer => {
             text(bytes).err().map(|problem| ("LCL-R027", problem))
         }
         Kind::Png => png(bytes).err().map(|problem| ("LCL-R027", problem)),
