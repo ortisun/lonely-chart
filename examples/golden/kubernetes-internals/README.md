@@ -15,15 +15,22 @@ checkpoint.
 | `you-ask` | You apply a Deployment of three replicas; the API server keeps it in etcd | 2.8 s |
 | `the-control-loop` | The Deployment morphs to the desired side of a control loop; the ReplicaSet controller creates three Pods | 5.2 s |
 | `scheduling` | The Pods morph back to the cluster, waiting for a node, and the scheduler binds each to one | 5.3 s |
+| `how-the-scheduler-chooses` | The Pod web-1 morphs into the scheduler's choice, drawn from `diagrams/scheduling.mmd`: filter, score, bind, and the Pod that stays Pending when no node is left | 5.4 s |
 | `into-a-node` | The camera comes close to worker-2, which grows into the view of the node: kubelet, container runtime, kube-proxy | 4.3 s |
 | `into-a-pod` | The Pod grows into its own view; its two containers start, then the Pod runs. Three choices | 3.2 s |
 | `a-container-crashes` | A branch: the container terminates, waits, and runs again, and the Pod stays Running | 3.8 s |
 | `a-node-is-lost` | A branch: worker-2 stops reporting, its Pod becomes Unknown and is evicted, and a fourth Pod runs on worker-3 | 6.5 s |
 | `every-part-is-a-loop` | From the checkpoint at the end of `into-a-pod`, whichever branch was taken: the loop, with the three Pods running | 2.7 s |
+| `the-whole-path` | A crossfade into the sequence diagram of `diagrams/apply.mmd`: from `kubectl apply` through the API server, etcd, the controllers, the scheduler and the kubelet to a running container | 3.8 s |
 
 The parts of the cluster come in two scenes, the control plane and then the nodes, so that
 no scene shows more than seven new things at once, as the didactic pass of the compiler
 asks: shown together they were eight.
+
+Two scenes draw a view from a Mermaid file beside the document, read by the compiler
+([Draw a view from a Mermaid file](../../../docs/guide/language/draw-a-view-from-a-mermaid-file.md)):
+its nodes and messages are bound to the entities and relations of the model, so web-1 morphs
+from the cluster into the flowchart and back.
 
 The drill-down is three morphs: an entity that two views show moves and grows from one to
 the next, so `worker-2` becomes the view of the node, and the Pod `web-2` goes from a box in
@@ -41,7 +48,8 @@ The story names what it leaves out, so that it teaches nothing false:
 
 *   **One controller for two.** The Deployment controller creates a ReplicaSet, and the
     ReplicaSet controller creates the Pods. The story shows only the second.
-*   **The scheduler's choice** is told in a comment, filter then score, and not drawn.
+*   **The scheduler's choice** is drawn as filter, score and bind, with no plugin named and no
+    preemption.
 *   **The time a node takes to be lost** is "a grace period": the node controller marks the
     node not ready, and its Pods are evicted later. The defaults change between versions of
     Kubernetes, so the story gives no number.

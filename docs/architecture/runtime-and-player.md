@@ -146,6 +146,28 @@ of appearances. Its opacity is never above the most visible of its members, so i
 drawn while every member is hidden. The outline and the keyboard cursor skip a frame, since
 its members are read and reached each in its place.
 
+A part of a Mermaid view is a node like any other, with the shape the file gave it:
+`rectangle`, `rounded` (a pill, its corners half its height), `ellipse`, `diamond` (a path)
+or `note` (the canvas color with a quiet stroke). A link carries its `line` and its `head`:
+a dashed line has the dashes `DASH`, 10 and 6 units; a thick line twice the connector's
+stroke; the tip is the marker `lc-arrow`, `lc-open` or `lc-cross`, or none. A participant
+draws its `lifeline`, a dashed line in the connector's color from the bottom of its box,
+which moves with it. A link is drawn along the route the compiler placed while both its
+ends stand still, otherwise from edge to edge, as a relation is. The **backdrop**, the parts
+the document does not name, is drawn at full opacity from the first frame, and a backdrop
+link takes the opacity of the fainter of its ends, so a message appears with its
+participants ([design 23](designs/23-mermaid-views.md)).
+
+```mermaid
+flowchart LR
+    part["Appearance.part<br/>shape, line, head,<br/>lifeline, backdrop"] --> frame["NodeFrame<br/>of viewNodes"]
+    frame --> box["a box:<br/>rect, path of a diamond,<br/>its lifeline"]
+    frame --> link["a link:<br/>polyline, DASH or<br/>a thick stroke, a tip"]
+```
+
+The diagram shows how the plan's part becomes a node of the frame, and how the renderer
+draws it: the same path as any appearance, with the shapes and lines of the file.
+
 A node's group is created once and kept while its key is in the frame. Its content is
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
 colors detects. Order follows the frame, so what a frame puts later is drawn on top.
@@ -583,6 +605,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | Only the studio compiles a document in the browser ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Exporting a frame: one SVG drawn by the renderer, a PNG drawn from it at a `blob:` address, and a PDF written by hand from its elements ([design 22](designs/22-scene-export.md)). |
 | 2026-12-12 | The showroom shows the controls of the studio, rendered from the design system when it is built ([the design system](design-system.md)). |

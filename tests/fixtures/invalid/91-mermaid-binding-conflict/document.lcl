@@ -1,0 +1,23 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+model:
+  entities:
+    - {id: request, title: Request}
+    - {id: validation, title: Validate}
+    - {id: ledger, title: Ledger}
+  relations:
+    - {id: checks, from: request, to: validation}
+
+views:
+  # An entity drawn by an edge, a relation joining other parts than its ends, a part bound
+  # twice, and an appearance that names no part.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {entity: request, node: request}
+      - {entity: validation, edge: "request>validation"}
+      - {entity: ledger, node: request}
+      - {relation: checks, edge: "validation>ledger"}
+      - {id: floating}

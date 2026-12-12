@@ -19,6 +19,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod mermaid;
+
 use crate::diagnostic::Diagnostic;
 use crate::library;
 use crate::schema::nearest;
@@ -32,6 +34,58 @@ pub trait Package {
     /// True when the package holds a file at `path`, relative to the document's folder and
     /// already checked to stay inside the package.
     fn contains(&self, path: &str) -> bool;
+
+    /// The text of the file at `path`, of at most `limit` bytes, for a foreign source the
+    /// compiler reads, such as a Mermaid file (design 23). A package that holds only the
+    /// paths of its files, as a browser that passes a list, gives [`Text::NotGiven`], which
+    /// is what this method gives unless a package says otherwise.
+    fn text(&self, path: &str, limit: usize) -> Text {
+        let _ = (path, limit);
+        Text::NotGiven
+    }
+}
+
+/// What a [`Package`] gives for the text of a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Text {
+    /// The text of the file: UTF-8, with no NUL character, within the limit.
+    Read(String),
+    /// Why the file cannot be read as text, in words that finish the sentence "The file
+    /// cannot be read: ", such as `it has 1048577 bytes, more than the 1048576 it may have`.
+    Refused(String),
+    /// The package gives the paths of its files but not their text.
+    NotGiven,
+}
+
+impl Text {
+    /// The text of `bytes`, refused when they pass `limit`, are not UTF-8 or hold a NUL.
+    ///
+    /// ```
+    /// use lcl::resolution::Text;
+    /// assert_eq!(Text::of(b"flowchart LR", 100), Text::Read("flowchart LR".to_owned()));
+    /// assert!(matches!(Text::of(b"a\0b", 100), Text::Refused(_)));
+    /// assert!(matches!(Text::of(&[0xff], 100), Text::Refused(_)));
+    /// assert!(matches!(Text::of(b"abc", 2), Text::Refused(_)));
+    /// ```
+    #[must_use]
+    pub fn of(bytes: &[u8], limit: usize) -> Self {
+        if bytes.len() > limit {
+            return Self::Refused(format!(
+                "it has {} bytes, more than the {limit} it may have",
+                bytes.len()
+            ));
+        }
+        match std::str::from_utf8(bytes) {
+            Err(error) => Self::Refused(format!(
+                "it is not UTF-8 from byte {} on; save it as UTF-8",
+                error.valid_up_to()
+            )),
+            Ok(text) => match text.find('\0') {
+                Some(at) => Self::Refused(format!("it holds a NUL character at byte {at}")),
+                None => Self::Read(text.to_owned()),
+            },
+        }
+    }
 }
 
 /// A package that is a folder on disk: the folder of the document.
@@ -41,6 +95,45 @@ pub struct Folder(pub PathBuf);
 impl Package for Folder {
     fn contains(&self, path: &str) -> bool {
         self.0.join(Path::new(path)).is_file()
+    }
+
+    /// Reads the file following no symbolic link, at any part of its path, so a link inside
+    /// the folder cannot bring the text of a file outside it into a plan; refuses anything
+    /// that is not a regular file, and reads at most one byte past `limit`.
+    fn text(&self, path: &str, limit: usize) -> Text {
+        use std::io::Read as _;
+        let mut at = self.0.clone();
+        let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+        for (number, part) in parts.iter().enumerate() {
+            at.push(part);
+            let metadata = match std::fs::symlink_metadata(&at) {
+                Ok(metadata) => metadata,
+                Err(error) => return Text::Refused(error.to_string()),
+            };
+            let last = number + 1 == parts.len();
+            if metadata.file_type().is_symlink() {
+                return Text::Refused(format!(
+                    "`{}` is a symbolic link, and the compiler follows no link",
+                    parts[..=number].join("/")
+                ));
+            }
+            if last && !metadata.is_file() {
+                return Text::Refused("it is not a regular file".to_owned());
+            }
+            if last && metadata.len() > limit as u64 {
+                return Text::Refused(format!(
+                    "it has {} bytes, more than the {limit} it may have",
+                    metadata.len()
+                ));
+            }
+        }
+        let mut bytes = Vec::new();
+        match std::fs::File::open(&at)
+            .and_then(|file| file.take(limit as u64 + 1).read_to_end(&mut bytes))
+        {
+            Ok(_) => Text::of(&bytes, limit),
+            Err(error) => Text::Refused(error.to_string()),
+        }
     }
 }
 

@@ -1,0 +1,11 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+views:
+  # A subgraph and an invisible link are not drawn yet, and a Gantt chart is not a flowchart.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+  - id: plan
+    kind: mermaid
+    source: diagrams/plan.mmd

@@ -1,0 +1,16 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+model:
+  entities:
+    - {id: request, title: Request}
+
+views:
+  # A node name with a typo, which has a near name to offer, and an edge that two links of
+  # the file could be.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {entity: request, node: requets}
+      - {id: written, edge: "validation>ledger"}

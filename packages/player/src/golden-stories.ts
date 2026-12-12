@@ -2,9 +2,9 @@
 // when the pages are built, so the showroom plays each one as it is today. It runs in Node,
 // in the configuration of Vite and in the tests, never in the page.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { Plugin } from "vite";
 
@@ -50,6 +50,17 @@ export function layoutDocuments(repository: string): string[] {
   return LAYOUT_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
 }
 
+/** A document and the regular files of its folder and of the folders under it, never a link. */
+function filesBeside(document: string): string[] {
+  const walk = (folder: string): string[] =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) return walk(path);
+      return entry.isFile() && !entry.name.endsWith(".plan.json") && !entry.name.endsWith(".html") ? [path] : [];
+    });
+  return walk(dirname(document));
+}
+
 /**
  * Compile every golden presentation with `lonely-chart build`, in a folder of its own outside
  * the repository, and give their plans.
@@ -73,7 +84,12 @@ export function compileDocuments(repository: string, documents: readonly string[
       const id = document.split(/[\\/]/).at(-2) as string;
       const target = join(scratch, id);
       mkdirSync(target);
-      copyFileSync(document, join(target, "document.lcl"));
+      // The document and the files its views name, such as a Mermaid file: regular files
+      // only, never a link, so a branch cannot make the pages read a file from outside.
+      cpSync(dirname(document), target, {
+        recursive: true,
+        filter: (source) => !lstatSync(source).isSymbolicLink() && !source.endsWith(".plan.json") && !source.endsWith(".html"),
+      });
       const output = execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
       const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
@@ -107,7 +123,10 @@ export function goldenStories(repository: string): Plugin {
     resolveId: (id) => (id === GOLDEN_MODULE ? resolved : undefined),
     load(id) {
       if (id !== resolved) return undefined;
-      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository)]) this.addWatchFile(document);
+      // The document and the files beside it, such as a Mermaid file, so an edit of either compiles again.
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository)]) {
+        for (const file of filesBeside(document)) this.addWatchFile(file);
+      }
       return goldenModule(compileGoldenStories(repository), compileDocuments(repository, layoutDocuments(repository)));
     },
   };

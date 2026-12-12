@@ -1,5 +1,5 @@
 // What a golden presentation uses of the language, as the showroom lists it under its tile:
-// a view the compiler laid out and its routed connectors, the groups of its views, the actions of its scenes, the effects of its transitions, and its
+// a view the compiler laid out and its routed connectors, a view drawn from a Mermaid file, the groups of its views, the actions of its scenes, the effects of its transitions, and its
 // checkpoints and choices. A story shows its capabilities by playing them; the list says which
 // ones to look for.
 import type { Plan } from "@lonely-chart/contracts";
@@ -7,9 +7,18 @@ import type { Plan } from "@lonely-chart/contracts";
 /**
  * The fixtures of the language that the showroom shows in its section on automatic layout,
  * by folder of `tests/fixtures/valid/`: views whose boxes write no `at`, which the compiler
- * lays out and whose connectors it routes, compiled when the page is built.
+ * lays out and whose connectors it routes, and views drawn from a Mermaid file, a flowchart
+ * with its diamond, pill, circle, dashed and thick edges and a sequence diagram with its
+ * lifelines, replies, crossed and open tips, self-message and note, compiled when the page is
+ * built with the files of their folders.
  */
-export const LAYOUT_FIXTURES: readonly string[] = ["55-automatic-layout", "56-layout-to-the-right"];
+export const LAYOUT_FIXTURES: readonly string[] = [
+  "55-automatic-layout",
+  "56-layout-to-the-right",
+  "82-mermaid-flowchart-and-canvas",
+  "83-mermaid-sequence",
+  "89-mermaid-dropped-and-changed",
+];
 
 /** A finding of the didactic pass on a story, as the command line printed it. */
 export interface Finding {
@@ -79,6 +88,7 @@ export function storyFeatures(plan: Plan): string[] {
   return [
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.route)) ? ["routed connectors"] : []),
+    ...(plan.views.some((view) => view.kind === "mermaid") ? ["Mermaid views"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.members)) ? ["groups"] : []),
     ...ACTIONS.filter(([action]) => actions.has(action as never)).map(([, words]) => words),
     ...(["morph", "crossfade", "zoom", "cut"] as const).filter((effect) => effects.has(effect)).map((effect) => (effect === "zoom" ? "zoom between views" : effect)),

@@ -2,7 +2,8 @@
 //!
 //! The module and JavaScript share one input buffer and one output buffer, both owned here.
 //! JavaScript asks [`lcl_input`] for room, writes the source there in UTF-8 (then, for
-//! [`lcl_compile`], the paths of the package, one a line), calls a function with the lengths,
+//! [`lcl_compile`] and [`lcl_open`], the paths of the package, one a line, and the texts of
+//! some of its files, a JSON object from a path to its text), calls a function with the lengths,
 //! and reads the answer, JSON in UTF-8, at [`lcl_output`] for the length the function
 //! returned. No pointer from JavaScript is ever read: the module reads only its own buffers.
 //!
@@ -27,18 +28,36 @@ fn input_text(length: usize) -> String {
     })
 }
 
+/// The three parts of the input: the source, the paths one a line, and the texts as JSON.
+fn parts(
+    input: &[u8],
+    source: usize,
+    files: usize,
+    texts: usize,
+) -> (String, String, Vec<(String, String)>) {
+    let source_end = source.min(input.len());
+    let files_end = (source_end + files).min(input.len());
+    let texts_end = (files_end + texts).min(input.len());
+    let text = String::from_utf8_lossy(&input[..source_end]).into_owned();
+    let paths = String::from_utf8_lossy(&input[source_end..files_end]).into_owned();
+    let given = String::from_utf8_lossy(&input[files_end..texts_end]);
+    (text, paths, crate::texts_of(&given))
+}
+
 /// Open the first `source` bytes of the input for editing, with the next `files` bytes as
-/// the paths of its folder, one a line, in place of any document open before. Gives the
-/// length of the answer, a [`crate::Compiled`].
+/// the paths of its folder, one a line, and the next `texts` bytes as the texts of some of its
+/// files, in place of any document open before. Gives the length of the answer, a
+/// [`crate::Compiled`].
 #[unsafe(no_mangle)]
-pub extern "C" fn lcl_open(source: usize, files: usize) -> usize {
+pub extern "C" fn lcl_open(source: usize, files: usize, texts: usize) -> usize {
     let answer = INPUT.with(|input| {
-        let input = input.borrow();
-        let text = String::from_utf8_lossy(&input[..source.min(input.len())]).into_owned();
-        let end = (source + files).min(input.len());
-        let paths = String::from_utf8_lossy(&input[source.min(end)..end]).into_owned();
+        let (text, paths, given) = parts(&input.borrow(), source, files, texts);
         let paths: Vec<&str> = paths.lines().filter(|line| !line.is_empty()).collect();
-        let (editing, answer) = crate::Editing::open(&text, &paths);
+        let given: Vec<(&str, &str)> = given
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let (editing, answer) = crate::Editing::open_with(&text, &paths, &given);
         EDITING.with(|open| *open.borrow_mut() = Some(editing));
         answer
     });
@@ -113,16 +132,18 @@ pub extern "C" fn lcl_output() -> *const u8 {
 }
 
 /// Compile the first `source` bytes of the input, with the next `files` bytes as the paths of
-/// the package, one a line. Gives the length of the answer, a [`crate::Compiled`].
+/// the package, one a line, and the next `texts` bytes as the texts of some of its files, a
+/// JSON object from a path to its text. Gives the length of the answer, a [`crate::Compiled`].
 #[unsafe(no_mangle)]
-pub extern "C" fn lcl_compile(source: usize, files: usize) -> usize {
+pub extern "C" fn lcl_compile(source: usize, files: usize, texts: usize) -> usize {
     let answer = INPUT.with(|input| {
-        let input = input.borrow();
-        let text = String::from_utf8_lossy(&input[..source.min(input.len())]);
-        let end = (source + files).min(input.len());
-        let paths = String::from_utf8_lossy(&input[source.min(end)..end]);
+        let (text, paths, given) = parts(&input.borrow(), source, files, texts);
         let paths: Vec<&str> = paths.lines().filter(|line| !line.is_empty()).collect();
-        crate::compile(&text, &paths)
+        let given: Vec<(&str, &str)> = given
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        crate::compile_with(&text, &paths, &given)
     });
     give(answer)
 }

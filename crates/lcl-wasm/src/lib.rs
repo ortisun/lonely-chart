@@ -133,7 +133,36 @@ pub struct Place {
 /// ```
 #[must_use]
 pub fn compile(source: &str, files: &[&str]) -> String {
-    compile_in(source, &Files(files))
+    compile_in(source, &Files::listed(files))
+}
+
+/// Compile a document as [`compile()`] does, with the texts of some of its files, as pairs of a
+/// path and its text: a view that draws a file, such as a Mermaid view, reads it from here. A
+/// file whose text is not given is still found by its path, and the view says that it was not
+/// read (LCL-R042).
+///
+/// # Panics
+///
+/// Never in practice: the plan and the answer are always written as JSON.
+///
+/// ```
+/// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: flow\n    kind: mermaid\n    source: flow.mmd\n";
+/// let flow = "flowchart LR\n  a[Ask] --> b[Answer]\n";
+/// let answer: serde_json::Value =
+///     serde_json::from_str(&lcl_wasm::compile_with(source, &["flow.mmd"], &[("flow.mmd", flow)]))?;
+/// assert_eq!(answer["diagnostics"], serde_json::json!([]));
+/// assert_eq!(answer["plan"]["views"][0]["appearances"][0]["part"]["text"], "Ask");
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn compile_with(source: &str, files: &[&str], texts: &[(&str, &str)]) -> String {
+    compile_in(
+        source,
+        &Files {
+            paths: files,
+            texts,
+        },
+    )
 }
 
 /// Compile a document with the files of any package, as [`compile()`] does with a list. The
@@ -254,13 +283,42 @@ fn place_of(source: &str, offset: usize) -> Place {
     }
 }
 
-/// The files a browser gives: a path is in the package when it is in the list.
-struct Files<'a>(&'a [&'a str]);
+/// The files a browser gives: a path is in the package when it is in the list, and its text is
+/// read when it was given.
+struct Files<'a> {
+    paths: &'a [&'a str],
+    texts: &'a [(&'a str, &'a str)],
+}
+
+impl<'a> Files<'a> {
+    /// Files known only by their paths.
+    fn listed(paths: &'a [&'a str]) -> Self {
+        Self { paths, texts: &[] }
+    }
+}
 
 impl lcl::resolution::Package for Files<'_> {
     fn contains(&self, path: &str) -> bool {
-        self.0.contains(&path)
+        self.paths.contains(&path)
     }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        match self.texts.iter().find(|(given, _)| *given == path) {
+            Some((_, text)) if self.contains(path) => {
+                lcl::resolution::Text::of(text.as_bytes(), limit)
+            }
+            _ => lcl::resolution::Text::NotGiven,
+        }
+    }
+}
+
+/// The texts of files as JavaScript gives them: a JSON object from a path to its text. Anything
+/// else gives no text, so a view says that its file was not read.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) fn texts_of(json: &str) -> Vec<(String, String)> {
+    serde_json::from_str::<std::collections::BTreeMap<String, String>>(json)
+        .map(|texts| texts.into_iter().collect())
+        .unwrap_or_default()
 }
 
 fn report(

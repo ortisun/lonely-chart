@@ -414,6 +414,8 @@ export interface Reduced {
 export interface View {
   /**
    * The appearances of the view, in the order written, which is the order they are drawn.
+   * A Mermaid view lists the parts of its file instead (design 23): its boxes, then its
+   * links, each either an appearance the document wrote or a part of the backdrop.
    */
   appearances: Appearance[];
   /**
@@ -431,6 +433,15 @@ export interface View {
   properties: {
     [k: string]: PropertyValue;
   };
+  /**
+   * The size a Mermaid view takes when its diagram needs more room than 1920 by 1080, in
+   * scene units, sixteen by nine. Absent for every other view, which is 1920 by 1080 or the
+   * `size` it writes.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  size?: [number, number] | null;
 }
 /**
  * One showing of an entity, a relation or a shape of its own, inside one view.
@@ -453,6 +464,11 @@ export interface Appearance {
    * otherwise its entity, otherwise its relation.
    */
   name: string;
+  /**
+   * The part of a Mermaid file it draws (design 23). Absent for every appearance of a
+   * canvas or an image view.
+   */
+  part?: DiagramPart | null;
   /**
    * Where automatic layout put it, for a box of a canvas view that writes no `at`
    * (design 8). Absent for every other appearance, so `properties` keeps only what the
@@ -478,6 +494,59 @@ export interface Appearance {
    * other appearance, and the player draws such a connector from edge to edge.
    */
   route?: [number, number][] | null;
+}
+/**
+ * The part of a Mermaid file an appearance draws (design 23): what it is, its address in
+ * the file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in
+ * [`Appearance::route`] for a link.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "DiagramPart".
+ */
+export interface DiagramPart {
+  /**
+   * Its address in the file: the name of a node or a participant, `from>to` or
+   * `from>to#n` for an edge or a message, `note-n` for the n-th note.
+   */
+  address: string;
+  /**
+   * True for a part no appearance of the document names: it is drawn from the first frame
+   * of its view, and no action reaches it. A part the document names starts hidden, as
+   * any appearance does, until a scene reveals it.
+   */
+  backdrop: boolean;
+  /**
+   * For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.
+   */
+  head?: string | null;
+  /**
+   * For a link, the names of the two appearances of this view it joins, from and to.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  joins?: [string, string] | null;
+  /**
+   * `node`, `edge`, `participant`, `message` or `note`.
+   */
+  kind: string;
+  /**
+   * For a participant, the length of its lifeline under its box, in scene units.
+   */
+  lifeline?: number | null;
+  /**
+   * For a link, how its line is drawn: `solid`, `dashed` or `thick`.
+   */
+  line?: string | null;
+  /**
+   * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.
+   */
+  shape?: string | null;
+  /**
+   * The text it shows: its label in the file, cleaned, otherwise its name. Absent for a
+   * link with no label.
+   */
+  text?: string | null;
 }
 /**
  * The place and the size automatic layout gave a box (design 8), in scene units.

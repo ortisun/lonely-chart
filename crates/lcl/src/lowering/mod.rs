@@ -31,6 +31,7 @@ use schemars::JsonSchema;
 use serde::{Serialize, Serializer};
 
 use crate::diagnostic::{Diagnostic, Severity};
+use crate::mermaid::Sources;
 use crate::schema::definition::{ObjectSchema, Type, view_schema};
 use crate::schema::short_field;
 use crate::story::{successors, walk};
@@ -45,6 +46,8 @@ pub const DEFAULT_DURATION_MS: u32 = 500;
 mod json;
 
 pub use json::{PLAN_VERSION, plan_schema};
+
+mod diagram;
 
 /// What the compiler gives the player: the document, its model, the scene description and
 /// the execution plan.
@@ -145,7 +148,14 @@ pub struct View {
     #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
     pub properties: Vec<(String, PropertyValue)>,
     /// The appearances of the view, in the order written, which is the order they are drawn.
+    /// A Mermaid view lists the parts of its file instead (design 23): its boxes, then its
+    /// links, each either an appearance the document wrote or a part of the backdrop.
     pub appearances: Vec<Appearance>,
+    /// The size a Mermaid view takes when its diagram needs more room than 1920 by 1080, in
+    /// scene units, sixteen by nine. Absent for every other view, which is 1920 by 1080 or the
+    /// `size` it writes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<[i64; 2]>,
 }
 
 /// One showing of an entity, a relation or a shape of its own, inside one view.
@@ -179,6 +189,46 @@ pub struct Appearance {
     /// other appearance, and the player draws such a connector from edge to edge.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub route: Option<Vec<[i64; 2]>>,
+    /// The part of a Mermaid file it draws (design 23). Absent for every appearance of a
+    /// canvas or an image view.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<DiagramPart>,
+}
+
+/// The part of a Mermaid file an appearance draws (design 23): what it is, its address in
+/// the file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in
+/// [`Appearance::route`] for a link.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct DiagramPart {
+    /// `node`, `edge`, `participant`, `message` or `note`.
+    pub kind: String,
+    /// Its address in the file: the name of a node or a participant, `from>to` or
+    /// `from>to#n` for an edge or a message, `note-n` for the n-th note.
+    pub address: String,
+    /// True for a part no appearance of the document names: it is drawn from the first frame
+    /// of its view, and no action reaches it. A part the document names starts hidden, as
+    /// any appearance does, until a scene reveals it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub backdrop: bool,
+    /// The text it shows: its label in the file, cleaned, otherwise its name. Absent for a
+    /// link with no label.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shape: Option<String>,
+    /// For a link, the names of the two appearances of this view it joins, from and to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub joins: Option<[String; 2]>,
+    /// For a link, how its line is drawn: `solid`, `dashed` or `thick`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+    /// For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub head: Option<String>,
+    /// For a participant, the length of its lifeline under its box, in scene units.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lifeline: Option<i64>,
 }
 
 /// The place and the size automatic layout gave a box (design 8), in scene units.
@@ -493,13 +543,22 @@ pub enum Action {
     },
 }
 
-/// Lower a checked syntax tree to its plan, with the diagnostics of the lowering pass.
+/// Lower a checked syntax tree to its plan, with the diagnostics of the lowering pass. A
+/// Mermaid view is lowered with no parts, as no file was read: [`lower_with`] takes them.
 #[must_use]
 pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
+    lower_with(tree, &Sources::default())
+}
+
+/// Lower a checked syntax tree to its plan, with the Mermaid files the resolution pass read
+/// for its views.
+#[must_use]
+pub fn lower_with(tree: &SyntaxTree, sources: &Sources) -> (Plan, Vec<Diagnostic>) {
     let mut lowering = Lowering {
         source: &tree.source,
         root: &tree.root,
         diagnostics: Vec::new(),
+        sources,
     };
     let views = list(&tree.root, "views")
         .iter()
@@ -732,6 +791,7 @@ struct Lowering<'a> {
     source: &'a str,
     root: &'a Node,
     diagnostics: Vec<Diagnostic>,
+    sources: &'a Sources,
 }
 
 /// The timeline of a scene while it is built.
@@ -786,18 +846,25 @@ impl<'a> Lowering<'a> {
                     properties,
                     placed: None,
                     route: None,
+                    part: None,
                 })
             })
             .collect();
         let properties = self.properties(view, schema, &["id", "kind", "appearances"]);
+        let mut size = None;
         if kind == "canvas" {
             self.lay_out(view, &properties, &mut appearances);
+        } else if kind == "mermaid"
+            && let Some(source) = self.sources.get(&id)
+        {
+            (appearances, size) = diagram::lower(view, appearances, source);
         }
         Some(View {
             id,
             kind,
             properties,
             appearances,
+            size,
         })
     }
 

@@ -50,7 +50,8 @@ The diagram shows the six passes in the order they run, with the letter of their
 Each entry has the code and its title, one sentence of what it means, a table, the reason
 for the rule, an example and what to do. The example shows a document and, under it, what
 the compiler reports when it compiles the example alone in an empty folder, one diagnostic a
-line, in this form:
+line, in this form. When an `mmd` block comes before the document, it is the text of the
+Mermaid file the document names:
 
 ```text
 <severity> <code> at <line>:<column>: <message>
@@ -1125,7 +1126,10 @@ checks each path. It runs only when the parse and the schema reported no error. 
 refused for its shape before any file is read; with the folder of the document, the pass
 also checks that the file is there. A library is found among the official ones the
 compiler holds, so an import reads no file
-([Use a component from a library](../guide/language/use-a-library.md)).
+([Use a component from a library](../guide/language/use-a-library.md)). The pass then reads
+the file of each Mermaid view, at most 1 MiB, and checks that each appearance names a part
+of it (`LCL-R033` to `LCL-R042`,
+[Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)).
 
 ### `LCL-R001` A reference names nothing
 
@@ -1686,23 +1690,368 @@ warning[LCL-R031]: The bundle was written with the library `lonely-chart/network
 
 ### `LCL-R032` A file a document names cannot be packed
 
-`build --package` cannot read a file a view names as a regular file inside the document's folder: a part of its path is a symbolic link, the file is not a regular file, or it cannot be read.
+`build --package` cannot read a file a view names as a regular file inside the document's folder: a part of its path is a symbolic link, the file is not a regular file, or it cannot be read. A Mermaid file is read by the compiler before the bundle is written, so its link is refused first, as `LCL-R033`; this code is given for the other files, such as an image.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | None: the test `build_package_refuses_a_source_that_is_a_symbolic_link` in [`apps/cli/tests/cli.rs`](https://github.com/ortisun/lonely-chart/blob/develop/apps/cli/tests/cli.rs) |
+| **Fixture** | None: the test `build_package_refuses_an_image_that_is_a_symbolic_link` in [`apps/cli/tests/cli.rs`](https://github.com/ortisun/lonely-chart/blob/develop/apps/cli/tests/cli.rs) |
 | **Since** | 2026-12-12 |
 
 **Why.** A link planted in a folder that came from someone else could put any file of the machine into the bundle that its author then shares. The writer looks at every part of the path without following it, and packs only regular files inside the folder.
 
 ```text
-error[LCL-R032]: The file `diagrams/payment.mmd` cannot be packed: `linked/diagrams/payment.mmd` is a symbolic link, and a bundle packs only the files inside the document's folder, following no link.
-  --> linked/document.lcl: diagrams/payment.mmd
+error[LCL-R032]: The file `screens/login.png` cannot be packed: `linked/screens/login.png` is a symbolic link, and a bundle packs only the files inside the document's folder, following no link.
+  --> linked/document.lcl: screens/login.png
 ```
 
 **What to do.** Put the file itself in the document's folder, in place of the link.
+
+### `LCL-R033` A file a view draws cannot be read
+
+The file a Mermaid view names is in the package but cannot be read as its text: it is larger than 1 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, or a part of its path is a symbolic link.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 84](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/84-mermaid-file-not-text) |
+| **Since** | 2026-12-12 |
+
+**Why.** The compiler reads a foreign file as data before anything else, and reads no more than its limit. It follows no link, so a link planted in a folder from someone else cannot make it read a file outside the folder ([design 23](../architecture/designs/23-mermaid-views.md), decision 15).
+
+**What to do.** Save the file as UTF-8, keep it under 1 MiB, and put the file itself in the folder in place of a link. Fixture 84 gives:
+
+```text
+error[LCL-R033]: The Mermaid file `diagrams/flow.mmd` cannot be read: it is not UTF-8 from byte 20 on; save it as UTF-8.
+```
+
+### `LCL-R034` A Mermaid file uses something a view does not draw
+
+A line of the Mermaid file is Mermaid that a view does not draw: a subgraph, a sequence frame such as `loop` or `alt`, an invisible link `~~~`, a link with two heads or a circle head, the `@{}` syntax, `create` or `destroy`, or a diagram kind other than a flowchart and a sequence diagram.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 85](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/85-mermaid-unsupported) |
+| **Since** | 2026-12-12 |
+
+**Why.** Each of these changes what the diagram means: a subgraph drawn without its box, or a `loop` without its frame, would say something else than the author drew. What is outside the list is refused, never rewritten into something close ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)).
+
+```mmd
+flowchart LR
+  subgraph cluster [The cluster]
+    api --> etcd
+  end
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+```
+
+```text
+error LCL-R034 at 8:13: Line 2 of `diagrams/flow.mmd` uses a subgraph: the player does not lay out the groups of a Mermaid file yet; draw the nodes without it.
+```
+
+**What to do.** Draw the diagram without it: list the nodes of a subgraph at the top level, and tell a frame with the scenes of the story.
+
+### `LCL-R035` A Mermaid line cannot be read
+
+A line of the Mermaid file is not a statement the reader knows: a bracket that is never closed, a label that holds a bracket, a quote or `|` without double quotes around it, or a word that is not a statement.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 86](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/86-mermaid-unreadable) |
+| **Since** | 2026-12-12 |
+
+**Why.** A line the reader cannot read is never guessed at: a misspelled arrow that vanished from the drawing would be harder to find than an error with its line.
+
+```mmd
+flowchart LR
+  ask[Ask --> answer[Answer]
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+```
+
+```text
+error LCL-R035 at 8:13: Line 2 of `diagrams/flow.mmd` cannot be read: the label of `ask` holds a bracket, a quote or `|`, which Mermaid reads otherwise: put the label in double quotes.
+```
+
+**What to do.** Correct the line. A label with brackets, quotes or `|` goes in double quotes: `ask["Ask [now]"]`.
+
+### `LCL-R036` A name in a Mermaid file is refused
+
+A node or a participant has a name that a document could not name safely: a character other than an ASCII letter, a digit or `_`, more than 64 bytes, a reserved word (`end`, `subgraph`, `graph`, `flowchart`, `class`, `style`, `click`), or a name that differs from another only in case.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 87](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/87-mermaid-name-refused) |
+| **Since** | 2026-12-12 |
+
+**Why.** An appearance names a part by its name. A Cyrillic letter that looks like a Latin one, or `Etcd` beside `etcd`, would let a document draw the wrong part without anyone seeing it.
+
+```mmd
+flowchart LR
+  api-server[API server] --> etcd
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+```
+
+```text
+error LCL-R036 at 8:13: Line 2 of `diagrams/flow.mmd`: the name `api-server` has a character other than an ASCII letter, a digit or `_`; give it an ASCII name and put the text in its label.
+```
+
+**What to do.** Give the part an ASCII name, and put the text a reader sees in its label: `api_server[API server]`.
+
+### `LCL-R037` A Mermaid file passes a limit
+
+The Mermaid file has more of something than the reader takes: 10,000 lines, 8 KiB in a line, 500 nodes, 2,000 edges, 64 participants, 2,000 messages and notes, 500 characters in a label.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 88](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/88-mermaid-limit) |
+| **Since** | 2026-12-12 |
+
+**Why.** A file is read in the command line, the studio and the browser of anyone the story is shared with; each limit keeps a hostile file from holding the compiler, and 500 nodes is the most boxes [automatic layout](../architecture/designs/08-automatic-layout.md) places, so a large file never falls back to a grid.
+
+**What to do.** Split the diagram into several views, or shorten the label. Fixture 88 gives:
+
+```text
+error[LCL-R037]: Line 2 of `diagrams/flow.mmd`: a label has 519 characters, more than the 500 a label may have.
+```
+
+### `LCL-R038` A Mermaid statement is dropped
+
+A statement of the Mermaid file would run, link, style or set up the diagram, and a view draws without it: `click`, `link` and `links`, `%%{init}%%` and other directives, front matter other than `title`, `classDef`, `style` and `linkStyle`, `fa:` icons, Markdown strings, a shape that is drawn as a rectangle, `activate` and `deactivate`, and the frames `rect` and `box`. Each kind is reported once, with its first line and the count of the others.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 89](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/89-mermaid-dropped-and-changed) |
+| **Since** | 2026-12-12 |
+
+**Why.** A callback, a link or a directive is code or configuration for Mermaid's own renderer, which never runs here; dropping it keeps the drawing, and the warning says what the author will not see.
+
+```mmd
+flowchart LR
+  ask[Ask] --> answer[Answer]
+  click ask "https://example.com" "Open"
+  click answer call open()
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+```
+
+```text
+warning LCL-R038 at 8:13: Line 3 of `diagrams/flow.mmd`: `click` is dropped, and on 1 more line. The player draws the diagram without it, and nothing of it reaches the page.
+```
+
+**What to do.** Nothing, if the diagram reads well without it. Remove the statement to silence the warning. `class`, `:::` and `%%` comments are ignored without a word.
+
+### `LCL-R039` A Mermaid label is changed
+
+A label holds a tag other than `<br>`, `<b>`, `<i>`, `<strong>`, `<em>` and `<u>`, which the view shows as the letters it is written with.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 89](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/89-mermaid-dropped-and-changed) |
+| **Since** | 2026-12-12 |
+
+**Why.** A label is text, never markup: the renderer writes it with `textContent`, so a tag cannot run. The five tags of emphasis are removed and `<br>` becomes a space without a warning; the characters that hide or reorder text are removed in the same pass ([design 23](../architecture/designs/23-mermaid-views.md), decision 6).
+
+```mmd
+flowchart LR
+  ask["<img src=x onerror=alert(1)>"] --> answer
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+```
+
+```text
+warning LCL-R039 at 8:13: Line 2 of `diagrams/flow.mmd`: a label holds a tag other than `<br>`, `<b>`, `<i>`, `<strong>`, `<em>` or `<u>`, shown as the letters it is written with.
+```
+
+**What to do.** Write the label as plain text.
+
+### `LCL-R040` An appearance names no part of the Mermaid file
+
+An appearance's `node` names no node or participant of the file, or its `edge` names no edge or message, or names `a>b` where the file has several links from `a` to `b`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 90](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/90-mermaid-unknown-part) |
+| **Since** | 2026-12-12 |
+
+**Why.** A binding that names nothing would draw nothing. When a near name exists, the fix offers it; when the pair has several links, the message names each address and offers none, because which one is meant is the author's choice.
+
+```mmd
+flowchart LR
+  request[Request] --> validation[Validate]
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: request, title: Request}
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {entity: request, node: requets}
+```
+
+```text
+error LCL-R040 at 13:33: `diagrams/flow.mmd` has no node `requets`. Write `request`.
+  fix: replace it with `request`
+```
+
+An edge written the other way round is certain to mean the link the file has, so it has a
+fix:
+
+```mmd
+flowchart LR
+  request[Request] --> validation[Validate]
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {id: checked, edge: "validation>request"}
+```
+
+```text
+error LCL-R040 at 10:30: `diagrams/flow.mmd` has no link `validation>request`: its link goes from `request` to `validation`. Write `request>validation`.
+  fix: replace it with `request>validation`
+```
+
+**What to do.** Write the name as the file writes it, or `a>b#n` for the n-th of several links between the same two, counted in the order of the file.
+
+### `LCL-R041` An appearance of a Mermaid view is bound wrongly
+
+An appearance of a Mermaid view names no part, names both a node and an edge, has no name for actions to reach, draws an entity with an edge or a relation with a node, draws a part another appearance draws already, or draws a relation with an edge whose two ends are not the parts of its two entities.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 91](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/91-mermaid-binding-conflict) |
+| **Since** | 2026-12-12 |
+
+**Why.** An entity is a box and a relation is a line between the boxes of its entities, in a Mermaid view as on a canvas, so a morph can carry them between views.
+
+```mmd
+flowchart LR
+  request[Request] --> validation[Validate]
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: request, title: Request}
+    - {id: validation, title: Validate}
+views:
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {entity: request, node: request}
+      - {entity: validation, edge: "request>validation"}
+```
+
+```text
+error LCL-R041 at 15:36: An entity is drawn by a node, and `request>validation` is an edge: write `node` with the name of a node, or `relation` in place of `entity`.
+```
+
+**What to do.** Draw an entity with `node` and a relation with `edge`, one appearance a part, and bind the two ends of a relation's edge to its two entities.
+
+### `LCL-R042` The Mermaid file of a view was not read here
+
+The compiler was given the path of a Mermaid file and not its text, as a browser that listed the files of a folder without reading them, so the view is drawn as a note and its `node` and `edge` are not checked.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_mermaid_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning` in [`crates/lcl/tests/resolution.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/resolution.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A studio shows a plan while it loads, and the command line, which reads every file, checks the bindings. The warning says why the drawing is missing, and its plan keeps the written appearances in a row.
+
+**What to do.** Give the compiler the file's text: the command line reads it, and `compile(source, files, texts)` of `@lonely-chart/compiler` takes it in the browser ([the guide](../guide/language/compile-in-the-browser.md)).
+
+```text
+warning[LCL-R042]: The Mermaid file `flow.mmd` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `node` and `edge` are not checked. `lonely-chart validate` reads it.
+```
 
 ## Semantic: `LCL-V`
 
@@ -2384,6 +2733,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Mermaid views: the errors `LCL-R033` to `LCL-R037`, `LCL-R040` and `LCL-R041`, and the warnings `LCL-R038`, `LCL-R039` and `LCL-R042`; an example may carry its Mermaid file in an `mmd` block; `LCL-R032` shows an image, since the compiler refuses a Mermaid file that is a link first ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | Bundles: the errors `LCL-R020` to `LCL-R030` and `LCL-R032`, and the warning `LCL-R031`, given by reading and writing a `.lcpkg` ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | The didactic pass: the warnings `LCL-D001`, `LCL-D004` to `LCL-D007` and the infos `LCL-D002` and `LCL-D003`; the example of `LCL-L002` reveals what it pans to ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | Automatic layout: the error `LCL-S016` and the warning `LCL-L004` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |

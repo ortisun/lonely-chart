@@ -143,7 +143,7 @@ function build(): void {
   const layout = section(
     "layout",
     "Automatic layout",
-    "Views whose boxes write no position: the compiler places the boxes in layers along their relations and routes each connector around the boxes between, turning only in the gaps. Compiled from fixtures of the language when this page was built.",
+    "Views whose boxes write no position: the compiler places the boxes in layers along their relations and routes each connector around the boxes between, turning only in the gaps. A Mermaid view is laid out the same way from its file: a flowchart with its diamonds, pills, circles and dashed or thick edges, and a sequence diagram with its lifelines, replies, notes and tips. Compiled from fixtures of the language when this page was built.",
     grid(LAYOUTS.map((story) => storyTile(story, "layout", "tests/fixtures/valid"))),
   );
   const edits = section(

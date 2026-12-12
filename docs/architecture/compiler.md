@@ -36,13 +36,13 @@ flowchart LR
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
-    package["Package<br/>folder or browser files"] -. "does this file exist?" .-> resolution
+    package["Package<br/>folder, bundle or browser files"] -. "does this file exist?<br/>the text of a Mermaid file" .-> resolution
 ```
 
 The diagram shows the passes in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
-keeps every byte of the source. The resolution asks a package whether a file exists, and
-reads no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
+keeps every byte of the source. The resolution asks a package whether a file exists and,
+for a Mermaid view, for the text of its file; it opens no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
 returns the diagnostics, `lcl::compile` also returns the plan of a document with no error,
 and `lcl::check_in` and `lcl::compile_in` do the same with a package. The tests compare the
 diagnostics of every pass with the fixtures.
@@ -67,15 +67,16 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `diagnostic` | `Diagnostic`, `Severity`, `Related` | What the compiler reports, in the shape of [design 3, contract 5](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts) |
 | `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse pass: the subset of YAML read into a tree that keeps every byte |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution pass: imports, identifiers, references and paths, and the files of a package |
+| `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid view to the parts of its file |
+| `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
 | `story` (private) | `walk`, `successors` | The paths of a story: which scene follows which, and the fixed point over the scenes that the semantic pass, the didactic pass and lowering share |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
-| `lowering` | `lower`, `Plan` and its parts, `Placed`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, and the places of boxes no `at` positions |
-| `layout` | `arrange`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers with the routes of its edges, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
+| `lowering` | `lower`, `lower_with`, `Plan` and its parts, `Placed`, `DiagramPart`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, the places of boxes no `at` positions, and the parts of a Mermaid file as appearances |
+| `layout` | `arrange`, `arrange_spaced`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers with the routes of its edges, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
 | the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
@@ -209,12 +210,34 @@ import as the related place of `LCL-V001`, and the lowering puts the components 
 that entities name into the plan under their qualified identifier
 ([Use a component from a library](../guide/language/use-a-library.md)).
 
-The compiler reaches files only through the trait `Package`, which has one question: does
-the package hold this file? The command line answers it with `Folder`, the folder of the
-document; a browser will answer it with the files it was given. The compiler that runs in
+The compiler reaches files only through the trait `Package`, which has two questions: does
+the package hold this file, and what is its text, up to a limit? The command line answers
+with `Folder`, the folder of the document, which follows no symbolic link and reads no more
+than the limit and one byte; a bundle answers with the bytes it holds; a browser answers
+with the paths and texts the page gave it, and a package that gives no text answers
+`Text::NotGiven`. The compiler that runs in
 the browser is then the same code as the one on the command line
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)), and a
 hostile document cannot make it read a file outside its package.
+
+Once the references are bound with no error, the pass reads the file of each Mermaid view
+with `mermaid::read`, places its parts with `mermaid::place`, and checks that each appearance
+names one part, as an entity on a node and a relation on an edge between its entities'
+parts (`LCL-R033` to `LCL-R042`). The placed parts go to lowering, which writes each part as
+an appearance: the document's appearance for a part it names, a backdrop appearance named
+`~` and the address for the others ([design 23](designs/23-mermaid-views.md)).
+
+```mermaid
+flowchart LR
+    text["the file's text,<br/>from the package"] --> read["mermaid::read<br/>allowlist, labels as text,<br/>names, limits"]
+    read --> place["mermaid::place<br/>layout::arrange_spaced,<br/>or the rows of a sequence"]
+    place --> bind["binding<br/>node and edge<br/>LCL-R040, R041"]
+    bind --> lower["lowering<br/>appearances with part,<br/>placed, route, View.size"]
+```
+
+The diagram reads left to right: the text of the file is read and checked, its parts are
+placed, the document's appearances are bound to them, and lowering writes the drawing into
+the plan, so the player draws a Mermaid view with no Mermaid code.
 
 ### How the semantic pass follows a story
 
@@ -554,8 +577,8 @@ once when it loads ([the slow drags](../verification/2026-12-11-the-slow-drags.m
 The crate `crates/lcl-wasm` builds `lcl`, unchanged, into a WebAssembly module, and the
 package `@lonely-chart/compiler` loads it in a browser. The module has two functions, one to
 compile and one to format, and answers each with JSON. A browser has no folder, so the page
-gives the paths of the files it has, and the resolution looks a path up in that list where
-the command line asks the disk.
+gives the paths of the files it has, and the texts of its Mermaid files, and the resolution
+looks a path up in that list where the command line asks the disk.
 
 ```mermaid
 sequenceDiagram
@@ -715,6 +738,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module `mermaid`, the text of a file through `Package::text`, the binding of Mermaid views in the resolution and their parts in lowering ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | The studio is the first user of the browser build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | The sixth pass, didactic, with its codes `LCL-D`, and the walk over the paths of a story shared by three passes in the module `story` ([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |
 | 2026-12-12 | The module keeps a document open as a session that takes transactions in units of UTF-16, accepts typing that does not parse, and patches against the last plan ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |

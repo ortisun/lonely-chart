@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 
 /// Edit `source` as a studio would, then undo every edit that applied. Gives the steps, each
 /// with what was asked and the answer as JSON text, and the text at the end.
-pub fn rehearse(source: &str, files: &[&str]) -> (Vec<Value>, String) {
-    let (mut editing, opened) = lcl_wasm::Editing::open(source, files);
+pub fn rehearse(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Vec<Value>, String) {
+    let (mut editing, opened) = lcl_wasm::Editing::open_with(source, files, texts);
     let mut steps = vec![json!({ "kind": "open", "answer": opened })];
     let mut inverses: Vec<Value> = Vec::new();
     let mut apply = |editing: &mut lcl_wasm::Editing, steps: &mut Vec<Value>, input: Value| {

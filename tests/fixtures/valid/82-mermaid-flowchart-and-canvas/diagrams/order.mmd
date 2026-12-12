@@ -1,0 +1,10 @@
+---
+title: An order
+---
+flowchart TD
+  %% The parts the document names start hidden; the others are the backdrop.
+  cart([Cart]) --> check{In stock?}
+  check -->|yes| pay[Take the payment]
+  check -->|no| wait[Back order]
+  pay -.-> mail((Mail))
+  wait ==> mail

@@ -200,8 +200,15 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 ### Milestone 3: diagrams come in, packages go out
 
 *   A Mermaid flowchart and a sequence diagram are views of a story, with entities bound to
-    their nodes and messages, and transitions between them and native views.
-*   A Mermaid source with a callback or unsafe markup is sanitized, with a diagnostic.
+    their nodes and messages, and transitions between them and native views. Built on
+    2026-12-12: the compiler reads the file with its own subset reader and writes the drawing
+    into the plan, and the Kubernetes golden presentation morphs a Pod into a flowchart and
+    crossfades into a sequence diagram ([design 23](../architecture/designs/23-mermaid-views.md),
+    [decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)).
+*   A Mermaid source with a callback or unsafe markup is sanitized, with a diagnostic. Built
+    on 2026-12-12: what would run, link or style is dropped with `LCL-R038`, a tag in a label
+    is shown as text with `LCL-R039`, and the rest outside the allowlist is an error, with a
+    fixture for each code ([the note](../verification/2026-12-12-mermaid-views.md)).
 *   A story exports to a bundle and imports on another machine with nothing missing. A
     library exports and imports the same way. Built on 2026-12-12 for a story:
     `build --package` writes a `.lcpkg`, which `validate` and `build` check and `unpack`
@@ -319,6 +326,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Milestone 3: Mermaid views are built, with their sanitizing ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The shell of the studio, build step 5 of design 10 ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | A scene exports to SVG, PNG and PDF, an item of milestone 3 ([design 22](../architecture/designs/22-scene-export.md), [the note](../verification/2026-12-12-scene-export.md)). |
 | 2026-12-12 | Bundles of a story are built, with the refusal of hostile bundles, items of milestone 3 ([design 21](../architecture/designs/21-bundles.md), [the note](../verification/2026-12-12-bundles.md)). |

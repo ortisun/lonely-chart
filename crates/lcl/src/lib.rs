@@ -19,6 +19,7 @@ pub mod format;
 pub mod layout;
 pub mod library;
 pub mod lowering;
+pub mod mermaid;
 pub mod resolution;
 pub mod schema;
 pub mod semantic;
@@ -148,11 +149,22 @@ pub(crate) fn run_tree(
     package: Option<&dyn resolution::Package>,
 ) -> Compilation {
     let mut diagnostics = tree.diagnostics.clone();
-    let passes: [&dyn Fn() -> Vec<Diagnostic>; 4] = [
-        &|| schema::check(tree),
-        &|| resolution::check(tree, package),
-        &|| semantic::check(tree),
-        &|| didactic::check(tree),
+    // The Mermaid files of the views, read by the resolution pass once its names hold.
+    let mut sources = mermaid::Sources::default();
+    let mut resolve = || {
+        let mut found = resolution::check(tree, package);
+        if !diagnostic::has_error(&found) {
+            let (read, more) = resolution::mermaid::read(tree, package);
+            sources = read;
+            found.extend(more);
+        }
+        found
+    };
+    let passes: [&mut dyn FnMut() -> Vec<Diagnostic>; 4] = [
+        &mut || schema::check(tree),
+        &mut resolve,
+        &mut || semantic::check(tree),
+        &mut || didactic::check(tree),
     ];
     for pass in passes {
         if diagnostic::has_error(&diagnostics) {
@@ -161,7 +173,7 @@ pub(crate) fn run_tree(
         diagnostics.extend(pass());
     }
     let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
-        let (plan, lowered) = lowering::lower(tree);
+        let (plan, lowered) = lowering::lower_with(tree, &sources);
         diagnostics.extend(lowered);
         plan
     });

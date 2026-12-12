@@ -1,0 +1,5 @@
+flowchart LR
+  request[Request] --> validation[Validate]
+  validation -->|again| request
+  validation -->|done| ledger[Ledger]
+  validation -->|undo| ledger

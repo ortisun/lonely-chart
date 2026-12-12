@@ -16,11 +16,31 @@ fn main() {
         let file = Path::new(&argument);
         let source = std::fs::read_to_string(file).expect("the document is UTF-8 text");
         let folder = file.parent().unwrap_or(Path::new(".")).to_path_buf();
-        let compiled = lcl_wasm::compile_in(&source, &lcl::resolution::Folder(folder.clone()));
         let formatted = lcl_wasm::format(&source);
         let files = files_under(&folder);
         let listed: Vec<&str> = files.iter().map(String::as_str).collect();
-        let (session, _) = rehearsal::rehearse(&source, &listed);
+        // A studio gives the texts of the files a view draws, the Mermaid files, and leaves out
+        // a file it cannot decode as UTF-8, as a page that reads it into a string must.
+        let texts: Vec<(String, String)> = files
+            .iter()
+            .filter(|file| {
+                std::path::Path::new(file)
+                    .extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("mmd"))
+            })
+            .filter_map(|file| {
+                Some((
+                    file.clone(),
+                    std::fs::read_to_string(folder.join(file)).ok()?,
+                ))
+            })
+            .collect();
+        let given: Vec<(&str, &str)> = texts
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let compiled = lcl_wasm::compile_with(&source, &listed, &given);
+        let (session, _) = rehearsal::rehearse(&source, &listed, &given);
         answers.insert(
             argument,
             serde_json::json!({ "compile": compiled, "format": formatted, "session": session }),

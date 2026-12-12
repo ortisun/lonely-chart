@@ -1,0 +1,85 @@
+{
+  "summary": "An entity drawn by an edge, a part bound twice, a relation whose ends are not the entities of the parts it joins, and an appearance that names no part are each refused.",
+  "diagnostics": [
+    {
+      "code": "LCL-R041",
+      "severity": "error",
+      "message": "An entity is drawn by a node, and `request>validation` is an edge: write `node` with the name of a node, or `relation` in place of `entity`.",
+      "span": {
+        "start": {
+          "line": 20,
+          "column": 36
+        },
+        "end": {
+          "line": 20,
+          "column": 56
+        },
+        "text": "\"request>validation\""
+      }
+    },
+    {
+      "code": "LCL-R041",
+      "severity": "error",
+      "message": "The node `request` of `diagrams/flow.mmd` is drawn by another appearance already: one part is drawn once.",
+      "span": {
+        "start": {
+          "line": 21,
+          "column": 32
+        },
+        "end": {
+          "line": 21,
+          "column": 39
+        },
+        "text": "request"
+      },
+      "related": [
+        {
+          "message": "It is drawn here first.",
+          "span": {
+            "start": {
+              "line": 19,
+              "column": 33
+            },
+            "end": {
+              "line": 19,
+              "column": 40
+            },
+            "text": "request"
+          }
+        }
+      ]
+    },
+    {
+      "code": "LCL-R041",
+      "severity": "error",
+      "message": "The edge `validation>ledger` joins `validation` (no entity) and `ledger` (no entity), but the relation `checks` goes from `request` to `validation`: bind the two nodes to `request` and `validation`, or draw another relation.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 34
+        },
+        "end": {
+          "line": 22,
+          "column": 53
+        },
+        "text": "\"validation>ledger\""
+      }
+    },
+    {
+      "code": "LCL-R041",
+      "severity": "error",
+      "message": "This appearance names no part of `diagrams/flow.mmd`: give it `node`, the name of a node, or `edge`, the address of an edge such as `a>b`.",
+      "span": {
+        "start": {
+          "line": 23,
+          "column": 9
+        },
+        "end": {
+          "line": 23,
+          "column": 23
+        },
+        "text": "{id: floating}"
+      }
+    }
+  ]
+}

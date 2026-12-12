@@ -1,0 +1,18 @@
+%% From kubectl apply to a running container: every part talks through the API server.
+sequenceDiagram
+  actor you as You
+  participant api as API server
+  participant etcd
+  participant cm as Controller manager
+  participant sched as Scheduler
+  participant kubelet
+  participant runtime as Container runtime
+  you->>api: kubectl apply
+  api->>etcd: store the Deployment
+  api-->>you: created
+  cm->>api: create three Pods
+  sched->>api: bind web-2 to worker-2
+  kubelet->>api: watch: web-2 is bound here
+  kubelet->>runtime: start the containers
+  runtime-->>kubelet: running
+  kubelet->>api: web-2 is Running

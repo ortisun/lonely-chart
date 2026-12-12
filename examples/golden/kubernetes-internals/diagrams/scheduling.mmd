@@ -1,0 +1,7 @@
+%% How the scheduler chooses a node for a Pod: it filters, then scores.
+flowchart LR
+  pod[A Pod with no node] --> filter[Filter: nodes that can run it]
+  filter --> left{Any node left?}
+  left -->|no| pending([It stays Pending])
+  left -->|yes| score[Score each node]
+  score --> bind[Bind it to the best node]

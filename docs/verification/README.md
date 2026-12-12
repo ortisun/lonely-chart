@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Mermaid views](2026-12-12-mermaid-views.md) | A flowchart of 500 nodes and 1,000 edges and a sequence of 64 participants and 2,000 messages each build in 16 ms with the process; the Kubernetes scenes play in Chrome 158; the compiler's module 45,504 bytes larger with gzip, and no Mermaid code ships |
 | 2026-12-12 | [Scene export](2026-12-12-scene-export.md) | The last scene of the OSI Model exports as an SVG of 8,018 bytes in 0.5 ms, a PNG of 3,840 by 2,160 pixels in 132 ms and a PDF of 10,300 bytes in 1.5 ms in Chrome 158; Poppler and Ghostscript read the PDF, and the PNG passes the policy of the offline file |
 | 2026-12-12 | [The shell of the studio](2026-12-12-the-shell-of-the-studio.md) | The studio opens the OSI Model in Chrome with a clean console under its policy, follows an edit and a break of the file within one read, and its compiler's module is the same bytes from two folders |
 | 2026-12-12 | [The write of serve](2026-12-12-the-write-of-serve.md) | Fixture 2 saved through `serve` is the same bytes on disk; each of 14 unsafe requests, one a defense, is refused with its status and leaves every file as it was |

@@ -15,9 +15,10 @@ export interface Compiler {
   /**
    * Compile a document. `files` are the paths, relative to the document's folder, of the files
    * it may name, such as `diagrams/payment.mmd`; a path it names that is not in the list gives
-   * `LCL-R004`.
+   * `LCL-R004`. `texts` holds the text of some of them, by path: a view that draws a file, such
+   * as a Mermaid view, reads it there, and says it was not read (`LCL-R042`) when it is absent.
    */
-  compile(source: string, files?: readonly string[]): Compilation;
+  compile(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Compilation;
   /** The document in the canonical form, or the errors of the parse that prevent it. */
   format(source: string): Formatted;
   /**
@@ -25,7 +26,7 @@ export interface Compiler {
    * The module keeps its text, its tree and its last plan, so a transaction does not compile
    * the document before it again.
    */
-  open(source: string, files?: readonly string[]): Compilation;
+  open(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Compilation;
   /**
    * Apply a transaction to the open document. Splices count in units of UTF-16, as a
    * JavaScript string does; the answer's `splices`, replayed on a copy of the text, keep the
@@ -45,9 +46,9 @@ interface Exports {
   memory: WebAssembly.Memory;
   lcl_input(length: number): number;
   lcl_output(): number;
-  lcl_compile(source: number, files: number): number;
+  lcl_compile(source: number, files: number, texts: number): number;
   lcl_format(source: number): number;
-  lcl_open(source: number, files: number): number;
+  lcl_open(source: number, files: number, texts: number): number;
   lcl_apply(length: number): number;
   lcl_locate(length: number): number;
   lcl_path_at(index: number): number;
@@ -91,9 +92,9 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
     decoder.decode(new Uint8Array(exports.memory.buffer, exports.lcl_output(), length));
 
   return {
-    compile(source, files = []) {
-      const [sourceLength = 0, filesLength = 0] = write(source, files.join("\n"));
-      const answer = JSON.parse(read(exports.lcl_compile(sourceLength, filesLength))) as {
+    compile(source, files = [], texts = {}) {
+      const [sourceLength = 0, filesLength = 0, textsLength = 0] = write(source, files.join("\n"), JSON.stringify(texts));
+      const answer = JSON.parse(read(exports.lcl_compile(sourceLength, filesLength, textsLength))) as {
         diagnostics: Reported[];
         plan: Plan | null;
       };
@@ -103,9 +104,9 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
       const [sourceLength = 0] = write(source);
       return JSON.parse(read(exports.lcl_format(sourceLength))) as Formatted;
     },
-    open(source, files = []) {
-      const [sourceLength = 0, filesLength = 0] = write(source, files.join("\n"));
-      return JSON.parse(read(exports.lcl_open(sourceLength, filesLength))) as Compilation;
+    open(source, files = [], texts = {}) {
+      const [sourceLength = 0, filesLength = 0, textsLength = 0] = write(source, files.join("\n"), JSON.stringify(texts));
+      return JSON.parse(read(exports.lcl_open(sourceLength, filesLength, textsLength))) as Compilation;
     },
     apply(transaction) {
       const [length = 0] = write(JSON.stringify(transaction));

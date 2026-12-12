@@ -1,0 +1,69 @@
+{
+  "summary": "What would run, link or style in a Mermaid file is dropped and a tag in a label is shown as text: each kind is one warning with its first line and a count, and the view is still drawn.",
+  "diagnostics": [
+    {
+      "code": "LCL-R038",
+      "severity": "warning",
+      "message": "Line 1 of `diagrams/flow.mmd`: a `%%{init}%%` directive is dropped. The player draws the diagram without it, and nothing of it reaches the page.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 13
+        },
+        "end": {
+          "line": 9,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    },
+    {
+      "code": "LCL-R038",
+      "severity": "warning",
+      "message": "Line 4 of `diagrams/flow.mmd`: `click` is dropped, and on 1 more line. The player draws the diagram without it, and nothing of it reaches the page.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 13
+        },
+        "end": {
+          "line": 9,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    },
+    {
+      "code": "LCL-R038",
+      "severity": "warning",
+      "message": "Line 6 of `diagrams/flow.mmd`: a style: `classDef`, `style` or `linkStyle` is dropped, and on 1 more line. The player draws the diagram without it, and nothing of it reaches the page.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 13
+        },
+        "end": {
+          "line": 9,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    },
+    {
+      "code": "LCL-R039",
+      "severity": "warning",
+      "message": "Line 3 of `diagrams/flow.mmd`: a label holds a tag other than `<br>`, `<b>`, `<i>`, `<strong>`, `<em>` or `<u>`, shown as the letters it is written with.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 13
+        },
+        "end": {
+          "line": 9,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    }
+  ]
+}

@@ -22,7 +22,7 @@ first ([what a change shows](../../contributing/development.md#what-a-change-sho
 flowchart TB
     page["the showroom"]
     page --> stories["Stories<br/>2 golden presentations"]
-    page --> layout["Automatic layout<br/>2 views the compiler lays out"]
+    page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> edits["Edits<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
@@ -64,7 +64,7 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 6 states and 11 controls of the studio, 20 assets and both themes, nine links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 5 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 6 states and 11 controls of the studio, 20 assets and both themes, nine links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
 
 The links under the title go to the nine sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
@@ -245,6 +245,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Automatic layout shows fixtures 82, 83 and 89, views drawn from a Mermaid flowchart and a sequence diagram, among its 5 views. The screenshot was taken again. |
 | 2026-12-12 | The tile The shell opens the section Studio controls: the studio's shell in its six states, in both themes, with a screenshot. |
 | 2026-12-12 | The section Studio controls: each control of the design system in each state and in both themes. The screenshot was taken again, and one of the new section added. |
 | 2026-12-12 | The section Edits: a drag of each golden presentation, before and after its patch. The screenshot was taken again. |

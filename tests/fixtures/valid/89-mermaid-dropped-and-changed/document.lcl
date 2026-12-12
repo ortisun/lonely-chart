@@ -1,0 +1,24 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+views:
+  # What would run, link or style is dropped, and a label is shown as text: each kind is
+  # reported once, with the first line and a count.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd
+    appearances:
+      - {id: asked, node: ask}
+
+stories:
+  - id: main
+    audience: author
+    objectives:
+      - id: see-what-is-drawn
+        statement: See what of a Mermaid file a view draws.
+    scenes:
+      - id: drawn
+        view: flow
+        covers: [see-what-is-drawn]
+        actions:
+          - reveal: asked

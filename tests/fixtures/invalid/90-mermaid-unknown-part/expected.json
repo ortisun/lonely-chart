@@ -1,0 +1,40 @@
+{
+  "summary": "An appearance names a node the file does not have, with the near name as a fix, and an edge that two links of the file could be, with no fix because the choice is the author's.",
+  "diagnostics": [
+    {
+      "code": "LCL-R040",
+      "severity": "error",
+      "message": "`diagrams/flow.mmd` has no node `requets`. Write `request`.",
+      "span": {
+        "start": {
+          "line": 15,
+          "column": 33
+        },
+        "end": {
+          "line": 15,
+          "column": 40
+        },
+        "text": "requets"
+      },
+      "fix": {
+        "replacement": "request"
+      }
+    },
+    {
+      "code": "LCL-R040",
+      "severity": "error",
+      "message": "`diagrams/flow.mmd` has 2 links from `validation` to `ledger`, so `validation>ledger` does not say which: write `validation>ledger#1` or `validation>ledger#2`.",
+      "span": {
+        "start": {
+          "line": 16,
+          "column": 29
+        },
+        "end": {
+          "line": 16,
+          "column": 48
+        },
+        "text": "\"validation>ledger\""
+      }
+    }
+  ]
+}

@@ -54,14 +54,19 @@ const compiler = await createCompiler(await (await fetch("/lcl_wasm.wasm")).arra
 ### `Compiler.compile`
 
 ```ts
-compile(source: string, files?: readonly string[]): Compilation;
+compile(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Compilation;
 ```
 
 Runs every pass of the compiler on `source` and gives a `Compilation`: `diagnostics`, an
 array of [diagnostics](#a-diagnostic), and `plan`, the [plan](plan.md) or `null` when a
 diagnostic is an error. `files` lists the paths of the files in the document's folder,
 relative to it, with `/` between folders; a path the document names that is not listed gives
-`LCL-R004`. Without `files`, the folder is empty.
+`LCL-R004`. Without `files`, the folder is empty. `texts` gives the text of some of those
+files, by the same path: a Mermaid view reads its file there, and a listed Mermaid file
+whose text is absent is drawn as a note with `LCL-R042`. A text is held to the same limit of
+1 MiB as a file on disk. A string cannot hold bytes that are not UTF-8, so a page leaves out
+a file it cannot decode, as `new TextDecoder("utf-8", { fatal: true })` refuses it; its view
+then gives `LCL-R042`, where `lonely-chart validate`, which reads the bytes, gives `LCL-R033`.
 
 ```ts
 const broken = compiler.compile("lcl: 1.0\ndocument:\n  id: x\n  title: A story\n  tittle: A typo\n");
@@ -97,11 +102,11 @@ the one open before.
 ### `Compiler.open`
 
 ```ts
-open(source: string, files?: readonly string[]): Compilation;
+open(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Compilation;
 ```
 
 Opens `source` for editing and gives the same `Compilation` as `compile`, with the same
-`files`. The files stay with the session for every later transaction.
+`files` and `texts`. Both stay with the session for every later transaction.
 
 ### `Compiler.apply`
 
@@ -326,9 +331,9 @@ these exports; a page calls them only to load the module without the package.
 |---|---|---|
 | `memory` | `WebAssembly.Memory` | The module's memory, in which both buffers lie |
 | `lcl_input` | `(length) → address` | Makes room for `length` bytes of input and gives where to write them. Growing the memory may replace `memory.buffer`, so read the buffer after this call |
-| `lcl_compile` | `(source, files) → length` | Compiles the first `source` bytes of the input, with the next `files` bytes as the paths of the folder, one a line, and gives the length of the answer |
+| `lcl_compile` | `(source, files, texts) → length` | Compiles the first `source` bytes of the input, with the next `files` bytes as the paths of the folder, one a line, and the next `texts` bytes as the texts of some files, a JSON object from a path to its text, and gives the length of the answer. Texts that are not such an object give no text |
 | `lcl_format` | `(source) → length` | Formats the first `source` bytes of the input, and gives the length of the answer |
-| `lcl_open` | `(source, files) → length` | Opens the first `source` bytes of the input for editing, with the next `files` bytes as the paths of the folder, and gives the length of the answer of `compile` |
+| `lcl_open` | `(source, files, texts) → length` | Opens the first `source` bytes of the input for editing, with the next `files` bytes as the paths of the folder and the next `texts` bytes as the texts of some files, and gives the length of the answer of `compile` |
 | `lcl_apply` | `(length) → length` | Applies the transaction in the first `length` bytes of the input, as JSON, to the open document |
 | `lcl_locate` | `(length) → length` | Answers where the path in the first `length` bytes of the input is written |
 | `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
@@ -346,10 +351,12 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | Function | What it gives |
 |---|---|
 | `lcl_wasm::compile(source: &str, files: &[&str]) -> String` | The answer of `compile` as JSON, with the files of a list |
+| `lcl_wasm::compile_with(source: &str, files: &[&str], texts: &[(&str, &str)]) -> String` | The same, with the texts of some files as pairs of a path and its text |
 | `lcl_wasm::compile_in(source: &str, package: &dyn lcl::resolution::Package) -> String` | The same with any package, such as `lcl::resolution::Folder` for a folder on disk |
 | `lcl_wasm::format(source: &str) -> String` | The answer of `format` as JSON |
 | `lcl_wasm::compiler_schema() -> String` | The JSON Schema of the answers, the content of `packages/contracts/compiler.schema.json` |
 | `lcl_wasm::Editing::open(source: &str, files: &[&str]) -> (Editing, String)` | A session and the answer of `compile` |
+| `lcl_wasm::Editing::open_with(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Editing, String)` | The same, with the texts of some files, kept for every transaction |
 | `Editing::apply(&mut self, input: &str) -> String` | The answer of `apply`, from a transaction in JSON |
 | `Editing::locate(&self, path: &str) -> String` | The answer of `locate` |
 | `Editing::path_at(&self, index: usize) -> String` | The answer of `pathAt` |
@@ -376,6 +383,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `texts` of `compile` and `open`, the third length of `lcl_compile` and `lcl_open`, `compile_with` and `Editing::open_with`, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The build the studio carries, with the paths of the machine rewritten, and the size of the module today ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: `open`, `apply`, `locate`, `pathAt` and `source`, their answers and exports, the `path` of a diagnostic, and the module's new size ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |

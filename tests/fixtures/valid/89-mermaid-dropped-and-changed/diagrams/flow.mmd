@@ -1,0 +1,8 @@
+%%{init: {"securityLevel": "loose"}}%%
+flowchart LR
+  ask["<b>Ask</b> #quot;why#quot;"] --> answer["<img src=x onerror=alert(1)>"]
+  click ask "https://example.com" "Open"
+  click answer call open()
+  classDef loud fill:#f00
+  style ask fill:#0f0
+  answer:::loud --> done[Done]

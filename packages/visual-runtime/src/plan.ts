@@ -93,7 +93,9 @@ export class PlanIndex {
 
   /** The size of a view, in scene units. */
   size(view: string | null | undefined): Point {
-    return point(this.view(view)?.properties["size"]) ?? DEFAULT_VIEW_SIZE;
+    const found = this.view(view);
+    // A Mermaid view grows when its diagram needs more room (design 23).
+    return point(found?.properties["size"]) ?? (found?.size ? [found.size[0], found.size[1]] : DEFAULT_VIEW_SIZE);
   }
 
   /** The keys of the appearances a view shows, in the order they are drawn. */

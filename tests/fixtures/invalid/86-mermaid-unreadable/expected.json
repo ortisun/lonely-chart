@@ -1,0 +1,21 @@
+{
+  "summary": "A Mermaid line whose bracket is never closed cannot be read, and the error says how to write the label.",
+  "diagnostics": [
+    {
+      "code": "LCL-R035",
+      "severity": "error",
+      "message": "Line 2 of `diagrams/flow.mmd` cannot be read: the label of `ask` holds a bracket, a quote or `|`, which Mermaid reads otherwise: put the label in double quotes.",
+      "span": {
+        "start": {
+          "line": 8,
+          "column": 13
+        },
+        "end": {
+          "line": 8,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    }
+  ]
+}

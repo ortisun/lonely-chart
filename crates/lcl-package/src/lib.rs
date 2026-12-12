@@ -142,6 +142,13 @@ impl lcl::resolution::Package for Bundle {
     fn contains(&self, path: &str) -> bool {
         path != DOCUMENT && self.files.contains_key(path)
     }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        match self.files.get(path) {
+            Some(bytes) if path != DOCUMENT => lcl::resolution::Text::of(bytes, limit),
+            _ => lcl::resolution::Text::Refused("the bundle holds no such file".to_owned()),
+        }
+    }
 }
 
 /// What [`read`] gave: the bundle when no refusal is an error, and every refusal and

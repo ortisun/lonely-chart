@@ -141,11 +141,15 @@ A foreign diagram enters in one of two ways.
 
 | Class | How it works | Examples | What it can do |
 |---|---|---|---|
-| Ingested | The adapter renders or parses the foreign source and emits scene nodes with identifiers mapped in a sidecar | Mermaid, static SVG, images with regions | Everything a native object can: highlight, reveal, morph, navigate |
+| Ingested | The adapter parses the foreign source and emits scene nodes whose identifiers come from the source | Mermaid flowcharts and sequence diagrams, read by the compiler's own subset reader into the plan ([design 23](designs/23-mermaid-views.md)); static SVG and images with regions, planned | Everything a native object can: highlight, reveal, morph, navigate |
 | Hosted | The foreign editor runs in an isolated frame and talks through messages | Draw.io, the Excalidraw editor | Editing in its own tool. In a story it is shown as an image with regions, so it zooms and crossfades and does not morph |
 
 Each adapter publishes a fidelity report: what it maps, what it preserves without
-understanding, and what it cannot address.
+understanding, and what it cannot address. The Mermaid reader's is the table of what it
+draws, drops with a warning and refuses with an error, in design 23. Its rule is the one
+for every foreign source: it is lowered from an allowlist, and what is outside it is dropped
+and reported, never rewritten. The plugin contract for adapters is extracted from this
+reader when the second notation arrives.
 
 ### Evidence and the knowledge graph
 
@@ -235,7 +239,7 @@ and the license of each package and version is checked when it is added.
 | sha2, with digest, block-buffer, const-oid, crypto-common, hybrid-array, typenum, cpufeatures, cfg-if and libc | The SHA-256 of every file of a bundle and of each library's text, in `crates/lcl-package` | MIT or Apache-2.0; typenum MIT or Apache-2.0 | Adopted on 2026-12-12 with bundles, for fixture 11 ([decision record 27](decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)) |
 | Adobe's AFM metrics of Helvetica and Helvetica-Bold, read with fontTools | The advance widths that center the labels of a PDF of **Export frame**, kept as data in `packages/renderer-svg/src/core-fonts.ts` and written by `tools/core_font_widths.py`; fontTools runs only in that tool, through `uvx`, and is not a dependency of the product | Adobe's notice: the AFM files and their `readme.txt` "may be used, copied, and distributed for any purpose", with the copyright kept, modifications noted and the paragraph unmodified; fontTools MIT | Adopted on 2026-12-12 with scene export, for the PDF of both golden presentations ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). The module notes what it kept and carries the paragraph byte for byte, and both offline files carry the notice |
 | jsPDF, pdf-lib | Writing PDF in the browser | MIT | Not adopted on 2026-12-12: a writer of about 500 lines draws the renderer's few elements, and no golden presentation needs more ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)) |
-| Mermaid | Ingested adapter | MIT | Spike run in Phase 0 with 12.4.1 ([the note](../verification/2026-12-11-the-mermaid-spike.md)), adopt in Phase 1 |
+| Mermaid | Ingested adapter | MIT | Not adopted on 2026-12-12: the compiler reads the subset of flowcharts and sequence diagrams that fixture 11 and the Kubernetes golden presentation need with a reader of its own, so no Mermaid code runs or ships, where the library would add 1.66 megabytes with gzip to every player ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md), [the spike](../verification/2026-12-11-the-mermaid-spike.md)). The notation stays: a Mermaid file is a source a view draws |
 | MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0; the font declares Apache-2.0 and carries no license file, and its glyphs come from New Computer Modern under the GUST Font License | Spike of MathJax 4.1.3 run in Phase 0 ([the note](../verification/2026-12-11-the-math-spike.md)); adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)), with the gallery's `formula` and `derivative` as provisional fixtures. Kept out of the offline file of a story until the font's license is confirmed with MathJax ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
 | MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
@@ -295,6 +299,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Mermaid is read by the compiler's own subset reader, and the library is not adopted ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | The clients: the studio and the player are two pages, and the command line carries both ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Adobe's font metrics of Helvetica enter as data for the PDF of scene export, and jsPDF and pdf-lib are not adopted ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | React, React DOM, React Aria Components and Lucide are adopted in `packages/design-system` ([the design system](design-system.md)). |

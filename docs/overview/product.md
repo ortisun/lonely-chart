@@ -55,7 +55,7 @@ Each capability names the phase of [the roadmap](../project/roadmap.md) that del
 | The studio | A canvas editor with an inspector, a storyboard, an asset drawer and a synchronized code editor | 1 |
 | Smart components | Objects with properties, ports and states, such as a packet that gains headers | 1 |
 | Storytelling patterns and a didactic linter | Templates for common explanations, and findings such as an overloaded scene or an objective no scene covers | 1 and 3 |
-| Diagrams from other tools | Mermaid first, with metadata on its nodes and messages, then BPMN, Excalidraw and Draw.io | 1 and 3 |
+| Diagrams from other tools | Mermaid first: a flowchart or a sequence diagram is a view, its nodes and messages bound to the model, built on 2026-12-12 ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)); then BPMN, Excalidraw and Draw.io | 1 and 3 |
 | Portable packages | A story with its assets in one file that opens offline | 1 |
 | Stories from a repository | Analysis of source, interfaces and tests, real screenshots from the application's own tests, links from each claim to its evidence | 2 |
 | An assistant that proposes | Storyboards, scenes and changes as proposals the author reviews | 2 |
@@ -137,6 +137,7 @@ the public domain, so a story made with them owes no attribution
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Mermaid views are built. |
 | 2026-12-11 | The note that nothing is built is replaced: the first parts are, and the roadmap says which. |
 | 2026-12-10 | The license ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |
 | 2026-12-10 | First written, as the plan before any code. |
