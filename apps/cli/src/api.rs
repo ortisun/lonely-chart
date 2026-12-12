@@ -2,6 +2,9 @@
 //! ([design 10](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/10-the-studio.md),
 //! decision 7 and contract 3).
 //!
+//! `GET /<token>/api/documents/` gives the list of the documents, `{"folder", "creates",
+//! "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}`,
+//! the most recently changed first and at most [`LIST_LIMIT`] of them.
 //! `GET /<token>/api/documents/<path>` gives `{"path", "text", "digest", "version", "files",
 //! "texts"}`, `files` being the files of the document's folder that it may name and `texts`
 //! the texts of the files it reads, such as the Mermaid file of a view, or 304 when
@@ -13,7 +16,8 @@
 //! included; 412 for a stale digest; 413 past 8 MiB.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use crate::serve::{Body, Reply, Request, Session, base, documents, not_found, text};
 
@@ -54,10 +58,99 @@ pub fn answer(session: &Session, request: &Request, wanted: &str) -> Reply {
         );
     }
     match request.method {
+        "GET" | "HEAD" if wanted.is_empty() => list(session),
         "GET" | "HEAD" => read(session, request, wanted),
         "PUT" => write(session, request, wanted),
         _ => text(405, "The documents are read with GET and written with PUT."),
     }
+}
+
+/// The most documents the list gives: the most recently changed, when the folder holds more.
+pub const LIST_LIMIT: usize = 500;
+
+/// What the list found of a document, by its file: its size and its time of change when it
+/// was compiled, and what compiling it gave.
+pub type Listed = BTreeMap<PathBuf, (u64, Option<SystemTime>, Found)>;
+
+/// What compiling a document gave the list: its title when it has a plan, its count of errors,
+/// and whether it could be read.
+#[derive(Clone, Debug, Default)]
+pub struct Found {
+    title: Option<String>,
+    errors: usize,
+    readable: bool,
+}
+
+fn found(file: &Path) -> Found {
+    match crate::serve::compile(file) {
+        crate::serve::Compiled::Plan(plan) => Found {
+            title: Some(plan.document.title),
+            errors: 0,
+            readable: true,
+        },
+        crate::serve::Compiled::Errors(_, errors) => Found {
+            title: None,
+            errors,
+            readable: true,
+        },
+        crate::serve::Compiled::Unreadable(_) => Found::default(),
+    }
+}
+
+/// The list of the documents of the folder, the most recently changed first. A document is
+/// compiled again only when its size or its time of change differs from the last list.
+fn list(session: &Session) -> Reply {
+    let documents = documents(session);
+    let mut listed = session.listed.borrow_mut();
+    listed.retain(|file, _| documents.iter().any(|(_, each)| each == file));
+    let mut rows: Vec<(&String, Option<SystemTime>, Found)> = documents
+        .iter()
+        .map(|(relative, file)| {
+            let metadata = std::fs::metadata(file).ok();
+            let size = metadata.as_ref().map_or(0, std::fs::Metadata::len);
+            let modified = metadata.and_then(|metadata| metadata.modified().ok());
+            let known = listed
+                .get(file)
+                .filter(|(was, at, _)| *was == size && modified.is_some() && *at == modified)
+                .map(|(_, _, known)| known.clone());
+            let known = known.unwrap_or_else(|| {
+                let fresh = found(file);
+                listed.insert(file.clone(), (size, modified, fresh.clone()));
+                fresh
+            });
+            (relative, modified, known)
+        })
+        .collect();
+    rows.sort_by(|one, other| other.1.cmp(&one.1).then_with(|| one.0.cmp(other.0)));
+    let total = rows.len();
+    let rows: Vec<serde_json::Value> = rows
+        .into_iter()
+        .take(LIST_LIMIT)
+        .map(|(relative, modified, known)| {
+            serde_json::json!({
+                "path": relative,
+                "title": known.title,
+                "errors": known.errors,
+                "readable": known.readable,
+                "modified": modified
+                    .and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok())
+                    .map(|since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX)),
+            })
+        })
+        .collect();
+    let folder = session.path.file_name().map_or_else(
+        || session.path.display().to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    );
+    json(
+        200,
+        &serde_json::json!({
+            "folder": folder,
+            "creates": session.path.is_dir(),
+            "total": total,
+            "documents": rows,
+        }),
+    )
 }
 
 fn read(session: &Session, request: &Request, wanted: &str) -> Reply {
@@ -270,8 +363,20 @@ fn write(session: &Session, request: &Request, wanted: &str) -> Reply {
         Err(_) if !created => return not_found(),
         _ => {}
     }
-    if let Err(error) = crate::replace_file(&file, new_text.as_bytes()) {
-        return text(500, &format!("The document could not be written: {error}."));
+    let written = if created {
+        crate::create_file(&file, new_text.as_bytes())
+    } else {
+        crate::replace_file(&file, new_text.as_bytes())
+    };
+    match written {
+        Ok(()) => {}
+        Err(error) if created && error.kind() == std::io::ErrorKind::AlreadyExists => {
+            return text(
+                412,
+                "A file is already at this path, so a new document is not made there.",
+            );
+        }
+        Err(error) => return text(500, &format!("The document could not be written: {error}.")),
     }
     json(
         if created { 201 } else { 200 },
@@ -384,16 +489,75 @@ mod tests {
         assert_eq!(unquoted(" * "), "*");
     }
 
+    fn listed(session: &Session) -> serde_json::Value {
+        let reply = list(session);
+        assert_eq!(reply.status, 200);
+        serde_json::from_slice(&reply.body).unwrap()
+    }
+
+    #[test]
+    fn the_list_gives_the_most_recent_document_first_with_its_title_or_its_errors() {
+        let folder =
+            std::env::temp_dir().join(format!("lonely-chart-api-list-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(folder.join("drafts")).unwrap();
+        let older = folder.join("drafts/broken.lcl");
+        let newer = folder.join("layers.lcl");
+        std::fs::write(&older, "lcl: 1.0\ndocument: {id: broken}\n").unwrap();
+        std::fs::write(&newer, "lcl: 1.0\ndocument: {id: layers, title: Layers}\n").unwrap();
+        let hour_ago = SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options()
+            .write(true)
+            .open(&older)
+            .unwrap()
+            .set_modified(hour_ago)
+            .unwrap();
+        let session = Session::new(folder.clone(), String::new(), 4747);
+        let answer = listed(&session);
+        assert_eq!(answer["creates"], true);
+        assert_eq!(answer["total"], 2);
+        assert_eq!(answer["documents"][0]["path"], "layers.lcl");
+        assert_eq!(answer["documents"][0]["title"], "Layers");
+        assert_eq!(answer["documents"][0]["errors"], 0);
+        assert_eq!(answer["documents"][1]["path"], "drafts/broken.lcl");
+        assert_eq!(answer["documents"][1]["title"], serde_json::Value::Null);
+        assert_eq!(answer["documents"][1]["errors"], 1);
+        // A change of the file is compiled again; the list keeps what did not change.
+        std::fs::write(
+            &newer,
+            "lcl: 1.0\ndocument: {id: layers, title: Seven layers}\n",
+        )
+        .unwrap();
+        assert_eq!(listed(&session)["documents"][0]["title"], "Seven layers");
+        assert_eq!(session.listed.borrow().len(), 2);
+        std::fs::remove_file(&older).unwrap();
+        assert_eq!(listed(&session)["total"], 1);
+        assert_eq!(session.listed.borrow().len(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_new_file_never_replaces_one_that_appeared_at_its_name() {
+        let folder =
+            std::env::temp_dir().join(format!("lonely-chart-api-create-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("story.lcl");
+        crate::create_file(&file, b"lcl: 1.0\n").unwrap();
+        let again = crate::create_file(&file, b"other\n").unwrap_err();
+        assert_eq!(again.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).unwrap(), b"lcl: 1.0\n");
+        // No temporary file is left behind.
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
     #[test]
     fn a_new_name_is_a_plain_lcl_file_inside_the_folder() {
         let folder =
             std::env::temp_dir().join(format!("lonely-chart-api-target-{}", std::process::id()));
         std::fs::create_dir_all(folder.join("stories")).unwrap();
-        let session = Session {
-            path: folder.clone(),
-            token: String::new(),
-            port: 4747,
-        };
+        let session = Session::new(folder.clone(), String::new(), 4747);
         assert!(matches!(target(&session, "new.lcl"), Some(Target::New(_))));
         assert!(matches!(
             target(&session, "stories/new.lcl"),
