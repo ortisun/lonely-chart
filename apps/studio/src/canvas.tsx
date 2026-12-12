@@ -4,9 +4,9 @@
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
 // the drop, Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
 // decision 12). With one box selected, its eight handles resize it, Shift keeping its
-// proportions from a corner.
+// proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
-import { type Handle, HANDLES, type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import { type Handle, type HandleKinds, HANDLES, type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
 import { useEffect, useRef } from "react";
 
@@ -33,6 +33,14 @@ export interface ResizeSession {
   commit(dx: number, dy: number, keepRatio: boolean): void;
 }
 
+/** A turn under way, from the round handle: the plan to draw while it goes on, and the edit at its end. */
+export interface RotateSession {
+  /** The plan with the box turned by `delta` degrees, snapped with `snap`. */
+  preview(delta: number, snap: boolean): Plan;
+  /** The one edit of the turn. */
+  commit(delta: number, snap: boolean): void;
+}
+
 /** What the canvas draws: a plan, the story and scene of it, and the tokens of the theme. */
 export interface CanvasProps {
   readonly plan: Plan;
@@ -51,15 +59,22 @@ export interface CanvasProps {
   readonly onMoveStart?: (keys: readonly string[], view: string | null) => MoveSession | null;
   /** The key of the box whose handles are drawn, or null for none. */
   readonly handles?: string | null;
+  /** Which of its handles are drawn: the eight that resize, the round one that turns. */
+  readonly handleKinds?: HandleKinds;
+  /** Asked to turn the box `key`; null when it cannot be turned, which the studio says. */
+  readonly onRotateStart?: (key: string, view: string | null) => RotateSession | null;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
   readonly onResizeStart?: (key: string, handle: Handle, view: string | null) => ResizeSession | null;
 }
 
 interface Press {
   readonly pointer: number;
-  /** The handle pressed, for a resize, or null for a press on a node or the empty canvas. */
-  readonly handle: Handle | null;
+  /** The handle pressed, for a resize or a turn, or null for a press on a node or the empty canvas. */
+  readonly handle: Handle | "rotate" | null;
   resizing: ResizeSession | null;
+  rotating: RotateSession | null;
+  /** For a turn: the center of the box, in scene units, and the angle of the press around it. */
+  readonly center: readonly [number, number] | null;
   readonly key: string | null;
   readonly shift: boolean;
   readonly x: number;
@@ -72,13 +87,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, onResizeStart }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, onResizeStart });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, onResizeStart };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart };
 
   const size = () => {
     const host = stage.current;
@@ -120,16 +135,16 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     const frame = frameAt(index, position);
     shown.current = { frame, index, position };
     drawing.current.renderer.setSelection(latest.current.selected);
-    drawing.current.renderer.setHandles(latest.current.handles);
+    drawing.current.renderer.setHandles(latest.current.handles, latest.current.handleKinds);
     paint(frame);
   }, [plan, story, scene, tokens]);
 
   useEffect(() => {
     if (!drawing.current || !shown.current) return;
     drawing.current.renderer.setSelection(selected);
-    drawing.current.renderer.setHandles(handles);
+    drawing.current.renderer.setHandles(handles, handleKinds);
     paint(shown.current.frame);
-  }, [selected, handles]);
+  }, [selected, handles, handleKinds]);
 
   // The pointer: a press on a node selects it, a drag moves what is selected.
   useEffect(() => {
@@ -145,13 +160,47 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       // The scene fits its element and keeps its proportions, as `xMidYMid meet` draws it.
       return Math.max(camera.width / width, camera.height / height);
     };
+    // A point on screen in scene units, as `xMidYMid meet` places the scene in its element.
+    const toScene = (clientX: number, clientY: number): [number, number] => {
+      const camera = shown.current?.frame.camera ?? { x: 0, y: 0, width: 0, height: 0 };
+      const box = host.getBoundingClientRect();
+      const { width, height } = size();
+      const scale = scaleOf();
+      const offsetX = (width - camera.width / scale) / 2;
+      const offsetY = (height - camera.height / scale) / 2;
+      return [camera.x + (clientX - box.left - offsetX) * scale, camera.y + (clientY - box.top - offsetY) * scale];
+    };
+    const angleOf = (center: readonly [number, number], clientX: number, clientY: number) => {
+      const [x, y] = toScene(clientX, clientY);
+      return (Math.atan2(y - center[1], x - center[0]) * 180) / Math.PI;
+    };
+    const deltaOf = (done: Press, clientX: number, clientY: number) => {
+      if (!done.center) return 0;
+      return angleOf(done.center, clientX, clientY) - angleOf(done.center, done.x, done.y);
+    };
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return;
       const pressed = (event.target as Element).closest("[data-handle]")?.getAttribute("data-handle");
-      const handle = HANDLES.find((each) => each === pressed) ?? null;
+      const handle = pressed === "rotate" ? "rotate" : (HANDLES.find((each) => each === pressed) ?? null);
       if (handle && latest.current.handles) {
         const key = latest.current.handles;
-        press = { pointer: event.pointerId, handle, resizing: null, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [key], moving: null, dragged: false };
+        const node = shown.current?.frame.nodes.find((each) => each.key === key);
+        const center = node ? ([node.x + node.width / 2, node.y + node.height / 2] as const) : null;
+        press = {
+          pointer: event.pointerId,
+          handle,
+          resizing: null,
+          rotating: null,
+          center,
+          key,
+          shift: event.shiftKey,
+          x: event.clientX,
+          y: event.clientY,
+          scale: scaleOf(),
+          keys: [key],
+          moving: null,
+          dragged: false,
+        };
         host.setPointerCapture?.(event.pointerId);
         return;
       }
@@ -162,7 +211,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
         pick?.(key, view(), event.shiftKey);
         keys = event.shiftKey ? [...now, key] : [key];
       }
-      press = { pointer: event.pointerId, handle: null, resizing: null, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys, moving: null, dragged: false };
+      press = { pointer: event.pointerId, handle: null, resizing: null, rotating: null, center: null, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys, moving: null, dragged: false };
       host.setPointerCapture?.(event.pointerId);
     };
     const move = (event: PointerEvent) => {
@@ -171,18 +220,20 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       if (!press.dragged) {
         if (pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
-        if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
+        if (press.handle === "rotate") press.rotating = latest.current.onRotateStart?.(press.key, view()) ?? null;
+        else if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
         else press.moving = latest.current.onMoveStart?.(press.keys, view()) ?? null;
       }
-      const { moving, resizing } = press;
-      if ((!moving && !resizing) || !shown.current) return;
+      const { moving, resizing, rotating } = press;
+      if ((!moving && !resizing && !rotating) || !shown.current) return;
+      const delta = deltaOf(press, event.clientX, event.clientY);
       const dx = (event.clientX - press.x) * press.scale;
       const dy = (event.clientY - press.y) * press.scale;
       const keep = event.shiftKey;
       const position = shown.current.position;
       cancelAnimationFrame(frameRequest);
       frameRequest = requestAnimationFrame(() => {
-        const next = resizing ? resizing.preview(dx, dy, keep) : moving?.preview(dx, dy);
+        const next = rotating ? rotating.preview(delta, keep) : resizing ? resizing.preview(dx, dy, keep) : moving?.preview(dx, dy);
         if (next) paint(frameAt(new PlanIndex(next), position));
       });
     };
@@ -194,7 +245,8 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       if (done.dragged) {
         const dx = (event.clientX - done.x) * done.scale;
         const dy = (event.clientY - done.y) * done.scale;
-        if (done.resizing) done.resizing.commit(dx, dy, event.shiftKey);
+        if (done.rotating) done.rotating.commit(deltaOf(done, event.clientX, event.clientY), event.shiftKey);
+        else if (done.resizing) done.resizing.commit(dx, dy, event.shiftKey);
         else if (done.moving) done.moving.commit(dx, dy);
         else if (shown.current) paint(shown.current.frame);
         return;
@@ -279,3 +331,4 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
 }
 
 const NONE: readonly string[] = [];
+const BOTH: HandleKinds = { resize: true, rotate: true };

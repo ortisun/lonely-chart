@@ -1,16 +1,16 @@
 ---
-title: "Select, move and resize on the canvas"
+title: "Select, move, resize and turn on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize one with its handles, see the code follow, undo, and read why a move is refused."
+summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize or turn one with its handles, see the code follow, undo, and read why a move is refused."
 ---
 
-# Select, move and resize on the canvas
+# Select, move, resize and turn on the canvas
 
-The studio's canvas is a tool, not only a picture: you select boxes on it, move them and
-resize them, and the code beside it changes to say where they now stand and how large they
-are. This page moves and resizes layers of the OSI Model with the pointer and with the
+The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
+resize them and turn them, and the code beside it changes to say where they now stand, how
+large they are and at what angle. This page moves, resizes and turns layers of the OSI Model with the pointer and with the
 keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
 open, with its code shown.
@@ -108,6 +108,22 @@ group, a part of a Mermaid view, a box a scene moves, a turned box, or a box who
 size is an expression. A side stops 10 units from the other. The handles have no key of
 their own: by keyboard, change `size` in the code.
 
+## Turn with the round handle
+
+Above the outline of the box selected, a thin stem holds a round handle. Drag it around the
+box, and the box turns around its center; hold **Shift** to snap to steps of 15 degrees. On
+release, the code writes `rotate` in degrees.
+
+In this run, dragging the round handle of **4 Transport** a twelfth of a turn clockwise
+added `rotate: 30deg` to line 47, and the status line said "Turned Transport to 30 degrees."
+The outline and the round handle turned with the box, and the square handles went, since a
+turned box is resized in the code:
+
+![The studio with 4 Transport turned by 30 degrees: its outline turned with it and the round handle above it on its stem; in the code, line 47 ends with rotate: 30deg](../../assets/studio/rotate-light.jpg)
+
+Turning it back to 0 with Shift removed `rotate` from the line, so the line read as it did
+before, and the square handles came back.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -132,14 +148,16 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No rotating, snapping or guides yet.** Turning a box, the grid of 20 units and the
-    guides to other boxes arrive with the next branches of the canvas tools
+*   **No deleting, duplicating, snapping or guides yet.** Those, the grid of 20 units and
+    the guides to other boxes arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
 *   **A box a scene moves is moved in the code.** The plan does not yet say which action of
     the text wrote a step, so the studio cannot find the `to` to change.
-*   **Whole scene units.** A move is rounded to whole units of the scene.
+*   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
+    degrees.
+*   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
 
 ## What was measured
 
@@ -149,7 +167,9 @@ slowest 2.4), and the code showed the new place 16.2 milliseconds after the rele
 of 10). The console had no message ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)).
 A frame of a resize took 0.20 milliseconds of work (median of 40), and a handle answered the
 pointer in a square of 24 pixels around its square of 8
-([the handles](../../verification/2026-12-12-the-handles-on-the-canvas.md)).
+([the handles](../../verification/2026-12-12-the-handles-on-the-canvas.md)). A frame of a
+turn took 0.20 milliseconds (median of 30)
+([the turn](../../verification/2026-12-12-the-turn-on-the-canvas.md)).
 
 ## Related pages
 
@@ -164,6 +184,7 @@ pointer in a square of 24 pixels around its square of 8
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Turn with the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | Resize with the handles; the page is titled Select, move and resize on the canvas ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | Dragging the frame of a group moves its members. |
 | 2026-12-12 | First written, with the select and move tool of the canvas ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)). |

@@ -95,7 +95,7 @@ export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HT
     make(
       "p",
       { class: "sr-muted" },
-      "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, the canvas keeps the last plan that compiled while the text does not parse, a selection is outlined thinly on the canvas, with eight handles on one box, and selected in the code, two boxes dragged together write their new places into the code, as the frame of a group moves its members, a failed write and a change on disk say what to do, and a Mermaid view is drawn from the file serve reads. The code region shows the document's text, read only here. ",
+      "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, the canvas keeps the last plan that compiled while the text does not parse, a selection is outlined thinly on the canvas, with eight square handles and a round one on one box, and selected in the code, two boxes dragged together write their new places into the code, as the frame of a group moves its members, a failed write and a change on disk say what to do, and a Mermaid view is drawn from the file serve reads. The code region shows the document's text, read only here. ",
       make("code", {}, "apps/studio"),
     ),
     make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),

@@ -63,6 +63,19 @@ export const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 /** A handle of a box: the compass point it stands at. */
 export type Handle = (typeof HANDLES)[number];
 
+/**
+ * How far the round handle that turns a box stands above the middle of its outline, in pixels
+ * on screen, joined to it by a thin stem. It is round where the eight others are square, so
+ * its shape says that it does something else.
+ */
+export const ROTATE_HANDLE_PIXELS = 24;
+
+/** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns. */
+export interface HandleKinds {
+  readonly resize?: boolean;
+  readonly rotate?: boolean;
+}
+
 const HANDLE_CURSORS: Readonly<Record<Handle, string>> = {
   nw: "nwse-resize",
   n: "ns-resize",
@@ -108,18 +121,20 @@ export interface Renderer {
    */
   setSelection(keys: readonly string[]): void;
   /**
-   * Draw the eight square handles of design 10, decision 10, on the outline of the box with
-   * this key from the next frame on, or none with null. Each handle is an element with
-   * `data-handle` set to its compass point (`nw`, `n`, ... `w`), which answers the pointer in
-   * a square of {@link HANDLE_TARGET_PIXELS} and shows the cursor of its direction. A line, a
-   * connector or a turned box gets no handles.
+   * Draw the handles of the box with this key from the next frame on, or none with null:
+   * with `resize`, the eight square handles of design 10, decision 10, each an element with
+   * `data-handle` set to its compass point (`nw`, `n`, ... `w`) that answers the pointer in a
+   * square of {@link HANDLE_TARGET_PIXELS} and shows the cursor of its direction; with
+   * `rotate`, a round handle {@link ROTATE_HANDLE_PIXELS} above the outline, `data-handle`
+   * set to `rotate`. Both kinds by default. The handles turn with a turned box, which gets no
+   * square handles; a line or a connector gets none.
    *
    * @example
    * renderer.setSelection(["transport"]);
    * renderer.setHandles("transport");
-   * renderer.render(frame); // the outline of Transport with eight handles
+   * renderer.render(frame); // the outline of Transport with eight square handles and a round one
    */
-  setHandles(key: string | null): void;
+  setHandles(key: string | null, kinds?: HandleKinds): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -208,6 +223,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   let cursor: string | null = null;
   let selected: readonly string[] = [];
   let handled: string | null = null;
+  let handleKinds: HandleKinds = { resize: true, rotate: true };
 
   const drawn = new Map<string, Drawn>();
   const drawnMarks = new Map<string, DrawnMark>();
@@ -272,6 +288,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(outline, "stroke-width", "1");
       setAttribute(outline, "vector-effect", "non-scaling-stroke");
       setAttribute(outline, "pointer-events", "none");
+      setAttribute(outline, "transform", turn(node));
       outlines.push(outline);
     }
     while (selectionLayer.children.length > outlines.length) selectionLayer.lastElementChild?.remove();
@@ -280,8 +297,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 
   function placeHandles(frame: Frame, scale: number, gap: number): void {
     const node = handled === null ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
-    if (!node || node.points.length > 0 || node.rotate || !inside(node, frame.camera)) {
+    const squares = handleKinds.resize !== false && node !== undefined && !node.rotate;
+    const turning = handleKinds.rotate !== false;
+    if (!node || node.points.length > 0 || !inside(node, frame.camera) || (!squares && !turning)) {
       handleLayer.replaceChildren();
+      handleLayer.removeAttribute("transform");
+      delete handleLayer.dataset["shape"];
       return;
     }
     const unit = 1 / (scale > 0 ? scale : 1);
@@ -303,38 +324,86 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       sw: [left, bottom],
       w: [left, middleY],
     };
-    if (handleLayer.children.length !== HANDLES.length * 2) {
+    const shape = `${squares ? "squares" : ""}${turning ? "round" : ""}`;
+    if (handleLayer.dataset["shape"] !== shape) {
       handleLayer.replaceChildren();
-      for (const handle of HANDLES) {
-        const area = make("rect");
-        area.dataset["handle"] = handle;
+      handleLayer.dataset["shape"] = shape;
+      if (squares) {
+        for (const handle of HANDLES) {
+          const area = make("rect");
+          area.dataset["handle"] = handle;
+          area.setAttribute("fill", "transparent");
+          area.setAttribute("pointer-events", "all");
+          area.setAttribute("cursor", HANDLE_CURSORS[handle]);
+          const square = make("rect");
+          square.dataset["handle"] = handle;
+          square.setAttribute("stroke-width", "1");
+          square.setAttribute("vector-effect", "non-scaling-stroke");
+          square.setAttribute("pointer-events", "all");
+          square.setAttribute("cursor", HANDLE_CURSORS[handle]);
+          handleLayer.append(area, square);
+        }
+      }
+      if (turning) {
+        const stem = make("line");
+        stem.dataset["stem"] = "";
+        stem.setAttribute("stroke-width", "1");
+        stem.setAttribute("vector-effect", "non-scaling-stroke");
+        stem.setAttribute("pointer-events", "none");
+        const area = make("circle");
+        area.dataset["handle"] = "rotate";
         area.setAttribute("fill", "transparent");
         area.setAttribute("pointer-events", "all");
-        area.setAttribute("cursor", HANDLE_CURSORS[handle]);
-        const square = make("rect");
-        square.dataset["handle"] = handle;
-        square.setAttribute("stroke-width", "1");
-        square.setAttribute("vector-effect", "non-scaling-stroke");
-        square.setAttribute("pointer-events", "all");
-        square.setAttribute("cursor", HANDLE_CURSORS[handle]);
-        handleLayer.append(area, square);
+        area.setAttribute("cursor", "grab");
+        const dot = make("circle");
+        dot.dataset["handle"] = "rotate";
+        dot.setAttribute("stroke-width", "1");
+        dot.setAttribute("vector-effect", "non-scaling-stroke");
+        dot.setAttribute("pointer-events", "all");
+        dot.setAttribute("cursor", "grab");
+        handleLayer.append(stem, area, dot);
       }
     }
-    HANDLES.forEach((handle, at) => {
-      const [x, y] = places[handle];
-      const area = handleLayer.children[at * 2] as SVGRectElement;
-      const square = handleLayer.children[at * 2 + 1] as SVGRectElement;
-      setAttribute(area, "x", String(round(x - target / 2)));
-      setAttribute(area, "y", String(round(y - target / 2)));
-      setAttribute(area, "width", String(round(target)));
-      setAttribute(area, "height", String(round(target)));
-      setAttribute(square, "x", String(round(x - side / 2)));
-      setAttribute(square, "y", String(round(y - side / 2)));
-      setAttribute(square, "width", String(round(side)));
-      setAttribute(square, "height", String(round(side)));
-      setAttribute(square, "fill", theme.canvas);
-      setAttribute(square, "stroke", theme.selection);
-    });
+    setAttribute(handleLayer, "transform", turn(node));
+    if (squares) {
+      HANDLES.forEach((handle, at) => {
+        const [x, y] = places[handle];
+        const area = handleLayer.children[at * 2] as SVGRectElement;
+        const square = handleLayer.children[at * 2 + 1] as SVGRectElement;
+        setAttribute(area, "x", String(round(x - target / 2)));
+        setAttribute(area, "y", String(round(y - target / 2)));
+        setAttribute(area, "width", String(round(target)));
+        setAttribute(area, "height", String(round(target)));
+        setAttribute(square, "x", String(round(x - side / 2)));
+        setAttribute(square, "y", String(round(y - side / 2)));
+        setAttribute(square, "width", String(round(side)));
+        setAttribute(square, "height", String(round(side)));
+        setAttribute(square, "fill", theme.canvas);
+        setAttribute(square, "stroke", theme.selection);
+      });
+    }
+    if (turning) {
+      const first = squares ? HANDLES.length * 2 : 0;
+      const stem = handleLayer.children[first] as SVGLineElement;
+      const area = handleLayer.children[first + 1] as SVGCircleElement;
+      const dot = handleLayer.children[first + 2] as SVGCircleElement;
+      const y = top - ROTATE_HANDLE_PIXELS * unit;
+      setAttribute(stem, "x1", String(round(middleX)));
+      setAttribute(stem, "y1", String(round(top - (squares ? side / 2 : 0))));
+      setAttribute(stem, "x2", String(round(middleX)));
+      setAttribute(stem, "y2", String(round(y + side / 2)));
+      setAttribute(stem, "stroke", theme.selection);
+      for (const [circle, radius] of [
+        [area, target / 2],
+        [dot, side / 2],
+      ] as const) {
+        setAttribute(circle, "cx", String(round(middleX)));
+        setAttribute(circle, "cy", String(round(y)));
+        setAttribute(circle, "r", String(round(radius)));
+      }
+      setAttribute(dot, "fill", theme.canvas);
+      setAttribute(dot, "stroke", theme.selection);
+    }
   }
 
   function renderMarks(marks: readonly Mark[]): void {
@@ -618,8 +687,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     setSelection(keys: readonly string[]): void {
       selected = [...keys];
     },
-    setHandles(key: string | null): void {
+    setHandles(key: string | null, kinds: HandleKinds = { resize: true, rotate: true }): void {
       handled = key;
+      handleKinds = kinds;
     },
     get drawn(): number {
       return count;
@@ -636,6 +706,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       drawnMarks.clear();
     },
   };
+}
+
+/** The transform that turns an outline or handles with a turned box, around its center; empty for a box that is not turned. */
+function turn(node: NodeFrame): string {
+  return node.rotate ? `rotate(${node.rotate} ${round(node.x + node.width / 2)} ${round(node.y + node.height / 2)})` : "";
 }
 
 /** True when any part of a node is inside the region on screen. */

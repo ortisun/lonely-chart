@@ -194,6 +194,25 @@ size is an expression; and none on two boxes or more.
 
 The handles have no key of their own: by keyboard, change `size` in the code.
 
+## The turn
+
+The same box carries a round handle, joined by a thin stem `ROTATE_HANDLE_PIXELS` (24)
+pixels above the middle of its outline (`apps/studio/src/rotate.ts`, tested by
+`apps/studio/test/rotate.test.ts` and `apps/studio/test/shell.test.tsx`). It is drawn on a
+box of a canvas that is neither a connector, a group nor a line, and whose `rotate` is a
+number of degrees or absent; a box a `move` of the scene places can be turned, since its
+angle is its own.
+
+| Made by | What happens |
+|---|---|
+| A press on the round handle, then a move of 3 pixels or more | The box turns around its center by the angle the pointer turns around it; the canvas draws the turned plan at each frame, and nothing is edited |
+| Shift held | The angle snaps to steps of `ANGLE_STEP` (15) degrees |
+| The release | One transaction: a `set` of `rotate` to `<angle>deg`, in whole degrees from -179 to 180, or the removal of `rotate` when the angle comes back to 0; one entry of the history, origin `canvas` |
+
+A turned box's outline and handles turn with it, and it has no square handles: by keyboard,
+or to resize it, change `rotate` and `size` in the code. The status line says "Turned
+<title> to <angle> degrees.", or "Not turned:" and the compiler's refusal.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -242,8 +261,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves and resizes; rotating, snapping, guides and the other tools of
-    design 2, decision 3, arrive with the next branches of build step 7.
+*   The canvas selects, moves, resizes and turns; deleting, duplicating, snapping, guides and
+    the other tools of design 2, decision 3, arrive with the next branches of build step 7.
+*   A turned box is not resized from the canvas.
 *   The cursor of the code selects one thing; Shift on the canvas selects more.
 *   The canvas shows the end of one scene. A node a `move` of that scene places is not
     moved by a drag yet: the plan does not say which action of the text wrote the step.
@@ -255,6 +275,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The turn: a round handle turns one box selected, Shift snapping to 15 degrees |
 | 2026-12-12 | The resize: eight handles on one box selected, Shift keeping its proportions |
 | 2026-12-12 | A drag on the canvas no longer selects the text of the labels it passes over |
 | 2026-12-12 | A drag on the frame of a group moves its members |
