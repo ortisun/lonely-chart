@@ -6,13 +6,17 @@
 // (design 10, decision 16), Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
 // decision 12), and Delete or Backspace removes what is selected, Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it, and with G, and Shift G, group and ungroup it. With one box selected, its eight handles resize it, Shift keeping its
 // proportions from a corner, and its round handle turns it, Shift snapping the angle. Alt with
-// a letter aligns what is selected, and Alt Shift with H or V spaces it evenly.
+// a letter aligns what is selected, and Alt Shift with H or V spaces it evenly. The wheel pans
+// and, with Ctrl or a pinch, zooms under the pointer; Space held or the middle button drags the
+// view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. How the
+// canvas looks at the scene is its own, never the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
+import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -92,6 +96,10 @@ export interface CanvasProps {
   readonly onTextEnd?: (value: string | null) => void;
   /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
   readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
+  /** How the canvas looks at the scene when it opens: the whole scene by default. */
+  readonly initialView?: View;
+  /** Says what a key of the view did, in the status line: "Zoom 200%." */
+  readonly onSay?: (text: string) => void;
   /** Asked to align the boxes selected, by Alt with A, H, D, W, V or S, or to space them evenly, by Alt Shift with H or V; with their boxes on screen. */
   readonly onArrange?: (how: Arrangement, boxes: readonly Placed[], view: string | null) => void;
   /** Asked to copy, cut, paste or duplicate, by Ctrl or Cmd with C, X, V or D while the canvas has the focus. */
@@ -125,13 +133,19 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay };
+  // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
+  // readout of the zoom. Space held turns a drag into a pan.
+  const viewing = useRef<View>(initialView);
+  const [viewShown, setViewShown] = useState<View>(initialView);
+  const spacing = useRef(false);
+  const cameraNow = () => (shown.current ? viewedCamera(shown.current.frame.camera, viewing.current) : null);
   // The box under the pointer that shows its ports, and what the renderer draws of a connection.
   const hovered = useRef<string | null>(null);
   const connecting = (state: Connecting | null) => {
@@ -164,7 +178,12 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     if (!drawing.current) return;
     const { width, height } = size();
     drawing.current.renderer.setViewport(width, height);
-    drawing.current.renderer.render(frame);
+    drawing.current.renderer.render({ ...frame, camera: viewedCamera(frame.camera, viewing.current) });
+  };
+  const look = (next: View) => {
+    viewing.current = next;
+    setViewShown(next);
+    if (shown.current) paint(shown.current.frame);
   };
 
   // The renderer, kept while the plan changes, so an edit redraws without a new element.
@@ -194,6 +213,11 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     const durationMs = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
     const position = { story, path: [scene], timeMs: durationMs };
     const frame = frameAt(index, position);
+    // Another view of the document opens at its whole scene.
+    if (shown.current && shown.current.frame.view !== frame.view) {
+      viewing.current = FIT;
+      setViewShown(FIT);
+    }
     shown.current = { frame, index, position };
     drawing.current.renderer.setSelection(latest.current.selected);
     drawing.current.renderer.setHandles(latest.current.handles, latest.current.handleKinds);
@@ -220,7 +244,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       setFieldBox(null);
       return;
     }
-    const camera = shown.current.frame.camera;
+    const camera = cameraNow() ?? shown.current.frame.camera;
     const { width, height } = size();
     const scale = Math.max(camera.width / width, camera.height / height);
     const offsetX = (width - camera.width / scale) / 2 + host.offsetLeft;
@@ -235,7 +259,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       return;
     }
     setFieldBox({ left: (node.x - camera.x) / scale + offsetX, top: (node.y - camera.y) / scale + offsetY, width: node.width / scale, height: node.height / scale, fontSize, rotate: node.rotate ?? 0 });
-  }, [textEdit]);
+  }, [textEdit, viewShown]);
 
   // When the list of A closes, the focus goes back to the canvas, so its keys go on answering.
   const listed = useRef(false);
@@ -257,7 +281,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     let frameRequest = 0;
     const view = () => shown.current?.frame.view ?? null;
     const scaleOf = () => {
-      const camera = shown.current?.frame.camera;
+      const camera = cameraNow();
       const { width, height } = size();
       if (!camera) return 1;
       // The scene fits its element and keeps its proportions, as `xMidYMid meet` draws it.
@@ -265,7 +289,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     };
     // A point on screen in scene units, as `xMidYMid meet` places the scene in its element.
     const toScene = (clientX: number, clientY: number): [number, number] => {
-      const camera = shown.current?.frame.camera ?? { x: 0, y: 0, width: 0, height: 0 };
+      const camera = cameraNow() ?? { x: 0, y: 0, width: 0, height: 0 };
       const box = host.getBoundingClientRect();
       const { width, height } = size();
       const scale = scaleOf();
@@ -312,7 +336,16 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       connecting(null);
       paint(shown.current.frame);
     };
+    // A drag of the view, with Space held or the middle button: nothing is selected or moved.
+    let panning: { pointer: number; x: number; y: number; start: View; scale: number } | null = null;
     const down = (event: PointerEvent) => {
+      if ((event.button === 0 && spacing.current) || event.button === 1) {
+        event.preventDefault();
+        panning = { pointer: event.pointerId, x: event.clientX, y: event.clientY, start: viewing.current, scale: scaleOf() };
+        host.setPointerCapture?.(event.pointerId);
+        host.style.cursor = "grabbing";
+        return;
+      }
       if (event.button !== 0) return;
       const port = (event.target as Element).closest("[data-port]")?.getAttribute("data-port");
       const from = latest.current.connectList?.from ?? hovered.current;
@@ -358,6 +391,11 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       host.setPointerCapture?.(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      if (panning && event.pointerId === panning.pointer) {
+        const { start, x, y, scale } = panning;
+        look(panBy(start, -(event.clientX - x) * scale, -(event.clientY - y) * scale));
+        return;
+      }
       if (!press) {
         hover(event);
         return;
@@ -414,6 +452,11 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       });
     };
     const up = (event: PointerEvent) => {
+      if (panning && event.pointerId === panning.pointer) {
+        panning = null;
+        host.style.cursor = spacing.current ? "grab" : "";
+        return;
+      }
       if (!press || event.pointerId !== press.pointer) return;
       const done = press;
       press = null;
@@ -467,6 +510,20 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     host.addEventListener("pointerup", up);
     host.addEventListener("pointercancel", cancel);
     host.addEventListener("pointerleave", leave);
+    // The wheel pans; with Ctrl, which a pinch of a trackpad sends too, it zooms under the pointer.
+    const wheel = (event: WheelEvent) => {
+      if (!shown.current) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size().height : 1;
+      if (event.ctrlKey || event.metaKey) {
+        look(zoomAt(viewing.current, shown.current.frame.camera, Math.exp(-event.deltaY * unit * 0.01), toScene(event.clientX, event.clientY)));
+        return;
+      }
+      const scale = scaleOf();
+      const [dx, dy] = event.shiftKey && event.deltaX === 0 ? [event.deltaY, 0] : [event.deltaX, event.deltaY];
+      look(panBy(viewing.current, dx * unit * scale, dy * unit * scale));
+    };
+    host.addEventListener("wheel", wheel, { passive: false });
     // A double click on a box edits its words in place.
     const twice = (event: MouseEvent) => {
       // The press captured the pointer, so the browser may aim the double click at the stage:
@@ -477,6 +534,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     };
     host.addEventListener("dblclick", twice);
     return () => {
+      host.removeEventListener("wheel", wheel);
       host.removeEventListener("dblclick", twice);
       host.removeEventListener("pointerleave", leave);
       host.removeEventListener("pointerdown", down);
@@ -494,6 +552,50 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     let leaving = false;
     const view = () => shown.current?.frame.view ?? null;
     const keydown = (event: KeyboardEvent) => {
+      const own = event.target === region || stage.current?.contains(event.target as Node);
+      // Space held turns a drag into a pan; it does not scroll the page.
+      if (event.code === "Space" && own && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        if (!spacing.current) {
+          spacing.current = true;
+          if (stage.current) stage.current.style.cursor = "grab";
+        }
+        return;
+      }
+      // Plus and minus zoom on the middle of the canvas; Shift 1 shows the whole scene, Shift 2 what is selected.
+      if (own && !event.ctrlKey && !event.metaKey && !event.altKey && shown.current && !event.defaultPrevented) {
+        const camera = shown.current.frame.camera;
+        const middle = cameraNow() ?? camera;
+        const center: [number, number] = [middle.x + middle.width / 2, middle.y + middle.height / 2];
+        let next: View | null = null;
+        let said = "";
+        if (event.key === "+" || event.key === "=") {
+          next = zoomAt(viewing.current, camera, ZOOM_STEP, center);
+          said = `Zoom ${zoomLabel(next)}.`;
+        } else if (event.key === "-" || event.key === "_") {
+          next = zoomAt(viewing.current, camera, 1 / ZOOM_STEP, center);
+          said = `Zoom ${zoomLabel(next)}.`;
+        } else if (event.shiftKey && event.code === "Digit1") {
+          next = FIT;
+          said = "Zoom 100%, the whole scene.";
+        } else if (event.shiftKey && event.code === "Digit2") {
+          const now = latest.current.selected;
+          const box = boundsOf(shown.current.frame.nodes.filter((node) => now.includes(node.key) && node.points.length === 0));
+          if (!box) {
+            event.preventDefault();
+            latest.current.onSay?.("Select a box to zoom to it.");
+            return;
+          }
+          next = zoomTo(camera, box);
+          said = `Zoom ${zoomLabel(next)}, on what is selected.`;
+        }
+        if (next) {
+          event.preventDefault();
+          look(next);
+          latest.current.onSay?.(said);
+          return;
+        }
+      }
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "g" && !event.defaultPrevented && shown.current) {
         if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
         const now = latest.current.selected;
@@ -575,10 +677,21 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     const focusin = () => {
       leaving = false;
     };
+    const keyup = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || !spacing.current) return;
+      spacing.current = false;
+      if (stage.current) stage.current.style.cursor = "";
+    };
+    // Leaving the canvas lets go of Space, whose key up may land elsewhere.
+    const blur = () => keyup(new KeyboardEvent("keyup", { code: "Space" }));
+    region.addEventListener("keyup", keyup);
+    region.addEventListener("focusout", blur);
     region.addEventListener("keydown", keydown);
     region.addEventListener("focusin", focusin);
     return () => {
       region.removeEventListener("keydown", keydown);
+      region.removeEventListener("keyup", keyup);
+      region.removeEventListener("focusout", blur);
       region.removeEventListener("focusin", focusin);
     };
   }, []);
@@ -586,6 +699,11 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
   return (
     <>
       <div ref={stage} className="studio-stage" />
+      {viewShown !== FIT ? (
+        <p className="studio-zoom">
+          {zoomLabel(viewShown)} <span className="studio-zoom-hint">Shift 1 shows the whole scene</span>
+        </p>
+      ) : null}
       {connectList ? (
         // The list of A (design 10, decision 17): the boxes to connect to, Enter connects, Escape closes.
         <section

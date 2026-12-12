@@ -171,7 +171,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     A, which connect two boxes with a relation and its connector, and a field over a box that
     edits its words, after the spike of risk 18, and a drag that snaps to the edges, centers
     and equal gaps of the other boxes or to the grid of 20 units, with guides, and Alt with a
-    letter, which aligns the boxes selected, and Alt Shift, which spaces them evenly
+    letter, which aligns the boxes selected, and Alt Shift, which spaces them evenly, and
+    pan and zoom, which finish the canvas tools of design 10, step 7
     ([Select, move, resize, turn, delete, copy and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
 *   The inspector, the storyboard, the asset drawer and the command palette work. The design
     system they are made of is built on 2026-12-12: eleven controls on React Aria Components,
@@ -365,6 +366,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Pan and zoom finish the canvas tools ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | Align and distribute on the canvas are built ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | Snapping and guides on the canvas are built ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | Edit text on the canvas is built ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |

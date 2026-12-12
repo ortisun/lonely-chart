@@ -101,6 +101,9 @@ export interface SelectionRegion {
   readonly textEdit?: CanvasProps["textEdit"] | undefined;
   readonly onTextStart?: ((key: string, view: string | null) => void) | undefined;
   readonly onTextEnd?: ((value: string | null) => void) | undefined;
+  /** How the canvas looks at the scene when it opens, and where a key of the view says what it did. */
+  readonly initialView?: CanvasProps["initialView"] | undefined;
+  readonly onSay?: CanvasProps["onSay"] | undefined;
   /** Align or distribute the boxes selected, or say why not. */
   readonly onArrange?: CanvasProps["onArrange"] | undefined;
   /** Group or ungroup, or say why not. */
@@ -205,6 +208,8 @@ function CanvasSurface({
           {...(selection?.onClipboard ? { onClipboard: selection.onClipboard } : {})}
           {...(selection?.onGroup ? { onGroup: selection.onGroup } : {})}
           {...(selection?.onArrange ? { onArrange: selection.onArrange } : {})}
+          {...(selection?.initialView ? { initialView: selection.initialView } : {})}
+          {...(selection?.onSay ? { onSay: selection.onSay } : {})}
           {...(selection?.connectables ? { connectables: selection.connectables } : {})}
           {...(selection?.connectList !== undefined ? { connectList: selection.connectList } : {})}
           {...(selection?.onConnect ? { onConnect: selection.onConnect } : {})}

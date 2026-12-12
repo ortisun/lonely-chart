@@ -92,9 +92,9 @@ how the studio's canvas will know what to draw again
 ## See the controls of the studio
 
 The section Studio controls opens with the tile The shell: the studio's top bar, code and
-canvas in each of its thirteen states, from "No document" and "Opening, after 300 ms" to "On the
+canvas in each of its fourteen states, from "No document" and "Opening, after 300 ms" to "On the
 canvas", "A selection", whose box carries its eight square handles and its round one, "Moved", where Transport and Session were dragged together and the
-code holds their new `at`, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
+code holds their new `at`, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Zoomed in", where Shift 2 on Transport shows it at 400% with the readout in the corner, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
 `apps/studio` with the OSI Model and, for the last, fixture 82, whose view the studio draws
 from its Mermaid file. The showroom draws the first scene of each into the canvas, and the
 text of the document, with its problems underlined, into a read-only code view of the same
@@ -258,6 +258,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The state Zoomed in of the studio's shell. |
 | 2026-12-12 | The state Snapping of the studio's shell. |
 | 2026-12-12 | The state Connecting ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | The guide of the canvas is renamed for copy and paste. |

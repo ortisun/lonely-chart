@@ -339,6 +339,29 @@ refused: "Select two boxes or more to align them.", "Select three boxes or more 
 them evenly." When every box already stands where it would go, nothing changes and the
 status line adds ": they already are."
 
+## The zoom and the pan
+
+How the canvas looks at the scene is the studio's own: it is never written to the document
+or to the history, and another view of the document opens at its whole scene
+(`apps/studio/src/viewport.ts`, tested by `apps/studio/test/viewport.test.ts` and
+`apps/studio/test/shell.test.tsx`). The zoom is a part of the camera of the scene: 100% shows
+the whole of it, as the player does, and it goes from `ZOOM_MIN` (25%) to `ZOOM_MAX` (1600%).
+
+| Made by | What happens | Said |
+|---|---|---|
+| Plus (or `=`), minus | The zoom by `ZOOM_STEP` (2), or by a half, on the middle of the canvas | "Zoom 200%." |
+| Shift 1 | The whole scene, 100% | "Zoom 100%, the whole scene." |
+| Shift 2 | What is selected, whole, centered, with `ZOOM_MARGIN` (a tenth of its size) of room on each side | "Zoom 400%, on what is selected."; with nothing selected, "Select a box to zoom to it." |
+| The wheel, or two fingers on a trackpad | Pan by the distance scrolled; Shift turns a vertical wheel into a pan across | Nothing |
+| The wheel with Ctrl or Cmd, or a pinch | Zoom under the pointer: the point of the scene under it stays there | Nothing |
+| Space held, then a drag; or a drag with the middle button | Pan, the hand cursor showing; nothing is selected or moved | Nothing |
+
+While the scene is zoomed or moved, a readout in the lower right corner of the canvas says
+the zoom, "200% Shift 1 shows the whole scene"; it takes no pointer. Every tool follows the
+zoom: a drag moves by the units under the pointer, the snap keeps its 6 pixels, the handles
+and the ports keep their size on screen, and the field of text stands over its box. Space
+does not scroll the page while the canvas has the focus.
+
 ## The text
 
 **Enter**, with one thing selected and the canvas focused, or a **double click** on a box,
@@ -409,6 +432,10 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
 | Alt with A, H, D, W, V or S | On the canvas, two boxes or more selected | Align their left edges, centers across, right edges, tops, middles down or bottoms |
 | Alt Shift with H or V | On the canvas, three boxes or more selected | Space them evenly across or down |
+| Plus, minus | On the canvas | Zoom in or out by two on the middle of the canvas |
+| Shift 1, Shift 2 | On the canvas; Shift 2 with a box selected | Show the whole scene; zoom to what is selected |
+| Space held with a drag, the middle button | On the canvas | Pan |
+| The wheel; with Ctrl, or a pinch | On the canvas | Pan; zoom under the pointer |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -423,8 +450,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 ## Limits
 
 *   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
-    duplicates, groups, connects, aligns, distributes and edits text; pan and zoom arrive
-    with the next branch of build step 7.
+    duplicates, groups, connects, aligns, distributes, edits text, pans and zooms: the tools
+    of build step 7. The tool rail, with V and H as tools, comes with the inspector.
 *   Align and distribute have keys only until the command palette and the inspector show
     them.
 *   A resize does not snap to other boxes or to the grid.
@@ -448,6 +475,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The zoom and the pan of the canvas ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | The alignment: Alt with a letter aligns, Alt Shift distributes ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | The snap: a drag snaps to edges, centers, equal gaps and the grid, with guides ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | The text: Enter or a double click edits the words of a box in place ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |

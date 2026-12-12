@@ -485,6 +485,44 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(three);
   });
 
+  test("plus zooms, the wheel pans, Shift 2 zooms to what is selected and Shift 1 shows the whole scene, editing nothing", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const svg = () => host.querySelector(".studio-stage svg");
+    expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
+    expect(host.querySelector(".studio-zoom")).toBeNull();
+    await nudge("+");
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
+    expect(said()).toBe("Zoom 200%.");
+    expect(host.querySelector(".studio-zoom")?.textContent).toBe("200% Shift 1 shows the whole scene");
+    // The wheel pans: 50 pixels down is 50 units at 200% on a canvas of 960 pixels.
+    await act(async () => {
+      host.querySelector(".studio-stage")?.dispatchEvent(new WheelEvent("wheel", { deltaY: 50, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 320 960 540");
+    // A drag at this zoom moves by fewer units: 30 pixels are 30 units, from 1240 to 1270, and
+    // the grid takes it to 1280.
+    await press("receiver", 30, 0);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("at: [1280, 480], size: [360, 120], text: Receiver}");
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "@", code: "Digit2", shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    // Receiver, 360 by 120 at 1280 and 480: 432 by 144 with its margins, so 4.44 times across, centered on it.
+    expect(said()).toBe("Zoom 444%, on what is selected.");
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "!", code: "Digit1", shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
+    expect(said()).toBe("Zoom 100%, the whole scene.");
+    expect(host.querySelector(".studio-zoom")).toBeNull();
+  });
+
   test("a press that moves less than the threshold is a click, and moves nothing", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
