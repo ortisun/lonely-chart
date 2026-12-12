@@ -1,0 +1,49 @@
+set: lonely-chart/every-case
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: box
+    file: box.svg
+    title: Box
+    tags: [box, sample]
+    sha256: 76dd33df28f3a992e4cf8e9c72386e41937b0a6dfa75ca1629579ba5c81e5960
+  - id: decision
+    file: decision.svg
+    title: Decision
+    tags: [decision, sample]
+    sha256: 675862345fe593fd77203897f91a867b70585acefed97b19ae9152d091589a1c
+  - id: tilted-ellipse
+    file: tilted-ellipse.svg
+    title: Tilted ellipse
+    tags: [tilted, ellipse, sample]
+    sha256: 724a8396d4bb1beed90f14f61c35e63cb1c75df14f1600379da4103b16d51048
+  - id: arrow-with-heads
+    file: arrow-with-heads.svg
+    title: Arrow with heads
+    tags: [arrow, heads, sample]
+    sha256: 1067ad34f362b00a9e08f77c81371d892c3e1e1eb55a9b6510c51cb04bed31b8
+  - id: dashed-curve
+    file: dashed-curve.svg
+    title: Dashed curve
+    tags: [dashed, curve, sample]
+    sha256: 37bb35d774286f266e904df4bf398cb8500f515d5e15f8caea6a039dc0f0d95c
+  - id: scribble
+    file: scribble.svg
+    title: Scribble
+    tags: [scribble, sample]
+    sha256: dc4e3809af7139d4c5d0e401dfae55eb2868dc68a748bfc4cb12c1300430ea5d
+  - id: labeled-box
+    file: labeled-box.svg
+    title: Labeled box
+    tags: [labeled, box, sample]
+    sha256: 9fec02f59fd0f58d31f35a3675c51b7facaf105c1c86512db4b341a7c42c5b8d
+  - id: colors-widths
+    file: colors-widths.svg
+    title: Colors & widths
+    tags: [colors, widths, sample]
+    sha256: c06051a4fd233f2f05ec0a0654ac7f23fa553fb0a2eb8bcd17208b491442bb3d
+  - id: box-2
+    file: box-2.svg
+    title: Box
+    tags: [box, sample]
+    sha256: 6fb5856d6270d6af819e6899855fb96a9a527b8465f5aaec294c63d7f56cdf07

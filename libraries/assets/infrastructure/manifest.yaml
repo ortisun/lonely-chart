@@ -1,0 +1,44 @@
+set: lonely-chart/infrastructure
+version: 0.1.0
+license: CC0-1.0
+assets:
+  - id: server
+    file: server.svg
+    title: Server
+    tags: [server, infrastructure]
+    sha256: 1bff9de11c8ae79fe26aad7d0864866852d2ce077d39189a89706f55ec90af64
+  - id: computer
+    file: computer.svg
+    title: Computer
+    tags: [computer, infrastructure]
+    sha256: bf090ebd23a94424765d4db02844d3c63351efde5eff7d45a22d913b03984545
+  - id: cloud
+    file: cloud.svg
+    title: Cloud
+    tags: [cloud, infrastructure]
+    sha256: ddcfbfdab7f3c03ff0dfc9e52dafd99a68f44a1da012af89fdcea02899d4ac9f
+  - id: user
+    file: user.svg
+    title: User
+    tags: [user, infrastructure]
+    sha256: 843d8597ab3d4c2c239f656bbf978d627941c487fd8ed5272dff557110d997d5
+  - id: container
+    file: container.svg
+    title: Container
+    tags: [container, infrastructure]
+    sha256: 06553a6614fd96be3e5bb0630ec171d6655b20d314e557ddaca6f1330d042d18
+  - id: cable
+    file: cable.svg
+    title: Cable
+    tags: [cable, infrastructure]
+    sha256: 2e13e77b86b7661f5cfa6f775e7252bb45d1c3ce54649847d2309510068f30b0
+  - id: queue
+    file: queue.svg
+    title: Queue
+    tags: [queue, infrastructure]
+    sha256: b91edcf65d127c8463f7eac326f4be87b5cacc22baaa8ae6663df88335aaae42
+  - id: lock
+    file: lock.svg
+    title: Lock
+    tags: [lock, infrastructure]
+    sha256: 5c58d7783d794c8fc65ae6994f49f7bad8c0ba0a1f6b64a333d9908259cdeb3a
