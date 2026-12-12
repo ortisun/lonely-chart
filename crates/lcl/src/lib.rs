@@ -54,9 +54,9 @@ pub fn parse_bytes(bytes: &[u8]) -> SyntaxTree {
     }
 }
 
-/// The most diagnostics the compiler reports for one document. Past it, the first
-/// `MAX_DIAGNOSTICS`, in the order of their spans, are kept, and one more, `LCL-P017`, says
-/// how many are not shown. A hostile document can give one diagnostic for every few bytes, and
+/// The most diagnostics the compiler reports for one document. Past it, `MAX_DIAGNOSTICS` are
+/// kept, errors first, then warnings, then infos, and one more, `LCL-P017`, says how many are
+/// not shown. A hostile document can give one diagnostic for every few bytes, and
 /// each reader of a diagnostic does work in proportion to its line, so without a limit a file
 /// under the size limit took minutes to report.
 ///
@@ -159,21 +159,32 @@ pub(crate) fn run_tree(
     Compilation { diagnostics, plan }
 }
 
-/// Keep the first [`MAX_DIAGNOSTICS`] of sorted diagnostics, and say how many more there are
-/// with `LCL-P017`, at the start of the first one not shown.
+/// Keep [`MAX_DIAGNOSTICS`] of sorted diagnostics, and say how many more there are with
+/// `LCL-P017`. Errors are kept first, then warnings, then infos, each in the order of their
+/// spans, so that an error is never hidden behind warnings: a reader that counts errors, such
+/// as the exit code of `validate`, stays right. The kept ones go back into the order of their
+/// spans, and `LCL-P017` comes last, at the start of the first one not shown.
 fn limit(diagnostics: &mut Vec<Diagnostic>) {
-    let Some(first_hidden) = diagnostics
-        .get(MAX_DIAGNOSTICS)
-        .map(|diagnostic| diagnostic.span.start)
-    else {
+    if diagnostics.len() <= MAX_DIAGNOSTICS {
         return;
-    };
+    }
     let hidden = diagnostics.len() - MAX_DIAGNOSTICS;
+    // A stable sort by severity keeps the order of the spans within each severity.
+    diagnostics.sort_by_key(|diagnostic| diagnostic.severity);
+    let first_hidden = diagnostics
+        .iter()
+        .skip(MAX_DIAGNOSTICS)
+        .map(|diagnostic| diagnostic.span.start)
+        .min()
+        .unwrap_or_default();
     diagnostics.truncate(MAX_DIAGNOSTICS);
+    diagnostic::sort(diagnostics);
     diagnostics.push(Diagnostic::new(
         "LCL-P017",
         Severity::Info,
         span::Span::empty(first_hidden),
-        format!("This document has {hidden} more problems that are not shown. Correct the ones above and check it again."),
+        format!(
+            "This document has {hidden} more problems that are not shown. Correct the ones above and check it again."
+        ),
     ));
 }

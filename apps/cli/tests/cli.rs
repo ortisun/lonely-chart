@@ -661,3 +661,25 @@ fn a_diagnostic_on_a_long_line_shows_a_window_of_it() {
         "a line is wider than the window"
     );
 }
+
+/// 120 warnings, one for each unknown entry under `ext:`, and after them one error. The limit
+/// of 100 diagnostics kept the first hundred by their place and hid the error, so `validate`
+/// said "0 errors" and succeeded on a document that cannot be compiled.
+#[test]
+fn validate_fails_on_an_error_that_comes_after_more_than_the_limit_of_warnings() {
+    let mut text = String::from(
+        "lcl: 1.0\ndocument:\n  id: hidden\n  title: An error past the limit\n  language: en\n\nmodel:\n  entities:\n    - {id: draft, title: Draft}\n\next:\n",
+    );
+    for entry in 0..120 {
+        text.extend(["  plugin-", &entry.to_string(), ": {}\n"]);
+    }
+    text.push_str("\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - {reveal: nothing-named-this}\n");
+    let file = scratch("hidden-error", text.as_bytes());
+    let output = run(&["validate", &file]);
+    let out = stdout(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}");
+    assert!(
+        out.ends_with("Checked 1 file: 1 error, 99 warnings, 1 info.\n"),
+        "{out}"
+    );
+}

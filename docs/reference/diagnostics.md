@@ -529,9 +529,12 @@ error LCL-P016 at 1:8: A sequence starts on the line after its key, with each it
 
 ### `LCL-P017` More problems than the compiler shows
 
-The document has more than 100 problems, `lcl::MAX_DIAGNOSTICS`. The compiler reports the
-first 100 in the order of their place in the file, and then this one, which says how many
-more there are.
+The document has more than 100 problems, `lcl::MAX_DIAGNOSTICS`. The compiler keeps 100,
+errors first, then warnings, then infos, each in the order of their place in the file, shows
+them in that order of place, and then this one, which says how many more there are. An error
+is never hidden behind warnings, so `validate` still fails on a document that cannot be
+compiled: 120 warnings of `LCL-S011` followed by one error report "1 error, 99 warnings,
+1 info" and exit 1.
 
 | | |
 |---|---|
@@ -546,7 +549,8 @@ size limit, whose `title` ran on over 40,000 lines indented by a tab, each with 
 the text, took 18 seconds to report in a
 release build, and a single line of 40,000 repeated keys took 16 seconds; `lonely-chart serve`
 did the same work for a page. A person never reads past the first problems anyway: correcting
-them often removes the rest. The span has no width, at the first problem not shown.
+them often removes the rest. The span has no width, at the first problem not shown, so it may come before a problem
+shown; it is always given last.
 
 ```text
 error[LCL-P009]: This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.

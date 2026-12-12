@@ -328,3 +328,41 @@ fn a_document_at_the_limit_of_diagnostics_reports_them_all() {
             .all(|diagnostic| diagnostic.code != "LCL-P017")
     );
 }
+
+/// A valid document with `warnings` unknown entries under `ext:`, a warning each
+/// (`LCL-S011`), and after them a story that reveals a name that does not exist, one error.
+fn with_warnings_then_an_error(warnings: usize) -> String {
+    let mut text = String::from(
+        "lcl: 1.0\ndocument:\n  id: hidden\n  title: An error past the limit\n  language: en\n\nmodel:\n  entities:\n    - {id: draft, title: Draft}\n\next:\n",
+    );
+    for entry in 0..warnings {
+        text.extend(["  plugin-", &entry.to_string(), ": {}\n"]);
+    }
+    text.push_str("\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - {reveal: nothing-named-this}\n");
+    text
+}
+
+#[test]
+fn the_limit_of_diagnostics_never_hides_an_error() {
+    let diagnostics = lcl::check(&with_warnings_then_an_error(120));
+    assert_eq!(diagnostics.len(), lcl::MAX_DIAGNOSTICS + 1);
+    let errors = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
+        .count();
+    assert_eq!(errors, 1, "the error after 120 warnings is kept");
+    // The kept ones are still in the order of their place in the file, the count last.
+    let kept = &diagnostics[..lcl::MAX_DIAGNOSTICS];
+    assert!(
+        kept.windows(2)
+            .all(|pair| pair[0].span.start <= pair[1].span.start)
+    );
+    assert_eq!(
+        diagnostics
+            .last()
+            .map(|diagnostic| diagnostic.message.as_str()),
+        Some(
+            "This document has 21 more problems that are not shown. Correct the ones above and check it again."
+        )
+    );
+}
