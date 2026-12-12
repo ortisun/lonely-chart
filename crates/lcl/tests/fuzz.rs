@@ -248,6 +248,26 @@ fn outcome(source: &str) -> (String, Option<String>) {
     (diagnostics, plan)
 }
 
+/// The code of the diagnostic that says how many more a document has past the limit.
+const LIMIT: &str = "LCL-P017";
+
+/// What a document past the limit of diagnostics shows: the severity of each one in order,
+/// and the message of `LCL-P017`, which holds how many more there are.
+fn shown(source: &str) -> (Vec<String>, String) {
+    let diagnostics = lcl::compile(source).diagnostics;
+    let mut severities: Vec<String> = diagnostics
+        .iter()
+        .map(|diagnostic| diagnostic.severity.as_str().to_owned())
+        .collect();
+    severities.sort();
+    let more = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == LIMIT)
+        .map(|diagnostic| diagnostic.message.clone())
+        .unwrap_or_default();
+    (severities, more)
+}
+
 fn codes(source: &str) -> Vec<String> {
     let mut found: Vec<String> = lcl::compile(source)
         .diagnostics
@@ -285,7 +305,18 @@ fn examine(source: &str) -> Result<Duration, String> {
         if after.iter().any(|code| code == ORDER) {
             return Err("the formatted text still has its version line out of place".into());
         }
-        if !before.iter().any(|code| code == ORDER) && after != before {
+        // Past the limit of diagnostics, the ones shown are the first in the order of the
+        // text, errors first, and formatting may move a key: the same total and the same
+        // severities are what stays.
+        let limited = before.iter().any(|code| code == LIMIT);
+        if limited && shown(source) != shown(&text) {
+            return Err(format!(
+                "past the limit, the formatted text shows {:?}, not {:?}",
+                shown(&text),
+                shown(source)
+            ));
+        }
+        if !limited && !before.iter().any(|code| code == ORDER) && after != before {
             return Err(format!(
                 "the formatted text gives the diagnostics {after:?}, not {before:?}"
             ));

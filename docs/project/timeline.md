@@ -69,6 +69,7 @@ enters it when the tool is run.
 *   **Measured.** [The canvas by keyboard: the arrow keys walk the OSI Model, and a screen reader hears each object](../verification/2026-12-11-the-canvas-by-keyboard.md)
 *   **Measured.** [The compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)
 *   **Measured.** [The dark theme: its contrast, a page that follows the system, and the size it adds](../verification/2026-12-11-the-dark-theme.md)
+*   **Measured.** [The escape on a character boundary: a panic of the parser corrected, and 1.6 million mutants with no failure](../verification/2026-12-11-the-escape-on-a-character-boundary.md)
 *   **Measured.** [The first asset sets: shapes and annotations, drawn in both themes and checked](../verification/2026-12-11-the-first-asset-sets.md)
 *   **Measured.** [The formatter on the fixtures and on random texts](../verification/2026-12-11-the-formatter.md)
 *   **Measured.** [The fuzzer: 1.6 million mutants through the whole compiler, three faults found and a fourth beside them, none left](../verification/2026-12-11-the-fuzzer.md)

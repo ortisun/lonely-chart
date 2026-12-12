@@ -366,3 +366,33 @@ fn the_limit_of_diagnostics_never_hides_an_error() {
         )
     );
 }
+
+/// Each escape whose digits would end inside a character of several bytes, as the fuzzer
+/// made with a byte-order mark after `\u` (seed 2026, mutant 34,749).
+#[test]
+fn an_escape_cut_by_a_character_of_several_bytes_is_refused_without_a_panic() {
+    for escape in [
+        "\\u\u{feff}",
+        "\\x\u{e9}",
+        "\\U0\u{2192}1",
+        "\\u12\u{1f600}",
+    ] {
+        let source = format!("title: \"a {escape} b\"\n");
+        let tree = parse(&source);
+        let refused = tree
+            .diagnostics
+            .iter()
+            .find(|diagnostic| {
+                diagnostic
+                    .message
+                    .contains("is not an escape that YAML knows")
+            })
+            .unwrap_or_else(|| panic!("{escape:?}: {:?}", tree.diagnostics));
+        assert!(
+            source.is_char_boundary(refused.span.start)
+                && source.is_char_boundary(refused.span.end),
+            "{escape:?}: {:?}",
+            refused.span
+        );
+    }
+}
