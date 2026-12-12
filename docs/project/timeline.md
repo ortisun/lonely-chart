@@ -97,6 +97,7 @@ enters it when the tool is run.
 ## 2026-12-12
 
 *   **Asked.** [The owner asks for a presentation mode](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md)
+*   **Asked.** [The owner asks for a worktree per branch](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)
 *   **Asked.** [The owner asks for technology icons and logos](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md)
 *   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
 *   **Asked.** [The owner asks to edit every presentation](briefs/2026-12-12-the-owner-asks-to-edit-every-presentation.md)

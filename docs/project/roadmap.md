@@ -51,9 +51,13 @@ work is arranged around it.
 *   **The owner decides and looks.** The owner accepts decision records, approves the shape
     of the language, and watches each golden presentation play. An agent does not accept a
     proposed decision record, merge into `main`, or cut a release.
+*   **A change has its own branch and worktree.** Every feature or correction starts on a
+    new branch from `develop`, checked out in a new worktree `../lc-<subject>`, so that
+    agents working at once never share a checkout
+    ([the owner's rule](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)).
 *   **An agent integrates its own feature.** When its work passes `make check`, the agent
-    merges its `feature/*` branch into `develop` with a merge commit and deletes the branch,
-    as Gitflow finishes a feature
+    merges its `feature/*` branch into `develop` with a merge commit, then removes its
+    worktree and deletes the branch, as Gitflow finishes a feature
     ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
     A pull request is used once the branch is on GitHub.
 *   **A change brings its documents.** A feature or a correction is done when the pages
@@ -428,6 +432,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Every change has its own branch and worktree, removed after the merge ([the brief](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |

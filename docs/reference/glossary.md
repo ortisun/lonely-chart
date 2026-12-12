@@ -151,12 +151,14 @@ synonyms for them. The entries are in alphabetical order.
 | Version of a read | What `serve` gives with a document for the studio's next read: the document's digest when it reads no file, and otherwise the digest, `+`, and the digest of the texts it reads, such as a Mermaid file, so a change of that file alone is seen ([commands, `serve`](commands.md#serve)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
+| Worktree | A folder with a checkout of one branch, made by `git worktree add` and sharing the history of the repository. Every change is made in one of its own, `../lc-<subject>`, removed with its branch after the merge ([the development guide](../contributing/development.md#work-on-a-change)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Worktree. |
 | 2026-12-12 | Play-only file; the offline file and the player edit their source. |
 | 2026-12-12 | Black screen, Letterbox, Slide show. |
 | 2026-12-12 | Home page, Template. |
