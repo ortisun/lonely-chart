@@ -85,6 +85,7 @@ synonyms for them. The entries are in alphabetical order.
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
 | Layer | A file that contributes to a document. A generated layer is one; the author's document reads it and corrects it with overrides ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
+| LemMinX | The language server of XML of the Eclipse Foundation that the extension *XML* by Red Hat runs in Visual Studio Code: it validates and completes a document of LCL in XML from the XSD that `xsi:schemaLocation` or a setting names ([Write a document in XML](../guide/language/write-a-document-in-xml.md#have-an-editor-check-it-as-you-type)). |
 | Letterbox | The black bands a slide show leaves around a canvas whose shape differs from the screen's, so the canvas is as large as the screen holds and never cropped ([Present a story](../guide/player/present-a-story.md)). |
 | LCL | Lonely Chart Language, the text form of a document, written in XML, the primary spelling, or in a subset of YAML ([the XML spelling](xml.md)). |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
@@ -169,6 +170,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | LemMinX, with the editor's checks from the XSD ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | Conversion, Namespace of LCL, Spelling, XSD; LCL, Canonical form and Syntax tree name both spellings. |
 | 2026-12-12 | "Badge" and "Nominative use", with the 3,537 badges of `lonely-chart/badges`. |
 | 2026-12-12 | "Icon", with the 1,430 technology icons of `lonely-chart/icons`. |
