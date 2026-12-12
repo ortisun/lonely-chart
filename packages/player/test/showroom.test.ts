@@ -6,8 +6,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, inject, test } from "vitest";
 
+import type { Plan } from "@lonely-chart/contracts";
 import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import * as runtime from "@lonely-chart/visual-runtime";
 import { type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
@@ -18,6 +19,7 @@ import lightTokens from "../../../libraries/themes/light/tokens.json" with { typ
 import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
+import { storyFeatures } from "../src/showroom/stories.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
 const specimensFolder = `${repository}packages/player/src/showroom/specimens/`;
@@ -184,6 +186,13 @@ describe("the showroom", () => {
         renderer.dispose();
       }
     });
+  });
+});
+
+describe("the stories of the showroom", () => {
+  test("list what each golden presentation uses, the groups and the pan of the OSI Model among it", () => {
+    const osi = JSON.parse(inject("plans")["osi-model"] ?? "null") as Plan;
+    expect(storyFeatures(osi)).toEqual(["groups", "reveal", "spotlight", "move", "zoom", "pan", "states of a component", "morph", "checkpoints"]);
   });
 });
 

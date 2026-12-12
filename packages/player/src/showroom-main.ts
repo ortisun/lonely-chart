@@ -14,6 +14,7 @@ import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { oneAtATime } from "./showroom/queue.ts";
+import { storyFeatures } from "./showroom/stories.ts";
 import { swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
@@ -184,6 +185,7 @@ function storyTile(story: (typeof STORIES)[number]): HTMLElement {
     stage,
     element("h3", {}, story.title),
     element("p", { class: "sr-muted" }, `examples/golden/${story.id}: ${count(plan.views.length, "view")}, ${count(scenes, "scene")}.`),
+    element("p", { class: "sr-muted" }, `Uses ${storyFeatures(plan).join(", ")}.`),
     element("div", { class: "sr-actions" }, open),
   );
 }
