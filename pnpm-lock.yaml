@@ -35,6 +35,19 @@ importers:
 
   packages/contracts: {}
 
+  packages/editor:
+    dependencies:
+      '@lonely-chart/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lonely-chart/visual-runtime':
+        specifier: workspace:*
+        version: link:../visual-runtime
+    devDependencies:
+      '@lonely-chart/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+
   packages/player:
     dependencies:
       '@lonely-chart/contracts':

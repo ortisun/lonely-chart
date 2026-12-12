@@ -1,0 +1,19 @@
+{
+  "name": "@lonely-chart/editor",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "The core of the studio's editor, apart from any interface: the history, the selection by path, and the plan kept with its patches.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@lonely-chart/contracts": "workspace:*",
+    "@lonely-chart/visual-runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@lonely-chart/compiler": "workspace:*"
+  }
+}
