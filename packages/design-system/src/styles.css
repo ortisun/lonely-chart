@@ -1,7 +1,18 @@
 /* The controls of the studio. Every value is a token of libraries/themes/, through the
    variables of tokens.css; a state is a data attribute of React Aria Components, such as
    data-hovered, data-pressed, data-focus-visible, data-disabled and data-selected. */
+
 @import "./tokens.css";
+
+/* React Aria's own rule for what can be pressed, which it would insert as a <style> element:
+   a page under a policy without inline styles, such as the studio's, carries it here and
+   names React Aria's element in its head, so React Aria finds it and inserts nothing. The
+   test of the controls checks that the rule and the name are React Aria's. */
+@layer {
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+}
 
 .ds-button,
 .ds-icon-button,

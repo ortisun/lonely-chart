@@ -127,9 +127,11 @@ frames a second in Chrome on a fast laptop, against 24 to 36 without them
 
 ### The clients
 
-The studio and the player are one web application in two modes
-([design 2](designs/02-the-studio-and-the-player.md)). The command line is a native binary
-that also serves the studio locally. Agents reach the same transactions through typed tools,
+The studio and the player share the runtime, the renderer and the tokens
+([design 2](designs/02-the-studio-and-the-player.md)), and are two pages: the player, which
+plays a plan, and the studio, `apps/studio`, which holds a document and its compiler
+([the shell of the studio](studio.md)). The command line is a native binary that carries
+both and serves them locally. Agents reach the same transactions through typed tools,
 directly or through an MCP server. No client writes a file or touches the scene by another
 path.
 
@@ -293,6 +295,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The clients: the studio and the player are two pages, and the command line carries both ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Adobe's font metrics of Helvetica enter as data for the PDF of scene export, and jsPDF and pdf-lib are not adopted ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | React, React DOM, React Aria Components and Lucide are adopted in `packages/design-system` ([the design system](design-system.md)). |
 | 2026-12-12 | The packages of the core exist: `crates/lcl-package` reads and writes bundles, and miniz_oxide and sha2 enter ([decision record 27](decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |

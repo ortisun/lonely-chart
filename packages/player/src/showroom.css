@@ -371,3 +371,30 @@ button:focus-visible {
   color: var(--lc-color-text-muted);
   font: var(--lc-font-size-xs) / 1 var(--lc-font-family-sans);
 }
+
+/* A state of the studio's shell: a frame of a window's proportions, the shell filling it.
+   The table is fixed, so a long title is cut inside its frame instead of widening the row. */
+.sr-shell-table {
+  table-layout: fixed;
+}
+
+.sr-shell-table thead th:first-child {
+  width: 160px;
+}
+
+.sr-shell {
+  padding: 8px;
+}
+
+.sr-shell-frame {
+  display: flex;
+  flex-direction: column;
+  height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--lc-color-divider);
+  background: var(--lc-color-canvas);
+}
+
+.sr-shell-table tbody th {
+  white-space: normal;
+}

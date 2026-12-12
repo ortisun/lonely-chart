@@ -564,7 +564,8 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 *   **Not the compiler.** The player reads a plan that the command line wrote. The
     compiler runs in a browser through `@lonely-chart/compiler`
     ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
-    it: a viewer plays a story, and only the studio will compile one as it is written.
+    it: a viewer plays a story, and only the studio compiles one, as it is written
+    ([the shell of the studio](studio.md)).
 
 ## Related pages
 
@@ -582,6 +583,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Only the studio compiles a document in the browser ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Exporting a frame: one SVG drawn by the renderer, a PNG drawn from it at a `blob:` address, and a PDF written by hand from its elements ([design 22](designs/22-scene-export.md)). |
 | 2026-12-12 | The showroom shows the controls of the studio, rendered from the design system when it is built ([the design system](design-system.md)). |
 | 2026-12-12 | A connector follows its route while its boxes stay, and its label sits halfway along it ([the note](../verification/2026-12-12-connector-routing.md)). |

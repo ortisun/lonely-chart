@@ -14,6 +14,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The plan](plan.md) | Every key of the JSON that `lonely-chart build` writes and the player reads |
 | [The compiler in the browser](compiler.md) | Every function of `@lonely-chart/compiler`, every export of the WebAssembly module and every key of its answers |
 | [The design system](design-system.md) | Every control of `@lonely-chart/design-system` with its props, states and keys, and the tokens as CSS variables |
+| [The studio](studio.md) | Every address, file, policy, state, key and build command of the studio that `serve` carries |
 | [The editor's core](editor.md) | Every function and type of `@lonely-chart/editor`: its state, its edits, the history and the selection |
 | [The player](player.md) | Every address, control, key and message of the player, the offline file, and every public function of its three packages |
 | [The animation engine](engine.md) | Every object, animation, rate function, paint and error of the animation engine, and its ports |

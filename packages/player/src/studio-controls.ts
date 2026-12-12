@@ -1,13 +1,27 @@
-// The controls of the studio as the showroom shows them: the specimens of
-// `packages/design-system`, rendered to static markup in Node when the pages are built, so the
-// showroom page carries the markup and the style sheet of the controls and no React. It runs in
-// the configuration of Vite and in the build of the showroom, never in the page.
+// The controls and the shell of the studio as the showroom shows them: the specimens of
+// `packages/design-system` and the states of the shell of `apps/studio`, rendered to static
+// markup in Node when the pages are built, so the showroom page carries the markup and the
+// style sheets and no React. It runs in the configuration of Vite and in the build of the
+// showroom, never in the page.
 import { join } from "node:path";
 
 import type { Plugin } from "vite";
 import { runnerImport } from "vite";
 
 import type { RenderedSpecimen } from "@lonely-chart/design-system/specimens";
+import type { RenderedShellState } from "@lonely-chart/studio/specimens";
+
+import { compileDocuments } from "./golden-stories.ts";
+
+/** The golden presentation the shell of the studio is shown around. */
+export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl";
+
+/** The states of the shell around the golden presentation, with its plan for the canvas. */
+export interface RenderedShell {
+  /** The plan, as JSON, whose first scene the showroom draws into the canvas. */
+  readonly plan: string;
+  readonly states: readonly RenderedShellState[];
+}
 
 /** The name of the module that gives the page the rendered controls. */
 export const STUDIO_MODULE = "virtual:studio-controls";
@@ -19,9 +33,19 @@ export async function renderedControls(repository: string): Promise<RenderedSpec
   return module.renderSpecimens();
 }
 
+/** Render every state of the shell of the studio around the OSI Model, compiled by the command line. */
+export async function renderedShell(repository: string): Promise<RenderedShell> {
+  const [compiled] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT)]);
+  if (!compiled) throw new Error(`${SHELL_DOCUMENT} did not compile.`);
+  const source = join(repository, "apps/studio/src/specimens.tsx");
+  const { module } = await runnerImport<{ renderShellStates: (plan: unknown) => RenderedShellState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
+  return { plan: compiled.plan, states: module.renderShellStates(JSON.parse(compiled.plan)) };
+}
+
 /**
  * The plugin that gives `virtual:studio-controls`, whose `CONTROLS` is every specimen of the
- * design system with the markup of each of its states.
+ * design system with the markup of each of its states, and whose `SHELL` is every state of
+ * the shell of the studio.
  */
 export function studioControls(repository: string): Plugin {
   const resolved = `\0${STUDIO_MODULE}`;
@@ -30,7 +54,8 @@ export function studioControls(repository: string): Plugin {
     resolveId: (source) => (source === STUDIO_MODULE ? resolved : undefined),
     async load(id) {
       if (id !== resolved) return undefined;
-      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};`;
+      const shell = await renderedShell(repository);
+      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plan: ${shell.plan}, states: ${JSON.stringify(shell.states)} };`;
     },
   };
 }

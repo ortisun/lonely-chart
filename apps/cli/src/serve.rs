@@ -26,8 +26,8 @@ pub struct Reply {
     pub status: u16,
     /// The media type of the body.
     pub content_type: &'static str,
-    /// The page or the text.
-    pub body: String,
+    /// The page, the text or the bytes of a file.
+    pub body: Vec<u8>,
     /// Where a redirection leads.
     pub location: Option<String>,
     /// The content security policy of the reply, sent as a header.
@@ -185,7 +185,7 @@ fn response(reply: Reply) -> tiny_http::Response<std::io::Cursor<Vec<u8>>> {
         tiny_http::Header::from_bytes(name.as_bytes(), value.as_bytes())
             .expect("the headers of the server are ASCII")
     };
-    let mut response = tiny_http::Response::from_string(reply.body)
+    let mut response = tiny_http::Response::from_data(reply.body)
         .with_status_code(reply.status)
         .with_header(header("Content-Type", reply.content_type))
         .with_header(header("Content-Security-Policy", reply.policy))
@@ -211,9 +211,9 @@ fn token() -> Result<String, getrandom::Error> {
 /// The answer to one request.
 ///
 /// A `Host` other than `127.0.0.1:<port>` or `localhost:<port>` is refused with 421, and an
-/// address outside the token with 404. Under the token, `/` lists the documents and
-/// `/play/<path>` plays one, for `GET` and `HEAD` only, and `/api/documents/<path>` reads and
-/// writes one by the rules of [`crate::api`]. A path is looked up among the documents the
+/// address outside the token with 404. Under the token, `/` lists the documents,
+/// `/play/<path>` plays one and `/studio/` serves the studio, for `GET` and `HEAD` only, and
+/// `/api/documents/<path>` reads and writes one by the rules of [`crate::api`]. A path is looked up among the documents the
 /// folder holds, never joined to the folder, so no address reaches another file.
 pub fn answer(session: &Session, request: &Request) -> Reply {
     let (method, url, host) = (request.method, request.url, request.host);
@@ -262,14 +262,30 @@ pub fn answer(session: &Session, request: &Request) -> Reply {
             None => not_found(),
         };
     }
+    if rest == "/studio" {
+        return Reply {
+            status: 308,
+            location: Some(format!("/{}/studio/{}", session.token, query(url))),
+            ..text(308, "")
+        };
+    }
+    if let Some(file) = rest.strip_prefix("/studio/") {
+        return crate::studio::file(file).unwrap_or_else(not_found);
+    }
     not_found()
+}
+
+/// The query of an address with its `?`, or nothing.
+fn query(url: &str) -> &str {
+    let url = url.split('#').next().unwrap_or("");
+    url.find('?').map_or("", |at| &url[at..])
 }
 
 pub(crate) fn text(status: u16, body: &str) -> Reply {
     Reply {
         status,
         content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
+        body: body.as_bytes().to_vec(),
         location: None,
         policy: PAGE_POLICY,
     }
@@ -283,7 +299,7 @@ fn page(status: u16, body: String) -> Reply {
     Reply {
         status,
         content_type: "text/html; charset=utf-8",
-        body,
+        body: body.into_bytes(),
         location: None,
         policy: PAGE_POLICY,
     }
@@ -354,6 +370,7 @@ fn index(session: &Session) -> Reply {
     let mut items = String::new();
     for (relative, file) in &documents {
         let href = format!("play/{}", encode(relative));
+        let studio = format!("studio/?path={}", encode(relative));
         // A document with a plan is named by its title and shows its path; one without, by
         // its path, and says why it does not play.
         let (name, detail) = match compile(file) {
@@ -369,10 +386,11 @@ fn index(session: &Session) -> Reply {
         };
         let _ = write!(
             items,
-            "<li><a href=\"{}\">{}</a><span>{}</span></li>",
+            "<li><a href=\"{}\">{}</a><span>{} &middot; <a href=\"{}\">Open in the studio</a></span></li>",
             escape(&href),
             escape(&name),
-            escape(&detail)
+            escape(&detail),
+            escape(&studio)
         );
     }
     let count = report::plural(documents.len(), "document", "documents");
@@ -383,7 +401,7 @@ fn index(session: &Session) -> Reply {
         )
     } else {
         format!(
-            "<p>{count}. Choose one to play it. Each is compiled when you open it, so after you edit a document, reload its page.</p><ul>{items}</ul>"
+            "<p>{count}. Choose one to play it, or open it in the studio. Each is compiled when you open it, so after you edit a document, reload its page; the studio follows the file by itself.</p><ul>{items}</ul>"
         )
     };
     page(
@@ -582,13 +600,17 @@ mod tests {
             &request("GET", "/0123456789abcdef0123456789abcdef/", HOST),
         );
         assert_eq!(reply.status, 200);
-        assert!(reply.body.contains(
+        let body = String::from_utf8_lossy(&reply.body);
+        assert!(body.contains(
             "<a href=\"play/golden/osi-model/document.lcl\">The OSI model, and what TCP/IP implements</a>"
         ));
-        assert!(reply.body.contains(
+        assert!(body.contains(
             "<a href=\"play/golden/kubernetes-internals/document.lcl\">Kubernetes internals, from a Deployment to a running container</a>"
         ));
-        assert!(reply.body.contains("2 documents. Choose one to play it."));
+        assert!(body.contains(
+            "<a href=\"studio/?path=golden/osi-model/document.lcl\">Open in the studio</a>"
+        ));
+        assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
         assert!(reply.policy.contains("default-src 'none'"));
     }
 
@@ -596,16 +618,9 @@ mod tests {
     fn a_document_plays_in_the_page_of_the_offline_file() {
         let reply = answer(&session(), &request("GET", OSI, Some("localhost:4747")));
         assert_eq!(reply.status, 200);
-        assert!(
-            reply
-                .body
-                .contains("<title>The OSI model, and what TCP/IP implements</title>")
-        );
-        assert!(
-            reply
-                .body
-                .contains(r#"<script id="lc-plan" type="application/json">{"#)
-        );
+        let body = String::from_utf8_lossy(&reply.body);
+        assert!(body.contains("<title>The OSI model, and what TCP/IP implements</title>"));
+        assert!(body.contains(r#"<script id="lc-plan" type="application/json">{"#));
         assert_eq!(reply.policy, "frame-ancestors 'none'");
     }
 
@@ -663,6 +678,58 @@ mod tests {
             reply.location.as_deref(),
             Some("/0123456789abcdef0123456789abcdef/")
         );
+    }
+
+    #[test]
+    fn the_studio_is_served_under_the_token_with_its_own_policy() {
+        let token = "/0123456789abcdef0123456789abcdef";
+        let page = answer(
+            &session(),
+            &request(
+                "GET",
+                &format!("{token}/studio/?path=golden/osi-model/document.lcl"),
+                HOST,
+            ),
+        );
+        assert_eq!(
+            (page.status, page.content_type),
+            (200, "text/html; charset=utf-8")
+        );
+        assert_eq!(page.policy, crate::studio::POLICY);
+        assert!(page.policy.contains("script-src 'self' 'wasm-unsafe-eval'"));
+        let module = answer(
+            &session(),
+            &request("GET", &format!("{token}/studio/lcl_wasm.wasm"), HOST),
+        );
+        assert_eq!(
+            (module.status, module.content_type),
+            (200, "application/wasm")
+        );
+        let folded = answer(
+            &session(),
+            &request("GET", &format!("{token}/studio?path=a%20b.lcl"), HOST),
+        );
+        assert_eq!(folded.status, 308);
+        assert_eq!(
+            folded.location.as_deref(),
+            Some(&*format!("{token}/studio/?path=a%20b.lcl"))
+        );
+        for (method, url, status) in [
+            ("GET", format!("{token}/studio/missing.js"), 404),
+            ("GET", "/studio/".to_owned(), 404),
+            (
+                "GET",
+                "/ffffffffffffffffffffffffffffffff/studio/".to_owned(),
+                404,
+            ),
+            ("POST", format!("{token}/studio/"), 405),
+        ] {
+            assert_eq!(
+                answer(&session(), &request(method, &url, HOST)).status,
+                status,
+                "{method} {url}"
+            );
+        }
     }
 
     #[test]

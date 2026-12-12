@@ -42,3 +42,44 @@ export function studioTiles(controls: readonly RenderedSpecimen[]): HTMLElement[
     );
   });
 }
+
+/** A state of the shell of the studio, as the showroom receives it. */
+export interface ShellState {
+  readonly name: string;
+  readonly drawn: boolean;
+  readonly html: string;
+}
+
+/**
+ * The tile of the shell of the studio: one row a state of design 2, contract 4, with the shell
+ * in the light theme and in the dark one. `draw` puts the scene of the plan into the empty
+ * canvas of each state that has one, with the theme of its frame, as the studio draws it.
+ *
+ * @example
+ * shellTile(SHELL.states, (stage, theme) => drawScene(stage, theme)).querySelectorAll("tbody tr").length; // 6
+ */
+export function shellTile(states: readonly ShellState[], draw: (stage: HTMLElement, theme: "light" | "dark") => void): HTMLElement {
+  const rows = states.map((state) => {
+    const shown = (theme: "light" | "dark") => {
+      const frame = make("div", { class: "sr-shell-frame" });
+      // Markup rendered from the studio's own source when the page was built.
+      frame.innerHTML = state.html;
+      const stage = frame.querySelector<HTMLElement>(".studio-stage");
+      if (state.drawn && stage) draw(stage, theme);
+      return make("td", { class: `sr-control sr-shell lc-${theme}` }, frame);
+    };
+    return make("tr", {}, make("th", { scope: "row" }, state.name), shown("light"), shown("dark"));
+  });
+  return make(
+    "article",
+    { class: "sr-tile sr-controls sr-controls-wide", id: "studio-shell" },
+    make("h3", {}, "The shell"),
+    make(
+      "p",
+      { class: "sr-muted" },
+      "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, and the canvas keeps the last plan that compiled while the text does not parse. ",
+      make("code", {}, "apps/studio"),
+    ),
+    make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),
+  );
+}

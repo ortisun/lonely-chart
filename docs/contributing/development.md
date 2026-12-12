@@ -58,6 +58,9 @@ of `crates/lcl-wasm`, write their schema again with
     packages/contracts/src/compiler.ts matches compiler.schema.json.
     pnpm -s offline:check
     apps/cli/assets/offline-player.html matches the player.
+    pnpm -s tokens:check
+    pnpm -s studio:check
+    apps/cli/assets/studio matches the studio.
     pnpm -s typecheck
     pnpm -s test
     ...
@@ -69,7 +72,7 @@ of `crates/lcl-wasm`, write their schema again with
     uv run python tools/check_actions.py
     Checked 2 workflows: no problems.
     uv run python tools/check_docs.py --strict
-    151 pages (11 brief, 9 concept, 19 decision, 13 design, 18 guide, 18 index, 2 plan, 41 record, 11 reference, 1 standard, 8 template)
+    156 pages (11 brief, 10 concept, 19 decision, 13 design, 19 guide, 19 index, 2 plan, 42 record, 12 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -97,7 +100,7 @@ push to `main` and `develop`.
 | Job | What it refuses |
 |---|---|
 | `rust` | Unformatted code, a clippy warning, natively or for the browser, a public item without documentation, a failing test or example of the documentation, a mutant of a fixture that panics the compiler, gives two answers or that the formatter changes (1,500 a run, from a fixed seed; [the fuzzer](../architecture/compiler.md#the-rules)), a broken link in the documentation of the code, a document under `libraries/` or `examples/` with a diagnostic or not in the canonical form (`make content`) |
-| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, a golden presentation that does not play to its end and back with the frames of `packages/player/test/golden/` ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)), a state of the page that breaks [the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks), an offline file that in Google Chrome asks for anything, reports an error, does not play to its end and back, lets a label out of its shape or a text below its contrast ([the browser playthrough](../architecture/runtime-and-player.md#the-browser-playthrough)), and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
+| `typescript` | TypeScript types that differ from the schemas of the plan and of the compiler's answers (`pnpm contracts:check`), a template of the offline file that differs from the player (`pnpm offline:check`), a CSS file of the tokens that differs from the themes (`pnpm tokens:check`), an embedded studio that differs from its sources (`pnpm studio:check`), a type error, a failing test of the runtime, the renderer, the player or the compiler in the browser, which compares its answers with the native ones, a golden presentation that does not play to its end and back with the frames of `packages/player/test/golden/` ([the golden playthrough](../architecture/runtime-and-player.md#the-golden-playthrough)), a state of the page that breaks [the accessibility checks](../architecture/runtime-and-player.md#the-accessibility-checks), an offline file that in Google Chrome asks for anything, reports an error, does not play to its end and back, lets a label out of its shape or a text below its contrast ([the browser playthrough](../architecture/runtime-and-player.md#the-browser-playthrough)), and an npm package whose license is outside the policy (`tools/check_npm_licenses.py`). The tests build their plans with the command line and the compiler's WebAssembly module, so the job installs Rust and its WebAssembly target too |
 | `licenses` | A Rust dependency whose license is not in `deny.toml`, a known security advisory, a crate from an unknown source. The list in `deny.toml` is the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md) |
 | `tools-and-docs` | A failing test of the tools, a step of a workflow that runs an action by a tag or a branch instead of the full hash of a commit (`make actions`: write `uses: <action>@<40 hexadecimal characters> # <version>`, since whoever controls an action can move its tag), a finding of the documentation standard, an asset set that breaks [rule 2 of the monorepo](../architecture/monorepo.md#the-rules) (`make assets`), a language fixture whose span misses its text, whose code is not in the registry, or whose valid document is not YAML 1.2 ([design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)), a code without its entry in [the reference of diagnostics](../reference/diagnostics.md) |
 | `commits` | A commit of the pull request whose message breaks [the rules of commit messages](#the-commit-messages), and a pull request with a `feat`, `fix` or `perf` commit that changes no page under `docs/` ([what a change documents](documentation-standard.md#what-a-change-documents)) |
@@ -318,6 +321,7 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `make check` and the job `typescript` check that the embedded studio matches its sources (`pnpm studio:check`); after changing the studio or what it bundles, run `pnpm studio`. |
 | 2026-12-11 | `make actions` refuses an action of a workflow that is not pinned by the hash of a commit. |
 | 2026-12-11 | The job `typescript` and `make check` also write the offline showroom (`pnpm showroom`), which proves that it builds. |
 | 2026-12-11 | A creation or a correction of what a person sees updates the showroom: the section "What a change shows", `make showroom-follow` in `make check` and in the job `commits` ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |

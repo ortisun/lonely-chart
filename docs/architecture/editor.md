@@ -56,7 +56,8 @@ code editor the splices it did not make and the panels a new state.
 *   **The history.** Each entry holds the inverse, the selection before and after, and the
     origin of the edit (design 10, contract 2).
 *   **The queue.** Calls to the session run one after another in the order they were made,
-    since the session will answer from a worker and the answers must apply in order.
+    since in the studio the session answers from a worker and the answers must apply in
+    order ([the shell of the studio](studio.md)).
 
 ## The rules
 
@@ -107,4 +108,5 @@ equals the session's and its plan equals the plan the text compiles to.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio runs the session in a worker ([the shell of the studio](studio.md)). |
 | 2026-12-12 | First written, with `packages/editor` and `applyPatch`. |

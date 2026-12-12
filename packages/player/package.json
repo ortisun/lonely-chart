@@ -10,6 +10,7 @@
     "@lonely-chart/visual-runtime": "workspace:*"
   },
   "devDependencies": {
-    "@lonely-chart/design-system": "workspace:*"
+    "@lonely-chart/design-system": "workspace:*",
+    "@lonely-chart/studio": "workspace:*"
   }
 }

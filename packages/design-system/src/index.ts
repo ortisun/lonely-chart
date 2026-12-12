@@ -15,3 +15,10 @@ export { Splitter, type SplitterOrientation, type SplitterProps, sizeAfterKey } 
 export { ToolButton, type ToolButtonProps } from "./tool-button.tsx";
 export { Tip, type TipText, TooltipBody } from "./tooltip.tsx";
 export { cssOfThemes, cssValue, declarations, variableOf } from "./tokens.ts";
+
+/**
+ * The id of the `<style>` element React Aria inserts for what can be pressed. A page whose
+ * policy forbids inline styles names an element with this id in its head, such as
+ * `<meta id="react-aria-pressable-style">`, and takes the rule from `styles.css`.
+ */
+export const PRESSABLE_STYLE_ID = "react-aria-pressable-style";

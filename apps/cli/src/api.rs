@@ -2,8 +2,9 @@
 //! ([design 10](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/10-the-studio.md),
 //! decision 7 and contract 3).
 //!
-//! `GET /<token>/api/documents/<path>` gives `{"path", "text", "digest"}`, or 304 when
-//! `If-None-Match` names the digest the file has. `PUT` with `{"text"}` writes the file by a
+//! `GET /<token>/api/documents/<path>` gives `{"path", "text", "digest", "files"}`, `files`
+//! being the files of the document's folder that it may name, or 304 when `If-None-Match`
+//! names the digest the file has. `PUT` with `{"text"}` writes the file by a
 //! new file and a rename, when `If-Match` names the digest it has, or makes a new document of
 //! the folder with `If-None-Match: *`. Each defense refuses with its own status and a message:
 //! 403 without the studio's header, from another origin or with a body that is not JSON; 404
@@ -84,10 +85,49 @@ fn read(session: &Session, request: &Request, wanted: &str) -> Reply {
             "The document is not UTF-8 text, so the studio cannot open it.",
         );
     };
+    let folder = file.parent().unwrap_or(std::path::Path::new("."));
     json(
         200,
-        &serde_json::json!({ "path": wanted, "text": source, "digest": digest }),
+        &serde_json::json!({ "path": wanted, "text": source, "digest": digest, "files": files_of(folder) }),
     )
+}
+
+/// The most files of a document's folder that a read lists.
+pub const MAX_LISTED_FILES: usize = 10_000;
+
+/// The files under `folder` that a document there may name, such as `diagrams/payment.mmd`:
+/// their paths from it, written with `/`, sorted. Folders whose name starts with a dot are
+/// skipped, as when the documents of a folder are found, links are not followed, and the
+/// list stops at [`MAX_LISTED_FILES`]. A file left out gives `LCL-R004` in the studio where
+/// the command line, which looks at the disk, finds it.
+fn files_of(folder: &std::path::Path) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut pending = vec![(folder.to_path_buf(), String::new())];
+    while let Some((path, prefix)) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&path) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            let relative = format!("{prefix}{name}");
+            if kind.is_dir() && !name.starts_with('.') {
+                pending.push((entry.path(), format!("{relative}/")));
+            } else if kind.is_file() {
+                if files.len() == MAX_LISTED_FILES {
+                    files.sort();
+                    return files;
+                }
+                files.push(relative);
+            }
+        }
+    }
+    files.sort();
+    files
 }
 
 fn write(session: &Session, request: &Request, wanted: &str) -> Reply {

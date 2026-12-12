@@ -59,6 +59,10 @@ define lists:
 | **The OSI model, and what TCP/IP implements** · `golden/osi-model/document.lcl` | The player with the story, as in [Play a story](play-a-story.md) |
 | **drafts/payment.lcl** · 1 error: open it to see where | "This document cannot be played", the errors as `validate` prints them, and a link back to all documents |
 
+Beside each document, **Open in the studio** opens it in the studio that `serve` carries,
+which follows the file without a reload
+([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
+
 Edit a document and save it, then reload its page in the browser: the server compiles the
 file again for that request. On the owner's laptop a request for the page of the OSI Model,
 compile included, took a median of 0.68 milliseconds
@@ -82,8 +86,8 @@ player runs only its own, and no other site may show a page of the server in a f
 
 ## Read and save a document, as the studio does
 
-The studio, when it is built, reads a document and saves it through the address
-`/<secret>/api/documents/<path>` of the same server. A program can do the same. This run, on
+The studio reads a document through the address `/<secret>/api/documents/<path>` of the same
+server, and will save it there when its code editor arrives. A program can do the same. This run, on
 2026-12-12, served a folder holding `payment.lcl`, read it, saved a longer title, then tried
 to save again with the digest it had read first, then from another origin:
 
@@ -92,7 +96,7 @@ curl -s -H 'X-Lonely-Chart: 1' http://127.0.0.1:4790/<secret>/api/documents/paym
 ```
 
 ```text
-{"digest":"43-13f8d794fd4f608f","path":"payment.lcl","text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves\n"}
+{"digest":"43-13f8d794fd4f608f","files":["payment.lcl"],"path":"payment.lcl","text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves\n"}
 ```
 
 ```bash
@@ -132,10 +136,12 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 ## Limits
 
-*   **No automatic reload.** The page does not follow the file; reload it after saving.
-*   **The player, and the save the studio will use.** The studio that `serve` will host is
-    not built ([design 10](../../architecture/designs/10-the-studio.md)); the address of the
-    documents is ready for it.
+*   **No automatic reload of the player.** The player's page does not follow the file;
+    reload it after saving. The studio follows it by itself
+    ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
+*   **The studio does not save yet.** It reads through the address of the documents; its
+    code editor, which will save there, is the next step of
+    [design 10](../../architecture/designs/10-the-studio.md).
 *   **One person, one computer.** The server is not for sharing over a network; to give a
     story to someone, send its [offline file](share-a-story-as-one-file.md).
 
@@ -151,6 +157,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The list links each document to the studio, and the read of a document gives the files of its folder ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | Read and save a document through the address of the documents, with its refusals ([the note](../../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-11 | Correction: a script that reads only the first line, with `| head -1`, leaves the server running. |
 | 2026-12-11 | First written, with `serve` ([the note](../../verification/2026-12-11-serve.md)). |

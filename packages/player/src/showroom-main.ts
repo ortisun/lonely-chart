@@ -9,7 +9,7 @@ import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
 import { LAYOUTS, STORIES } from "virtual:golden-stories";
-import { CONTROLS } from "virtual:studio-controls";
+import { CONTROLS, SHELL } from "virtual:studio-controls";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
@@ -18,13 +18,14 @@ import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { didacticLines, storyFeatures } from "./showroom/stories.ts";
-import { studioTiles } from "./showroom/studio.ts";
+import { shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
 import "./styles.css";
 import "./timelines.css";
 import "@lonely-chart/design-system/styles.css";
+import "@lonely-chart/studio/shell.css";
 import "./showroom.css";
 
 const COMPONENTS = shownComponents(STORIES);
@@ -115,7 +116,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -176,14 +177,33 @@ function build(): void {
   const studio = section(
     "studio",
     "Studio controls",
-    "Every control of the design system of the studio, in each of its states and in both themes, rendered from packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
-    element("div", { class: "sr-controls-grid" }, ...studioTiles(CONTROLS)),
+    "The shell of the studio in each of its states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
+    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, drawShellScene), ...studioTiles(CONTROLS)),
   );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
   const main = element("main", { class: "sr-main" }, stories, layout, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
+}
+
+/**
+ * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
+ * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
+ */
+function drawShellScene(stage: HTMLElement, theme: ThemeName): void {
+  const plan = SHELL.plan;
+  const story = plan.stories[0];
+  const scene = story?.scenes[0];
+  if (!story || !scene) return;
+  const svg = canvas(`The canvas of the studio: ${scene.title ?? scene.id}, at the end of the scene`);
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(theme));
+  const index = new PlanIndex(plan);
+  requestAnimationFrame(() => {
+    renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);
+    renderer.render(frameAt(index, { story: story.id, path: [scene.id], timeMs: scene.durationMs }));
+  });
 }
 
 function count(value: number, word: string): string {

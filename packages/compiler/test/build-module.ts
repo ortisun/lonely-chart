@@ -7,6 +7,8 @@ import { join, relative, resolve } from "node:path";
 
 import type { TestProject } from "vitest/node";
 
+import { buildWasm } from "../scripts/wasm.mjs";
+
 const repository = resolve(import.meta.dirname, "../../..");
 
 /** One step of the rehearsal of a studio's session, with the native answer as JSON text. */
@@ -47,11 +49,8 @@ function filesUnder(folder: string, base = folder): string[] {
 }
 
 export default function setup(project: TestProject): void {
-  execFileSync(
-    "cargo",
-    ["build", "-q", "-p", "lcl-wasm", "--target", "wasm32-unknown-unknown", "--profile", "wasm"],
-    { cwd: repository, stdio: ["ignore", "ignore", "inherit"] },
-  );
+  // The module the studio embeds, built the same way (packages/compiler/scripts/wasm.mjs).
+  const module = buildWasm();
   const paths = ["valid", "invalid"].flatMap((kind) =>
     readdirSync(join(repository, "tests/fixtures", kind))
       .map((name) => `tests/fixtures/${kind}/${name}/document.lcl`)
@@ -81,6 +80,6 @@ export default function setup(project: TestProject): void {
       native: native[path] as Native,
     };
   });
-  project.provide("compilerModule", join(repository, "target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm"));
+  project.provide("compilerModule", module);
   project.provide("documents", documents);
 }

@@ -83,6 +83,7 @@ synonyms for them. The entries are in alphabetical order.
 | Rate function | The function that shapes the progress of an animation, from 0 to 1, such as `smooth`, `linear` or `thereAndBack` ([the animation engine](../architecture/animation-engine.md)). |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
+| Region of the studio | One of the areas of the studio that F6 and Shift F6 move between, such as the top bar and the canvas; each takes the focus itself, so a screen reader names it ([the studio](studio.md#the-keys)). |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Route | The points of a connector between two boxes that automatic layout placed: an orthogonal line from the side of one box to the side of the other, around the boxes between, written into the plan as `route` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
@@ -100,9 +101,10 @@ synonyms for them. The entries are in alphabetical order.
 | Spotlight | The action that points at its targets: they take the thick border of `color.spotlight`, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
 | Standard fonts of PDF | The 14 fonts every reader of PDF holds, such as Helvetica and Courier, which a PDF can use without carrying them. The PDF of **Export frame** draws its text with them, so it refuses a character they do not have ([the player](player.md#export-frame)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
+| State of a surface | What a list, a panel or a canvas of the studio shows besides its content: an empty state that names the next action, a loading state shown only after 300 milliseconds, and an error state that says what failed and what to do ([the studio](studio.md#the-states-of-the-canvas)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
-| Studio | The surface where a story is made. |
+| Studio | The surface where a story is made: a page that `lonely-chart serve` carries inside the binary, at `/<secret>/studio/`. Its shell is built, and opens a document, draws its first scene, counts its problems and follows the file; editing in it is not built yet ([the shell of the studio](../architecture/studio.md)). |
 | Syntax tree | What the parse pass produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
 | Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
@@ -117,6 +119,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Region of the studio and State of a surface, and Studio says what is built, with the shell of the studio. |
 | 2026-12-12 | Export frame and Standard fonts of PDF, with scene export. |
 | 2026-12-12 | Design system and Design token, with the design system; a spotlight's border is `color.spotlight`. |
 | 2026-12-12 | Digest of a document, with the save of `serve`. |

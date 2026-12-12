@@ -17,4 +17,6 @@ declare module "virtual:studio-controls" {
   import type { RenderedSpecimen } from "@lonely-chart/design-system/specimens";
   /** Every control of the design system, with the markup of each state, rendered when the page was built. */
   export const CONTROLS: ReadonlyArray<RenderedSpecimen>;
+  /** Every state of the shell of the studio around a golden presentation, with its plan. */
+  export const SHELL: { readonly plan: import("@lonely-chart/contracts").Plan; readonly states: ReadonlyArray<import("@lonely-chart/studio/specimens").RenderedShellState> };
 }

@@ -243,7 +243,7 @@ to the standard error and ends with the status 2.
 ### `serve`
 
 Plays the documents of a folder in the browser, from a server on this computer, compiling
-each document when its page is asked for.
+each document when its page is asked for, and serves the studio it carries.
 
 | | |
 |---|---|
@@ -253,16 +253,17 @@ each document when its page is asked for.
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/` and a line on how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
 | **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`, by a new file and a rename |
-| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio is not built |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio since 2026-12-12 ([design 10](../architecture/designs/10-the-studio.md), decision 8) |
 
 `<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
 start. The addresses under it:
 
 | Address | Answer |
 |---|---|
-| `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors |
+| `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors, with a link **Open in the studio** |
 | `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
-| `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest"}` of the document, or `304` when `If-None-Match` names its digest. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
+| `/<secret>/studio/` | The page of [the studio](studio.md), which reads the document named by `?path=<path>`; its files are under the same address, such as `/<secret>/studio/lcl_wasm.wasm`. `/<secret>/studio` answers `308` to it, keeping the query |
+| `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "files"}` of the document, or `304` when `If-None-Match` names its digest. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
 | `/<secret>` | `308`, to `/<secret>/` |
 | Anything else | `404` |
 
@@ -281,11 +282,21 @@ sentence that says why:
 | A body of at most 8 MiB, the limit of a document | `413`, without reading the rest |
 | To save, `If-Match` with the digest the file has now; to make a new document, `If-None-Match: *` and no file at the path | `412`; a stale digest answers `{"message", "digest"}` with the digest the file has |
 
+`files` lists the files of the document's folder that it may name, such as `diagrams/payment.mmd`,
+by their paths from that folder, sorted, so the studio's compiler reports a missing file
+(`LCL-R004`) as the command line does. Folders whose name starts with a dot are skipped,
+links are not followed, and the list stops at 10,000 files. A read of the OSI Model, alone in
+its folder, on 2026-12-12, with its text cut here:
+
+```text
+{"digest":"31f0-b7b364132e5cc420","files":["document.lcl"],"path":"osi/document.lcl","text":"lcl: 1.0\ndocument:\n  id: osi-model\n  title: The OSI model, a…"}
+```
+
 The digest is the length of the text and its 64-bit FNV-1a hash in hexadecimal, such as
 `43-13f8d794fd4f608f`. It tells a change of the file apart; the secret and the checks above
 protect the folder, not the digest. A path is looked up among the documents of the
 folder and never joined to it. Every reply carries a content security policy with
-`frame-ancestors 'none'`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
+`frame-ancestors 'none'`, the studio's files the policy of [the studio](studio.md#the-policy-of-the-page), `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
 `X-Content-Type-Options: nosniff`. Run from the root of the repository:
 
 ```bash
@@ -308,8 +319,8 @@ and the status 2.
 ## Not built
 
 A bundle of a library, `.lclib`, is not built: `build --package` packs a presentation.
-`serve` hosts the player; the studio it will also host is not built, and `serve` does not
-open a bundle.
+`serve` hosts the player and the studio, whose editing is not built yet, and does not open a
+bundle.
 
 The command line does not draw pictures. To export a scene, open it in the player (`serve`,
 or the file from `build --html`) and choose **Export frame**
@@ -319,6 +330,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` serves the studio it carries at `/<secret>/studio/`, links each document of its list to it, and the read of a document lists the files of its folder ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The command line draws no picture: a scene exports from **Export frame** in the player ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-12 | Bundles: `build --package` writes `<name>.lcpkg`, `validate` and `build` take a bundle, and `unpack` writes its files into a new folder ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |

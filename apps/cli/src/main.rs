@@ -5,6 +5,7 @@ mod offline;
 mod package;
 mod report;
 mod serve;
+mod studio;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

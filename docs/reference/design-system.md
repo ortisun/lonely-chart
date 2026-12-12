@@ -229,6 +229,29 @@ elsewhere; the shell gives the system through `PlatformContext`, which is `"othe
 | `keyLabel(["Mod", "K"], "other")` | `"Ctrl+K"` |
 | `keyLabel(["Mod", "Shift", "Z"], "mac")` | `"⌘⇧Z"` |
 
+## Run under a strict policy
+
+React Aria inserts a `<style>` element for what can be pressed, with the rule
+`[data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; }` in an anonymous layer,
+so a touch scrolls instead of starting a press. A page whose content security policy has no
+`'unsafe-inline'` in `style-src`, such as [the studio's](studio.md#the-policy-of-the-page),
+blocks that element. The design system's `styles.css` carries the same rule, and such a page
+names React Aria's element in its head so React Aria finds it and inserts nothing:
+
+```html
+<meta id="react-aria-pressable-style" />
+```
+
+| | |
+|---|---|
+| **Export** | `PRESSABLE_STYLE_ID`, the string `"react-aria-pressable-style"` |
+| **Limits** | React Aria inserts a second style, `overscroll-behavior: contain`, only while a dialog is open on Safari of an iPhone or an iPad; under the studio's policy that one is blocked, and a scroll there can reach the page behind the dialog |
+| **Since** | 2026-12-12 |
+
+`packages/design-system/test/controls.test.tsx` renders a button and checks that React Aria
+inserts the rule `styles.css` carries under that id, and inserts nothing when the page names
+it, so an update of React Aria that changes either fails the test.
+
 ## The tokens as CSS variables
 
 Every token of `libraries/themes/` is a CSS variable named by its path, `--lc-` and the path
@@ -290,4 +313,5 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Run under a strict policy: React Aria's rule for what can be pressed, carried in `styles.css`, and `PRESSABLE_STYLE_ID`. |
 | 2026-12-12 | The package, with its eleven controls, the tokens as CSS variables and the specimens of the showroom ([design 10](../architecture/designs/10-the-studio.md), build step 4). |
