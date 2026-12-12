@@ -20,8 +20,12 @@ line reports when a bundle is refused.
 A bundle, `<name>.lcpkg`, is a ZIP archive of one strict form. Its first file,
 `manifest.yaml`, lists every other file with its size and its SHA-256, a checksum that
 changes when one byte changes, and the version and checksum of each library the document
-imports. Then come `document.lcl` and the files its views name with `source`, and nothing
-else: the bundle is made from what the document names, never from what lies in its folder.
+imports, and names the document. Then come the document, under the name of its spelling,
+`document.lcl.xml` for XML or `document.lcl` for YAML, and the files its views name with
+`source`, and nothing else: the bundle is made from what the document names, never from what
+lies in its folder ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). A bundle written before, which holds a document of XML
+under `document.lcl`, is still read, and `unpack` writes that document as
+`document.lcl.xml`.
 
 ```mermaid
 flowchart LR
@@ -142,14 +146,16 @@ explains every code.
 | The archive was made or changed by another program | `` error[LCL-R020]: The archive is not a bundle that this version reads: ... `` | Write it again with `build --package` |
 | The compiler holds a newer version of a library | `` warning[LCL-R031]: The bundle was written with the library ... `` | Play the story and check it; the bundle is still used |
 
-`fmt` and `serve` work on `.lcl` documents and answer a bundle with the status 2 and the
+`fmt` and `serve` work on documents, `.lcl.xml` and `.lcl`, and answer a bundle with the status 2 and the
 advice to unpack it first.
 
 ## Limits
 
 *   **A bundle holds a presentation**: one document, its `.mmd`, `.svg` and `.png` files,
-    the libraries of your own it imports, at `libraries/<owner>/<name>/library.lcl`, and the
-    generated layers it reads, at `generated/<repository>.lcl`. A
+    the libraries of your own it imports, at `libraries/<owner>/<name>/library.lcl.xml` or
+    `library.lcl`, and the generated layers it reads, at `generated/<repository>.lcl.xml` or
+    `.lcl`, each in the spelling the folder holds it in. A folder that holds one of them in
+    both spellings is refused, `LCL-R023`, since a bundle would carry two texts of one file. A
     library has a bundle of its own, `library.lcpkg`, which `unpack` writes into a story's
     folder ([Make and share a library of your own](../libraries/make-and-share-a-library.md)).
 *   **Names are ASCII letters, digits, `.`, `_` and `-`**, at most 8 levels deep and 240
@@ -180,6 +186,7 @@ advice to unpack it first.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A bundle keeps its document, its libraries and its layers under the names of their spelling, and its manifest names the document ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | A bundle holds the generated layers its document reads. |
 | 2026-12-12 | A story's bundle carries the libraries of your own it imports, and a library has a bundle of its own. |
 | 2026-12-12 | A Mermaid file that is a link is refused by the compiler, `LCL-R033`, before the bundle is written ([design 23](../../architecture/designs/23-mermaid-views.md)). |

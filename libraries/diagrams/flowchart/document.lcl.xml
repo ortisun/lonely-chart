@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="flowchart" title="A request to a web service" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="user" title="User"/>
+      <entity id="balancer" title="Load balancer"/>
+      <entity id="web-1" title="Web server 1"/>
+      <entity id="web-2" title="Web server 2"/>
+      <entity id="database" title="Database"/>
+    </entities>
+    <relations>
+      <relation id="requests" from="user" to="balancer"/>
+      <relation id="spreads-1" from="balancer" to="web-1"/>
+      <relation id="spreads-2" from="balancer" to="web-2"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- A flowchart drawn from its Mermaid file. Each appearance binds a part of the file, by
+         its name or its address, to an entity, a relation or a name of its own. -->
+    <mermaid id="request" source="diagrams/request.mmd">
+      <appearances>
+        <appearance entity="user" node="user"/>
+        <appearance entity="balancer" node="balancer"/>
+        <appearance entity="web-1" node="web1"/>
+        <appearance entity="web-2" node="web2"/>
+        <appearance entity="database" node="store"/>
+        <appearance relation="requests" edge="user>balancer"/>
+        <appearance relation="spreads-1" edge="balancer>web1"/>
+        <appearance relation="spreads-2" edge="balancer>web2"/>
+        <appearance id="cache-check" node="cache"/>
+        <appearance id="miss" edge="cache>store"/>
+      </appearances>
+    </mermaid>
+  </views>
+
+  <stories>
+    <story id="main" audience="developer">
+      <objectives>
+        <objective id="follow-a-request">
+          <statement>Say where a request goes before a page is sent.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-way-in" view="request" covers="follow-a-request">
+          <actions>
+            <reveal target="user requests balancer"/>
+            <reveal target="spreads-1 web-1 spreads-2 web-2"/>
+          </actions>
+        </scene>
+        <scene id="the-cache" covers="follow-a-request">
+          <actions>
+            <reveal target="cache-check"/>
+            <spotlight target="cache-check"/>
+            <reveal target="miss database"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

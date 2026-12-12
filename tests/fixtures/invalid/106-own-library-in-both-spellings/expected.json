@@ -1,0 +1,21 @@
+{
+  "summary": "The story's folder holds a library of the author's own in both spellings, `library.lcl.xml` and `library.lcl`: `LCL-R044` names both and asks to keep one, and the reference to its component is not reported again.",
+  "diagnostics": [
+    {
+      "code": "LCL-R044",
+      "severity": "error",
+      "message": "The story's folder holds the library `acme/billing` twice, as `libraries/acme/billing/library.lcl.xml` and as `libraries/acme/billing/library.lcl`. Keep one of them: the XML one is the primary spelling.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 14
+        },
+        "end": {
+          "line": 10,
+          "column": 26
+        },
+        "text": "acme/billing"
+      }
+    }
+  ]
+}

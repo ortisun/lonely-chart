@@ -874,3 +874,121 @@ fn the_bundle_of_a_library_holds_its_file_alone() {
         lcl_package::write_library("acme/billing", "lcl: 1.0\0", "x").expect_err("refused");
     assert_eq!(refused[0].code, "LCL-R027");
 }
+
+/// The flow of [`DOCUMENT`] in XML, the primary spelling (decision record 43).
+fn xml_document() -> String {
+    lcl::convert::convert(DOCUMENT, lcl::Syntax::Yaml, lcl::Syntax::Xml).expect("it converts")
+}
+
+#[test]
+fn a_document_is_kept_under_the_name_of_its_spelling() {
+    let xml = xml_document();
+    let given = files(&[("diagrams/flow.mmd", MERMAID)]);
+    let bytes = write(&xml, &given, "lonely-chart 0.0.0").expect("packs");
+    let bundle = read(&bytes).bundle.expect("read back");
+    let held: Vec<&str> = bundle.files().map(|(path, _)| path).collect();
+    assert_eq!(held, ["diagrams/flow.mmd", "document.lcl.xml"]);
+    assert_eq!(bundle.document_name(), "document.lcl.xml");
+    assert_eq!(bundle.syntax(), lcl::Syntax::Xml);
+    assert_eq!(bundle.document(), xml.as_bytes());
+    let in_xml = lcl::compile_as(&xml, bundle.syntax(), &bundle)
+        .plan
+        .expect("a plan");
+    let in_yaml = lcl::compile_in(DOCUMENT, &bundle).plan.expect("a plan");
+    assert_eq!(in_xml.to_json(), in_yaml.to_json());
+
+    // A document of YAML keeps the name `document.lcl`.
+    let bundle = read(&write(DOCUMENT, &given, "x").expect("packs"))
+        .bundle
+        .expect("read back");
+    assert_eq!(bundle.document_name(), "document.lcl");
+    assert_eq!(bundle.syntax(), lcl::Syntax::Yaml);
+}
+
+#[test]
+fn a_bundle_written_before_record_42_keeps_its_xml_at_document_lcl_and_is_still_read() {
+    let xml = xml_document();
+    let files: [(&str, &[u8]); 2] = [
+        ("diagrams/flow.mmd", MERMAID),
+        ("document.lcl", xml.as_bytes()),
+    ];
+    let old = craft(
+        &[
+            entry(MANIFEST, &manifest_of(&files)),
+            entry("diagrams/flow.mmd", MERMAID),
+            entry("document.lcl", xml.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    let reading = read(&old);
+    let bundle = reading.bundle.expect("an old bundle is read");
+    assert!(reading.refusals.is_empty(), "{:?}", reading.refusals);
+    assert_eq!(bundle.document_name(), "document.lcl");
+    assert_eq!(
+        bundle.syntax(),
+        lcl::Syntax::Xml,
+        "told apart by its first character"
+    );
+    let compilation = lcl::compile_as(&xml, bundle.syntax(), &bundle);
+    assert!(compilation.plan.is_some(), "{:?}", compilation.diagnostics);
+
+    // A manifest that names a document of another name is refused.
+    let renamed = String::from_utf8(manifest_of(&files))
+        .unwrap()
+        .replace("document: document.lcl\n", "document: story.lcl\n");
+    let crafted = craft(
+        &[
+            entry(MANIFEST, renamed.as_bytes()),
+            entry("diagrams/flow.mmd", MERMAID),
+            entry("document.lcl", xml.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(
+        &crafted,
+        "LCL-R025",
+        "is not `document.lcl.xml` or `document.lcl`",
+    );
+}
+
+#[test]
+fn a_library_and_a_layer_travel_in_the_spelling_the_folder_holds_and_once() {
+    let library =
+        lcl::convert::convert(OWN_LIBRARY, lcl::Syntax::Yaml, lcl::Syntax::Xml).expect("converts");
+    let xml_path = "libraries/acme/billing/library.lcl.xml";
+    let bytes = write(OWN_DOCUMENT, &files(&[(xml_path, library.as_bytes())]), "x")
+        .expect("a story packs with its library in XML");
+    let bundle = read(&bytes).bundle.expect("and reads back");
+    let held: Vec<&str> = bundle.files().map(|(path, _)| path).collect();
+    assert_eq!(held, ["document.lcl", xml_path]);
+    assert_eq!(bundle.imports()[0].sha256, sha256(library.as_bytes()));
+    let plan = lcl::compile_in(OWN_DOCUMENT, &bundle).plan.expect("a plan");
+    assert_eq!(plan.model.components[0].id, "billing.invoice");
+
+    // Both spellings of one library are one file twice.
+    let refused = write(
+        OWN_DOCUMENT,
+        &files(&[
+            (xml_path, library.as_bytes()),
+            (OWN_PATH, OWN_LIBRARY.as_bytes()),
+        ]),
+        "x",
+    )
+    .expect_err("refused");
+    assert_eq!(refused[0].code, "LCL-R023", "{refused:?}");
+
+    assert_eq!(
+        lcl_package::content::Kind::of("generated/platform.lcl.xml"),
+        Some(lcl_package::content::Kind::Layer)
+    );
+    assert_eq!(
+        lcl_package::content::Kind::of(xml_path),
+        Some(lcl_package::content::Kind::Library)
+    );
+
+    // The bundle of a library of XML holds `library.lcl.xml`.
+    let packed = lcl_package::write_library("acme/billing", &library, "x").expect("packs");
+    let bundle = read(&packed).bundle.expect("reads back");
+    assert_eq!(bundle.document_name(), "library.lcl.xml");
+    assert_eq!(bundle.syntax(), lcl::Syntax::Xml);
+}

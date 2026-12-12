@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="block-diagram" title="The parts of a web application" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="browser" title="Browser"/>
+      <entity id="cdn" title="Content delivery network"/>
+      <entity id="balancer" title="Load balancer"/>
+      <entity id="app" title="Application"/>
+      <entity id="cache" title="Cache"/>
+      <entity id="database" title="Database"/>
+      <entity id="queue" title="Queue"/>
+      <entity id="worker" title="Worker"/>
+    </entities>
+    <relations>
+      <relation id="loads" from="browser" to="cdn"/>
+      <relation id="calls" from="browser" to="balancer"/>
+      <relation id="forwards" from="balancer" to="app"/>
+      <relation id="reads-cache" from="app" to="cache"/>
+      <relation id="stores" from="app" to="database"/>
+      <relation id="enqueues" from="app" to="queue"/>
+      <relation id="takes" from="worker" to="queue"/>
+      <relation id="writes" from="worker" to="database"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- A canvas whose boxes write no position: the compiler lays them out in layers along the
+         relations, from left to right, and routes each connector around the boxes between. -->
+    <canvas id="parts" layout="right">
+      <appearances>
+        <appearance entity="browser" shape="rectangle"/>
+        <appearance entity="cdn" shape="rectangle" size="300, 80"/>
+        <appearance entity="balancer" shape="rectangle"/>
+        <appearance entity="app" shape="rectangle"/>
+        <appearance entity="cache" shape="rectangle"/>
+        <appearance entity="database" shape="rectangle"/>
+        <appearance entity="queue" shape="rectangle"/>
+        <appearance entity="worker" shape="rectangle"/>
+        <appearance relation="loads"/>
+        <appearance relation="calls"/>
+        <appearance relation="forwards"/>
+        <appearance relation="reads-cache"/>
+        <appearance relation="stores"/>
+        <appearance relation="enqueues"/>
+        <appearance relation="takes"/>
+        <appearance relation="writes"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="developer">
+      <objectives>
+        <objective id="name-the-parts">
+          <statement>Name the parts a request passes through, and the work done later.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-front" view="parts" covers="name-the-parts">
+          <actions>
+            <reveal target="browser cdn loads"/>
+            <reveal target="balancer calls"/>
+          </actions>
+        </scene>
+        <scene id="the-back" covers="name-the-parts">
+          <actions>
+            <reveal target="app forwards"/>
+            <reveal target="cache reads-cache database stores"/>
+          </actions>
+        </scene>
+        <scene id="later" covers="name-the-parts">
+          <actions>
+            <reveal target="queue enqueues worker takes writes"/>
+            <spotlight target="worker"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

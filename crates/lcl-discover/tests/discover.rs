@@ -42,7 +42,8 @@ fn repository(name: &str, files: &[(&str, &str)]) -> PathBuf {
 #[test]
 fn the_sample_gives_the_document_kept_beside_this_test() {
     let found = discover(&sample(), &options(), &Limits::default()).unwrap();
-    let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/payment-platform/document.lcl");
+    let kept =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/payment-platform/document.lcl.xml");
     if std::env::var_os("LCL_WRITE_DISCOVERY").is_some() {
         std::fs::write(&kept, &found.document).unwrap();
     }
@@ -64,14 +65,14 @@ fn the_sample_points_at_its_code_its_interface_and_its_tests() {
         .unwrap()
         .document;
     // Contract 1 of design 26: the lines of `capturePayment`.
+    // The document is written in XML, the primary spelling (decision record 43).
+    assert!(document.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<lcl "));
     assert!(
-        document.contains(
-            "    path: src/payments.ts\n    symbol: capturePayment\n    lines: [58, 65]\n"
-        )
+        document.contains(r#" path="src/payments.ts" symbol="capturePayment" lines="58, 65"/>"#)
     );
-    assert!(document.contains("    kind: interface\n    claim: documented\n    repository: payment-platform\n    path: openapi.json\n    operation: POST /payments/{id}/capture\n"));
-    assert!(document.contains("    test:\n      - a captured payment cannot be captured again\n"));
-    assert!(document.contains("root: examples/repositories/payment-platform"));
+    assert!(document.contains(r#"<interface id="openapi-post-payments-id-capture" claim="documented" repository="payment-platform" path="openapi.json" operation="POST /payments/{id}/capture"/>"#), "{document}");
+    assert!(document.contains("<name>a captured payment cannot be captured again</name>"));
+    assert!(document.contains(r#"root="examples/repositories/payment-platform""#));
     assert!(lcl::check(&document).is_empty());
 }
 
@@ -142,8 +143,8 @@ fn the_revision_is_read_from_git_through_packed_references() {
     );
     let found = discover(&folder.join("src"), &Options::default(), &Limits::default()).unwrap();
     assert_eq!(found.revision, "2222222222222222222222222222222222222222");
-    assert!(found.document.contains("root: src"));
-    assert!(found.document.contains("path: a.ts"));
+    assert!(found.document.contains(r#"root="src""#));
+    assert!(found.document.contains(r#"path="a.ts""#));
 }
 
 #[test]
@@ -201,8 +202,8 @@ fn two_files_that_export_one_name_give_two_entities() {
         ],
     );
     let found = discover(&folder, &options(), &Limits::default()).unwrap();
-    assert!(found.document.contains("- id: a-start"));
-    assert!(found.document.contains("- id: b-start"));
+    assert!(found.document.contains(r#"<entity id="a-start""#));
+    assert!(found.document.contains(r#"<entity id="b-start""#));
 }
 
 /// A copy of the sample, with each text replaced in every file, and no Git around it.
@@ -276,14 +277,14 @@ fn a_regeneration_keeps_identifiers_and_what_the_author_names() {
         document.contains(URL),
         "the address of the old layer is kept"
     );
-    assert!(document.contains("- id: capture-payment\n"));
-    assert!(document.contains("- id: src-payments-capture-payment\n"));
+    assert!(document.contains(r#"<entity id="capture-payment""#));
+    assert!(document.contains(r#"<source id="src-payments-capture-payment""#));
     // The renamed function is a new entity, and the old one, which the author names, is kept
     // with its records, stale at the revision where they last held.
-    assert!(document.contains("- id: return-payment\n"));
-    assert!(document.contains("- id: refund-payment\n"));
+    assert!(document.contains(r#"<entity id="return-payment""#));
+    assert!(document.contains(r#"<entity id="refund-payment""#));
     assert!(
-        document.contains(&format!("stale: {REVISION}")),
+        document.contains(&format!(r#"stale="{REVISION}""#)),
         "{document}"
     );
     let regeneration = again.regeneration.as_ref().unwrap();
@@ -305,7 +306,7 @@ fn a_regeneration_keeps_identifiers_and_what_the_author_names() {
     // The author's document still compiles over the new layer.
     let mut layer_and_author = std::collections::BTreeMap::new();
     layer_and_author.insert(
-        "generated/payment-platform.lcl".to_owned(),
+        "generated/payment-platform.lcl.xml".to_owned(),
         document.clone(),
     );
     let package = Texts(layer_and_author);

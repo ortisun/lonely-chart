@@ -47,11 +47,11 @@ layer of the sample was written at the commit `076d833`, so the same commit is g
 ```bash
 lonely-chart explore examples/repositories/payment-platform \
   --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd \
-  --out generated/payment-platform.lcl --dry-run
+  --out generated/payment-platform.lcl.xml --dry-run
 ```
 
 ```text
-Would run the tests of `payment-platform` at 076d833 in Seatbelt and rewrite the claims of `generated/payment-platform.lcl`. Nothing was run.
+Would run the tests of `payment-platform` at 076d833 in Seatbelt and rewrite the claims of `generated/payment-platform.lcl.xml`. Nothing was run.
 The folder is copied without `.git` into `/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0`, removed after the run, and this runs there:
   /usr/bin/sandbox-exec -p <the profile below> /opt/homebrew/Cellar/node/26.13.1_3/bin/node --test --test-reporter=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/reporter.mjs --test-reporter-destination=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/results.jsonl
 The code sees only these variables: PATH=/opt/homebrew/Cellar/node/26.13.1_3/bin:/usr/bin:/bin, HOME=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/home, TMPDIR=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/tmp, LANG=C.UTF-8, TZ=UTC, NO_COLOR=1.
@@ -77,12 +77,12 @@ Run the same command without `--dry-run`:
 ```bash
 lonely-chart explore examples/repositories/payment-platform \
   --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd \
-  --out generated/payment-platform.lcl
+  --out generated/payment-platform.lcl.xml
 ```
 
 ```text
 Ran the tests of `payment-platform` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 19 passed and 0 failed.
-Raised 13 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl`.
+Raised 13 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl.xml`.
 6 tests that ran are cited by no record of the layer, and change nothing.
 ```
 
@@ -126,7 +126,7 @@ purpose with `assert.fail`:
 
 ```text
 Ran the tests of `repo` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 18 passed and 1 failed.
-Raised 12 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl`.
+Raised 12 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl.xml`.
 note: `test-payments-a-declined-card-fails-the-payment` stays `unverified`: its test `a declined card fails the payment` in `test/payments.test.ts` failed.
 6 tests that ran are cited by no record of the layer, and change nothing.
 ```
@@ -145,7 +145,7 @@ the tests anew. `explore` refuses a layer read at another commit than the folder
 
 | What it prints | Why | What to do |
 |---|---|---|
-| `` error: `explore` rewrites the claims of a generated layer: name it with `--out`. `` | No layer was named | Give `--out generated/<repository>.lcl` |
+| `` error: `explore` rewrites the claims of a generated layer: name it with `--out`. `` | No layer was named | Give `--out generated/<repository>.lcl.xml` |
 | `` error: The layer was read at `076d833`, and the folder is at `9eb480e`: ... `` | The layer and the folder are at different commits | Regenerate the layer with `discover --regenerate`, or give the folder's commit with `--revision` |
 | `` error: The tests of this repository run with `jest --ci`, and `explore` runs only `node --test`, ... `` | Another test runner | Not supported yet |
 | `` error: `explore` runs a repository's code only inside the sandbox of the operating system, and bubblewrap is not installed: ... `` | No sandbox here | Install bubblewrap, on macOS or Linux |

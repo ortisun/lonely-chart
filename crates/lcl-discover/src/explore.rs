@@ -773,34 +773,22 @@ fn parse(results: &str, copy: &Path) -> Vec<Ended> {
         .collect()
 }
 
-/// The layer with the claim of each record of `changes` replaced: the line `claim:` of the
-/// record whose line `- id:` names it, as discovery writes them.
+/// The layer with the claim of each record of `changes` replaced, in the spelling the layer
+/// is written in, by one transaction of the compiler, which keeps every other byte: an XML
+/// layer as discovery writes it, or one of YAML written before decision record 43.
 fn rewrite(layer: &str, changes: &BTreeMap<&str, &str>) -> Result<String, Refusal> {
-    let mut text = String::with_capacity(layer.len());
-    let mut current: Option<&str> = None;
-    let mut done = 0;
-    for line in layer.split_inclusive('\n') {
-        let bare = line.trim_end_matches('\n');
-        if let Some(id) = bare.strip_prefix("  - id: ") {
-            current = changes.get_key_value(id).map(|(id, _)| *id);
-        }
-        match current.and_then(|id| changes.get(id).map(|claim| (id, claim))) {
-            Some((_, claim)) if bare.starts_with("    claim: ") => {
-                text.push_str("    claim: ");
-                text.push_str(claim);
-                text.push('\n');
-                current = None;
-                done += 1;
-            }
-            _ => text.push_str(line),
-        }
-    }
-    if done != changes.len() {
-        return Err(Refusal::Unreadable(
-            "The layer is not written as discovery writes it: a record's `claim` was not found under its `id`. Regenerate it with `discover --regenerate`.".to_owned(),
-        ));
-    }
-    Ok(text)
+    use lcl::transaction::{Operation, Transaction, Value, apply};
+    let operations = changes
+        .iter()
+        .map(|(id, claim)| Operation::set(&format!("evidence/{id}/claim"), Value::text(claim)))
+        .collect();
+    apply(layer, &Transaction::new(operations))
+        .map(|applied| applied.source)
+        .map_err(|_| {
+            Refusal::Unreadable(
+                "The layer is not written as discovery writes it: a record's `claim` was not found under its `id`. Regenerate it with `discover --regenerate`.".to_owned(),
+            )
+        })
 }
 
 /// At most `most` bytes of a regular file, when it is one and is text.
@@ -852,14 +840,29 @@ mod tests {
     }
 
     #[test]
-    fn a_rewrite_changes_only_the_claims_it_names() {
-        let layer = "evidence:\n  - id: a\n    kind: test\n    claim: unverified\n  - id: b\n    kind: test\n    claim: unverified\n";
+    fn a_rewrite_changes_only_the_claims_it_names_in_either_spelling() {
+        let layer = "lcl: 1.0\nevidence:\n  - id: a\n    kind: test\n    claim: unverified\n  - id: b\n    kind: test\n    claim: unverified\n";
         let changes = BTreeMap::from([("b", "test-backed")]);
         assert_eq!(
             rewrite(layer, &changes).unwrap(),
-            "evidence:\n  - id: a\n    kind: test\n    claim: unverified\n  - id: b\n    kind: test\n    claim: test-backed\n"
+            "lcl: 1.0\nevidence:\n  - id: a\n    kind: test\n    claim: unverified\n  - id: b\n    kind: test\n    claim: test-backed\n"
         );
         assert!(rewrite(layer, &BTreeMap::from([("c", "test-backed")])).is_err());
+
+        let xml = lcl::convert::convert(layer, lcl::Syntax::Yaml, lcl::Syntax::Xml).unwrap();
+        let rewritten = rewrite(&xml, &changes).unwrap();
+        assert!(
+            rewritten.contains(r#"<test id="a" claim="unverified"/>"#),
+            "{rewritten}"
+        );
+        assert!(
+            rewritten.contains(r#"<test id="b" claim="test-backed"/>"#),
+            "{rewritten}"
+        );
+        assert_eq!(
+            rewritten.len(),
+            xml.len() + "test-backed".len() - "unverified".len()
+        );
     }
 
     /// Runs started together get a folder each, and none removes another's: with names from

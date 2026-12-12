@@ -133,7 +133,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 32 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 37 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -1489,8 +1489,12 @@ fn a_document_in_xml_goes_through_a_bundle_and_unpacks_under_its_xml_name() {
     let bundle = folder.join("document.lcpkg");
     let output = run(&["validate", bundle.to_str().unwrap()]);
     assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
-    // The bundle keeps `document.lcl`; on disk the extension decides the spelling, so the
-    // document of XML comes out as `document.lcl.xml`, byte for byte.
+    // The bundle keeps the document under the name of its spelling, and unpacks it as it
+    // was, byte for byte (decision record 43).
+    let read = lcl_package::read(&std::fs::read(&bundle).unwrap())
+        .bundle
+        .expect("a bundle");
+    assert_eq!(read.document_name(), "document.lcl.xml");
     let copy = folder.join("unpacked");
     let _ = std::fs::remove_dir_all(&copy);
     let output = run(&["unpack", bundle.to_str().unwrap(), copy.to_str().unwrap()]);
@@ -1656,6 +1660,49 @@ fn copy_fixture(fixture: &str, name: &str) -> PathBuf {
 }
 
 #[test]
+fn a_library_of_xml_packs_and_unpacks_under_its_xml_name() {
+    let first = copy_fixture("valid/105-own-library-in-xml", "own-library-xml-first");
+    let library = first.join("libraries/acme/billing/library.lcl.xml");
+    let output = run(&["build", "--package", library.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let bundle = first.join("libraries/acme/billing/library.lcpkg");
+    let read = lcl_package::read(&std::fs::read(&bundle).unwrap())
+        .bundle
+        .expect("a bundle");
+    assert_eq!(read.document_name(), "library.lcl.xml");
+
+    let second = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-xml-second");
+    let _ = std::fs::remove_dir_all(&second);
+    std::fs::create_dir_all(&second).unwrap();
+    std::fs::copy(first.join("document.lcl"), second.join("document.lcl")).unwrap();
+    let output = run(&["unpack", bundle.to_str().unwrap(), second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        std::fs::read(second.join("libraries/acme/billing/library.lcl.xml")).unwrap(),
+        std::fs::read(&library).unwrap()
+    );
+    assert!(!second.join("libraries/acme/billing/library.lcl").exists());
+    let output = run(&["validate", second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    // The story's bundle carries the library in its spelling.
+    let output = run(&[
+        "build",
+        "--package",
+        second.join("document.lcl").to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let story = lcl_package::read(&std::fs::read(second.join("document.lcpkg")).unwrap())
+        .bundle
+        .expect("a bundle");
+    let held: Vec<&str> = story.files().map(|(path, _)| path).collect();
+    assert_eq!(
+        held,
+        ["document.lcl", "libraries/acme/billing/library.lcl.xml"]
+    );
+}
+
+#[test]
 fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it() {
     let first = copy_fixture("valid/92-own-library", "own-library-first");
     let library = first.join("libraries/acme/billing/library.lcl");
@@ -1747,12 +1794,16 @@ fn a_generated_layer_is_checked_has_no_plan_and_travels_in_the_bundle_of_its_sto
         "{}",
         stdout(&output)
     );
-    assert!(elsewhere.join("generated/payment-platform.lcl").is_file());
+    assert!(
+        elsewhere
+            .join("generated/payment-platform.lcl.xml")
+            .is_file()
+    );
     let output = run(&["validate", elsewhere.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
 
     // Without its layer, the document reports where it looked.
-    std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl")).unwrap();
+    std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl.xml")).unwrap();
     let output = run(&["validate", elsewhere.join("document.lcl").to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
     assert!(
@@ -1837,7 +1888,7 @@ fn unpack_checks_a_library_before_it_writes_it() {
 
 #[test]
 fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
-    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered.lcl");
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered.lcl.xml");
     let _ = std::fs::remove_file(&out);
     let out_text = out.to_string_lossy().into_owned();
     let arguments = [
@@ -1860,7 +1911,7 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     );
     let written = std::fs::read_to_string(&out).unwrap();
     let kept = std::fs::read_to_string(
-        root().join("crates/lcl-discover/tests/payment-platform/document.lcl"),
+        root().join("crates/lcl-discover/tests/payment-platform/document.lcl.xml"),
     )
     .unwrap();
     assert_eq!(written, kept);
@@ -1891,7 +1942,12 @@ fn discover_makes_the_folder_of_a_generated_layer_that_a_document_reads() {
         layer.to_str().unwrap(),
     ]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert!(layer.is_file());
+    // A layer named `.lcl` is written in YAML, the spelling its name gives.
+    assert!(
+        std::fs::read_to_string(&layer)
+            .unwrap()
+            .starts_with("lcl: 1.0\n")
+    );
     std::fs::write(
         story.join("document.lcl"),
         "lcl: 1.0\ndocument: {id: lifecycle, title: Lifecycle}\ngenerated:\n  - repository: payment-platform\noverrides:\n  model:\n    entities:\n      - {id: capture-payment, title: Capture the payment}\n",
@@ -1908,7 +1964,7 @@ fn discover_regenerates_a_layer_and_keeps_what_the_authors_document_names() {
     let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("regenerated-layer");
     let _ = std::fs::remove_dir_all(&story);
     std::fs::create_dir_all(&story).unwrap();
-    let layer = story.join("generated/payment-platform.lcl");
+    let layer = story.join("generated/payment-platform.lcl.xml");
     let layer_text = layer.to_str().unwrap();
     let first = run(&[
         "discover",
@@ -1949,6 +2005,11 @@ fn discover_regenerates_a_layer_and_keeps_what_the_authors_document_names() {
     ];
     let output = run(&arguments);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        std::fs::read_to_string(&layer)
+            .unwrap()
+            .starts_with("<?xml")
+    );
     let shown = stdout(&output);
     assert!(
         shown.contains("Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment` and the record `src-payments-capture-payment`."),
@@ -2068,7 +2129,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
     }
     let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("explored-layer");
     let _ = std::fs::remove_dir_all(&story);
-    let layer = story.join("generated/payment-platform.lcl");
+    let layer = story.join("generated/payment-platform.lcl.xml");
     let layer_text = layer.to_str().unwrap();
     let revision = "076d833c88aebe2da6ed245dddd7b36daf2badcd";
     let sample = "examples/repositories/payment-platform";
@@ -2120,7 +2181,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
         "{printed}"
     );
     let after = std::fs::read_to_string(&layer).unwrap();
-    assert_eq!(after.matches("claim: test-backed").count(), 13);
+    assert_eq!(after.matches(r#"claim="test-backed""#).count(), 13);
     let valid = run(&["validate", layer_text]);
     assert!(valid.status.success(), "{}", stdout(&valid));
 

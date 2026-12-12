@@ -332,7 +332,7 @@ Three things carry a version, each for a different reader.
 |---|---|---|
 | The product: the command line, the studio, the player, and every crate and package of the repository, under one number | The tag on `main`, and the workspace manifests | A command, an option or a programming interface changed or left |
 | The language | The first line of a document, `lcl: <major>.<minor>` | A document that was valid is refused or means something else. It has no patch number, because a correction of the compiler changes the product version |
-| A content library, an asset set, a theme, a motion library | Its manifest; for a library of components, the `version` of `document` in its `library.lcl`, and the `version` of each import of it; for an asset set, the `version` of its `manifest.yaml` | A component, a property, a state, a transition, an asset or a token that documents use changed or left |
+| A content library, an asset set, a theme, a motion library | Its manifest; for a library of components, the `version` of `document` in its `library.lcl.xml`, and the `version` of each import of it; for an asset set, the `version` of its `manifest.yaml` | A component, a property, a state, a transition, an asset or a token that documents use changed or left |
 
 A release of the product states which language versions it reads. A content library states
 the language version it needs, in its first line. Until packages exist, the official
@@ -351,6 +351,7 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library of components carries its version in its `library.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The branch of a finished feature is deleted in its worktree, on `develop`, before the worktree is removed: elsewhere `git branch -d` refuses it. |
 | 2026-12-12 | Every change gets a new branch in a worktree of its own, and the merge ends by removing the worktree and the branch ([the owner's rule](../project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | `make check` and the job `rust` check that the compiler and its WebAssembly build depend on no crate of discovery (`make boundaries`). |

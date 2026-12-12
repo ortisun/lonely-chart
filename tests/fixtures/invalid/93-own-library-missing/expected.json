@@ -4,7 +4,7 @@
     {
       "code": "LCL-R005",
       "severity": "error",
-      "message": "There is no library `acme/billing`: the story's folder holds no `libraries/acme/billing/library.lcl`. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.",
+      "message": "There is no library `acme/billing`: the story's folder holds no `libraries/acme/billing/library.lcl.xml`, nor `libraries/acme/billing/library.lcl` in YAML. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.",
       "span": {
         "start": {
           "line": 10,

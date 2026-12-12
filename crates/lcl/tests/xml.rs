@@ -117,11 +117,13 @@ fn the_xsd_is_a_schema_xmllint_compiles() {
 
 /// Every valid fixture of YAML, written in XML, reads into the same plan with the same
 /// diagnostics, is written in the same XML again from its YAML, is in the canonical form,
-/// and validates against the XSD.
+/// and validates against the XSD. A fixture that holds a twin of XML, `document.lcl.xml`
+/// beside its `document.lcl`, gives the same plan and diagnostics in both spellings.
 #[test]
 fn every_valid_fixture_means_the_same_in_xml() {
     let lint = xmllint();
     let mut failures = String::new();
+    let mut twins = 0;
     for folder in folders(&repository().join("tests/fixtures/valid")) {
         let label = name(&folder);
         let yaml = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
@@ -146,6 +148,25 @@ fn every_valid_fixture_means_the_same_in_xml() {
         );
         if plans.0 != plans.1 {
             let _ = writeln!(failures, "{label}: the plans differ");
+        }
+        // A fixture whose spelling matters holds its twin of XML, committed so that `make xml`
+        // validates it and a reader sees both spellings side by side: it is the conversion of
+        // its YAML, comments included, and gives the same plan and diagnostics.
+        if let Ok(twin) = std::fs::read_to_string(folder.join("document.lcl.xml")) {
+            let from_twin = lcl::compile_as(&twin, Syntax::Xml, &package);
+            if errors(&from_twin.diagnostics) != errors(&from_xml.diagnostics) {
+                let _ = writeln!(failures, "{label}: the diagnostics of its twin differ");
+            }
+            if from_twin.plan.map(|plan| plan.to_json()) != plans.1 {
+                let _ = writeln!(failures, "{label}: the plan of its twin differs");
+            }
+            if twin != xml {
+                let _ = writeln!(
+                    failures,
+                    "{label}: its twin is not its YAML in XML; write it again with `lonely-chart convert --to xml`"
+                );
+            }
+            twins += 1;
         }
         let back = lcl::convert::convert(&xml, Syntax::Xml, Syntax::Yaml).expect("back to YAML");
         let again = lcl::convert::convert(&back, Syntax::Yaml, Syntax::Xml).expect("again in XML");
@@ -175,6 +196,7 @@ fn every_valid_fixture_means_the_same_in_xml() {
         }
     }
     assert!(failures.is_empty(), "{failures}");
+    assert_eq!(twins, 3, "the fixtures 02, 06 and 82 hold a twin of XML");
 }
 
 /// The golden presentations are written in XML. Each, written in YAML and read again, gives

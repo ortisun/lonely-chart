@@ -10,8 +10,9 @@ use lcl_discover::{Limits, Options, Refusal};
 use crate::UNUSABLE_INPUT;
 
 /// Read the repository in `folder` and write its document to `out`, making its folder when
-/// missing, or to `<repository>.lcl` in the current folder. An existing file is never
-/// overwritten.
+/// missing, or to `<repository>.lcl.xml` in the current folder. An existing file is never
+/// overwritten. The document is written in XML, the primary spelling, unless `out` ends in
+/// `.lcl`, which names a document of YAML (decision record 43).
 pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
         Ok(found) => found,
@@ -19,9 +20,20 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
     };
     notes(&found);
     let target = out.map_or_else(
-        || Path::new(&format!("{}.lcl", found.repository)).to_path_buf(),
+        || {
+            Path::new(&format!(
+                "{}{}",
+                found.repository,
+                lcl::Syntax::Xml.extension()
+            ))
+            .to_path_buf()
+        },
         Path::to_path_buf,
     );
+    let document = match spelled(&found.document, &target) {
+        Ok(document) => document,
+        Err(status) => return status,
+    };
     if target.exists() {
         eprintln!(
             "error: `{}` exists, and discovery never overwrites a file. Remove it, give another with `--out`, or replace a generated layer with `--regenerate`.",
@@ -35,7 +47,7 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty() && !parent.exists())
         .map_or(Ok(()), std::fs::create_dir_all);
-    if let Err(error) = made.and_then(|()| std::fs::write(&target, &found.document)) {
+    if let Err(error) = made.and_then(|()| std::fs::write(&target, &document)) {
         eprintln!("error: `{}` cannot be written: {error}.", target.display());
         return ExitCode::from(UNUSABLE_INPUT);
     }
@@ -44,9 +56,11 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
 }
 
 /// Discover the repository in `folder` again over the generated layer at `out`, and write
-/// the new layer in its place in one step (decision record 34). The author's documents are
-/// the `.lcl` files beside the layer's folder `generated` that name its repository under
-/// `generated`; what they name is kept while its code is gone.
+/// the new layer in its place in one step (decision record 34), in the spelling its name
+/// gives: XML for `.lcl.xml`, YAML for a layer of `.lcl` written before decision record 43.
+/// The author's documents are the documents, `.lcl.xml` or `.lcl`, beside the layer's folder
+/// `generated` that name its repository under `generated`; what they name is kept while its
+/// code is gone.
 pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
     let Some(target) = out else {
         eprintln!("error: `--regenerate` replaces a generated layer: name it with `--out`.");
@@ -88,7 +102,11 @@ pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitC
         Err(refusal) => return refused(&refusal),
     };
     notes(&found);
-    if let Err(error) = crate::replace_file(target, found.document.as_bytes()) {
+    let document = match spelled(&found.document, target) {
+        Ok(document) => document,
+        Err(status) => return status,
+    };
+    if let Err(error) = crate::replace_file(target, document.as_bytes()) {
         eprintln!("error: `{}` cannot be written: {error}.", target.display());
         return ExitCode::from(UNUSABLE_INPUT);
     }
@@ -177,9 +195,23 @@ pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| "it is not text in UTF-8".to_owned())
 }
 
+/// The document discovery gave, in XML, written in the spelling the name of `target` gives:
+/// as it is for `.lcl.xml` or any other name, in YAML for `.lcl`.
+fn spelled(document: &str, target: &Path) -> Result<String, ExitCode> {
+    if lcl::Syntax::of_path(target) != Some(lcl::Syntax::Yaml) {
+        return Ok(document.to_owned());
+    }
+    lcl::convert::convert(document, lcl::Syntax::Xml, lcl::Syntax::Yaml).map_err(|_| {
+        eprintln!(
+            "error: the layer cannot be written in YAML without changing what it means. Name it `.lcl.xml`, the primary spelling."
+        );
+        ExitCode::from(UNUSABLE_INPUT)
+    })
+}
+
 /// The names and texts of the author's documents that read the layer at `layer`: the
-/// regular `.lcl` files of the folder that holds its folder `generated`, each naming
-/// `repository` under `generated`. A link is not followed.
+/// regular documents, `.lcl.xml` or `.lcl`, of the folder that holds its folder `generated`,
+/// each naming `repository` under `generated`. A link is not followed.
 fn authors_of(layer: &Path, repository: &str) -> (Vec<String>, Vec<String>) {
     let mut found = Vec::new();
     let story = layer
@@ -205,7 +237,7 @@ fn authors_of(layer: &Path, repository: &str) -> (Vec<String>, Vec<String>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().is_none_or(|extension| extension != "lcl") {
+        if lcl::Syntax::of_path(&path).is_none() {
             continue;
         }
         let Ok(text) = read_text(&path) else { continue };

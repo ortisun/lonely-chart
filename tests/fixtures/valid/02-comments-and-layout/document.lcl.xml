@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A document written by hand, with the layout a person leaves behind.
+     The parser keeps every comment and every space of this file.
+     the version of the language -->
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <!-- four spaces of indentation in this mapping -->
+  <document id="comments-and-layout" title="Comments, quotes and layout" language="en"/>
+
+  <model>
+    <entities>
+      <!-- The order of this list is the order of the source, not of the screen. -->
+      <entity id="sender" title="Sender → network">
+        <description>A literal block scalar keeps its line breaks.
+  And its inner indentation.
+</description>
+      </entity>
+
+      <!-- extra spaces before and after the value -->
+      <entity id="receiver" title="Receiver">
+        <description>A folded block scalar joins these lines with a space.</description>
+      </entity>
+    </entities>
+    <relations>
+      <!-- a flow mapping -->
+      <relation id="sends-to" from="sender" to="receiver" label="sends a message"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- a sequence at the indentation of its key, which YAML allows -->
+    <canvas id="wire" size="1920, 1080">
+      <appearances>
+        <appearance entity="sender" shape="rectangle" at="320, 480" size="360, 120" text="Sender"/>
+        <appearance entity="receiver" shape="rectangle" at="1240, 480" size="360, 120" text="Receiver"/>
+        <appearance relation="sends-to" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="anyone">
+      <objectives>
+        <objective id="see-the-message">
+          <statement>See that a message goes from the sender to the receiver.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="only-scene" view="wire" covers="see-the-message">
+          <actions>
+            <reveal target="sender"/>
+            <reveal target="receiver"/>
+            <!-- a relation is revealed like an entity -->
+            <reveal target="sends-to"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+<!-- A comment at the end of the file, after the last value. -->

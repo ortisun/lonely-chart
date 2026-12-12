@@ -29,7 +29,7 @@ fn main() {
                     .extension()
                     .is_some_and(|extension| extension.eq_ignore_ascii_case("mmd"))
                     || lcl::library::name_at(file)
-                        .is_some_and(|name| lcl::library::path_of(&name) == **file)
+                        .is_some_and(|name| lcl::library::paths_of(&name).contains(*file))
             })
             .filter_map(|file| {
                 Some((

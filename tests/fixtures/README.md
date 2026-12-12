@@ -13,6 +13,15 @@ fixtures of the reader of XML: `xml/valid/` and `xml/invalid/`, each folder with
 it (`"xsd"`). `LCL_WRITE_FIXTURES=1 cargo test -p lcl --test xml` writes their diagnostics
 again ([the XML spelling](../../docs/reference/xml.md#the-checks)).
 
+Three valid fixtures where the spelling matters, `02-comments-and-layout`, `06-units` and
+`82-mermaid-flowchart-and-canvas`, also hold a twin of XML, `document.lcl.xml`: their YAML in
+XML, comments included, which `make xml` validates and the test `xml` holds to the same plan
+and diagnostics. After a change of such a document, write its twin again with
+`lonely-chart convert --to xml` once the old twin is removed. The files a document reads may be
+in either spelling: fixture 46 reads its generated layer in XML, fixture 105 its library in
+XML, and fixtures 106 and 107 refuse a folder that holds a library or a layer in both
+([decision record 43](../../docs/architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+
 The rules, the list of fixtures and the questions the owner decides are in
 [design 3](../../docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md).
 

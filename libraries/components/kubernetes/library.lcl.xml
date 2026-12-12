@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="kubernetes" title="Components for stories about Kubernetes" version="0.1.1" language="en"/>
+
+  <components>
+    <!-- A Pod: one or more containers that share a network address and run on one node. Its
+         phase says where it is in its life, as the Pod's status reports it. -->
+    <component id="pod" title="Pod" initial="pending">
+      <states>
+        <state name="pending" text="Pending"/>
+        <state name="running" text="Running"/>
+        <state name="succeeded" text="Succeeded"/>
+        <state name="failed" text="Failed"/>
+        <state name="unknown" text="Unknown"/>
+      </states>
+      <transitions>
+        <transition from="pending" to="running"/>
+        <transition from="pending" to="failed"/>
+        <transition from="running" to="succeeded"/>
+        <transition from="running" to="failed"/>
+        <transition from="running" to="unknown"/>
+        <transition from="unknown" to="running"/>
+        <transition from="unknown" to="failed"/>
+      </transitions>
+    </component>
+    <!-- A container of a Pod. Its state is the one the kubelet reports for it. -->
+    <component id="container" title="Container" initial="waiting">
+      <states>
+        <state name="waiting" text="Waiting"/>
+        <state name="running" text="Running"/>
+        <state name="terminated" text="Terminated"/>
+      </states>
+      <transitions>
+        <transition from="waiting" to="running"/>
+        <transition from="waiting" to="terminated"/>
+        <transition from="running" to="terminated"/>
+        <transition from="terminated" to="waiting"/>
+        <transition from="terminated" to="running"/>
+      </transitions>
+    </component>
+  </components>
+</lcl>
