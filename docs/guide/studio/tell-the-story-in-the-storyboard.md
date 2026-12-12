@@ -1,0 +1,116 @@
+---
+title: "Tell the story in the storyboard"
+type: guide
+area: studio
+date: 2026-12-12
+summary: "Read the scenes of a story as cards under the canvas, choose the scene the canvas and the inspector show, move a scene with the keyboard, and see on which card the problems are."
+---
+
+# Tell the story in the storyboard
+
+The storyboard stands under the studio's canvas and shows the scenes of a story as a row of
+cards, in the order the story plays them. A card says the scene's number, its name, its
+view, how many steps it shows, how long it lasts and how many problems it has. You choose a
+card to see its scene on the canvas and in the inspector, and you move a card with the
+keyboard to change the order of the story, as one step of undo. This page walks the OSI
+Model's six scenes, moves one, and lists what can go wrong. It starts where
+[Open a document in the studio](open-a-document-in-the-studio.md) ends: `serve` running and
+the OSI Model open.
+
+## What a card says
+
+```mermaid
+flowchart LR
+    plan["the plan<br/>stories, scenes, steps"] -- "each scene" --> card["a card<br/>number, name, view,<br/>steps, length"]
+    diag["the diagnostics<br/>each with its path"] -- "inside the scene's path" --> card
+    card -- "a click, the arrows" --> canvas["the canvas and the inspector<br/>show that scene"]
+    card -- "Space, the arrows, Space" --> core["the editor's core<br/>one move of the scene"]
+```
+
+The diagram shows where a card's words come from. The storyboard reads the plan the
+compiler gives, so a card counts what a viewer sees: its **steps** are the actions that show
+something, a `wait` being time rather than a step, and its **view** is the one it names or
+the one the scene before leaves it in. A diagnostic whose path falls inside the scene is
+counted on its card.
+
+## Choose the scene the canvas shows
+
+1.  **Read the row of cards.** The OSI Model has six: Seven layers, Two hosts, Down the
+    sender, Across the cable, Up the receiver and What TCP/IP implements. The first is
+    chosen, outlined in the accent color.
+2.  **Click Across the cable.** The canvas draws the end of that scene, after the scenes a
+    viewer passes through to reach it, and the top bar says "Across the cable". The
+    inspector, with nothing selected, shows **This scene**: its title, and its **View**,
+    which says "hosts, from before" because the scene names none.
+3.  **Press the arrow right.** With the focus on a card, the arrows choose the scene after
+    or before, Home the first and End the last.
+
+![The studio with the card Across the cable chosen in the storyboard under the canvas: the canvas draws the two hosts with the message on the cable, the top bar says Across the cable, the inspector shows This scene with View hosts, from before, and six cards each say their view, steps and length](../../assets/studio/storyboard-light.jpg)
+
+## Move a scene
+
+1.  **Press End, then Space.** Space picks up the last card, What TCP/IP implements. The
+    status line says "Picked up What TCP/IP implements, scene 6 of 6. The arrows move it,
+    Space puts it down, Escape cancels."
+2.  **Press the arrow left twice.** The card moves two places, dashed and raised, and the
+    status line says "What TCP/IP implements, now scene 4 of 6." Nothing is written yet.
+3.  **Press Space.** The card is put down: the status line says "Moved What TCP/IP
+    implements to scene 4 of 6.", the scene's text moves in the code, and the file is saved
+    one second later.
+4.  **Press Ctrl Z, Cmd Z on a Mac.** The move is one step of the history, with the drags,
+    the inspector's edits and the typing of the code.
+
+**Escape** while a card is held puts it back where it was and writes nothing. From the run
+of 2026-12-12, the scenes of the file read, in order, after the move:
+
+```text
+seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cable, up-the-receiver
+```
+
+![The storyboard while What TCP/IP implements is held: its card, dashed and raised, stands fourth, and Across the cable and Up the receiver have moved right](../../assets/studio/storyboard-moving-light.jpg)
+
+## When it goes wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| A red mark with "!" and a number at the corner of a card | The scene has that many errors, such as a misspelled target in one of its actions. Open the count of problems in the top bar, or click the card and read the code |
+| An amber mark with a triangle | The scene has warnings. They do not stop the story from playing |
+| "This document has no story yet. Add one in the code to see its scenes here." | The plan has no story, or the document does not compile yet. Correct it in the code |
+| "Not moved:" and a message of the compiler | The move would add an error to the document, so nothing changed. Read the message, and change the order in the code if the scene must move |
+| A drag of a box is refused: "Its place at the end of this scene comes from a move of the scene Down the sender." | A `move` in an earlier scene places the box at the end of the scene chosen. Change the `to` of that move in the code |
+
+## Limits
+
+*   **The cards follow the order the story is written in.** The scenes of a choice do not
+    yet sit in a lane under the scene that offers them; a card says how many choices its
+    scene offers.
+*   **A card is moved with the keyboard only.** A drag of a card with the pointer is not
+    built.
+*   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
+    title changes in the inspector.
+*   **The actions of a scene are not listed yet.** The inspector's "In this scene", with the
+    actions, their durations and "Add an action", comes next
+    ([design 10](../../architecture/designs/10-the-studio.md), decision 21).
+*   **The canvas shows the end of the scene.** Choosing the moment after one action of the
+    scene comes with "In this scene".
+
+## What was measured
+
+On 2026-12-12, in Google Chrome with Playwright, light and dark, with no message in the
+console: a click on a card showed its scene on the canvas 16 to 54 milliseconds later, a
+card put down was said 107 to 110 milliseconds after Space, the file held the new order
+within 1.5 seconds, Cmd Z gave back the golden file, and the storyboard measured 136 pixels
+high ([the note](../../verification/2026-12-12-the-storyboard.md)).
+
+## Related pages
+
+*   [Change properties in the inspector](change-properties-in-the-inspector.md): the scene's title and view, with nothing selected.
+*   [The studio, "The storyboard"](../../reference/studio.md#the-storyboard): every part of a card, every key and what is said.
+*   [The plan, "A scene"](../../reference/plan.md#a-scene): what the plan says of a scene, which the cards read.
+*   [The shell of the studio](../../architecture/studio.md): the regions and how F6 moves between them.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-12 | First written, with the storyboard ([the note](../../verification/2026-12-12-the-storyboard.md)). |

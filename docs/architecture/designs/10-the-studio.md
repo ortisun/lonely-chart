@@ -495,3 +495,21 @@ Each is one branch, with its test or fixture first.
     source of a position, the lock of an expression (decision 15) and "In this scene"
     (decision 21) wait for the storyboard. The studio's script grew by 67,091 bytes, 19,945
     with gzip, mostly for the collections of the `Select`, which the palette shares.
+*   **2026-12-12.** The first part of step 9, the storyboard, is built
+    ([the note](../../verification/2026-12-12-the-storyboard.md)). Decided while building,
+    with the reasons: the cards follow the order the story is written in, the order the
+    player plays when no choice is made, and the lanes of a choice (decision 20) come in their
+    own branch, since the OSI Model, the first golden presentation, has none; a card counts
+    the plan's steps, not the text's actions, because a `wait` shows nothing; the scene on
+    screen is the studio's state, like the zoom, so choosing a card writes nothing and a
+    document never records where it was looked at; the canvas draws a later scene at the end
+    of the path a viewer takes to it, the runtime's `pathTo`, so a box an earlier `move`
+    placed stands where the player shows it, and the drag of such a box is refused naming the
+    scene of the `move`; choosing a scene lets go of the selection, whose boxes may not be in
+    the new scene; a card is a WAI-ARIA option of a list box across, the arrows choosing as
+    they do in a list, Space picking up and putting down as decision 21 says, with Escape to
+    cancel, nothing written until the card is put down, and the drop one `move` transaction
+    of origin `storyboard` sent with `keepValid`; the inspector's empty **View** of a scene
+    says the view the scene starts in. "In this scene" (decision 21) waits for the plan to say
+    which action of the text wrote each step. The studio's script grew by 7,691 bytes, 2,314
+    with gzip.

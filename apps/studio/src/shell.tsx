@@ -1,11 +1,11 @@
 // The shell of the studio (design 10, decision 11; design 2, contracts 3 and 4): the top bar,
-// the code and the canvas, the regions that are built, the code splitting the canvas behind a
-// window splitter. Each surface has its empty state, which names the next action, its loading
+// the code, the canvas, the inspector and the storyboard, the regions that are built, each
+// behind a window splitter. Each surface has its empty state, which names the next action, its loading
 // state after 300 milliseconds, and its error state, which says what failed and what to do.
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
-import { Code, SlidersHorizontal } from "lucide-react";
+import { Code, GalleryHorizontal, SlidersHorizontal } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
@@ -40,6 +40,21 @@ export interface InspectorRegion {
   readonly onWidthChange: (width: number) => void;
   readonly panel: ReactNode;
 }
+
+/** The storyboard's region: whether it shows, its height, and the panel in it. */
+export interface StoryboardRegion {
+  readonly open: boolean;
+  /** Its height in pixels, between {@link STORYBOARD_MIN} and {@link STORYBOARD_MAX}. */
+  readonly height: number;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onHeightChange: (height: number) => void;
+  readonly panel: ReactNode;
+}
+
+/** The lowest, the first and the highest height of the storyboard, in pixels (design 10, decision 11). */
+export const STORYBOARD_MIN = 112;
+export const STORYBOARD_HEIGHT = 136;
+export const STORYBOARD_MAX = 320;
 
 /** The narrowest, the first and the widest width of the inspector, in pixels (design 10, decision 11). */
 export const INSPECTOR_MIN = 240;
@@ -84,6 +99,16 @@ export interface ShellProps {
   readonly selection?: SelectionRegion | undefined;
   /** The inspector, once a document is open. */
   readonly inspector?: InspectorRegion | undefined;
+  /** The storyboard, once a document is open. */
+  readonly storyboard?: StoryboardRegion | undefined;
+  /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
+  readonly scene?: ScenePlace | null | undefined;
+}
+
+/** A scene of a story. */
+export interface ScenePlace {
+  readonly story: string;
+  readonly scene: string;
 }
 
 /** The selection as the canvas shows it (design 10, decision 10). */
@@ -135,10 +160,18 @@ function firstError(diagnostics: readonly Reported[]): string | null {
   return error ? `line ${error.start.line}: ${error.message}` : null;
 }
 
-/** The place the canvas shows: the first scene of the first story, named by the story's title and the scene's, or by the scene's alone when the story has none. */
-export function placeOf(plan: Plan): { story: string; scene: string; label: string } | null {
-  const story = plan.stories[0];
-  const scene = story?.scenes[0];
+/**
+ * The place the canvas shows: the scene chosen, while the plan still has it, otherwise the
+ * first scene of the first story; named by the story's title and the scene's, or by the
+ * scene's alone when the story has none.
+ *
+ * @example
+ * placeOf(plan, { story: "main", scene: "two-hosts" }); // { story: "main", scene: "two-hosts", label: "Two hosts" }
+ */
+export function placeOf(plan: Plan, chosen: ScenePlace | null = null): { story: string; scene: string; label: string } | null {
+  const wanted = chosen ? plan.stories.find((each) => each.id === chosen.story) : undefined;
+  const story = wanted?.scenes.some((each) => each.id === chosen?.scene) ? wanted : plan.stories[0];
+  const scene = story?.scenes.find((each) => each.id === chosen?.scene) ?? story?.scenes[0];
   if (!story || !scene) return null;
   const sceneTitle = scene.title ?? scene.id;
   return { story: story.id, scene: scene.id, label: story.title ? `${story.title}, ${sceneTitle}` : sceneTitle };
@@ -162,7 +195,8 @@ function CanvasSurface({
   listHref,
   hasCode,
   selection,
-}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection"> & { readonly hasCode: boolean }) {
+  scene,
+}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene"> & { readonly hasCode: boolean }) {
   const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
@@ -198,7 +232,7 @@ function CanvasSurface({
           </Message>
         );
       }
-      const place = placeOf(surface.plan);
+      const place = placeOf(surface.plan, scene ?? null);
       if (!place) {
         return (
           <Message role="status" title="This document has no scene to show yet.">
@@ -244,28 +278,31 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, scene }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
   const inspectorRegion = useRef<HTMLElement>(null);
+  const storyboardRegion = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [regions] = useState(() => [top, codeRegion, canvas, inspectorRegion]);
+  const shell = useRef<HTMLDivElement>(null);
+  const [regions] = useState(() => [top, codeRegion, canvas, inspectorRegion, storyboardRegion]);
   useRegionKeys(regions);
   // The width goes through a variable set from script, as the page's policy allows no inline
   // style in its markup.
   useLayoutEffect(() => {
     body.current?.style.setProperty("--studio-code-width", `${code?.width ?? CODE_MIN}px`);
     body.current?.style.setProperty("--studio-inspector-width", `${inspector?.width ?? INSPECTOR_WIDTH}px`);
-  }, [code?.width, inspector?.width]);
+    shell.current?.style.setProperty("--studio-storyboard-height", `${storyboard?.height ?? STORYBOARD_HEIGHT}px`);
+  }, [code?.width, inspector?.width, storyboard?.height]);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const plan = surface.kind === "document" ? surface.plan : null;
-  const place = plan ? placeOf(plan) : null;
+  const place = plan ? placeOf(plan, scene ?? null) : null;
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
   const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === "warning").length;
   const showsDocument = surface.kind === "document";
   return (
-    <div className="studio-shell">
+    <div ref={shell} className="studio-shell">
       <header ref={top} className="studio-top" tabIndex={-1} aria-label="Top bar">
         <nav className="studio-place" aria-label="Where you are">
           <a className="studio-link" href={listHref}>
@@ -279,6 +316,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
+        {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
         {/* Play opens the file as serve compiles it, so it is offered only when that compiles. */}
         {showsDocument && playHref && plan && errors === 0 ? (
           <Button variant="primary" onPress={() => window.location.assign(playHref)}>
@@ -325,7 +363,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           </>
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} />
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} />
           {selection ? (
             <p className="studio-announce" aria-live="polite">
               {selection.spoken}
@@ -352,6 +390,25 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           </>
         ) : null}
       </div>
+      {showsDocument && storyboard ? (
+        <>
+          <Splitter
+            label="Resize the storyboard"
+            orientation="horizontal"
+            pane="end"
+            value={storyboard.height}
+            min={STORYBOARD_MIN}
+            max={STORYBOARD_MAX}
+            folded={!storyboard.open}
+            controls="studio-storyboard"
+            onChange={storyboard.onHeightChange}
+            onFoldChange={(folded) => storyboard.onOpenChange(!folded)}
+          />
+          <section ref={storyboardRegion} id="studio-storyboard" className="studio-storyboard" tabIndex={-1} aria-label="Storyboard" hidden={!storyboard.open}>
+            {storyboard.panel}
+          </section>
+        </>
+      ) : null}
       <ModalDialog
         isOpen={problemsOpen}
         onOpenChange={setProblemsOpen}

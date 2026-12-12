@@ -29,7 +29,9 @@ import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./r
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
-import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, Shell, type Surface, placeOf } from "./shell.tsx";
+import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, STORYBOARD_MIN, type ScenePlace, Shell, type Surface, placeOf } from "./shell.tsx";
+import { StoryboardPanel } from "./storyboard-panel.tsx";
+import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection } from "./inspector-panel.tsx";
 
@@ -47,6 +49,12 @@ export const INSPECTOR_PREFERENCE = "lonely-chart:studio:inspector";
 
 /** The inspector's place when nothing is kept: open, 288 pixels wide. */
 const INSPECTOR_DEFAULT = { open: true, width: INSPECTOR_WIDTH };
+
+/** Where the studio keeps the storyboard's place between visits; its `width` is the storyboard's height. */
+export const STORYBOARD_PREFERENCE = "lonely-chart:studio:storyboard";
+
+/** The storyboard's place when nothing is kept: open, 136 pixels high. */
+const STORYBOARD_DEFAULT = { open: true, width: STORYBOARD_HEIGHT };
 
 /** What the studio needs from outside: the address, the network and the compiler. */
 export interface StudioProps {
@@ -93,8 +101,14 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const [saveState, setSaveState] = useState<SaveState>({ kind: "saved" });
   const [code, setCode] = useState(() => keptRegion(storage, CODE_PREFERENCE, CODE_DEFAULT, CODE_MIN, CODE_MAX));
   const [inspecting, setInspecting] = useState(() => keptRegion(storage, INSPECTOR_PREFERENCE, INSPECTOR_DEFAULT, INSPECTOR_MIN, INSPECTOR_MAX));
+  const [storyboarding, setStoryboarding] = useState(() => keptRegion(storage, STORYBOARD_PREFERENCE, STORYBOARD_DEFAULT, STORYBOARD_MIN, STORYBOARD_MAX));
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [spoken, setSpoken] = useState("");
+  // The scene the canvas shows, chosen in the storyboard; kept in a ref too for the callbacks
+  // of the canvas, which read it when a drag starts.
+  const [scene, setScene] = useState<ScenePlace | null>(null);
+  const chosen = useRef<ScenePlace | null>(null);
+  chosen.current = scene;
   const controller = useRef<CodeController | null>(null);
 
   useEffect(() => {
@@ -112,6 +126,14 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       // A browser that keeps nothing: the place lasts for this visit.
     }
   }, [inspecting, storage]);
+
+  useEffect(() => {
+    try {
+      storage?.setItem(STORYBOARD_PREFERENCE, JSON.stringify(storyboarding));
+    } catch {
+      // A browser that keeps nothing: the place lasts for this visit.
+    }
+  }, [storyboarding, storage]);
 
   useEffect(() => {
     if (!path) return undefined;
@@ -281,7 +303,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const onMoveStart = useCallback(
     (keys: readonly string[], view: string | null): MoveSession | null => {
       const plan = editor?.getState().plan;
-      const place = plan ? placeOf(plan) : null;
+      const place = plan ? placeOf(plan, chosen.current) : null;
       if (!editor || !plan || !place) return null;
       const nodes = movables(plan, view, place.story, place.scene, keys);
       if ("refused" in nodes) {
@@ -311,7 +333,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const onResizeStart = useCallback(
     (key: string, handle: Handle, view: string | null): ResizeSession | null => {
       const plan = editor?.getState().plan;
-      const place = plan ? placeOf(plan) : null;
+      const place = plan ? placeOf(plan, chosen.current) : null;
       if (!editor || !plan || !place) return null;
       const node = resizable(plan, view, place.story, place.scene, key);
       if ("refused" in node) {
@@ -394,7 +416,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       if (!editor || !plan) return;
       const paste = (clip: Clip, offset: number, done: string) => {
         if (view === null) return;
-        const place = placeOf(plan);
+        const place = placeOf(plan, chosen.current);
         const made = pasteOperations(plan, view, clip, offset, { newEntities: done === "Duplicated", ...(place ? { scene: place } : {}) });
         if ("refused" in made) {
           setSpoken(made.refused);
@@ -460,7 +482,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const onArrange = useCallback(
     (how: Arrangement, boxes: readonly Placed[], view: string | null) => {
       const plan = editor?.getState().plan;
-      const place = plan ? placeOf(plan) : null;
+      const place = plan ? placeOf(plan, chosen.current) : null;
       if (!editor || !plan || !place) return;
       const shifts = arrange(boxes, how);
       if ("refused" in shifts) {
@@ -498,7 +520,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       if (!editor || !plan) return;
       const list = (items: readonly string[]) => (items.length === 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
       if (!ungroup) {
-        const place = placeOf(plan);
+        const place = placeOf(plan, chosen.current);
         const made = grouping(plan, view, keys, place ?? undefined);
         if ("refused" in made) {
           setSpoken(made.refused);
@@ -541,7 +563,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const plan = editor?.getState().plan;
       setConnectList(null);
       if (!editor || !plan) return;
-      const place = placeOf(plan);
+      const place = placeOf(plan, chosen.current);
       const made = connection(plan, view, from, to, place ?? undefined);
       if ("refused" in made) {
         setSpoken(made.refused);
@@ -605,7 +627,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // would refuse is not drawn.
   // The boxes of the view on screen that show a thing of the model, which a connection joins.
   const connectables = useMemo((): ReadonlySet<string> => {
-    const place = plan ? placeOf(plan) : null;
+    const place = plan ? placeOf(plan, chosen.current) : null;
     if (!plan || !place) return new Set();
     const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
     const shown = plan.views.find((each) => each.id === view);
@@ -630,7 +652,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
 
   const { handles, handleKinds } = useMemo((): { handles: string | null; handleKinds: HandleKinds } => {
     const none = { handles: null, handleKinds: { resize: false, rotate: false } };
-    const place = plan ? placeOf(plan) : null;
+    const place = plan ? placeOf(plan, chosen.current) : null;
     const [key] = outlined;
     if (!plan || !place || outlined.length !== 1 || key === undefined) return none;
     const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
@@ -643,8 +665,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // latest asked.
   const inspected = useMemo(() => {
     if (!editor) return null;
-    return notDescribable(surface) ?? (plan ? inspectedParts(plan, selected, placeOf(plan)) : null);
-  }, [plan, selected, editor, surface]);
+    return notDescribable(surface) ?? (plan ? inspectedParts(plan, selected, placeOf(plan, chosen.current)) : null);
+  }, [plan, selected, editor, surface, scene]);
   const [described, setDescribed] = useState<ReadonlyMap<string, Described>>(new Map());
   const asked = useRef(0);
   useEffect(() => {
@@ -704,6 +726,42 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     }));
   }, [plan, editor, inspected, described, run]);
 
+  // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
+  // card moved by the keyboard is one move of the scene, as one step of undo.
+  const place = plan ? placeOf(plan, scene) : null;
+  const board = useMemo(() => (plan ? storyboardOf(plan, place?.story ?? null, diagnostics) : null), [plan, place?.story, diagnostics]);
+  const onChooseScene = useCallback(
+    (id: string) => {
+      if (!place || id === place.scene) return;
+      setScene({ story: place.story, scene: id });
+      setSelected([]);
+      editor?.select([]);
+    },
+    [place, editor],
+  );
+  const onChooseStory = useCallback(
+    (story: string) => {
+      const first = plan?.stories.find((each) => each.id === story)?.scenes[0];
+      if (!first) return;
+      setScene({ story, scene: first.id });
+      setSelected([]);
+      editor?.select([]);
+    },
+    [plan, editor],
+  );
+  const onReorder = useCallback(
+    (id: string, to: number) => {
+      if (!editor || !board) return;
+      const card = board.cards.find((each) => each.id === id);
+      const operations = reorderOperations(board.story, board.cards.map((each) => each.id), id, to);
+      if (!card || operations.length === 0) return;
+      void run(() => editor.edit(operations, { origin: "storyboard", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenReorder.dropped(card, to, board.cards.length) : `Not moved: ${outcome.message}`);
+      });
+    },
+    [editor, board, run],
+  );
+
   const conflict =
     saveState.kind === "conflict" && saver && editor
       ? {
@@ -761,6 +819,18 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               }
             : undefined
         }
+        storyboard={
+          editor
+            ? {
+                open: storyboarding.open,
+                height: storyboarding.width,
+                onOpenChange: (open) => setStoryboarding((now) => ({ ...now, open })),
+                onHeightChange: (width) => setStoryboarding((now) => ({ ...now, width })),
+                panel: <StoryboardPanel board={board} current={place?.scene ?? null} onChoose={onChooseScene} onReorder={onReorder} onChooseStory={onChooseStory} onSay={setSpoken} />,
+              }
+            : undefined
+        }
+        scene={scene}
         selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
       />
     </>

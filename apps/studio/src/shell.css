@@ -321,3 +321,150 @@
   display: grid;
   gap: var(--lc-space-3);
 }
+
+/* The storyboard: a filmstrip of the scenes of the story, under the canvas (design 10, decisions 11 and 20). */
+.studio-storyboard {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--studio-storyboard-height, 136px);
+  min-height: 0;
+  overflow: hidden;
+  border-top: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  background: var(--lc-color-panel);
+}
+
+.studio-storyboard:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: calc(-1 * var(--lc-stroke-ring));
+}
+
+.studio-storyboard-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--lc-space-1);
+  padding: var(--lc-space-2) var(--lc-space-3);
+  box-sizing: border-box;
+}
+
+.studio-storyboard-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lc-space-3);
+}
+
+.studio-storyboard-head p {
+  margin: 0;
+  font-size: var(--lc-font-size-xs);
+}
+
+.studio-storyboard-title {
+  margin: 0;
+  font-size: var(--lc-font-size-sm);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-storyboard-empty {
+  margin: 0;
+  padding: var(--lc-space-3);
+}
+
+.studio-filmstrip {
+  display: flex;
+  flex: 1;
+  gap: var(--lc-space-2);
+  min-height: 0;
+  margin: 0;
+  padding: var(--lc-space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.studio-card {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 0 var(--lc-space-2);
+  box-sizing: border-box;
+  width: var(--lc-size-menu);
+  padding: var(--lc-space-2);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-canvas);
+  color: var(--lc-color-text-default);
+  cursor: pointer;
+}
+
+.studio-card:hover {
+  background: var(--lc-color-hover);
+}
+
+.studio-card[aria-selected="true"] {
+  border-color: var(--lc-color-accent);
+  box-shadow: inset 0 0 0 var(--lc-stroke-divider) var(--lc-color-accent);
+  background: var(--lc-color-selected);
+}
+
+.studio-card:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.studio-card[data-picked] {
+  border-style: dashed;
+  box-shadow: var(--lc-shadow-floating);
+  transform: translateY(calc(-1 * var(--lc-space-1)));
+}
+
+.studio-card-number {
+  grid-row: 1 / span 2;
+  font-size: var(--lc-font-size-lg);
+  font-weight: var(--lc-font-weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lc-font-line-height-tight);
+  color: var(--lc-color-text-muted);
+}
+
+.studio-card-title {
+  overflow: hidden;
+  font-size: var(--lc-font-size-sm);
+  font-weight: var(--lc-font-weight-strong);
+  line-height: var(--lc-font-line-height-tight);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.studio-card-details {
+  font-size: var(--lc-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.studio-card-problems {
+  position: absolute;
+  top: var(--lc-space-1);
+  right: var(--lc-space-1);
+  padding: 0 var(--lc-space-1);
+  border-radius: var(--lc-radius-control);
+  font-size: var(--lc-font-size-xs);
+  font-weight: var(--lc-font-weight-strong);
+  color: var(--lc-color-text-on-accent);
+}
+
+.studio-card-errors {
+  background: var(--lc-color-status-danger);
+}
+
+.studio-card-warnings {
+  background: var(--lc-color-status-warning);
+  color: var(--lc-color-text-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-card[data-picked] {
+    transform: none;
+  }
+}

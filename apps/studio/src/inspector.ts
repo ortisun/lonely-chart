@@ -226,14 +226,21 @@ export function fieldOf(key: KeyDescription): InspectorField {
 }
 
 /**
- * What a box uses where its view writes nothing, said in the empty field: the name of the
- * thing it shows for its text, and the theme for its colors.
+ * What a part uses where the document writes nothing, said in the empty field: for a box, the
+ * name of the thing it shows for its text and the theme for its colors; for a scene, the view
+ * it starts in.
  *
  * @example
  * inheritedOf(plan, "views/v/appearances/pod"); // { text: "Pod, the name", fill: "From the theme", stroke: "From the theme" }
+ * inheritedOf(osi, "stories/main/scenes/across-the-cable"); // { view: "hosts, from before" }
  */
 export function inheritedOf(plan: Plan, part: string): Readonly<Record<string, string>> {
   const [root, viewId, , name] = part.split("/");
+  if (root === "stories") {
+    // A scene that names no view starts in the one every path into it leaves it in.
+    const view = plan.stories.find((each) => each.id === viewId)?.scenes.find((each) => each.id === name)?.view;
+    return view ? { view: `${view}, from before` } : {};
+  }
   if (root !== "views") return {};
   const appearance = plan.views.find((each) => each.id === viewId)?.appearances.find((each) => each.name === name);
   if (!appearance) return {};

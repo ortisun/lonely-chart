@@ -144,6 +144,8 @@ describe("the shortcuts of a box", () => {
     expect(web[0]?.done).toBe("Web returns to the automatic layout.");
     // An empty field says what the box uses instead: the name, and the theme's colors.
     expect(inheritedOf(laid, "views/v/appearances/db")).toEqual({ text: "Database, the name", fill: "From the theme", stroke: "From the theme" });
+    // A scene that names no view says the one it starts in.
+    expect(inheritedOf(compiler.compile(OSI).plan as Plan, "stories/main/scenes/across-the-cable")).toEqual({ view: "hosts, from before" });
     compiler.open(LAID_OUT);
     const db = fieldsOf(compiler.describe("views/v/appearances/db"), inheritedOf(laid, "views/v/appearances/db"));
     expect(field(db.basic, "text").placeholder).toBe("Database, the name");

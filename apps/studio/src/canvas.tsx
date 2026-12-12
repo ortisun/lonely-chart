@@ -1,5 +1,5 @@
 // The canvas region: the scene drawn by the runtime and the renderer in a `div` React never
-// renders into (design 10, decision 2). It shows the end of the first scene of the first story,
+// renders into (design 10, decision 2). It shows the end of the scene the storyboard chose,
 // outlines what is selected, and is the select and move tool of design 2, decision 3: a click
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
 // the drop, snapping to the edges, centers and gaps of the other boxes or to the grid
@@ -13,7 +13,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
-import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
+import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
@@ -210,8 +210,10 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
   useEffect(() => {
     if (!drawing.current) return;
     const index = new PlanIndex(plan);
-    const durationMs = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
-    const position = { story, path: [scene], timeMs: durationMs };
+    const shownStory = plan.stories.find((each) => each.id === story);
+    const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
+    // A later scene is drawn after the scenes a viewer passes through to reach it.
+    const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: durationMs };
     const frame = frameAt(index, position);
     // Another view of the document opens at its whole scene.
     if (shown.current && shown.current.frame.view !== frame.view) {

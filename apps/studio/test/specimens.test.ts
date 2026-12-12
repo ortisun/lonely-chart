@@ -53,6 +53,7 @@ describe("the states of the shell in the showroom", () => {
       ["A selection", 0, true],
       ["Moved", 2, true],
       ["Inspector, advanced", 0, true],
+      ["Moving a scene", 0, true],
       ["Connecting", 0, true],
       ["Snapping", 0, true],
       ["Zoomed in", 0, true],
@@ -61,7 +62,7 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(14);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(15);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -104,6 +105,15 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Moved")).toContain("2 things are selected. Select one to see its properties.");
     expect(said("Does not compile")).toContain("The document does not compile yet");
     expect(said("Last plan kept")).toContain("The text does not parse.");
+    // The storyboard stands under the canvas in every state with a document, the first scene
+    // chosen; in its own state the last card is held two places to the left, and it is said.
+    expect(said("On the canvas")).toContain('aria-label="Scenes of Main"');
+    expect(said("On the canvas")).toContain('id="studio-card-seven-layers" class="studio-card" aria-selected="true"');
+    expect(said("Moving a scene")).toContain("Picked up What TCP/IP implements, scene 6 of 6.");
+    const held = said("Moving a scene").match(/data-card="([a-z-]+)"/g)?.map((each) => each.slice(11, -1));
+    expect(held).toEqual(["seven-layers", "two-hosts", "down-the-sender", "what-tcp-ip-implements", "across-the-cable", "up-the-receiver"]);
+    expect(said("Moving a scene")).toContain("data-picked");
+    expect(said("Does not compile")).toContain("This document has no story yet.");
     expect(renderShellStates({ document: { plan, source: OSI } })[4]?.html).not.toContain("studio-inspector");
     // The drag of "Connecting" joins two boxes the studio can connect.
     const drag = states.find((state) => state.name === "Connecting")?.selection?.connecting;

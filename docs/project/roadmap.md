@@ -182,6 +182,12 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     is selected or for the scene, the basic keys first and the others under "Advanced", and
     each field's edit is one step of undo
     ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)).
+    The storyboard's first part is built on 2026-12-12, step 9 of design 10: the scenes of a
+    story as cards under the canvas, each with its view, steps, length and problems, the card
+    chosen being the scene the canvas and the inspector show, and Space, the arrows and Space
+    moving a scene as one step of undo; the lanes of a choice and the inspector's "In this
+    scene" follow
+    ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -373,6 +379,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The storyboard, the first part of step 9 of design 10 ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | `discover`, the first cut of discovery, is built ([decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
 | 2026-12-12 | The inspector, step 8 of design 10 ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | Pan and zoom finish the canvas tools ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |

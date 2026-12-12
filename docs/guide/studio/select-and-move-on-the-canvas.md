@@ -300,10 +300,13 @@ compiler's reason, and the code is unchanged.
 *   **A move snaps, a resize does not yet.** The handles and the arrows place a box where
     they say; align and distribute arrive with the next branch
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
-*   **The end of one scene.** The canvas shows the end of the first scene, and a move places
-    a box in its view, for every scene that shows that view.
+*   **The end of one scene.** The canvas shows the end of the scene chosen in
+    [the storyboard](tell-the-story-in-the-storyboard.md), and a move places a box in its
+    view, for every scene that shows that view.
 *   **A box a scene moves is moved in the code.** The plan does not yet say which action of
-    the text wrote a step, so the studio cannot find the `to` to change.
+    the text wrote a step, so the studio cannot find the `to` to change. This holds for a
+    `move` of the scene on screen and of any scene before it on the way there; the refusal
+    names that scene.
 *   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
     degrees.
 *   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
@@ -341,6 +344,7 @@ zooming and drawing, took 0.60 milliseconds (median of 10)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The canvas shows the scene chosen in the storyboard, and a box an earlier scene moves is refused naming that scene. |
 | 2026-12-12 | Zoom and pan, from a run in Chrome ([the note](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | Align and distribute, from a run in Chrome ([the note](../../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | A drag snaps, with guides; the example of a drag is from a new run ([the note](../../verification/2026-12-12-snapping-on-the-canvas.md)). |

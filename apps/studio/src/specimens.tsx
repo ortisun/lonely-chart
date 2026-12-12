@@ -12,7 +12,9 @@ import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
-import { CODE_MIN, INSPECTOR_WIDTH, type CodeRegion, type InspectorRegion, type SaveRegion, Shell, type Surface, placeOf } from "./shell.tsx";
+import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, type CodeRegion, type InspectorRegion, type SaveRegion, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
+import { StoryboardPanel } from "./storyboard-panel.tsx";
+import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector } from "./inspector-panel.tsx";
 
@@ -203,6 +205,29 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
   };
 }
 
+/** The card the state "Moving a scene" holds: the last scene, carried two places to the left. */
+const PICKED = { scene: "what-tcp-ip-implements", at: 3 };
+
+/** What the studio says when the card of {@link PICKED} is picked up. */
+function pickedSpoken(plan: Plan): string {
+  const board = storyboardOf(plan, null, []);
+  const card = board?.cards.find((each) => each.id === PICKED.scene);
+  return card && board ? spokenReorder.picked(card, board.cards.length) : "";
+}
+
+/** The storyboard of a specimen: the cards of the first story, the first scene shown, and a card held when asked. */
+function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], picked: { scene: string; at: number } | null): StoryboardRegion {
+  const plan = surface.kind === "document" ? surface.plan : null;
+  const board = plan ? storyboardOf(plan, null, diagnostics) : null;
+  return {
+    open: true,
+    height: STORYBOARD_HEIGHT,
+    onOpenChange: () => {},
+    onHeightChange: () => {},
+    panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan)?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} initialPicked={picked} />,
+  };
+}
+
 /** The code region of a specimen: open at its narrowest, with a mount the showroom fills. */
 const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () => {}, onWidthChange: () => {}, panel: <div className="studio-code-mount" /> };
 
@@ -244,6 +269,8 @@ export function renderShellStates(options: {
     selection?: ShellSelection;
     /** Whether the inspector shows "Advanced" open. */
     advanced?: boolean;
+    /** The card the storyboard holds, picked up by the keyboard. */
+    picked?: { scene: string; at: number };
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -280,6 +307,15 @@ export function renderShellStates(options: {
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
       advanced: true,
+    },
+    {
+      name: "Moving a scene",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      picked: PICKED,
+      spoken: pickedSpoken(plan),
     },
     {
       name: "Connecting",
@@ -361,6 +397,7 @@ export function renderShellStates(options: {
               )
             : undefined
         }
+        storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null) : undefined}
         selection={
           state.code
             ? {

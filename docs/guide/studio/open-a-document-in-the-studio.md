@@ -10,7 +10,7 @@ summary: "Start lonely-chart serve, open a document in the studio, watch it foll
 
 The studio is the page where a story is seen while it is written. `lonely-chart serve`
 carries it inside the binary, so it needs nothing installed and nothing from the network.
-Today it opens one document of the folder, shows its code beside the end of its first scene,
+Today it opens one document of the folder, shows its code beside the end of a scene,
 counts its problems, offers Play, saves what you type, and follows the file each time another
 editor saves it. This page opens the OSI Model in the studio, changes the file under it, and
 lists every state the studio can be in. Editing in the studio's own code is
@@ -58,7 +58,8 @@ The OSI model, and what TCP/IP implements    osi/document.lcl · Open in the stu
 ```
 
 The link leads to `/<secret>/studio/?path=osi/document.lcl`. The studio reads the document,
-compiles it, shows its code on the left and draws the end of its first scene on the right:
+compiles it, shows its code on the left and draws the end of its first scene on the right,
+with the inspector beside it and the storyboard under it:
 
 ![The studio with the OSI Model open: the top bar names All documents, the title of the document and the scene Seven layers, says Saved and No problems, with the Code button pressed and Play; the code of the document is on the left and the canvas on the right shows the seven layers, from 7 Application at the top to 1 Physical at the bottom](../../assets/studio/shell-light.jpg)
 
@@ -67,10 +68,10 @@ The top bar holds, from the left:
 | Part | What it does |
 |---|---|
 | **All documents** | Goes back to the list of the folder |
-| The title of the document, then the scene | Where you are: the title of the plan and the first scene of the first story, named by the story's title too when it has one |
+| The title of the document, then the scene | Where you are: the title of the plan and the scene the canvas shows, the first scene of the first story until another card is chosen in the storyboard, named by the story's title too when it has one |
 | The save state | "Saved", "Saving" or "Not saved" ([Edit a document in code](edit-a-document-in-code.md)) |
 | The count of problems | "No problems", or the number of errors and warnings with an icon for each; pressed, it opens the list of problems, each with its severity, code, line, column, message and **Show in the code** |
-| **Code** | Shows or hides the code |
+| **Code**, **Inspector**, **Storyboard** | Show or hide the code, the inspector and the storyboard |
 | **Play** | Opens the document in the player of `serve`. Shown only while the document compiles without an error, because the player compiles the same file |
 
 ## Edit the file elsewhere, and see the studio follow
@@ -121,10 +122,11 @@ saved, and the history of undo starts over.
 
 ## Move between the regions
 
-The studio's regions are, today, the top bar, the code and the canvas. **F6** moves the focus
-to the next region and **Shift F6** to the one before, wrapping, as in a browser's window,
-and skipping the code while it is folded; a screen reader names each region, "Top bar",
-"Code" and "Canvas", when it takes the focus. **Tab** moves
+The studio's regions are the top bar, the code, the canvas, the inspector and the
+storyboard. **F6** moves the focus to the next region and **Shift F6** to the one before,
+wrapping, as in a browser's window, and skipping a region while it is folded; a screen reader
+names each region, "Top bar", "Code", "Canvas", "Inspector" and "Storyboard", when it takes
+the focus. **Tab** moves
 between the controls inside a region.
 
 ## The states of the studio
@@ -141,7 +143,7 @@ showroom shows each of them in both themes, in its section
 | Could not be opened | "The document could not be opened." with what failed and **Choose a document** | The path is not a document of the folder, the file is not UTF-8, or the module of the compiler could not be loaded |
 | Does not compile | "The document does not compile yet." with its first error and "Correct it in the code; the studio saves it." | The document was opened with an error, so there is no plan to show |
 | No scene | "This document has no scene to show yet." | It compiles, but has no story with a scene |
-| On the canvas | The end of the first scene | It compiles |
+| On the canvas | The end of the scene chosen in the storyboard, the first at first | It compiles |
 | Last plan kept | The banner of the screenshot above | The text stopped parsing after a plan was shown |
 | Not saved | A banner, "Not saved:" and why, with **Retry** beside the save state | A write through `serve` failed |
 | Changed on disk | A banner, "The file changed on disk since the studio read it. Nothing is written until you choose." with **Keep my version** and **Take the file's version** | The file changed on disk while the studio had text it had not saved |
@@ -167,10 +169,12 @@ address it prints.
     [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md),
     and the inspector changes properties
     ([Change properties in the inspector](change-properties-in-the-inspector.md)); the
-    storyboard and the asset drawer are the next build steps
+    storyboard chooses and orders the scenes
+    ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)); the actions
+    of a scene and the asset drawer are the next build steps
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
-*   **One scene.** The canvas shows the end of the first scene of the first story. Play shows
-    the whole story.
+*   **One scene at a time.** The canvas shows the end of the scene chosen in the storyboard.
+    Play shows the whole story.
 *   **Served only.** The studio works under `serve`, which gives it the document; it is not
     a file to open alone, as [the offline file](../player/share-a-story-as-one-file.md) is.
 
@@ -195,6 +199,7 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The storyboard chooses the scene the canvas shows, and F6 reaches the inspector and the storyboard ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)). |
 | 2026-12-12 | The inspector changes properties ([Change properties in the inspector](change-properties-in-the-inspector.md)). |
 | 2026-12-12 | The canvas moves what is selected ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The canvas selects, as the code does ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
