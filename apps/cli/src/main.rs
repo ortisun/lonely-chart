@@ -1,6 +1,7 @@
 //! The `lonely-chart` command line.
 
 mod offline;
+mod package;
 mod report;
 mod serve;
 
@@ -22,11 +23,12 @@ struct Cli {
 enum Command {
     /// Check documents and print what is wrong with them, where, and what to do.
     ///
-    /// A path to a folder checks every `.lcl` file under it. The command ends with the
-    /// status 1 when a document has an error, and 0 when it has only warnings or
+    /// A path to a folder checks every `.lcl` file under it. A bundle, `.lcpkg`, is checked
+    /// whole, then its document against the files it holds. The command ends with the
+    /// status 1 when a document or a bundle has an error, and 0 when it has only warnings or
     /// information.
     Validate {
-        /// A `.lcl` file, or a folder of them.
+        /// A `.lcl` file, a folder of them, or a bundle `.lcpkg`.
         path: PathBuf,
     },
     /// Rewrite documents in the canonical form of LCL, keeping their meaning and comments.
@@ -45,14 +47,19 @@ enum Command {
     ///
     /// The plan of `<name>.lcl` is written beside it, as `<name>.plan.json`. A document with
     /// an error is reported as `validate` reports it, and gets no plan; the command then ends
-    /// with the status 1. A path to a folder builds every `.lcl` file under it.
+    /// with the status 1. A path to a folder builds every `.lcl` file under it. A bundle,
+    /// `.lcpkg`, is checked whole and its plan is written beside it.
     Build {
-        /// A `.lcl` file, or a folder of them.
+        /// A `.lcl` file, a folder of them, or a bundle `.lcpkg`.
         path: PathBuf,
         /// Also write `<name>.html` beside the plan: one file that holds the player and the
         /// plan, and plays the story in a browser with no network and no server.
         #[arg(long)]
         html: bool,
+        /// Also write `<name>.lcpkg` beside the plan: a bundle of the document and the files
+        /// its views name, each with its checksum, to move the story to another machine.
+        #[arg(long)]
+        package: bool,
     },
     /// Play the documents of a folder in a browser, from a server on this computer.
     ///
@@ -67,6 +74,16 @@ enum Command {
         #[arg(long, default_value_t = serve::DEFAULT_PORT)]
         port: u16,
     },
+    /// Check a bundle whole, then write its document and files into a new folder.
+    ///
+    /// Nothing is written when the bundle has an error. The folder must not exist: the
+    /// command makes it. The manifest is not written; `build --package` writes it again.
+    Unpack {
+        /// The bundle, `<name>.lcpkg`.
+        bundle: PathBuf,
+        /// The folder to make and fill.
+        folder: PathBuf,
+    },
 }
 
 /// The status of a command whose input cannot be read, as for a wrong argument.
@@ -76,9 +93,105 @@ fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Validate { path } => validate(&path),
         Command::Fmt { path, check } => fmt(&path, check),
-        Command::Build { path, html } => build(&path, html),
-        Command::Serve { path, port } => serve::serve(&path, port),
+        Command::Build {
+            path,
+            html,
+            package,
+        } => build(&path, html, package),
+        Command::Serve { path, port } => {
+            if package::is_bundle(&path) {
+                return not_for_a_bundle(&path, "serve");
+            }
+            serve::serve(&path, port)
+        }
+        Command::Unpack { bundle, folder } => package::unpack(&bundle, &folder),
     }
+}
+
+/// The answer to a command that works on documents, not on a bundle.
+fn not_for_a_bundle(path: &Path, command: &str) -> ExitCode {
+    eprintln!(
+        "`{command}` works on `.lcl` documents, and `{}` is a bundle. Write its files into a folder with `lonely-chart unpack`, then give the folder.",
+        path.display()
+    );
+    ExitCode::from(UNUSABLE_INPUT)
+}
+
+/// A document compiled from its file, or from a bundle.
+struct Compiled {
+    /// The path its diagnostics name: the file, or `<bundle>/document.lcl`.
+    shown: PathBuf,
+    source: String,
+    diagnostics: Vec<lcl::Diagnostic>,
+    /// The refusals and warnings of a bundle.
+    refusals: Vec<lcl_package::Refusal>,
+    plan: Option<lcl::lowering::Plan>,
+}
+
+impl Compiled {
+    /// Print the refusals, then the diagnostics, and count them.
+    fn report(&self, file: &Path, counts: &mut report::Counts) {
+        for refusal in &self.refusals {
+            print!("{}", package::render(file, refusal));
+            counts.add(refusal.severity);
+        }
+        let index = lcl::LineIndex::new(&self.source);
+        for diagnostic in &self.diagnostics {
+            print!(
+                "{}",
+                report::render(&self.shown, &self.source, &index, diagnostic)
+            );
+            counts.add(diagnostic.severity);
+        }
+    }
+}
+
+/// Compile the document of a file or of a bundle, or the status to end with when the file
+/// cannot be read.
+fn compile_file(file: &Path) -> Result<Compiled, ExitCode> {
+    if package::is_bundle(file) {
+        let reading = package::open(file)?;
+        let shown = file.join(lcl_package::DOCUMENT);
+        let Some(bundle) = reading.bundle else {
+            return Ok(Compiled {
+                shown,
+                source: String::new(),
+                diagnostics: Vec::new(),
+                refusals: reading.refusals,
+                plan: None,
+            });
+        };
+        let (source, diagnostics, plan) = if let Ok(text) = std::str::from_utf8(bundle.document()) {
+            let compilation = lcl::compile_in(text, &bundle);
+            (text.to_owned(), compilation.diagnostics, compilation.plan)
+        } else {
+            // A document that is not UTF-8 stops at the parse, with `LCL-P015`.
+            let tree = lcl::parse_bytes(bundle.document());
+            (tree.source, tree.diagnostics, None)
+        };
+        return Ok(Compiled {
+            shown,
+            source,
+            diagnostics,
+            refusals: reading.refusals,
+            plan,
+        });
+    }
+    let (source, diagnostics, plan) = match read(file) {
+        Ok(Read::Bytes(bytes)) => compile_plan(file, &bytes),
+        Ok(Read::TooLarge(size)) => (String::new(), vec![lcl::syntax::file_too_large(size)], None),
+        Err(error) => {
+            eprintln!("`{}` cannot be read: {error}.", file.display());
+            return Err(ExitCode::from(UNUSABLE_INPUT));
+        }
+    };
+    Ok(Compiled {
+        shown: file.to_path_buf(),
+        source,
+        diagnostics,
+        refusals: Vec::new(),
+        plan,
+    })
 }
 
 /// The documents a path names, or the status to end with when it cannot be used.
@@ -113,18 +226,9 @@ fn validate(path: &Path) -> ExitCode {
     };
     let mut counts = report::Counts::default();
     for file in &files {
-        let (source, diagnostics) = match read(file) {
-            Ok(Read::Bytes(bytes)) => compile(file, &bytes),
-            Ok(Read::TooLarge(size)) => (String::new(), vec![lcl::syntax::file_too_large(size)]),
-            Err(error) => {
-                eprintln!("`{}` cannot be read: {error}.", file.display());
-                return ExitCode::from(UNUSABLE_INPUT);
-            }
-        };
-        let index = lcl::LineIndex::new(&source);
-        for diagnostic in &diagnostics {
-            print!("{}", report::render(file, &source, &index, diagnostic));
-            counts.add(diagnostic.severity);
+        match compile_file(file) {
+            Ok(compiled) => compiled.report(file, &mut counts),
+            Err(status) => return status,
         }
     }
     println!("{}", counts.summary(files.len()));
@@ -136,6 +240,9 @@ fn validate(path: &Path) -> ExitCode {
 }
 
 fn fmt(path: &Path, check: bool) -> ExitCode {
+    if package::is_bundle(path) {
+        return not_for_a_bundle(path, "fmt");
+    }
     let files = match documents_or_status(path) {
         Ok(files) => files,
         Err(status) => return status,
@@ -184,7 +291,7 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
         changed += 1;
         if check {
             println!("`{}` is not in the canonical form.", file.display());
-        } else if let Err(error) = replace_file(file, &formatted) {
+        } else if let Err(error) = replace_file(file, formatted.as_bytes()) {
             eprintln!("`{}` cannot be written: {error}.", file.display());
             return ExitCode::from(UNUSABLE_INPUT);
         } else {
@@ -216,59 +323,87 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
     }
 }
 
-fn build(path: &Path, html: bool) -> ExitCode {
+fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
+    if packing && package::is_bundle(path) {
+        eprintln!(
+            "`{}` is a bundle already. Give the document it was written from, or `unpack` it first.",
+            path.display()
+        );
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
     let files = match documents_or_status(path) {
         Ok(files) => files,
         Err(status) => return status,
     };
     let mut counts = report::Counts::default();
-    let mut built = 0;
+    let (mut plans, mut bundles) = (0, 0);
     for file in &files {
-        let (source, diagnostics, plan) = match read(file) {
-            Ok(Read::Bytes(bytes)) => compile_plan(file, &bytes),
-            Ok(Read::TooLarge(size)) => {
-                (String::new(), vec![lcl::syntax::file_too_large(size)], None)
-            }
-            Err(error) => {
-                eprintln!("`{}` cannot be read: {error}.", file.display());
-                return ExitCode::from(UNUSABLE_INPUT);
-            }
+        let compiled = match compile_file(file) {
+            Ok(compiled) => compiled,
+            Err(status) => return status,
         };
-        let index = lcl::LineIndex::new(&source);
-        for diagnostic in &diagnostics {
-            print!("{}", report::render(file, &source, &index, diagnostic));
-            counts.add(diagnostic.severity);
-        }
-        let Some(plan) = plan else {
+        compiled.report(file, &mut counts);
+        let Some(plan) = &compiled.plan else {
             continue;
         };
         let json = plan.to_json();
-        if let Err(status) = write_output(&file.with_extension("plan.json"), &json) {
+        if let Err(status) = write_output(&file.with_extension("plan.json"), json.as_bytes()) {
             return status;
         }
         if html {
             let page = offline::page(&plan.document.title, &json);
-            if let Err(status) = write_output(&file.with_extension("html"), &page) {
+            if let Err(status) = write_output(&file.with_extension("html"), page.as_bytes()) {
                 return status;
             }
         }
-        built += 1;
+        plans += 1;
+        if packing {
+            match package::pack(file, &compiled.source) {
+                Ok(bytes) => {
+                    if let Err(status) = write_output(&file.with_extension("lcpkg"), &bytes) {
+                        return status;
+                    }
+                    bundles += 1;
+                }
+                Err(refusals) => {
+                    for refusal in &refusals {
+                        print!("{}", package::render(file, refusal));
+                        counts.add(refusal.severity);
+                    }
+                }
+            }
+        }
+    }
+    let mut built = report::plural(plans, "plan", "plans");
+    if packing {
+        built = format!(
+            "{built} and {}",
+            report::plural(bundles, "bundle", "bundles")
+        );
+    }
+    let mut missing = Vec::new();
+    let no_plan = files.len() - plans;
+    if no_plan > 0 {
+        missing.push(format!(
+            "{} with an error {} no plan",
+            report::plural(no_plan, "document", "documents"),
+            if no_plan == 1 { "has" } else { "have" }
+        ));
+    }
+    if packing && plans > bundles {
+        let no_bundle = plans - bundles;
+        missing.push(format!(
+            "{} {} no bundle",
+            report::plural(no_bundle, "document", "documents"),
+            if no_bundle == 1 { "has" } else { "have" }
+        ));
     }
     let checked = counts.summary(files.len());
-    let not_built = files.len() - built;
-    if not_built == 0 {
-        println!(
-            "{checked} Built {}.",
-            report::plural(built, "plan", "plans")
-        );
+    if missing.is_empty() {
+        println!("{checked} Built {built}.");
         ExitCode::SUCCESS
     } else {
-        println!(
-            "{checked} Built {}; {} with an error {} no plan.",
-            report::plural(built, "plan", "plans"),
-            report::plural(not_built, "document", "documents"),
-            if not_built == 1 { "has" } else { "have" }
-        );
+        println!("{checked} Built {built}; {}.", missing.join("; "));
         ExitCode::FAILURE
     }
 }
@@ -276,7 +411,7 @@ fn build(path: &Path, html: bool) -> ExitCode {
 /// Write a file that `build` makes, and say so. A link or a special file in its place is not
 /// written through, so that a folder from someone else cannot lead the command to write
 /// outside it.
-fn write_output(target: &Path, contents: &str) -> Result<(), ExitCode> {
+fn write_output(target: &Path, contents: &[u8]) -> Result<(), ExitCode> {
     if std::fs::symlink_metadata(target).is_ok_and(|metadata| !metadata.is_file()) {
         eprintln!(
             "`{}` is not written: it is a symbolic link or a special file. Remove it, then build again.",
@@ -301,7 +436,7 @@ fn write_output(target: &Path, contents: &str) -> Result<(), ExitCode> {
 ///
 /// When the folder cannot hold the new file, or the rename fails; the new file is then
 /// removed.
-fn replace_file(target: &Path, contents: &str) -> std::io::Result<()> {
+fn replace_file(target: &Path, contents: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
     let folder = target
         .parent()
@@ -317,7 +452,7 @@ fn replace_file(target: &Path, contents: &str) -> std::io::Result<()> {
             .write(true)
             .create_new(true)
             .open(&temporary)?;
-        file.write_all(contents.as_bytes())?;
+        file.write_all(contents)?;
         file.sync_all()?;
         if let Ok(metadata) = std::fs::symlink_metadata(target)
             && metadata.is_file()
@@ -330,12 +465,6 @@ fn replace_file(target: &Path, contents: &str) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&temporary);
     }
     written
-}
-
-/// The text of a file and its diagnostics. Paths are checked against the folder of the file.
-fn compile(file: &Path, bytes: &[u8]) -> (String, Vec<lcl::Diagnostic>) {
-    let (source, diagnostics, _) = compile_plan(file, bytes);
-    (source, diagnostics)
 }
 
 /// The text of a file, its diagnostics and its plan, which a document with an error does not

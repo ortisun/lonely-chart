@@ -53,6 +53,7 @@ fn without_arguments_shows_the_help_with_its_commands() {
     assert!(help.contains("fmt"), "{help}");
     assert!(help.contains("build"), "{help}");
     assert!(help.contains("serve"), "{help}");
+    assert!(help.contains("unpack"), "{help}");
 }
 
 #[test]
@@ -756,4 +757,168 @@ fn validate_fails_on_an_error_that_comes_after_more_than_the_limit_of_warnings()
         out.ends_with("Checked 1 file: 1 error, 99 warnings, 1 info.\n"),
         "{out}"
     );
+}
+
+/// A copy of fixture 11, a story whose view is drawn from a Mermaid source, in a folder of the
+/// test's own. Returns the path of its document.
+fn mermaid_story(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("diagrams")).unwrap();
+    let fixture = root().join("tests/fixtures/valid/11-mermaid-view");
+    for file in ["document.lcl", "diagrams/payment.mmd"] {
+        std::fs::copy(fixture.join(file), folder.join(file)).unwrap();
+    }
+    folder.join("document.lcl")
+}
+
+#[test]
+fn build_package_writes_a_bundle_that_validates_and_unpacks_on_another_machine() {
+    let document = mermaid_story("bundle-round-trip");
+    let folder = document.parent().unwrap().to_path_buf();
+    let output = run(&["build", "--package", document.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(
+        stdout(&output).ends_with("Built 1 plan and 1 bundle.\n"),
+        "{}",
+        stdout(&output)
+    );
+    let bundle = folder.join("document.lcpkg");
+    let first = std::fs::read(&bundle).unwrap();
+    // The same document and files give the same bytes.
+    run(&["build", "--package", document.to_str().unwrap()]);
+    assert_eq!(std::fs::read(&bundle).unwrap(), first);
+
+    let output = run(&["validate", bundle.to_str().unwrap()]);
+    assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
+
+    // Another machine: the bundle alone, unpacked into a new folder.
+    let elsewhere = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bundle-elsewhere");
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::copy(&bundle, elsewhere.join("story.lcpkg")).unwrap();
+    let copy = elsewhere.join("copy");
+    let output = run(&[
+        "unpack",
+        elsewhere.join("story.lcpkg").to_str().unwrap(),
+        copy.to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).contains("Checked 1 bundle: no problems. Unpacked 2 files into"));
+    for file in ["document.lcl", "diagrams/payment.mmd"] {
+        assert_eq!(
+            std::fs::read(copy.join(file)).unwrap(),
+            std::fs::read(folder.join(file)).unwrap(),
+            "{file}"
+        );
+    }
+    assert!(
+        !copy.join("manifest.yaml").exists(),
+        "the manifest is written again by build --package"
+    );
+    let output = run(&["validate", copy.to_str().unwrap()]);
+    assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
+
+    // A plan from the bundle itself, beside it.
+    let output = run(&["build", elsewhere.join("story.lcpkg").to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(elsewhere.join("story.plan.json").is_file());
+}
+
+#[test]
+fn unpack_writes_into_nothing_that_exists() {
+    let document = mermaid_story("bundle-unpack-exists");
+    let folder = document.parent().unwrap().to_path_buf();
+    run(&["build", "--package", document.to_str().unwrap()]);
+    let target = folder.join("taken");
+    std::fs::create_dir_all(&target).unwrap();
+    let output = run(&[
+        "unpack",
+        folder.join("document.lcpkg").to_str().unwrap(),
+        target.to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output).contains("exists. Give the name of a new folder"),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(
+        std::fs::read_dir(&target).unwrap().count(),
+        0,
+        "nothing was written into it"
+    );
+}
+
+#[test]
+fn a_changed_bundle_is_refused_and_nothing_is_unpacked() {
+    let document = mermaid_story("bundle-changed");
+    let folder = document.parent().unwrap().to_path_buf();
+    run(&["build", "--package", document.to_str().unwrap()]);
+    let bundle = folder.join("document.lcpkg");
+    let mut bytes = std::fs::read(&bundle).unwrap();
+    // A byte of the stored manifest, near its start.
+    bytes[60] ^= 1;
+    let changed = folder.join("changed.lcpkg");
+    std::fs::write(&changed, &bytes).unwrap();
+    let output = run(&["validate", changed.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).contains("error[LCL-R020]"),
+        "{}",
+        stdout(&output)
+    );
+    let target = folder.join("never");
+    let output = run(&[
+        "unpack",
+        changed.to_str().unwrap(),
+        target.to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).ends_with("Unpacked nothing.\n"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!target.exists());
+}
+
+#[test]
+fn build_package_refuses_a_source_that_is_a_symbolic_link() {
+    let document = mermaid_story("bundle-link");
+    let folder = document.parent().unwrap().to_path_buf();
+    let outside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bundle-link-secret.mmd");
+    std::fs::write(&outside, "flowchart LR\n  secret --> out\n").unwrap();
+    let source = folder.join("diagrams/payment.mmd");
+    std::fs::remove_file(&source).unwrap();
+    std::os::unix::fs::symlink(&outside, &source).unwrap();
+    let output = run(&["build", "--package", document.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).contains("error[LCL-R032]"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(
+        stdout(&output).contains("is a symbolic link"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!folder.join("document.lcpkg").exists());
+}
+
+#[test]
+fn commands_that_work_on_documents_refuse_a_bundle() {
+    for command in ["fmt", "serve"] {
+        let output = run(&[command, "story.lcpkg"]);
+        assert_eq!(output.status.code(), Some(2), "{command}");
+        assert!(
+            stderr(&output).contains("lonely-chart unpack"),
+            "{command}: {}",
+            stderr(&output)
+        );
+    }
+    let output = run(&["build", "--package", "story.lcpkg"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("is a bundle already"));
 }
