@@ -14,7 +14,8 @@ and accepted the same day with the change below, by the owner's delegation of th
 decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). It builds the imports of
 [design 1, contract 1](../designs/01-the-lonely-chart-language.md) for libraries, and leaves
 the packages of `crates/lcl-package`, planned for milestone 3, to replace how a library is
-found.
+found. Amended on 2026-12-12 by [decision record 31](0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md): a library of the author's own is found in the
+story's folder.
 
 **Context.** Milestone 1 of [the roadmap](../../project/roadmap.md#milestone-1-a-story-plays-from-text)
 asks for the `networking` library under `libraries/`, and the OSI Model declared its packet

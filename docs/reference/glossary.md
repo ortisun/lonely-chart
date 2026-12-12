@@ -26,7 +26,7 @@ synonyms for them. The entries are in alphabetical order.
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
-| Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document and the files its views name, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). |
+| Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document, the files its views name and the libraries of the author's own it imports, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). The bundle of a library holds the manifest and `library.lcl` alone. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Chrome DevTools Protocol | The messages over a WebSocket by which a program drives Google Chrome: opens pages, runs scripts in them and hears what they report. The browser playthrough drives Chrome with it ([the runtime and the player](../architecture/runtime-and-player.md#the-browser-playthrough)). |
@@ -64,6 +64,7 @@ synonyms for them. The entries are in alphabetical order.
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
+| Library of the author's own | A library of components named `<owner>/<name>` with an owner other than `lonely-chart`, such as `acme/billing`, that lives in the folder of a story at `libraries/<owner>/<name>/library.lcl` and is imported like an official one; its bundle, `library.lcpkg`, unpacks into another story's folder ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). |
 | Lockfile | What pins the exact version and checksum of everything a document imports. A bundle carries it as the `imports` of its manifest; a lockfile beside a document is not built. |
 | Manifest | The `manifest.yaml` of an asset set: its name, version and license, and one entry for each file with its title, tags and sha256 checksum. `make assets` compares it with the files ([the asset sets](assets.md)). The `manifest.yaml` of a bundle is its first file: every other file with its size and SHA-256, and each imported library locked to its version and the SHA-256 of its text ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | Mark | What a frame of a timeline holds for the renderer: a path, a text or an image, with a key that is the same from frame to frame. A story gives nodes; a timeline gives marks ([the animation engine](../architecture/animation-engine.md)). |
@@ -127,6 +128,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Library of the author's own, and the bundle of a library under Bundle. |
 | 2026-12-12 | Diagram gallery, and the fidelity report of a reference. |
 | 2026-12-12 | Autosave and Conflict of a save, with the code editor of the studio. |
 | 2026-12-12 | Excalidraw library, and the importer's fidelity report. |

@@ -58,6 +58,7 @@ nav:
           - "Start from a reference of the diagram gallery": guide/libraries/start-from-a-diagram-reference.md
           - "Add an asset to a set": guide/libraries/add-an-asset.md
           - "Import an Excalidraw library": guide/libraries/import-an-excalidraw-library.md
+          - "Make and share a library of your own": guide/libraries/make-and-share-a-library.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md

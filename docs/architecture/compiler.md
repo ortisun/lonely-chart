@@ -199,12 +199,18 @@ flowchart LR
     collect --> bind["2. bind references<br/>LCL-R001"]
     bind --> paths["3. check paths<br/>LCL-R003, LCL-R004"]
     official["lcl::library::OFFICIAL<br/>compiled in"] -. "name and version" .-> collect
+    own["libraries/owner/name/library.lcl<br/>read through the package"] -. "a library of the author's own" .-> collect
     package["Package"] -. contains .-> paths
 ```
 
-The diagram shows the three steps in order, the official libraries that the first step
-looks imports up in, and the package that the third step asks. The libraries are text
-compiled into the crate, so an import reads no file. The semantic pass then follows the
+The diagram shows the three steps in order, the libraries that the first step looks
+imports up in, and the package that the third step asks. The official libraries are text
+compiled into the crate, so their import reads no file. A library of the author's own,
+named with an owner other than `lonely-chart`, is read before the first step from one path
+of the package, `libraries/<owner>/<name>/library.lcl`, at most 1 MiB, and checked for the
+form of a library (`LCL-R043`, `LCL-R044`); the semantic pass and the lowering take it from
+there ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+The semantic pass then follows the
 transitions of a library's component as it does a component of the document, with the
 import as the related place of `LCL-V001`, and the lowering puts the components of a library
 that entities name into the plan under their qualified identifier
@@ -703,8 +709,8 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
     block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
-*   **It does not read everything a document may say yet.** Only the official libraries can
-    be imported, a `theme` import is checked for its shape only, the names read by
+*   **It does not read everything a document may say yet.** A `theme` import is checked
+    for its shape only, the names read by
     expressions in appearance fields are not checked, and the fields of an appearance are
     kept as written.
 *   **The studio is the browser build's one user.** The player reads a plan that the
@@ -739,6 +745,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The resolution pass reads the libraries of the author's own from the story's folder ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | The studio's code is the first client of transactions ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The module `mermaid`, the text of a file through `Package::text`, the binding of Mermaid views in the resolution and their parts in lowering ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | The studio is the first user of the browser build ([the shell of the studio](studio.md)). |

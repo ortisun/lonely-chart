@@ -217,11 +217,13 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 
 ## Limits
 
-*   **Only the official libraries can be imported.** A library of your own waits for the
-    packages of milestone 3; until then, declare its components under `components` in your
-    document, as [fixture 8](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/08-component-states)
+*   **A library of your own lives in the story's folder,** at
+    `libraries/<owner>/<name>/library.lcl`, and is imported the same way:
+    [Make and share a library of your own](../libraries/make-and-share-a-library.md). To use
+    a component in one story only, declare it under `components` in the document, as
+    [fixture 8](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/08-component-states)
     does.
-*   **The compiler holds one version of each library.** A document cannot ask for an older
+*   **The compiler holds one version of each official library.** A document cannot ask for an older
     version than the compiler has once the library moves to a version that breaks it.
 *   **A `theme` import is checked for its shape only.** The player follows the system's
     light or dark appearance whatever a document imports.
@@ -242,6 +244,7 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A library of your own is imported from the story's folder; the limit that said it could not be is gone. |
 | 2026-12-12 | "Name each thing of one component": an appearance that writes `text` shows it before the state. The library `kubernetes` exists beside `networking`. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with the imports of libraries and the `networking` library. |

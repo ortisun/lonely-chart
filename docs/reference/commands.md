@@ -42,7 +42,7 @@ Checks documents of LCL and prints each diagnostic where it is.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart validate <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, a folder, or a bundle `.lcpkg`. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed. A bundle is checked whole, then its document is compiled against the files it holds |
+| **Arguments** | `<path>`: a `.lcl` file, a folder, or a bundle `.lcpkg`. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed. A bundle is checked whole, then its document is compiled against the files it holds. A file at `libraries/<owner>/<name>/library.lcl`, and the bundle of a library, are also checked as a library, with `LCL-R044` for what a library may not hold |
 | **Output** | Each refusal of a bundle, each diagnostic, then the line `Checked <n> files: ...`, to the standard output. A problem with the path, to the standard error |
 | **Exit status** | `0` when no document or bundle has an error; `1` when one has; `2` when the path does not exist, holds no `.lcl` file or cannot be read |
 | **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Reads a bundle only when it is a regular file of at most 67,108,864 bytes; a larger one is refused with `LCL-R024` from its size, unread. Writes nothing |
@@ -147,7 +147,7 @@ with `--html` the offline file of each, a page that plays the story with no netw
 |---|---|
 | **Syntax** | `lonely-chart build [--html] [--package] <path>` |
 | **Arguments** | `<path>`: a `.lcl` file, a folder, searched as `validate` searches it, or a bundle `.lcpkg`, checked as `validate` checks it |
-| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document and the files its views name; refused with the status 2 when `<path>` is a bundle |
+| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document, the files its views name and the libraries of the author's own it imports; for a file at `libraries/<owner>/<name>/library.lcl`, the bundle of that library ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). Refused with the status 2 when `<path>` is a bundle, and the bundle of a library, which holds no story, is refused with the status 2 without `--package` too |
 | **Output** | Each refusal and diagnostic as `validate` prints it, `Wrote <file>.` for each plan, offline file and bundle written, then the line `Checked <n> files: ... Built <n> plans.`, or with `--package` `Built <n> plans and <n> bundles.`, to the standard output. A problem with the path or with a file to write, to the standard error |
 | **Exit status** | `0` when every document has a plan, and with `--package` a bundle; `1` when a document has an error, and so no plan, or a file it names cannot be packed; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a file cannot be written |
 | **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither. With `--package`, each file a view names is read from the document's folder only when every part of its path is a folder or, last, a regular file, and none is a symbolic link (`LCL-R032`); the bundle is written as the plan is. The plan of a bundle is written beside the bundle, as `<name>.plan.json` |
@@ -213,15 +213,15 @@ cannot be packed is reported with its code, and the line ends with
 
 ### `unpack`
 
-Checks a bundle whole, then writes its document and the files it holds into a new folder.
+Checks a bundle whole, then writes its document and the files it holds into a new folder, or the library of a library's bundle into the folder of a story.
 
 | | |
 |---|---|
 | **Syntax** | `lonely-chart unpack <bundle> <folder>` |
-| **Arguments** | `<bundle>`: a bundle, `.lcpkg`. `<folder>`: the folder to make; it must not exist, and its parent must |
-| **Output** | Each refusal or warning of the bundle, then `Checked 1 bundle: no problems. Unpacked <n> files into <folder>.`, or `Checked 1 bundle: <counts>. Unpacked nothing.`, to the standard output. A folder that exists or cannot be made, and a problem with the bundle file, to the standard error |
-| **Exit status** | `0` when the files are written; `1` when the bundle has an error, and nothing is written; `2` when the bundle cannot be read, the folder exists or cannot be made, or a file cannot be written |
-| **Files** | Reads the bundle as `validate` does, and checks it whole in memory before anything is written. Makes `<folder>`, then creates each file new inside it, so that no link can be waiting there. Writes `document.lcl` and the files the document names, not `manifest.yaml`, which `build --package` writes again. When a file cannot be written, the folder is removed |
+| **Arguments** | `<bundle>`: a bundle, `.lcpkg`. `<folder>`: for a story's bundle, the folder to make; it must not exist, and its parent must. For a library's bundle, the folder of the story that imports it, which must exist |
+| **Output** | Each refusal or warning of the bundle, then `Checked 1 bundle: no problems. Unpacked <n> files into <folder>.`, for a library `Checked 1 bundle: no problems. Unpacked the library <name> into <file>. Import it with library: <name>.`, or `Checked 1 bundle: <counts>. Unpacked nothing.`, to the standard output. A folder that exists or cannot be made, and a problem with the bundle file, to the standard error |
+| **Exit status** | `0` when the files are written; `1` when the bundle has an error, and nothing is written; `2` when the bundle cannot be read, the folder exists or cannot be made, a file cannot be written, or, for a library, the story's folder is missing or already holds the library |
+| **Files** | Reads the bundle as `validate` does, and checks it whole in memory before anything is written. Makes `<folder>`, then creates each file new inside it, so that no link can be waiting there. Writes `document.lcl`, the files the document names and its libraries of the author's own, not `manifest.yaml`, which `build --package` writes again. When a file cannot be written, the folder is removed. A library's bundle is written at `libraries/<owner>/<name>/library.lcl` of the story's folder: `libraries` and the owner's folder are made when missing and refused when they are not folders, and the library's folder must not exist, so no library is replaced |
 | **Since** | 2026-12-12, [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
 
 On another machine, with the bundle written above copied as `payment-flow.lcpkg`:
@@ -237,6 +237,17 @@ Checked 1 bundle: no problems. Unpacked 2 files into `payment-flow`.
 Unpacking again into the same folder prints
 `` `payment-flow` exists. Give the name of a new folder: `unpack` writes into nothing that exists. ``
 to the standard error and ends with the status 2.
+
+The bundle of a library, into the folder `second` of a story that imports it
+([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)):
+
+```bash
+lonely-chart unpack first/libraries/acme/billing/library.lcpkg second
+```
+
+```text
+Checked 1 bundle: no problems. Unpacked the library `acme/billing` into `second/libraries/acme/billing/library.lcl`. Import it with `library: acme/billing`.
+```
 
 ## Playing
 
@@ -348,6 +359,7 @@ or the file from `build --html`) and choose **Export frame**
 | 2026-12-12 | `serve` serves the studio it carries at `/<secret>/studio/`, links each document of its list to it, and the read of a document lists the files of its folder ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The command line draws no picture: a scene exports from **Export frame** in the player ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |
+| 2026-12-12 | Libraries of the author's own: `build --package` packs them with a story and writes the bundle of a library, `unpack` writes a library into a story's folder, `build` refuses a library's bundle, and `validate` checks a library's file as a library ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | Bundles: `build --package` writes `<name>.lcpkg`, `validate` and `build` take a bundle, and `unpack` writes its files into a new folder ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | `build examples` writes the plans of the two golden presentations. |
 | 2026-12-11 | The example of `validate` on a folder counts fixture 44, the title of a scene. |
