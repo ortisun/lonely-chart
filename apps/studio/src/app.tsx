@@ -59,6 +59,10 @@ function statusOf(state: SaveState): SaveStatus {
 
 /** The studio: the shell over a document, edited in code and followed on disk. */
 export function Studio({ address, fetcher, session, tokens, storage = globalThis.localStorage ?? null }: StudioProps) {
+  // The latest fetcher, so that a new one, which the page gives when the system changes theme,
+  // never reads the document again: that would drop its history and what is not saved yet.
+  const fetching = useRef(fetcher);
+  fetching.current = fetcher;
   const { root, path } = address;
   const [surface, setSurface] = useState<Surface>(path ? { kind: "waiting" } : { kind: "no-document" });
   const [diagnostics, setDiagnostics] = useState<readonly Reported[]>([]);
@@ -103,7 +107,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     const take = (text: string) => (controller.current ? controller.current.run(() => editor.takeFromDisk(text)) : editor.takeFromDisk(text));
     const poll = () => {
       timer = setTimeout(async () => {
-        const read = await readDocument(fetcher, root, path, version);
+        const read = await readDocument(fetching.current, root, path, version);
         if (stopped) return;
         setLost(read.kind === "unreachable");
         if (read.kind === "document" && autosave) {
@@ -123,7 +127,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       }, POLL_MS);
     };
     void (async () => {
-      const read = await readDocument(fetcher, root, path);
+      const read = await readDocument(fetching.current, root, path);
       clearTimeout(slow);
       if (stopped) return;
       if (read.kind !== "document") {
@@ -133,7 +137,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       version = read.version;
       texts = JSON.stringify(read.texts);
       await editor.open(read.text, read.files, read.texts);
-      autosave = createSaver({ save: (text, digest) => saveDocument(fetcher, root, path, text, digest), text: read.text, digest: read.digest });
+      autosave = createSaver({ save: (text, digest) => saveDocument(fetching.current, root, path, text, digest), text: read.text, digest: read.digest });
       autosave.subscribe(() => {
         if (!stopped && autosave) setSaveState(autosave.getState());
       });
@@ -150,7 +154,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       setEditor(null);
       setSaver(null);
     };
-  }, [root, path, fetcher, session]);
+  }, [root, path, session]);
 
   /** Run a command of the editor's core through the code editor, which holds its keys meanwhile. */
   const run = useCallback(<T,>(command: () => Promise<T>) => (controller.current ? controller.current.run(command) : command()), []);

@@ -13,6 +13,7 @@ import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest";
 
+import dark from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import light from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { CODE_PREFERENCE, LOADING_DELAY_MS, Studio } from "../src/app.tsx";
 import { POLL_MS } from "../src/disk.ts";
@@ -312,6 +313,33 @@ describe("the code", () => {
     // The studio's own write, read back at the next poll, changes nothing.
     await settle(POLL_MS);
     expect(codeView().state.doc.toString()).toBe(document.text);
+  });
+
+  test("keeps the document, its history and its place when the system changes theme", async () => {
+    vi.useFakeTimers();
+    const disk = { text: FIXTURE };
+    const serve = fakeServe(disk);
+    await render("document.lcl", serve.fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: 0, insert: "# A first line.\n" }, userEvent: "input.type" });
+    });
+    await settle();
+    const view = codeView();
+    const reads = serve.calls.filter((call) => call.method === "GET").length;
+    // The page gives a new fetcher and the dark tokens when the system turns dark.
+    const again: typeof fetch = (input, init) => serve.fetcher(input, init);
+    await act(() => root.render(<Studio address={{ root: ROOT, path: "document.lcl" }} fetcher={again} session={session} tokens={dark} storage={memoryStorage()} />));
+    await settle();
+    expect(codeView()).toBe(view);
+    expect(serve.calls.filter((call) => call.method === "GET").length).toBe(reads);
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text.startsWith("# A first line.")).toBe(true);
+    await act(async () => {
+      globalThis.document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text).toBe(FIXTURE);
   });
 
   test("undoes with Ctrl Z from anywhere, and the undone text is saved too", async () => {

@@ -18,6 +18,7 @@ import { workerSession } from "./protocol.ts";
 const DARK = matchMedia("(prefers-color-scheme: dark)");
 const platform: Platform = /Mac|iPhone|iPad/.test(navigator.platform) ? "mac" : "other";
 const address = studioAddress(location);
+const fetcher = fetch.bind(globalThis);
 const session = () => workerSession(new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "compiler" }));
 
 function Page() {
@@ -30,7 +31,7 @@ function Page() {
   );
   return (
     <PlatformContext.Provider value={platform}>
-      <Studio address={address} fetcher={fetch.bind(globalThis)} session={session} tokens={isDark ? dark : light} />
+      <Studio address={address} fetcher={fetcher} session={session} tokens={isDark ? dark : light} />
     </PlatformContext.Provider>
   );
 }

@@ -82,7 +82,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | Could not be opened | `serve` refuses the read, cannot be reached, or the compiler's module fails | "The document could not be opened.", the reason, and **Choose a document** |
 | Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in the code; the studio saves it." |
 | No scene | The plan has no story with a scene | "This document has no scene to show yet." |
-| On the canvas | The plan has a scene | The end of the first scene of the first story, drawn by the renderer with the tokens of the theme the system asks for |
+| On the canvas | The plan has a scene | The end of the first scene of the first story, drawn by the renderer with the tokens of the theme the system asks for. When the system changes theme, the studio draws in the other one and keeps the document, its history, its selection and the place in the code: it does not read the file again |
 | Last plan kept | The text stopped parsing after a plan was shown | A banner, "The text does not parse at line `<n>`: `<message>` The canvas shows the last plan that compiled." |
 
 A view of kind `mermaid` is drawn from its file in "On the canvas", as the player draws it,
@@ -190,6 +190,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A change of the system's theme keeps the document, its history and its selection, where it read the file again and dropped them |
 | 2026-12-12 | The selection: what makes it, what it selects, the outline and what is said; Escape on the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, the save states, the write through `serve`, the keys of the history and of saving, and the preference kept in the browser ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The studio reads the texts of the files a document reads, draws a Mermaid view from its file, and follows that file ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
