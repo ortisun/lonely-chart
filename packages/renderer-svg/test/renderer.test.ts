@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, HANDLES, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, HANDLES, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -232,6 +232,38 @@ describe("the SVG renderer", () => {
     renderer.setHandles(null);
     renderer.render(frame([box("a", 100), box("b", 600)]));
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
+  });
+
+  test("draws a round handle above the outline, and turns the outline and the handles with a turned box", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const round = () => [...element.querySelectorAll<SVGCircleElement>("[data-handles] circle[data-handle='rotate']")];
+    renderer.setViewport(960, 540);
+    renderer.setSelection(["b"]);
+    renderer.setHandles("b", { resize: true, rotate: true });
+    renderer.render(frame([box("b", 600)]));
+    // The outline's top is at 92; 24 pixels above it are 48 units: the handle's center at 44.
+    const [area, dot] = round();
+    expect([dot?.getAttribute("cx"), dot?.getAttribute("cy"), dot?.getAttribute("r")]).toEqual(["800", String(92 - ROTATE_HANDLE_PIXELS * 2), "8"]);
+    expect(area?.getAttribute("r")).toBe("24");
+    expect(area?.getAttribute("cursor")).toBe("grab");
+    expect(element.querySelector("[data-handles] [data-stem]")?.getAttribute("y1")).toBe("84");
+    expect(element.querySelector("[data-handles]")?.getAttribute("transform") ?? "").toBe("");
+    // Turned by 30 degrees: the outline and the handles turn around the box's center, and the
+    // square handles go, since a turned box is not resized from them.
+    renderer.render(frame([{ ...box("b", 600), rotate: 30 }]));
+    expect(element.querySelector("[data-selection] rect")?.getAttribute("transform")).toBe("rotate(30 800 150)");
+    expect(element.querySelector("[data-handles]")?.getAttribute("transform")).toBe("rotate(30 800 150)");
+    expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
+    expect(round()).toHaveLength(2);
+    // Only the kinds asked for.
+    renderer.setHandles("b", { resize: true, rotate: false });
+    renderer.render(frame([box("b", 600)]));
+    expect(round()).toHaveLength(0);
+    expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
+    renderer.setHandles("b", { resize: false, rotate: false });
+    renderer.render(frame([box("b", 600)]));
+    expect(element.querySelectorAll("[data-handles] *")).toHaveLength(0);
   });
 
   test("removes what the frame no longer has and keeps the order of the frame", () => {

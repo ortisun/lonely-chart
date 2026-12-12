@@ -14,11 +14,12 @@ import { type StudioAddress, listAddress, playAddress } from "./address.ts";
 import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
-import type { Handle } from "@lonely-chart/renderer-svg";
+import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
-import type { MoveSession, ResizeSession } from "./canvas.tsx";
+import type { MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan } from "./move.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
+import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, Shell, type Surface, placeOf } from "./shell.tsx";
@@ -308,16 +309,43 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run],
   );
 
+  // The round handle turns the one box selected: its rotate, around its center.
+  const onRotateStart = useCallback(
+    (key: string, view: string | null): RotateSession | null => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return null;
+      const node = rotatable(plan, view, key);
+      if ("refused" in node) {
+        setSpoken(node.refused);
+        return null;
+      }
+      return {
+        preview: (delta, snap) => rotatedPlan(plan, node, turned(node, delta, snap)),
+        commit: (delta, snap) => {
+          const angle = turned(node, delta, snap);
+          const operations = rotateOperations(node, angle);
+          if (operations.length === 0) return;
+          void run(() => editor.edit(operations, { origin: "canvas" })).then((outcome) => {
+            setSpoken(outcome.applied ? `Turned ${titleOf(plan, node.path)} to ${angle} degrees.` : `Not turned: ${outcome.message}`);
+          });
+        },
+      };
+    },
+    [editor, run],
+  );
+
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
   const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
-  // The handles show on one box selected, and only when a handle can resize it: a control
-  // that would refuse is not drawn.
-  const handles = useMemo(() => {
+  // The handles show on one box selected, each kind only when it can act: a control that
+  // would refuse is not drawn.
+  const { handles, handleKinds } = useMemo((): { handles: string | null; handleKinds: HandleKinds } => {
+    const none = { handles: null, handleKinds: { resize: false, rotate: false } };
     const place = plan ? placeOf(plan) : null;
     const [key] = outlined;
-    if (!plan || !place || outlined.length !== 1 || key === undefined) return null;
+    if (!plan || !place || outlined.length !== 1 || key === undefined) return none;
     const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
-    return "refused" in resizable(plan, view, place.story, place.scene, key) ? null : key;
+    const kinds = { resize: !("refused" in resizable(plan, view, place.story, place.scene, key)), rotate: !("refused" in rotatable(plan, view, key)) };
+    return kinds.resize || kinds.rotate ? { handles: key, handleKinds: kinds } : none;
   }, [plan, outlined]);
 
   const conflict =
@@ -366,7 +394,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart } : undefined}
       />
     </>
   );

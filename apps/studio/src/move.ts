@@ -3,7 +3,7 @@
 // appearance, or where automatic layout put it, unless a `move` of that scene took it
 // elsewhere. This module says, with no state, whether a node can be moved, and writes the
 // operations that move it, so the canvas and the keyboard share one rule.
-import type { Operation, Plan } from "@lonely-chart/contracts";
+import type { Appearance, Operation, Plan } from "@lonely-chart/contracts";
 import { appearanceAt, keyOf } from "@lonely-chart/visual-runtime";
 
 import { pathOfKey } from "./selection.ts";
@@ -21,6 +21,33 @@ export interface Unmovable {
   readonly refused: string;
 }
 
+/** The appearance that draws a node of a canvas, with its path; the reason otherwise. */
+export interface Found {
+  readonly path: string;
+  readonly appearance: Appearance;
+}
+
+/**
+ * The appearance that draws the node `key` of the view on screen, when the canvas can change
+ * it: an appearance of a view of kind `canvas` that is neither a connector nor a group. `verb`
+ * names the change in the reason, such as `move` or `turn`.
+ *
+ * @example
+ * appearanceOf(plan, "stack", "transport", "move"); // { path: "views/stack/appearances/transport", appearance }
+ */
+export function appearanceOf(plan: Plan, view: string | null, key: string, verb: string): Found | Unmovable {
+  const path = pathOfKey(plan, view, key);
+  if (path === null) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
+  const [, viewId, , name] = path.split("/");
+  const shown = plan.views.find((each) => each.id === viewId);
+  const appearance = shown?.appearances.find((each) => each.name === name);
+  if (!shown || !appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
+  if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} places its parts from its source. Change the source to ${verb} them.` };
+  if (appearance.relation) return { key, refused: "A connector follows the boxes it joins. Move one of them." };
+  if (appearance.members) return { key, refused: `A group stands around its members. ${verb[0]?.toUpperCase()}${verb.slice(1)} the members.` };
+  return { path, appearance };
+}
+
 /**
  * Whether the node `key` of the view on screen can be moved, and from where.
  *
@@ -28,15 +55,9 @@ export interface Unmovable {
  * movable(plan, "stack", "main", "only-scene", "transport"); // { key, path: "views/stack/appearances/transport", at: [760, 490] }
  */
 export function movable(plan: Plan, view: string | null, story: string, scene: string, key: string): Movable | Unmovable {
-  const path = pathOfKey(plan, view, key);
-  if (path === null) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
-  const [, viewId, , name] = path.split("/");
-  const shown = plan.views.find((each) => each.id === viewId);
-  const appearance = shown?.appearances.find((each) => each.name === name);
-  if (!shown || !appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
-  if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} places its parts from its source. Change the source to move them.` };
-  if (appearance.relation) return { key, refused: "A connector follows the boxes it joins. Move one of them." };
-  if (appearance.members) return { key, refused: "A group stands around its members. Move the members." };
+  const found = appearanceOf(plan, view, key, "move");
+  if ("refused" in found) return found;
+  const { path, appearance } = found;
   const steps = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.steps ?? [];
   if (steps.some((step) => step.action === "move" && step.targets.includes(key))) {
     return { key, refused: "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." };

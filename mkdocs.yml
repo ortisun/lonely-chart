@@ -49,7 +49,7 @@ nav:
           - guide/studio/README.md
           - "Open a document in the studio": guide/studio/open-a-document-in-the-studio.md
           - "Edit a document in code": guide/studio/edit-a-document-in-code.md
-          - "Select, move and resize on the canvas": guide/studio/select-and-move-on-the-canvas.md
+          - "Select, move, resize and turn on the canvas": guide/studio/select-and-move-on-the-canvas.md
       - Animation engine:
           - guide/engine/README.md
           - "Animate with a timeline": guide/engine/animate-with-a-timeline.md
