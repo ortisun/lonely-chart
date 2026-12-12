@@ -1548,8 +1548,12 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/infrastructure", "lonely-chart/shapes"]);
-    expect(tiles()).toHaveLength(28);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/infrastructure", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    expect(tiles()).toHaveLength(36);
+    // The mark of a product is drawn in its owner's color, and says whose mark it is.
+    const kafka = tiles().find((each) => each.textContent === "Apache Kafka");
+    expect(kafka?.querySelector("path")?.getAttribute("fill")).toBe("#231F20");
+    expect(kafka?.getAttribute("title")).toBe("messaging.kafka, Apache-2.0, a mark of The Apache Software Foundation");
     // The search field has the focus; a word keeps the drawings it begins a word of.
     const search = document.activeElement as HTMLInputElement;
     expect(search.tagName).toBe("INPUT");

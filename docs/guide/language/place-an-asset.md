@@ -9,11 +9,13 @@ summary: "Import an asset set, draw a box of a canvas view with one of its drawi
 # Place an asset on a canvas
 
 The asset sets of `libraries/assets/` hold drawings an author places in a story: shapes,
-marks that point and group, and infrastructure such as a server, a user or a lock. You
+marks that point and group, infrastructure such as a server, a user or a lock, and the
+concepts and products of messaging, such as a topic or Apache Kafka. You
 import a set once at the top of a document and draw a box with one of its drawings, so a
 server looks like a server without a picture of your own. This page imports
 `lonely-chart/infrastructure`, draws three boxes with it, and corrects what the compiler
-reports when a name is wrong.
+reports when a name is wrong. Its last sections show a product by its mark, which is drawn
+in its owner's color.
 
 ## What it does
 
@@ -127,13 +129,83 @@ connector between their boxes, and the padlock in the accent color:
 | Key | What it does to an asset |
 |---|---|
 | `size` | The box the drawing is fitted into, its proportions kept and centered; 200 by 80 when absent |
-| `stroke` | The color of every path: a quoted hexadecimal, or a word of the theme such as `accent` or `muted`, which follows the light and dark themes |
-| `stroke-width` | The width of its lines, in scene units; the drawing's own width when absent |
+| `stroke` | The color of every path: a quoted hexadecimal, or a word of the theme such as `accent` or `muted`, which follows the light and dark themes. The mark of a product takes none (`LCL-R061`) |
+| `stroke-width` | The width of its lines, in scene units; the drawing's own width when absent. The mark of a product takes none (`LCL-R061`) |
 | `text` | A label under the drawing, which may run nearly twice as wide as the box |
 | `rotate` | Turns the box and its drawing |
 
 A word of the theme keeps the contrast of both themes; a hexadecimal is drawn as written in
 both, so check it against the dark canvas too.
+
+## Show a product by its mark
+
+A set may hold the marks of products, such as `messaging.kafka`, beside the concepts it
+draws, such as `messaging.topic`. A mark is a trademark of its owner, so the player draws it
+as its owner draws it: in its owner's color, never the theme's, and on a plate of the theme's
+text color when that color would not stand out from the canvas
+([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+
+1.  Import the set that holds the mark:
+
+    ```yaml
+    imports:
+      - assets: lonely-chart/messaging
+        version: 0.1.0
+    ```
+
+2.  Draw a box with the mark. Give it no `stroke` and no `stroke-width`. The logo of Kafka
+    holds its name and is twice as wide as it is high, so the box is wide and needs no `text`:
+
+    ```yaml
+    - {entity: broker, asset: messaging.kafka, at: [700, 130], size: [200, 100]}
+    ```
+
+3.  Color the concepts, not the marks. A concept of the same set takes the `stroke` it is
+    given, so color says what the story needs it to say:
+
+    ```yaml
+    - {entity: orders, asset: messaging.topic, at: [440, 120], size: [160, 120], text: Orders, stroke: accent}
+    ```
+
+Fixture 100, `tests/fixtures/valid/100-product-mark/document.lcl`, draws a checkout that
+writes an order to a topic beside the Kafka mark. Copied into a folder of its own and built:
+
+```bash
+lonely-chart validate document.lcl
+lonely-chart build document.lcl
+```
+
+```text
+Checked 1 file: no problems.
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan carries the mark with its owner and color, which the player reads; the drawing's
+paths follow, as for any asset:
+
+```json
+{
+  "id": "messaging.kafka",
+  "set": "lonely-chart/messaging",
+  "version": "0.1.0",
+  "title": "Apache Kafka",
+  "license": "Apache-2.0",
+  "mark": {
+    "owner": "The Apache Software Foundation",
+    "color": "#231F20",
+    "guidelines": "https://www.apache.org/foundation/marks"
+  }
+}
+```
+
+Played in the light theme, the Kafka mark is black on the canvas. In the dark theme its black
+would vanish, with 1.1 to 1 against the canvas, so it stands on a light plate, still black
+([the note](../../verification/2026-12-12-product-marks.md)).
+
+A product whose owner does not let others show its logo has no mark in a set. Show it with a
+concept and its name: RabbitMQ as `{asset: messaging.queue, text: RabbitMQ}`, and Amazon SQS
+the same way. The set's README lists the products left out and why.
 
 ## When it goes wrong
 
@@ -152,6 +224,7 @@ error[LCL-R001]: `check` names no asset set. Write it after the alias of its set
 | `LCL-R060` There is no asset set | The name is not one the compiler holds | Use the name the message offers, or one of [the asset sets](../../reference/assets.md) |
 | `LCL-R001` The asset set imported as `x` has no asset | The set holds no drawing of that name | Use the nearest name the message offers |
 | `LCL-S017` An appearance is drawn by its `shape` or by an `asset` | The appearance also writes `shape`, `fill`, `from`, `to`, `connector` or `relation` | Remove the key the message names |
+| `LCL-R061` A mark takes no `stroke` | The appearance is drawn by the mark of a product, which is drawn in its owner's color and width | Remove the `stroke` or `stroke-width`; to color the box, draw it with a concept of the set and name the product in `text` |
 | `LCL-S018` An import brings one thing | An import names a library and a set at once | Write one import for each |
 
 Each code is in [the diagnostics](../../reference/diagnostics.md).
@@ -178,4 +251,5 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | "Show a product by its mark", with fixtures 100 and 101 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Written, with fixtures 60 to 63 ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

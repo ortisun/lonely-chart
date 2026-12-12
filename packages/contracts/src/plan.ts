@@ -224,6 +224,11 @@ export interface Asset {
    */
   license: string;
   /**
+   * For the mark of a product, its owner and the color the player draws it in, never the
+   * theme's (decision record 38); absent for a drawing in the theme's color.
+   */
+  mark?: Mark | null;
+  /**
    * The asset set it comes from, such as `lonely-chart/infrastructure`.
    */
   set: string;
@@ -275,6 +280,27 @@ export interface AssetPath {
    * True when the path is stroked with the color of the drawing.
    */
   stroked: boolean;
+}
+/**
+ * The mark of a product, a trademark of its owner, which is drawn as its owner draws it: in
+ * the owner's color, never in the theme's (decision record 38).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Mark".
+ */
+export interface Mark {
+  /**
+   * The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
+   */
+  color: string;
+  /**
+   * The address of the owner's rules for the mark, when it publishes them.
+   */
+  guidelines?: string | null;
+  /**
+   * The company or foundation that owns the mark, such as `The Apache Software Foundation`.
+   */
+  owner: string;
 }
 /**
  * What the document is.

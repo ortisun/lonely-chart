@@ -1,4 +1,4 @@
-import type { Appearance, Drawing } from "@lonely-chart/contracts";
+import type { Appearance, Drawing, Mark as ProductMark } from "@lonely-chart/contracts";
 
 import { lerp } from "./easing.ts";
 import type { Mark } from "./marks.ts";
@@ -83,6 +83,11 @@ export interface NodeFrame {
    */
   readonly asset?: string;
   readonly drawing?: Drawing;
+  /**
+   * For the mark of a product, its owner and its color, which the renderer draws as written
+   * and never in the theme's color (decision record 38).
+   */
+  readonly productMark?: ProductMark;
 }
 
 /** What the renderer draws at one moment. */
@@ -373,7 +378,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    ...(asset ? { asset: asset.id, drawing: asset.drawing } : {}),
+    ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}) } : {}),
   };
 }
 

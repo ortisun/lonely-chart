@@ -331,10 +331,13 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     [design 27](../architecture/designs/27-technology-icons-and-brand-marks.md), from the
     [owner's request](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md):
     official sets by domain (`messaging`, `cloud`, `databases`, `ai`, `languages`, `design`,
-    `containers`) with marks from Simple Icons in one color and an optional brand color, a
-    set of the author's own in the story's folder, imported from the drawer by a drop, and
-    drawings under their owner's terms, such as the official AWS icons, kept in their colors
-    in that set only. Nothing of it is built. The public catalog of sets and the kits that
+    `containers`), a set of the author's own in the story's folder, imported from the drawer
+    by a drop, and drawings under their owner's terms, such as the official AWS icons, kept
+    in their colors in that set only. Since 2026-12-12 the set `messaging` holds seven
+    concepts and the official logo of Apache Kafka, which the player draws as its owner draws
+    it, in its color and on a plate where the canvas would hide it
+    ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+    The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -417,6 +420,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The set `messaging` and the first product mark, drawn as its owner draws it ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The first steps of a blank canvas, which close build step 11 ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

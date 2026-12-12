@@ -133,3 +133,57 @@ export function resolvePaint(paint: Paint, colors: Readonly<Record<string, strin
   if (!ca || !cb) throw new Error("A paint of a mix is not a color that CSS reads.");
   return hex(ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t);
 }
+
+/**
+ * The relative luminance of a color in hexadecimal, as WCAG 2.2 defines it.
+ *
+ * @example
+ * luminance("#ffffff"); // 1
+ */
+export function luminance(hex: string): number {
+  const digits = hex.replace("#", "");
+  const channels = [0, 2, 4].map((at) => Number.parseInt(digits.slice(at, at + 2), 16) / 255);
+  const [r, g, b] = channels.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The contrast of two colors in hexadecimal, from 1 to 21, as WCAG 2.2 measures it.
+ *
+ * @example
+ * contrast("#000000", "#ffffff"); // 21
+ */
+export function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** The contrast a mark needs against what is behind it, as a shape that carries meaning (WCAG 1.4.11). */
+export const MARK_CONTRAST = 3;
+
+/**
+ * How the mark of a product stands on what is behind it (decision record 38). A mark is drawn
+ * in its owner's color and is never recolored; when that color has less than 3:1 against any
+ * of the colors `behind` it (the background of the view, or the surface of a tile and the
+ * same tile under the pointer), it stands on a plate. The plate is the color of `plates`
+ * with the most contrast against the mark: the theme's text and canvas colors, one of which
+ * is far from any color. Gives the plate, or null when the mark needs none.
+ *
+ * @example
+ * markPlate("#231F20", ["#ffffff"], ["#1f2328", "#ffffff"]); // null: black stands out on white
+ * markPlate("#231F20", ["#0d1117"], ["#e6edf3", "#0d1117"]); // "#e6edf3": black on a dark canvas
+ * markPlate("#231F20", ["#1a1a1a"], ["#1f2328", "#f6f6f3"]); // "#f6f6f3": a dark view in the light theme
+ */
+export function markPlate(color: string, behind: readonly string[], plates: readonly string[]): string | null {
+  if (behind.every((ground) => contrast(color, ground) >= MARK_CONTRAST)) return null;
+  let best: string | null = null;
+  for (const plate of plates) if (best === null || contrast(color, plate) > contrast(color, best)) best = plate;
+  return best;
+}
+
+/**
+ * The clear space around the mark of a product, as a share of its longer side: an eighth, the
+ * space most owners ask for. The renderer always keeps it inside the box, with or without a
+ * plate, so a mark keeps its size when the theme changes.
+ */
+export const MARK_MARGIN = 1 / 8;

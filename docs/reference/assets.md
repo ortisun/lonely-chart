@@ -28,11 +28,14 @@ the author ([Place an asset from the drawer](../guide/studio/place-an-asset-from
 | Where | Key | Value |
 |---|---|---|
 | An entry of `imports` | `assets` | The name of a set, such as `lonely-chart/shapes`, with `version`, matched as a library's is, and an optional `as` for another alias |
-| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`) |
+| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`). On the mark of a product it takes no `stroke` or `stroke-width` either (`LCL-R061`) |
 
 The compiler reads the drawing into paths of the commands `M`, `L`, `C` and `Z`, which the
 plan carries once for each asset placed ([the plan](plan.md#an-asset)), and which the player
-fits into the box in the color of the appearance's `stroke` or of the theme. That is why a
+fits into the box in the color of the appearance's `stroke` or of the theme. The mark of a
+product is the exception: the player draws it in its owner's color, and on a plate of the
+theme's text color when that color has less than 3:1 against the canvas
+([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). That is why a
 file of a set holds only shapes in `currentColor`: the reader of the compiler refuses any
 other element, a color of its own, a transform and a reference, and a test reads every
 drawing of every set.
@@ -73,12 +76,33 @@ drawing the patch version, and a removed or renamed asset is a breaking change.
 | `source` | Text | For an asset from outside | Where the file was taken from |
 | `author` | Text | For an asset from outside | Who made it |
 | `attribution` | Text | For `CC-BY-4.0` | The text a story that uses the asset must show |
-| `trademark` | `true` or `false` | No | Whether the asset is a product mark, so an export can warn the author |
+| `trademark` | `true` or `false` | No | Whether the asset is the mark of a product, a trademark of its owner. A mark is drawn in its owner's `color`, never the theme's |
+| `owner` | Text | With `trademark: true` | The company or foundation that owns the mark, such as `The Apache Software Foundation` |
+| `color` | `"#"` and six uppercase hexadecimal digits, quoted | With `trademark: true` | The color the owner draws the mark in, such as `"#231F20"` |
+| `guidelines` | An `https://` address | No, only with `trademark: true` | The owner's rules for the mark |
 
 An asset whose license is not `CC0-1.0`, or that gives a `source`, comes from outside and
 records `source` and `author`. An asset may be under `CC0-1.0`, `CC-BY-4.0` with its
 attribution, or a license of `deny.toml`; share-alike, non-commercial and no-derivatives
 terms are refused ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+A product mark also records `source`, `owner` and `color`, and a mark is taken only after
+its owner's rules were read
+([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)):
+
+```yaml
+  - id: kafka
+    file: kafka.svg
+    title: Apache Kafka
+    tags: [kafka, apache, streaming, broker, product]
+    sha256: <the sum of kafka.svg>
+    license: Apache-2.0
+    source: https://apache.org/logos, as the path of Simple Icons 16.40.0
+    author: The Apache Software Foundation
+    trademark: true
+    owner: The Apache Software Foundation
+    color: "#231F20"
+    guidelines: https://www.apache.org/foundation/marks
+```
 
 ```yaml
 set: lonely-chart/shapes
@@ -124,7 +148,11 @@ file it is in, and ends with 1 when there is one:
 | An asset from outside without its origin | ``shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 comes from outside, so it records `source` and `author`.`` |
 | An attribution missing | ``shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 records its `attribution`, the text a story that uses it must show.`` |
 | A set named after another folder | ``shapes/manifest.yaml: `set` is `lonely-chart/shape`; the set in the folder `shapes` is `lonely-chart/shapes`.`` |
-| An unknown key | ``shapes/manifest.yaml: asset `box`: the key `colour` is not part of an asset entry. The keys are id, file, title, tags, sha256, license, source, author, attribution and trademark.`` |
+| An unknown key | ``shapes/manifest.yaml: asset `box`: the key `colour` is not part of an asset entry. The keys are id, file, title, tags, sha256, license, source, author, attribution, trademark, owner, color and guidelines.`` |
+| A mark without its owner, color or source | ``shapes/manifest.yaml: asset `box`: a product mark records owner, color and source: who owns it, the color it is drawn in, and where it was taken from.`` |
+| A key of a mark on a drawing that is not one | ``shapes/manifest.yaml: asset `box`: `color` belongs to a product mark; write `trademark: true`, or remove it.`` |
+| A color of a mark written another way | ``shapes/manifest.yaml: asset `box`: `color` is `#231f20`; it is written as `#` and six uppercase hexadecimal digits, such as `#231F20`.`` |
+| Guidelines that are not an address | ``shapes/manifest.yaml: asset `box`: `guidelines` is the https address of the owner's rules.`` |
 | Two entries with one id | ``shapes/manifest.yaml: the id `box` is used by two assets.`` |
 | A version that is not semantic | ``shapes/manifest.yaml: `version` is `1.0`, not a semantic version such as `0.1.0`.`` |
 | An element that is not a shape | ``shapes/box.svg: the element `script` is not allowed; an asset holds only shapes: svg, g, path, rect, circle, ellipse, line, polyline, polygon, title and desc.`` |
@@ -142,7 +170,7 @@ Each line of this table is a test of `tools/test_check_content.py`. A set with n
 gives:
 
 ```text
-Checked 3 asset sets with 28 assets: no problems.
+Checked 4 asset sets with 36 assets: no problems.
 ```
 
 ## The importer of Excalidraw libraries
@@ -217,6 +245,8 @@ of `tests/conformance/excalidraw-library/`.
 from an Excalidraw library drawn for the project,
 `tests/conformance/excalidraw-library/infrastructure.excalidrawlib`, and a test imports it
 again and compares the bytes. All three are dedicated to the public domain under `CC0-1.0`.
+`messaging` holds concepts drawn for the project under `CC0-1.0` and the official logo of
+Apache Kafka under `Apache-2.0`.
 The pictures of the first two, in the light and the dark theme, are in
 [the note on the first asset sets](../verification/2026-12-11-the-first-asset-sets.md), and
 those of the third in [the note on Excalidraw libraries](../verification/2026-12-12-excalidraw-libraries.md).
@@ -272,10 +302,40 @@ imported from an Excalidraw library and drawn clean with a stroke of 2.
 | `queue` | Queue | queue, infrastructure |
 | `lock` | Lock | lock, infrastructure |
 
+### lonely-chart/messaging 0.1.0
+
+Messaging and streaming, in `libraries/assets/messaging/`: seven concepts drawn for the
+project with a stroke of 2, then the official logo of Apache Kafka, filled, as the ASF
+publishes it ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)).
+
+| Id | Title | Tags |
+|---|---|---|
+| `queue` | Queue | queue, fifo, message, broker |
+| `topic` | Topic | topic, log, partitions, publish-subscribe |
+| `partition` | Partition | partition, log, offset, append |
+| `event` | Event | event, fact, trigger, notification |
+| `stream` | Stream | stream, flow, real-time, continuous |
+| `producer` | Producer | producer, publisher, sender, application |
+| `consumer` | Consumer | consumer, subscriber, receiver, application |
+| `kafka` | Apache Kafka | kafka, apache, streaming, broker, product |
+
+The mark, a trademark of its owner, drawn in its owner's color:
+
+| Mark | Owner | Color | License of the drawing | Owner's rules |
+|---|---|---|---|---|
+| Apache Kafka | The Apache Software Foundation | `#231F20` | Apache-2.0 | [ASF trademark policy](https://www.apache.org/foundation/marks) |
+
+The logo is the whole of `kafka.pdf` of [the ASF's logos](https://apache.org/logos/), the
+symbol and the word, its paths written as SVG with nothing changed, because the ASF asks for
+"the unmodified ASF product logo". The marks left out, Apache Pulsar and RabbitMQ among them,
+and why, are in the set's README and in
+[the note on product marks](../verification/2026-12-12-product-marks.md).
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `lonely-chart/messaging` 0.1.0 with the logo of Apache Kafka, the keys `owner`, `color` and `guidelines` of a product mark, and the rule that a mark is drawn in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The studio's asset drawer offers the sets. |
 | 2026-12-12 | How a document places an asset, and the name a document writes ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | The importer of Excalidraw libraries and `lonely-chart/infrastructure` 0.1.0, imported with it ([design 24](../architecture/designs/24-excalidraw-libraries.md)). The rule on attributes names the four `stroke-` attributes the check allows, where it said all of them. |

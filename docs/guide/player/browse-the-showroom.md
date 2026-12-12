@@ -30,7 +30,7 @@ flowchart TB
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
     page --> studio["Studio controls<br/>the shell, the home page, 11 controls, both themes"]
-    page --> assets["Assets<br/>a canvas drawn with assets,<br/>28 SVG files in 3 sets"]
+    page --> assets["Assets<br/>2 canvases drawn with assets,<br/>36 SVG files in 4 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
@@ -279,6 +279,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |
 | 2026-12-12 | The states First steps and First steps, all done. |
 | 2026-12-12 | The states of the shell show **Add a box** and **Add a scene**. |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |

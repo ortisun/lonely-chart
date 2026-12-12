@@ -183,6 +183,10 @@ pub struct OfferedAsset {
     pub license: String,
     /// The text a story that shows it must show, or `null`.
     pub attribution: Option<String>,
+    /// For the mark of a product, its owner and the color a drawer draws it in, or `null`
+    /// for a drawing in the theme's color.
+    #[schemars(with = "Option<OfferedMark>")]
+    pub mark: Option<lcl::assets::Mark>,
     /// Its drawing, the same as a plan carries.
     #[schemars(with = "OfferedDrawing")]
     pub drawing: lcl::assets::Drawing,
@@ -200,6 +204,19 @@ pub struct OfferedDrawing {
     pub stroke_width: f64,
     /// Its paths, in the order of the file.
     pub paths: Vec<OfferedPath>,
+}
+
+/// The form of [`lcl::assets::Mark`] in the answers of the compiler, under a name of its own
+/// for the reason [`OfferedDrawing`] gives.
+#[derive(JsonSchema)]
+#[allow(dead_code)]
+pub struct OfferedMark {
+    /// The company or foundation that owns the mark.
+    pub owner: String,
+    /// The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
+    pub color: String,
+    /// The address of the owner's rules for the mark, when it publishes them.
+    pub guidelines: Option<String>,
 }
 
 /// The form of [`lcl::assets::AssetPath`] in the answers of the compiler.
@@ -256,6 +273,7 @@ pub fn asset_sets(source: &str) -> String {
                         tags: asset.tags.clone(),
                         license: asset.license.clone(),
                         attribution: asset.attribution.clone(),
+                        mark: asset.mark.clone(),
                         drawing: asset.drawing.clone(),
                     })
                     .collect(),

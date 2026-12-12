@@ -3,14 +3,15 @@ title: "Design 27: Technology icons and brand marks"
 type: design
 area: architecture
 number: 27
-status: drafted
+status: partly-built
 date: 2026-12-12
 summary: "Technology icons and company marks: sets by domain in one color with a brand color, a set of the author's own imported as in Excalidraw, a catalog, and kits."
 ---
 
 # Design 27: Technology icons and brand marks
 
-*   **Status:** Drafted on 2026-12-12. Nothing of it is built.
+*   **Status:** Drafted on 2026-12-12. Built in part the same day: Build step 1, and Build
+    step 2 for the `messaging` set, with the changes of section 7.
 *   **What works:** today, a document places the drawings of three official sets with
     `asset` ([decision record 35](../decisions/0035-a-document-places-an-asset-of-an-imported-set.md)),
     the studio's drawer offers them, and a maintainer imports an Excalidraw library as a new
@@ -21,7 +22,8 @@ summary: "Technology icons and company marks: sets by domain in one color with a
     presentations", with "a mechanism to add new shapes and technology components, similar to
     what Excalidraw allows", and components for "Kafka, AWS, GCP, AI, design systems,
     programming languages, messaging".
-*   **The page for a user:** none yet. Each stage writes its guide page when it is built.
+*   **The page for a user:** [Place an asset on a canvas](../../guide/language/place-an-asset.md#show-a-product-by-its-mark),
+    "Show a product by its mark". Each later stage writes its guide page when it is built.
 
 ## 1. Goals
 
@@ -369,3 +371,45 @@ starts. The stages are in the order an author meets them.
     Answered by the owner when Build step 10 starts.
 *   **Question 4.** Does a set of the author's own under its owner's terms (Decision 18) need
     a warning in the studio before it is bundled? Recommended: yes, on `build --package`.
+
+## 7. What the build changed
+
+*   **Build steps 1 and 2** are built on 2026-12-12 for the `messaging` set, with seven
+    concepts drawn for the project and one mark. Reading the owners' files and rules changed
+    the way a mark is drawn, which
+    [decision record 38](../decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)
+    settles ([the note](../../verification/2026-12-12-product-marks.md)):
+    *   **Decision 6 and Decision 7 are replaced.** A mark is drawn in its owner's `color`,
+        never the theme's, so there is no word `brand`. Where that color has less than 3:1
+        against what is behind it, the mark stands on a plate of the theme's text or canvas
+        color, inside its box. `stroke` and `stroke-width` on a mark are the error
+        `LCL-R061`, where Contract 5 planned an error for `brand` on a drawing without a
+        color.
+    *   **A mark is its owner's published logo.** The ASF asks for "the unmodified ASF product
+        logo" and publishes Kafka's logo only with its word. So `kafka` is the whole logo,
+        written as SVG from the ASF's `kafka.pdf` with nothing changed, not the symbol of
+        Simple Icons that Contract 6 named. Simple Icons stays a source for a mark whose owner
+        publishes a symbol alone.
+    *   **Fewer marks than Contract 7 lists.** Apache Pulsar is left out: its official logo
+        has two colors, and an official set draws one (Question 2). RabbitMQ is left out:
+        Broadcom keeps its logo "solely for use by Broadcom". NATS is left out until its owner
+        is read. The set's README says how a story shows each one by name.
+    *   **The manifest and the plan.** The manifest gains `owner`, `color` and `guidelines`,
+        but not `style`. A mark is known by `trademark: true`, and the renderer fills or
+        strokes each path as its file does. The plan's asset gains `mark`, with `owner`,
+        `color` and `guidelines`, where Contract 3 planned `style`, `color`, `trademark` and
+        `owner`.
+    *   **The spotlight** rings a mark in its color instead of recoloring it.
+    *   **The sets' tools.** The compiler's reader of SVG paths now reads the flags of an arc
+        written without a separator, such as `a.956.956 0 01-.962-.962`, which drawings
+        from outside use. The fixtures of the language take numbers of three digits, from
+        100.
+    *   **The showroom** draws a concept through a mask of the theme's text color. Before,
+        every drawing of the section Assets showed black in the dark theme.
+*   **Not built:**
+    *   the `ai` set and the other domain sets of Contract 7;
+    *   Build steps 3 to 11;
+    *   the trademark notice and the license text in a story's credits and on export
+        (Build step 8). The reviewer of decision record 38 found that the ASF policy and
+        section 4 of the Apache License ask for both. Until Build step 8 is built, the set's
+        README carries them.

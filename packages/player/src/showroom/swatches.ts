@@ -1,7 +1,7 @@
 // The colors of a theme as the showroom shows them: each color token with its value and its
 // contrast against the canvas, measured as WCAG 2.2 measures it, so a reader sees which colors
 // may carry a line or a label.
-import { COLOR_WORDS, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
+import { COLOR_WORDS, SPOTLIGHT_DIM, contrast, luminance } from "@lonely-chart/visual-runtime";
 
 import { TOKENS, type ThemeName } from "../theme.ts";
 
@@ -17,29 +17,8 @@ export interface Swatch {
   readonly word: string | null;
 }
 
-/**
- * The relative luminance of a color in hexadecimal, as WCAG 2.2 defines it.
- *
- * @example
- * luminance("#ffffff"); // 1
- */
-export function luminance(hex: string): number {
-  const digits = hex.replace("#", "");
-  const channels = [0, 2, 4].map((at) => Number.parseInt(digits.slice(at, at + 2), 16) / 255);
-  const [r, g, b] = channels.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/**
- * The contrast of two colors, from 1 to 21.
- *
- * @example
- * contrast("#000000", "#ffffff"); // 21
- */
-export function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
+/** The luminance and the contrast of WCAG 2.2, which the renderer also uses for a mark. */
+export { contrast, luminance };
 
 /**
  * Every color token of a theme, in the order of its file, with its contrast against the

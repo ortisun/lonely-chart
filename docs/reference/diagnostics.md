@@ -2684,9 +2684,52 @@ error LCL-R060 at 6:13: There is no asset set `lonely-chart/infrastucture`. Did 
 ```
 
 **What to do.** Write the name of a set of [the asset sets](assets.md): `lonely-chart/annotations`,
-`lonely-chart/infrastructure` or `lonely-chart/shapes`. A name in an `asset` that the set
-does not hold is `LCL-R001`, with the nearest asset of the set; a version the compiler does
-not hold is `LCL-R006`.
+`lonely-chart/infrastructure`, `lonely-chart/messaging` or `lonely-chart/shapes`. A name in
+an `asset` that the set does not hold is `LCL-R001`, with the nearest asset of the set; a
+version the compiler does not hold is `LCL-R006`.
+
+### `LCL-R061` A product mark is given a color or a width of line
+
+An appearance drawn by the mark of a product writes a `stroke` or a `stroke-width`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 101](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/101-product-mark-recolored) |
+| **Since** | 2026-12-12 |
+
+**Why.** A mark, such as `messaging.kafka`, is a trademark of its owner, and owners ask that
+their logo be shown unaltered: the Apache Software Foundation asks not to "change the
+appearance of ASF product logos". So the player draws a mark in its owner's color, never in
+the theme's or the one `stroke` names, and puts it on a plate when that color would not stand
+out from the canvas
+([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+A `stroke` or a `stroke-width` that the player would ignore would mislead the author, so the
+compiler refuses it. The message names the owner and the color the mark is drawn in.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - assets: lonely-chart/messaging
+    version: 0.1.0
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: broker, asset: messaging.kafka, at: [100, 100], stroke: accent}
+```
+
+```text
+error LCL-R061 at 12:70: `messaging.kafka` is a mark of The Apache Software Foundation, drawn as its owner draws it, in `#231F20`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.
+```
+
+**What to do.** Remove the `stroke` or the `stroke-width`. To give the box a color that tells a state or a category
+apart, draw it with a concept of the same set, such as `messaging.stream`, which takes the
+`stroke` it is given, and name the product in its `text`.
 
 ## Semantic: `LCL-V`
 
@@ -3449,6 +3492,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-R061`, a `stroke` or a `stroke-width` on the mark of a product ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

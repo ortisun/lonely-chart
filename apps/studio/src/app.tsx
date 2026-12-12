@@ -1098,7 +1098,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             ? {
                 open: drawerOpen,
                 onOpenChange: setDrawerOpen,
-                panel: <AssetDrawer sets={assetSets} onPlace={(set, asset) => placeAsset(set, asset, null, null)} onClose={() => setDrawerOpen(false)} />,
+                panel: <AssetDrawer sets={assetSets} tokens={tokens} onPlace={(set, asset) => placeAsset(set, asset, null, null)} onClose={() => setDrawerOpen(false)} />,
               }
             : undefined
         }

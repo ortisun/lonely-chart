@@ -7,7 +7,7 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, pathTo, record } from "@lonely-chart/visual-runtime";
+import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, SHELL } from "virtual:studio-controls";
@@ -69,12 +69,34 @@ if (new URLSearchParams(location.search).has("plan")) {
     }
   });
   build();
+  platesOfMarks(pageStyle(themeName));
 }
 
 /** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
 function applyTheme(): void {
   const style = document.documentElement.style;
-  for (const [name, value] of Object.entries(pageStyle(themeName))) style.setProperty(name, value);
+  const page = pageStyle(themeName);
+  for (const [name, value] of Object.entries(page)) style.setProperty(name, value);
+  platesOfMarks(page);
+}
+
+/**
+ * The drawing of an asset in its tile. A concept is a mask the theme's text color shows
+ * through, so it follows the theme; a mark is the owner's drawing in the owner's color, which
+ * `platesOfMarks` sets on a plate where the canvas would hide it (decision record 38).
+ */
+function drawingOf(asset: (typeof ASSETS)[number]): HTMLElement {
+  if (asset.mark) return element("img", { class: "sr-mark", src: asset.url, alt: "", width: "96", height: "96", "data-mark": asset.mark.color });
+  return element("span", { class: "sr-concept", style: `mask-image: url("${asset.url}")` });
+}
+
+/** Give each mark of the section Assets a plate when its color has less than 3:1 on the canvas. */
+function platesOfMarks(page: Record<string, string>): void {
+  const canvas = page["--lc-canvas"] as string;
+  const text = page["--lc-text"] as string;
+  for (const mark of document.querySelectorAll<HTMLElement>("img.sr-mark")) {
+    mark.style.background = markPlate(mark.dataset.mark ?? "", [canvas], [text, canvas]) ?? "";
+  }
 }
 
 /** The width of a text as this browser draws it in the fonts of the theme. */
@@ -480,7 +502,7 @@ function assetSets(): HTMLElement[] {
         "ul",
         { class: "sr-assets" },
         ...ASSETS.filter((asset) => asset.set === set).map((asset) =>
-          element("li", {}, element("figure", {}, element("img", { src: asset.url, alt: "", width: "96", height: "96" }), element("figcaption", {}, element("code", {}, `${set}.${asset.id}`)))),
+          element("li", {}, element("figure", {}, drawingOf(asset), element("figcaption", {}, element("code", {}, `${set}.${asset.id}`), ...(asset.mark ? [element("span", { class: "sr-mark-owner" }, `A mark of ${asset.mark.owner}`)] : [])))),
         ),
       ),
     ),

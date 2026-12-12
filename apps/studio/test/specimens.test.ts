@@ -87,7 +87,7 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
     // The drawer shows every set and the button Assets is pressed only in its own state.
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
-    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(28);
+    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(36);
     expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
     expect(said("On the canvas")).toContain('aria-label="Assets"');
     expect(said("On the canvas")).not.toContain('id="studio-drawer"');
