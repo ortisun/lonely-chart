@@ -147,6 +147,7 @@ listed; a change of what the system does is.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2027-01-12 | The parser reports the span of a key refused by the subset ([note](../../verification/...)). |
 | 2026-12-10 | First written. |
 ```
@@ -171,7 +172,7 @@ one of them, and a page keeps to its own kind.
 | The change | What it brings, besides its code and tests |
 |---|---|
 | A feature a person uses (a command, a key of the language, an action, a control) | The guide page of its area, with a worked example that was run. Its entry in the reference, complete: syntax, default, limits, an example. Its words in the [glossary](../reference/glossary.md). A diagram when it has parts or steps that follow each other |
-| A part of the system (a crate, a package, a stage of the compiler) | The concept page that explains how it is built and why, with a diagram at one level of zoom and the rules it keeps. The documentation of its public items in the code |
+| A part of the system (a crate, a package, a pass of the compiler) | The concept page that explains how it is built and why, with a diagram at one level of zoom and the rules it keeps. The documentation of its public items in the code |
 | A diagnostic | Its entry in [the reference of diagnostics](../reference/diagnostics.md): what it means, an example that gives it, the message, the fix and the fixture. `make fixtures` refuses a code of `tests/fixtures/codes.json` that has no entry |
 | A correction of a bug | The sentences that described the wrong behavior are rewritten, and the page's history table names the correction. A test reproduces the bug. When the bug was in a page, the page is corrected |
 | A change of performance | The figure, with its unit and its date, in the page that states it, and a verification note with the method |

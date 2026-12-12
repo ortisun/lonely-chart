@@ -16,7 +16,7 @@ the plan in the player.
 
 ## What it does
 
-The command runs every stage of [the compiler](../../architecture/compiler.md) on each
+The command runs every pass of [the compiler](../../architecture/compiler.md) on each
 document, as [`validate`](check-a-document.md) does, and prints the same diagnostics. When a
 document has no error, its plan is written beside it: the plan of `document.lcl` is
 `document.plan.json`. The plan holds what the document leaves out, such as the duration of
@@ -25,9 +25,9 @@ an action that names none, so the player never has to choose
 
 ```mermaid
 flowchart LR
-    doc["document.lcl"] --> stages["every stage<br/>of the compiler"]
-    stages -- "an error" --> report["diagnostics,<br/>no plan, status 1"]
-    stages -- "no error" --> plan["document.plan.json"]
+    doc["document.lcl"] --> passes["every pass<br/>of the compiler"]
+    passes -- "an error" --> report["diagnostics,<br/>no plan, status 1"]
+    passes -- "no error" --> plan["document.plan.json"]
     plan --> player["the player"]
 ```
 
@@ -319,6 +319,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | Corrected: a word of the theme, such as `muted`, was drawn as written, which draws nothing. "Color an appearance" gives the twelve words, resolved in the current theme, and `LCL-S014` for another word. |
 | 2026-12-11 | Groups of appearances and the action `pan` ([design 6](../../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The player plays the plan ([Play a story](../player/play-a-story.md)). |

@@ -16,9 +16,9 @@ how to read what it prints, and what its exit status means.
 ## What it does
 
 The command takes one path: a `.lcl` file, or a folder whose `.lcl` files it checks one by
-one. For each document it runs the five stages of [the compiler](../../architecture/compiler.md):
-the parse, the schema, the resolution, the semantic checks and the lowering. A stage runs
-only when the stages before it found no error, so you see the first kind of problem first.
+one. For each document it runs the five passes of [the compiler](../../architecture/compiler.md):
+the parse, the schema, the resolution, the semantic checks and the lowering. A pass runs
+only when the passes before it found no error, so you see the first kind of problem first.
 
 Each problem is a diagnostic. It has a severity, a code such as `LCL-R001`, a message that
 says what is wrong and what to do, the place in the file, and sometimes a related place and
@@ -190,14 +190,14 @@ file. The plan the compiler makes is not saved: the `build` command will write i
 
 The compiler takes a median of 4.2 milliseconds for a document of 1,000 entities and 1,000
 appearances on an Apple M3 Max, measured on 2026-12-11
-([the lowering stage](../../verification/2026-12-11-the-lowering-stage.md)).
+([the lowering pass](../../verification/2026-12-11-the-lowering-stage.md)).
 
 ## Related pages
 
 *   [Commands](../../reference/commands.md): the complete entry of `validate`.
 *   [Diagnostics](../../reference/diagnostics.md): every code, with an example the compiler
     runs.
-*   [The compiler](../../architecture/compiler.md): the stages and the plan.
+*   [The compiler](../../architecture/compiler.md): the passes and the plan.
 *   [Design 1, contract 4](../../architecture/designs/01-the-lonely-chart-language.md): the
     commands as specified.
 
@@ -205,6 +205,7 @@ appearances on an Apple M3 Max, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | "Quote an expression that holds a comma", with `LCL-S015`. |
 | 2026-12-11 | A symbolic link under a folder is skipped ([the threat model](../../architecture/threat-model.md)). |
 | 2026-12-11 | The limits point at `fmt`, which is built. |

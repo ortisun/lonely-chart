@@ -3,16 +3,16 @@ title: "Diagnostics"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every code the compiler reports, by stage: what it means, why the rule exists, an example that gives it, the message and the fix."
+summary: "Every code the compiler reports, by pass: what it means, why the rule exists, an example that gives it, the message and the fix."
 ---
 
 # Diagnostics
 
-This page lists every diagnostic of the compiler of LCL, by stage and then by code. Each
+This page lists every diagnostic of the compiler of LCL, by pass and then by code. Each
 entry says what the code means, why the rule exists, an example that gives it, the message
 and the fix. The list is complete: `make fixtures` refuses a code of
-`tests/fixtures/codes.json` without an entry here, and the examples of the stages that are
-built are run by a test, so the messages shown are the compiler's own. Every stage is built.
+`tests/fixtures/codes.json` without an entry here, and the examples of the passes that are
+built are run by a test, so the messages shown are the compiler's own. Every pass is built.
 
 ## How a diagnostic is made
 
@@ -20,14 +20,14 @@ A diagnostic has six parts ([design 3, contract 5](../architecture/designs/03-th
 
 | Part | What it is |
 |---|---|
-| Code | `LCL-` and a letter for the stage, then three digits. A code keeps its meaning across versions |
-| Severity | `error`: the document does not compile, and the later stages do not run. `warning`: it compiles, probably not as meant. `info`: a fact worth knowing |
+| Code | `LCL-` and a letter for the pass, then three digits. A code keeps its meaning across versions |
+| Severity | `error`: the document does not compile, and the later passes do not run. `warning`: it compiles, probably not as meant. `info`: a fact worth knowing |
 | Message | What is wrong and what to do, in one or two sentences, with the author's own text in backticks |
 | Span | Where it is: a line and a column, both from 1, the column counted in characters |
 | Related | Other places that explain it, each with a note |
 | Fix | The text that replaces the span, given only when the repair is certain |
 
-The compiler runs in stages, and a stage runs only when the stages before it reported no
+The compiler runs in passes, and a pass runs only when the passes before it reported no
 error, so a document with a parse error gets no schema diagnostic until the parse error is
 corrected.
 
@@ -41,8 +41,8 @@ flowchart LR
     lowering --> plan["execution plan"]
 ```
 
-The diagram shows the five stages in the order they run, with the letter of their codes.
-[The compiler](../architecture/compiler.md) explains how each stage is built.
+The diagram shows the five passes in the order they run, with the letter of their codes.
+[The compiler](../architecture/compiler.md) explains how each pass is built.
 
 ## How to read an entry
 
@@ -62,7 +62,7 @@ the form of this page.
 
 ## Parse: `LCL-P`
 
-The parse stage reads the text into a syntax tree and refuses what the subset of YAML of
+The parse pass reads the text into a syntax tree and refuses what the subset of YAML of
 [design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
 leaves out. It types nothing: every value is text until the schema reads it.
 
@@ -73,7 +73,7 @@ An anchor, `&name`, marks a value so that an alias can repeat it. LCL has no anc
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 13](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/13-anchor-and-alias) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -104,7 +104,7 @@ An alias, `*name`, repeats the value of an anchor. LCL has no aliases.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 13](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/13-anchor-and-alias) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -135,7 +135,7 @@ A tag, such as `!!str` or `!custom`, names the type of a value. LCL has no tags.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 14](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/14-tag) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -160,7 +160,7 @@ A directive is a line that starts with `%`, such as `%YAML 1.2`. LCL has none.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -184,7 +184,7 @@ error LCL-P004 at 1:1: Directives are not part of LCL. The version of the langua
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 15](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/15-several-documents), and [fixture 41](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/41-marker-before-the-document) for a marker before the document |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -226,7 +226,7 @@ A complex key starts with `? ` and can be any value, such as a list. A key of LC
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -252,7 +252,7 @@ A key appears twice in the same mapping.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 16](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/16-duplicate-key) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -279,7 +279,7 @@ A line is indented with a tab.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 17](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/17-tab-indentation) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -304,7 +304,7 @@ A plain text, written without quotes, goes on to the next line.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 18](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/18-multiline-plain-scalar) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -330,7 +330,7 @@ A collection written with brackets, `[...]` or `{...}`, is not closed on its lin
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -356,7 +356,7 @@ Collections are nested deeper than 64 levels, where the root mapping is level 1.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | [fixture 19](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/19-depth-limit) |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -381,7 +381,7 @@ The file is larger than 8 MiB, 8,388,608 bytes.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -396,7 +396,7 @@ A scalar is longer than 1 MiB, 1,048,576 bytes, after its quotes, escapes and fo
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -411,7 +411,7 @@ A key is not a plain name: lowercase letters from a to z, digits and hyphens, st
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -445,7 +445,7 @@ The file is not UTF-8.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -460,7 +460,7 @@ The text is not YAML, or is YAML in a form the subset does not read. The message
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | parse |
+| **Pass** | parse |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
@@ -554,7 +554,7 @@ compiled: 120 warnings of `LCL-S011` followed by one error report "1 error, 99 w
 | | |
 |---|---|
 | **Severity** | info |
-| **Stage** | parse, the stage that gives most diagnostics; it is given after every stage that ran |
+| **Pass** | parse, the pass that gives most diagnostics; it is given after every pass that ran |
 | **Fixture** | None: the test of the parser and the test of the command line are its tests |
 | **Since** | 2026-12-11 |
 
@@ -596,7 +596,7 @@ gives the same problem on every line, an editor's replace often corrects them at
 
 ## Schema: `LCL-S`
 
-The schema stage checks each key against the part of the document it is in, and each value
+The schema pass checks each key against the part of the document it is in, and each value
 against the type of its field. It runs only when the parse reported no error, and gives the
 type of every value: `title: no` is the text `no`, and `loop: no` is refused, because a
 boolean is written `true` or `false`.
@@ -608,7 +608,7 @@ The file does not start with `lcl:`, the version of the language.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 20](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/20-missing-version) |
 | **Since** | 2026-12-11 |
 
@@ -634,7 +634,7 @@ The value of `lcl:` is a version this compiler does not read.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -660,7 +660,7 @@ error LCL-S002 at 1:6: This compiler reads LCL `1.0`, and the file is written in
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -686,7 +686,7 @@ A key is not one the schema knows in this place.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 21](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/21-unknown-key) |
 | **Since** | 2026-12-11 |
 
@@ -732,7 +732,7 @@ A key that the schema requires is missing, such as the `id` of an entity.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -761,7 +761,7 @@ A value has the wrong type for its field, such as a list where a text is expecte
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -794,7 +794,7 @@ A duration has no unit, such as `800` instead of `800ms`.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 22](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/22-missing-unit) |
 | **Since** | 2026-12-11 |
 
@@ -828,7 +828,7 @@ A duration or an angle has a unit the language does not know, such as `800sec`.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -860,7 +860,7 @@ A value that names something is not an identifier: lowercase letters from a to z
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 23](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/23-invalid-identifier) |
 | **Since** | 2026-12-11 |
 
@@ -890,7 +890,7 @@ A field that takes `true` or `false` holds another word, such as `yes`.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 24](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/24-boolean-spelling) |
 | **Since** | 2026-12-11 |
 
@@ -921,7 +921,7 @@ The document holds data under `ext:` for a plugin that no installed plugin decla
 | | |
 |---|---|
 | **Severity** | warning |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 12](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/12-extension-namespace) |
 | **Since** | 2026-12-11 |
 
@@ -950,7 +950,7 @@ A color field is empty because its value, written `#1F6FEB` without quotes, was 
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 25](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/25-color-read-as-comment) |
 | **Since** | 2026-12-11 |
 
@@ -984,7 +984,7 @@ An appearance with `members` is a group, and it has a key that only an appearanc
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused) |
 | **Since** | 2026-12-11 |
 
@@ -1023,7 +1023,7 @@ A color field holds a word that is not one of the colors of the theme, such as `
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 42](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/42-color-not-of-the-theme) |
 | **Since** | 2026-12-11 |
 
@@ -1054,7 +1054,7 @@ An element of a list `[...]` starts with `=` and opens a parenthesis that it doe
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | schema |
+| **Pass** | schema |
 | **Fixture** | [fixture 43](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/43-expression-split-by-a-comma) |
 | **Since** | 2026-12-11 |
 
@@ -1080,10 +1080,10 @@ error LCL-S015 at 9:42: `=max(400` opens a parenthesis that it does not close: i
 
 ## Resolution: `LCL-R`
 
-The resolution stage collects the identifiers of the document, finds each imported library,
+The resolution pass collects the identifiers of the document, finds each imported library,
 reports an identifier that names two things, binds each reference to what it names, and
 checks each path. It runs only when the parse and the schema reported no error. A path is
-refused for its shape before any file is read; with the folder of the document, the stage
+refused for its shape before any file is read; with the folder of the document, the pass
 also checks that the file is there. A library is found among the official ones the
 compiler holds, so an import reads no file
 ([Use a component from a library](../guide/language/use-a-library.md)).
@@ -1095,7 +1095,7 @@ A reference names nothing in the document.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 26](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/26-dangling-reference) |
 | **Since** | 2026-12-11 |
 
@@ -1189,7 +1189,7 @@ An identifier names two things.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 27](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/27-duplicate-identifier) |
 | **Since** | 2026-12-11 |
 
@@ -1223,7 +1223,7 @@ A path leaves the folder of the package, with `..` or as an absolute path.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 28](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/28-path-outside-package) |
 | **Since** | 2026-12-11 |
 
@@ -1257,7 +1257,7 @@ A path names a file that does not exist in the package.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -1287,7 +1287,7 @@ An import names a library that is not among the official libraries the compiler 
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 32](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/32-unknown-library) |
 | **Since** | 2026-12-11 |
 
@@ -1336,7 +1336,7 @@ An import asks for a version that the library the compiler holds does not satisf
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 33](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/33-library-version-not-available) |
 | **Since** | 2026-12-11 |
 
@@ -1365,7 +1365,7 @@ A member of a group names an appearance that the view of the group does not show
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | resolution |
+| **Pass** | resolution |
 | **Fixture** | [fixture 37](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/37-member-outside-the-view) |
 | **Since** | 2026-12-11 |
 
@@ -1400,9 +1400,9 @@ error LCL-R007 at 18:41: The view `lower` does not show `transport`, so its grou
 
 ## Semantic: `LCL-V`
 
-The semantic stage checks what holds across the document once its references are bound:
+The semantic pass checks what holds across the document once its references are bound:
 the transitions of components along each story, the signals derived from each other, and
-the scenes a story can reach. It runs only when the stages before it reported no error.
+the scenes a story can reach. It runs only when the passes before it reported no error.
 
 ### `LCL-V001` A component does not declare a transition
 
@@ -1411,7 +1411,7 @@ A scene sets a component to a state that the component cannot reach from its cur
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | semantic |
+| **Pass** | semantic |
 | **Fixture** | [fixture 29](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/29-undeclared-state-transition) |
 | **Since** | 2026-12-11 |
 
@@ -1488,7 +1488,7 @@ Two or more values are defined by each other.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | semantic |
+| **Pass** | semantic |
 | **Fixture** | [fixture 30](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/30-binding-cycle) |
 | **Since** | 2026-12-11 |
 
@@ -1521,7 +1521,7 @@ No path through a story leads to one of its scenes.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | semantic |
+| **Pass** | semantic |
 | **Fixture** | None: the example below is the test |
 | **Since** | 2026-12-11 |
 
@@ -1554,7 +1554,7 @@ A group is one of its own members, directly or through groups it holds.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | semantic |
+| **Pass** | semantic |
 | **Fixture** | [fixture 38](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/38-group-holds-itself) |
 | **Since** | 2026-12-11 |
 
@@ -1593,7 +1593,7 @@ The `members` of a group name the same appearance twice.
 | | |
 |---|---|
 | **Severity** | error |
-| **Stage** | semantic |
+| **Pass** | semantic |
 | **Fixture** | [fixture 39](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/39-member-listed-twice) |
 | **Since** | 2026-12-11 |
 
@@ -1626,9 +1626,9 @@ error LCL-V005 at 15:52: The group `layers` lists `transport` twice. Remove one 
 
 ## Lowering: `LCL-L`
 
-The lowering stage turns a checked document into the scene description and the execution
+The lowering pass turns a checked document into the scene description and the execution
 plan that the player runs. It refuses nothing: what it reports is information about how the
-document will play. It runs only when the stages before it reported no error.
+document will play. It runs only when the passes before it reported no error.
 
 ### `LCL-L001` A morph has no correspondence and plays as a crossfade
 
@@ -1637,7 +1637,7 @@ A morph between two views has no entity in common, so it plays as a crossfade.
 | | |
 |---|---|
 | **Severity** | info |
-| **Stage** | lowering |
+| **Pass** | lowering |
 | **Fixture** | [fixture 05](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/05-morph-between-views) |
 | **Since** | 2026-12-11 |
 
@@ -1683,7 +1683,7 @@ A `pan` comes after a transition and before any zoom in its scene, so the camera
 | | |
 |---|---|
 | **Severity** | warning |
-| **Stage** | lowering |
+| **Pass** | lowering |
 | **Fixture** | [fixture 40](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/40-pan-without-a-camera) |
 | **Since** | 2026-12-11 |
 
@@ -1728,6 +1728,7 @@ warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transi
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | `LCL-S014` and `LCL-S015` added. `LCL-P005` says to remove a marker before the document, with a fix; `LCL-S007` offers the two readings of a number without its unit; `LCL-S005` covers `scenes`, now required in a story. |
 | 2026-12-11 | `LCL-P016` refuses an escape cut by a character of several bytes, where the parser panicked. |
 | 2026-12-11 | Groups and pan: `LCL-S013`, `LCL-R007`, `LCL-V004`, `LCL-V005` and the warning `LCL-L002` ([design 6](../architecture/designs/06-groups-and-pan.md)). |
