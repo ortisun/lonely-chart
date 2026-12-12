@@ -57,9 +57,16 @@ enum Command {
         /// A `.lcl` file, a folder of them, or a bundle `.lcpkg`.
         path: PathBuf,
         /// Also write `<name>.html` beside the plan: one file that holds the player and the
-        /// plan, and plays the story in a browser with no network and no server.
+        /// plan, and plays the story in a browser with no network and no server. It also
+        /// carries the text of the document, comments included, and the compiler, so that it
+        /// edits the story and saves a new copy of itself.
         #[arg(long)]
         html: bool,
+        /// With `--html`, write a file that only plays: without the text of the document and
+        /// the compiler, and without the editor. For an audience that should not read the
+        /// comments of the document.
+        #[arg(long, requires = "html")]
+        play_only: bool,
         /// Also write `<name>.lcpkg` beside the plan: a bundle of the document and the files
         /// its views name, each with its checksum, to move the story to another machine.
         #[arg(long)]
@@ -154,8 +161,17 @@ fn main() -> ExitCode {
         Command::Build {
             path,
             html,
+            play_only,
             package,
-        } => build(&path, html, package),
+        } => build(
+            &path,
+            match (html, play_only) {
+                (false, _) => Html::None,
+                (true, false) => Html::Editable,
+                (true, true) => Html::PlayOnly,
+            },
+            package,
+        ),
         Command::Serve { path, port } => {
             if package::is_bundle(&path) {
                 return not_for_a_bundle(&path, "serve");
@@ -411,7 +427,58 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
     }
 }
 
-fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
+/// Which offline file `build` writes beside each plan.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Html {
+    /// None.
+    None,
+    /// One that plays, edits its document and saves a new copy of itself.
+    Editable,
+    /// One that only plays (`--play-only`).
+    PlayOnly,
+}
+
+/// What an editable offline file carries of the document `file`, whose text is `source`.
+fn offline_source(file: &Path, source: &str) -> Result<offline::Source, ExitCode> {
+    if package::is_bundle(file) {
+        let reading = package::open(file)?;
+        let bundle = reading.bundle.ok_or(ExitCode::from(UNUSABLE_INPUT))?;
+        return Ok(api::source_of(lcl_package::DOCUMENT, source, bundle));
+    }
+    let name = file
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    let folder = file.parent().unwrap_or(Path::new("."));
+    Ok(api::source_of(
+        &name,
+        source,
+        lcl::resolution::Folder(folder.to_path_buf()),
+    ))
+}
+
+/// Write the offline file of `file` beside it as `html` asks, and say whether it carries the
+/// text of its document to edit it.
+fn write_offline(
+    file: &Path,
+    source: &str,
+    title: &str,
+    plan_json: &str,
+    html: Html,
+) -> Result<bool, ExitCode> {
+    let source = match html {
+        Html::None => return Ok(false),
+        Html::Editable => Some(offline_source(file, source)?),
+        Html::PlayOnly => None,
+    };
+    let mode = source
+        .as_ref()
+        .map_or(offline::Mode::PlayOnly, offline::Mode::File);
+    let page = offline::page(title, plan_json, mode);
+    write_output(&file.with_extension("html"), page.as_bytes())?;
+    Ok(source.is_some())
+}
+
+fn build(path: &Path, html: Html, packing: bool) -> ExitCode {
     if packing && package::is_bundle(path) {
         eprintln!(
             "`{}` is a bundle already. Give the document it was written from, or `unpack` it first.",
@@ -438,7 +505,7 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         Err(status) => return status,
     };
     let mut counts = report::Counts::default();
-    let (mut plans, mut bundles, mut libraries, mut layers) = (0, 0, 0, 0);
+    let (mut plans, mut bundles, mut libraries, mut layers, mut editable) = (0, 0, 0, 0, 0);
     for file in &files {
         let compiled = match compile_file(file) {
             Ok(compiled) => compiled,
@@ -466,11 +533,9 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
             if let Err(status) = write_output(&file.with_extension("plan.json"), json.as_bytes()) {
                 return status;
             }
-            if html {
-                let page = offline::page(&plan.document.title, &json);
-                if let Err(status) = write_output(&file.with_extension("html"), page.as_bytes()) {
-                    return status;
-                }
+            match write_offline(file, &compiled.source, &plan.document.title, &json, html) {
+                Ok(written) => editable += usize::from(written),
+                Err(status) => return status,
             }
             plans += 1;
         }
@@ -504,6 +569,11 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
             report::plural(no_bundle, "document", "documents"),
             if no_bundle == 1 { "has" } else { "have" }
         ));
+    }
+    if editable > 0 {
+        println!(
+            "Each offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`."
+        );
     }
     let checked = counts.summary(files.len());
     if missing.is_empty() {

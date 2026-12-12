@@ -222,7 +222,11 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     studio since 2026-12-12, byte for byte and through a refusal for each unsafe request
     ([the note](../verification/2026-12-12-the-write-of-serve.md)), and the studio saves
     what is typed one second after the last key, never over a change on disk it did not see
-    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)).
+    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). Every
+    presentation edits its own source since 2026-12-12: the player of `serve` and the
+    offline file show the text beside the stage, compile it as it is typed, keep the story at
+    its moment, and save it to the folder or to a new copy of the file
+    ([Edit a presentation](../guide/player/edit-a-presentation.md)).
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between
@@ -424,6 +428,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

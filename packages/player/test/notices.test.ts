@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { ADOBE_NOTICE } from "../../renderer-svg/src/core-fonts.ts";
-import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+import { bundledPackages, compilerNotices, noticesComment, readNotice } from "../src/notices.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 
@@ -65,5 +65,20 @@ describe("the notices of what a built page bundles", () => {
     // The widths of Helvetica that center the labels of a PDF, with Adobe's paragraph unmodified.
     expect(template).toContain("Adobe Core 14 AFM font metrics (Adobe AFM notice)");
     expect(template).toContain(ADOBE_NOTICE);
+  });
+
+  test("gives the notice of each crate linked into the compiler's module, not of the macros that build it", () => {
+    const notices = compilerNotices(repository);
+    const names = notices.map((notice) => notice.name);
+    expect(names).toContain("serde_json");
+    expect(names).toContain("schemars");
+    // A procedural macro runs while the module is built and is not inside it; the workspace's own crates carry the product's notice.
+    expect(names).not.toContain("serde_derive");
+    expect(names).not.toContain("lcl");
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    // A crate offered under MIT or Apache-2.0 gives the text of MIT, the license it is used under.
+    expect(notices.find((notice) => notice.name === "serde_json")?.text).toMatch(/^Permission is hereby granted|MIT/);
+    const template = readFileSync(resolve(repository, "apps/cli/assets/offline-player.html"), "utf8");
+    for (const notice of notices) expect(template).toContain(`\n\n${notice.name} ${notice.version} (${notice.license})\n`);
   });
 });

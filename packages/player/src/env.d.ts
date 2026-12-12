@@ -30,4 +30,9 @@ declare module "virtual:studio-controls" {
     readonly templates: ReadonlyArray<{ readonly id: string; readonly picture: string; readonly plan: import("@lonely-chart/contracts").Plan }>;
     readonly states: ReadonlyArray<import("@lonely-chart/studio/specimens").RenderedHomeState>;
   };
+  /** The editor of a presentation in its two states, compiled when the page was built (design 28). */
+  export const PRESENTATION_EDIT: {
+    readonly compiling: import("./showroom/presentation-edit.ts").EditorState;
+    readonly failing: import("./showroom/presentation-edit.ts").EditorState;
+  };
 }

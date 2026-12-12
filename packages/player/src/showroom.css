@@ -322,6 +322,38 @@ button:focus-visible {
   margin: 0;
 }
 
+/* The editor of a presentation: across the grid, each state the code beside the frame. */
+.sr-grid > li:has(> .sr-presentation-edit) {
+  grid-column: 1 / -1;
+}
+
+.sr-presentation-states {
+  display: grid;
+  gap: 16px;
+}
+
+.sr-presentation-state {
+  margin: 0;
+}
+
+.sr-presentation-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.sr-presentation-pair .sr-canvas {
+  width: 100%;
+}
+
+.sr-presentation-code {
+  min-height: 200px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
 /* The controls of the studio: one table a control, a row a state, the control in the light
    and the dark theme. Each cell takes the panel of its theme from the design system's tokens. */
 .sr-controls-grid {
