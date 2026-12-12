@@ -19,6 +19,7 @@ const DOCUMENTS: Record<string, string> = {
   "scene-title": "tests/fixtures/valid/44-scene-title/document.lcl",
   "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl",
   evidence: "tests/fixtures/valid/96-evidence/document.lcl",
+  "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl",
 };
 
 declare module "vitest" {

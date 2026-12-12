@@ -20,8 +20,8 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
-import { LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
+import { assetDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
+import { ASSET_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -255,6 +255,15 @@ describe("the stories of the showroom", () => {
     const documents = layoutDocuments(repository);
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...LAYOUT_FIXTURES]);
     for (const document of documents) expect(existsSync(document)).toBe(true);
+  });
+
+  test("show a canvas drawn with assets, from a fixture that exists and imports a set", () => {
+    const documents = assetDocuments(repository);
+    expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...ASSET_FIXTURES]);
+    for (const document of documents) {
+      expect(existsSync(document)).toBe(true);
+      expect(readFileSync(document, "utf8")).toMatch(/- assets: lonely-chart\//);
+    }
   });
 });
 

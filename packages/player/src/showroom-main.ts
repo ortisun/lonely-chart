@@ -8,7 +8,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, pathTo, record } from "@lonely-chart/visual-runtime";
-import { DIAGRAMS, LAYOUTS, REPOSITORIES, STORIES } from "virtual:golden-stories";
+import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, SHELL } from "virtual:studio-controls";
 
@@ -196,7 +196,13 @@ function build(): void {
     "The shell of the studio in each of its states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
     element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode }), ...studioTiles(CONTROLS)),
   );
-  const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
+  const assets = section(
+    "assets",
+    "Assets",
+    "Every SVG file of the asset sets in libraries/assets/, by set, each under the name a document writes for it after importing its set, and first a canvas whose boxes those drawings draw, compiled from a fixture of the language when this page was built.",
+    grid(PLACED.map((story) => storyTile(story, "asset", "tests/fixtures/valid"))),
+    ...assetSets(),
+  );
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
   const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, edits, timelines, capabilities, components, studio, assets, themes);
@@ -453,7 +459,7 @@ function assetSets(): HTMLElement[] {
         "ul",
         { class: "sr-assets" },
         ...ASSETS.filter((asset) => asset.set === set).map((asset) =>
-          element("li", {}, element("figure", {}, element("img", { src: asset.url, alt: "", width: "96", height: "96" }), element("figcaption", {}, element("code", {}, asset.id)))),
+          element("li", {}, element("figure", {}, element("img", { src: asset.url, alt: "", width: "96", height: "96" }), element("figcaption", {}, element("code", {}, `${set}.${asset.id}`)))),
         ),
       ),
     ),

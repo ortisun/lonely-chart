@@ -1,5 +1,6 @@
 import type {
   Appearance,
+  Asset,
   Component,
   Entity,
   Plan,
@@ -38,6 +39,7 @@ export class PlanIndex {
   private readonly entities = new Map<string, Entity>();
   private readonly relations = new Map<string, Relation>();
   private readonly components = new Map<string, Component>();
+  private readonly assets = new Map<string, Asset>();
   private readonly stories = new Map<string, Story>();
 
   constructor(plan: Plan) {
@@ -52,6 +54,7 @@ export class PlanIndex {
     for (const entity of plan.model.entities) this.entities.set(entity.id, entity);
     for (const relation of plan.model.relations) this.relations.set(relation.id, relation);
     for (const component of plan.model.components) this.components.set(component.id, component);
+    for (const asset of plan.assets ?? []) this.assets.set(asset.id, asset);
     for (const story of plan.stories) this.stories.set(story.id, story);
   }
 
@@ -73,6 +76,11 @@ export class PlanIndex {
 
   component(id: string | null | undefined): Component | undefined {
     return id == null ? undefined : this.components.get(id);
+  }
+
+  /** The drawing of an asset an appearance places, by the name it writes (decision record 35). */
+  asset(id: string | null | undefined): Asset | undefined {
+    return id == null ? undefined : this.assets.get(id);
   }
 
   story(id: string): Story {

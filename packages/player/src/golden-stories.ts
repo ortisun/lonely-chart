@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
+import { ASSET_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
 
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
@@ -62,6 +62,11 @@ function documentsOf(folder: string): string[] {
 /** The documents of the fixtures the showroom shows laid out, in the order of `LAYOUT_FIXTURES`. */
 export function layoutDocuments(repository: string): string[] {
   return LAYOUT_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
+}
+
+/** The documents of the fixtures the section Assets shows placed, in the order of `ASSET_FIXTURES`. */
+export function assetDocuments(repository: string): string[] {
+  return ASSET_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
 }
 
 /** The documents of the section Repositories, in the order of `REPOSITORY_DOCUMENTS`. */
@@ -121,18 +126,20 @@ export function compileDocuments(repository: string, documents: readonly string[
 
 /**
  * The source of the module the page imports: the golden presentations as `STORIES`, the
- * laid-out fixtures as `LAYOUTS`, the references of the diagram gallery as `DIAGRAMS` and the
- * documents that cite evidence as `REPOSITORIES`, with their plans as objects.
+ * laid-out fixtures as `LAYOUTS`, the references of the diagram gallery as `DIAGRAMS`, the
+ * documents that cite evidence as `REPOSITORIES` and the canvases drawn with assets as
+ * `PLACED`, with their plans as objects.
  */
 export function goldenModule(
   stories: readonly CompiledStory[],
   layouts: readonly CompiledStory[] = [],
   diagrams: readonly CompiledStory[] = [],
   repositories: readonly CompiledStory[] = [],
+  placed: readonly CompiledStory[] = [],
 ): string {
   const entries = (list: readonly CompiledStory[]) =>
     list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
-  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\n`;
+  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\n`;
 }
 
 /**
@@ -151,7 +158,8 @@ export function goldenStories(repository: string): Plugin {
       // The document and the files beside it, such as a Mermaid file, so an edit of either compiles again.
       const diagrams = diagramDocuments(repository);
       const repositories = repositoryDocuments(repository);
-      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories]) {
+      const placed = assetDocuments(repository);
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories, ...placed]) {
         for (const file of filesBeside(document)) this.addWatchFile(file);
       }
       return goldenModule(
@@ -159,6 +167,7 @@ export function goldenStories(repository: string): Plugin {
         compileDocuments(repository, layoutDocuments(repository)),
         compileDocuments(repository, diagrams),
         compileDocuments(repository, repositories),
+        compileDocuments(repository, placed),
       );
     },
   };
