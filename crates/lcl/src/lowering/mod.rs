@@ -173,6 +173,12 @@ pub struct Appearance {
     /// document wrote.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub placed: Option<Placed>,
+    /// The points a connector passes through, for a relation of a laid-out view whose two
+    /// boxes automatic layout placed (design 8): an orthogonal line from the side of the box
+    /// of its `from` to the side of the box of its `to`, in scene units. Absent for every
+    /// other appearance, and the player draws such a connector from edge to edge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub route: Option<Vec<[i64; 2]>>,
 }
 
 /// The place and the size automatic layout gave a box (design 8), in scene units.
@@ -779,6 +785,7 @@ impl<'a> Lowering<'a> {
                     members,
                     properties,
                     placed: None,
+                    route: None,
                 })
             })
             .collect();
@@ -829,15 +836,17 @@ impl<'a> Lowering<'a> {
                 .iter()
                 .position(|&i| appearances[i].entity.as_deref() == Some(entity))
         };
-        let edges: Vec<(usize, usize)> = appearances
+        // Each edge with the index of the appearance of its relation.
+        let (connectors, edges): (Vec<usize>, Vec<(usize, usize)>) = appearances
             .iter()
-            .filter_map(|appearance| {
+            .enumerate()
+            .filter_map(|(i, appearance)| {
                 let relation = relations
                     .iter()
                     .find(|r| Some(&r.id) == appearance.relation.as_ref())?;
-                Some((box_of(&relation.from)?, box_of(&relation.to)?))
+                Some((i, (box_of(&relation.from)?, box_of(&relation.to)?)))
             })
-            .collect();
+            .unzip();
         let direction = properties
             .iter()
             .find(|(key, _)| key == "layout")
@@ -885,6 +894,21 @@ impl<'a> Lowering<'a> {
                     at: [origin[0] + places.at[k][0], origin[1] + places.at[k][1]],
                     size: sizes[k],
                 });
+            }
+        }
+        // A route holds only between two boxes drawn where the layout put them.
+        for ((&i, &(from, to)), route) in connectors.iter().zip(&edges).zip(places.routes) {
+            let laid = |k: usize| appearances[boxes[k]].placed.is_some();
+            if let Some(points) = route
+                && laid(from)
+                && laid(to)
+            {
+                appearances[i].route = Some(
+                    points
+                        .into_iter()
+                        .map(|[x, y]| [origin[0] + x, origin[1] + y])
+                        .collect(),
+                );
             }
         }
     }

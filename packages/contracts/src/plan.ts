@@ -471,6 +471,13 @@ export interface Appearance {
    * The relation it shows, if any.
    */
   relation?: string | null;
+  /**
+   * The points a connector passes through, for a relation of a laid-out view whose two
+   * boxes automatic layout placed (design 8): an orthogonal line from the side of the box
+   * of its `from` to the side of the box of its `to`, in scene units. Absent for every
+   * other appearance, and the player draws such a connector from edge to edge.
+   */
+  route?: [number, number][] | null;
 }
 /**
  * The place and the size automatic layout gave a box (design 8), in scene units.
