@@ -1437,6 +1437,273 @@ error LCL-R007 at 18:41: The view `lower` does not show `transport`, so its grou
 
 **What to do.** Show the member in the view of the group, or remove it from `members`. A member is written by the name it has in the view: its `id`, otherwise its entity, otherwise its relation, never `view/name` of another view.
 
+The codes `LCL-R020` to `LCL-R032` come from bundles, the `.lcpkg` archives that carry a
+story to another machine ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)).
+`validate`, `build` and `unpack` check a bundle whole, in memory, before its document is
+compiled or a file is written, and print each refusal with the entry it is about; `build
+--package` gives the same codes for the files it would pack. They name an entry of the
+archive, not a line, so they have no example in YAML.
+
+### `LCL-R020` An archive is not of the form a bundle allows
+
+The archive is not a ZIP of the one strict form that `build --package` writes: its records are not where that form puts them, or an entry uses something the form leaves out.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `an_archive_of_another_form_is_refused` and `an_entry_outside_the_strict_form_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** Two programs that read one ZIP differently can be shown two different contents, and archive readers have been tricked this way before. The reader accepts only the form the writer gives: entries back to back from the first byte, the central directory right after them, the end record as the last 22 bytes, stored or deflate, a local header equal to its entry of the directory, a correct CRC-32, and no encryption, data descriptor, extra field, comment, second disk or ZIP64. Everything else is refused by name rather than guessed at.
+
+```text
+error[LCL-R020]: The archive is not a bundle that this version reads: its end record is not its last 22 bytes: it has a comment, trailing data, or is not a ZIP. Write it again with `lonely-chart build --package`.
+  --> r020.lcpkg
+```
+
+**What to do.** Write the bundle again with `lonely-chart build --package` from its document. A bundle made or changed by another archiver is refused even when its files are right, because its form is not the strict one.
+
+### `LCL-R021` An entry of a bundle has a name a bundle refuses
+
+The name of an entry, or the `source` of a view being packed, is not a path that every operating system reads the same way.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_name_that_leaves_or_tricks_the_folder_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A name such as `../outside.mmd`, `C:/x`, `a\b`, `con.png` or one with a letter outside ASCII is read differently by different systems, and on some it writes outside the folder a bundle is unpacked into. A path of a bundle is an allowlist: parts of ASCII letters, digits, `.`, `_` and `-`, none starting or ending with `.`, joined by `/`, at most 8 levels and 240 bytes, and no name Windows keeps for a device.
+
+```text
+error[LCL-R021]: The entry `../outside.mmd` has a name a bundle refuses: its part `..` starts or ends with `.`.
+  --> r021.lcpkg: ../outside.mmd
+```
+
+**What to do.** Rename the file and the `source` that names it with letters, digits, `.`, `_` and `-`, then pack again.
+
+### `LCL-R022` An entry of a bundle is not a regular file
+
+An entry of the archive is marked as a symbolic link, a folder or a special file.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `an_entry_that_is_not_a_regular_file_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A link unpacked from an archive can point anywhere on the machine, and a file written through it later lands there. A bundle holds regular files only, and the attributes of an archive are never applied to what is written.
+
+```text
+error[LCL-R022]: The archive is refused: the entry `diagrams/link.mmd` is a symbolic link, not a regular file.
+  --> r022.lcpkg
+```
+
+**What to do.** Write the bundle again with `lonely-chart build --package`, which packs only regular files.
+
+### `LCL-R023` Two entries of a bundle collide
+
+Two entries have the same name, names that differ only in case, or one is a file where the other needs a folder. When packing, a view names `document.lcl` or `manifest.yaml`, the names a bundle keeps for its own files.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `entries_that_collide_are_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** On a system that ignores case, two names that differ only in case are one file, and which content wins depends on the order of writing. A reader that took the first and an unpacker that took the last would show two different stories.
+
+```text
+error[LCL-R023]: The entries `diagrams/payment.mmd` and `Diagrams/Payment.mmd` collide: names that differ only in case. A bundle holds each file once.
+  --> r023.lcpkg: Diagrams/Payment.mmd
+```
+
+**What to do.** Write the bundle again from its document; give two files names that differ by more than case.
+
+### `LCL-R024` A bundle passes a limit
+
+The archive, an entry, all entries together, or the growth of an entry when inflated passes a limit of a bundle.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `an_archive_past_a_limit_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** An archive of a few kilobytes can inflate to gigabytes and stop the machine that opens it. The limits are checked from what the archive declares, before a byte is inflated, and the inflated size is counted again while inflating: 64 MiB for an archive, 1,024 entries, 128 MiB inflated in all, 8 MiB for the document, 1 MiB for the manifest, a `.mmd` or an `.svg`, 16 MiB for a `.png`, and no entry over 64 KiB that grows more than 100 times. They are strict on purpose: raising a limit later breaks no bundle, lowering one would.
+
+```text
+error[LCL-R024]: The entry `bomb.png` grows from 10203 to 10485760 bytes, more than 100 times, as an archive bomb does.
+  --> r024.lcpkg: bomb.png
+```
+
+**What to do.** Make the file smaller. A story that needs more is a reason to raise a limit: tell the project.
+
+### `LCL-R025` The manifest of a bundle is missing or refused
+
+The first entry is not `manifest.yaml`, or the manifest is not in the LCL subset of YAML, has a key or a version this lonely-chart does not read, or is of a kind other than `presentation`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_manifest_missing_or_wrong_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** The manifest is what the rest of the bundle is checked against, so a bundle without one it understands cannot be checked at all. A manifest of a newer version is refused rather than half read.
+
+```text
+error[LCL-R025]: The archive does not start with `manifest.yaml`. Write it again with `lonely-chart build --package`.
+  --> r025.lcpkg
+```
+
+**What to do.** Write the bundle again with `lonely-chart build --package`. For a bundle written by a newer lonely-chart, read it with that version.
+
+### `LCL-R026` The manifest of a bundle disagrees with its files
+
+The manifest lists a file the archive does not hold, the archive holds one the manifest does not list, a size or a SHA-256 differs, or the document imports a library the manifest does not lock. When packing, a file the document names was not given.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_manifest_and_an_archive_that_disagree_are_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A file that changed after the bundle was written is not the story its author checked. The checksums catch a file damaged on the way or changed by hand; they do not prove who wrote the bundle, since whoever changes a file can change the manifest too.
+
+```text
+error[LCL-R026]: The SHA-256 of `diagrams/payment.mmd` is not the one the manifest gives: the file changed after the bundle was written.
+  --> r026.lcpkg: diagrams/payment.mmd
+```
+
+**What to do.** Write the bundle again from the document and its files, as the author meant them.
+
+### `LCL-R027` A file of a bundle is of a kind or content a bundle refuses
+
+A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg` or a `.png`, or its content is not what its kind says: a PNG whose bytes are not a PNG or that declares more than 40 million pixels, or a text file that is not UTF-8 or holds a NUL.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_file_of_another_kind_or_content_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
+
+```text
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, and `.mmd`, `.svg` and `.png` files.
+  --> r027.lcpkg: run.exe
+```
+
+**What to do.** Keep only the files the views name, of the kinds a bundle holds.
+
+### `LCL-R028` An SVG of a bundle holds what could run or load
+
+An SVG holds an element or an attribute outside the shapes and text a bundle allows, a document type, an entity, a CDATA section, a processing instruction, or a value with `url(` or `javascript:`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `an_svg_that_could_run_or_load_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs), and the unit tests of `lcl_package::content` |
+| **Since** | 2026-12-12 |
+
+**Why.** An SVG is a document that can hold scripts, links and requests to other sites. The SVG of a bundle is refused, not cleaned: cleaning would change its bytes and its checksum without telling the author, and cleaners have been bypassed many times. The elements allowed are `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, `title` and `desc`, with attributes of geometry, paint and type only.
+
+```text
+error[LCL-R028]: The SVG `logo.svg` is refused: it holds the element `script`. An SVG of a bundle holds only shapes and text, so that it cannot run or load anything.
+  --> r028.lcpkg: logo.svg
+```
+
+**What to do.** Export the SVG as plain shapes, without scripts, styles, links or embedded images, or use a PNG.
+
+### `LCL-R029` A bundle holds a file its document does not name
+
+The bundle holds a file that no `source` of the document names.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_file_the_document_does_not_name_is_refused` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A bundle carries the story and nothing else. A file nothing uses could only be there to travel unseen, and a writer that walked a folder would pack what its author never meant to share, such as a file of secrets.
+
+```text
+error[LCL-R029]: The bundle holds `notes.mmd`, which the document does not name. A bundle holds only the files its document uses.
+  --> r029.lcpkg: notes.mmd
+```
+
+**What to do.** Write the bundle again with `lonely-chart build --package`, which packs only the files the document names.
+
+### `LCL-R030` A bundle was written with another text of a library
+
+The manifest locks a library at the version this compiler holds, with another SHA-256 of its text.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_library_whose_text_changed_is_refused_and_a_newer_one_is_a_warning` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** An official library is compiled into the compiler, so a version names one text. The same version with another text means the library changed without a new version, and the story would not show what its author saw.
+
+```text
+error[LCL-R030]: The bundle was written with another text of the library `lonely-chart/networking` 0.1.0 than this compiler holds, so the story may not show what its author saw. Read it with the program that wrote it, lonely-chart 0.0.0.
+  --> r030.lcpkg: manifest.yaml
+```
+
+**What to do.** Read the bundle with the lonely-chart that wrote it, which the message names.
+
+### `LCL-R031` A bundle was written with another version of a library
+
+The manifest locks a library at a version other than the one this compiler holds. The compiler still checks that the version it holds meets what the document asks for (`LCL-R006`).
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_library_whose_text_changed_is_refused_and_a_newer_one_is_a_warning` in [`crates/lcl-package/tests/hostile.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl-package/tests/hostile.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A newer version that keeps the promises of the import plays the story, but its components may look a little different from what the author saw. The bundle stays usable.
+
+```text
+warning[LCL-R031]: The bundle was written with the library `lonely-chart/networking` 0.0.9, and this compiler holds 0.1.0. Check that the story still shows what its author meant.
+  --> r031.lcpkg: manifest.yaml
+```
+
+**What to do.** Play the story and check it. To lock the new version, write the bundle again.
+
+### `LCL-R032` A file a document names cannot be packed
+
+`build --package` cannot read a file a view names as a regular file inside the document's folder: a part of its path is a symbolic link, the file is not a regular file, or it cannot be read.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `build_package_refuses_a_source_that_is_a_symbolic_link` in [`apps/cli/tests/cli.rs`](https://github.com/ortisun/lonely-chart/blob/develop/apps/cli/tests/cli.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** A link planted in a folder that came from someone else could put any file of the machine into the bundle that its author then shares. The writer looks at every part of the path without following it, and packs only regular files inside the folder.
+
+```text
+error[LCL-R032]: The file `diagrams/payment.mmd` cannot be packed: `linked/diagrams/payment.mmd` is a symbolic link, and a bundle packs only the files inside the document's folder, following no link.
+  --> linked/document.lcl: diagrams/payment.mmd
+```
+
+**What to do.** Put the file itself in the document's folder, in place of the link.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -2117,6 +2384,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Bundles: the errors `LCL-R020` to `LCL-R030` and `LCL-R032`, and the warning `LCL-R031`, given by reading and writing a `.lcpkg` ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | The didactic pass: the warnings `LCL-D001`, `LCL-D004` to `LCL-D007` and the infos `LCL-D002` and `LCL-D003`; the example of `LCL-L002` reveals what it pans to ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | Automatic layout: the error `LCL-S016` and the warning `LCL-L004` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
