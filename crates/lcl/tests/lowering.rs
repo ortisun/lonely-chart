@@ -180,7 +180,41 @@ fn the_source_of_every_step_of_every_valid_fixture_and_golden_presentation_locat
             continue;
         };
         let session = lcl::transaction::Session::open(&source, None);
-        for scene in plan.stories.iter().flat_map(|story| &story.scenes) {
+        // A story of a generated layer is not written in the author's document, so its steps
+        // have no source there (decision record 34).
+        let tree = lcl::parse(&source);
+        let written_here = |story: &str| {
+            tree.root
+                .get("stories")
+                .and_then(lcl::syntax::Node::items)
+                .unwrap_or_default()
+                .iter()
+                .any(|item| {
+                    item.get("id")
+                        .and_then(lcl::syntax::Node::scalar)
+                        .is_some_and(|id| id.value == story)
+                })
+        };
+        for story in &plan.stories {
+            if !written_here(&story.id) {
+                assert!(
+                    story
+                        .scenes
+                        .iter()
+                        .flat_map(|scene| &scene.steps)
+                        .all(|step| step.source.is_none()),
+                    "{}: a step of the generated story `{}` names a source",
+                    folder.display(),
+                    story.id
+                );
+            }
+        }
+        for scene in plan
+            .stories
+            .iter()
+            .filter(|story| written_here(&story.id))
+            .flat_map(|story| &story.scenes)
+        {
             for step in &scene.steps {
                 let path = step
                     .source

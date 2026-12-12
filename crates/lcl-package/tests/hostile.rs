@@ -774,6 +774,45 @@ fn a_story_carries_its_own_library_and_another_text_of_it_is_refused() {
 }
 
 #[test]
+fn a_story_carries_its_generated_layer_and_no_other_file_of_that_folder() {
+    const LAYERED: &str =
+        "lcl: 1.0\ndocument: {id: x, title: y}\ngenerated:\n  - repository: platform\n";
+    const LAYER: &str = "lcl: 1.0\ndocument: {id: platform-discovered, title: Discovered}\nrepositories:\n  - {id: platform, revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd}\nmodel:\n  entities:\n    - {id: capture-payment, title: capturePayment}\n";
+    let bytes = write(
+        LAYERED,
+        &files(&[("generated/platform.lcl", LAYER.as_bytes())]),
+        "x",
+    )
+    .expect("a story packs with its layer");
+    let bundle = read(&bytes).bundle.expect("and reads back");
+    let held: Vec<&str> = bundle.files().map(|(path, _)| path).collect();
+    assert_eq!(held, ["document.lcl", "generated/platform.lcl"]);
+    // The compiler reads the layer from the bundle, as from a folder.
+    let plan = lcl::compile_in(LAYERED, &bundle).plan.expect("a plan");
+    assert_eq!(plan.model.entities[0].id, "capture-payment");
+
+    assert_eq!(
+        lcl_package::content::Kind::of("generated/platform.lcl"),
+        Some(lcl_package::content::Kind::Layer)
+    );
+    assert_eq!(
+        lcl_package::content::Kind::of("generated/deeper/platform.lcl"),
+        None
+    );
+    // A layer the document does not read is refused.
+    let refused = write(
+        DOCUMENT,
+        &files(&[
+            ("diagrams/flow.mmd", MERMAID),
+            ("generated/platform.lcl", LAYER.as_bytes()),
+        ]),
+        "x",
+    )
+    .expect_err("refused");
+    assert_eq!(refused[0].code, "LCL-R029");
+}
+
+#[test]
 fn the_bundle_of_a_library_holds_its_file_alone() {
     let bytes = lcl_package::write_library("acme/billing", OWN_LIBRARY, "lonely-chart 0.0.0")
         .expect("a library packs");

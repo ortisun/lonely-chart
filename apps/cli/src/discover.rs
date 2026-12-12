@@ -8,8 +8,9 @@ use lcl_discover::{Limits, Options, Refusal};
 
 use crate::UNUSABLE_INPUT;
 
-/// Read the repository in `folder` and write its document to `out`, or to
-/// `<repository>.lcl` in the current folder. An existing file is never overwritten.
+/// Read the repository in `folder` and write its document to `out`, making its folder when
+/// missing, or to `<repository>.lcl` in the current folder. An existing file is never
+/// overwritten.
 pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
         Ok(found) => found,
@@ -59,7 +60,13 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
         );
         return ExitCode::from(UNUSABLE_INPUT);
     }
-    if let Err(error) = std::fs::write(&target, &found.document) {
+    // The folder of `--out` is made when missing, such as `generated` beside the author's
+    // document, where a story reads its generated layer (decision record 34).
+    let made = target
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty() && !parent.exists())
+        .map_or(Ok(()), std::fs::create_dir_all);
+    if let Err(error) = made.and_then(|()| std::fs::write(&target, &found.document)) {
         eprintln!("error: `{}` cannot be written: {error}.", target.display());
         return ExitCode::from(UNUSABLE_INPUT);
     }

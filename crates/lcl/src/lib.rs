@@ -17,6 +17,7 @@ pub mod diagnostic;
 pub mod didactic;
 pub mod evidence;
 pub mod format;
+pub mod layers;
 pub mod layout;
 pub mod library;
 pub mod lowering;
@@ -150,37 +151,63 @@ pub(crate) fn run_tree(
     package: Option<&dyn resolution::Package>,
 ) -> Compilation {
     let mut diagnostics = tree.diagnostics.clone();
+    if !diagnostic::has_error(&diagnostics) {
+        diagnostics.extend(schema::check(tree));
+    }
+    // The generated layers the document names, composed with it and its overrides
+    // (decision record 34); the passes after the schema check the composed document.
+    let mut composed = None;
+    if !diagnostic::has_error(&diagnostics)
+        && (tree.root.get("generated").is_some() || tree.root.get("overrides").is_some())
+    {
+        let (layers, read) = layers::read(tree, package);
+        diagnostics.extend(read);
+        if !diagnostic::has_error(&diagnostics) {
+            let (made, overridden) = layers::compose(tree, &layers);
+            diagnostics.extend(overridden);
+            composed = Some(made);
+        }
+    }
+    let checked = composed.as_ref().map_or(tree, |made| &made.tree);
+    let generated_from = composed
+        .as_ref()
+        .map_or(usize::MAX, |made| made.generated_from);
+    let mut later = Vec::new();
     // The Mermaid files of the views, read by the resolution pass once its names hold.
     let mut sources = mermaid::Sources::default();
     // The libraries of the author's own, read from the package (decision record 31).
     let (shelf, shelved) = library::shelve(tree, package);
     let mut resolve = || {
         let mut found = shelved.clone();
-        found.extend(resolution::check_with(tree, package, &shelf));
+        found.extend(resolution::check_with(checked, package, &shelf));
         if !diagnostic::has_error(&found) {
-            let (read, more) = resolution::mermaid::read(tree, package);
+            let (read, more) = resolution::mermaid::read(checked, package);
             sources = read;
             found.extend(more);
         }
         found
     };
-    let passes: [&mut dyn FnMut() -> Vec<Diagnostic>; 4] = [
-        &mut || schema::check(tree),
+    let passes: [&mut dyn FnMut() -> Vec<Diagnostic>; 3] = [
         &mut resolve,
-        &mut || semantic::check_with(tree, &shelf),
-        &mut || didactic::check(tree),
+        &mut || semantic::check_with(checked, &shelf),
+        &mut || didactic::check(checked),
     ];
     for pass in passes {
-        if diagnostic::has_error(&diagnostics) {
+        if diagnostic::has_error(&diagnostics) || diagnostic::has_error(&later) {
             break;
         }
-        diagnostics.extend(pass());
+        later.extend(pass());
     }
-    let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
-        let (plan, lowered) = lowering::lower_in(tree, &sources, &shelf);
-        diagnostics.extend(lowered);
-        plan
-    });
+    let plan =
+        (!diagnostic::has_error(&diagnostics) && !diagnostic::has_error(&later)).then(|| {
+            let (plan, lowered) = lowering::lower_in(checked, &sources, &shelf, generated_from);
+            later.extend(lowered);
+            plan
+        });
+    if let Some(made) = &composed {
+        made.place(&mut later);
+    }
+    diagnostics.extend(later);
     diagnostic::sort(&mut diagnostics);
     limit(&mut diagnostics);
     Compilation { diagnostics, plan }

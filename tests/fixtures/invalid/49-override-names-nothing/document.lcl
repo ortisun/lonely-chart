@@ -1,0 +1,19 @@
+lcl: 1.0
+document:
+  id: payment-lifecycle
+  title: Payment Lifecycle
+
+generated:
+  - repository: payment-platform
+
+# `capture` is not an identifier of the generated layer, which writes `capture-payment`, and
+# its view `code` does not show the relation `refund-calls-capture`.
+overrides:
+  model:
+    entities:
+      - id: capture
+        title: Capture the payment
+  views:
+    - id: code
+      appearances:
+        - {relation: refund-calls-capture, hidden: true}

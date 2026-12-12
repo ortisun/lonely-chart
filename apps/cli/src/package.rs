@@ -88,8 +88,9 @@ pub fn open(file: &Path) -> Result<Reading, ExitCode> {
     Ok(lcl_package::read(&bytes))
 }
 
-/// Write the bundle of a document that compiled without an error: the files its views name
-/// and the libraries of the author's own it imports are read from its folder, each without
+/// Write the bundle of a document that compiled without an error: the files its views name,
+/// the libraries of the author's own it imports and the generated layers it reads are read
+/// from its folder, each without
 /// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl` is
 /// a library, and gives the bundle of that library.
 pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
@@ -105,6 +106,7 @@ pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
     for path in lcl_package::sources(source)
         .into_iter()
         .chain(lcl_package::libraries(source))
+        .chain(lcl_package::layers(source))
     {
         if files.contains_key(&path) {
             continue;

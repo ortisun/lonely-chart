@@ -61,6 +61,7 @@ synonyms for them. The entries are in alphabetical order.
 | Moment of a scene | The time after one action of a scene, chosen in the inspector's "In this scene", which the studio's canvas draws; the studio's own, never written to the document ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)). |
 | Storyboard | The region under the studio's canvas that shows the scenes of a story as cards, in order, each with its view, steps, length and problems; a card chosen is the scene the canvas shows, and Space, the arrows and Space move a scene ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
+| Generated layer | A document a generator writes, such as `lonely-chart discover`, at `generated/<repository>.lcl` beside an author's document that names it under `generated`. The compiler composes the two into one document; the author never edits the layer ([Correct a generated story](../guide/repository/correct-a-generated-story.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Group | An appearance of a canvas that names other appearances of its view in `members`, so that an action takes them as one. A group has no place or size of its own; it may hold another group, an appearance may belong to several groups, and a group may draw a frame ([Build a plan](../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera)). |
 | Guide | A pink line the studio's canvas draws while a drag snaps: through the edges or centers the moved box shares with other boxes, or across two equal gaps, with a tick at each end ([the studio](studio.md#the-snap)). |
@@ -72,7 +73,7 @@ synonyms for them. The entries are in alphabetical order.
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
-| Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
+| Layer | A file that contributes to a document. A generated layer is one; the author's document reads it and corrects it with overrides ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Library of the author's own | A library of components named `<owner>/<name>` with an owner other than `lonely-chart`, such as `acme/billing`, that lives in the folder of a story at `libraries/<owner>/<name>/library.lcl` and is imported like an official one; its bundle, `library.lcpkg`, unpacks into another story's folder ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). |
@@ -88,6 +89,7 @@ synonyms for them. The entries are in alphabetical order.
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
+| Override | An item under `overrides` of an author's document that changes a generated object, named by its identifier, with only the keys it changes: an entity's `title` and `description`, a relation's `label`, a record's `note`, and an appearance's `text` and `hidden`. It wins over the generated value and deletes nothing. |
 | Port | One of the four dots that a box of the studio's canvas shows under the pointer, or with the key A, outside the middles of its sides: a drag from one, dropped on another box, connects the two with a relation and its connector ([the studio](studio.md#the-connection)). |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Paint | A color as an object of the animation engine names it: a token of the theme such as `token("category.blue")`, a CSS color, or a mix of two paints. The renderer resolves it with the theme it draws with ([the animation engine](../architecture/animation-engine.md)). |
@@ -146,6 +148,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Lane of a choice. |
+| 2026-12-12 | Generated layer and Override; Layer says what a layer is now. |
 | 2026-12-12 | Moment of a scene. |
 | 2026-12-12 | Exploring: the panel lists the evidence an entity cites. |
 | 2026-12-12 | Storyboard. |

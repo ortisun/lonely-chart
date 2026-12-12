@@ -3,13 +3,14 @@ title: "0006: Generated content and human edits live in separate layers"
 type: decision
 area: architecture
 number: 6
-status: proposed
+status: superseded
 date: 2026-12-10
 ---
 
 # 0006: Generated content and human edits live in separate layers
 
-Status: proposed on 2026-12-10. It applies from Phase 2, when content is first generated from
+Status: superseded on 2026-12-12 by [decision record 34](0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md),
+which decides the form of the layers and of an override. Proposed on 2026-12-10. It applies from Phase 2, when content is first generated from
 a repository. Reviewed on 2026-12-11 under the owner's delegation of the pending decisions
 and kept proposed ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)): the file of overrides is a format authors store,
 and a generator that changes a value an author overrode needs a three-way comparison, not

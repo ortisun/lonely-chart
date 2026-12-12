@@ -1,0 +1,24 @@
+lcl: 1.0
+document:
+  id: payment-lifecycle
+  title: Payment Lifecycle
+
+generated:
+  - repository: payment-platform
+
+# `issuer` is the document's own entity, which it changes where it is written; and
+# `capture-payment` is overridden twice.
+overrides:
+  model:
+    entities:
+      - id: issuer
+        title: The issuing bank
+      - id: capture-payment
+        title: Capture the payment
+      - id: capture-payment
+        description: Takes at most the authorized amount.
+
+model:
+  entities:
+    - id: issuer
+      title: Issuer
