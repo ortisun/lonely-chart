@@ -36,6 +36,7 @@ synonyms for them. The entries are in alphabetical order.
 | Conflict of a save | The state of the studio when the file changed on disk while the studio had text it had not saved, or when `serve` refused a write with `412`: "Not saved", and nothing is written until the person keeps their version or takes the file's ([Edit a document in code](../guide/studio/edit-a-document-in-code.md#when-the-file-changes-on-disk)). |
 | Design system | The controls of the studio, `packages/design-system`: buttons, tools, tooltips, menus, dialogs, fields, the save state, the count of problems, splitters and banners, in React with React Aria Components and read from the tokens ([the design system](../architecture/design-system.md)). |
 | Design token | A named value of a theme, such as `color.accent` or `space.2`, in the format of the W3C Design Tokens Community Group; a control reads its CSS variable, `--lc-color-accent`, never a raw value ([the design system](design-system.md#the-tokens-as-css-variables)). |
+| Diagram gallery | The folder `libraries/diagrams/`: one small, correct story for each notation the compiler reads, with its native file and its fidelity report, for an author to copy ([the diagram gallery](diagram-gallery.md)). |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Didactic pass | The sixth pass of the compiler, which checks what a story teaches without a model: objectives covered, at most seven new things a scene, and nothing used before the viewer can see it. Its codes are `LCL-D`, and its findings are warnings and infos, never errors ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
 | Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
@@ -47,7 +48,7 @@ synonyms for them. The entries are in alphabetical order.
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations and its views. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
-| Fidelity report | What an adapter or an importer states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. The importer of Excalidraw libraries writes one into the README of the set, a row for each item. |
+| Fidelity report | What an adapter or an importer states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. The importer of Excalidraw libraries writes one into the README of the set, a row for each item, and each reference of the diagram gallery keeps one as `fidelity.json`. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
 | Frame | What the canvas shows at one position of a story or one time of a timeline: the camera, the background, each visible node with its shape, place, labels and opacity, and the marks of a timeline. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Frame of a group | The line a group draws around its members, when it has `shape: rectangle`: their bounds with 20 units around them. It is drawn at the group's place among the appearances, and only while a member shows ([design 6](../architecture/designs/06-groups-and-pan.md)). |
@@ -126,6 +127,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Diagram gallery, and the fidelity report of a reference. |
 | 2026-12-12 | Autosave and Conflict of a save, with the code editor of the studio. |
 | 2026-12-12 | Excalidraw library, and the importer's fidelity report. |
 | 2026-12-12 | Version of a read, with the texts `serve` gives the studio. |

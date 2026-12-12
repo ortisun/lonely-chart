@@ -8,7 +8,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
-import { LAYOUTS, STORIES } from "virtual:golden-stories";
+import { DIAGRAMS, LAYOUTS, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, SHELL } from "virtual:studio-controls";
 
@@ -18,7 +18,7 @@ import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
-import { didacticLines, storyFeatures } from "./showroom/stories.ts";
+import { DIAGRAM_GALLERY, didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
@@ -118,7 +118,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -129,6 +129,7 @@ function build(): void {
         ...[
           ["stories", "Stories"],
           ["layout", "Automatic layout"],
+          ["diagrams", "Diagram gallery"],
           ["edits", "Edits"],
           ["timelines", "Timelines"],
           ["capabilities", "Capabilities"],
@@ -147,6 +148,12 @@ function build(): void {
     "Automatic layout",
     "Views whose boxes write no position: the compiler places the boxes in layers along their relations and routes each connector around the boxes between, turning only in the gaps. A Mermaid view is laid out the same way from its file: a flowchart with its diamonds, pills, circles and dashed or thick edges, and a sequence diagram with its lifelines, replies, notes and tips. Compiled from fixtures of the language when this page was built.",
     grid(LAYOUTS.map((story) => storyTile(story, "layout", "tests/fixtures/valid"))),
+  );
+  const diagrams = section(
+    "diagrams",
+    "Diagram gallery",
+    "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
+    grid(DIAGRAMS.map((story) => storyTile(story, "diagram", DIAGRAM_GALLERY))),
   );
   const edits = section(
     "edits",
@@ -185,7 +192,7 @@ function build(): void {
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, edits, timelines, capabilities, components, studio, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 

@@ -173,9 +173,11 @@ transitions only; properties, ports and motion come with the libraries that need
 
 `libraries/diagrams/` holds one small, correct reference for each notation the product
 supports: the LCL file, the native source when there is one (Mermaid text, BPMN XML), and the
-expected fidelity report. An author opens a reference as a starting point. The adapter's
-conformance suite reads the same files. The first notations are the C4 levels, sequence,
-flowchart, state machine and BPMN.
+expected fidelity report. An author copies a reference as a starting point, and
+`crates/lcl/tests/gallery.rs` reads the same files as the conformance suite of the readers
+([design 25](designs/25-the-diagram-gallery.md)). Since 2026-12-12 it holds `flowchart` and
+`sequence`, from Mermaid files, and `block-diagram`, a canvas the compiler lays out. C4
+diagrams, state machines and BPMN enter with their readers.
 
 ### Themes, motion and templates
 
@@ -258,6 +260,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `libraries/diagrams/` holds its first three references ([design 25](designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | `tests/conformance/` holds its first suite, the Excalidraw libraries of the importer ([design 24](designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | The Mermaid reader lives in `crates/lcl`, not in `plugins/diagram-adapters/mermaid` ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | `apps/studio` is created, with the shell of the studio, and `apps/cli/assets/studio/` holds its build ([the shell of the studio](studio.md)). |

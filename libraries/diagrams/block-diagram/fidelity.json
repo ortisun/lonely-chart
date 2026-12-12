@@ -1,0 +1,90 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "entity browser",
+          "laid out": "box",
+          "name": "browser"
+        },
+        {
+          "draws": "entity cdn",
+          "laid out": "box",
+          "name": "cdn"
+        },
+        {
+          "draws": "entity balancer",
+          "laid out": "box",
+          "name": "balancer"
+        },
+        {
+          "draws": "entity app",
+          "laid out": "box",
+          "name": "app"
+        },
+        {
+          "draws": "entity cache",
+          "laid out": "box",
+          "name": "cache"
+        },
+        {
+          "draws": "entity database",
+          "laid out": "box",
+          "name": "database"
+        },
+        {
+          "draws": "entity queue",
+          "laid out": "box",
+          "name": "queue"
+        },
+        {
+          "draws": "entity worker",
+          "laid out": "box",
+          "name": "worker"
+        },
+        {
+          "draws": "relation loads",
+          "laid out": "connector",
+          "name": "loads"
+        },
+        {
+          "draws": "relation calls",
+          "laid out": "connector",
+          "name": "calls"
+        },
+        {
+          "draws": "relation forwards",
+          "laid out": "connector",
+          "name": "forwards"
+        },
+        {
+          "draws": "relation reads-cache",
+          "laid out": "connector",
+          "name": "reads-cache"
+        },
+        {
+          "draws": "relation stores",
+          "laid out": "connector",
+          "name": "stores"
+        },
+        {
+          "draws": "relation enqueues",
+          "laid out": "connector",
+          "name": "enqueues"
+        },
+        {
+          "draws": "relation takes",
+          "laid out": "connector",
+          "name": "takes"
+        },
+        {
+          "draws": "relation writes",
+          "laid out": "connector",
+          "name": "writes"
+        }
+      ],
+      "id": "parts",
+      "kind": "canvas"
+    }
+  ]
+}

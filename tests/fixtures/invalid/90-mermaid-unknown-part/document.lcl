@@ -7,7 +7,7 @@ model:
 
 views:
   # A node name with a typo, which has a near name to offer, and an edge that two links of
-  # the file could be.
+  # the file could be: the one link the other way round is no answer.
   - id: flow
     kind: mermaid
     source: diagrams/flow.mmd

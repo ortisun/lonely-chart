@@ -246,12 +246,13 @@ fn bind(
                     let mut diagnostic =
                         Diagnostic::error("LCL-R040", part.span, format!("`{path}` {message}"));
                     // A link written the other way round is certain to mean the reverse
-                    // when the file has exactly that link. A near address is offered for a
-                    // typo, never to choose among several links.
+                    // when the file has exactly that link and none the way written. A near
+                    // address is offered for a typo, never to choose among several links.
+                    let several = message.contains("does not say which");
                     let reversed = written
                         .split_once('>')
                         .map(|(from, to)| format!("{to}>{from}"))
-                        .filter(|reverse| links.contains_key(reverse.as_str()));
+                        .filter(|reverse| !several && links.contains_key(reverse.as_str()));
                     if let Some(reverse) = reversed {
                         let (from, to) = reverse.split_once('>').unwrap_or_default();
                         diagnostic.message = format!(
@@ -260,7 +261,7 @@ fn bind(
                         diagnostic = diagnostic.with_fix(&reverse);
                         diagnostic.span = inside(&tree.source, part);
                     } else if let Some(near) = nearest(written, links.keys().copied())
-                        && !message.contains("does not say which")
+                        && !several
                     {
                         let _ = write!(diagnostic.message, " Write `{near}`.");
                         diagnostic = diagnostic.with_fix(near);

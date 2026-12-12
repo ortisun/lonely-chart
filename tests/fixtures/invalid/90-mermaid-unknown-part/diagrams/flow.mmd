@@ -3,3 +3,4 @@ flowchart LR
   validation -->|again| request
   validation -->|done| ledger[Ledger]
   validation -->|undo| ledger
+  ledger -.->|refund| validation
