@@ -1,0 +1,271 @@
+lcl: 1.0
+document:
+  id: kubernetes-internals
+  title: Kubernetes internals, from a Deployment to a running container
+  language: en
+
+# The Pods and their containers come from the library `kubernetes` of `libraries/components/`.
+imports:
+  - library: lonely-chart/kubernetes
+    version: 0.1.0
+
+model:
+  entities:
+    - {id: you, title: You, description: A person who runs kubectl}
+    # The control plane: it keeps the desired state and works to make the cluster match it.
+    - {id: api-server, title: API server, description: "The only way in: every part reads and writes the cluster through it"}
+    - {id: etcd, title: etcd, description: The store that keeps the state of the cluster}
+    - {id: scheduler, title: Scheduler, description: Chooses a node for each Pod that has none}
+    - {id: controller-manager, title: Controller manager, description: "Runs the controllers, each one a control loop"}
+    # The nodes, where Pods run.
+    - {id: worker-1, title: worker-1}
+    - {id: worker-2, title: worker-2}
+    - {id: worker-3, title: worker-3}
+    - {id: kubelet, title: kubelet, description: "The agent of a node: it runs the Pods bound to its node"}
+    - {id: container-runtime, title: Container runtime, description: "Pulls images and runs containers, as the kubelet asks through the CRI"}
+    - {id: kube-proxy, title: kube-proxy, description: Routes the traffic of a Service to its Pods}
+    # What you ask for, and what the controllers make of it.
+    - {id: deployment, title: "Deployment web: 3 replicas"}
+    - {id: replicaset-controller, title: ReplicaSet controller}
+    - {id: actual-state, title: The Pods that exist}
+    - {id: web-1, title: web-1, component: kubernetes.pod}
+    - {id: web-2, title: web-2, component: kubernetes.pod}
+    - {id: web-3, title: web-3, component: kubernetes.pod}
+    - {id: web-4, title: web-4, component: kubernetes.pod}
+    - {id: web, title: web, component: kubernetes.container}
+    - {id: log-agent, title: log-agent, component: kubernetes.container}
+  relations:
+    - {id: applies, from: you, to: api-server, label: kubectl apply}
+    - {id: stores, from: api-server, to: etcd, label: stores}
+    - {id: watches-for-pods, from: scheduler, to: api-server, label: binds new Pods}
+    - {id: runs-controllers, from: controller-manager, to: api-server, label: watches and writes}
+    - {id: reads-spec, from: replicaset-controller, to: deployment, label: reads the desired state}
+    - {id: observes, from: replicaset-controller, to: actual-state, label: counts the Pods}
+    - {id: asks-runtime, from: kubelet, to: container-runtime, label: start the containers}
+    - {id: runs-pod, from: container-runtime, to: web-2, label: runs}
+
+views:
+  # The whole cluster: the control plane on the left, three nodes on the right, and between
+  # them the place where a Pod waits for a node.
+  - id: cluster
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - id: control-plane
+        members: [scheduler, controller-manager, api-server, etcd]
+        shape: rectangle
+        stroke: muted
+      - {id: control-plane-label, shape: text, at: [380, 50], size: [660, 50], text: Control plane}
+      - {entity: you, shape: ellipse, at: [40, 450], size: [260, 100], text: You}
+      - {entity: deployment, shape: rectangle, at: [20, 600], size: [300, 90], text: "Deployment: 3 replicas"}
+      - {entity: scheduler, shape: rectangle, at: [380, 140], size: [290, 110], text: Scheduler}
+      - {entity: controller-manager, shape: rectangle, at: [750, 280], size: [290, 110], text: Controller manager}
+      - {entity: api-server, shape: rectangle, at: [565, 480], size: [290, 110], text: API server}
+      - {entity: etcd, shape: rectangle, at: [565, 760], size: [290, 110], text: etcd}
+      - {id: waiting-label, shape: text, at: [1080, 50], size: [240, 50], text: No node yet}
+      - {entity: worker-1, shape: rectangle, at: [1340, 100], size: [500, 270], text: worker-1}
+      - {entity: worker-2, shape: rectangle, at: [1340, 400], size: [500, 270], text: worker-2}
+      - {entity: worker-3, shape: rectangle, at: [1340, 700], size: [500, 270], text: worker-3}
+      - {entity: web-1, shape: rectangle, at: [1090, 140], size: [220, 80], text: web-1}
+      - {entity: web-2, shape: rectangle, at: [1090, 250], size: [220, 80], text: web-2}
+      - {entity: web-3, shape: rectangle, at: [1090, 360], size: [220, 80], text: web-3}
+      - {entity: web-4, shape: rectangle, at: [1090, 470], size: [220, 80], text: web-4}
+      - {relation: applies, connector: straight}
+      - {relation: stores, connector: straight}
+      - {relation: watches-for-pods, connector: straight}
+      - {relation: runs-controllers, connector: straight}
+      - {id: lost-note, shape: text, at: [380, 990], size: [940, 50], text: "worker-2 stops reporting: after a grace period, its Pods are evicted"}
+
+  # A control loop: the controller compares what you asked for with what exists, and acts.
+  - id: loop
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: replicaset-controller, shape: rectangle, at: [740, 120], size: [440, 140], text: ReplicaSet controller}
+      - {entity: deployment, shape: rectangle, at: [120, 470], size: [480, 160], text: "Deployment: 3 replicas"}
+      - {id: desired-label, shape: text, at: [120, 650], size: [480, 50], text: "Desired: what you asked for"}
+      - {entity: actual-state, shape: rectangle, at: [1320, 470], size: [480, 360], text: ""}
+      - {id: actual-label, shape: text, at: [1320, 850], size: [480, 50], text: "Actual: the Pods that exist"}
+      - {entity: web-1, shape: rectangle, at: [1435, 500], size: [250, 80], text: web-1}
+      - {entity: web-2, shape: rectangle, at: [1435, 610], size: [250, 80], text: web-2}
+      - {entity: web-3, shape: rectangle, at: [1435, 720], size: [250, 80], text: web-3}
+      - {relation: reads-spec, connector: elbow}
+      - {relation: observes, connector: elbow}
+      - {id: loop-steps, shape: text, at: [460, 930], size: [1000, 60], text: "Observe, compare, act, and again: a control loop never finishes"}
+      - {id: summary, shape: text, at: [260, 1000], size: [1400, 60], text: "The scheduler and the kubelet are control loops too, each with its own desired state"}
+
+  # One node, close: the kubelet and the container runtime run the Pods bound to it.
+  - id: node
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: worker-2, shape: rectangle, at: [120, 100], size: [1680, 880], text: worker-2}
+      - {entity: kubelet, shape: rectangle, at: [220, 200], size: [400, 130], text: kubelet}
+      - {entity: kube-proxy, shape: rectangle, at: [1300, 200], size: [400, 130], text: kube-proxy}
+      - {entity: container-runtime, shape: rectangle, at: [220, 740], size: [400, 130], text: Container runtime}
+      - {entity: web-2, shape: rectangle, at: [1200, 700], size: [500, 200], text: web-2}
+      - {relation: asks-runtime, connector: straight}
+      - {relation: runs-pod, connector: straight}
+
+  # One Pod, close: two containers that share its network address.
+  - id: pod
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: web-2, shape: rectangle, at: [160, 120], size: [1600, 840], text: web-2}
+      - {entity: web, shape: rectangle, at: [300, 640], size: [560, 180], text: web}
+      - {entity: log-agent, shape: rectangle, at: [1060, 640], size: [560, 180], text: log-agent}
+      - {id: shared-address, shape: text, at: [300, 860], size: [1320, 50], text: "One IP address, shared by both containers"}
+      - {id: crash-note, shape: text, at: [300, 200], size: [1320, 50], text: "The kubelet restarts it, and waits longer after each crash"}
+      - {id: still-running, shape: text, at: [300, 260], size: [1320, 50], text: "The Pod stays Running: the container restarts in place"}
+
+stories:
+  - id: main
+    audience: engineer
+    objectives:
+      - id: desired-state
+        statement: Say where the desired state of a Deployment is kept, and what reads it.
+      - id: control-loop
+        statement: "Explain a control loop: observe, compare, act."
+      - id: follow-a-pod
+        statement: Follow a Pod from its creation to running containers on a node.
+      - id: recovery
+        statement: Say what Kubernetes does when a container crashes, and when a node is lost.
+    scenes:
+      - id: the-cluster
+        title: The cluster
+        view: cluster
+        covers: [desired-state]
+        actions:
+          # Revealing the group reveals the four parts of the control plane and its frame.
+          - reveal: [control-plane-label, control-plane]
+          - reveal: [worker-1, worker-2, worker-3]
+          - reveal: you
+
+      - id: you-ask
+        title: You ask for three Pods
+        covers: [desired-state]
+        actions:
+          - reveal: deployment
+          - reveal: applies
+          - spotlight: [you, deployment, api-server]
+          - reveal: stores
+          - together:
+              - move: {target: deployment, to: [40, 770], duration: 800ms}
+              - spotlight: [deployment, etcd]
+
+      - id: the-control-loop
+        title: A control loop
+        covers: [control-loop]
+        actions:
+          # The Deployment moves from the cluster to the desired side of the loop.
+          - transition: {to: loop, effect: morph, duration: 1.2s}
+          - reveal: [desired-label, actual-label, actual-state]
+          - reveal: replicaset-controller
+          - reveal: reads-spec
+          - spotlight: [replicaset-controller, deployment]
+          # Three are asked for and none exists, so the controller creates three.
+          - reveal: [web-1, web-2, web-3]
+          - reveal: observes
+          - spotlight: [replicaset-controller, web-1, web-2, web-3]
+          - reveal: loop-steps
+
+      - id: scheduling
+        title: Scheduling
+        covers: [follow-a-pod]
+        actions:
+          # The three Pods move from the loop to the place of Pods with no node.
+          - transition: {to: cluster, effect: morph, duration: 1.2s}
+          - reveal: waiting-label
+          - reveal: [watches-for-pods, runs-controllers]
+          - spotlight: [scheduler, web-1, web-2, web-3]
+          # The scheduler filters the nodes that can run each Pod, scores them, and binds the
+          # Pod to the best one.
+          - move: {target: web-1, to: [1360, 270], duration: 700ms}
+          - move: {target: web-2, to: [1360, 570], duration: 700ms}
+          - move: {target: web-3, to: [1360, 870], duration: 700ms}
+          - spotlight: [web-1, web-2, web-3]
+
+      - id: into-a-node
+        title: Into a node
+        covers: [follow-a-pod]
+        actions:
+          - zoom: {target: worker-2, duration: 600ms}
+          # worker-2 and its Pod grow into the view of the node.
+          - transition: {to: node, effect: morph, duration: 1.2s}
+          - reveal: [kubelet, kube-proxy, container-runtime]
+          - spotlight: [kubelet, web-2]
+          - reveal: asks-runtime
+          - reveal: runs-pod
+          - spotlight: [container-runtime, web-2]
+
+      - id: into-a-pod
+        title: Into a Pod
+        covers: [follow-a-pod]
+        actions:
+          - transition: {to: pod, effect: morph, duration: 1.2s}
+          - reveal: [web, log-agent]
+          - reveal: shared-address
+          - together:
+              - set-state: {target: web, state: running, duration: 500ms}
+              - set-state: {target: log-agent, state: running, duration: 500ms}
+          # The Pod runs once its containers have started.
+          - set-state: {target: web-2, state: running, duration: 500ms}
+        choices:
+          - label: What if a container crashes?
+            scene: a-container-crashes
+          - label: What if a node is lost?
+            scene: a-node-is-lost
+          - label: Continue
+            scene: every-part-is-a-loop
+
+      - id: a-container-crashes
+        title: A container crashes
+        covers: [recovery]
+        actions:
+          - spotlight: web
+          - set-state: {target: web, state: terminated, duration: 400ms}
+          - reveal: crash-note
+          - set-state: {target: web, state: waiting, duration: 400ms}
+          - wait: 600ms
+          - set-state: {target: web, state: running, duration: 400ms}
+          - reveal: still-running
+          - spotlight: [web, web-2]
+        next: every-part-is-a-loop
+
+      - id: a-node-is-lost
+        title: A node is lost
+        covers: [recovery]
+        actions:
+          - transition: {to: cluster, effect: morph, duration: 1.2s}
+          # The kubelets of worker-1 and worker-3 started their Pods as worker-2's did.
+          - together:
+              - set-state: {target: web-1, state: running, duration: 500ms}
+              - set-state: {target: web-3, state: running, duration: 500ms}
+          - together:
+              - fade: {target: worker-2, to: 0.3, duration: 600ms}
+              - set-state: {target: web-2, state: unknown, duration: 600ms}
+          - reveal: lost-note
+          - fade: {target: web-2, to: 0, duration: 500ms}
+          # Two Pods run where three are asked for, so the ReplicaSet controller creates one.
+          - spotlight: [controller-manager, web-4]
+          - reveal: web-4
+          - spotlight: [scheduler, web-4]
+          - move: {target: web-4, to: [1600, 870], duration: 700ms}
+          - set-state: {target: web-4, state: running, duration: 500ms}
+          - spotlight: [web-1, web-3, web-4]
+        next: every-part-is-a-loop
+
+      - id: every-part-is-a-loop
+        title: Every part is a loop
+        covers: [control-loop]
+        actions:
+          - transition: {to: loop, effect: morph, duration: 1.2s}
+          # The kubelets of worker-1 and worker-3 started their Pods in the same way.
+          - together:
+              - set-state: {target: web-1, state: running, duration: 500ms}
+              - set-state: {target: web-3, state: running, duration: 500ms}
+          - spotlight: [replicaset-controller, web-1, web-2, web-3]
+          - reveal: summary
+        # It starts from the end of "Into a Pod", so a branch leaves no trace.
+        from-checkpoint: into-a-pod
