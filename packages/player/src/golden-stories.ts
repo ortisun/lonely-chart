@@ -104,12 +104,36 @@ export function compileGoldenStories(repository: string): CompiledStory[] {
 }
 
 /**
+ * The command line of the repository, built when it is not up to date, as a path to run.
+ *
+ * Cargo is asked once and the program is then run directly: `cargo run` for each document
+ * checked the whole workspace again and waited for Cargo's lock on the build folder, which
+ * other test files hold while they build, so it took three quarters of the time of the test
+ * of the studio's shell (the note of 2026-12-12 on the tests that failed at random).
+ */
+export function commandLine(repository: string): string {
+  const messages = execFileSync("cargo", ["build", "-q", "-p", "lonely-chart", "--bin", "lonely-chart", "--message-format=json"], {
+    cwd: repository,
+    stdio: ["ignore", "pipe", "pipe"],
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  for (const line of messages.split("\n")) {
+    if (!line.startsWith("{")) continue;
+    const message = JSON.parse(line) as { reason?: string; target?: { name?: string }; executable?: string | null };
+    if (message.reason === "compiler-artifact" && message.target?.name === "lonely-chart" && message.executable) return message.executable;
+  }
+  throw new Error("Cargo built lonely-chart and named no program.");
+}
+
+/**
  * Compile the given documents of the repository as `compileGoldenStories` does, each named by
  * its folder.
  *
  * @throws Error with the diagnostics of the command line when a document does not compile.
  */
 export function compileDocuments(repository: string, documents: readonly string[]): CompiledStory[] {
+  const program = commandLine(repository);
   const scratch = mkdtempSync(join(tmpdir(), "lonely-chart-showroom-"));
   try {
     return documents.map((document) => {
@@ -122,7 +146,7 @@ export function compileDocuments(repository: string, documents: readonly string[
         recursive: true,
         filter: (source) => !lstatSync(source).isSymbolicLink() && !source.endsWith(".plan.json") && !source.endsWith(".html"),
       });
-      const output = execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
+      const output = execFileSync(program, ["build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
       const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
       return { id, title, plan, findings: didacticFindings(output) };
