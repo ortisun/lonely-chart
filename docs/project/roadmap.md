@@ -158,7 +158,11 @@ A person who has not seen LCL makes and changes a story in the studio.
 *   The inspector, the storyboard, the asset drawer and the command palette work.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both.
 *   Undo and redo cover every edit. Autosave writes the project folder and keeps comments.
-*   Automatic layout arranges a graph the author did not position.
+*   Automatic layout arranges a graph the author did not position. Its first part is built
+    on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in the
+    direction its `layout` names ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)).
+    The routing of connectors and the layout of groups are not built
+    ([design 8](../architecture/designs/08-automatic-layout.md#4-build-steps)).
 *   Kubernetes Internals plays: drill-down from the cluster to a Pod, the control loop,
     scheduling, a Pod that fails and recovers, with a branch for the failure and a return to
     the checkpoint.
@@ -267,6 +271,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Automatic layout of milestone 2: its first part is built, in the compiler ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-12 | Kubernetes Internals is written in text, the first part of milestone 2 that no person sees. |
 | 2026-12-11 | The corrections of the language are built, the second item before release 0.1.0. |
 | 2026-12-11 | The compiler's "stage" is called "pass", the third item before release 0.1.0. |

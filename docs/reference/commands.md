@@ -89,7 +89,7 @@ warning[LCL-L002]: This pan keeps the camera where it is: after a transition the
 31 |           - pan: network
    |                  ^^^^^^^
 
-Checked 16 files: 0 errors, 2 warnings, 1 info.
+Checked 18 files: 0 errors, 2 warnings, 1 info.
 ```
 
 The status is 0: a warning and an information do not fail the command.

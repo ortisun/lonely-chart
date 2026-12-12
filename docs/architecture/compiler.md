@@ -71,7 +71,8 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
-| `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering pass: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
+| `lowering` | `lower`, `Plan` and its parts, `Placed`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, and the places of boxes no `at` positions |
+| `layout` | `arrange`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
 | the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
@@ -312,6 +313,32 @@ A `pan` is a step with `targets`, as a `zoom` is. The lowering follows the camer
 scene as far as it can know it: unknown at the start, since it may come from the scene
 before; set after a `zoom`; the whole view after a `transition`. A pan while the camera is
 known to show the whole view does nothing, and gives the warning `LCL-L002`.
+
+A canvas view one of whose boxes writes no `at` is laid out
+([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). A box is an
+appearance that shows an entity, or has a shape other than `line`, and is neither a group nor
+a relation. Lowering gives `layout::arrange` the size of each box, its own or 200 by 80
+(`DEFAULT_SIZE`), the relations the view shows as edges between the boxes of their entities,
+and the direction the view's `layout` names, `down` by default. It centers the drawing in the
+view when it fits, otherwise starts it `LAYOUT_MARGIN`, 40 units, from the top-left corner,
+and writes `placed` on each box without `at`. A box with `at` takes part and keeps its place,
+so it moves no other box. The layout is layered, after Sugiyama: parts apart, cycles broken
+by reversing the edge that returns to an open box, layers, 24 sweeps that reduce crossings,
+eight sweeps that place each box under its neighbors. Every value is an integer and every tie
+falls to the order written, so the native and the WebAssembly plans are the same bytes. Past
+`MOST_BOXES`, 500, the boxes go on a grid in the order written, with the warning `LCL-L004`.
+Fifty boxes take 0.15 ms natively and add 0.34 ms to a compile in WebAssembly
+([the note](../verification/2026-12-12-automatic-layout.md)).
+
+```mermaid
+flowchart LR
+    view["canvas view<br/>boxes without at"] --> arrange["layout::arrange<br/>parts, cycles, layers,<br/>order, places"]
+    arrange --> placed["placed: {at, size}<br/>on each box without at"]
+    placed --> runtime["runtime<br/>at, otherwise placed"]
+```
+
+The diagram reads left to right: lowering hands the boxes of a view to the layout, writes
+what it gives into the plan, and the runtime draws from it.
 
 Every transition also carries its reduced form, which the player plays when the viewer or
 the system asks for reduced motion
@@ -620,6 +647,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Lowering lays out the boxes of a canvas view that write no `at`, with the module `layout` ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md), [the note](../verification/2026-12-12-automatic-layout.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The schema checks a color against the twelve words of the theme (`LCL-S014`) and reports an expression split by a comma (`LCL-S015`); every view backed by a file names it with `source`. |
 | 2026-12-11 | An escape cut by a character of several bytes is `LCL-P016`, not a panic, and the fuzzer compares a text past the limit of diagnostics by its severities and its count ([the note](../verification/2026-12-11-the-escape-on-a-character-boundary.md)). |

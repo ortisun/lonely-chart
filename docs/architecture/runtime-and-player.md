@@ -73,6 +73,10 @@ Keys are how a morph knows that a box of one view and a box of another are the s
 
 **The frame** (`Frame`) is the drawing: the camera rectangle, the background, and one
 `NodeFrame` per visible node with its shape, place, size, labels, opacity, dimming and emphasis.
+A box stands where a `move` put it, otherwise at the `at` its document writes, otherwise at
+the `placed` place the compiler's automatic layout gave it (`appearanceAt`, `appearanceSize`);
+the runtime computes no layout of its own
+([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)).
 
 **The renderer** keeps one SVG group per key from frame to frame and changes only what
 differs. **The player** builds the page, owns the clock, and turns controls and keys into
@@ -527,6 +531,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A box without `at` stands at the place automatic layout wrote into the plan ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | A spotlight dims the shape and turns the label to the muted color, so every label passes the contrast check, which no longer leaves dimmed labels out; the outline reads a group as its members in the list of its action ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
 | 2026-12-11 | Groups and pan: an action on a group acts on its members, a group draws its frame, a zoom and a pan go to where their targets are when they end and keep inside the view, and the showroom lists what each golden presentation uses ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The browser playthrough gives each test 60 seconds, so a busy machine no longer cuts it short. |

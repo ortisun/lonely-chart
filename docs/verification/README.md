@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Automatic layout](2026-12-12-automatic-layout.md) | 50 boxes laid out in 0.15 ms natively and 0.34 ms more in WebAssembly, 200 in 0.85 and 2.2 ms; the same places on every run and in both builds; the compiler 18,801 bytes larger with gzip |
 | 2026-12-11 | [The spotlight keeps its labels readable](2026-12-11-the-spotlight-keeps-its-labels-readable.md) | A spotlight dims the shape and turns the label to the muted color: every label of the OSI Model at 6.05:1 or more in light and 7.23:1 in dark, none left out of the check |
 | 2026-12-11 | [The escape on a character boundary](2026-12-11-the-escape-on-a-character-boundary.md) | An escape cut by a character of several bytes made the parser panic, and is `LCL-P016` now; eight seeds give 1.6 million mutants with no failure |
 | 2026-12-11 | [Groups and pan](2026-12-11-groups-and-pan.md) | Six new fixtures give their diagnostics; a pan with the duration and easing of a move keeps the camera on the moving target to 1.1 × 10⁻¹³ units at its scale; a frame of the OSI Model takes a median of 0.02 ms; the fuzzer found a panic of the parser that `develop` already had |

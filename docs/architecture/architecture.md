@@ -82,7 +82,7 @@ owns everything that decides whether a document is valid and what it means.
 |---|---|
 | Parser and formatter | Reading the strict YAML subset into a tree that keeps every character, and writing it back ([decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md)) |
 | Model | The typed tree, the schema, identifiers, transactions, undo, migrations between versions of the language |
-| Compiler | Resolving imports and references, semantic validation, type checking of expressions, lowering to the scene description and the execution plan |
+| Compiler | Resolving imports and references, semantic validation, type checking of expressions, lowering to the scene description and the execution plan, and the automatic layout of the boxes a canvas view does not position ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)) |
 | Packages | Reading and writing bundles and libraries, the lockfile, checksums, and the limits that stop hostile archives |
 
 [Design 1](designs/01-the-lonely-chart-language.md) specifies the language and the pipeline.
@@ -97,15 +97,15 @@ The runtime is TypeScript. It owns everything that changes sixty times a second.
 | State | Signals, component states and bindings, updated by the clock and by interaction |
 | Clock and timeline | One deterministic clock. Presentation time, simulation time and market time are functions of it, so a seek restores all three |
 | Camera | Position, zoom, paths, and semantic zoom (what detail an object shows at a scale) |
-| Layout | Positions that the document does not fix: graph layout through ELK, text measurement, constraints |
+| Layout | Text measurement and constraints. The places of boxes the document does not position come from the compiler, in the plan ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)) |
 | Interaction dispatcher | Turning pointer and keyboard input into runtime events or transactions |
 | Animation engine | Objects made of cubic curves, text and formulas, animations as functions of a progress, a stage that records them into a timeline, and a camera that pans, zooms and projects solids, after Manim |
 
 The state, the clock and the camera of a scene are built, for the player: the package
 `@lonely-chart/visual-runtime` computes the frame at a position of a story from the plan
 alone, and the player owns the one clock
-([the runtime and the player](runtime-and-player.md)). Signals and bindings, layout through
-ELK, semantic zoom and the interaction dispatcher are not built. The animation engine is
+([the runtime and the player](runtime-and-player.md)). Signals and bindings, text
+measurement, semantic zoom and the interaction dispatcher are not built. The animation engine is
 built in the same package: a program of objects and animations is recorded into a timeline
 that gives the frame at any time, and a frame carries its marks beside the nodes of a story
 ([the animation engine](animation-engine.md),
@@ -193,6 +193,7 @@ note. The roadmap then states the measured figure.
 |---|---|---|
 | Compile a document of 1,000 objects, native | Under 100 milliseconds | `validate` runs in continuous integration and on every save |
 | Apply one transaction and return a patch, in the browser | Under 16 milliseconds at 1,000 objects | A drag must not drop frames |
+| Lay out one view in the compiler, in the browser | Under 4 milliseconds at 200 boxes: what the transaction budget leaves. Measured at 2.2 ms ([the note](../verification/2026-12-12-automatic-layout.md)) | The studio shows where a box lands inside the frame of the edit |
 | Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
 | Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
 | Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
@@ -218,8 +219,8 @@ and the license of each package and version is checked when it is added.
 | serde, serde_json, schemars | Writing the plan as JSON and generating its schema, in `crates/lcl`; the answers of the compiler in the browser and their schema, in `crates/lcl-wasm`; serde_json also reads the tokens of the light theme for the pages of `serve`, in `apps/cli` | MIT or Apache-2.0; schemars MIT | Adopted on 2026-12-11 with `lonely-chart build`, for the OSI Model ([decision record 10](decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) |
 | tiny_http, with ascii, chunked_transfer, httpdate and log | The local server of `lonely-chart serve`, in `apps/cli` | MIT or Apache-2.0: each crate carries both texts | Adopted on 2026-12-11 with `serve`, for the OSI Model, whose milestone asks that `serve` work on a project folder. `cargo deny` reports no advisory |
 | getrandom | The secret of a `serve` session, from the operating system, in `apps/cli` | MIT or Apache-2.0, both texts carried. It brings r-efi on UEFI targets only, licensed MIT, Apache-2.0 or LGPL-2.1-or-later, taken as MIT | Adopted on 2026-12-11 with `serve` |
-| D3 modules: color, contour, ease, force, hierarchy, interpolate, scale, shape | Mathematics for the animation engine: mixing colors, implicit curves, rate functions, the layout of graphs, ticks and smooth curves. `d3-selection`, `d3-transition` and `d3-timer` stay out: they draw and keep time | ISC, and BSD-3-Clause for d3-ease; d3-interpolate, d3-array, d3-format, d3-time, d3-path, d3-quadtree and their own dependencies come with them, all ISC | Adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). Provisional fixtures of [decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md): the gallery's `derivative` and `formula` for color, ease, scale and shape (Essence of Derivatives), `network` for force and hierarchy (the automatic layout of milestone 2); contour for the implicit curves the owner asked for with every capability of Manim. The offline file of a story bundles `d3-color` and carries its notice |
-| ELK.js | Graph layout | `EPL-2.0 OR GPL-3.0-or-later` on npm; the product elects EPL-2.0, a weak copyleft | Adopt in Phase 1, unmodified, in a file of its own: an exported story that contains it carries its notice and the address of its source |
+| D3 modules: color, contour, ease, force, hierarchy, interpolate, scale, shape | Mathematics for the animation engine: mixing colors, implicit curves, rate functions, the layout of graphs, ticks and smooth curves. `d3-selection`, `d3-transition` and `d3-timer` stay out: they draw and keep time | ISC, and BSD-3-Clause for d3-ease; d3-interpolate, d3-array, d3-format, d3-time, d3-path, d3-quadtree and their own dependencies come with them, all ISC | Adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). Provisional fixtures of [decision record 7](decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md): the gallery's `derivative` and `formula` for color, ease, scale and shape (Essence of Derivatives), `network` for force and hierarchy, the engine's graph object, which the automatic layout of milestone 2 does not use ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)); contour for the implicit curves the owner asked for with every capability of Manim. The offline file of a story bundles `d3-color` and carries its notice |
+| ELK.js | Graph layout | `EPL-2.0 OR GPL-3.0-or-later` on npm; the product would elect EPL-2.0, a weak copyleft | Not adopted on 2026-12-12: the compiler lays out the boxes a view does not position, in the plan ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). Its asynchronous interface, 1.4 MB and file of its own did not fit a plan that holds every place and a story in one file |
 | TypeScript, Vitest, jsdom, json-schema-to-typescript | Types, tests, a page without a browser for the tests, the types of the plan | TypeScript Apache-2.0; the others MIT | Adopted on 2026-12-11 as tools of development, for the player of the OSI Model. None is bundled ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
 | Vite | Development server and build of the player | MIT. It brings lightningcss, under MPL-2.0, a weak copyleft, used unmodified at build time and not bundled | Adopted on 2026-12-11 for the player. `tools/check_npm_licenses.py` names lightningcss as its one exception |
 | React, Radix UI, Tailwind | Studio shell and design system | MIT | Adopt in Phase 1 |
@@ -284,6 +285,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Automatic layout runs in the compiler: the rows Compiler, Layout and ELK.js, the D3 modules no longer bound to it, and a budget for one layout ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The dependency table carries the corrections of the license review read again at its sources, and the provisional fixtures of the D3 modules and MathJax ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). |
 | 2026-12-11 | The golden presentation is played end to end in Google Chrome ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
