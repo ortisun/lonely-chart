@@ -2,6 +2,7 @@
 //! view that write no `at` take a place, the others keep theirs, and the places do not
 //! depend on anything but the view.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use lcl::lowering::{Appearance, Placed, Plan};
@@ -116,11 +117,11 @@ fn past_the_limit_the_boxes_go_on_a_grid_with_a_warning() {
     let mut source =
         String::from("lcl: 1.0\ndocument: {id: many, title: Many}\nmodel:\n  entities:\n");
     for i in 0..count {
-        source.push_str(&format!("    - {{id: e{i}}}\n"));
+        let _ = writeln!(source, "    - {{id: e{i}}}");
     }
     source.push_str("views:\n  - id: all\n    kind: canvas\n    appearances:\n");
     for i in 0..count {
-        source.push_str(&format!("      - {{entity: e{i}}}\n"));
+        let _ = writeln!(source, "      - {{entity: e{i}}}");
     }
     let compiled = lcl::compile(&source);
     let warnings: Vec<_> = compiled
