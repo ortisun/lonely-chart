@@ -50,8 +50,8 @@ Checked 1 file: no problems. Built 1 plan.
 ```
 
 A path to a folder writes one offline file for each document under it. Building again gives
-the same bytes. The file of the OSI Model is 1,927,052 bytes, 631,019 compressed, most of it
-the editor and the compiler; with `--play-only` it is 570,030 bytes, 165,477 compressed
+the same bytes. The file of the OSI Model is 1,946,901 bytes, 636,547 compressed, most of it
+the editor and the compiler; with `--play-only` it is 587,887 bytes, 170,371 compressed
 ([the note](../../verification/2026-12-12-editing-a-presentation.md)).
 
 ## Open it

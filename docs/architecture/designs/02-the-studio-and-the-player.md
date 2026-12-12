@@ -14,7 +14,8 @@ summary: "The specification of the experience: the three surfaces, the flows an 
     player, with exploring of entities, and build step 1, the prototype for the sessions.
 *   **What works:** The player plays a plan from the repository with the list of scenes,
     pause, seek, choices, reduced motion, the outline, the keyboard, and exploring an entity
-    with a return to the moment left ([Play a story](../../guide/player/play-a-story.md)).
+    with a return to the moment left ([Play a story](../../guide/player/play-a-story.md)),
+    and presents it in full screen as a slide show ([Present a story](../../guide/player/present-a-story.md)).
 *   **Owner's request:** Section 2 and section 3 of
     [the master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md):
     "a modern, welcoming, polished web application" that is "approachable for
@@ -211,6 +212,15 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
 
 ## 7. What the build changed
 
+*   **2026-12-12.** The step "Present in full screen" of contract 1 is built in the player,
+    at the owner's request, after PowerPoint's Slide Show: **Present** (F5) and **From this
+    scene** (Shift+F5) give the stage the whole screen on black, or the whole window when the
+    browser refuses full screen, with the keys of a slide show and a toolbar. In a show each
+    scene waits at its end for Next, and a click on the stage is Next, so exploring an
+    entity (contract 2) is left for outside the show. The presenter notes of the mode
+    Presentation are not built, since a plan has no speaker notes
+    ([the brief](../../project/briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md),
+    [the note](../../verification/2026-12-12-the-slide-show.md)).
 *   **2026-12-12.** How build steps 3 to 10 are built is specified in
     [design 10](10-the-studio.md), decided under the owner's delegation after two expert
     reviews ([decision record 16](../decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)).

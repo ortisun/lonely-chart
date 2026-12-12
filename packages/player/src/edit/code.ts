@@ -1,4 +1,4 @@
-// The code of the editor of a presentation (design 27): CodeMirror 6 over the text of the
+// The code of the editor of a presentation (design 28): CodeMirror 6 over the text of the
 // document, with its own history, the YAML highlighting, line numbers, and the diagnostics of
 // the compiler underlined where they are. It reads only the tokens of the page's theme. The
 // studio's code editor shares one history with its canvas; this one edits the text alone,

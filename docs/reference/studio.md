@@ -103,6 +103,7 @@ real compiler and a fake `serve`.
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
+| **Add a box** | With a scene on screen | [Adds a box](#add-a-box-and-add-a-scene) to the view on screen, as R does on the canvas |
 | **Assets** | With a document | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search |
 | **Code** | With a document | A toggle, pressed while the code is shown |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown |
@@ -528,6 +529,8 @@ story with no choice the row is the order the story is written in. Above the car
 the story's title, or a choice **Story** when the document has several, and "The arrows
 choose a scene; Space picks it up to move it.", or, with lanes, "The arrows choose a scene,
 down and up into the lanes of a choice; Space picks a scene of the main row up to move it."
+then **Add a scene**, which [adds a scene](#add-a-box-and-add-a-scene) after the one on
+screen.
 
 With a choice, the storyboard branches (design 10, decision 20): the row is the main path,
 from the first scene by the first `next` of each, and at a scene with `choices` by the
@@ -567,6 +570,26 @@ top bar and the inspector show. Choosing a scene lets go of the selection.
 With no story, the storyboard says "This document has no story yet. Add one in the code to
 see its scenes here." It is 136 pixels high at first, from 112 to 320; the divider moves by 8
 pixels a press of an arrow, and **Enter** folds it.
+
+## Add a box and add a scene
+
+The two commands a blank canvas needs first (`apps/studio/src/adding.ts`, tested by
+`apps/studio/test/adding.test.ts` and `apps/studio/test/shell.test.tsx`; design 10, build
+step 11). Each is one transaction of the editor's core, so one step of undo.
+
+| Command | Where | What it writes | What it says |
+|---|---|---|---|
+| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `{entity: box, shape: rectangle, at: [x, y], size: [320, 200], text: Box}`, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `reveal: box` at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
+
+| Refusal | Why |
+|---|---|
+| "There is no view on screen to add a box to. Add a scene that shows a canvas view first." | No scene is on screen |
+| "A view of kind mermaid draws its parts from its source. Add the box in a canvas view." | The view on screen draws its boxes from a file |
+| "`<scene>` ends in a choice, so its choices say where it leads. Choose a scene of one of its ways, then add a scene after it." | **Add a scene** with a scene that offers a choice on screen |
+
+An empty `[]`, such as the `actions: []` of the blank template, becomes a block list when
+the first item is added, as [the compiler's `add`](compiler.md#an-operation) writes it.
 
 ## The asset drawer
 
@@ -721,6 +744,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
+| R | On the canvas | [Add a box](#add-a-box-and-add-a-scene) |
 | Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
 | Alt with A, H, D, W, V or S | On the canvas, two boxes or more selected | Align their left edges, centers across, right edges, tops, middles down or bottoms |
 | Alt Shift with H or V | On the canvas, three boxes or more selected | Space them evenly across or down |
@@ -784,6 +808,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The asset drawer: **Assets** in the top bar, the panel, what a placement writes and says, its keys, and the inspector of a box drawn by an asset ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../verification/2026-12-12-adding-a-choice.md)). |

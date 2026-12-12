@@ -198,7 +198,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
     zoom and a process with a choice that returns, and lists the documents of the folder
     ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
-    a command that adds a box and the first steps of a blank canvas are next.
+    **Add a box** and **Add a scene** draw a story on a blank canvas; its first steps, a
+    checklist that ticks itself, are next.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -288,6 +289,14 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     [decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md),
     [the note](../verification/2026-12-12-scene-export.md)). A handout of every scene is not
     built.
+*   A story is presented in full screen. Built on 2026-12-12 at the owner's request as the
+    slide show of the player, after PowerPoint's: **Present** (F5) and **From this scene**
+    (Shift+F5), one scene a press of Next, the keys of a pager, black and white screens, a
+    toolbar and the list of shortcuts, with the whole window when full screen is refused
+    ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md),
+    [Present a story](../guide/player/present-a-story.md),
+    [the note](../verification/2026-12-12-the-slide-show.md)). A presenter view waits for
+    speaker notes, which a plan does not have.
 *   The diagram gallery has its first references. Built on 2026-12-12: `libraries/diagrams/`
     holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
     lays out, each a story an author copies, with a fidelity report a test compares and a
@@ -328,6 +337,17 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     not built.
 *   The story shows one model as a C4 container view, a sequence diagram, a flowchart and
     screenshots, and navigates between them by entity. BPMN waits for milestone 7.
+*   The technologies of Payment Lifecycle are drawn by their marks and by generic concepts,
+    and an author adds drawings of their own as in Excalidraw. Planned on 2026-12-12 in
+    [design 27](../architecture/designs/27-technology-icons-and-brand-marks.md), from the
+    [owner's request](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md):
+    official sets by domain (`messaging`, `cloud`, `databases`, `ai`, `languages`, `design`,
+    `containers`) with marks from Simple Icons in one color and an optional brand color, a
+    set of the author's own in the story's folder, imported from the drawer by a drop, and
+    drawings under their owner's terms, such as the official AWS icons, kept in their colors
+    in that set only. Nothing of it is built. The public catalog of sets and the kits that
+    join a component with its drawing follow when a second author shares a set and Payment
+    Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
 *   After a change to the sample repository, regeneration updates what changed, marks what
     became stale, and loses no manual edit
@@ -408,7 +428,10 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 27](../architecture/designs/27-edit-a-presentation.md)). |
+| 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
+| 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
+| 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
+| 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

@@ -72,6 +72,16 @@ The links under the title go to the eleven sections. Each section and each area 
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
 
+## See the slide show
+
+After the tiles of the stories, the tile The slide show shows the player presenting the OSI
+Model in six states, each in a light frame and a dark one: the show with its toolbar, a number
+typed before Enter, the shortcuts, the black screen, the white screen and the end of the show.
+Each frame is a screen of 1,280 by 720 drawn smaller, built by the player's own code over a
+still of "Down the sender", and does not answer the pointer. Go to it with
+`#story-slide-show`; to present a story for real, open it and press **Present**
+([Present a story](present-a-story.md)).
+
 ## Start from a reference of the gallery
 
 The section Diagram gallery shows each reference of `libraries/diagrams/` at the end of its
@@ -123,6 +133,9 @@ documents", "No document yet", "Reading the list, after 300 ms", "The list faile
 served" and "Start from a template", where the dialog stands open with the title How a café
 takes an order and the file it names. The showroom draws the picture of each template into
 its card with the renderer and the framing the studio uses. Go to it with `#studio-home`.
+
+The states of the shell with a scene show **Add a box** in the top bar and **Add a scene** at
+the head of the storyboard.
 
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
 
@@ -283,6 +296,8 @@ a visible scope leave the showroom as it was.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
+| 2026-12-12 | The tile The slide show, in six states and both themes ([the note](../../verification/2026-12-12-the-slide-show.md)). |
+| 2026-12-12 | The states of the shell show **Add a box** and **Add a scene**. |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

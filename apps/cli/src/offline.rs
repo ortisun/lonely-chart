@@ -41,7 +41,7 @@ pub const FILE_POLICY: &str = " 'wasm-unsafe-eval'; connect-src 'none'";
 pub const PLAY_ONLY_POLICY: &str = "; connect-src 'none'";
 
 /// How the page lets the document be edited
-/// ([design 27](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/27-edit-a-presentation.md)).
+/// ([design 28](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/28-edit-a-presentation.md)).
 #[derive(Clone, Copy, Debug)]
 pub enum Mode<'a> {
     /// The page `serve` sends: the editor reads and saves the document through the server.

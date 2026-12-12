@@ -31,9 +31,9 @@ simulated page; other browsers and phones; a screen reader.
 
 | What | Size | With gzip |
 |---|---|---|
-| The template `apps/cli/assets/offline-player.html` | 526,512 bytes (112,116 before) | |
-| The offline file of the OSI Model, editable | 1,927,052 bytes | 631,019 bytes |
-| The same, `--play-only` | 570,030 bytes | 165,477 bytes |
+| The template `apps/cli/assets/offline-player.html` | 544,369 bytes (129,935 before) | |
+| The offline file of the OSI Model, editable | 1,946,901 bytes | 636,547 bytes |
+| The same, `--play-only` | 587,887 bytes | 170,371 bytes |
 | The compiler's module, `lcl_wasm.wasm`, carried in base64 by the editable file | 1,007,932 bytes | 332,160 bytes |
 
 | Check | Result |
@@ -72,4 +72,4 @@ simulated page; other browsers and phones; a screen reader.
 [Edit a presentation](../guide/player/edit-a-presentation.md),
 [Share a story as one file](../guide/player/share-a-story-as-one-file.md) and
 [the player](../reference/player.md#the-editor-of-the-source) state these figures, and
-[design 27](../architecture/designs/27-edit-a-presentation.md) records the build.
+[design 28](../architecture/designs/28-edit-a-presentation.md) records the build.

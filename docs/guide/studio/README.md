@@ -17,11 +17,12 @@ saves what is typed in the code or moved and resized on the canvas, and follows 
 another editor saves it. The canvas selects, moves, resizes, turns, deletes, copies, pastes,
 groups, connects, aligns, edits text and zooms, and the inspector changes the properties of
 what is selected, the storyboard chooses and orders the scenes, "In this scene" adds
-actions and choices, and the asset drawer places the drawings of the asset sets.
+actions and choices, the asset drawer places the drawings of the asset sets, and **Add a
+box** and **Add a scene** draw a story on a blank canvas.
 
 | Page | What you learn |
 |---|---|
-| [Start a story from the home page](start-a-story-from-the-home-page.md) | Open the home page, start a story from a template or a blank canvas with a title of your own, and find it again among your documents |
+| [Start a story from the home page](start-a-story-from-the-home-page.md) | Open the home page, start a story from a template or a blank canvas with a title of your own, draw on a blank canvas with Add a box and Add a scene, and find it again among your documents |
 | [Open a document in the studio](open-a-document-in-the-studio.md) | Start `serve`, open a document in the studio, see it follow the file as another editor saves it, read its problems, move between its regions with F6, and know each of its states |
 | [Edit a document in code](edit-a-document-in-code.md) | Type in the code beside the canvas, read each problem where it is, undo with the keys, let the studio save through `serve`, and choose when the file changed on disk |
 | [Change properties in the inspector](change-properties-in-the-inspector.md) | Read the properties of a box, a connector or the scene, change one with Enter, use "Use the name everywhere" and "Return to automatic layout", and know why an edit is refused |

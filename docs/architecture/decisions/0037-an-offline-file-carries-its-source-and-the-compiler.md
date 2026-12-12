@@ -61,8 +61,8 @@ file only to show gets one without the text.
 
 **Consequences.**
 
-*   An offline file is larger: 1,927,052 bytes for the OSI Model, 631,019 with gzip, against
-    570,030 with `--play-only`
+*   An offline file is larger: 1,946,901 bytes for the OSI Model, 636,547 with gzip, against
+    587,887 with `--play-only`
     ([the note](../../verification/2026-12-12-editing-a-presentation.md)).
 *   Anyone who has the file can read the comments of its document. The guide, the threat
     model and the command's output say so.

@@ -3,21 +3,22 @@ title: "The player"
 type: index
 area: player
 date: 2026-12-11
-summary: "Playing a story: opening its plan, following it, previewing a folder with serve, sharing a story as one offline file, exporting a frame, playing timelines, and browsing the showroom."
+summary: "Playing a story: opening its plan, following it, presenting it in full screen, previewing a folder, sharing it as one offline file, exporting a frame, playing timelines, and browsing the showroom."
 ---
 
 # The player
 
 These pages explain how to play a story with the player of lonely-chart: open the plan that
 `lonely-chart build` writes, follow the story, and move through it with the controls or the
-keyboard, then give it to someone as one file or save a frame of it as a picture. The last
-pages play the timelines of the animation engine with the same controls, and show every
+keyboard, present it in full screen as a slide show, then give it to someone as one file or
+save a frame of it as a picture. The last pages play the timelines of the animation engine with the same controls, and show every
 example and capability on one page in the showroom. They are in the order a viewer needs
 them.
 
 | Page | What you learn |
 |---|---|
 | [Play a story](play-a-story.md) | Start the player, open a plan, follow a story with the controls and the keyboard, take a choice, and reduce motion |
+| [Present a story](present-a-story.md) | Present a story in full screen as PowerPoint's Slide Show does: F5, one scene a press of Next, the keys of a pager, black and white screens, the toolbar and the shortcuts |
 | [Preview a folder with serve](preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve`, and what the server refuses |
 | [Share a story as one file](share-a-story-as-one-file.md) | Write the offline file of a story with `build --html`, open it with no server or network, and send it |
 | [Edit a presentation](edit-a-presentation.md) | Open the source of a story beside its stage in `serve` or in an offline file, see each change at the same moment, save it, and go on |

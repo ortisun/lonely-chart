@@ -1,14 +1,14 @@
 ---
-title: "Design 27: Edit a presentation"
+title: "Design 28: Edit a presentation"
 type: design
 area: architecture
-number: 27
+number: 28
 status: built
 date: 2026-12-12
 summary: "The specification of the editor of a presentation: the source of a story beside its stage in serve and in the offline file, compiled as it is typed, saved, and continued at the same moment."
 ---
 
-# Design 27: Edit a presentation
+# Design 28: Edit a presentation
 
 *   **Status:** Drafted on 2026-12-12, reviewed the same day by an expert in the security of
     web pages and one in the experience of editors, and built the same day in Build steps 1
@@ -144,6 +144,6 @@ summary: "The specification of the editor of a presentation: the source of a sto
 
 *   The notices of the offline file now include the crates linked into the compiler's module,
     read from `cargo metadata`, since an editable file carries that module.
-*   The template grew from 112,116 to 526,512 bytes, CodeMirror being most of it; the offline
-    file of the OSI Model is 1,927,052 bytes, 631,019 with gzip, and 570,030 with
+*   The template grew from 129,935 to 544,369 bytes, CodeMirror being most of it; the offline
+    file of the OSI Model is 1,946,901 bytes, 636,547 with gzip, and 587,887 with
     `--play-only` ([the note](../../verification/2026-12-12-editing-a-presentation.md)).

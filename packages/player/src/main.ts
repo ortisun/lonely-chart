@@ -4,7 +4,7 @@
 // says how to make one. It draws with the light theme, or the dark one when the system asks
 // for it, and follows a change at once, unless the address names a theme with `?theme=`. A page
 // that says what its editor edits offers Edit, which opens the source of the story beside it
-// (design 27).
+// (design 28).
 import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 
@@ -149,6 +149,8 @@ function editPanel(storage: Storage, plan: Plan | null): EditPanel {
     const target = event.target instanceof Element ? event.target : null;
     if (event.key !== "e" && event.key !== "E") return;
     if (event.altKey || event.ctrlKey || event.metaKey || target?.closest("input, select, textarea, [contenteditable], .lc-edit")) return;
+    // A slide show takes every key, and its stage alone is on screen.
+    if (player?.presentation) return;
     event.preventDefault();
     if (panel.isOpen) panel.close();
     else void panel.open();

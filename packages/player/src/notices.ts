@@ -118,7 +118,7 @@ interface CargoMetadata {
 
 /**
  * The notices of the crates linked into the compiler's WebAssembly module, `crates/lcl-wasm`,
- * which an editable offline file carries (design 27): every crate it depends on for the
+ * which an editable offline file carries (design 28): every crate it depends on for the
  * browser, through normal dependencies only, apart from the workspace's own and from the
  * procedural macros, which run while it is built and are not in it. A crate offered under a
  * choice that includes MIT gives its MIT text, the license it is used under; another gives

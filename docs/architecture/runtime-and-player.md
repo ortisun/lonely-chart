@@ -399,6 +399,47 @@ and fails by naming the scenes it saw. The test takes about 8 seconds on an idle
 vitest's default of 5 seconds a test once cut the playthrough short while the machine was
 busy, with no word of where the story was.
 
+## The slide show
+
+The slide show presents a story in full screen, after PowerPoint's Slide Show
+([Present a story](../guide/player/present-a-story.md)). It is a mode of the same player, not
+a second player: the story keeps its one clock, its position and its frames, and the show adds
+what a presenter needs around them. The module `presentation.ts` owns that layer, and talks to
+the player only through a narrow interface, `SlideShowHost`.
+
+```mermaid
+flowchart LR
+    keys["keys, clicks,<br/>the pointer"] --> show["SlideShow<br/>(presentation.ts)"]
+    fs["Fullscreen API<br/>fullscreenchange"] <--> show
+    show -- "advance, retreat,<br/>goToScene, play, pause, end" --> player["Player<br/>(one clock, one position)"]
+    player -- "where, playing,<br/>update after each draw" --> show
+    player -- "frame, fitted to the camera" --> canvas["the canvas<br/>(SVG, letterboxed)"]
+    show --> layer["layer over the stage:<br/>toolbar, curtain, shortcuts"]
+```
+
+The diagram shows the two halves: the show reads the keys and the screen and asks the player
+to move, and the player moves its one clock and tells the show where it is after each frame.
+
+*   **One clock, one position.** The show never keeps a time of its own. Next, Previous, Home,
+    End and a number call the player, which moves its position as any control does, so a
+    scene in a show is the frame of the same time outside it.
+*   **A scene is a slide.** While a show runs, the clock stops at the end of a scene instead
+    of going on to the next one, and Next goes on. This is the only change to the clock, and
+    it ends with the show.
+*   **The canvas is fitted, never cropped.** During a show the player sizes the SVG to the
+    camera of each frame, as large as the stage holds, and the stage's black shows around it.
+    The size of the stage is read when it changes, by the `ResizeObserver` the player already
+    has, so a frame reads no layout.
+*   **Full screen is asked for, never required.** A browser may refuse it: in a frame without
+    `allowfullscreen`, on an iPhone, or without a gesture of the person. The show then fills
+    the window with the same layout, and says so in the live region. When the browser leaves
+    full screen by itself, the show ends, so the page is never left half in a show.
+*   **Its keys win, but not over a field or a button.** During a show its key map replaces the
+    player's; a key typed in a field still belongs to the field, and Space or Enter on a
+    focused button presses that button, which is how a choice is taken.
+*   **The words are the player's.** The show speaks through the live region of the stage, the
+    one the keyboard cursor uses, so a screen reader hears one voice.
+
 ## Exporting a frame
 
 **Export frame** saves the frame on screen as a file: an SVG, a PNG or a PDF
@@ -518,7 +559,7 @@ the text nor the secret.
 ## Editing a presentation
 
 Every page that plays a story edits its source: the player of `serve` and an offline file
-written without `--play-only` ([design 27](designs/27-edit-a-presentation.md)). The panel
+written without `--play-only` ([design 28](designs/28-edit-a-presentation.md)). The panel
 `EditPanel` of `@lonely-chart/player` holds the text in CodeMirror, compiles it with the
 compiler in WebAssembly, gives each plan to a new player at the position of the old one, and
 saves through one of two storages.
@@ -690,7 +731,8 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 27](designs/27-edit-a-presentation.md)). |
+| 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |
+| 2026-12-12 | The slide show: its layer over the player, its interface, and the rules of its clock, canvas and screen ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | Only the studio compiles a document in the browser ([the shell of the studio](studio.md)). |

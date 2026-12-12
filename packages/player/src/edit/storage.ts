@@ -1,4 +1,4 @@
-// Where the editor of a presentation reads its document and saves it (design 27): the folder
+// Where the editor of a presentation reads its document and saves it (design 28): the folder
 // that `lonely-chart serve` serves, through the address of its documents, or the offline file
 // itself, which saves a new copy of the whole page. Each gives the compiler's module too: the
 // server from the studio's address, the file from the element that carries it.

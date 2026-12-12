@@ -1,5 +1,5 @@
 // The template an offline file was filled from, rebuilt from the page itself, so that an
-// editable file saves a new copy of itself (design 27). It is built from strings, never by
+// editable file saves a new copy of itself (design 28). It is built from strings, never by
 // serializing the page: a serializer writes the text of a script raw, so text set by the
 // editor could end its element in the copy, and an extension of the browser may have added
 // nodes to the page. Only the script and the style sheet whose hashes the page's policy

@@ -28,6 +28,7 @@ synonyms for them. The entries are in alphabetical order.
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
+| Black screen | The screen of a slide show that covers the story with `color.presentation.black` while the presenter talks, brought by B or `.` and lifted by any key; the white screen does the same with W or `,` ([Present a story](../guide/player/present-a-story.md#black-out-the-screen)). |
 | Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document, the files its views name and the libraries of the author's own it imports, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). The bundle of a library holds the manifest and `library.lcl` alone. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -79,6 +80,7 @@ synonyms for them. The entries are in alphabetical order.
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
 | Layer | A file that contributes to a document. A generated layer is one; the author's document reads it and corrects it with overrides ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
+| Letterbox | The black bands a slide show leaves around a canvas whose shape differs from the screen's, so the canvas is as large as the screen holds and never cropped ([Present a story](../guide/player/present-a-story.md)). |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Library of the author's own | A library of components named `<owner>/<name>` with an owner other than `lonely-chart`, such as `acme/billing`, that lives in the folder of a story at `libraries/<owner>/<name>/library.lcl` and is imported like an official one; its bundle, `library.lcpkg`, unpacks into another story's folder ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). |
@@ -128,6 +130,7 @@ synonyms for them. The entries are in alphabetical order.
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every component with its states, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
+| Slide show | The player presenting a story in full screen, or in the whole window when the browser refuses it, driven by the keys of PowerPoint's Slide Show, one scene a press of Next; started by **Present** (F5) or **From this scene** (Shift+F5) ([Present a story](../guide/player/present-a-story.md)). |
 | Splice | The operation of a transaction that replaces a range of the text with other text, as a code editor sends what its author typed. Every inverse is made of splices. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
@@ -155,6 +158,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Play-only file; the offline file and the player edit their source. |
+| 2026-12-12 | Black screen, Letterbox, Slide show. |
 | 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |

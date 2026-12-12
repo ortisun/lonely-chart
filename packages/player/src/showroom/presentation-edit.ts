@@ -1,4 +1,4 @@
-// The editor of a presentation as the showroom shows it (design 27): a golden presentation
+// The editor of a presentation as the showroom shows it (design 28): a golden presentation
 // with two edits typed into its source, one that compiles and one with an error, each
 // compiled by the compiler the editor runs when the page is built. The showroom draws the
 // code around the scene that changed, with its diagnostics, beside the frame the story shows.

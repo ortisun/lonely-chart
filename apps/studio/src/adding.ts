@@ -1,0 +1,107 @@
+// Add a box and add a scene (design 10, build step 11): the two commands a blank canvas needs
+// before anything else, which the rest of the studio only changes. A box is an entity of the
+// model with its appearance in the view on screen, put at the free place nearest the middle
+// and revealed at the end of the scene, as a placement from the drawer is, so what is added is
+// seen at once and can be connected. A scene goes right after the scene on screen, in the same
+// view, and takes over where that scene led. This module holds no state: it reads the plan and
+// writes the operations.
+import type { Operation, Plan } from "@lonely-chart/contracts";
+import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
+
+import { freshName, takenNames } from "./clipboard.ts";
+import { freePlace, viewOfScene } from "./drawer.ts";
+
+/** The size of a box added by **Add a box**, in scene units: the size of the boxes of the templates. */
+export const BOX_SIZE: readonly [number, number] = [320, 200];
+
+/** The size of a canvas view that writes none, in scene units. */
+const VIEW_SIZE: readonly [number, number] = [1920, 1080];
+
+/** Where a box goes: the view on screen, the scene it is revealed in, and whether the document writes `model/entities`. */
+export interface BoxTarget {
+  readonly view: string;
+  readonly scene: { readonly story: string; readonly scene: string } | null;
+  readonly entitiesWritten: boolean;
+}
+
+/** An addition ready to apply: its operations, what it selects or shows afterward, and what is said. */
+export interface Addition {
+  readonly operations: Operation[];
+  /** The identifier of the box or of the scene added. */
+  readonly name: string;
+  /** The path of what was added. */
+  readonly path: string;
+  readonly done: string;
+}
+
+/** The name and title of the next box: `box` and Box, then `box-2` and Box 2, by the first free name. */
+function nextBox(plan: Plan): { readonly name: string; readonly title: string } {
+  const taken = takenNames(plan);
+  const name = taken.has("box") ? freshName(taken, "box") : "box";
+  const number = /-(\d+)$/.exec(name)?.[1];
+  return { name, title: number ? `Box ${number}` : "Box" };
+}
+
+/**
+ * Add a box to the view on screen: an entity `box`, or `box-2` when the name is taken, with the
+ * title Box, and its appearance, a rectangle of {@link BOX_SIZE} that writes the title, at the
+ * free place nearest the middle of the view, revealed at the end of the scene on screen.
+ *
+ * @example
+ * boxAddition(blank, { view: "canvas", scene: { story: "main", scene: "first-scene" }, entitiesWritten: true });
+ * // { operations: [add model/entities, add views/canvas/appearances, add …/actions], name: "box", … }
+ */
+export function boxAddition(plan: Plan, target: BoxTarget): Addition | { readonly refused: string } {
+  const view = plan.views.find((each) => each.id === target.view);
+  if (!view) return { refused: "There is no view on screen to add a box to. Add a scene that shows a canvas view first." };
+  if (view.kind !== "canvas") return { refused: `A view of kind ${view.kind} draws its parts from its source. Add the box in a canvas view.` };
+  const { name, title } = nextBox(plan);
+  // A view's `size` reads as an appearance's does.
+  const viewSize = appearanceSize({ properties: view.properties }) ?? VIEW_SIZE;
+  const boxes = view.appearances.flatMap((each) => {
+    const place = appearanceAt(each);
+    const extent = appearanceSize(each);
+    return place && extent ? [{ x: place[0], y: place[1], width: extent[0], height: extent[1] }] : [];
+  });
+  const at = freePlace(viewSize, BOX_SIZE, boxes);
+  const entity = `{id: ${name}, title: ${title}}`;
+  const operations: Operation[] = [
+    target.entitiesWritten ? { op: "add", path: "model/entities", value: { source: entity } } : { op: "set", path: "model/entities", value: { source: `[${entity}]` } },
+    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{entity: ${name}, shape: rectangle, at: [${at[0]}, ${at[1]}], size: [${BOX_SIZE[0]}, ${BOX_SIZE[1]}], text: ${title}}` } },
+  ];
+  if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
+  return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added ${title} at ${at[0]}, ${at[1]}. Press Enter to write its words, or A to connect it.` };
+}
+
+/**
+ * Add a scene right after `scene` of `story`, in the view on screen at its end, titled after
+ * its place, Scene 2 for the second. When `scene` writes `next`, given as `nextSource`, the new
+ * scene takes it over and `scene` leads to the new one; otherwise the order of the list makes
+ * `scene` lead to it. A scene that ends in a choice is refused, since its choices say where it
+ * leads.
+ *
+ * @example
+ * sceneAddition(blank, "main", "first-scene", null);
+ * // { operations: [add stories/main/scenes at 2], name: "scene-2", done: "Added Scene 2 after First scene. …" }
+ */
+export function sceneAddition(plan: Plan, story: string, scene: string, nextSource: string | null): Addition | { readonly refused: string } {
+  const shown = plan.stories.find((each) => each.id === story);
+  const at = shown?.scenes.findIndex((each) => each.id === scene) ?? -1;
+  const current = shown?.scenes[at];
+  if (!shown || !current) return { refused: "There is no scene on screen to add a scene after." };
+  const called = current.title ?? current.id;
+  if (current.choices.length > 0) return { refused: `${called} ends in a choice, so its choices say where it leads. Choose a scene of one of its ways, then add a scene after it.` };
+  const view = viewOfScene(plan, story, scene);
+  if (!view) return { refused: "There is no view on screen for the new scene to show." };
+  const taken = takenNames(plan);
+  const place = at + 2;
+  const base = `scene-${place}`;
+  const name = taken.has(base) ? freshName(taken, base) : base;
+  const title = `Scene ${place}`;
+  // Written in block style, as the scenes of the templates are, so that its actions go on
+  // lines of their own as they are added.
+  const lines = [`id: ${name}`, `title: ${title}`, `view: ${view}`, "actions: []", ...(nextSource === null ? [] : [`next: ${nextSource}`])];
+  const operations: Operation[] = [{ op: "add", path: `stories/${story}/scenes`, position: place, value: { source: lines.join("\n") } }];
+  if (nextSource !== null) operations.push({ op: "set", path: `stories/${story}/scenes/${scene}/next`, value: { source: name } });
+  return { operations, name, path: `stories/${story}/scenes/${name}`, done: `Added ${title} after ${called}. It starts where ${called} ends; add a box, or move one, to show something new.` };
+}

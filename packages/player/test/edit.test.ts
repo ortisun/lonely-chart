@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The editor of a presentation (design 27): where it reads and saves, and the copy of itself an
+// The editor of a presentation (design 28): where it reads and saves, and the copy of itself an
 // editable offline file writes, checked against the file `build --html` writes today.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

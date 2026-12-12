@@ -32,7 +32,8 @@ The diagram shows the loop: the home page, the dialog, the file, the studio, and
 
 ## Open the home page
 
-1.  Serve a folder you can write in, here a folder that holds the OSI Model:
+1.  Serve a folder you can write in, here a folder that holds the OSI Model. An empty
+    folder is served too, and the page then starts the first story in it:
 
     ```console
     $ lonely-chart serve stories
@@ -100,6 +101,36 @@ says "A story needs a title." The document has one canvas view, one story and on
 nothing in them yet. Place drawings on it from the
 [asset drawer](place-an-asset-from-the-drawer.md), or write it in the code.
 
+## Draw on the blank canvas
+
+A blank story has one scene and nothing in it. Two commands fill it:
+
+1.  Press **Add a box** in the top bar. A box titled Box stands in the middle of the
+    canvas, selected, and the studio says "Added Box at 800, 440. Press Enter to write its
+    words, or A to connect it." Press Enter and type to rename it.
+2.  With the focus on the canvas, press R for the next box, Box 2, which goes to the free
+    place nearest the middle, here above the first.
+3.  Press **Add a scene** in the storyboard. Scene 2 follows First scene and shows where it
+    ends; a box added now arrives in Scene 2.
+
+![The studio over How tea is made: the code shows three entities, Box, Box 2 and Box 3, and the scenes First scene and Scene 2; the canvas shows the three boxes in a column, Box 3 selected with its handles; the inspector shows Box 3; the storyboard shows First scene and Scene 2, chosen, with Add a scene at its head](../../assets/studio/add-a-box-and-a-scene-light.jpg)
+
+In the run of this page, on a story titled How tea is made, each command was said 19 to 147
+milliseconds after it was pressed, and the file stayed in the canonical form:
+
+```yaml
+model:
+  entities:
+    - {id: box, title: Box}
+    - {id: box-2, title: Box 2}
+    - {id: box-3, title: Box 3}
+```
+
+The box is an entity of the model, so A connects it to another box
+([Connect two boxes](select-and-move-on-the-canvas.md#connect-two-boxes)), and the inspector changes its
+shape, its words and its colors ([Change properties in the inspector](change-properties-in-the-inspector.md)).
+Every command is one step of undo.
+
 ## When it goes wrong
 
 | What you see | Why, and what to do |
@@ -111,6 +142,7 @@ nothing in them yet. Place drawings on it from the
 | "The documents could not be listed." and **Try again** | `serve` stopped or answered with an error. Start it again, then press **Try again** |
 | "lonely-chart serve was given one file, so the studio makes no new document here." | `serve` serves one file, not a folder. Serve the folder to start a story in it |
 | "No document in … yet. Start from a template above." | The folder has no `.lcl` file. Start one from a template |
+| "There is no view on screen to add a box to. …" | No scene is on screen. Choose one in the storyboard |
 
 ## Limits
 
@@ -121,6 +153,8 @@ nothing in them yet. Place drawings on it from the
     it.
 *   The two other ways into the studio of design 2, contract 1, a prompt and a package, are
     not built.
+*   **Add a box** adds a rectangle; another shape is chosen in the inspector, or a drawing
+    placed from the asset drawer. A blank canvas does not yet list its first steps.
 
 ## What was measured
 
@@ -144,4 +178,6 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
+| 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |
 | 2026-12-12 | Written, with the home page ([the note](../../verification/2026-12-12-the-home-page.md)). |

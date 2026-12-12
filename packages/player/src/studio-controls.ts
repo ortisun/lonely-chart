@@ -112,7 +112,7 @@ export async function renderedHome(repository: string): Promise<RenderedHome> {
 
 /**
  * The editor of a presentation in its two states, an edit that compiles and one with an
- * error, compiled by the compiler the editor runs (design 27).
+ * error, compiled by the compiler the editor runs (design 28).
  */
 export async function renderedPresentationEdit(repository: string): Promise<ReturnType<typeof editorStates>> {
   const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));

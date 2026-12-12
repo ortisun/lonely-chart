@@ -146,7 +146,7 @@ Checked 1 file: no problems. Built 1 plan.
 
 That file has no **Edit**, makes no request, and does not hold the comment
 `# Draft: ask the payments team before sharing.` that the document holds. For the OSI
-Model it is 570,030 bytes, against 1,927,052 for the editable file
+Model it is 587,887 bytes, against 1,946,901 for the editable file
 ([the note](../../verification/2026-12-12-editing-a-presentation.md)).
 
 ## Read the panel
@@ -198,7 +198,7 @@ The story shows the last version that worked." after each compile, and each save
     refusals.
 *   [The player](../../reference/player.md#the-editor-of-the-source): every part of the panel.
 *   [The commands](../../reference/commands.md#build): `build --html --play-only`.
-*   [Design 27](../../architecture/designs/27-edit-a-presentation.md) and
+*   [Design 28](../../architecture/designs/28-edit-a-presentation.md) and
     [decision record 37](../../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md):
     why it is built this way.
 

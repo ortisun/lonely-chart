@@ -30,6 +30,8 @@ export const PAGE_VARIABLES: ReadonlyArray<readonly [string, string]> = [
   ["--lc-danger", "color.status.danger"],
   ["--lc-warning", "color.status.warning"],
   ["--lc-success", "color.status.success"],
+  ["--lc-presentation-black", "color.presentation.black"],
+  ["--lc-presentation-white", "color.presentation.white"],
 ];
 
 /**

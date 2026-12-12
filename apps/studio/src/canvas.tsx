@@ -92,6 +92,8 @@ export interface CanvasProps {
   readonly connectList?: { readonly from: string; readonly title: string; readonly targets: readonly { readonly key: string; readonly title: string }[] } | null;
   /** Asked to open the list of A for the one box selected, or to close it with null. */
   readonly onConnectList?: (from: string | null, view: string | null) => void;
+  /** Add a box to the view on screen, from the key R. */
+  readonly onAddBox?: (view: string | null) => void;
   /** The text being edited in place: the box, its words, the name of the field and what an edit changes. */
   readonly textEdit?: { readonly key: string; readonly value: string; readonly label: string; readonly hint: string } | null;
   /** Asked to edit the words of a box in place, by Enter with one box selected or a double click. */
@@ -139,13 +141,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -666,6 +668,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (event.key.toLowerCase() === "a" && !event.shiftKey && now.length === 1 && only !== undefined && latest.current.connectables.has(only)) {
         event.preventDefault();
         latest.current.onConnectList?.(only, view());
+        return;
+      }
+      // R adds a box, as the rectangle tool of most drawing tools.
+      if (event.key.toLowerCase() === "r" && !event.shiftKey && latest.current.onAddBox) {
+        event.preventDefault();
+        latest.current.onAddBox(view());
         return;
       }
       if ((event.key === "Delete" || event.key === "Backspace") && now.length > 0) {

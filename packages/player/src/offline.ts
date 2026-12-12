@@ -3,7 +3,7 @@
 // the command line fills the template with the title and the plan of a document
 // (`lonely-chart build --html`), what the editor of the page edits, and in an editable file the
 // compiler. `serve` sends the same template for each document. An editable file fills it again
-// itself, with fillPage, to save a new copy of itself (design 27).
+// itself, with fillPage, to save a new copy of itself (design 28).
 
 /** The id of the element that holds the plan in the page, as JSON. */
 export const EMBEDDED_PLAN = "lc-plan";

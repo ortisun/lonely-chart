@@ -42,7 +42,7 @@ instruction of 2026-12-12 to decide with experts
 ([the brief](2026-12-12-the-owner-asks-to-build-everything.md)), two independent reviews
 read the plan of the change and the code: one in the security of web pages and content
 security policies, one in the experience of editors and players. Their recommendations were
-adopted, and [design 27](../../architecture/designs/27-edit-a-presentation.md) and
+adopted, and [design 28](../../architecture/designs/28-edit-a-presentation.md) and
 [decision record 37](../../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)
 record them.
 
@@ -50,7 +50,7 @@ record them.
 
 | Rule before | Rule now | Where it is written |
 |---|---|---|
-| The player does not change a document; editing goes through the studio | The player of `serve` and the offline file show the source beside the stage, compile it as it is typed and save it; the studio stays the place of the canvas, the inspector and the storyboard | [Design 27](../../architecture/designs/27-edit-a-presentation.md), [Edit a presentation](../../guide/player/edit-a-presentation.md) |
+| The player does not change a document; editing goes through the studio | The player of `serve` and the offline file show the source beside the stage, compile it as it is typed and save it; the studio stays the place of the canvas, the inspector and the storyboard | [Design 28](../../architecture/designs/28-edit-a-presentation.md), [Edit a presentation](../../guide/player/edit-a-presentation.md) |
 | The offline file holds the plan and nothing of the source | It holds the text of the document, the texts it reads and the compiler, unless built with `--play-only` | [Decision record 37](../../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md) |
 | A document with an error opens in `serve` as a page of its diagnostics | It opens in the player with the editor open beside a message, and plays as soon as it compiles | [Commands, `serve`](../../reference/commands.md#serve) |
 

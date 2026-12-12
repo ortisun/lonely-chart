@@ -1,4 +1,4 @@
-// The editor of a presentation (design 27): a panel beside the stage with the text of the
+// The editor of a presentation (design 28): a panel beside the stage with the text of the
 // document. Each change compiles in the page 500 ms after the typing stops; when it compiles,
 // the story shows it at once, at the same scene and moment, and when it does not, the errors
 // are underlined and the story keeps the last version that compiled. Save writes the text,

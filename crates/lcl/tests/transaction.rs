@@ -324,6 +324,40 @@ fn items_are_added_moved_and_removed_by_name_and_position() {
 }
 
 #[test]
+fn an_item_added_to_an_empty_list_is_written_as_a_block_and_a_pair_in_brackets_gets_braces() {
+    let source = "lcl: 1.0\ndocument: {id: x, title: y}\nmodel:\n  entities: []\nviews:\n  - id: v\n    kind: canvas\n    appearances: []\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions: []\n      - {id: two, actions: [{wait: 1s}]}\n";
+    let added = apply(
+        source,
+        &Transaction::new(vec![
+            Operation::add("model/entities", Value::source("{id: a, title: A}")),
+            Operation::add(
+                "views/v/appearances",
+                Value::source("entity: a\nat: [0, 0]"),
+            ),
+            Operation::add(
+                "stories/main/scenes/one/actions",
+                Value::source("reveal: a"),
+            ),
+            Operation::add(
+                "stories/main/scenes/two/actions",
+                Value::source("reveal: a"),
+            ),
+        ]),
+    )
+    .expect("it adds");
+    // An empty `[]` after a key on its own line becomes a block list, as the canonical form
+    // writes a list of mappings; a list inside a flow mapping stays in brackets, and a pair
+    // added there is written in braces, which is how a pair reads inside brackets.
+    assert_eq!(
+        added.source,
+        "lcl: 1.0\ndocument: {id: x, title: y}\nmodel:\n  entities:\n    - {id: a, title: A}\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - entity: a\n        at: [0, 0]\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - reveal: a\n      - {id: two, actions: [{wait: 1s}, {reveal: a}]}\n",
+    );
+    assert!(added.diagnostics.is_empty(), "{:?}", added.diagnostics);
+    let undone = apply(&added.source, &added.inverse).expect("undo applies");
+    assert_eq!(undone.source, source);
+}
+
+#[test]
 fn a_new_key_takes_its_place_in_the_order_of_the_schema() {
     let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  entities:\n    - id: a\n      title: A\n";
     let result = one(
