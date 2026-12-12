@@ -2,7 +2,10 @@
 // compiler's worker, edited in the code editor, written back 1 second after the last edit, and
 // followed on disk every 1.5 seconds (design 10, decisions 4, 5 and 7). A change on disk is
 // taken in while nothing is unsaved; when both changed, the person chooses whose text to keep.
-import type { Reported } from "@lonely-chart/contracts";
+// What is selected is kept by the editor's core as paths: the cursor of the code selects the
+// thing it is in, a click on the canvas selects a node and shows its text in the code, and the
+// canvas outlines whatever is selected (design 2, decision 6).
+import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, type SaveStatus } from "@lonely-chart/design-system";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +15,7 @@ import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
+import { keysOf, pathOfKey, selectable, spokenSelection } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, Shell, type Surface } from "./shell.tsx";
 
 /** How long the studio waits before it says that it is opening a document. */
@@ -63,6 +67,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const [saver, setSaver] = useState<Saver | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "saved" });
   const [code, setCode] = useState(() => keptCode(storage));
+  const [selected, setSelected] = useState<readonly string[]>([]);
+  const [spoken, setSpoken] = useState("");
   const controller = useRef<CodeController | null>(null);
 
   useEffect(() => {
@@ -86,6 +92,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const state = editor.getState();
       setSurface({ kind: "document", plan: state.plan, parses: state.parses });
       setDiagnostics(state.diagnostics);
+      setSelected(state.selection);
       autosave?.edited(state.source);
     };
     const fail = (message: string) => {
@@ -196,6 +203,46 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     setTimeout(() => controller.current?.reveal(diagnostic.start.index, diagnostic.end.index), 0);
   }, []);
 
+  // The cursor of the code selects the appearance, entity or relation it is in.
+  const onCursor = useCallback(
+    (index: number) => {
+      if (!editor) return;
+      editor
+        .pathAt(index)
+        .then(({ path: inner }) => {
+          const path = selectable(inner);
+          const now = editor.getState().selection;
+          if ((path === null && now.length === 0) || (now.length === 1 && now[0] === path)) return;
+          editor.select(path ? [path] : []);
+          setSpoken("");
+        })
+        .catch(() => undefined);
+    },
+    [editor],
+  );
+
+  // A click on the canvas selects the node's appearance, and the code shows its text.
+  const onPick = useCallback(
+    (key: string | null, view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const path = key === null ? null : pathOfKey(plan, view, key);
+      editor.select(path ? [path] : []);
+      setSpoken(spokenSelection(plan, path ? [path] : []));
+      if (!path) return;
+      editor
+        .locate(path)
+        .then(({ start, end }) => {
+          if (start && end) controller.current?.show(start.index, end.index);
+        })
+        .catch(() => undefined);
+    },
+    [editor],
+  );
+
+  const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
+  const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
+
   const conflict =
     saveState.kind === "conflict" && saver && editor
       ? {
@@ -227,7 +274,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                 width: code.width,
                 onOpenChange: (open) => setCode((now) => ({ ...now, open })),
                 onWidthChange: (width) => setCode((now) => ({ ...now, width })),
-                panel: <CodePanel editor={editor} keys={keys} onMount={onMount} />,
+                panel: <CodePanel editor={editor} keys={keys} onMount={onMount} onCursor={onCursor} />,
               }
             : undefined
         }
@@ -242,6 +289,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick } : undefined}
       />
     </>
   );

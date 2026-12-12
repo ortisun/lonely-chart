@@ -3,7 +3,7 @@ title: "Edit a document in code"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Type in the code beside the studio's canvas, read each problem where it is, undo with the keys, let the studio save through serve, and choose when the file changed on disk."
+summary: "Type in the code beside the studio's canvas, select in either, read each problem where it is, undo with the keys, let the studio save, and choose when the file changed on disk."
 ---
 
 # Edit a document in code
@@ -95,6 +95,34 @@ error[LCL-P010]: This collection continues on the next line. Close it on its lin
 The count of problems opens the list of problems. Each one has **Show in the code**, which
 shows the code if it was hidden, puts the cursor on the problem and gives the code the focus.
 
+## Select in the code or on the canvas
+
+The code and the canvas show one selection. Where you put the cursor in the code, the canvas
+outlines the thing the cursor is in; where you click on the canvas, the code selects its
+text. In this run, a click on **4 Transport** on the canvas outlined it, and the code
+scrolled to line 47 and selected the item that draws it, `{entity: transport, shape:
+rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}`, while the focus stayed on
+the canvas:
+
+![The studio with Transport selected: on the canvas, a thin blue square outline 4 pixels outside the box 4 Transport; in the code, line 47, the item with entity transport, is selected and centered](../../assets/studio/selection-light.jpg)
+
+The outline is one pixel wide and square, 4 pixels outside the shape, in the color of the
+selection. A spotlight is a thick border on the shape, and the cursor of the player a dashed,
+rounded ring, so the three never look alike, even to someone who does not see the blue.
+
+| Where | What it selects |
+|---|---|
+| The cursor in an item of `appearances` | That appearance: its box is outlined |
+| The cursor in an entity or a relation of `model` | That entity or relation: each box that shows it is outlined |
+| The cursor anywhere else, such as `document` or a scene | Nothing |
+| A click on a box or a connector of the canvas | The appearance that draws it, in the view on screen; its text is selected in the code |
+| A click on the empty canvas, or **Escape** while the canvas has the focus | Nothing |
+
+After a click, a screen reader says what was selected, such as "Transport is selected.", or
+"Nothing is selected." The cursor of the code says nothing more: the code is read as you
+move in it. A part of a Mermaid drawing that the document does not name, such as the
+diamond of a flowchart, is drawn by no appearance, so a click on it selects nothing.
+
 ## Undo with the keys
 
 **Ctrl Z** (**Cmd Z** on a Mac) undid the bracket: the count said "No problems" again, Play
@@ -151,10 +179,11 @@ top bar, the code and the canvas, skipping the code while it is folded.
 
 ## Limits
 
-*   **The code and the canvas do not select each other yet.** Clicking an object on the
-    canvas does not put the cursor on its text, and the cursor in the code does not outline
-    an object; that is the next build step
-    ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
+*   **The canvas selects, and moves nothing.** Dragging, the handles of a selection and
+    **Tab** from one object of the canvas to the next arrive with the canvas tools, the next
+    build step ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)). By
+    keyboard, select in the code.
+*   **One thing at a time.** The selection holds one appearance, entity or relation.
 *   **A change of a file the document reads opens the document again.** When a Mermaid file
     of a view changes on disk, the studio waits until its own text is saved, then opens the
     document again with the new file, and the history of undo starts over.
@@ -170,7 +199,9 @@ top bar, the code and the canvas, skipping the code while it is folded.
 On 2026-12-12, in Google Chrome, under the content security policy of the page and with no
 message in its console: a key changed the count of problems 15.9 milliseconds later
 (median of 20), and the text reached the file on disk 1.04 seconds after the last key
-(median of 5). The studio's script grew by 389,374 bytes, 120,650 with gzip, for CodeMirror
+(median of 5). A click in the code outlined the box 15.9 milliseconds later (median of 21),
+and a click on the canvas outlined it within 28 milliseconds, as Playwright measured it
+([the selection](../../verification/2026-12-12-the-selection-in-the-studio.md)). The studio's script grew by 389,374 bytes, 120,650 with gzip, for CodeMirror
 ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)).
 
 ## Related pages
@@ -187,4 +218,5 @@ message in its console: a key changed the count of problems 15.9 milliseconds la
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

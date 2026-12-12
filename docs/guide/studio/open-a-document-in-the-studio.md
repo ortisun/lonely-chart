@@ -163,7 +163,7 @@ address it prints.
 
 ## Limits
 
-*   **It edits in code only.** The canvas does not select or move anything yet; the canvas
+*   **It edits in code only.** The canvas selects, as the code does, but moves nothing yet; the canvas
     tools, the inspector, the storyboard and the asset drawer are the next build steps
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **One scene.** The canvas shows the end of the first scene of the first story. Play shows
@@ -192,6 +192,7 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The canvas selects, as the code does ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The studio shows the code beside the canvas and saves what is typed, so the screenshots, the top bar, the regions, the states and the limits are rewritten ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The studio draws a Mermaid view from its file and follows that file, with a run on fixture 82 ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |

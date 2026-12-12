@@ -156,6 +156,43 @@ describe("the SVG renderer", () => {
     expect(ring()?.getAttribute("display")).toBe("none");
   });
 
+  test("outlines what is selected thinly, 4 pixels outside it, apart from a spotlight and the cursor", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const outlines = () => [...element.querySelectorAll<SVGRectElement>("[data-selection] rect")];
+    // 1920 scene units on 960 pixels: 4 pixels are 8 scene units.
+    renderer.setViewport(960, 540);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(outlines()).toHaveLength(0);
+    renderer.setSelection(["b"]);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(outlines()).toHaveLength(1);
+    const [outline] = outlines();
+    expect([outline?.getAttribute("x"), outline?.getAttribute("y")]).toEqual(["592", "92"]);
+    expect([outline?.getAttribute("width"), outline?.getAttribute("height")]).toEqual(["416", "116"]);
+    expect(outline?.getAttribute("stroke")).toBe(theme.selection);
+    // One pixel on screen, square and solid: not the thick border of a spotlight, not the
+    // dashed and rounded ring of the cursor.
+    expect(outline?.getAttribute("stroke-width")).toBe("1");
+    expect(outline?.getAttribute("vector-effect")).toBe("non-scaling-stroke");
+    expect(outline?.hasAttribute("stroke-dasharray")).toBe(false);
+    expect(outline?.hasAttribute("rx")).toBe(false);
+    expect(outline?.getAttribute("pointer-events")).toBe("none");
+    // Over the nodes, so no node hides it.
+    const children = [...element.children];
+    const layer = element.querySelector("[data-key='b']")?.parentElement as Element;
+    expect(children.indexOf(element.querySelector("[data-selection]") as Element)).toBeGreaterThan(children.indexOf(layer));
+    // A connector is outlined around its points.
+    const wire: NodeFrame = { ...box("w", 0), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300], [500, 700]] };
+    renderer.setSelection(["a", "w", "gone"]);
+    renderer.render(frame([box("a", 100), box("b", 600), wire]));
+    expect(outlines().map((each) => each.getAttribute("x"))).toEqual(["92", "92"]);
+    expect(outlines()[1]?.getAttribute("height")).toBe("416");
+    renderer.setSelection([]);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(outlines()).toHaveLength(0);
+  });
+
   test("removes what the frame no longer has and keeps the order of the frame", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);

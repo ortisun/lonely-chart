@@ -10,14 +10,16 @@ export interface CodePanelProps {
   readonly editor: Editor;
   readonly keys: NonNullable<CodeOptions["keys"]>;
   readonly onMount: (code: CodeController | null) => void;
+  /** Told where the person puts the cursor, in UTF-16 units. */
+  readonly onCursor?: (index: number) => void;
 }
 
 /** The code editor, mounted over `editor`. */
-export function CodePanel({ editor, keys, onMount }: CodePanelProps) {
+export function CodePanel({ editor, keys, onMount, onCursor }: CodePanelProps) {
   const element = useRef<HTMLDivElement>(null);
   // The keys and the callback change with each render; the code editor reads the latest.
-  const latest = useRef({ keys, onMount });
-  latest.current = { keys, onMount };
+  const latest = useRef({ keys, onMount, onCursor });
+  latest.current = { keys, onMount, onCursor };
   useEffect(() => {
     if (!element.current) return undefined;
     const code = mountCode(element.current, editor, {
@@ -27,6 +29,7 @@ export function CodePanel({ editor, keys, onMount }: CodePanelProps) {
         redo: () => latest.current.keys.redo(),
         save: () => latest.current.keys.save(),
       },
+      onCursor: (index) => latest.current.onCursor?.(index),
     });
     latest.current.onMount(code);
     return () => {

@@ -6,6 +6,7 @@
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { keysOf, spokenSelection } from "./selection.ts";
 import { CODE_MIN, type CodeRegion, type SaveRegion, Shell, type Surface } from "./shell.tsx";
 
 /** A state of the shell, rendered: its name and its markup. */
@@ -21,7 +22,28 @@ export interface RenderedShellState {
    * with its diagnostics; null when the state has no code region.
    */
   readonly code: { readonly text: string; readonly diagnostics: readonly Reported[] } | null;
+  /**
+   * What is selected: the keys the showroom outlines on its canvas, and the span of the text
+   * it selects in its code; null when nothing is.
+   */
+  readonly selection: ShellSelection | null;
   readonly html: string;
+}
+
+/** A selection of a state of the shell: the keys of its nodes and the span of its text. */
+export interface ShellSelection {
+  readonly keys: readonly string[];
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
+export const SELECTED_PATH = "views/stack/appearances/transport";
+
+/** The span of the text of the first item of a flow list that starts with `{entity: <id>,`. */
+function itemOf(source: string, entity: string): { from: number; to: number } {
+  const from = source.indexOf(`{entity: ${entity},`);
+  return { from, to: source.indexOf("}", from) + 1 };
 }
 
 /** A document the showroom shows the shell around: its plan and its text. */
@@ -94,6 +116,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
     plan?: 1;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
+    selection?: ShellSelection;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -104,6 +127,14 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
     },
     { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: { status: "saving", onRetry: () => {} } },
     { name: "On the canvas", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved },
+    {
+      name: "A selection",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), ...itemOf(source, "transport") },
+    },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
     {
       name: "Not saved",
@@ -136,6 +167,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
     name: state.name,
     plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
     code: state.code ?? null,
+    selection: state.selection ?? null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -147,6 +179,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
         code={state.code ? CODE_REGION : undefined}
         save={state.save}
         onShowProblem={state.code ? () => {} : undefined}
+        selection={state.code ? { keys: state.selection?.keys ?? [], spoken: state.selection ? spokenSelection(plan, [SELECTED_PATH]) : "", onPick: () => {} } : undefined}
       />,
     ),
   }));
