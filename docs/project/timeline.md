@@ -173,5 +173,6 @@ enters it when the tool is run.
 *   **Measured.** [The slide show: F5 puts the OSI Model in full screen in Chrome 158, letterboxed between two black bands of 40 pixels, every key of the map answers, and Escape ends the show and full screen together](../verification/2026-12-12-the-slide-show.md)
 *   **Measured.** [The sources of technology marks and icons, read at their sources](../verification/2026-12-12-the-sources-of-technology-marks.md)
 *   **Measured.** [The storyboard](../verification/2026-12-12-the-storyboard.md)
+*   **Measured.** [The tests that failed at random](../verification/2026-12-12-the-tests-that-failed-at-random.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
