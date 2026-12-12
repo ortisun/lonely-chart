@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/cli", "crates/lcl", "crates/lcl-package", "crates/lcl-wasm"]
+members = ["apps/cli", "crates/lcl", "crates/lcl-discover", "crates/lcl-package", "crates/lcl-wasm"]
 
 [workspace.package]
 version = "0.0.0"

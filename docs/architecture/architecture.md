@@ -163,13 +163,15 @@ a record still holds is a separate key, `stale`, the last revision where it held
 the commands that read the repository; the compiler checks the form of evidence and never
 opens a repository ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md),
 [design 26](designs/26-from-a-repository-to-a-story.md)). Built on 2026-12-12 in the
-language and the plan; the commands that read a repository are planned for Phase 2.
+language and the plan, and `lonely-chart discover`, which writes records for the source, the
+operations and the tests of a repository of TypeScript, each `unverified` or `documented`
+([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)); `explore` and regeneration with `stale` are planned for Phase 2.
 
 ```mermaid
 flowchart LR
     repo["repository<br/>at a commit"] --> record["record of evidence<br/>kind and class"]
     record --> claim["entity or relation<br/>that cites it"]
-    reader["discover, explore<br/>(planned)"] -. "write records,<br/>mark them stale" .-> record
+    reader["discover; explore<br/>(planned)"] -. "write records,<br/>mark them stale" .-> record
     compiler["compiler"] -. "checks the form,<br/>never opens the repository" .-> record
 ```
 
@@ -261,7 +263,8 @@ and the license of each package and version is checked when it is added.
 | Mermaid | Ingested adapter | MIT | Not adopted on 2026-12-12: the compiler reads the subset of flowcharts and sequence diagrams that fixture 11 and the Kubernetes golden presentation need with a reader of its own, so no Mermaid code runs or ships, where the library would add 1.66 megabytes with gzip to every player ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md), [the spike](../verification/2026-12-11-the-mermaid-spike.md)). The notation stays: a Mermaid file is a source a view draws |
 | MathJax (`@mathjax/src` and `@mathjax/mathjax-newcm-font`) | Typesetting TeX into outlines for the animation engine, behind a port, in the module `@lonely-chart/visual-runtime/mathjax` only | Apache-2.0; the font declares Apache-2.0 and carries no license file, and its glyphs come from New Computer Modern under the GUST Font License | Spike of MathJax 4.1.3 run in Phase 0 ([the note](../verification/2026-12-11-the-math-spike.md)); adopted on 2026-12-11 with the animation engine ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)), with the gallery's `formula` and `derivative` as provisional fixtures. Kept out of the offline file of a story until the font's license is confirmed with MathJax ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
 | MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
-| Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
+| Tree-sitter: tree-sitter 0.27 and tree-sitter-typescript 0.23, with tree-sitter-language, streaming-iterator, regex, regex-automata, regex-syntax, aho-corasick, cc, shlex, find-msvc-tools, indexmap, hashbrown, equivalent and foldhash | Reading TypeScript in discovery, in `crates/lcl-discover` | MIT; the others MIT or Apache-2.0, aho-corasick Unlicense or MIT, foldhash Zlib | Adopted on 2026-12-12 with discovery, for the golden presentation Payment Lifecycle and its sample repository ([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). Compiles C with `cc`, so only the command line depends on it, checked by `make boundaries` |
+| SCIP indexers | Repository analysis with types | Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
 | Excalidraw | Hosted adapter | MIT | Phase 3 for the hosted editor. Its libraries import without any of its code since 2026-12-12: `tools/import_excalidrawlib.py` reads the JSON with Python's own reader ([decision record 30](decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)) |
 | Draw.io | Hosted adapter in a frame | Apache-2.0 for the code; its icon sets and stencils may not be used in Atlassian products; a trademark | Phase 3, in a frame. Its icon sets and stencils do not enter the asset bank |
@@ -318,6 +321,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Tree-sitter enters for discovery, in `crates/lcl-discover`, which writes the first records of evidence ([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
 | 2026-12-12 | Evidence and the knowledge graph: records of four kinds, classes that fit their kind, `stale` a key and not a class, built in the language and the plan ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | CodeMirror 6 is adopted in the studio, with `@lezer/highlight` and style-mod ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | An Excalidraw library imports as an asset set with no Excalidraw code ([decision record 30](decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)). |

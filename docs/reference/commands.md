@@ -14,8 +14,10 @@ this page is not built. The commands are in the order a person uses them;
 [Check a document](../guide/language/check-a-document.md) explains `validate` with a worked
 example, [Build a plan](../guide/language/build-a-plan.md) explains `build`,
 [Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)
-explains `build --package` and `unpack`, and
-[Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains `serve`.
+explains `build --package` and `unpack`,
+[Discover a repository](../guide/repository/discover-a-repository.md) explains `discover`,
+and [Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains
+`serve`.
 
 ## How to read an entry
 
@@ -249,6 +251,37 @@ lonely-chart unpack first/libraries/acme/billing/library.lcpkg second
 Checked 1 bundle: no problems. Unpacked the library `acme/billing` into `second/libraries/acme/billing/library.lcl`. Import it with `library: acme/billing`.
 ```
 
+## Repositories
+
+### `discover`
+
+Reads a repository of TypeScript and writes a document whose every entity and relation cites its evidence.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart discover <folder> [--out <file>] [--id <identifier>] [--revision <hash>] [--url <address>]` |
+| **Arguments** | `<folder>`: the folder of the repository, or a folder inside one. `--out`: the file to write, by default `<repository>.lcl` in the current folder. `--id`: the identifier of the repository, by default made from the folder's name. `--revision`: the full hash of the commit the files are at, by default read from `.git/HEAD` without running `git`. `--url`: the `https` address of the repository's home page |
+| **Output** | A note for each file skipped or read in part, then `Read <n> files of <repository> at <short hash>. Wrote <file>: <n> entities, <n> relations and <n> records of evidence, each unverified or documented until a person or a test checks it.`, with the number of tests left out, to the standard output. A refusal for a secret or a limit to the standard output; a refusal of the input to the standard error |
+| **Exit status** | `0` when the document is written; `1` when a text looks like a secret, a limit is passed, or the document would have a problem, and nothing is written; `2` when the folder cannot be read, an option is not of its form, no revision is known, or the file exists or cannot be written |
+| **Files** | Reads the files ending in `.ts`, `.mts` and `.cts` under the folder, not `.d.ts`, never through a link, never in a hidden folder or in `node_modules`, `dist`, `build`, `coverage`, `out` or `target`, at most 1 MiB a file, 64 MiB in all, 5,000 files and 32 folders deep; and `openapi.json` at the folder's root. Reads `.git/HEAD`, the references and `packed-refs` above the folder. Writes one file, never over a file that exists, and nothing into the repository |
+| **Since** | 2026-12-12, [decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
+
+The sample repository of lonely-chart, at the commit it was added at:
+
+```bash
+lonely-chart discover examples/repositories/payment-platform --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd
+```
+
+```text
+Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+```
+
+Discovering again prints
+`` error: `payment-platform.lcl` exists, and discovery never overwrites a file. Remove it, or give another with `--out`. ``
+to the standard error and ends with the status 2.
+[Discover a repository](../guide/repository/discover-a-repository.md) reads the document
+it writes.
+
 ## Playing
 
 ### `serve`
@@ -355,6 +388,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `discover`, which reads a repository of TypeScript into a document whose claims cite their evidence ([decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
 | 2026-12-12 | The help of `serve` says that it writes a document of the folder when the studio saves one, where it said that it writes nothing |
 | 2026-12-12 | The read of a document gives `texts`, the texts of the files it reads such as a Mermaid file, and `version`, which changes with them; `If-None-Match` names the version ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `serve` serves the studio it carries at `/<secret>/studio/`, links each document of its list to it, and the read of a document lists the files of its folder ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

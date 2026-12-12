@@ -42,10 +42,10 @@ lonely-chart/
     api/                  the hosted server
   crates/
     lcl/                  parser, model, transactions, compiler, expressions
+    lcl-discover/         discovery: a repository read into a document that cites its evidence
     lcl-package/          bundles: the strict ZIP, the manifest, the checks of a hostile archive
     lcl-wasm/             the browser build of `lcl`: a WebAssembly module and its answers as JSON
     knowledge/            evidence, claims, typed relations
-    repository/           analyzers for source, interfaces and tests
     agent/                model adapters, tools, budgets
   packages/
     contracts/            JSON Schema of the language and TypeScript types, both generated
@@ -92,7 +92,7 @@ lonely-chart/
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system` and `apps/studio` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)). The Mermaid reader is the module `mermaid` of `crates/lcl` since 2026-12-12, because the compiler must read the file to check its bindings ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)); `plugins/diagram-adapters/` is created with a notation whose adapter is a plugin |
-| `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
+| `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
 | `apps/api`, `deploy/` | Phase 4 | |
 
@@ -260,6 +260,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `crates/lcl-discover` is created, for discovery, in place of the planned `crates/repository`; `examples/repositories` holds the sample payment platform. |
 | 2026-12-12 | `libraries/diagrams/` holds its first three references ([design 25](designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | `tests/conformance/` holds its first suite, the Excalidraw libraries of the importer ([design 24](designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | The Mermaid reader lives in `crates/lcl`, not in `plugins/diagram-adapters/mermaid` ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
