@@ -12,7 +12,7 @@
 //! new file and a rename, when `If-Match` names the digest it has, or makes a new document of
 //! the folder with `If-None-Match: *`. Each defense refuses with its own status and a message:
 //! 403 without the studio's header, from another origin or with a body that is not JSON; 404
-//! for a path that is not a document of the folder or a new `.lcl` name inside it, a link
+//! for a path that is not a document of the folder or a new `.lcl.xml` or `.lcl` name inside it, a link
 //! included; 412 for a stale digest; 413 past 8 MiB.
 
 use std::collections::BTreeMap;
@@ -44,7 +44,8 @@ pub fn digest(bytes: &[u8]) -> String {
 enum Target {
     /// A document of the folder, which exists.
     Existing(PathBuf),
-    /// A new `.lcl` file inside the folder, in a folder that exists and is no link.
+    /// A new `.lcl.xml` or `.lcl` file inside the folder, in a folder that exists and is no
+    /// link.
     New(PathBuf),
 }
 
@@ -420,7 +421,7 @@ fn precondition(target: Target, request: &Request) -> Result<(PathBuf, bool), Re
 }
 
 /// What a path of the documents names: a document of the folder, found among its documents
-/// and never joined to it, or a new `.lcl` name inside it whose folders exist, are no links
+/// and never joined to it, or a new `.lcl.xml` or `.lcl` name inside it whose folders exist, are no links
 /// and are not hidden. `None` for anything else, a climb, a link or a file that is not a
 /// document included.
 fn target(session: &Session, wanted: &str) -> Option<Target> {
@@ -438,10 +439,9 @@ fn target(session: &Session, wanted: &str) -> Option<Target> {
         !part.is_empty() && !part.starts_with('.') && !part.contains(['\\', '\0', ':'])
     });
     let last = parts.last()?;
-    let document = std::path::Path::new(last)
-        .extension()
-        .is_some_and(|extension| extension == "lcl");
-    if !named || !document || last.len() <= ".lcl".len() {
+    // `.lcl.xml` or `.lcl`, with a name before it.
+    let document = lcl::Syntax::of_path(std::path::Path::new(last)).is_some();
+    if !named || !document {
         return None;
     }
     let mut folder = base(&session.path);
@@ -560,6 +560,10 @@ mod tests {
         let session = Session::new(folder.clone(), String::new(), 4747);
         assert!(matches!(target(&session, "new.lcl"), Some(Target::New(_))));
         assert!(matches!(
+            target(&session, "new.lcl.xml"),
+            Some(Target::New(_))
+        ));
+        assert!(matches!(
             target(&session, "stories/new.lcl"),
             Some(Target::New(_))
         ));
@@ -571,6 +575,8 @@ mod tests {
             "missing/new.lcl",
             "new.txt",
             ".lcl",
+            ".lcl.xml",
+            "new.xml",
             "/new.lcl",
             "stories//new.lcl",
             "a\\b.lcl",

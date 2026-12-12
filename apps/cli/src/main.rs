@@ -27,20 +27,22 @@ struct Cli {
 enum Command {
     /// Check documents and print what is wrong with them, where, and what to do.
     ///
-    /// A path to a folder checks every `.lcl` file under it. A bundle, `.lcpkg`, is checked
+    /// A path to a folder checks every document under it, `.lcl.xml` and `.lcl`. A bundle, `.lcpkg`, is checked
     /// whole, then its document against the files it holds. The command ends with the
     /// status 1 when a document or a bundle has an error, and 0 when it has only warnings or
     /// information.
     Validate {
-        /// A `.lcl` file, a folder of them, or a bundle `.lcpkg`.
+        /// A document, `.lcl.xml` or `.lcl`, a folder of them, or a bundle `.lcpkg`.
         path: PathBuf,
     },
     /// Rewrite documents in the canonical form of LCL, keeping their meaning and comments.
     ///
-    /// A path to a folder formats every `.lcl` file under it. A document the parser refuses
-    /// is left as it is and reported; the command then ends with the status 1.
+    /// Each document keeps its spelling: a `.lcl.xml` file is written in the canonical XML,
+    /// a `.lcl` file in the canonical YAML. A path to a folder formats every document under
+    /// it. A document the parser refuses is left as it is and reported; the command then
+    /// ends with the status 1.
     Fmt {
-        /// A `.lcl` file, or a folder of them.
+        /// A document, `.lcl.xml` or `.lcl`, or a folder of them.
         path: PathBuf,
         /// Write nothing; list the documents that are not in the canonical form, and end
         /// with the status 1 when there is one.
@@ -49,12 +51,13 @@ enum Command {
     },
     /// Compile documents and write each plan, the JSON that the player plays.
     ///
-    /// The plan of `<name>.lcl` is written beside it, as `<name>.plan.json`. A document with
-    /// an error is reported as `validate` reports it, and gets no plan; the command then ends
-    /// with the status 1. A path to a folder builds every `.lcl` file under it. A bundle,
-    /// `.lcpkg`, is checked whole and its plan is written beside it.
+    /// The plan of `<name>.lcl.xml` or `<name>.lcl` is written beside it, as
+    /// `<name>.plan.json`. A document with an error is reported as `validate` reports it, and
+    /// gets no plan; the command then ends with the status 1. A path to a folder builds every
+    /// document under it. A bundle, `.lcpkg`, is checked whole and its plan is written
+    /// beside it.
     Build {
-        /// A `.lcl` file, a folder of them, or a bundle `.lcpkg`.
+        /// A document, `.lcl.xml` or `.lcl`, a folder of them, or a bundle `.lcpkg`.
         path: PathBuf,
         /// Also write `<name>.html` beside the plan: one file that holds the player and the
         /// plan, and plays the story in a browser with no network and no server.
@@ -73,7 +76,7 @@ enum Command {
     /// it writes a document of the folder only when the studio it serves saves one. Stop it
     /// with Control-C.
     Serve {
-        /// A `.lcl` file, or a folder of them.
+        /// A document, `.lcl.xml` or `.lcl`, or a folder of them.
         path: PathBuf,
         /// The port to listen on; 0 lets the system choose a free one.
         #[arg(long, default_value_t = serve::DEFAULT_PORT)]
@@ -132,6 +135,22 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Write a document in the other spelling of LCL: XML, the primary one, or YAML.
+    ///
+    /// The document is written beside its file, as `<name>.lcl.xml` or `<name>.lcl`, never
+    /// over a file that exists, and its comments go with it. The command compiles both texts
+    /// and writes nothing unless they give the same plan and the same diagnostics. The file
+    /// given is left as it is: remove it once the new one is the document.
+    Convert {
+        /// The spelling to write: `xml` or `yaml`.
+        #[arg(long, value_enum)]
+        to: Spelling,
+        /// The document, `.lcl` or `.lcl.xml`.
+        file: PathBuf,
+        /// Write the document to the standard output instead of a file.
+        #[arg(long)]
+        stdout: bool,
+    },
     /// Check a bundle whole, then write its document and files into a new folder.
     ///
     /// Nothing is written when the bundle has an error. The folder must not exist: the
@@ -142,6 +161,24 @@ enum Command {
         /// The folder to make and fill.
         folder: PathBuf,
     },
+}
+
+/// A spelling of LCL, as `convert --to` names it.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Spelling {
+    /// XML in the namespace of LCL, checked by its XSD: the primary spelling.
+    Xml,
+    /// The subset of YAML of LCL, also accepted.
+    Yaml,
+}
+
+impl From<Spelling> for lcl::Syntax {
+    fn from(spelling: Spelling) -> Self {
+        match spelling {
+            Spelling::Xml => Self::Xml,
+            Spelling::Yaml => Self::Yaml,
+        }
+    }
 }
 
 /// The status of a command whose input cannot be read, as for a wrong argument.
@@ -162,6 +199,7 @@ fn main() -> ExitCode {
             }
             serve::serve(&path, port)
         }
+        Command::Convert { to, file, stdout } => convert(&file, to.into(), stdout),
         Command::Unpack { bundle, folder } => package::unpack(&bundle, &folder),
         Command::Explore {
             folder,
@@ -190,7 +228,7 @@ fn main() -> ExitCode {
 /// The answer to a command that works on documents, not on a bundle.
 fn not_for_a_bundle(path: &Path, command: &str) -> ExitCode {
     eprintln!(
-        "`{command}` works on `.lcl` documents, and `{}` is a bundle. Write its files into a folder with `lonely-chart unpack`, then give the folder.",
+        "`{command}` works on documents, `.lcl.xml` and `.lcl`, and `{}` is a bundle. Write its files into a folder with `lonely-chart unpack`, then give the folder.",
         path.display()
     );
     ExitCode::from(UNUSABLE_INPUT)
@@ -287,7 +325,7 @@ fn documents_or_status(path: &Path) -> Result<Vec<PathBuf>, ExitCode> {
     match documents(path) {
         Ok(files) if files.is_empty() => {
             eprintln!(
-                "There is no `.lcl` file in `{}`. Give a document, or a folder that holds one.",
+                "There is no document, `.lcl.xml` or `.lcl`, in `{}`. Give a document, or a folder that holds one.",
                 path.display()
             );
             Err(ExitCode::from(UNUSABLE_INPUT))
@@ -361,7 +399,7 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
             refused += 1;
             continue;
         };
-        let formatted = match lcl::format::format(&text) {
+        let formatted = match lcl::format::format_as(&text, syntax_of(file, &text)) {
             Ok(formatted) => formatted,
             Err(errors) => {
                 eprintln!(
@@ -463,12 +501,12 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
                 continue;
             };
             let json = plan.to_json();
-            if let Err(status) = write_output(&file.with_extension("plan.json"), json.as_bytes()) {
+            if let Err(status) = write_output(&beside(file, "plan.json"), json.as_bytes()) {
                 return status;
             }
             if html {
                 let page = offline::page(&plan.document.title, &json);
-                if let Err(status) = write_output(&file.with_extension("html"), page.as_bytes()) {
+                if let Err(status) = write_output(&beside(file, "html"), page.as_bytes()) {
                     return status;
                 }
             }
@@ -520,7 +558,7 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
 fn write_bundle(file: &Path, source: &str, counts: &mut report::Counts) -> Result<bool, ExitCode> {
     match package::pack(file, source) {
         Ok(bytes) => {
-            write_output(&file.with_extension("lcpkg"), &bytes)?;
+            write_output(&beside(file, "lcpkg"), &bytes)?;
             Ok(true)
         }
         Err(refusals) => {
@@ -633,7 +671,8 @@ fn compile_plan(
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if let Ok(text) = std::str::from_utf8(bytes) {
-        let mut compilation = lcl::compile_in(text, &Folder(folder.to_path_buf()));
+        let mut compilation =
+            lcl::compile_as(text, syntax_of(file, text), &Folder(folder.to_path_buf()));
         // A library of the author's own is checked as a library (decision record 31), so
         // that `validate` shows what its import reports, and has no plan.
         if let Some(name) = library_name(file) {
@@ -650,6 +689,103 @@ fn compile_plan(
         // A file that is not UTF-8 stops at the parse, with `LCL-P015`.
         let tree = lcl::parse_bytes(bytes);
         (tree.source, tree.diagnostics, None)
+    }
+}
+
+/// The spelling of a document: the one its extension gives, `.lcl.xml` or `.lcl`, or for a
+/// file named otherwise the one its first character gives.
+pub(crate) fn syntax_of(file: &Path, text: &str) -> lcl::Syntax {
+    lcl::Syntax::of_path(file).unwrap_or_else(|| lcl::Syntax::of_text(text))
+}
+
+/// The file beside a document that has its name with another extension: `story.lcl.xml`
+/// and `story.lcl` both give `story.plan.json`.
+pub(crate) fn beside(file: &Path, extension: &str) -> PathBuf {
+    let name = file
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned());
+    let stem = name.as_deref().and_then(|name| {
+        lcl::Syntax::ALL
+            .into_iter()
+            .find_map(|syntax| syntax.stem(name))
+    });
+    match stem {
+        Some(stem) => file.with_file_name(format!("{stem}.{extension}")),
+        None => file.with_extension(extension),
+    }
+}
+
+/// Write a document in the other spelling, beside it or to the standard output.
+fn convert(file: &Path, to: lcl::Syntax, stdout: bool) -> ExitCode {
+    let text = match read(file) {
+        Ok(Read::Bytes(bytes)) => String::from_utf8(bytes),
+        Ok(Read::TooLarge(_)) => {
+            eprintln!(
+                "`{}` is not converted: it is larger than the limit of {} bytes.",
+                file.display(),
+                lcl::syntax::MAX_FILE_BYTES
+            );
+            return ExitCode::FAILURE;
+        }
+        Err(error) => {
+            eprintln!("`{}` cannot be read: {error}.", file.display());
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+    };
+    let Ok(text) = text else {
+        eprintln!(
+            "`{}` is not converted: it is not UTF-8. Run `lonely-chart validate` on it to see where.",
+            file.display()
+        );
+        return ExitCode::FAILURE;
+    };
+    let from = syntax_of(file, &text);
+    let folder = file
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let written =
+        match lcl::convert::convert_in(&text, from, to, Some(&Folder(folder.to_path_buf()))) {
+            Ok(written) => written,
+            Err(errors) => {
+                let index = lcl::LineIndex::new(&text);
+                for diagnostic in &errors {
+                    print!("{}", report::render(file, &text, &index, diagnostic));
+                }
+                println!(
+                    "`{}` is not converted: {}.",
+                    file.display(),
+                    report::plural(errors.len(), "error", "errors")
+                );
+                return ExitCode::FAILURE;
+            }
+        };
+    if stdout {
+        print!("{written}");
+        return ExitCode::SUCCESS;
+    }
+    let target = beside(file, &to.extension()[1..]);
+    match create_file(&target, written.as_bytes()) {
+        Ok(()) => {
+            println!(
+                "Wrote `{}`, the document in {}. `{}` is left as it is.",
+                target.display(),
+                to.name(),
+                file.display()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            eprintln!(
+                "`{}` is not written: a file of that name exists. Move it away, or give `--stdout`.",
+                target.display()
+            );
+            ExitCode::from(UNUSABLE_INPUT)
+        }
+        Err(error) => {
+            eprintln!("`{}` cannot be written: {error}.", target.display());
+            ExitCode::from(UNUSABLE_INPUT)
+        }
     }
 }
 
@@ -683,10 +819,7 @@ fn documents(path: &Path) -> std::io::Result<Vec<PathBuf>> {
                 if !hidden {
                     folders.push(entry_path);
                 }
-            } else if entry_path
-                .extension()
-                .is_some_and(|extension| extension == "lcl")
-            {
+            } else if lcl::Syntax::of_path(&entry_path).is_some() {
                 if kind.is_file() {
                     found.push(entry_path);
                 } else {

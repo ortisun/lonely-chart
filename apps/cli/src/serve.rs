@@ -409,7 +409,7 @@ fn index(session: &Session) -> Reply {
     let count = report::plural(documents.len(), "document", "documents");
     let body = if documents.is_empty() {
         format!(
-            "<p>There is no <code>.lcl</code> file in <code>{}</code> now. Start a story in the studio, or add a file, then reload this page.</p>",
+            "<p>There is no document, <code>.lcl.xml</code> or <code>.lcl</code>, in <code>{}</code> now. Start a story in the studio, or add a file, then reload this page.</p>",
             escape(&name)
         )
     } else {
@@ -610,7 +610,7 @@ mod tests {
     }
 
     const HOST: Option<&str> = Some("127.0.0.1:4747");
-    const OSI: &str = "/0123456789abcdef0123456789abcdef/play/golden/osi-model/document.lcl";
+    const OSI: &str = "/0123456789abcdef0123456789abcdef/play/golden/osi-model/document.lcl.xml";
 
     #[test]
     fn the_list_names_each_document_by_its_title_and_path() {
@@ -621,13 +621,13 @@ mod tests {
         assert_eq!(reply.status, 200);
         let body = String::from_utf8_lossy(&reply.body);
         assert!(body.contains(
-            "<a href=\"play/golden/osi-model/document.lcl\">The OSI model, and what TCP/IP implements</a>"
+            "<a href=\"play/golden/osi-model/document.lcl.xml\">The OSI model, and what TCP/IP implements</a>"
         ));
         assert!(body.contains(
-            "<a href=\"play/golden/kubernetes-internals/document.lcl\">Kubernetes internals, from a Deployment to a running container</a>"
+            "<a href=\"play/golden/kubernetes-internals/document.lcl.xml\">Kubernetes internals, from a Deployment to a running container</a>"
         ));
         assert!(body.contains(
-            "<a href=\"studio/?path=golden/osi-model/document.lcl\">Open in the studio</a>"
+            "<a href=\"studio/?path=golden/osi-model/document.lcl.xml\">Open in the studio</a>"
         ));
         assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
         assert!(body.contains("<a href=\"studio/\">Open the studio</a> to start a story"));
@@ -659,7 +659,7 @@ mod tests {
             .iter()
             .filter_map(|document| document["path"].as_str())
             .collect();
-        assert!(paths.contains(&"golden/osi-model/document.lcl"));
+        assert!(paths.contains(&"golden/osi-model/document.lcl.xml"));
     }
 
     #[test]
@@ -698,7 +698,7 @@ mod tests {
     fn an_address_outside_the_token_or_the_documents_is_not_found() {
         for url in [
             "/",
-            "/play/golden/osi-model/document.lcl",
+            "/play/golden/osi-model/document.lcl.xml",
             "/0123456789abcdef0123456789abcdee/",
             "/0123456789abcdef0123456789abcdef/play/../../Cargo.toml",
             "/0123456789abcdef0123456789abcdef/play/..%2f..%2fCargo.toml",
@@ -735,7 +735,7 @@ mod tests {
             &session(),
             &request(
                 "GET",
-                &format!("{token}/studio/?path=golden/osi-model/document.lcl"),
+                &format!("{token}/studio/?path=golden/osi-model/document.lcl.xml"),
                 HOST,
             ),
         );
