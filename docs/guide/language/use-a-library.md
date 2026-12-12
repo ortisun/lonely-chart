@@ -3,7 +3,7 @@ title: "Use a component from a library"
 type: guide
 area: language
 date: 2026-12-11
-summary: "Import an official library under imports, name its components with the import's alias, move an entity through the states the library declares, and read what the compiler says when an import is wrong."
+summary: "Import an official library, name its components with the alias, move an entity through its states, name each of several things of one component, and correct a wrong import."
 ---
 
 # Use a component from a library
@@ -142,6 +142,56 @@ the box of the message shows `DATA`, then `TCP | DATA`, `IP | TCP | DATA` and
 `ETH | IP | TCP | DATA | FCS`. The OSI Model of `examples/golden/osi-model/` imports the
 packet the same way.
 
+## Name each thing of one component
+
+When several entities share a component, such as three Pods, the player would show each one
+with its state alone, `Pending` three times. Write the name of each as the `text` of its
+appearance, and the player shows it before the state: `web-1: Running` and
+`web-2: Pending`. An appearance without `text`, such as the packet above, shows the state
+alone. This document imports the library `kubernetes` and names its two Pods:
+
+```yaml
+imports:
+  - library: lonely-chart/kubernetes
+    version: 0.1.0
+
+model:
+  entities:
+    - {id: web-1, title: web-1, component: kubernetes.pod}
+    - {id: web-2, title: web-2, component: kubernetes.pod}
+
+views:
+  - id: node
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: web-1, shape: rectangle, at: [460, 490], size: [400, 100], text: web-1}
+      - {entity: web-2, shape: rectangle, at: [1060, 490], size: [400, 100], text: web-2}
+
+stories:
+  - id: main
+    scenes:
+      - id: start
+        view: node
+        actions:
+          - reveal: [web-1, web-2]
+          - set-state: {target: web-1, state: running, duration: 500ms}
+```
+
+```bash
+lonely-chart build pods
+```
+
+```text
+Wrote `pods/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+At the end of the scene the player shows `web-1: Running` and `web-2: Pending`. During the
+change the two texts crossfade, `web-1: Pending` into `web-1: Running`. Kubernetes
+Internals names its Pods this way
+([the golden presentation](https://github.com/ortisun/lonely-chart/tree/develop/examples/golden/kubernetes-internals)).
+
 ## When it goes wrong
 
 | What you see | Why | What to do |
@@ -175,8 +225,8 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
     version than the compiler has once the library moves to a version that breaks it.
 *   **A `theme` import is checked for its shape only.** The player follows the system's
     light or dark appearance whatever a document imports.
-*   **Only `networking` exists,** with one component. The libraries of the other golden
-    presentations arrive with them ([the roadmap](../../project/roadmap.md)).
+*   **Two libraries exist,** `networking` and `kubernetes`. The libraries of the other
+    golden presentations arrive with them ([the roadmap](../../project/roadmap.md)).
 
 ## Related pages
 
@@ -192,5 +242,6 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Name each thing of one component": an appearance that writes `text` shows it before the state. The library `kubernetes` exists beside `networking`. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with the imports of libraries and the `networking` library. |

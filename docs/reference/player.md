@@ -323,7 +323,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `PlanVersionError` | `class extends Error` | The error of a plan of another form, with `version` |
 | `Position` | `{ story: string; path: readonly string[]; timeMs: number }` | A place in a story: the scenes taken from the first, and the time in the last |
 | `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera |
-| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it |
+| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it. Its `labels` are its text: for an entity with a component, the text of its state, after the appearance's `text` and a colon when it writes one (`web-2: Running`), and two labels that crossfade while the state changes |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
 | `outlineAt` | `(index, position, options?) => Outline` | `{ scene, shown, changes }`: the text of the outline |
 | `objectsAt` | `(index, position, options?) => CanvasObject[]` | The objects the keyboard can reach, in reading order: `{ key, name, text, focus, x, y, width, height }` |
@@ -556,6 +556,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The label of an entity with a component names it before its state when its appearance writes `text`, as `web-2: Running`. |
 | 2026-12-11 | A scene is named by its `title`, and by its identifier in words only without one: the outline, the list of scenes and `sceneTitle` ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | A spotlight dims a node's shape and turns its label to the muted color: `NodeFrame.dimmed`, and `SPOTLIGHT_DIM` takes from the shape only. The outline reads a group as its members in the list of its action, each name once ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
 | 2026-12-11 | Groups and pan: the outline says "Pans to …" and names a group by its members, a frame is not an object, and a story's tile lists what it uses. |

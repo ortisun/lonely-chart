@@ -12,6 +12,7 @@ const repository = resolve(import.meta.dirname, "../../..");
 /** The documents the tests play, by the name a test asks for. */
 const DOCUMENTS: Record<string, string> = {
   "osi-model": "examples/golden/osi-model/document.lcl",
+  "kubernetes-internals": "examples/golden/kubernetes-internals/document.lcl",
   "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl",
   "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl",
   "groups-and-pan": "tests/fixtures/valid/35-groups-and-pan/document.lcl",

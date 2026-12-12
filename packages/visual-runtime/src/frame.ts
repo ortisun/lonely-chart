@@ -327,21 +327,27 @@ function focused(state: WorldState, key: string): boolean {
 function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): Label[] {
   const entity = appearance.entity;
   const component = entity ? index.component(index.entity(entity)?.component) : undefined;
+  const written = text(appearance.properties["text"]);
   if (entity && component) {
+    // An appearance that writes a text names the thing, and its state follows the name, as
+    // "web-2: Running", so that several things of one component can be told apart.
+    const named = (name: string): string => {
+      const shown = index.stateText(entity, name);
+      return written ? `${written}: ${shown}` : shown;
+    };
     const change = state.states[entity];
     if (!change) {
       const initial = index.initialState(entity);
-      return initial ? [{ text: index.stateText(entity, initial), opacity: 1 }] : [];
+      return initial ? [{ text: named(initial), opacity: 1 }] : [];
     }
     if (change.progress >= 1 || change.from === change.to) {
-      return [{ text: index.stateText(entity, change.to), opacity: 1 }];
+      return [{ text: named(change.to), opacity: 1 }];
     }
     return [
-      { text: index.stateText(entity, change.from), opacity: outgoing(change.progress) },
-      { text: index.stateText(entity, change.to), opacity: incoming(change.progress) },
+      { text: named(change.from), opacity: outgoing(change.progress) },
+      { text: named(change.to), opacity: incoming(change.progress) },
     ];
   }
-  const written = text(appearance.properties["text"]);
   const label = written ?? (entity ? (index.entity(entity)?.title ?? undefined) : undefined);
   return label ? [{ text: label, opacity: 1 }] : [];
 }

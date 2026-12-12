@@ -125,6 +125,25 @@ describe("the OSI model", () => {
     ]);
   });
 
+  test("a component whose appearance writes a text shows the text and its state", () => {
+    const k8s = load("kubernetes-internals");
+    const into = (scene: string, timeMs: number) => {
+      const path = pathTo(k8s.story(story), scene);
+      if (!path) throw new Error(`no path to ${scene}`);
+      return { story, path, timeMs };
+    };
+    // Three Pods wait for a node: each is named, so they can be told apart.
+    const waiting = frameAt(k8s, into("the-control-loop", 99_000));
+    expect(["web-1", "web-2", "web-3"].map((pod) => node(waiting.nodes, pod).labels)).toEqual([
+      [{ text: "web-1: Pending", opacity: 1 }],
+      [{ text: "web-2: Pending", opacity: 1 }],
+      [{ text: "web-3: Pending", opacity: 1 }],
+    ]);
+    const running = frameAt(k8s, into("into-a-pod", 99_000));
+    expect(node(running.nodes, "web-2").labels).toEqual([{ text: "web-2: Running", opacity: 1 }]);
+    expect(node(running.nodes, "web").labels).toEqual([{ text: "web: Running", opacity: 1 }]);
+  });
+
   test("a spotlight dims what it does not name and marks what it names", () => {
     const frame = frameAt(osi, at("down-the-sender", 4400));
     expect(node(frame.nodes, "physical").focus).toBe(true);
