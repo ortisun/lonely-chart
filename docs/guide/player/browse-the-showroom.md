@@ -28,7 +28,7 @@ flowchart TB
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
-    page --> studio["Studio controls<br/>the shell in 9 states, 11 controls, both themes"]
+    page --> studio["Studio controls<br/>the shell in 10 states, 11 controls, both themes"]
     page --> assets["Assets<br/>28 SVG files in 3 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
@@ -65,7 +65,7 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 5 views the compiler lays out, 3 references of the diagram gallery, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 9 states and 11 controls of the studio, 28 assets and both themes, ten links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 5 views the compiler lays out, 3 references of the diagram gallery, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 10 states and 11 controls of the studio, 28 assets and both themes, ten links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
 
 The links under the title go to the ten sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
@@ -92,8 +92,8 @@ how the studio's canvas will know what to draw again
 ## See the controls of the studio
 
 The section Studio controls opens with the tile The shell: the studio's top bar, code and
-canvas in each of its nine states, from "No document" and "Opening, after 300 ms" to "On the
-canvas", "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
+canvas in each of its ten states, from "No document" and "Opening, after 300 ms" to "On the
+canvas", "A selection", "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
 `apps/studio` with the OSI Model and, for the last, fixture 82, whose view the studio draws
 from its Mermaid file. The showroom draws the first scene of each into the canvas, and the
 text of the document, with its problems underlined, into a read-only code view of the same
@@ -257,6 +257,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The tile The shell shows ten states, with A selection, and the top of the showroom is retaken ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The section Diagram gallery shows the three references of `libraries/diagrams/`; the page has ten sections. The screenshot was taken again. |
 | 2026-12-12 | The tile The shell shows nine states, with the code of the document beside the canvas ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The section Assets shows the imported set `infrastructure`: 28 SVG files in 3 sets. |

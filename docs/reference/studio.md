@@ -116,6 +116,23 @@ The region `#studio-code`, named "Code", sits left of the canvas, with a divider
 | The diagnostics | Each underlined from its index to its end, wavy in the color of danger or warning, a mark in the gutter, and its message and code on hover | `apps/studio/test/code.test.ts` |
 | Its width | 480 pixels at first, from 280 to 960; the divider moves by 8 pixels a press of an arrow, and **Enter** folds the code | `apps/studio/test/shell.test.tsx` |
 
+## The selection
+
+The editor's core keeps what is selected as paths; the code and the canvas show it
+(`apps/studio/src/selection.ts`, tested by `apps/studio/test/selection.test.ts` and
+`apps/studio/test/shell.test.tsx`).
+
+| Made by | Selects | Shown |
+|---|---|---|
+| The cursor of the code, moved or typing | The appearance, entity or relation that holds the cursor, through the compiler's `pathAt`; nothing elsewhere | The canvas outlines the node of an appearance, or every node of an entity or a relation |
+| A click on a node of the canvas | `views/<view>/appearances/<name>` of the appearance that draws it, in the view on screen first; nothing for a node no appearance writes | The outline, and the code selects the span `locate` gives for the path, scrolled to the middle, without taking the focus |
+| A click on the empty canvas, or Escape while the canvas has the focus | Nothing | No outline |
+
+| Item | What it is |
+|---|---|
+| The outline | A rectangle one pixel wide (`vector-effect: non-scaling-stroke`), square, `SELECTION_GAP_PIXELS` (4) pixels outside the node or around the points of a connector, in `color.selection`, drawn over the nodes and under the cursor's ring, taking no pointer |
+| What is said | A status line read by screen readers (`aria-live="polite"`, class `studio-announce`), not shown, after a selection made on the canvas: "<title> is selected." by the entity's title, the relation's label or the appearance's own text, or "Nothing is selected." |
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -148,6 +165,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl Shift Z, Ctrl Y | Anywhere | Redoes |
 | Ctrl S, Cmd S | Anywhere | Saves at once |
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
+| Escape | On the canvas | Lets go of what is selected |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -161,7 +179,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The code and the canvas do not select each other yet; that is the rest of build step 6.
+*   The selection holds one thing, and the canvas moves nothing; Tab between objects of the
+    canvas and the handles of a selection arrive with the canvas tools.
 *   The canvas shows one scene, read only.
 *   A change of a file the document reads opens the document again, and the history starts
     over.
@@ -171,6 +190,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The selection: what makes it, what it selects, the outline and what is said; Escape on the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, the save states, the write through `serve`, the keys of the history and of saving, and the preference kept in the browser ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The studio reads the texts of the files a document reads, draws a Mermaid view from its file, and follows that file ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, and `pnpm studio:check` compares it instead of the module's bytes ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |

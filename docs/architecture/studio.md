@@ -59,11 +59,11 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | Part | What it is responsible for |
 |---|---|
 | The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, and the controls, all from [the design system](design-system.md) |
-| The code, `apps/studio/src/code.ts` | CodeMirror 6 with no history of its own: it sends what is typed to the core and shows what the core says, the text and the diagnostics |
+| The code, `apps/studio/src/code.ts` | CodeMirror 6 with no history of its own: it sends what is typed and where the cursor is to the core, and shows what the core says, the text, the diagnostics and the selection |
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
-| The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into |
+| The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
 
 ## The rules
@@ -85,6 +85,15 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     While typing waits for the compiler, a change that comes back is held, and the code is
     brought equal to the core when the typing has drained; an undo or a change from disk
     waits for the typing too, and the code takes no key meanwhile.
+*   **One selection, kept as paths** (design 2, decision 6). The editor's core keeps what is
+    selected as paths of the document, such as `views/stack/appearances/transport`, so the
+    selection outlives a redraw and enters the history with each edit. The code and the
+    canvas only translate: the cursor's place becomes the innermost path through the
+    compiler's `pathAt`, cut to the appearance, entity or relation that holds it; a node of
+    the canvas becomes the path of the appearance that draws it, looked for in the view on
+    screen first; and a path becomes the keys the renderer outlines and, through `locate`,
+    the span the code selects (`apps/studio/src/selection.ts`). A selection the studio
+    shows in the code is marked so that it does not come back as a move of the cursor.
 *   **Nothing is written over a change it did not see** (contract 3). Every write names the
     digest the studio last read, and `serve` answers `412` when the file has another. A
     change on disk is taken in only while the studio has nothing unsaved; otherwise the
@@ -123,9 +132,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
-*   **Not yet an editor of the canvas.** The code and the canvas do not select each other
-    yet, and the canvas tools, the inspector, the storyboard and the asset drawer are the
-    next build steps of design 10.
+*   **Not yet an editor of the canvas.** The canvas selects but moves nothing; the canvas
+    tools, the inspector, the storyboard and the asset drawer are the next build steps of
+    design 10.
 
 ## Related pages
 
@@ -140,6 +149,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | One selection, kept as paths, shown by the code and the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, in CodeMirror without a history of its own, and the autosave through `serve`, with the rules of one history and of nothing written over an unseen change ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | `serve` gives the studio the texts of the files a document reads ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, since its bytes differ from one platform to another ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
