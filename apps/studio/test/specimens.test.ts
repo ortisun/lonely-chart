@@ -65,6 +65,7 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
       ["Asset drawer", 0, true],
+      ["Asset drawer, searched", 0, true],
       ["First steps, all done", 0, true],
     ]);
     expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(18);
@@ -89,6 +90,10 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
     expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(1466);
     expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
+    // With the word database, the icon Database comes first, before those only tagged with it.
+    const searched = said("Asset drawer, searched");
+    expect(searched).toContain('value="database"');
+    expect(/class="studio-drawer-tile-title">([^<]+)</.exec(searched)?.[1]).toBe("Database");
     expect(said("On the canvas")).toContain('aria-label="Assets"');
     expect(said("On the canvas")).not.toContain('id="studio-drawer"');
     // The selection outlines Transport, selects the text the compiler locates for it, and is said.
