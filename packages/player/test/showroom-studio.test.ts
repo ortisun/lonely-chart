@@ -38,13 +38,20 @@ describe("the shell of the studio in the showroom", () => {
   test("shows every state in both themes, with the scene drawn where the studio draws one", async () => {
     const shell = await renderedShell(resolve(import.meta.dirname, "../../.."));
     const drawn: string[] = [];
-    const tile = shellTile(shell.states, (stage, theme, plan) => {
-      drawn.push(`${theme} ${plan}`);
-      stage.dataset.drawn = theme;
+    const coded: string[] = [];
+    const tile = shellTile(shell.states, {
+      scene: (stage, theme, plan) => {
+        drawn.push(`${theme} ${plan}`);
+        stage.dataset.drawn = theme;
+      },
+      code: (_mount, code) => coded.push(code.text),
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "Last plan kept", "A Mermaid view"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    // Every state with a document shows its code, in both themes: six states.
+    expect(coded).toHaveLength(12);
+    expect(coded.filter((text) => text.includes("[The OSI model"))).toHaveLength(4);
     for (const row of rows) {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
@@ -53,7 +60,9 @@ describe("the shell of the studio in the showroom", () => {
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(7) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(9) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(7)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
+    expect(tile.querySelector("tbody tr:nth-child(8)")?.textContent).toContain("Keep my version");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });

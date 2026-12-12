@@ -87,7 +87,8 @@ player runs only its own, and no other site may show a page of the server in a f
 ## Read and save a document, as the studio does
 
 The studio reads a document through the address `/<secret>/api/documents/<path>` of the same
-server, and will save it there when its code editor arrives. A program can do the same. This run, on
+server, and saves it there
+([Edit a document in code](../studio/edit-a-document-in-code.md)). A program can do the same. This run, on
 2026-12-12, served a folder holding `payment.lcl`, read it, saved a longer title, then tried
 to save again with the digest it had read first, then from another origin:
 
@@ -139,9 +140,6 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 *   **No automatic reload of the player.** The player's page does not follow the file;
     reload it after saving. The studio follows it by itself
     ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
-*   **The studio does not save yet.** It reads through the address of the documents; its
-    code editor, which will save there, is the next step of
-    [design 10](../../architecture/designs/10-the-studio.md).
 *   **One person, one computer.** The server is not for sharing over a network; to give a
     story to someone, send its [offline file](share-a-story-as-one-file.md).
 
@@ -157,6 +155,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The read of a document gives `texts` and `version` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The list links each document to the studio, and the read of a document gives the files of its folder ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | Read and save a document through the address of the documents, with its refusals ([the note](../../verification/2026-12-12-the-write-of-serve.md)). |

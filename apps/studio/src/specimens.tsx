@@ -6,7 +6,7 @@
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { Shell, type Surface } from "./shell.tsx";
+import { CODE_MIN, type CodeRegion, type SaveRegion, Shell, type Surface } from "./shell.tsx";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -16,7 +16,18 @@ export interface RenderedShellState {
    * the states, 1 for the document with a Mermaid view, null when the canvas is empty.
    */
   readonly plan: 0 | 1 | null;
+  /**
+   * The text the showroom shows, read only, in the code editor of its `.studio-code-mount`,
+   * with its diagnostics; null when the state has no code region.
+   */
+  readonly code: { readonly text: string; readonly diagnostics: readonly Reported[] } | null;
   readonly html: string;
+}
+
+/** A document the showroom shows the shell around: its plan and its text. */
+export interface ShellDocument {
+  readonly plan: Plan;
+  readonly source: string;
 }
 
 /** Where the document with a Mermaid view is shown to be, in the state that draws it. */
@@ -39,18 +50,51 @@ export const UNCLOSED_TITLE: Reported = {
 
 const ROOT = "/0123456789abcdef0123456789abcdef/";
 
+/** The OSI Model with its title opened by `[` and never closed, as `UNCLOSED_TITLE` reports it. */
+export function unclosed(source: string): string {
+  return source.replace("  title: The OSI model", "  title: [The OSI model");
+}
+
+/** A diagnostic placed in `text` by its line and column, as the compiler places it. */
+function placed(diagnostic: Reported, text: string): Reported {
+  const lines = text.split("\n");
+  const index = (line: number, column: number) => lines.slice(0, line - 1).reduce((sum, each) => sum + each.length + 1, 0) + column - 1;
+  return {
+    ...diagnostic,
+    start: { ...diagnostic.start, index: index(diagnostic.start.line, diagnostic.start.column) },
+    end: { ...diagnostic.end, index: index(diagnostic.end.line, diagnostic.end.column) },
+  };
+}
+
+/** The code region of a specimen: open at its narrowest, with a mount the showroom fills. */
+const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () => {}, onWidthChange: () => {}, panel: <div className="studio-code-mount" /> };
+
 /**
- * Every state of the shell around `plan`, the document the showroom draws: no document, the
- * opening after 300 milliseconds, a document that could not be opened, one that does not
- * compile, one on the canvas, and one whose text stopped parsing. With `mermaid`, the plan of
- * a document whose view is drawn from a Mermaid file, a last state shows it on the canvas, as
- * the studio draws it from the text `serve` reads.
+ * Every state of the shell around `document`, the document the showroom draws: no document,
+ * the opening after 300 milliseconds, a document that could not be opened, one that does not
+ * compile, one on the canvas beside its code, one whose text stopped parsing, a write that
+ * failed, and a file that changed on disk while text was unsaved. With `mermaid`, a document
+ * whose view is drawn from a Mermaid file, a last state shows it on the canvas, as the studio
+ * draws it from the text `serve` reads.
  *
  * @example
- * renderShellStates(plan).map((state) => state.name)[0]; // "No document"
+ * renderShellStates({ document: { plan, source } }).map((state) => state.name)[0]; // "No document"
  */
-export function renderShellStates(plan: Plan, path = "osi-model/document.lcl", mermaid?: Plan): RenderedShellState[] {
-  const states: Array<{ name: string; path: string | null; surface: Surface; diagnostics?: readonly Reported[]; plan?: 1 }> = [
+export function renderShellStates(options: { readonly document: ShellDocument; readonly path?: string; readonly mermaid?: ShellDocument }): RenderedShellState[] {
+  const { plan, source } = options.document;
+  const path = options.path ?? "osi-model/document.lcl";
+  const broken = unclosed(source);
+  const error = placed(UNCLOSED_TITLE, broken);
+  const saved: SaveRegion = { status: "saved", onRetry: () => {} };
+  const states: Array<{
+    name: string;
+    path: string | null;
+    surface: Surface;
+    diagnostics?: readonly Reported[];
+    plan?: 1;
+    code?: { text: string; diagnostics: readonly Reported[] };
+    save?: SaveRegion;
+  }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
     {
@@ -58,14 +102,40 @@ export function renderShellStates(plan: Plan, path = "osi-model/document.lcl", m
       path: "drafts/payment.lcl",
       surface: { kind: "failed", message: "There is no document drafts/payment.lcl in the folder that lonely-chart serve serves." },
     },
-    { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [UNCLOSED_TITLE] },
-    { name: "On the canvas", path, surface: { kind: "document", plan, parses: true } },
-    { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [UNCLOSED_TITLE] },
-    ...(mermaid ? [{ name: "A Mermaid view", path: MERMAID_PATH, surface: { kind: "document", plan: mermaid, parses: true } as const, plan: 1 as const }] : []),
+    { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: { status: "saving", onRetry: () => {} } },
+    { name: "On the canvas", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved },
+    { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
+    {
+      name: "Not saved",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: { status: "not-saved", failure: "The studio cannot reach lonely-chart serve. Start it again; the studio saves when it answers.", onRetry: () => {} },
+    },
+    {
+      name: "Changed on disk",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: { status: "not-saved", onRetry: () => {}, conflict: { message: "The file changed on disk since the studio read it.", onKeep: () => {}, onTake: () => {} } },
+    },
+    ...(options.mermaid
+      ? [
+          {
+            name: "A Mermaid view",
+            path: MERMAID_PATH,
+            surface: { kind: "document", plan: options.mermaid.plan, parses: true } as const,
+            plan: 1 as const,
+            code: { text: options.mermaid.source, diagnostics: [] },
+            save: saved,
+          },
+        ]
+      : []),
   ];
   return states.map((state) => ({
     name: state.name,
     plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
+    code: state.code ?? null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -74,6 +144,9 @@ export function renderShellStates(plan: Plan, path = "osi-model/document.lcl", m
         tokens={null}
         listHref={ROOT}
         playHref={state.path ? `${ROOT}play/${state.path}` : null}
+        code={state.code ? CODE_REGION : undefined}
+        save={state.save}
+        onShowProblem={state.code ? () => {} : undefined}
       />,
     ),
   }));

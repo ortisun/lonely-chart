@@ -43,9 +43,12 @@ describe("the boundary of the studio", () => {
     expect(found).toEqual([]);
   });
 
-  test("the showroom takes from the design system and the studio only their markup and their style sheets", () => {
+  test("the showroom takes from the design system and the studio only their markup, their style sheets and the code view", () => {
     const main = imports(join(packages, "player/src/showroom-main.ts")).filter((module) => STUDIO.test(module));
-    expect(main).toEqual(["@lonely-chart/design-system/styles.css", "@lonely-chart/studio/shell.css"]);
+    expect(main).toEqual(["@lonely-chart/studio/code", "@lonely-chart/design-system/styles.css", "@lonely-chart/studio/shell.css", "@lonely-chart/studio/code.css"]);
+    // The code view is CodeMirror and the studio's plain TypeScript: no React reaches the page.
+    const code = imports(join(packages, "../apps/studio/src/code.ts"));
+    expect(code.filter((module) => /^react|\.tsx$/.test(module))).toEqual([]);
     const tiles = imports(join(packages, "player/src/showroom/studio.ts"));
     expect(readFileSync(join(packages, "player/src/showroom/studio.ts"), "utf8")).toContain('import type { RenderedSpecimen }');
     expect(tiles.filter((module) => STUDIO.test(module))).toEqual(["@lonely-chart/design-system/specimens"]);
