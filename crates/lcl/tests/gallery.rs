@@ -19,7 +19,12 @@ fn references() -> Vec<(String, PathBuf)> {
         .expect("the gallery exists")
         .map(|entry| entry.expect("a readable entry").path())
         .filter(|path| path.join("document.lcl").is_file())
-        .map(|path| (path.file_name().unwrap().to_string_lossy().into_owned(), path))
+        .map(|path| {
+            (
+                path.file_name().unwrap().to_string_lossy().into_owned(),
+                path,
+            )
+        })
         .collect();
     found.sort();
     let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
@@ -144,7 +149,10 @@ fn every_reference_compiles_and_gives_its_fidelity_report() {
 #[test]
 fn every_reference_has_a_readme_and_only_the_files_it_needs() {
     for (name, folder) in references() {
-        assert!(folder.join("README.md").is_file(), "{name} has its README.md");
+        assert!(
+            folder.join("README.md").is_file(),
+            "{name} has its README.md"
+        );
         let source = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
         // Every Mermaid file of its folder is the source of one of its views, so an author who
         // copies the folder copies nothing unused.
@@ -174,10 +182,9 @@ fn the_reference_page_lists_every_appearance_of_every_reference() {
             .unwrap_or_else(|| panic!("the page has a section {heading}"));
         let section = &page[start + heading.len()..];
         let section = &section[..section.find("\n### ").unwrap_or(section.len())];
-        let report: Value = serde_json::from_str(
-            &std::fs::read_to_string(folder.join("fidelity.json")).unwrap(),
-        )
-        .unwrap();
+        let report: Value =
+            serde_json::from_str(&std::fs::read_to_string(folder.join("fidelity.json")).unwrap())
+                .unwrap();
         for view in report["views"].as_array().unwrap() {
             for appearance in view["appearances"].as_array().unwrap() {
                 let shown = format!("| `{}` |", appearance["name"].as_str().unwrap());
