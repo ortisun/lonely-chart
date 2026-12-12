@@ -1,5 +1,77 @@
 {
   "$defs": {
+    "Applied": {
+      "description": "A transaction that was applied.",
+      "properties": {
+        "diagnostics": {
+          "description": "The diagnostics of the document as it is now.",
+          "items": {
+            "$ref": "#/$defs/Reported"
+          },
+          "type": "array"
+        },
+        "inverse": {
+          "$ref": "#/$defs/Transaction",
+          "description": "The transaction that undoes it, to send back for an undo."
+        },
+        "patch": {
+          "description": "What changed in the plan since the last plan that compiled, or `null` when the\ndocument has an error and the canvas keeps the last plan.",
+          "items": {
+            "$ref": "#/$defs/PatchChange"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "splices": {
+          "description": "The splices it made, in the order they apply, each on the text the one before left:\na copy of the text that replays them stays equal to the document.",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "diagnostics",
+        "inverse",
+        "patch",
+        "splices"
+      ],
+      "type": "object"
+    },
+    "ApplyAnswer": {
+      "description": "The answer of [`Editing::apply`]: exactly one of its two fields is given.",
+      "properties": {
+        "applied": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Applied"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The transaction was applied."
+        },
+        "refused": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Refused"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The transaction was refused, and the document is unchanged."
+        }
+      },
+      "required": [
+        "applied",
+        "refused"
+      ],
+      "type": "object"
+    },
     "Formatted": {
       "description": "The answer of [`format()`].",
       "properties": {
@@ -44,6 +116,369 @@
         }
       ]
     },
+    "Located": {
+      "description": "The answer of [`Editing::locate`]: where a path is written, or `null` fields when it\nnames nothing.",
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it ends."
+        },
+        "start": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the key or the item starts."
+        }
+      },
+      "required": [
+        "end",
+        "start"
+      ],
+      "type": "object"
+    },
+    "Operation": {
+      "description": "One change of a document.\n\nA path is made of segments joined by `/`. In a mapping, a segment is a key. In a list, it\nis the name of an item (its `id`, or for an appearance its entity or relation, or for a\nlist of names the name itself), or `#n` for the item at position `n`, counted from 1.",
+      "oneOf": [
+        {
+          "description": "Give the value at `path` a new value. A key that does not exist is added, at its place\nin the order of the schema.",
+          "properties": {
+            "op": {
+              "const": "set",
+              "type": "string"
+            },
+            "path": {
+              "description": "What to change, such as `model/entities/pod/title`.",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/Value",
+              "description": "The new value."
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Add an item to the list at `path`, at `position` counted from 1, or at its end. When\nthe list does not exist yet, its key is added with the item in it.",
+          "properties": {
+            "op": {
+              "const": "add",
+              "type": "string"
+            },
+            "path": {
+              "description": "The list, such as `model/entities`.",
+              "type": "string"
+            },
+            "position": {
+              "default": null,
+              "description": "Where it goes, counted from 1; at the end when absent.",
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/Value",
+              "description": "The item."
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Remove the key or the item at `path`, with the comments on the lines just above it.",
+          "properties": {
+            "op": {
+              "const": "remove",
+              "type": "string"
+            },
+            "path": {
+              "description": "What to remove.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "path"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Move the item at `path` into the list at `to`, at `position` or at its end. The list\nmay be the one it is in.",
+          "properties": {
+            "op": {
+              "const": "move",
+              "type": "string"
+            },
+            "path": {
+              "description": "The item.",
+              "type": "string"
+            },
+            "position": {
+              "default": null,
+              "description": "Where it goes, counted from 1; at the end when absent.",
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "to": {
+              "description": "The list it goes to.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Give a thing a new identifier, and change every reference to it.",
+          "properties": {
+            "from": {
+              "description": "The identifier it has.",
+              "type": "string"
+            },
+            "op": {
+              "const": "rename",
+              "type": "string"
+            },
+            "to": {
+              "description": "The identifier it takes.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replace the bytes from `start` to `end` with `text`. A code editor sends its typing\nthis way, and an inverse is made of these.",
+          "properties": {
+            "end": {
+              "description": "The byte, or the unit, after the last one replaced.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "splice",
+              "type": "string"
+            },
+            "start": {
+              "description": "The first byte replaced, or the first unit of UTF-16 when the transaction counts\nin units ([`Options::utf16`]).",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "text": {
+              "description": "The text put in their place.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "start",
+            "end",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PatchChange": {
+      "description": "One change of a patch, which replaces a whole part of the plan found by its identifier.\nEach part has the form `plan.schema.json` gives it.",
+      "oneOf": [
+        {
+          "description": "The whole plan, with its version.",
+          "properties": {
+            "change": {
+              "const": "plan",
+              "type": "string"
+            },
+            "plan": {
+              "additionalProperties": true,
+              "description": "The plan.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "change",
+            "plan"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The document's own part.",
+          "properties": {
+            "change": {
+              "const": "document",
+              "type": "string"
+            },
+            "document": {
+              "additionalProperties": true,
+              "description": "The document.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "change",
+            "document"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model.",
+          "properties": {
+            "change": {
+              "const": "model",
+              "type": "string"
+            },
+            "model": {
+              "additionalProperties": true,
+              "description": "The model.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "change",
+            "model"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A view, found by its `id`.",
+          "properties": {
+            "change": {
+              "const": "view",
+              "type": "string"
+            },
+            "view": {
+              "additionalProperties": true,
+              "description": "The view.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "change",
+            "view"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "An appearance of a view, found by its `name`.",
+          "properties": {
+            "appearance": {
+              "additionalProperties": true,
+              "description": "The appearance.",
+              "type": "object"
+            },
+            "change": {
+              "const": "appearance",
+              "type": "string"
+            },
+            "view": {
+              "description": "The view that holds it.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "change",
+            "view",
+            "appearance"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A story, found by its `id`.",
+          "properties": {
+            "change": {
+              "const": "story",
+              "type": "string"
+            },
+            "story": {
+              "additionalProperties": true,
+              "description": "The story.",
+              "type": "object"
+            }
+          },
+          "required": [
+            "change",
+            "story"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A scene of a story, found by its `id`.",
+          "properties": {
+            "change": {
+              "const": "scene",
+              "type": "string"
+            },
+            "scene": {
+              "additionalProperties": true,
+              "description": "The scene.",
+              "type": "object"
+            },
+            "story": {
+              "description": "The story that holds it.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "change",
+            "story",
+            "scene"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PathAt": {
+      "description": "The answer of [`Editing::path_at`].",
+      "properties": {
+        "path": {
+          "description": "The path of the innermost key or item that holds the place, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
     "Place": {
       "description": "A place in the source.",
       "properties": {
@@ -77,6 +512,34 @@
         "index",
         "line",
         "offset"
+      ],
+      "type": "object"
+    },
+    "Refused": {
+      "description": "A transaction that was refused.",
+      "properties": {
+        "message": {
+          "description": "What went wrong and what to do, in words for a person.",
+          "type": "string"
+        },
+        "operation": {
+          "description": "The position of the operation refused, counted from 1, or 0 for the result as a whole.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "problems": {
+          "description": "The messages of the errors of the parse, when the result could not be read.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "message",
+        "operation",
+        "problems"
       ],
       "type": "object"
     },
@@ -125,6 +588,13 @@
           "description": "What is wrong and what to do.",
           "type": "string"
         },
+        "path": {
+          "description": "The path of the innermost key or item that holds the start, as a transaction names\nit, such as `views/cluster/appearances/web-1/at`, so that a canvas and a storyboard can\nmark what it is about; `null` outside every key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "related": {
           "description": "Other parts of the source that explain it.",
           "items": {
@@ -146,11 +616,79 @@
         "end",
         "fix",
         "message",
+        "path",
         "related",
         "severity",
         "start"
       ],
       "type": "object"
+    },
+    "Transaction": {
+      "description": "An ordered list of operations, applied whole or not at all.",
+      "properties": {
+        "operations": {
+          "description": "The operations, in the order they apply. Each sees the document as the ones before it\nleft it.",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "type": "object"
+    },
+    "TransactionInput": {
+      "description": "A transaction as a studio sends it to [`Editing::apply`]. Every offset of a `splice` is\ncounted in units of UTF-16.",
+      "properties": {
+        "acceptUnparsed": {
+          "description": "Accept a text that does not parse when every operation is a splice, as a code editor\nneeds while its author types (design 10, decision 6). Refused when absent.",
+          "type": "boolean"
+        },
+        "operations": {
+          "description": "The operations, in the order they apply.",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "type": "object"
+    },
+    "Value": {
+      "description": "A value an operation writes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A text, written with quotes only when it needs them, as the formatter writes it.",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "LCL as written, such as `[960, 540]`, `{id: pod, title: Pod}`, or several lines of a\nblock. Its indentation is adjusted to its place.",
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "type": "object"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -1,7 +1,8 @@
 // The compiler of LCL in the browser: the WebAssembly module of `crates/lcl-wasm`, which is the
-// crate `lcl` unchanged, behind two functions. It gives the same diagnostics and the same plan
-// as `lonely-chart build`, because it is the same code.
-import type { Formatted, Plan, Reported } from "@lonely-chart/contracts";
+// crate `lcl` unchanged. It gives the same diagnostics and the same plan as
+// `lonely-chart build`, because it is the same code, and keeps one document open for editing
+// with transactions (design 10, contract 1).
+import type { ApplyAnswer, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
 
 /** The diagnostics of a document and its plan, which a document with an error does not have. */
 export interface Compilation {
@@ -19,6 +20,24 @@ export interface Compiler {
   compile(source: string, files?: readonly string[]): Compilation;
   /** The document in the canonical form, or the errors of the parse that prevent it. */
   format(source: string): Formatted;
+  /**
+   * Open a document for editing, in place of the one open before, and give its compilation.
+   * The module keeps its text, its tree and its last plan, so a transaction does not compile
+   * the document before it again.
+   */
+  open(source: string, files?: readonly string[]): Compilation;
+  /**
+   * Apply a transaction to the open document. Splices count in units of UTF-16, as a
+   * JavaScript string does; the answer's `splices`, replayed on a copy of the text, keep the
+   * copy equal to the document, and its `inverse`, applied, undoes the transaction.
+   */
+  apply(transaction: TransactionInput): ApplyAnswer;
+  /** Where a path, such as `views/cluster/appearances/web-1/at`, is written in the open document. */
+  locate(path: string): Located;
+  /** The path of the innermost key or item that holds the place `index`, in units of UTF-16. */
+  pathAt(index: number): PathAt;
+  /** The text of the open document. */
+  source(): string;
 }
 
 /** The exports of the module, as `crates/lcl-wasm/src/exports.rs` declares them. */
@@ -28,6 +47,11 @@ interface Exports {
   lcl_output(): number;
   lcl_compile(source: number, files: number): number;
   lcl_format(source: number): number;
+  lcl_open(source: number, files: number): number;
+  lcl_apply(length: number): number;
+  lcl_locate(length: number): number;
+  lcl_path_at(index: number): number;
+  lcl_source(): number;
 }
 
 /**
@@ -78,6 +102,24 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
     format(source) {
       const [sourceLength = 0] = write(source);
       return JSON.parse(read(exports.lcl_format(sourceLength))) as Formatted;
+    },
+    open(source, files = []) {
+      const [sourceLength = 0, filesLength = 0] = write(source, files.join("\n"));
+      return JSON.parse(read(exports.lcl_open(sourceLength, filesLength))) as Compilation;
+    },
+    apply(transaction) {
+      const [length = 0] = write(JSON.stringify(transaction));
+      return JSON.parse(read(exports.lcl_apply(length))) as ApplyAnswer;
+    },
+    locate(path) {
+      const [length = 0] = write(path);
+      return JSON.parse(read(exports.lcl_locate(length))) as Located;
+    },
+    pathAt(index) {
+      return JSON.parse(read(exports.lcl_path_at(index))) as PathAt;
+    },
+    source() {
+      return read(exports.lcl_source());
     },
   };
 }

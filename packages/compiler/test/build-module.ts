@@ -9,12 +9,26 @@ import type { TestProject } from "vitest/node";
 
 const repository = resolve(import.meta.dirname, "../../..");
 
+/** One step of the rehearsal of a studio's session, with the native answer as JSON text. */
+export type Step =
+  | { kind: "open"; answer: string }
+  | { kind: "apply"; input: string; answer: string }
+  | { kind: "locate"; path: string; answer: string }
+  | { kind: "pathAt"; index: number; answer: string };
+
+/** The native answers on a document: compile, format, and the rehearsal of a session. */
+export interface Native {
+  compile: string;
+  format: string;
+  session: Step[];
+}
+
 /** A document the tests compile, with the files of its folder as a browser would list them. */
 export interface Document {
   path: string;
   source: string;
   files: string[];
-  native: { compile: string; format: string };
+  native: Native;
 }
 
 declare module "vitest" {
@@ -57,14 +71,14 @@ export default function setup(project: TestProject): void {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     }),
-  ) as Record<string, { compile: string; format: string }>;
+  ) as Record<string, Native>;
   const documents = paths.map((path) => {
     const folder = join(repository, path, "..");
     return {
       path,
       source: readFileSync(join(repository, path), "utf8"),
       files: filesUnder(folder),
-      native: native[path] as { compile: string; format: string },
+      native: native[path] as Native,
     };
   });
   project.provide("compilerModule", join(repository, "target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm"));
