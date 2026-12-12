@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type InspectorField, fieldOperations, fieldsOf, inheritedOf, inspectedParts, shortcutsOf, wordsOf } from "../src/inspector.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const LAID_OUT = [
   "lcl: 1.0",
   "document: {id: t, title: T}",
@@ -129,10 +129,10 @@ describe("an edit of a field", () => {
   test("sets a pair, a text, a choice; empties a key; renames an identifier everywhere", () => {
     const { basic, advanced } = fields(OSI, "views/stack/appearances/transport");
     const box = "views/stack/appearances/transport";
-    expect(written(OSI, fieldOperations(box, field(basic, "at"), ["700", " 490 "]))).toContain("{entity: transport, shape: rectangle, at: [700, 490]");
-    expect(written(OSI, fieldOperations(box, field(basic, "text"), "4 Transport: end to end"))).toContain('text: "4 Transport: end to end"}');
-    expect(written(OSI, fieldOperations(box, field(basic, "shape"), "ellipse"))).toContain("shape: ellipse, at: [760, 490]");
-    expect(written(OSI, fieldOperations(box, field(basic, "text"), ""))).toContain("size: [400, 100]}");
+    expect(written(OSI, fieldOperations(box, field(basic, "at"), ["700", " 490 "]))).toContain('<appearance entity="transport" shape="rectangle" at="700, 490"');
+    expect(written(OSI, fieldOperations(box, field(basic, "text"), "4 Transport: end to end"))).toContain('text="4 Transport: end to end"/>');
+    expect(written(OSI, fieldOperations(box, field(basic, "shape"), "ellipse"))).toContain('shape="ellipse" at="760, 490"');
+    expect(written(OSI, fieldOperations(box, field(basic, "text"), ""))).toContain('size="400, 100"/>');
     expect(fieldOperations(box, field(basic, "at"), ["760", "490"])).toEqual([]);
     expect(fieldOperations(box, field(basic, "at"), ["760", "far"])).toEqual({ refused: "Y of position takes a number, such as 120." });
     expect(fieldOperations(box, field(advanced, "members"), "[a]")).toEqual({ refused: "Members is a list or a mapping. Change it in the code." });
@@ -149,7 +149,7 @@ describe("the shortcuts of a box", () => {
     expect(transport.map((each) => each.label)).toEqual(["Use the name everywhere"]);
     expect(transport[0]?.note).toBe('This view says it differently: "4 Transport", where the name is "Transport".');
     expect(transport[0]?.done).toBe("This view now says the name, Transport.");
-    expect(written(OSI, transport[0]?.operations ?? [])).toContain("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100]}");
+    expect(written(OSI, transport[0]?.operations ?? [])).toContain('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100"/>');
     const laid = compiler.compile(LAID_OUT).plan as Plan;
     const web = shortcutsOf(laid, "views/v/appearances/web");
     expect(web.map((each) => each.label)).toEqual(["Return to automatic layout"]);

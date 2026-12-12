@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE lcl [
+  <!ENTITY title "A title that an entity would expand">
+]>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="with-a-dtd" title="A document type is refused" language="en"/>
+</lcl>

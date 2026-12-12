@@ -36,6 +36,8 @@ describe("the controls of the studio in the showroom", () => {
 });
 
 describe("the shell of the studio in the showroom", () => {
+  // It renders the shell in every state and both themes, about 3 seconds alone; the limit
+  // leaves room for a machine that runs every test file at once.
   test("shows every state in both themes, with the scene drawn where the studio draws one", async () => {
     const shell = await renderedShell(resolve(import.meta.dirname, "../../.."));
     const drawn: string[] = [];
@@ -86,13 +88,13 @@ describe("the shell of the studio in the showroom", () => {
     // Zoomed in on Transport, the canvas shows 480 units of the scene across, in both themes.
     expect(cameras).toEqual([480, 480]);
     expect(spans).toEqual([
-      ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
-      ...Array(2).fill("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}"),
-      ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
-      ...Array(2).fill("move: {target: message, to: [720, 270], duration: 500ms}"),
-      ...Array(6).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
+      ...Array(2).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
+      ...Array(2).fill('<appearance entity="transport" shape="rectangle" at="920, 490" size="400, 100" text="4 Transport"/>'),
+      ...Array(2).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
+      ...Array(2).fill('<move target="message" to="720, 270" duration="500ms"/>'),
+      ...Array(6).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
     ]);
-    expect(coded.filter((text) => text.includes("[The OSI model"))).toHaveLength(4);
+    expect(coded.filter((text) => text.includes('title="<The OSI model'))).toHaveLength(4);
     for (const row of rows) {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
@@ -150,7 +152,7 @@ describe("the shell of the studio in the showroom", () => {
     const searched = tile.querySelector("tbody tr:nth-child(21) td.lc-light #studio-drawer");
     expect(searched?.querySelector("input")?.getAttribute("value")).toBe("database");
     expect(searched?.querySelector(".studio-drawer-tile-title")?.textContent).toBe("Database");
-  });
+  }, 20_000);
 });
 
 describe("the home page of the studio in the showroom", () => {
@@ -171,6 +173,6 @@ describe("the home page of the studio in the showroom", () => {
     expect(rows[2]?.textContent).toContain("Reading the documents of the folder…");
     expect(rows[3]?.querySelector("td.lc-light [role='alert']")?.textContent).toContain("Try again");
     expect(rows[4]?.querySelectorAll(".studio-template")).toHaveLength(0);
-    expect(rows[5]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl in stories.");
+    expect(rows[5]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl.xml in stories.");
   });
 });

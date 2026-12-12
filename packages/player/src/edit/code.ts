@@ -1,19 +1,34 @@
 // The code of the editor of a presentation (design 28): CodeMirror 6 over the text of the
-// document, with its own history, the YAML highlighting, line numbers, and the diagnostics of
+// document, with its own history, the highlighting of its spelling, XML or YAML, line numbers, and the diagnostics of
 // the compiler underlined where they are. It reads only the tokens of the page's theme. The
 // studio's code editor shares one history with its canvas; this one edits the text alone,
 // so it is a small module of the player rather than the studio's, which the player may not
 // import (decision record 16).
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { xml } from "@codemirror/lang-xml";
 import { yaml } from "@codemirror/lang-yaml";
 import { syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import type { Reported } from "@lonely-chart/contracts";
 import { classHighlighter } from "@lezer/highlight";
 
 import "./adopted-styles.ts";
+
+/**
+ * The highlighting of a document in its spelling: XML when its first character, after a byte
+ * order mark and white space, is `<`, as the compiler reads a text with no name; YAML otherwise
+ * (decision record 39).
+ *
+ * @example
+ * spellingOfText('<?xml version="1.0"?>'); // "xml"
+ */
+export function spellingOfText(text: string): "xml" | "yaml" {
+  return text.replace(/^\uFEFF/, "").trimStart().startsWith("<") ? "xml" : "yaml";
+}
+
+const languageOf = (text: string) => (spellingOfText(text) === "xml" ? xml() : yaml());
 
 /**
  * The diagnostics of the compiler as CodeMirror underlines them, placed by their offsets in
@@ -82,6 +97,7 @@ export function mountCode(parent: HTMLElement, options: CodeOptions): CodeView {
     action();
     return true;
   };
+  const language = new Compartment();
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -94,7 +110,14 @@ export function mountCode(parent: HTMLElement, options: CodeOptions): CodeView {
         ...(options.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
         drawSelection(),
         highlightActiveLine(),
-        yaml(),
+        language.of(languageOf(options.text)),
+        // A text that changes its spelling is highlighted in the new one, in the same change.
+        EditorState.transactionExtender.of((transaction) => {
+          if (!transaction.docChanged) return null;
+          const is = transaction.newDoc.sliceString(0, 1024);
+          if (spellingOfText(transaction.startState.doc.sliceString(0, 1024)) === spellingOfText(is)) return null;
+          return { effects: language.reconfigure(languageOf(is)) };
+        }),
         syntaxHighlighting(classHighlighter),
         lintGutter(),
         EditorView.lineWrapping,

@@ -268,7 +268,7 @@ Devices, System, Version control, Charts, Electrical and Logic), the files of a 
 code of the category Document, such as `file-type-ts` and `file-code`, and never the category
 Brand,
 whose icons are drawings of other companies' logos
-([decision record 39](../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
+([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
 In each file it drops the first path, `M0 0h24v24H0z`, drawn in `none`, which only marks the
 grid; drops the attributes `class`, `width` and `height`; and adds a `<title>`, the name in
 words, so `device-desktop` becomes "Device desktop". Every path stays as Tabler draws it. The
@@ -384,7 +384,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 39](../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
+| 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
 | 2026-12-12 | `lonely-chart/messaging` 0.1.0 with the logo of Apache Kafka, the keys `owner`, `color` and `guidelines` of a product mark, and the rule that a mark is drawn in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The studio's asset drawer offers the sets. |
 | 2026-12-12 | How a document places an asset, and the name a document writes ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

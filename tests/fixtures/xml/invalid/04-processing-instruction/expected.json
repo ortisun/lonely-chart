@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P021",
+      "message": "The processing instruction `<?xml-stylesheet` is refused: a document of LCL is data, and carries no instruction to a program. Remove it.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 52,
+          "line": 2
+        },
+        "start": {
+          "column": 1,
+          "line": 2
+        },
+        "text": "<?xml-stylesheet type=\"text/xsl\" href=\"style.xsl\"?>"
+      }
+    }
+  ],
+  "summary": "A processing instruction other than the declaration of XML is refused.",
+  "xsd": "accepts"
+}

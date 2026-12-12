@@ -1,13 +1,13 @@
 ---
-title: "0039: The technology icons are Tabler's, compiled into the compiler"
+title: "0040: The technology icons are Tabler's, compiled into the compiler"
 type: decision
 area: architecture
-number: 39
+number: 40
 status: accepted
 date: 2026-12-12
 ---
 
-# 0039: The technology icons are Tabler's, compiled into the compiler
+# 0040: The technology icons are Tabler's, compiled into the compiler
 
 Status: accepted on 2026-12-12 by an agent. The owner had told agents to build the whole
 roadmap and decide with experts

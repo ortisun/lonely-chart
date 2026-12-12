@@ -3,3 +3,7 @@ declare module "*.lcl?raw" {
   const text: string;
   export default text;
 }
+declare module "*.lcl.xml?raw" {
+  const text: string;
+  export default text;
+}

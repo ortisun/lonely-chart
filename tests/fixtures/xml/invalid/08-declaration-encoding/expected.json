@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P025",
+      "message": "The compiler reads documents in UTF-8, and the declaration says `ISO-8859-1`. Save the file as UTF-8 and write `encoding=\"UTF-8\"`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 44,
+          "line": 1
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        },
+        "text": "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"
+      }
+    }
+  ],
+  "summary": "The compiler reads UTF-8 only, so a declaration of another encoding is refused.",
+  "xsd": "accepts"
+}

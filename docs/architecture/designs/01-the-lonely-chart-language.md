@@ -49,7 +49,10 @@ embed script.
 **Decision 1. The surface is a strict subset of YAML.** The reasons and the alternatives are
 in [decision record 3](../decisions/0003-lcl-is-a-strict-subset-of-yaml.md). A scalar is
 typed by the schema of its field, so `version: 1.0.0` is a version and `title: no` is the
-text "no".
+text "no". Amended on 2026-12-12 by the owner in
+[decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md):
+XML is the primary surface and this subset of YAML the second, both read into one tree, with
+the mapping of contract 6.
 
 **Decision 2. A document has three parts: model, views, stories.** `model` says what exists:
 entities and the relations between them. `views` says how it is shown: a canvas, a diagram, an
@@ -218,13 +221,15 @@ passes through an invalid state.
 | `lonely-chart fmt <path>` | Rewrites files in the canonical form. `--check` reports without writing |
 | `lonely-chart build <path>` | Writes the compiled plan and, with `--package`, a bundle |
 | `lonely-chart serve <path>` | Serves the studio and the player for a project folder |
+| `lonely-chart convert --to <xml\|yaml> <file>` | Writes a document in the other spelling, beside it, when the two mean the same (added on 2026-12-12 by decision record 39) |
 
 **Contract 5. File formats.** There is one manifest schema with a `kind` field. The file
 extension tells a person what a file is, and the parser is the same for all.
 
 | Extension | Kind | Contents |
 |---|---|---|
-| `.lcl` | Source | One document or one layer |
+| `.lcl.xml` | Source in XML, the primary spelling (added on 2026-12-12) | One document or one layer |
+| `.lcl` | Source in YAML | One document or one layer |
 | `.lcpkg` | Presentation bundle | Sources, assets, native diagram sources, lockfile, checksums, attribution |
 | `.lclib` | Library | Components or assets with their manifest |
 | `.lctheme` | Theme | Tokens and their versions |
@@ -234,6 +239,39 @@ extension tells a person what a file is, and the parser is the same for all.
 A bundle is a compressed archive. The reader refuses an entry whose path leaves the archive,
 an archive whose expanded size or ratio passes a limit, and an entry whose checksum differs
 from the manifest. A bundle lists every dependency it does not contain.
+
+**Contract 6. The XML spelling.** Added on 2026-12-12 by
+[decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md).
+A document of XML is `<lcl version="1.0">` in the namespace
+`https://github.com/ortisun/lonely-chart/lcl/1.0`, and names its XSD,
+`packages/contracts/lcl-1.0.xsd`, in `xsi:schemaLocation`. The reader of XML gives the same
+syntax tree the parser of YAML gives, so the passes of contract 2 do not know the spelling.
+Each field has one place, which one table of the compiler, `xml/spelling.rs`, derives from the
+schema, and which the reader, the writer and the generator of the XSD all ask:
+
+| The field | In XML | YAML | XML |
+|---|---|---|---|
+| The version | `version` on the root | `lcl: 1.0` | `<lcl version="1.0">` |
+| A part | An element named by the field | `document: {id: a, title: A}` | `<document id="a" title="A"/>` |
+| A short value | An attribute | `title: Application` | `title="Application"` |
+| `description`, `statement`, `note` | A child element holding the text | `statement: Name the layers.` | `<statement>Name the layers.</statement>` |
+| A list of parts | A wrapper element named by the field, one element an item | `entities: [{id: a}]` | `<entities><entity id="a"/></entities>` |
+| Identifiers, references, targets | An attribute, separated by spaces | `covers: [a, b]` | `covers="a b"` |
+| A point, a size, a region, a range, lines | An attribute, separated by commas | `at: [760, 490]` | `at="760, 490"` |
+| A view, a record of evidence | An element named by its `kind` | `{id: stack, kind: canvas}` | `<canvas id="stack">` |
+| An action | An element named by the action; the short form is its main attribute | `reveal: stack-title` | `<reveal target="stack-title"/>` |
+| `together`, `then` | An element holding its actions | `together: [...]` | `<together>...</together>` |
+| `ext` | `<ext>`, one element a plugin in `.../lcl/plugin/<name>` | `ext: {acme: {...}}` | `<ext><a:acme xmlns:a="...">` |
+| A comment | A comment before the element it describes | `# text` | `<!-- text -->` |
+
+The reader refuses document types, entities other than the five of XML and processing
+instructions, and keeps the limits of design 3. The writer gives one canonical XML: the order
+of the schema, two spaces of indentation, the attributes on the line of their element but for
+the root's, which stand one a line, and the comments and at most one blank line kept. The XSD is generated from the schema and committed;
+a test fails when the two differ, and another checks on every invalid fixture that the XSD
+refuses a document exactly when its error is one the XSD can say.
+[The reference of the XML spelling](../../reference/xml.md) is complete and lists what the
+XSD cannot check.
 
 ## 4. Build steps
 
@@ -380,4 +418,10 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     and two cases of block scalars that the formatter changed. The package reader it also names is built on 2026-12-12, with hostile archives
     crafted by hand, and is not fuzzed yet
     ([the fuzzer](../../verification/2026-12-11-the-fuzzer.md)).
+*   **Contract 6** is built on 2026-12-12: the reader and the writer of XML, the XSD
+    generated from the schema, the command `convert`, the goldens and the templates of the
+    studio in XML, and the diagnostics `LCL-P018` to `LCL-P026`, `LCL-V018` and `LCL-V019`
+    ([decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+    Each of the 27 valid fixtures, written in XML, gives the same diagnostics and plan, and
+    each golden presentation converted to YAML and back gives the same plan byte for byte.
 *   Nothing else is built.

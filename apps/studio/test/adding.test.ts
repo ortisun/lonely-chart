@@ -7,9 +7,9 @@ import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import { BOX_SIZE, boxAddition, sceneAddition } from "../src/adding.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
-const DECISION = readFileSync(resolve(repository, "libraries/templates/a-process-with-a-decision/document.lcl"), "utf8");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl.xml"), "utf8");
+const DECISION = readFileSync(resolve(repository, "libraries/templates/a-process-with-a-decision/document.lcl.xml"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const NO_MODEL = "lcl: 1.0\ndocument: {id: bare, title: Bare}\nmodel: {}\nviews:\n  - id: board\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: board\n        actions: []\n";
 let compiler: Compiler;
 
@@ -45,9 +45,9 @@ describe("Add a box", () => {
     expect(made.done).toBe("Added Box at 800, 440. Press Enter to write its words, or A to connect it.");
     const { text, diagnostics, plan } = applied(BLANK, made.operations);
     expect(diagnostics).toEqual([]);
-    expect(text).toContain("entities:\n    - {id: box, title: Box}");
-    expect(text).toContain("- {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}");
-    expect(text).toContain("actions:\n          - reveal: box");
+    expect(text).toContain('<entities>\n      <entity id="box" title="Box"/>\n    </entities>');
+    expect(text).toContain('<appearance entity="box" shape="rectangle" at="800, 440" size="320, 200" text="Box"/>');
+    expect(text).toContain('<actions>\n            <reveal target="box"/>');
     expect(plan.views[0]?.appearances).toHaveLength(1);
   });
 
@@ -60,7 +60,7 @@ describe("Add a box", () => {
     expect(second.name).toBe("box-2");
     const twice = applied(once.text, second.operations);
     expect(twice.diagnostics).toEqual([]);
-    expect(twice.text).toContain("{id: box-2, title: Box 2}");
+    expect(twice.text).toContain('<entity id="box-2" title="Box 2"/>');
     const [a, b] = twice.plan.views[0]?.appearances ?? [];
     const at = (each: typeof a) => each?.properties.at as [number, number];
     // The second box overlaps nothing: it stands at least the box's width away across, or its height down.
@@ -89,7 +89,7 @@ describe("Add a scene", () => {
     expect(made.done).toBe("Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new.");
     const { diagnostics, plan, text } = applied(BLANK, made.operations);
     expect(diagnostics).toEqual([]);
-    expect(text).toContain("      - id: scene-2\n        title: Scene 2\n        view: canvas\n        actions: []\n");
+    expect(text).toContain('        <scene id="scene-2" title="Scene 2" view="canvas">\n          <actions/>\n        </scene>\n');
     expect(plan.stories[0]?.scenes.map((each) => each.id)).toEqual(["first-scene", "scene-2"]);
     expect(plan.stories[0]?.scenes[0]?.next).toEqual(["scene-2"]);
   });

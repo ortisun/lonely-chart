@@ -21,19 +21,34 @@ use std::fmt::Write as _;
 use crate::diagnostic::{self, Diagnostic};
 use crate::schema::key_orders;
 use crate::span::LineIndex;
-use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, TokenKind, parse};
+use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, Syntax, SyntaxTree, TokenKind};
 
 /// The number of spaces of one level of indentation.
 pub const INDENT: usize = 2;
 
-/// Rewrite a document in the canonical form.
+/// Rewrite a document in the canonical form of its spelling, which its first character
+/// gives ([`Syntax::of_text`]): the canonical XML of [`crate::xml::format`], or the
+/// canonical YAML below.
 ///
 /// # Errors
 ///
 /// When the parser reports an error, the document is not formatted, because a part the
 /// parser refused cannot be written back faithfully; the errors are returned.
 pub fn format(source: &str) -> Result<String, Vec<Diagnostic>> {
-    let tree = parse(source);
+    format_as(source, Syntax::of_text(source))
+}
+
+/// Rewrite a document in the canonical form of a given spelling, as the extension of its
+/// file says.
+///
+/// # Errors
+///
+/// As [`format()`].
+pub fn format_as(source: &str, syntax: Syntax) -> Result<String, Vec<Diagnostic>> {
+    if syntax == Syntax::Xml {
+        return crate::xml::format(source);
+    }
+    let tree = crate::syntax::parse_as(source, Syntax::Yaml);
     if diagnostic::has_error(&tree.diagnostics) {
         let errors = tree
             .diagnostics
@@ -443,7 +458,7 @@ fn reads_back_plain(value: &str, in_flow: bool) -> bool {
     } else {
         format!("k: {value}\n")
     };
-    let tree = parse(&probe);
+    let tree = crate::syntax::parse_as(&probe, Syntax::Yaml);
     if !tree.diagnostics.is_empty() {
         return false;
     }

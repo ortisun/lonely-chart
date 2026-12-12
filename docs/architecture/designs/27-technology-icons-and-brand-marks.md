@@ -365,7 +365,7 @@ starts. The stages are in the order an author meets them.
     and the compiler reads through its package? Answered by Verification 4 on 2026-12-12:
     they stay compiled in while the module grows by less than about 200 KB in gzip. The
     1,430 icons of Tabler add 122 KB
-    ([decision record 39](../decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md),
+    ([decision record 40](../decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md),
     [the note](../../verification/2026-12-12-technology-icons.md)).
 *   **Question 2.** Should an official set hold a drawing in several colors, for a logo whose
     meaning is its colors? Decision 18 builds the drawing of the plan with a paint for each
@@ -415,7 +415,7 @@ starts. The stages are in the order an author meets them.
     thousand icons with care for their licenses
     ([the brief](../../project/briefs/2026-12-12-the-owner-asks-for-a-thousand-icons-and-logos.md)).
     They change the plan of the domain sets, which
-    [decision record 39](../decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
+    [decision record 40](../decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
     settles ([the note](../../verification/2026-12-12-technology-icons.md)):
     *   **One set of icons, not a set of concepts for each domain.** `lonely-chart/icons`
         holds 1,430 outline icons of Tabler Icons under MIT, in its technology categories:

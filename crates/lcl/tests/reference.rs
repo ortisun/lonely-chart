@@ -1,5 +1,6 @@
 //! The examples of `docs/reference/diagnostics.md` are run: under each code of a built pass,
-//! every `yaml` block is compiled, and what the compiler reports must equal the `text` block
+//! every `yaml` or `xml` block is compiled, in the spelling its first character says, and
+//! what the compiler reports must equal the `text` block
 //! that follows it. A page whose examples drift from the compiler fails this test. Each
 //! example is compiled as a document alone in an empty folder, so a path names no file,
 //! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
@@ -157,7 +158,8 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
                 .strip_suffix('"')?;
             Some(One { path, text })
         });
-        if code.is_empty() || language != "yaml" || next_language != "text" || code != next_code {
+        let document = language == "yaml" || language == "xml";
+        if code.is_empty() || !document || next_language != "text" || code != next_code {
             continue;
         }
         if !lcl::PASSES.contains(&pass_of(code)) {

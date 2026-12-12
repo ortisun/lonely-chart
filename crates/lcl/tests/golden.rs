@@ -12,7 +12,7 @@ fn golden(name: &str, infos: &[&str]) -> Plan {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples/golden")
         .join(name)
-        .join("document.lcl");
+        .join("document.lcl.xml");
     let source = std::fs::read_to_string(&file).expect("the golden presentation reads");
     let folder = lcl::resolution::Folder(file.parent().expect("a folder").to_path_buf());
     let compilation = lcl::compile_in(&source, &folder);

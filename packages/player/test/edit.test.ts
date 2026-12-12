@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, inject, test } from "vitest";
 
 import { type FileSource, fillPage } from "../src/offline.ts";
+import { spellingOfText } from "../src/edit/code.ts";
 import { ownTemplate } from "../src/edit/own-page.ts";
 import { encodePath, fileStorage, servedAddress, servedStorage } from "../src/edit/storage.ts";
 
@@ -22,6 +23,14 @@ function builtPage(): { text: string; page: Document } {
 }
 
 const elementText = (page: Document, id: string) => page.getElementById(id)?.textContent ?? "";
+
+describe("the spelling the code is highlighted in", () => {
+  test("is XML for a text that starts with <, as the compiler reads it, and YAML otherwise", () => {
+    expect(spellingOfText(readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8"))).toBe("xml");
+    expect(spellingOfText("\uFEFF\n  <lcl/>")).toBe("xml");
+    expect(spellingOfText("lcl: 1.0\n")).toBe("yaml");
+  });
+});
 
 describe("the address of a page of serve", () => {
   test("gives the root of the session and the document, and nothing for any other page", () => {
@@ -103,7 +112,7 @@ describe("the copy an editable offline file saves of itself", () => {
     const { text, page } = builtPage();
     const source = JSON.parse(elementText(page, "lc-edit")) as FileSource;
     expect(source.mode).toBe("file");
-    expect(source.text).toBe(readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8"));
+    expect(source.text).toBe(readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8"));
     const refilled = fillPage(await ownTemplate(page), {
       title: page.title,
       // The plan as the page holds it, `<` already escaped, so the comparison is of the filling.

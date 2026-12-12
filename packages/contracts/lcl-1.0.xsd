@@ -1,0 +1,1139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The XSD of LCL 1.0: the normative contract of a document of LCL in XML
+     (decision record 39). It is generated from crates/lcl/src/schema/definition.rs by
+     lcl::xml::xsd, so the compiler and this file say the same; do not edit it. The test `xml` of the
+     crate `lcl` fails when the two differ, and writes the file again when the variable
+     LCL_WRITE_SCHEMA is set.
+     What XSD 1.0 cannot say is checked by the compiler, and docs/reference/xml.md lists it. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:lcl="https://github.com/ortisun/lonely-chart/lcl/1.0"
+           targetNamespace="https://github.com/ortisun/lonely-chart/lcl/1.0"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:element name="lcl" type="lcl:File">
+    <xs:annotation>
+      <xs:documentation>A document of LCL 1.0: the root element, which holds every part of the document.</xs:documentation>
+    </xs:annotation>
+    <xs:unique name="identifier">
+      <xs:annotation>
+        <xs:documentation>Every identifier of the document names one thing, across repositories, records of evidence, components, entities, relations, signals, views, appearances, stories, objectives, scenes and checkpoints (LCL-R002).</xs:documentation>
+      </xs:annotation>
+      <xs:selector xpath="lcl:repositories/lcl:repository | lcl:evidence/* | lcl:components/lcl:component | lcl:model/lcl:entities/lcl:entity | lcl:model/lcl:relations/lcl:relation | lcl:model/lcl:signals/lcl:signal | lcl:views/* | lcl:views/*/lcl:appearances/lcl:appearance | lcl:stories/lcl:story | lcl:stories/lcl:story/lcl:objectives/lcl:objective | lcl:stories/lcl:story/lcl:scenes/lcl:scene | .//lcl:checkpoint"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+
+  <xs:complexType name="File">
+    <xs:annotation>
+      <xs:documentation>The fields of the file: `version`, then the parts of the document, each at most once and in any order.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="document" type="lcl:Document" minOccurs="1"/>
+      <xs:element name="imports" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="import" type="lcl:Import" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="generated" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="layer" type="lcl:GeneratedLayer" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="overrides" type="lcl:Overrides" minOccurs="0"/>
+      <xs:element name="repositories" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="repository" type="lcl:Repository" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="evidence" minOccurs="0">
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="source" type="lcl:SourceEvidence"/>
+            <xs:element name="interface" type="lcl:InterfaceEvidence"/>
+            <xs:element name="test" type="lcl:TestEvidence"/>
+            <xs:element name="document" type="lcl:DocumentEvidence"/>
+          </xs:choice>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="components" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="component" type="lcl:Component" minOccurs="0" maxOccurs="unbounded">
+              <xs:key name="state">
+                <xs:annotation>
+                  <xs:documentation>A component names each of its states once (LCL-V018).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:states/lcl:state"/>
+                <xs:field xpath="@name"/>
+              </xs:key>
+              <xs:keyref name="initial-state" refer="lcl:state">
+                <xs:annotation>
+                  <xs:documentation>A component names only the states it declares (LCL-V019).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="."/>
+                <xs:field xpath="@initial"/>
+              </xs:keyref>
+              <xs:keyref name="transition-from" refer="lcl:state">
+                <xs:annotation>
+                  <xs:documentation>A component names only the states it declares (LCL-V019).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:transitions/lcl:transition"/>
+                <xs:field xpath="@from"/>
+              </xs:keyref>
+              <xs:keyref name="transition-to" refer="lcl:state">
+                <xs:annotation>
+                  <xs:documentation>A component names only the states it declares (LCL-V019).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:transitions/lcl:transition"/>
+                <xs:field xpath="@to"/>
+              </xs:keyref>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="model" type="lcl:Model" minOccurs="0"/>
+      <xs:element name="views" minOccurs="0">
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="canvas" type="lcl:CanvasView">
+              <xs:unique name="canvas-entity-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each entity once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@entity"/>
+              </xs:unique>
+              <xs:unique name="canvas-relation-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each relation once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@relation"/>
+              </xs:unique>
+            </xs:element>
+            <xs:element name="mermaid" type="lcl:MermaidView">
+              <xs:unique name="mermaid-entity-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each entity once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@entity"/>
+              </xs:unique>
+              <xs:unique name="mermaid-relation-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each relation once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@relation"/>
+              </xs:unique>
+            </xs:element>
+            <xs:element name="image" type="lcl:ImageView">
+              <xs:unique name="image-entity-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each entity once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@entity"/>
+              </xs:unique>
+              <xs:unique name="image-relation-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each relation once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@relation"/>
+              </xs:unique>
+            </xs:element>
+          </xs:choice>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="stories" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="story" type="lcl:Story" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="ext" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>The data of plugins: one element a plugin, in the plugin's own namespace, https://github.com/ortisun/lonely-chart/lcl/plugin/&lt;name&gt;. The compiler checks its shape.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:any namespace="##other" processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="version" type="lcl:LanguageVersion" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="Document">
+    <xs:annotation>
+      <xs:documentation>The fields of a document.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="required"/>
+    <xs:attribute name="version" type="lcl:Version" use="optional"/>
+    <xs:attribute name="language" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Import">
+    <xs:annotation>
+      <xs:documentation>The fields of an import.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="library" type="xs:string" use="optional"/>
+    <xs:attribute name="theme" type="xs:string" use="optional"/>
+    <xs:attribute name="assets" type="xs:string" use="optional"/>
+    <xs:attribute name="version" type="lcl:Version" use="required"/>
+    <xs:attribute name="as" type="lcl:Identifier" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="GeneratedLayer">
+    <xs:annotation>
+      <xs:documentation>The fields of a generated layer.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="Overrides">
+    <xs:annotation>
+      <xs:documentation>The fields of overrides.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="evidence" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="record" type="lcl:RecordOverride" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="model" type="lcl:ModelOverrides" minOccurs="0"/>
+      <xs:element name="views" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="view" type="lcl:ViewOverride" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+  </xs:complexType>
+
+  <xs:complexType name="RecordOverride">
+    <xs:annotation>
+      <xs:documentation>The fields of an override of a record.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="ModelOverrides">
+    <xs:annotation>
+      <xs:documentation>The fields of overrides of the model.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="entities" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="entity" type="lcl:EntityOverride" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="relations" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="relation" type="lcl:RelationOverride" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+  </xs:complexType>
+
+  <xs:complexType name="EntityOverride">
+    <xs:annotation>
+      <xs:documentation>The fields of an override of an entity.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="description" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="RelationOverride">
+    <xs:annotation>
+      <xs:documentation>The fields of an override of a relation.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="label" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="ViewOverride">
+    <xs:annotation>
+      <xs:documentation>The fields of an override of a view.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="appearances" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="appearance" type="lcl:AppearanceOverride" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="AppearanceOverride">
+    <xs:annotation>
+      <xs:documentation>The fields of an override of an appearance.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="entity" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="relation" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="text" type="xs:string" use="optional"/>
+    <xs:attribute name="hidden" type="lcl:Boolean" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Repository">
+    <xs:annotation>
+      <xs:documentation>The fields of a repository.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="required"/>
+    <xs:attribute name="url" type="lcl:Url" use="optional"/>
+    <xs:attribute name="root" type="lcl:RepositoryPath" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="SourceEvidence">
+    <xs:annotation>
+      <xs:documentation>The fields of evidence of the kind `source`; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="symbol" type="lcl:Symbol" use="required"/>
+    <xs:attribute name="lines" type="lcl:Lines" use="optional"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
+    <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="InterfaceEvidence">
+    <xs:annotation>
+      <xs:documentation>The fields of evidence of the kind `interface`; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="operation" type="lcl:Operation" use="required"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
+    <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="TestEvidence">
+    <xs:annotation>
+      <xs:documentation>The fields of evidence of the kind `test`; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="test" minOccurs="1">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="name" type="xs:string" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
+    <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="DocumentEvidence">
+    <xs:annotation>
+      <xs:documentation>The fields of evidence of the kind `document`; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
+    <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Component">
+    <xs:annotation>
+      <xs:documentation>The fields of a component.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="states" minOccurs="1">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="state" type="lcl:State" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="transitions" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="transition" type="lcl:Transition" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+    <xs:attribute name="initial" type="lcl:Name" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="State">
+    <xs:annotation>
+      <xs:documentation>The fields of a state.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="name" type="lcl:Name" use="required"/>
+    <xs:attribute name="text" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Transition">
+    <xs:annotation>
+      <xs:documentation>The fields of a transition.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="from" type="lcl:Name" use="required"/>
+    <xs:attribute name="to" type="lcl:Name" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="Model">
+    <xs:annotation>
+      <xs:documentation>The fields of a model.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="entities" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="entity" type="lcl:Entity" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="relations" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="relation" type="lcl:Relation" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="signals" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="signal" type="lcl:Signal" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+  </xs:complexType>
+
+  <xs:complexType name="Entity">
+    <xs:annotation>
+      <xs:documentation>The fields of an entity.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="description" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+    <xs:attribute name="component" type="lcl:Qualified" use="optional"/>
+    <xs:attribute name="evidence" type="lcl:Identifiers" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Relation">
+    <xs:annotation>
+      <xs:documentation>The fields of a relation.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="from" type="lcl:Reference" use="required"/>
+    <xs:attribute name="to" type="lcl:Reference" use="required"/>
+    <xs:attribute name="label" type="xs:string" use="optional"/>
+    <xs:attribute name="evidence" type="lcl:Identifiers" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Signal">
+    <xs:annotation>
+      <xs:documentation>The fields of a signal.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="initial" type="lcl:Number" use="optional"/>
+    <xs:attribute name="range" type="lcl:Range" use="optional"/>
+    <xs:attribute name="value" type="lcl:Expression" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="CanvasView">
+    <xs:annotation>
+      <xs:documentation>The fields of view; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="appearances" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="appearance" type="lcl:CanvasAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="size" type="lcl:Size" use="optional"/>
+    <xs:attribute name="background" type="lcl:Color" use="optional"/>
+    <xs:attribute name="layout" type="lcl:LayoutChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="CanvasAppearance">
+    <xs:annotation>
+      <xs:documentation>The fields of an appearance.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="entity" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="relation" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="id" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="members" type="lcl:References" use="optional"/>
+    <xs:attribute name="shape" type="lcl:ShapeChoice" use="optional"/>
+    <xs:attribute name="asset" type="lcl:Qualified" use="optional"/>
+    <xs:attribute name="at" type="lcl:Point" use="optional"/>
+    <xs:attribute name="size" type="lcl:Size" use="optional"/>
+    <xs:attribute name="from" type="lcl:Point" use="optional"/>
+    <xs:attribute name="to" type="lcl:Point" use="optional"/>
+    <xs:attribute name="text" type="xs:string" use="optional"/>
+    <xs:attribute name="fill" type="lcl:Color" use="optional"/>
+    <xs:attribute name="stroke" type="lcl:Color" use="optional"/>
+    <xs:attribute name="stroke-width" type="lcl:Length" use="optional"/>
+    <xs:attribute name="rotate" type="lcl:Angle" use="optional"/>
+    <xs:attribute name="connector" type="lcl:ConnectorChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="MermaidView">
+    <xs:annotation>
+      <xs:documentation>The fields of view; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="appearances" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="appearance" type="lcl:MermaidAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="source" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="MermaidAppearance">
+    <xs:annotation>
+      <xs:documentation>The fields of an appearance.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="entity" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="relation" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="id" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="node" type="xs:string" use="optional"/>
+    <xs:attribute name="edge" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="ImageView">
+    <xs:annotation>
+      <xs:documentation>The fields of view; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="appearances" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="appearance" type="lcl:ImageAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="source" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="ImageAppearance">
+    <xs:annotation>
+      <xs:documentation>The fields of an appearance.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="entity" type="lcl:Reference" use="required"/>
+    <xs:attribute name="region" type="lcl:Region" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="Story">
+    <xs:annotation>
+      <xs:documentation>The fields of a story.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="objectives" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="objective" type="lcl:Objective" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="scenes" minOccurs="1">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="scene" type="lcl:Scene" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+    <xs:attribute name="audience" type="xs:string" use="optional"/>
+    <xs:attribute name="loop" type="lcl:Boolean" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Objective">
+    <xs:annotation>
+      <xs:documentation>The fields of an objective.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="statement" type="xs:string" minOccurs="1"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="Scene">
+    <xs:annotation>
+      <xs:documentation>The fields of a scene.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="actions" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:group ref="lcl:Action" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="choices" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="choice" type="lcl:Choice" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="title" type="xs:string" use="optional"/>
+    <xs:attribute name="view" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="covers" type="lcl:References" use="optional"/>
+    <xs:attribute name="next" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="from-checkpoint" type="lcl:Reference" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="Choice">
+    <xs:annotation>
+      <xs:documentation>The fields of a choice.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="label" type="xs:string" use="required"/>
+    <xs:attribute name="scene" type="lcl:Reference" use="required"/>
+  </xs:complexType>
+
+  <xs:group name="Action">
+    <xs:annotation>
+      <xs:documentation>An action of a scene: one element, named by the action.</xs:documentation>
+    </xs:annotation>
+    <xs:choice>
+      <xs:element name="reveal" type="lcl:RevealAction"/>
+      <xs:element name="hide" type="lcl:HideAction"/>
+      <xs:element name="spotlight" type="lcl:SpotlightAction"/>
+      <xs:element name="fade" type="lcl:FadeAction"/>
+      <xs:element name="move" type="lcl:MoveAction"/>
+      <xs:element name="zoom" type="lcl:ZoomAction"/>
+      <xs:element name="pan" type="lcl:PanAction"/>
+      <xs:element name="transition" type="lcl:TransitionAction"/>
+      <xs:element name="set-state" type="lcl:SetStateAction"/>
+      <xs:element name="set" type="lcl:SetAction"/>
+      <xs:element name="wait" type="lcl:WaitAction"/>
+      <xs:element name="checkpoint" type="lcl:CheckpointAction"/>
+      <xs:element name="together" type="lcl:TogetherAction"/>
+      <xs:element name="then" type="lcl:ThenAction"/>
+    </xs:choice>
+  </xs:group>
+
+  <xs:complexType name="RevealAction">
+    <xs:annotation>
+      <xs:documentation>The action `reveal`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="HideAction">
+    <xs:annotation>
+      <xs:documentation>The action `hide`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="SpotlightAction">
+    <xs:annotation>
+      <xs:documentation>The action `spotlight`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="FadeAction">
+    <xs:annotation>
+      <xs:documentation>The action `fade`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="to" type="lcl:Number" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="MoveAction">
+    <xs:annotation>
+      <xs:documentation>The action `move`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="to" type="lcl:Point" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="ZoomAction">
+    <xs:annotation>
+      <xs:documentation>The action `zoom`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="optional"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="PanAction">
+    <xs:annotation>
+      <xs:documentation>The action `pan`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Targets" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="TransitionAction">
+    <xs:annotation>
+      <xs:documentation>The action `transition`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="to" type="lcl:Reference" use="required"/>
+    <xs:attribute name="effect" type="lcl:EffectChoice" use="optional"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="SetStateAction">
+    <xs:annotation>
+      <xs:documentation>The action `set-state`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="target" type="lcl:Reference" use="required"/>
+    <xs:attribute name="state" type="lcl:Name" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="SetAction">
+    <xs:annotation>
+      <xs:documentation>The action `set`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="signal" type="lcl:Reference" use="required"/>
+    <xs:attribute name="to" type="lcl:NumberOrExpression" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="WaitAction">
+    <xs:annotation>
+      <xs:documentation>The action `wait`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="duration" type="lcl:Duration" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="CheckpointAction">
+    <xs:annotation>
+      <xs:documentation>The action `checkpoint`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="TogetherAction">
+    <xs:annotation>
+      <xs:documentation>The action `together`: the actions it holds, one element each.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:group ref="lcl:Action" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ThenAction">
+    <xs:annotation>
+      <xs:documentation>The action `then`: the actions it holds, one element each.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:group ref="lcl:Action" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:simpleType name="LanguageVersion">
+    <xs:annotation>
+      <xs:documentation>The version of LCL the document is written in. The namespace carries it too.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="1.0"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Angle">
+    <xs:annotation>
+      <xs:documentation>An angle: a number with `deg`, such as `45deg`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?deg"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Boolean">
+    <xs:annotation>
+      <xs:documentation>`true` or `false`, and no other spelling (LCL-S010).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Color">
+    <xs:annotation>
+      <xs:documentation>A color: a hexadecimal color or a color of the theme.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="lcl:HexColor lcl:ThemeColor"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="Duration">
+    <xs:annotation>
+      <xs:documentation>A duration: a number with its unit, `ms` or `s`, such as `400ms` or `1.2s` (LCL-S007, LCL-S008).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?(ms|s)"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Expression">
+    <xs:annotation>
+      <xs:documentation>An expression: a text that starts with `=`, such as `=960 + h * unit`. The compiler checks what it says.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="=(.|\s)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="HexColor">
+    <xs:annotation>
+      <xs:documentation>A hexadecimal color of 3, 4, 6 or 8 digits after `#`, such as `#1F6FEB`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Identifier">
+    <xs:annotation>
+      <xs:documentation>An identifier: lowercase letters from a to z, digits and hyphens, starting with a letter, such as `data-link` (LCL-S009).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9\-]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Identifiers">
+    <xs:annotation>
+      <xs:documentation>Identifiers separated by spaces.</xs:documentation>
+    </xs:annotation>
+    <xs:list itemType="lcl:Identifier"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="Length">
+    <xs:annotation>
+      <xs:documentation>A length in the units of the scene: a number.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Lines">
+    <xs:annotation>
+      <xs:documentation>Lines `first, last` of a file, whole numbers from 1 (LCL-S032). The compiler checks that the first is not after the last.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*0*[1-9][0-9]*\s*,\s*0*[1-9][0-9]*\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Name">
+    <xs:annotation>
+      <xs:documentation>A name local to its part, such as a state of a component: written as an identifier.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9\-]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Number">
+    <xs:annotation>
+      <xs:documentation>A number written with digits and at most one point, such as `1920` or `-0.5`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NumberOrExpression">
+    <xs:annotation>
+      <xs:documentation>A number or an expression.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="lcl:Number lcl:Expression"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="Operation">
+    <xs:annotation>
+      <xs:documentation>An operation: an HTTP method in capitals, one space and a path from `/`, such as `POST /payments` (LCL-S033).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE) /[^\s&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Point">
+    <xs:annotation>
+      <xs:documentation>A point `x, y`, each a number or an expression.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*,\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Qualified">
+    <xs:annotation>
+      <xs:documentation>An identifier, or the alias of an import and an identifier joined by `.`, such as `networking.packet` (LCL-S009).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9\-]*(\.[a-z][a-z0-9\-]*)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Range">
+    <xs:annotation>
+      <xs:documentation>A range `lowest, highest` of two numbers.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*-?[0-9]+(\.[0-9]+)?\s*,\s*-?[0-9]+(\.[0-9]+)?\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Reference">
+    <xs:annotation>
+      <xs:documentation>A reference: an identifier, or a view and an identifier joined by `/`, such as `hosts/receiver-physical` (LCL-S009).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9\-]*(/[a-z][a-z0-9\-]*)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="References">
+    <xs:annotation>
+      <xs:documentation>References separated by spaces.</xs:documentation>
+    </xs:annotation>
+    <xs:list itemType="lcl:Reference"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="Region">
+    <xs:annotation>
+      <xs:documentation>A region `x, y, width, height`, each a number or an expression.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*,\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*,\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*,\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RepositoryPath">
+    <xs:annotation>
+      <xs:documentation>A path inside a repository, relative to its root: parts joined by `/`, none empty, `.` or `..`, no `\`, no `:` in the first part, and no character that hides or reorders text (LCL-S030).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="([^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;.:][^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;:]*|\.[^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;.:][^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;:]*|\.\.[^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;:]+)(/([^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;.][^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*|\.[^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;.][^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*|\.\.[^/\\&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]+))*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Revision">
+    <xs:annotation>
+      <xs:documentation>The full hash of a commit: 40 or 64 lowercase hexadecimal characters (LCL-S031).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{40}|[0-9a-f]{64}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Size">
+    <xs:annotation>
+      <xs:documentation>A size `width, height`, each a number or an expression.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*,\s*(-?[0-9]+(\.[0-9]+)?|=.+)\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Symbol">
+    <xs:annotation>
+      <xs:documentation>Names joined by `.`, such as `PaymentStore.save`, each a letter, `_`, `$` or `#` followed by letters, digits, `_` or `$` (LCL-S035).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-zA-Z_$#][a-zA-Z0-9_$]*(\.[a-zA-Z_$#][a-zA-Z0-9_$]*)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Targets">
+    <xs:annotation>
+      <xs:documentation>What an action acts on: one reference, or several separated by spaces.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction>
+      <xs:simpleType>
+        <xs:list itemType="lcl:Reference"/>
+      </xs:simpleType>
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ThemeColor">
+    <xs:annotation>
+      <xs:documentation>A color of the theme, which the player resolves in the light or the dark theme (LCL-S014).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="foreground"/>
+      <xs:enumeration value="background"/>
+      <xs:enumeration value="muted"/>
+      <xs:enumeration value="accent"/>
+      <xs:enumeration value="blue"/>
+      <xs:enumeration value="orange"/>
+      <xs:enumeration value="teal"/>
+      <xs:enumeration value="vermilion"/>
+      <xs:enumeration value="purple"/>
+      <xs:enumeration value="sky"/>
+      <xs:enumeration value="yellow"/>
+      <xs:enumeration value="gray"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Url">
+    <xs:annotation>
+      <xs:documentation>The `https` address of the home page of a repository, with a host and no user name, password, query or fragment (LCL-S034).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="https://([^:\s?#@/&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;][^\s?#@/&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*|:[^\s?#@/&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*[^0-9:\s?#@/&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;][^\s?#@/&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*)(/[^\s?#&#x9;&#xA;&#xD;&#x7F;-&#x9F;&#x202A;-&#x202E;&#x2066;-&#x2069;&#x200B;&#x200E;&#x200F;&#x61C;&#x2060;&#xFEFF;&#xE0000;-&#xE007F;]*)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Version">
+    <xs:annotation>
+      <xs:documentation>A version MAJOR.MINOR.PATCH, such as `0.1.0`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+\.[0-9]+\.[0-9]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ClaimChoice">
+    <xs:annotation>
+      <xs:documentation>One of `source-backed`, `test-backed`, `documented`, `inferred`, `unverified`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="source-backed"/>
+      <xs:enumeration value="test-backed"/>
+      <xs:enumeration value="documented"/>
+      <xs:enumeration value="inferred"/>
+      <xs:enumeration value="unverified"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="LayoutChoice">
+    <xs:annotation>
+      <xs:documentation>One of `down`, `right`, `up`, `left`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="down"/>
+      <xs:enumeration value="right"/>
+      <xs:enumeration value="up"/>
+      <xs:enumeration value="left"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ShapeChoice">
+    <xs:annotation>
+      <xs:documentation>One of `rectangle`, `ellipse`, `text`, `line`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="rectangle"/>
+      <xs:enumeration value="ellipse"/>
+      <xs:enumeration value="text"/>
+      <xs:enumeration value="line"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ConnectorChoice">
+    <xs:annotation>
+      <xs:documentation>One of `straight`, `elbow`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="straight"/>
+      <xs:enumeration value="elbow"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasingChoice">
+    <xs:annotation>
+      <xs:documentation>One of `linear`, `ease-in`, `ease-out`, `ease-in-out`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="linear"/>
+      <xs:enumeration value="ease-in"/>
+      <xs:enumeration value="ease-out"/>
+      <xs:enumeration value="ease-in-out"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EffectChoice">
+    <xs:annotation>
+      <xs:documentation>One of `morph`, `crossfade`, `zoom`, `cut`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="morph"/>
+      <xs:enumeration value="crossfade"/>
+      <xs:enumeration value="zoom"/>
+      <xs:enumeration value="cut"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

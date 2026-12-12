@@ -59,28 +59,29 @@ prints ([the compiler](../../reference/compiler.md)).
 
 3.  Press **Edit**, beside **Export frame**, or press E. The story pauses, the source opens
     on the left with the cursor on the definition of the current scene,
-    `- id: down-the-sender`, and the focus moves into it.
+    `<scene id="down-the-sender"`, and the focus moves into it. The text is highlighted in
+    its spelling: XML here, as for every golden presentation, and YAML for a `.lcl` file
+    ([Write a document in XML](../language/write-a-document-in-xml.md)).
 
 4.  Change the text. This run added ", layer by layer" to the title of the scene:
 
-    ```yaml
-          - id: down-the-sender
-            title: Down the sender, layer by layer
+    ```xml
+            <scene id="down-the-sender" title="Down the sender, layer by layer" covers="follow-encapsulation">
     ```
 
     Half a second after the last key, the list of scenes reads "Down the sender, layer by
     layer", still at scene 3 and 1.5 seconds, paused. The line under the title of the panel
-    reads "Not saved", then "Saved to document.lcl." a second later.
+    reads "Not saved", then "Saved to document.lcl.xml." a second later.
 
 5.  Check the file. It holds the new title, and the rest of its bytes, comments included,
     are as they were:
 
     ```bash
-    grep -n "Down the sender" edit-demo/document.lcl
+    grep -n "Down the sender" edit-demo/document.lcl.xml
     ```
 
     ```text
-    149:        title: Down the sender, layer by layer
+    165:        <scene id="down-the-sender" title="Down the sender, layer by layer" covers="follow-encapsulation">
     ```
 
 6.  Press Control-Enter or Command-Enter to play the scene from its start, or close the
@@ -207,3 +208,4 @@ The story shows the last version that worked." after each compile, and each save
 | Date | What changed |
 |---|---|
 | 2026-12-12 | First written, with the editor of a presentation ([the note](../../verification/2026-12-12-editing-a-presentation.md)). |
+| 2026-12-12 | The OSI Model is edited in XML, its primary spelling, which the source is highlighted in ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)); the line of the file was checked on a copy, the page in the browser was not run again. |

@@ -18,7 +18,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 |---|---|---|
 | 1 | [The documents follow one standard, ordered by learning and by date](0001-the-documents-follow-one-standard.md) | Accepted |
 | 2 | [One compiler, written in Rust, runs natively and in the browser](0002-one-compiler-in-rust-for-native-and-browser.md) | Accepted |
-| 3 | [LCL is a strict subset of YAML, read by the project's own lossless parser](0003-lcl-is-a-strict-subset-of-yaml.md) | Accepted |
+| 3 | [LCL is a strict subset of YAML, read by the project's own lossless parser](0003-lcl-is-a-strict-subset-of-yaml.md) | Amended by 39 |
 | 4 | [The project folder is the first storage, and the server comes with teams](0004-the-project-folder-is-the-first-storage.md) | Accepted |
 | 5 | [The editor is built on the product's own scene graph, not on a canvas kit](0005-the-editor-is-built-on-the-product-scene-graph.md) | Accepted |
 | 6 | [Generated content and human edits live in separate layers](0006-generated-content-and-edits-live-in-separate-layers.md) | Superseded by 34 |
@@ -45,7 +45,8 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 36 | [A repository's code runs only inside the sandbox of the operating system](0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md) | Accepted |
 | 37 | [An offline file carries its source and the compiler](0037-an-offline-file-carries-its-source-and-the-compiler.md) | Accepted |
 | 38 | [A product mark is drawn as its owner draws it](0038-a-product-mark-is-drawn-as-its-owner-draws-it.md) | Accepted |
-| 39 | [The technology icons are Tabler's, compiled into the compiler](0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md) | Accepted |
+| 39 | [XML is the primary syntax of LCL, and its XSD is the normative contract of a document](0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) | Accepted |
+| 40 | [The technology icons are Tabler's, compiled into the compiler](0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before

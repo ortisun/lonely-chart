@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="blank" title="Blank" language="en"/>
+
+  <!-- A template of lonely-chart: one view, one story and one scene, with nothing in them yet.
+       The studio gives it the title its author chooses. -->
+  <model>
+    <entities/>
+  </model>
+
+  <views>
+    <canvas id="canvas" size="1920, 1080">
+      <appearances/>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="Blank">
+      <scenes>
+        <scene id="first-scene" title="First scene" view="canvas">
+          <actions/>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

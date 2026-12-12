@@ -615,7 +615,7 @@ hands the same timeline or plan to `TimelinePlayer` or `Player`.
 
 ```mermaid
 flowchart LR
-    golden["examples/golden/*/document.lcl"] -- "lonely-chart build,<br/>when the page is built" --> stories["virtual:golden-stories"]
+    golden["examples/golden/*/document.lcl.xml"] -- "lonely-chart build,<br/>when the page is built" --> stories["virtual:golden-stories"]
     gallery["the gallery"] --> page["the showroom<br/>(index.html)"]
     specimens["the specimens,<br/>one file per area"] --> page
     assets["libraries/assets/*/*.svg"] -- "import.meta.glob" --> page
@@ -731,6 +731,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The slide show: its layer over the player, its interface, and the rules of its clock, canvas and screen ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |

@@ -24,7 +24,7 @@ import { type Arrangement, arrange, type Placed, spokenArrangement } from "./ali
 import { connectable, connection, targetsOf } from "./connect.ts";
 import { type EditableText, editableText, spokenText, textOperations } from "./text.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
-import { grouping, mentionsOf, ungroupOperations, ungroupable } from "./group.ts";
+import { grouping, mentionsOf, spellingOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
@@ -459,9 +459,11 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         setSpoken(found.refused);
         return;
       }
+      // The text a paste writes back: in a document of XML, the compiler gives it on one line
+      // of YAML, the language of a transaction's value.
       const textOf = async (path: string) => {
         const place = await editor.locate(path);
-        return editor.getState().source.slice(place.start?.index ?? 0, place.end?.index ?? 0);
+        return place.text ?? editor.getState().source.slice(place.start?.index ?? 0, place.end?.index ?? 0);
       };
       void Promise.all(
         found.map(async (each) => ({
@@ -557,7 +559,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const source = editor.getState().source;
       void Promise.all(mentionsOf(source, group.name).map(async (each) => ({ ...each, path: (await editor.pathAt(each.start)).path ?? null }))).then((mentions) => {
         if (editor.getState().source !== source) return;
-        const operations = ungroupOperations(group, mentions);
+        const operations = ungroupOperations(group, mentions, spellingOf(source));
         if ("refused" in operations) {
           setSpoken(operations.refused);
           return;

@@ -199,7 +199,7 @@ by the word, before those only tagged with it.
 
 ## What follows
 
-*   [Decision record 39](../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
+*   [Decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)
     states the source, the way the set ships and the budget.
 *   [The asset sets](../reference/assets.md), [the icon catalog](../reference/icon-catalog.md)
     and [Place an asset on a canvas](../guide/language/place-an-asset.md) state the figures

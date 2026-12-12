@@ -36,7 +36,7 @@ use crate::lowering::Plan;
 use crate::resolution::occurrences;
 use crate::schema::key_orders;
 use crate::span::Span;
-use crate::syntax::{Node, NodeKind, SyntaxTree, TokenKind, is_name, parse};
+use crate::syntax::{Node, NodeKind, Syntax, SyntaxTree, TokenKind, is_name, parse, parse_as};
 
 /// An ordered list of operations, applied whole or not at all.
 #[derive(
@@ -301,8 +301,12 @@ pub(crate) fn apply_tree(
                     .to_owned(),
             ));
         }
-        let text = splice_one(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?;
-        tree = parse(&text);
+        let text = if tree.syntax == Syntax::Xml && !matches!(operation, Operation::Splice { .. }) {
+            through_yaml(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?
+        } else {
+            splice_one(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?
+        };
+        tree = parse_as(&text, tree.syntax);
     }
     undo.reverse();
     if diagnostic::has_error(&tree.diagnostics) {
@@ -409,6 +413,87 @@ fn splice_one(
         text.replace_range(splice.start..splice.end, &splice.text);
     }
     Ok(text)
+}
+
+/// Apply an operation by path to a document of XML: the editor of YAML applies it to the
+/// same document written in YAML, which has the same paths, and the result is written in
+/// XML again, so its comments stay. The change is recorded as the one splice from the first
+/// byte that differs to the last, so on a document in the canonical form only the edited
+/// part changes; a document in another form is written in the canonical form by its first
+/// edit.
+fn through_yaml(
+    tree: &SyntaxTree,
+    operation: &Operation,
+    options: Options,
+    done: &mut Vec<Operation>,
+    undo: &mut Vec<Operation>,
+) -> Result<String, String> {
+    let yaml = crate::convert::write(tree, Syntax::Yaml)?;
+    let (mut ignored_done, mut ignored_undo) = (Vec::new(), Vec::new());
+    let edited = splice_one(
+        &parse_as(&yaml, Syntax::Yaml),
+        operation,
+        Options {
+            utf16: false,
+            ..options
+        },
+        &mut ignored_done,
+        &mut ignored_undo,
+    )?;
+    let edited = parse_as(&edited, Syntax::Yaml);
+    if diagnostic::has_error(&edited.diagnostics) {
+        return Err(
+            "The value would leave the document unreadable. Write it as LCL, such as `[960, 540]` or `{id: pod}`."
+                .to_owned(),
+        );
+    }
+    let location = crate::xml::schema_location_of(&tree.source);
+    let written = crate::xml::write::document(
+        &edited,
+        location.as_deref().unwrap_or(crate::xml::SCHEMA_LOCATION),
+    )?;
+    let old = tree.source.as_str();
+    let mut start = old
+        .bytes()
+        .zip(written.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !old.is_char_boundary(start) || !written.is_char_boundary(start) {
+        start -= 1;
+    }
+    let mut common_end = old[start..]
+        .bytes()
+        .rev()
+        .zip(written[start..].bytes().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !old.is_char_boundary(old.len() - common_end)
+        || !written.is_char_boundary(written.len() - common_end)
+    {
+        common_end -= 1;
+    }
+    let (old_end, new_end) = (old.len() - common_end, written.len() - common_end);
+    let count = |piece: &str| {
+        if options.utf16 {
+            piece.encode_utf16().count()
+        } else {
+            piece.len()
+        }
+    };
+    let at = count(&old[..start]);
+    let replaced = &old[start..old_end];
+    let inserted = &written[start..new_end];
+    undo.push(Operation::Splice {
+        start: at,
+        end: at + count(inserted),
+        text: replaced.to_owned(),
+    });
+    done.push(Operation::Splice {
+        start: at,
+        end: at + count(replaced),
+        text: inserted.to_owned(),
+    });
+    Ok(written)
 }
 
 /// The byte where a count of UTF-16 units falls, or `None` past the end or inside a

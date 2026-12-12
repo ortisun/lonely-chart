@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P024",
+      "message": "`<model>` holds elements and attributes, not text, and `The entities go here.` is text. Put it in an attribute or in the element that takes it.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 26,
+          "line": 8
+        },
+        "start": {
+          "column": 5,
+          "line": 8
+        },
+        "text": "The entities go here."
+      }
+    }
+  ],
+  "summary": "Text inside a part that holds only elements is refused, since it would be lost.",
+  "xsd": "refuses"
+}

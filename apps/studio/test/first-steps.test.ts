@@ -8,7 +8,7 @@ import { FIRST_STEPS_KEPT, FIRST_STEPS_PREFERENCE, firstSteps, isBlank, keepFirs
 
 const repository = resolve(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(resolve(repository, path), "utf8");
-const BLANK = read("libraries/templates/blank/document.lcl");
+const BLANK = read("libraries/templates/blank/document.lcl.xml");
 let compiler: Compiler;
 
 beforeAll(async () => {
@@ -23,8 +23,8 @@ function planOf(source: string): Plan {
 
 /** The blank template with `text` put in place of an empty list. */
 const blankWith = (from: string, to: string) => BLANK.replace(from, to);
-const BOX = "  entities:\n    - {id: a, title: A}\n    - {id: b, title: B}\n  relations:\n    - {id: ab, from: a, to: b}";
-const SHOWN = "    appearances:\n      - {entity: a, shape: rectangle, at: [100, 100], size: [320, 200]}\n      - {entity: b, shape: rectangle, at: [600, 100], size: [320, 200]}";
+const BOX = '    <entities>\n      <entity id="a" title="A"/>\n      <entity id="b" title="B"/>\n    </entities>\n    <relations>\n      <relation id="ab" from="a" to="b"/>\n    </relations>';
+const SHOWN = '      <appearances>\n        <appearance entity="a" shape="rectangle" at="100, 100" size="320, 200"/>\n        <appearance entity="b" shape="rectangle" at="600, 100" size="320, 200"/>\n      </appearances>';
 
 describe("the first steps", () => {
   test("are three, none done on the blank template, which is blank", () => {
@@ -38,20 +38,20 @@ describe("the first steps", () => {
   });
 
   test("tick from the plan: a box shown, then a connector, then a reveal in a later scene", () => {
-    const shown = blankWith("  entities: []", BOX).replace("    appearances: []", SHOWN);
+    const shown = blankWith("    <entities/>", BOX).replace("      <appearances/>", SHOWN);
     expect(firstSteps(planOf(shown)).map((step) => step.done)).toEqual([true, false, false]);
     expect(isBlank(planOf(shown))).toBe(false);
-    const joined = shown.replace("size: [320, 200]}\n\n", "size: [320, 200]}\n      - {relation: ab}\n\n");
+    const joined = shown.replace('size="320, 200"/>\n      </appearances>', 'size="320, 200"/>\n        <appearance relation="ab"/>\n      </appearances>');
     expect(firstSteps(planOf(joined)).map((step) => step.done)).toEqual([true, true, false]);
     // A reveal in the first scene does not tick the third step; one in a later scene does.
-    const first = joined.replace("        actions: []", "        actions:\n          - reveal: a");
+    const first = joined.replace("          <actions/>", '          <actions>\n            <reveal target="a"/>\n          </actions>');
     expect(firstSteps(planOf(first)).map((step) => step.done)).toEqual([true, true, false]);
-    const later = `${joined.trimEnd()}\n      - id: second\n        view: canvas\n        actions:\n          - reveal: b\n`;
+    const later = joined.replace("        </scene>\n      </scenes>", '        </scene>\n        <scene id="second" view="canvas">\n          <actions>\n            <reveal target="b"/>\n          </actions>\n        </scene>\n      </scenes>');
     expect(firstSteps(planOf(later)).map((step) => step.done)).toEqual([true, true, true]);
   });
 
   test("are all done in the golden presentation of the OSI Model, which is not blank", () => {
-    const plan = planOf(read("examples/golden/osi-model/document.lcl"));
+    const plan = planOf(read("examples/golden/osi-model/document.lcl.xml"));
     expect(firstSteps(plan).every((step) => step.done)).toBe(true);
     expect(isBlank(plan)).toBe(false);
   });

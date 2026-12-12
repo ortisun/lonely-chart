@@ -7,10 +7,10 @@ import type { Operation } from "@lonely-chart/contracts";
 import type { CompilerSession } from "@lonely-chart/editor";
 
 import manifest from "../../../libraries/templates/templates.json" with { type: "json" };
-import aProcessWithADecision from "../../../libraries/templates/a-process-with-a-decision/document.lcl?raw";
-import anOrderOnTheWeb from "../../../libraries/templates/an-order-on-the-web/document.lcl?raw";
-import blank from "../../../libraries/templates/blank/document.lcl?raw";
-import partsOfAWhole from "../../../libraries/templates/parts-of-a-whole/document.lcl?raw";
+import aProcessWithADecision from "../../../libraries/templates/a-process-with-a-decision/document.lcl.xml?raw";
+import anOrderOnTheWeb from "../../../libraries/templates/an-order-on-the-web/document.lcl.xml?raw";
+import blank from "../../../libraries/templates/blank/document.lcl.xml?raw";
+import partsOfAWhole from "../../../libraries/templates/parts-of-a-whole/document.lcl.xml?raw";
 
 /** A template, as its manifest describes it, with its text. */
 export interface Template {
@@ -46,7 +46,7 @@ export const TEMPLATES: readonly Template[] = manifest.templates.map((entry) => 
 /** The longest title a new story takes, in characters. */
 export const TITLE_MAX = 120;
 
-/** The longest name a new file takes before `.lcl`, in characters. */
+/** The longest name a new file takes before `.lcl.xml`, in characters. */
 const NAME_MAX = 60;
 
 /**
@@ -91,32 +91,36 @@ export function nameOf(title: string): string {
 }
 
 /**
- * The first name of a new document that no document of the folder has: `<name>.lcl`, then
- * `<name>-2.lcl`, `<name>-3.lcl`.
+ * The first name of a new document that no document of the folder has: `<name>.lcl.xml`,
+ * then `<name>-2.lcl.xml`, `<name>-3.lcl.xml`. A new document is written in XML, the primary
+ * spelling of LCL (decision record 39), and a name a document of YAML holds, `<name>.lcl`,
+ * is taken too, so that two documents never share a name.
  *
  * @example
- * freeFileName("Payments", ["payments.lcl", "payments-2.lcl"]); // "payments-3.lcl"
+ * freeFileName("Payments", ["payments.lcl.xml", "payments-2.lcl"]); // "payments-3.lcl.xml"
  */
 export function freeFileName(title: string, taken: Iterable<string>): string {
-  const used = new Set(taken);
+  const used = new Set([...taken].map((file) => file.replace(/\.lcl(\.xml)?$/, "")));
   const name = nameOf(title);
-  let file = `${name}.lcl`;
-  for (let count = 2; used.has(file); count += 1) file = `${name}-${count}.lcl`;
-  return file;
+  let stem = name;
+  for (let count = 2; used.has(stem); count += 1) stem = `${name}-${count}`;
+  return `${stem}.lcl.xml`;
 }
 
 /**
  * The name after a file name that turned out to be taken, when a file appeared at it since
- * the list was read: `<name>-2.lcl` after `<name>.lcl`, `<name>-3.lcl` after `<name>-2.lcl`.
+ * the list was read, in the same spelling: `<name>-2.lcl.xml` after `<name>.lcl.xml`,
+ * `<name>-3.lcl` after `<name>-2.lcl`.
  *
  * @example
- * nextFileName("payments.lcl"); // "payments-2.lcl"
+ * nextFileName("payments.lcl.xml"); // "payments-2.lcl.xml"
  * nextFileName("payments-2.lcl"); // "payments-3.lcl"
  */
 export function nextFileName(file: string): string {
-  const name = file.replace(/\.lcl$/, "");
+  const extension = file.endsWith(".lcl.xml") ? ".lcl.xml" : ".lcl";
+  const name = file.slice(0, file.length - (file.endsWith(extension) ? extension.length : 0));
   const numbered = /^(.*)-(\d+)$/.exec(name);
-  return numbered ? `${numbered[1]}-${Number(numbered[2]) + 1}.lcl` : `${name}-2.lcl`;
+  return numbered ? `${numbered[1]}-${Number(numbered[2]) + 1}${extension}` : `${name}-2${extension}`;
 }
 
 /** The text of a new document, or why it could not be made. */
@@ -129,7 +133,7 @@ export type Made = { readonly text: string } | { readonly refused: string };
  *
  * @example
  * await madeFrom(session, TEMPLATES[0], "Payments");
- * // { text: "lcl: 1.0\ndocument:\n  id: payments\n  title: Payments\n…" }
+ * // { text: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<lcl …>\n  <document id=\"payments\" title=\"Payments\" …/>\n…" }
  */
 export async function madeFrom(session: CompilerSession, template: Template, title: string): Promise<Made> {
   const problem = titleProblem(title);

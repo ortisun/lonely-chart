@@ -172,7 +172,9 @@ fn the_source_of_every_step_of_every_valid_fixture_and_golden_presentation_locat
     let mut steps = 0;
     for folder in folders {
         let folder = folder.expect("an entry").path();
-        let Ok(source) = std::fs::read_to_string(folder.join("document.lcl")) else {
+        let Ok(source) = std::fs::read_to_string(folder.join("document.lcl"))
+            .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
+        else {
             continue;
         };
         let Some(plan) = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone())).plan

@@ -6,6 +6,10 @@
 //! Every pass is built. [`compile`] gives the diagnostics and, for a document with no
 //! error, the plan of [`lowering`].
 //!
+//! A document is written in XML, the primary spelling, or in YAML, which is also accepted
+//! ([`Syntax`]); both are read into the same tree, so every pass after the parse is shared
+//! ([`xml`], [`convert`]).
+//!
 //! ```
 //! let tree = lcl::parse("lcl: 1.0\ndocument:\n\tid: x\n");
 //! let codes: Vec<&str> = tree.diagnostics.iter().map(|d| d.code).collect();
@@ -14,6 +18,7 @@
 //! ```
 
 pub mod assets;
+pub mod convert;
 pub mod diagnostic;
 pub mod didactic;
 pub mod evidence;
@@ -30,10 +35,11 @@ pub mod span;
 mod story;
 pub mod syntax;
 pub mod transaction;
+pub mod xml;
 
 pub use diagnostic::{Diagnostic, Severity};
 pub use span::{LineIndex, Position, Span};
-pub use syntax::{SyntaxTree, parse};
+pub use syntax::{Syntax, SyntaxTree, parse};
 
 /// Read bytes as a source text. Text that is not UTF-8 is read with replacement characters
 /// and reported with `LCL-P015` at the first byte that is not valid.
@@ -142,6 +148,22 @@ pub fn compile_in(source: &str, package: &dyn resolution::Package) -> Compilatio
     run(source, Some(package))
 }
 
+/// Run every pass, as [`compile_in`] does, on a text read in the spelling its file's
+/// extension gives rather than the one its first character gives ([`Syntax::of_path`]).
+///
+/// ```
+/// use lcl::Syntax;
+///
+/// let yaml = "lcl: 1.0\ndocument:\n  id: x\n  title: y\n";
+/// let folder = lcl::resolution::Folder(".".into());
+/// let compilation = lcl::compile_as(yaml, Syntax::Xml, &folder);
+/// assert_eq!(compilation.diagnostics[0].code, "LCL-P018"); // not XML
+/// ```
+#[must_use]
+pub fn compile_as(source: &str, syntax: Syntax, package: &dyn resolution::Package) -> Compilation {
+    run_tree(&syntax::parse_as(source, syntax), Some(package))
+}
+
 fn run(source: &str, package: Option<&dyn resolution::Package>) -> Compilation {
     run_tree(&parse(source), package)
 }
@@ -209,6 +231,9 @@ pub(crate) fn run_tree(
         made.place(&mut later);
     }
     diagnostics.extend(later);
+    if tree.syntax == Syntax::Xml {
+        xml::adapt(&mut diagnostics);
+    }
     diagnostic::sort(&mut diagnostics);
     limit(&mut diagnostics);
     Compilation { diagnostics, plan }

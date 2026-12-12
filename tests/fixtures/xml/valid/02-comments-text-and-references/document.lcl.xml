@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <!-- A comment before a part belongs to it, and the formatter keeps it there. -->
+  <document id="written-by-hand" title="Quotes &amp; references: &lt;tags&gt;, &#x2192; and &quot;more&quot;" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="sender" title='Sender, in single quotes'>
+        <description><![CDATA[A text in CDATA keeps <angle brackets> and & as they are.]]></description>
+      </entity>
+      <entity id="receiver"
+              title="Receiver">
+        <!-- A comment inside a part, before a field written as an element. -->
+        <description>A description
+          on two lines keeps its line break.</description>
+      </entity>
+    </entities>
+    <relations>
+      <relation id="sends-to" from="sender" to="receiver" label="sends"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="wire" size=" 1920 ,1080 ">
+      <appearances>
+        <appearance entity="sender" shape="rectangle" at="320, 480" size="360, 120" text="Sender"/>
+        <appearance entity="receiver" shape="rectangle" at="=320 + 920, 480" size="360, 120" text="Receiver"/>
+        <appearance relation="sends-to" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="anyone">
+      <objectives>
+        <objective id="see-the-message">
+          <statement>See that a message goes from the sender to the receiver.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="only-scene" view="wire" covers="see-the-message">
+          <actions>
+            <reveal target="sender receiver"/>
+            <together>
+              <reveal target="sends-to" duration="400ms"/>
+              <spotlight target="receiver"/>
+            </together>
+            <wait duration="1s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+<!-- A comment after the root element is kept too. -->

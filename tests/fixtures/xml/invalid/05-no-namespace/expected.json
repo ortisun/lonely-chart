@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P022",
+      "message": "`<lcl>` is in no namespace. A document of LCL 1.0 starts with `<lcl xmlns=\"https://github.com/ortisun/lonely-chart/lcl/1.0\" version=\"1.0\">`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 5,
+          "line": 2
+        },
+        "start": {
+          "column": 2,
+          "line": 2
+        },
+        "text": "lcl"
+      }
+    }
+  ],
+  "summary": "A root element in no namespace is not a document of LCL.",
+  "xsd": "refuses"
+}

@@ -207,7 +207,7 @@ drawn with the icons owes no credit on its slides.
 
 The set holds no logo of a company or a product. Tabler's category Brand, which redraws
 other companies' logos, is not imported, because a logo redrawn is still its owner's
-trademark ([decision record 39](../../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
+trademark ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
 To name a product, draw it with an icon and write its name in `text`, as
 `{asset: icons.database, text: PostgreSQL}`, or show its mark when a set holds one, below.
 
@@ -327,6 +327,6 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
-| 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 39](../../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
+| 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | "Show a product by its mark", with fixtures 100 and 101 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Written, with fixtures 60 to 63 ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

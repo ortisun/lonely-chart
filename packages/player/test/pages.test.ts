@@ -45,6 +45,19 @@ describe("the golden documents the pages compile", () => {
     expect(() => goldenDocuments(repository)).toThrow(/linked[/\\]document\.lcl is not a regular file/);
   });
 
+  test("a folder's document in XML is found before one in YAML, and the repository's goldens are in XML", () => {
+    const repository = mkdtempSync(join(tmpdir(), "lonely-chart-repository-"));
+    const golden = join(repository, "examples", "golden");
+    mkdirSync(join(golden, "both"), { recursive: true });
+    mkdirSync(join(golden, "yaml"));
+    writeFileSync(join(golden, "both", "document.lcl.xml"), "<lcl/>\n");
+    writeFileSync(join(golden, "both", "document.lcl"), "lcl: 1.0\n");
+    writeFileSync(join(golden, "yaml", "document.lcl"), "lcl: 1.0\n");
+    expect(goldenDocuments(repository)).toEqual([join(golden, "both", "document.lcl.xml"), join(golden, "yaml", "document.lcl")]);
+    const ours = goldenDocuments(resolve(player, "../.."));
+    expect(ours.map((document) => document.split(/[\\/]/).slice(-2).join("/"))).toEqual(["kubernetes-internals/document.lcl.xml", "osi-model/document.lcl.xml"]);
+  });
+
   test("the references of the diagram gallery follow the same rule", () => {
     const outside = mkdtempSync(join(tmpdir(), "lonely-chart-outside-"));
     writeFileSync(join(outside, "secret.lcl"), "lcl: 1.0\n");

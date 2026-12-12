@@ -59,7 +59,7 @@ The work is three branches, each merged when its checks pass:
 
 1.  **The technology icons.** `lonely-chart/icons`, 1,430 outline icons of Tabler under MIT,
     with the importer, the license text that travels with every page, and the catalog
-    ([decision record 39](../../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md),
+    ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md),
     [the icon catalog](../../reference/icon-catalog.md)).
 2.  **The name badges.** A new kind of drawing: a product's name in the project's typography,
     with its color, for the 3,477 products, with a decision record of its own.

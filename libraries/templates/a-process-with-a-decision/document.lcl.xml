@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-process-with-a-decision" title="A process with a decision" language="en"/>
+
+  <!-- A template of lonely-chart: a process whose story asks the viewer to choose a way, then
+       brings both ways back to the same end. Rename the steps and the question. -->
+  <model>
+    <entities>
+      <entity id="request" title="A request">
+        <description>What a customer asks the help desk</description>
+      </entity>
+      <entity id="desk" title="Help desk">
+        <description>The first people who answer</description>
+      </entity>
+      <entity id="question" title="Can it be solved at once?">
+        <description>The decision of the process</description>
+      </entity>
+      <entity id="expert" title="Expert">
+        <description>Who answers what the desk cannot</description>
+      </entity>
+      <entity id="closed" title="Closed">
+        <description>The end of the process, whichever way it took</description>
+      </entity>
+    </entities>
+    <relations>
+      <relation id="arrives" from="request" to="desk"/>
+      <relation id="decides" from="desk" to="question"/>
+      <relation id="solves" from="question" to="closed" label="yes"/>
+      <relation id="escalates" from="question" to="expert" label="no"/>
+      <relation id="answers" from="expert" to="closed"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="process" size="1920, 1080">
+      <appearances>
+        <appearance id="process-title" shape="text" at="560, 80" size="800, 60" text="A request to the help desk"/>
+        <appearance entity="request" shape="ellipse" at="120, 440" size="260, 160" text="A request"/>
+        <appearance entity="desk" shape="rectangle" at="500, 440" size="300, 160" text="Help desk"/>
+        <appearance entity="question" shape="rectangle" at="920, 420" size="340, 200" text="Can it be solved at once?"/>
+        <appearance entity="expert" shape="rectangle" at="1000, 760" size="300, 160" text="Expert"/>
+        <appearance entity="closed" shape="ellipse" at="1500, 440" size="260, 160" text="Closed"/>
+        <appearance relation="arrives" connector="straight"/>
+        <appearance relation="decides" connector="straight"/>
+        <appearance relation="solves" connector="straight"/>
+        <appearance relation="escalates" connector="straight"/>
+        <appearance relation="answers" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="A process with a decision">
+      <objectives>
+        <objective id="follow-a-request">
+          <statement>Say what happens to a request the desk can solve, and to one it cannot.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="a-request-arrives" title="A request arrives" view="process" covers="follow-a-request">
+          <actions>
+            <reveal target="process-title"/>
+            <reveal target="request"/>
+            <reveal target="arrives desk"/>
+            <reveal target="decides question"/>
+          </actions>
+          <choices>
+            <choice label="It is solved at once" scene="solved-at-once"/>
+            <choice label="It needs an expert" scene="to-an-expert"/>
+          </choices>
+        </scene>
+
+        <scene id="solved-at-once" title="Solved at once" covers="follow-a-request" next="the-end">
+          <actions>
+            <reveal target="solves closed"/>
+            <spotlight target="question closed"/>
+          </actions>
+        </scene>
+
+        <scene id="to-an-expert" title="To an expert" covers="follow-a-request" next="the-end">
+          <actions>
+            <reveal target="escalates expert"/>
+            <reveal target="answers closed"/>
+            <spotlight target="expert closed"/>
+          </actions>
+        </scene>
+
+        <scene id="the-end" title="The end" covers="follow-a-request">
+          <actions>
+            <spotlight target="closed"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

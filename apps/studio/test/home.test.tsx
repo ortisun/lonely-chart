@@ -115,7 +115,7 @@ const press = (button: Element | null | undefined) => {
 };
 const button = (name: string) => [...document.querySelectorAll("button")].find((each) => each.textContent === name);
 
-const OSI = readFileSync(resolve(import.meta.dirname, "../../../examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(import.meta.dirname, "../../../examples/golden/osi-model/document.lcl.xml"), "utf8");
 
 describe("the home page", () => {
   test("offers the blank template and the three of decision 22, each with its picture, pattern and scenes", async () => {
@@ -189,11 +189,11 @@ describe("a story from a template", () => {
     expect(titleField()?.value).toBe("An order on the web");
     // The field takes the focus on a frame jsdom does not run; the run in Chrome checks it.
     type(titleField() as HTMLInputElement, "How a café takes an order");
-    expect(dialog()?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl in stories.");
+    expect(dialog()?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl.xml in stories.");
     press(button("Create"));
     await settle(10);
-    expect(opened).toEqual([`${ROOT}studio/?path=how-a-cafe-takes-an-order.lcl`]);
-    const written = fake.files.get("how-a-cafe-takes-an-order.lcl") ?? "";
+    expect(opened).toEqual([`${ROOT}studio/?path=how-a-cafe-takes-an-order.lcl.xml`]);
+    const written = fake.files.get("how-a-cafe-takes-an-order.lcl.xml") ?? "";
     expect(compiler.compile(written).plan?.document).toMatchObject({ id: "how-a-cafe-takes-an-order", title: "How a café takes an order" });
   });
 
@@ -202,13 +202,13 @@ describe("a story from a template", () => {
     await render(fake);
     await settle(10);
     // Another program writes the file after the list was read.
-    fake.files.set("parts-of-a-whole.lcl", "lcl: 1.0\n");
+    fake.files.set("parts-of-a-whole.lcl.xml", "<lcl/>\n");
     press(cards()[2]);
     press(button("Create"));
     await settle(10);
-    expect(fake.puts).toEqual(["parts-of-a-whole.lcl", "parts-of-a-whole-2.lcl"]);
-    expect(fake.files.get("parts-of-a-whole.lcl")).toBe("lcl: 1.0\n");
-    expect(opened).toEqual([`${ROOT}studio/?path=parts-of-a-whole-2.lcl`]);
+    expect(fake.puts).toEqual(["parts-of-a-whole.lcl.xml", "parts-of-a-whole-2.lcl.xml"]);
+    expect(fake.files.get("parts-of-a-whole.lcl.xml")).toBe("<lcl/>\n");
+    expect(opened).toEqual([`${ROOT}studio/?path=parts-of-a-whole-2.lcl.xml`]);
   });
 
   test("from the blank template needs a title, and says why once the field is touched", async () => {
@@ -226,8 +226,8 @@ describe("a story from a template", () => {
       (dialog()?.querySelector("form") as HTMLFormElement).requestSubmit();
     });
     await settle(10);
-    expect(opened).toEqual([`${ROOT}studio/?path=payments.lcl`]);
-    expect(compiler.compile(fake.files.get("payments.lcl") ?? "").diagnostics).toEqual([]);
+    expect(opened).toEqual([`${ROOT}studio/?path=payments.lcl.xml`]);
+    expect(compiler.compile(fake.files.get("payments.lcl.xml") ?? "").diagnostics).toEqual([]);
   });
 
   test("says what failed and keeps the dialog when serve refuses", async () => {
@@ -242,7 +242,7 @@ describe("a story from a template", () => {
     press(button("Create"));
     await settle(10);
     expect(opened).toEqual([]);
-    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe("lonely-chart serve does not make an-order-on-the-web.lcl in this folder. Serve a folder you can write in, then press Create.");
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe("lonely-chart serve does not make an-order-on-the-web.lcl.xml in this folder. Serve a folder you can write in, then press Create.");
     press(button("Cancel"));
     expect(dialog()).toBeNull();
   });

@@ -99,7 +99,7 @@ fn giving_one_box_a_place_moves_none_of_the_others() {
 #[test]
 fn a_view_whose_boxes_all_write_at_is_not_laid_out() {
     let source =
-        std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl"))
+        std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl.xml"))
             .expect("the golden presentation reads");
     let plan = plan(&source);
     for view in &plan.views {

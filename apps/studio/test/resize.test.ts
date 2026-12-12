@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type Resizable, SMALLEST_SIDE, resizable, resizeOperations, resized, resizedPlan, writesAt } from "../src/resize.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 
 let compiler: Compiler;
 let plan: Plan;
@@ -52,7 +52,7 @@ describe("what a handle resizes", () => {
     expect(operations.map((each) => each.op === "set" && each.path)).toEqual(["views/stack/appearances/transport/at", "views/stack/appearances/transport/size"]);
     compiler.open(OSI);
     expect(compiler.apply({ operations, acceptUnparsed: false }).applied).toBeTruthy();
-    expect(compiler.source()).toContain("{entity: transport, shape: rectangle, at: [800, 510], size: [360, 80], text: 4 Transport}");
+    expect(compiler.source()).toContain('<appearance entity="transport" shape="rectangle" at="800, 510" size="360, 80" text="4 Transport"/>');
     // A box automatic layout placed is given its place with its size, so it stays where it stands.
     expect(writesAt(plan, transport.path)).toBe(true);
     expect(resizeOperations(transport, resized(transport, "se", 40, 20, false), false)).toHaveLength(2);

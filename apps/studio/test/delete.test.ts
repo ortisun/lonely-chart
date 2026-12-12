@@ -11,7 +11,7 @@ import { type Deletion, deletion, spokenDeletion } from "../src/delete.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const WIRE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 
 let compiler: Compiler;
 let wire: Plan;
