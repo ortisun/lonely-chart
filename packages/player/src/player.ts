@@ -29,6 +29,7 @@ import {
 } from "@lonely-chart/visual-runtime";
 
 import { type ExportFormat, type ExportMenu, exportMenu, exportName, saveFile } from "./export-menu.ts";
+import { type ShowScreen, SlideShow, type SlideShowState } from "./presentation.ts";
 import { rendererTheme } from "./theme.ts";
 
 /** What the player shows at one moment, apart from the canvas. */
@@ -87,8 +88,17 @@ export class Player {
   private readonly exporter: ExportMenu;
   /** Each export takes the next number; the line of a slower one gives way to a later one. */
   private exportRequest = 0;
+  /** The slide show over the page, which runs between {@link Player.present} and {@link Player.endPresentation}. */
+  private readonly show: SlideShow;
+  /** The direction of the clock before the show, which plays forward, and gets it back after. */
+  private reverseBeforeShow = false;
+  /** The size of the stage, read when it changes, so that fitting the canvas reads no layout. */
+  private stageSize = { width: 0, height: 0 };
+  /** The size the canvas was fitted to during a slide show, as "width x height". */
+  private fitted = "";
 
   constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
+    const player = this;
     this.index = new PlanIndex(plan);
     const story = plan.stories[0];
     if (!story || story.scenes.length === 0) {
@@ -110,6 +120,25 @@ export class Player {
     // Opening the menu pauses the story, so the frame chosen is the frame the viewer sees.
     this.exporter = exportMenu(document, { open: () => this.pause(), choose: (format) => void this.exportFrame(format) });
     this.elements.header.append(this.exporter.root);
+    this.show = new SlideShow({
+      root,
+      advance: () => this.advance(),
+      retreat: () => this.retreat(),
+      goToScene: (index) => this.goToScene(index),
+      where: () => {
+        const scenes = this.story.scenes;
+        const scene = this.scene;
+        return { index: scenes.indexOf(scene), count: scenes.length, title: sceneTitle(scene), key: this.state.path.join(">") };
+      },
+      get playing() {
+        return player.state.playing;
+      },
+      play: () => this.play(),
+      pause: () => this.pause(),
+      announce: (text) => this.announce(text),
+      firstChoice: () => this.elements.choices.querySelector("button"),
+      end: () => this.endPresentation(),
+    });
     this.wire();
     this.resize();
     this.draw();
@@ -309,6 +338,118 @@ export class Player {
     this.set({ path: [(this.story.scenes[0] as Scene).id], timeMs: 0 });
   }
 
+  /**
+   * Present the story as a slide show, as PowerPoint's Slide Show does: the stage fills the
+   * screen on black, the page around it hides, and the keys of a presentation drive the story
+   * scene by scene (`SLIDE_SHOW_SHORTCUTS` of `presentation.ts`). From `"start"` (F5) it plays the first scene;
+   * from `"current"` (Shift+F5) it plays the current scene from its start. The browser's full
+   * screen is asked for, and the whole window is used when it is refused. Call it from the
+   * handler of a key or a click, since a browser grants full screen only then.
+   *
+   * @example
+   * presentButton.addEventListener("click", () => player.present("start"));
+   */
+  present(from: "start" | "current" = "start"): void {
+    if (this.show.active) return;
+    this.returnToStory();
+    this.pause();
+    this.reverseBeforeShow = this.state.reverse;
+    // A show plays forward, and each scene waits at its end for the next press.
+    this.state = { ...this.state, reverse: false, path: from === "start" ? [(this.story.scenes[0] as Scene).id] : this.state.path, timeMs: 0 };
+    this.elements.canvas.setAttribute("aria-label", `The canvas of ${this.index.plan.document.title}, presented as a slide show.`);
+    this.show.enter(this.index.plan.document.title);
+    // The page around the stage is hidden now: read the stage's new size before drawing.
+    this.resize();
+    this.draw();
+    this.play();
+  }
+
+  /**
+   * End the slide show: leave full screen, show the page again where the story is, paused,
+   * and give the focus back to where it was. The browser leaving full screen, by Escape, F11
+   * or a gesture of the system, ends it too.
+   */
+  endPresentation(): void {
+    if (!this.show.active) return;
+    this.pause();
+    this.show.leave();
+    this.elements.canvas.setAttribute("aria-label", canvasLabel(this.index.plan.document.title));
+    this.elements.canvas.style.removeProperty("width");
+    this.elements.canvas.style.removeProperty("height");
+    this.fitted = "";
+    this.set({ reverse: this.reverseBeforeShow });
+    this.resize();
+    this.draw();
+    const scenes = this.story.scenes;
+    this.announce(`The show ended at scene ${scenes.indexOf(this.scene) + 1} of ${scenes.length}: ${sceneTitle(this.scene)}.`);
+  }
+
+  /** The state of the slide show, or null when none runs: its curtain, its overlay, its pointer and how it fills the screen. */
+  get presentation(): (SlideShowState & { readonly screen: ShowScreen }) | null {
+    return this.show.active ? { ...this.show.state, screen: this.show.screen } : null;
+  }
+
+  /**
+   * The next step of a slide show, PowerPoint's Next: a scene that plays is completed at once,
+   * a scene that waits plays to its end, and a scene that ended goes on to the next one, which
+   * plays. A scene that ends in a choice, or the end of the story, moves nothing, and the
+   * answer says which.
+   *
+   * @example
+   * player.advance(); // "played": the first scene plays to its end, and waits
+   */
+  advance(): "completed" | "played" | "moved" | "choice" | "end" {
+    this.returnToStory();
+    if (this.state.playing) {
+      this.pause();
+      this.set({ timeMs: this.scene.durationMs });
+      return "completed";
+    }
+    if (!this.atEnd()) {
+      this.play();
+      return "played";
+    }
+    const next = onlyNext(this.scene);
+    if (next) {
+      this.set({ path: [...this.state.path, next], timeMs: 0 });
+      this.play();
+      return "moved";
+    }
+    return this.scene.choices.length > 0 ? "choice" : "end";
+  }
+
+  /**
+   * The step back of a slide show, PowerPoint's Previous: the scene before, as it ends, paused,
+   * the way PowerPoint shows the slide before with all its animations done. At the first
+   * scene, its start.
+   */
+  retreat(): void {
+    this.returnToStory();
+    this.pause();
+    if (this.state.path.length > 1) {
+      const path = this.state.path.slice(0, -1);
+      this.set({ path, timeMs: this.index.scene(this.story, path.at(-1) as string).durationMs });
+    } else {
+      this.set({ timeMs: 0 });
+    }
+  }
+
+  /**
+   * Go to the scene at a place of the story, counted from 0 in the order the document writes
+   * them, by the shortest path from the start, and play it. Returns false, moving nothing, when
+   * there is no scene there or it cannot be reached.
+   */
+  goToScene(index: number): boolean {
+    const scene = this.story.scenes[index];
+    const path = scene ? pathTo(this.story, scene.id) : null;
+    if (!path) return false;
+    this.returnToStory();
+    this.pause();
+    this.set({ path, timeMs: 0 });
+    this.play();
+    return true;
+  }
+
   /** Take a choice offered at the end of the current scene. */
   choose(scene: string): void {
     this.returnToStory();
@@ -376,6 +517,7 @@ export class Player {
   dispose(): void {
     cancelAnimationFrame(this.frameRequest);
     for (const remove of this.listeners) remove();
+    this.show.dispose();
     this.exporter.dispose();
     this.renderer.dispose();
   }
@@ -398,10 +540,11 @@ export class Player {
       this.set({ timeMs: time });
     } else {
       const next = onlyNext(this.scene);
-      if (next) {
+      if (next && !this.show.active) {
         this.set({ path: [...this.state.path, next], timeMs: 0 });
       } else {
-        // The end of the story, or a choice: the viewer decides what comes next.
+        // The end of the story, a choice, or a scene of a slide show, which waits for Next:
+        // the viewer decides what comes next.
         this.set({ timeMs: duration, playing: false });
         return;
       }
@@ -504,9 +647,12 @@ export class Player {
   private draw(): void {
     const options = { reducedMotion: this.state.reducedMotion };
     // The ring shows only while the keyboard is on the canvas, as a focus outline does.
-    this.renderer.setCursor(this.canvasFocused && this.keyboardCursor ? this.cursorKey : null);
-    this.renderer.render(this.frame());
+    this.renderer.setCursor(this.canvasFocused && this.keyboardCursor && !this.show.active ? this.cursorKey : null);
+    const frame = this.frame();
+    if (this.show.active) this.fit(frame.camera);
+    this.renderer.render(frame);
     this.controls();
+    this.show.update();
     this.panel();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
     const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}|${this.state.playing}`;
@@ -623,7 +769,12 @@ export class Player {
         button.addEventListener("click", () => {
           this.choose(choice.scene);
           // The button is gone with the choices: keep the keyboard where the viewer goes on.
-          this.elements.play.focus();
+          if (this.show.active) {
+            this.play();
+            this.show.focus();
+          } else {
+            this.elements.play.focus();
+          }
         });
         return button;
       }),
@@ -632,11 +783,32 @@ export class Player {
 
   private resize(): void {
     const box = this.elements.stage.getBoundingClientRect();
-    this.renderer.setViewport(Math.max(1, Math.round(box.width)), Math.max(1, Math.round(box.height)));
+    this.stageSize = { width: box.width, height: box.height };
+    this.fitted = "";
+    // During a slide show the next drawing fits the canvas to the stage.
+    if (!this.show.active) this.renderer.setViewport(Math.max(1, Math.round(box.width)), Math.max(1, Math.round(box.height)));
+  }
+
+  /**
+   * During a slide show, size the canvas to the camera of the frame, as large as the stage
+   * holds, so that the stage's black shows around it: letterboxed, never cropped.
+   */
+  private fit(camera: { readonly width: number; readonly height: number }): void {
+    const { width: stageWidth, height: stageHeight } = this.stageSize;
+    if (stageWidth <= 0 || stageHeight <= 0 || camera.width <= 0 || camera.height <= 0) return;
+    const scale = Math.min(stageWidth / camera.width, stageHeight / camera.height);
+    const width = Math.max(1, Math.floor(camera.width * scale));
+    const height = Math.max(1, Math.floor(camera.height * scale));
+    const size = `${width}x${height}`;
+    if (size === this.fitted) return;
+    this.fitted = size;
+    this.elements.canvas.style.width = `${width}px`;
+    this.elements.canvas.style.height = `${height}px`;
+    this.renderer.setViewport(width, height);
   }
 
   private wire(): void {
-    const { play, previous, next, restart, reverse, speed, time, chapters, reduce, stage, canvas } = this.elements;
+    const { play, previous, next, restart, reverse, speed, time, chapters, reduce, stage, canvas, present, presentHere } = this.elements;
     const on = <K extends keyof HTMLElementEventMap>(
       target: HTMLElement | Window,
       type: K,
@@ -645,6 +817,8 @@ export class Player {
       target.addEventListener(type, handler as EventListener);
       this.listeners.push(() => target.removeEventListener(type, handler as EventListener));
     };
+    on(present, "click", () => this.present("start"));
+    on(presentHere, "click", () => this.present("current"));
     on(play, "click", () => this.toggle());
     on(previous, "click", () => this.previous());
     on(next, "click", () => this.next());
@@ -686,13 +860,18 @@ export class Player {
     });
     // A click on an entity explores it; hovering one shows that it can be clicked.
     const keyAt = (event: Event) => (event.target as Element | null)?.closest<SVGElement>("[data-key]")?.dataset["key"];
+    // During a slide show a click anywhere on the stage is Next, as in PowerPoint, even on an
+    // entity: the presenter's click must never open a panel the show hides.
+    on(stage, "click", () => {
+      if (this.show.active) this.show.click();
+    });
     on(canvas as unknown as HTMLElement, "click", (event) => {
       const key = keyAt(event);
-      if (key) this.explore(key);
+      if (key && !this.show.active) this.explore(key);
     });
     on(canvas as unknown as HTMLElement, "pointermove", (event) => {
       const key = keyAt(event);
-      canvas.classList.toggle("lc-pointing", key !== undefined && explorable(this.index, key));
+      canvas.classList.toggle("lc-pointing", !this.show.active && key !== undefined && explorable(this.index, key));
     });
     on(this.elements.exploreBack, "click", () => this.back());
     on(this.elements.exploreReturn, "click", () => this.returnToStory());
@@ -704,7 +883,18 @@ export class Player {
     on(window, "keydown", (event) => {
       // A key typed in a field belongs to the field.
       const target = event.target instanceof Element ? event.target : null;
+      // During a slide show its keys win over the player's (PowerPoint's map).
+      if (this.show.active) {
+        this.show.key(event);
+        return;
+      }
       if (target?.closest("input, select, textarea") || event.altKey || event.ctrlKey || event.metaKey) return;
+      // F5 presents from the start and Shift+F5 from the current scene, as in PowerPoint.
+      if (event.key === "F5") {
+        event.preventDefault();
+        this.present(event.shiftKey ? "current" : "start");
+        return;
+      }
       // On the canvas, the arrow keys move between its objects instead of between scenes.
       const arrows: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
       const direction = arrows[event.key];
@@ -763,6 +953,8 @@ export class Player {
 
 interface Elements {
   header: HTMLElement;
+  present: HTMLButtonElement;
+  presentHere: HTMLButtonElement;
   stage: HTMLElement;
   canvas: SVGSVGElement;
   status: HTMLElement;
@@ -795,7 +987,11 @@ interface Elements {
   exploreReturn: HTMLButtonElement;
 }
 
-/** The structure of the player, built with the DOM: every text is set as text. */
+/** What the canvas says it is, and the keys it answers outside a slide show. */
+function canvasLabel(title: string): string {
+  return `The canvas of ${title}. The arrow keys move between its objects, Enter explores the object, Escape returns to the story, and O opens the outline, which describes it.`;
+}
+
 /**
  * The items of the list of evidence: for each record, the class in words, what it points at,
  * its place, and a link only when the runtime made one for a host it knows, with the host
@@ -837,6 +1033,7 @@ function evidenceItems(lines: readonly EvidenceLine[]): HTMLElement[] {
   });
 }
 
+/** The structure of the player, built with the DOM: every text is set as text. */
 function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const element = <K extends keyof HTMLElementTagNameMap>(
     name: K,
@@ -855,13 +1052,16 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
 
   const header = element("header", { class: "lc-header" });
   header.append(element("h1", {}, plan.document.title), element("p", { class: "lc-muted" }, story.title ?? ""));
+  // Present, as PowerPoint's Slide Show: from the beginning (F5) or from this scene (Shift+F5).
+  const present = element("button", { type: "button", class: "lc-primary", "aria-keyshortcuts": "F5", title: "Present from the first scene, in full screen (F5)" }, "Present");
+  const presentHere = element("button", { type: "button", "aria-keyshortcuts": "Shift+F5", title: "Present from this scene, in full screen (Shift+F5)" }, "From this scene");
+  const presenting = element("div", { class: "lc-present", role: "group", "aria-label": "Present" });
+  presenting.append(present, presentHere);
+  header.append(presenting);
 
   const stage = element("div", { class: "lc-stage" });
   const canvas = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  canvas.setAttribute(
-    "aria-label",
-    `The canvas of ${plan.document.title}. The arrow keys move between its objects, Enter explores the object, Escape returns to the story, and O opens the outline, which describes it.`,
-  );
+  canvas.setAttribute("aria-label", canvasLabel(plan.document.title));
   canvas.setAttribute("tabindex", "0");
   canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Enter Escape O");
   const status = element("p", { class: "lc-visually-hidden", "aria-live": "polite" });
@@ -957,6 +1157,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   root.replaceChildren(header, main);
   return {
     header,
+    present,
+    presentHere,
     stage,
     canvas,
     status,

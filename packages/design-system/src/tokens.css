@@ -35,6 +35,8 @@
   --lc-color-status-danger: #b42318;
   --lc-color-status-warning: #8a5600;
   --lc-color-status-success: #1d7a3a;
+  --lc-color-presentation-black: #000000;
+  --lc-color-presentation-white: #ffffff;
   --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --lc-font-size-xs: 12px;
@@ -110,6 +112,8 @@
   --lc-color-status-danger: #ff8f85;
   --lc-color-status-warning: #f2c35a;
   --lc-color-status-success: #72d08f;
+  --lc-color-presentation-black: #000000;
+  --lc-color-presentation-white: #ffffff;
   --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --lc-font-size-xs: 12px;
@@ -186,6 +190,8 @@
     --lc-color-status-danger: #ff8f85;
     --lc-color-status-warning: #f2c35a;
     --lc-color-status-success: #72d08f;
+    --lc-color-presentation-black: #000000;
+    --lc-color-presentation-white: #ffffff;
     --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --lc-font-size-xs: 12px;

@@ -19,6 +19,7 @@ import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
+import { slideShowTile } from "./showroom/presentation.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { type ShellState, homeTile, shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
@@ -145,7 +146,13 @@ function build(): void {
     ),
   );
 
-  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF.", grid(STORIES.map((story) => storyTile(story))));
+  const stories = section(
+    "stories",
+    "Stories",
+    "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF, and its Present plays the story as a slide show, in full screen, shown in its states after the stories.",
+    grid(STORIES.map((story) => storyTile(story))),
+    element("div", { class: "sr-controls-grid" }, slideShowTile(drawShowStill)),
+  );
   const layout = section(
     "layout",
     "Automatic layout",
@@ -255,6 +262,33 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
     const frame = frameAt(index, { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: timeMs ?? scene.durationMs });
     // A state zoomed in shows the part of the scene its view shows.
     renderer.render(camera ? { ...frame, camera } : frame);
+  });
+}
+
+/**
+ * Draw a still of a golden presentation into the stage of a frame of the slide show, as the
+ * player draws it during a show: the end of its third scene, letterboxed on black.
+ */
+function drawShowStill(stage: HTMLElement, theme: ThemeName): void {
+  const story = STORIES.find((each) => each.id === "osi-model") ?? STORIES[0];
+  const plan = story?.plan as Plan | undefined;
+  const first = plan?.stories[0];
+  const scene = first?.scenes[2] ?? first?.scenes[0];
+  if (!plan || !first || !scene) return;
+  const svg = canvas(`${story?.title ?? ""}, presented: the end of ${scene.title ?? scene.id}`);
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(theme));
+  const frame = frameAt(new PlanIndex(plan), { story: first.id, path: pathTo(first, scene.id) ?? [scene.id], timeMs: scene.durationMs });
+  requestAnimationFrame(() => {
+    // The frame is a screen of 1280 by 720, shown smaller by the page.
+    const width = 1280;
+    const height = 720;
+    const scale = Math.min(width / frame.camera.width, height / frame.camera.height);
+    const fitted = [Math.max(1, Math.floor(frame.camera.width * scale)), Math.max(1, Math.floor(frame.camera.height * scale))] as const;
+    svg.style.width = `${fitted[0]}px`;
+    svg.style.height = `${fitted[1]}px`;
+    renderer.setViewport(fitted[0], fitted[1]);
+    renderer.render(frame);
   });
 }
 

@@ -22,6 +22,7 @@ body {
 
 .lc-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 16px;
   padding: 12px 24px;
@@ -373,5 +374,239 @@ button[aria-pressed="true"]:not(.lc-primary) {
   .lc-side {
     border-left: 0;
     border-top: 1px solid var(--lc-border);
+  }
+}
+
+/* Present: the two ways into a slide show, before Export frame. */
+.lc-present {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.lc-present + .lc-export {
+  margin-left: 0;
+}
+
+/* A slide show (design 2, contract 1, "Present in full screen"): the player fills the screen,
+   or the window when full screen is refused, and only the stage stays, on black. */
+.lc-presenting {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 100%;
+  background: var(--lc-presentation-black);
+}
+
+.lc-presenting .lc-header,
+.lc-presenting .lc-side,
+.lc-presenting .lc-controls {
+  display: none;
+}
+
+.lc-presenting .lc-main {
+  display: flex;
+  height: 100%;
+}
+
+.lc-presenting .lc-viewer {
+  flex: 1;
+}
+
+/* The canvas is sized by the player to the camera of the frame; the black shows around it. */
+.lc-presenting .lc-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--lc-presentation-black);
+}
+
+.lc-presenting .lc-stage svg {
+  flex: none;
+}
+
+.lc-presenting .lc-stage svg:focus-visible {
+  outline-offset: -3px;
+}
+
+/* A choice is offered over the bottom of the stage. */
+.lc-presenting .lc-choices {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  z-index: 3;
+  padding: 12px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-panel);
+  transform: translateX(-50%);
+}
+
+.lc-presenting .lc-choices[hidden] {
+  display: none;
+}
+
+.lc-presenting.lc-show-no-pointer,
+.lc-presenting.lc-show-no-pointer * {
+  cursor: none;
+}
+
+/* The layer over the stage: it lets clicks through to the stage, apart from its own parts. */
+.lc-show {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.lc-show[hidden] {
+  display: none;
+}
+
+/* The layer takes the focus only so that the keys of the show reach it; it is no control, and
+   a ring around the whole screen would stand between the audience and the story. */
+.lc-show:focus {
+  outline: none;
+}
+
+.lc-show > * {
+  pointer-events: auto;
+}
+
+/* The black and white screens and the end of the show cover everything but the toolbar. */
+.lc-show-curtain {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lc-presentation-black);
+  cursor: pointer;
+}
+
+.lc-show-curtain[hidden] {
+  display: none;
+}
+
+.lc-show-curtain[data-curtain="white"] {
+  background: var(--lc-presentation-white);
+}
+
+.lc-show-curtain p {
+  max-width: 40ch;
+  margin: 0;
+  padding: 0 24px;
+  color: var(--lc-presentation-white);
+  font-size: 24px;
+  text-align: center;
+}
+
+/* The toolbar of the show, at the bottom left as in PowerPoint: it comes with the pointer and
+   with the keyboard, and fades when both are idle. */
+.lc-show-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 8px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.lc-show-awake .lc-show-bar,
+.lc-show-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lc-show-counter {
+  padding: 0 8px;
+  color: var(--lc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The number typed before Enter, above the toolbar. */
+.lc-show-typed {
+  position: absolute;
+  bottom: 88px;
+  left: 16px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-show-typed[hidden] {
+  display: none;
+}
+
+/* The shortcuts of the show, a modal overlay in the middle of the screen. */
+.lc-show-help {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-panel);
+  transform: translate(-50%, -50%);
+}
+
+.lc-show-help[hidden] {
+  display: none;
+}
+
+.lc-show-help h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.lc-show-help table {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+}
+
+.lc-show-help th,
+.lc-show-help td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--lc-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lc-show-help th {
+  color: var(--lc-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lc-show-help kbd {
+  padding: 0 6px;
+  border: 1px solid var(--lc-border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-show-bar {
+    transition: none;
   }
 }

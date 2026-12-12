@@ -100,10 +100,13 @@ in [the README of the themes](https://github.com/ortisun/lonely-chart/blob/devel
 | **Reduce motion** | Plays the reduced form of every step. Starts checked when the system asks for reduced motion | None |
 | List of scenes | Goes to a scene by the shortest way along `next` from the first scene; the current scene is marked | None |
 | Choice buttons | Shown at the end of a scene with choices; each goes to its scene and moves the focus to **Play** | None |
+| **Present** | In the header, before **Export frame**: presents the story from its first scene as a slide show. See [The slide show](#the-slide-show) | F5 |
+| **From this scene** | In the header: presents from the start of the current scene | Shift+F5 |
 | **Export frame** | A menu button at the end of the header (`aria-haspopup="menu"`, `aria-expanded`). Opening it pauses the story. Its items save the frame on screen: **SVG, vector** and **PNG, image** in the theme on screen, **PDF, light, for printing** in the light theme. See [Export frame](#export-frame) | None: Enter, Space or Down arrow on the button opens it |
 
 A key does nothing while the focus is in a field, or with Alt, Control or Command held. Space
-on a focused button presses that button.
+on a focused button presses that button. During a slide show the keys of the show replace these
+([The slide show](#the-slide-show)).
 
 ### Export frame
 
@@ -121,6 +124,34 @@ on a focused button presses that button.
 
 The page, the pages of `serve`, the offline file and a story opened in the showroom have the
 menu; a timeline of the gallery does not.
+
+### The slide show
+
+| | |
+|---|---|
+| **Enter it** | **Present** or F5, from the first scene; **From this scene** or Shift+F5, from the start of the current scene. The scene plays at once. Exploring ends first, and the clock runs forward during the show whatever **Reverse** says |
+| **Screen** | `requestFullscreen()` on the root of the player. When it is missing, or refused, or `document.fullscreenEnabled` is false, the root fills the window instead (`position: fixed`, the highest layer). `presentation.screen` says which: `"fullscreen"` or `"window"` |
+| **Layout** | The root gets the class `lc-presenting`. The header, the controls and the side are not shown; the stage fills the root on `color.presentation.black`, and the canvas is sized to the camera of each frame, as large as the stage holds, centered: letterboxed, never cropped. The choices of a scene are shown over the bottom of the stage |
+| **Pace** | A scene waits at its end for Next instead of going on to the next scene |
+| **Next** | Right, Down, Page Down, Space, Enter, N, or a click anywhere on the stage, an entity included, which is not explored. While the scene plays, it goes to its end and pauses; while it waits before its end, it plays; at its end, the next scene plays. At a choice, the focus goes to the first choice; after the last scene, the end of the show |
+| **Previous** | Left, Up, Page Up, Backspace, P: the scene before in the path, at its end, paused; at the first scene, its start |
+| **Home**, **End** | The first or the last scene of the story in the order of the document, by `pathTo`, which plays |
+| **A number, then Enter** | Up to four digits, shown above the toolbar as "Go to scene 3: press Enter"; Enter goes to the scene of that place, from 1, which plays. Out of range: "There is no scene 9: this story has 6 scenes." Unreachable: "Scene 4 cannot be reached from the start of the story." Any other key forgets the digits |
+| **Black and white screens** | B or `.`, W or `,`: the stage is covered in `color.presentation.black` or `color.presentation.white`, and the story pauses. Any key, a click or the same letter lifts it, and the story plays on if it played; the key does nothing else. Escape still ends the show. A modifier alone does not lift it |
+| **End of the show** | Next after the last scene: a black screen that says "End of the show. Press Next or click to leave, Previous to go back, or Escape." Next or a click ends the show; Previous lifts it |
+| **Pointer** | Hidden after `IDLE_MS` (3,000 milliseconds) without a move, with the toolbar. A toggles between always shown and hidden when idle; Ctrl+H hides it, and the toolbar, until Ctrl+A or A shows it |
+| **Toolbar** | `div.lc-show-bar`, `role="group"`, named "Slide show controls", at the bottom left: **Previous**, **Next**, "Scene n of m", **Black screen** (`aria-pressed`), **Shortcuts** (`aria-haspopup="dialog"`, `aria-expanded`), **End show**. It shows when the pointer moves, for 3 seconds at the start, while the pointer is on it and while the keyboard is in it. A group and not a toolbar of the Authoring Practices, since the arrows belong to the show |
+| **Shortcuts** | F1 or `?`: `div.lc-show-help`, `role="dialog"`, `aria-modal="true"`, named "Slide show shortcuts", with the table of `SLIDE_SHOW_SHORTCUTS` and **Close**. The focus moves to **Close** and stays there; other keys do nothing. F1, `?`, Escape or **Close** close it and give the focus back |
+| **F5 in a show** | Taken and ignored, so a pager never reloads the page |
+| **Leave it** | Escape, **End show**, Next on the end of the show, the browser leaving full screen (Escape, F11, a gesture of the system), or `dispose`. Full screen is left, the page comes back, the story is paused where it is, **Reverse** gets its value back, and the focus returns to the element that had it |
+| **What is said** | In the live region of the stage: on entering, "Presenting <title> in full screen. Scene 1 of 6: Seven layers. Press F1 for the shortcuts, Escape to end the show.", with "in the whole window, since the browser did not allow full screen" or "since this browser has no full screen here" in the fallback; "Scene 2 of 6: Two hosts." at each scene; "Black screen. Press any key to return." and "Back to the story. <scene>"; "Choose what comes next: <choices joined by ", or ">."; on leaving, "The show ended at scene 3 of 6: Down the sender." |
+| **Focus** | The layer of the show (`section.lc-show`, named "Slide show", `tabindex="-1"`) has the focus while the show runs, without a ring; Space or Enter on a focused button presses the button, and a key typed in a field belongs to the field |
+| **Motion** | The toolbar fades in 200 milliseconds, and appears at once under `prefers-reduced-motion`. The story plays its reduced form when **Reduce motion** is checked, as outside a show |
+| **Limits** | No presenter view, since a plan has no speaker notes; no overview of the scenes, zoom, pen or laser pointer; no timings; the wheel does not move the story |
+| **Since** | 2026-12-12 ([Present a story](../guide/player/present-a-story.md), [the note](../verification/2026-12-12-the-slide-show.md)) |
+
+The page, the pages of `serve`, the offline file and a story opened in the showroom present;
+a timeline of the gallery does not.
 
 ### The canvas
 
@@ -517,6 +548,12 @@ centered by those widths, that a faded node is one transparency group, and the r
 | `back` | `() => void` | While exploring, returns to the step before; at the first one, nothing |
 | `returnToStory` | `() => void` | Returns to the position left, paused; nothing while following |
 | `explored` | `Exploration \| null` | Where the viewer explores, or null while following |
+| `present` | `(from?: "start" \| "current") => void` | Starts a slide show from the first scene or from the start of the current one, as **Present** and **From this scene** do; call it from a key or a click, since a browser grants full screen only then |
+| `endPresentation` | `() => void` | Ends the slide show, as Escape does |
+| `presentation` | `(SlideShowState & { screen }) \| null` | The state of the show, `{ curtain, help, awake, pointer, typed, counter, screen }`, or null when none runs |
+| `advance` | `() => "completed" \| "played" \| "moved" \| "choice" \| "end"` | The Next of a show: completes the scene that plays, plays the scene that waits, or plays the next one; says what it did |
+| `retreat` | `() => void` | The Previous of a show: the scene before at its end, paused; at the first scene, its start |
+| `goToScene` | `(index: number) => boolean` | Plays the scene at a place of the story, from 0, by `pathTo`; false when there is none or it cannot be reached |
 | `exportFrame` | `(format: "svg" \| "png" \| "pdf") => Promise<string \| null>` | Exports the frame on screen as **Export frame** does, hands the file to the browser, and gives its name, or null when it was not made; the status line says why |
 | `dispose` | `() => void` | Stops the clock and removes every listener |
 
@@ -531,6 +568,25 @@ itself, and walks the canvas of the OSI Model with the arrow keys.
 
 The page exposes its player as `window.lonelyChart` for tests in a browser. It is not an
 interface and may change.
+
+The module `presentation.ts` of the same package makes the slide show:
+
+| Item | Signature | What it does |
+|---|---|---|
+| `SLIDE_SHOW_SHORTCUTS` | `readonly { keys, action }[]` | The rows of the overlay of the shortcuts and of the guide, in their order |
+| `slideShowCommand` | `(event) => SlideShowCommand \| null` | The command of a key during a show: `"next"`, `"previous"`, `"first"`, `"last"`, `"black"`, `"white"`, `"toggle-pointer"`, `"hide-pointer"`, `"show-pointer"`, `"help"`, `"end"`, `"digit"`, `"ignore"` for F5, or null for a key the show leaves alone |
+| `IDLE_MS` | `3000` | How long the pointer and the toolbar stay after the pointer last moved |
+| `SlideShow` | `new SlideShow(host)` | The show over a player; the player calls `enter`, `key`, `click`, `update`, `leave` and `dispose`, and the show calls the player back through `SlideShowHost` |
+| `slideShowView` | `(document) => SlideShowView` | The parts of a show, hidden, with no id, so several fit on one page |
+| `paintSlideShow` | `(view, host, state) => void` | Shows a `SlideShowState` on the parts and on the classes of `host`; the showroom draws its tile with it |
+
+```ts
+slideShowCommand({ key: "PageDown", shiftKey: false, ctrlKey: false, metaKey: false, altKey: false }); // "next"
+```
+
+`packages/player/test/presentation.test.ts` runs the key map, entering and leaving with and
+without the Fullscreen API, every key, the toolbar, the overlay and the pointer;
+`packages/player/test/browser.test.ts` presents the offline file in full screen in Chrome.
 
 The module `export-menu.ts` of the same package makes the menu **Export frame**:
 
@@ -654,6 +710,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The slide show: **Present** and **From this scene** (F5, Shift+F5), its keys, toolbar, overlay, screens and words; `present`, `endPresentation`, `presentation`, `advance`, `retreat` and `goToScene` of the player, and the module `presentation.ts` ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Exploring lists the evidence of an entity, with the rules of its links; `evidenceOf`, `sourceLink`, and the section Repositories of the showroom ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |
 | 2026-12-12 | `labelSize`, the size of a node's label, shared with the studio's field of text. |
