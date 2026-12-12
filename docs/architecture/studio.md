@@ -31,6 +31,7 @@ flowchart LR
     subgraph binary["lonely-chart serve (the binary)"]
         files["apps/cli/assets/studio/<br/>page, script, style, worker, module"]
         api["/api/documents/"]
+        bundles["/api/bundles/"]
     end
     home["the home page<br/>apps/studio, without ?path="]
     templates["libraries/templates/<br/>carried in the script"]
@@ -51,6 +52,8 @@ flowchart LR
     home -- "PUT a new document,<br/>If-None-Match: *" --> api
     home -- "open, apply:<br/>the title into the template" --> worker
     home -- "opens the new document" --> page
+    home -- "POST a bundle" --> bundles
+    bundles -- "checked whole, then<br/>written into a new folder" --> disk
     api -- "text, version, files, texts" --> core
     shell -- "PUT the text, If-Match" --> api
     disk <-- "read and written" --> api
@@ -120,6 +123,12 @@ and, before a document is open, to the home page, which retitles a template with
     the name by a hard link, so a file that appeared at it is never replaced, and the page
     tries the next name. Its pictures are the end of a scene of each template, drawn by the
     canvas's own renderer, so they follow the theme and cannot drift from the template.
+*   **A bundle comes in whole, into a folder of its own** (design 2, contract 1). The home
+    page sends the bytes of a `.lcpkg` to `serve`, which checks the archive with the checks
+    `unpack` uses before it writes a byte and writes only into a folder it has just made,
+    so an import never changes a file that was there. The report answers what came in and
+    what did not, as contract 1 asks; the compiler in the page is not used, since the
+    checks are in `lcl-package`, which the page does not carry.
 *   **A drag edits the value that produced what is seen** (decision 14). A box on the canvas
     stands at the `at` of its appearance, or where automatic layout put it, so a move writes
     that `at`, which a box laid out gains; when a `move` of the story placed it by the
@@ -238,6 +247,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A bundle opened on the home page comes in whole, into a folder of its own. |
 | 2026-12-12 | The first steps of a blank canvas. |
 | 2026-12-12 | **Add a box** and **Add a scene**. |
 | 2026-12-12 | The home page, which starts a story from a template the compiler retitles ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |

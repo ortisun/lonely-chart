@@ -143,10 +143,42 @@ The box is an entity of the model, so A connects it to another box
 shape, its words and its colors ([Change properties in the inspector](change-properties-in-the-inspector.md)).
 Every command is one step of undo.
 
+## Open a bundle someone sent you
+
+A bundle, a `.lcpkg` file, carries a story with every file it reads
+([Move a story to another machine](../language/move-a-story-to-another-machine.md)). The
+home page opens one into a new folder of the folder `serve` serves, so nothing of yours is
+changed.
+
+1.  Press **Open a bundle…**, under the templates, and choose the file. While it is sent
+    the page says "Importing `<file>`…".
+2.  `serve` checks the bundle whole, every file against the SHA-256 its manifest gives,
+    before it writes a byte. Then it writes the files into a folder named after the bundle,
+    `kubernetes-internals` for `Kubernetes internals.lcpkg`, or `kubernetes-internals-2`
+    when that name is taken.
+3.  The report says what came in, the files and their folder, and what did not: nothing,
+    or a warning such as a library the bundle was written with at another version. When the
+    story has errors as this version of lonely-chart reads it, the report says how many.
+4.  Press **Open in the studio**, or **Close** to stay on the home page, where the story is
+    now listed.
+
+From the run of 2026-12-12, the bundle of Kubernetes Internals, 5,400 bytes written by
+`lonely-chart build --package`, came in 113 to 141 milliseconds after it was chosen:
+
+![The report of an import over the home page: Imported Kubernetes internals, from a Deployment to a running container; What came in: 3 files, into the new folder kubernetes-internals, diagrams/apply.mmd, diagrams/scheduling.mmd and document.lcl; What did not: Nothing was left out, every file the bundle lists came in, checked against its SHA-256; Written by lonely-chart 0.0.0; Close and Open in the studio](../../assets/studio/import-a-bundle-light.jpg)
+
+A bundle that fails a check is refused whole, and the report says why, such as
+"`LCL-R020` The archive is not a bundle that this version reads: entry 4: its local header
+and the central directory disagree." for one changed after it was written; nothing is
+written. The codes are in [the diagnostics](../../reference/diagnostics.md).
+
 ## When it goes wrong
 
 | What you see | Why, and what to do |
 |---|---|
+| "Nothing was imported from `<file>`" and a code `LCL-R020` to `LCL-R031` | The bundle failed a check, so nothing was written. Ask for the bundle again, written with `lonely-chart build --package` |
+| "This is the bundle of the library …, not of a story." | A library goes into the folder of the story that imports it. Run `lonely-chart unpack <bundle> <story folder>` |
+| "`<file>` has more than 8 MiB, the most the studio imports." | Unpack it with `lonely-chart unpack <bundle> <new folder>`, then open the document from the list |
 | "A story needs a title." | The field is empty or holds only spaces. Type a title |
 | "A title has at most 120 characters." | Shorten the title; the file's name is cut at 60 characters anyway |
 | "lonely-chart serve does not make … in this folder. Serve a folder you can write in, then press Create." | `serve` refused the path, as for a folder it cannot write in. Serve another folder |
@@ -163,8 +195,11 @@ Every command is one step of undo.
 *   The list shows the 500 most recently changed documents of the folder.
 *   The home page reads the list again when it comes back into view, not while you look at
     it.
-*   The two other ways into the studio of design 2, contract 1, a prompt and a package, are
-    not built.
+*   A story from a prompt, the fourth way into the studio of design 2, contract 1, is not
+    built.
+*   The studio imports a bundle of at most 8 MiB, the most `serve` reads of a request, and
+    only the bundle of a story; a library is unpacked into its story's folder with
+    `lonely-chart unpack`.
 *   **Add a box** adds a rectangle; another shape is chosen in the inspector, or a drawing
     placed from the asset drawer.
 *   The first steps are offered only to a document blank when first opened in this
@@ -192,6 +227,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | Open a bundle someone sent you, with its report ([the note](../../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |
 | 2026-12-12 | The words typed on a new box name its thing. |
 | 2026-12-12 | The first steps of a blank canvas ([the note](../../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |

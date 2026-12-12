@@ -23,7 +23,7 @@ import { Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
 import { DialogBody } from "@lonely-chart/design-system";
-import { HomePage, type ListState, StartActions, StartForm, type Starting } from "./home.tsx";
+import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
 import { TEMPLATES } from "./templates.ts";
 
 /** A state of the shell, rendered: its name and its markup. */
@@ -649,25 +649,55 @@ export function renderHomeStates(): RenderedHomeState[] {
   const template = TEMPLATES[1] ?? TEMPLATES[0];
   if (!template) return [];
   const starting: Starting = { template, title: "How a café takes an order", touched: true, busy: false, failure: null };
-  const page = (list: ListState) => <HomePage list={list} plans={{}} tokens={null} root={ROOT} now={HOME_NOW} starting={null} onStart={() => {}} onTitle={() => {}} onCancel={() => {}} onCreate={() => {}} onRetry={() => {}} />;
-  const states: Array<{ name: string; list: ListState; dialog?: Starting }> = [
+  const page = (list: ListState, importing: ImportState | null = null) => (
+    <HomePage list={list} plans={{}} tokens={null} root={ROOT} now={HOME_NOW} starting={null} onStart={() => {}} onTitle={() => {}} onCancel={() => {}} onCreate={() => {}} onRetry={() => {}} importing={importing} onImport={() => {}} />
+  );
+  const imported: ImportState = {
+    kind: "imported",
+    file: "Payment lifecycle.lcpkg",
+    folder: "payment-lifecycle",
+    path: "payment-lifecycle/document.lcl",
+    files: ["diagrams/capture.mmd", "document.lcl", "libraries/acme/billing/library.lcl"],
+    title: "The life of a payment",
+    errors: 0,
+    warnings: [{ code: "LCL-R031", severity: "warning", entry: "manifest.yaml", message: "The bundle was written with the library `lonely-chart/networking` 0.0.9, and this compiler holds 0.1.0. Check that the story still shows what its author meant." }],
+    writtenBy: "lonely-chart 0.1.0",
+  };
+  const refused: ImportState = {
+    kind: "refused",
+    file: "payments.lcpkg",
+    refusals: [{ code: "LCL-R024", severity: "error", entry: "document.lcl", message: "Its SHA-256 is not the one the manifest gives, so the file changed after it was packed." }],
+  };
+  const states: Array<{ name: string; list: ListState; dialog?: Starting; importing?: ImportState }> = [
     { name: "Templates and documents", list: listed },
     { name: "No document yet", list: empty },
     { name: "Reading the list, after 300 ms", list: { kind: "loading" } },
     { name: "The list failed", list: { kind: "failed", message: "The studio cannot reach lonely-chart serve. Start it again, then reload this page." } },
     { name: "One file served", list: { ...listed, creates: false, total: 1, documents: listed.documents.slice(0, 1) } },
     { name: "Start from a template", list: listed, dialog: starting },
+    { name: "Opening a bundle", list: listed, importing: { kind: "busy", file: "Payment lifecycle.lcpkg" } },
+    { name: "A bundle came in", list: listed, importing: imported },
+    { name: "A bundle refused", list: listed, importing: refused },
   ];
   return states.map((state) => ({
     name: state.name,
     html: renderToStaticMarkup(
       <>
-        {page(state.list)}
+        {page(state.list, state.importing?.kind === "busy" ? state.importing : null)}
         {state.dialog ? (
           <div className="ds-overlay">
             <div className="ds-modal">
               <DialogBody title={`Start from ${state.dialog.template.title}`} actions={<StartActions starting={state.dialog} onCancel={() => {}} />}>
                 <StartForm starting={state.dialog} folder="stories" taken={listed.kind === "list" ? listed.documents.map((each) => each.path) : []} onTitle={() => {}} onCreate={() => {}} />
+              </DialogBody>
+            </div>
+          </div>
+        ) : null}
+        {state.importing && state.importing.kind !== "busy" ? (
+          <div className="ds-overlay">
+            <div className="ds-modal">
+              <DialogBody title={importTitle(state.importing)} actions={<ReportActions importing={state.importing} onClose={() => {}} onOpen={() => {}} />}>
+                <ImportReport importing={state.importing} />
               </DialogBody>
             </div>
           </div>

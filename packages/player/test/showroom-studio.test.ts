@@ -157,9 +157,9 @@ describe("the home page of the studio in the showroom", () => {
     const pictures: string[] = [];
     const tile = homeTile(home.states, (frame, theme, which) => pictures.push(`${theme} ${which} ${frame.className}`));
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["Templates and documents", "No document yet", "Reading the list, after 300 ms", "The list failed", "One file served", "Start from a template"]);
-    // Five states offer the four templates, in each theme; one file served offers none.
-    expect(pictures).toHaveLength(5 * 4 * 2);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["Templates and documents", "No document yet", "Reading the list, after 300 ms", "The list failed", "One file served", "Start from a template", "Opening a bundle", "A bundle came in", "A bundle refused"]);
+    // Eight states offer the four templates, in each theme; one file served offers none.
+    expect(pictures).toHaveLength(8 * 4 * 2);
     expect(pictures[0]).toBe("light 0 studio-home-picture");
     expect(rows[0]?.querySelectorAll("td.lc-dark .studio-home-document")).toHaveLength(2);
     expect(rows[0]?.querySelector("td.lc-light .studio-home-document")?.textContent).toContain("changed 5 minutes ago");
@@ -168,5 +168,12 @@ describe("the home page of the studio in the showroom", () => {
     expect(rows[3]?.querySelector("td.lc-light [role='alert']")?.textContent).toContain("Try again");
     expect(rows[4]?.querySelectorAll(".studio-template")).toHaveLength(0);
     expect(rows[5]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl in stories.");
+    // Open a bundle is offered with the templates, and says what it does while it imports.
+    expect(rows[0]?.querySelector("td.lc-light .studio-home-import")?.textContent).toContain("Open a bundle…");
+    expect(rows[4]?.querySelector(".studio-home-import")).toBeNull();
+    expect(rows[6]?.querySelector("td.lc-dark [role='status']")?.textContent).toBe("Importing Payment lifecycle.lcpkg…");
+    expect(rows[7]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("3 files, into the new folder payment-lifecycle:");
+    expect(rows[7]?.querySelector("td.lc-dark .ds-dialog")?.textContent).toContain("Open in the studio");
+    expect(rows[8]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("Nothing was imported from payments.lcpkg");
   });
 });

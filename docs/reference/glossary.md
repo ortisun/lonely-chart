@@ -61,6 +61,7 @@ synonyms for them. The entries are in alphabetical order.
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Distribute | To space three boxes or more selected on the studio's canvas evenly, across or down, keeping the two at the ends: Alt Shift with H or V ([the studio](studio.md#the-alignment)). |
 | Home page | The studio's page without a document, at `/<secret>/studio/`: it starts a story from a template and lists the documents of the folder, the most recently changed first ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |
+| Import report | What the studio's home page says after it opens a bundle: the files that came in and their new folder, what did not, the errors of the story as this version reads it, or why the bundle was refused with nothing written ([the studio](studio.md#open-a-bundle)). |
 | Lane of a choice | In the storyboard, a row of cards under the scene that offers a choice: the scenes one way of the choice leads to, apart from the main path, ending with the scene it returns to ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#follow-the-lanes-of-a-choice)). |
 | Moment of a scene | The time after one action of a scene, chosen in the inspector's "In this scene", which the studio's canvas draws; the studio's own, never written to the document ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)). |
 | Sandbox | The confinement of the operating system in which a repository's code runs, Seatbelt on macOS or bubblewrap on Linux: it reads the system, the runtime and a copy of the repository, writes only the copy, and reaches no network but `localhost`. Without one, nothing runs ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
@@ -154,6 +155,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Import report. |
 | 2026-12-12 | First steps. |
 | 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
