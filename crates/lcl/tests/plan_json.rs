@@ -57,13 +57,15 @@ fn the_osi_plan_is_versioned_json_with_typed_values_and_its_defaults_written() {
     assert_eq!(message["relation"], Value::Null);
     assert_eq!(message["properties"]["at"], serde_json::json!([560, 160]));
 
-    // The first reveal names no duration and no easing: both are written in.
+    // The first reveal names no duration and no easing: both are written in, with the path
+    // of the action that wrote the step.
     let first = &plan["stories"][0]["scenes"][0]["steps"][0];
     assert_eq!(
         first,
         &serde_json::json!({
             "startMs": 0, "durationMs": 500, "easing": "ease-out",
-            "action": "reveal", "targets": ["stack-title"]
+            "action": "reveal", "targets": ["stack-title"],
+            "source": "stories/main/scenes/seven-layers/actions/#1"
         })
     );
 

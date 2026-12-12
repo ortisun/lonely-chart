@@ -172,7 +172,7 @@ pub fn path_at(tree: &SyntaxTree, offset: usize) -> Option<String> {
 
 /// The segment that names an item, by the rule of design 5, decision 2: its `id`, its
 /// `entity` or its `relation`, the name itself in a list of names, or `#n` counted from 1.
-fn segment_of(item: &Node, index: usize) -> String {
+pub(crate) fn segment_of(item: &Node, index: usize) -> String {
     let name = |key: &str| {
         item.get(key)
             .and_then(Node::scalar)

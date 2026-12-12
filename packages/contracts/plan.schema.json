@@ -843,6 +843,13 @@
           "description": "How the action moves through its duration.",
           "$ref": "#/$defs/Easing"
         },
+        "source": {
+          "description": "The path of the action of the document that wrote this step, as a transaction names\nit: `stories/main/scenes/two-hosts/actions/#2`, or\n`stories/main/scenes/two-hosts/actions/#3/together/actions/#1` inside a group. The\ncompiler always gives it; a step that no text wrote, such as one an engine timeline\nstages, has none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "startMs": {
           "description": "The time the action starts, from the start of the scene, in milliseconds.",
           "type": "integer",
