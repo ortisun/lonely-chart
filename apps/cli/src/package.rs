@@ -249,30 +249,9 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
         }
         return ExitCode::from(UNUSABLE_INPUT);
     }
-    let written = (|| -> std::io::Result<usize> {
-        use std::io::Write as _;
-        let mut count = 0;
-        for (path, bytes) in read.files() {
-            let mut target = PathBuf::from(folder);
-            let parts: Vec<&str> = path.split('/').collect();
-            for part in &parts[..parts.len() - 1] {
-                target.push(part);
-                if !target.is_dir() {
-                    std::fs::create_dir(&target)?;
-                }
-            }
-            target.push(parts[parts.len() - 1]);
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&target)?;
-            file.write_all(bytes)?;
-            count += 1;
-        }
-        Ok(count)
-    })();
-    match written {
-        Ok(count) => {
+    match write_story(&read, folder) {
+        Ok(written) => {
+            let count = written.len();
             println!(
                 "Checked 1 bundle: {} Unpacked {} into `{}`.",
                 found(&counts),
@@ -290,6 +269,40 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
             ExitCode::from(UNUSABLE_INPUT)
         }
     }
+}
+
+/// Write the files of a story's bundle into `folder`, which the caller has just made and
+/// which is therefore empty: each file is made new, never written over, and the folders of
+/// its path are made inside `folder`. Gives the paths written, in the order of the bundle.
+/// The paths were checked by [`lcl_package::read`]: plain, relative, and inside the archive.
+///
+/// # Errors
+///
+/// The first error of the file system; the caller removes `folder`, so nothing is left.
+pub(crate) fn write_story(
+    read: &lcl_package::Bundle,
+    folder: &Path,
+) -> std::io::Result<Vec<String>> {
+    use std::io::Write as _;
+    let mut written = Vec::new();
+    for (path, bytes) in read.files() {
+        let mut target = PathBuf::from(folder);
+        let parts: Vec<&str> = path.split('/').collect();
+        for part in &parts[..parts.len() - 1] {
+            target.push(part);
+            if !target.is_dir() {
+                std::fs::create_dir(&target)?;
+            }
+        }
+        target.push(parts[parts.len() - 1]);
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)?;
+        file.write_all(bytes)?;
+        written.push(path.to_owned());
+    }
+    Ok(written)
 }
 
 /// Write the library of a library's bundle into the folder of a story, at

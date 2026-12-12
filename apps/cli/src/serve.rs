@@ -226,7 +226,8 @@ fn token() -> Result<String, getrandom::Error> {
 /// A `Host` other than `127.0.0.1:<port>` or `localhost:<port>` is refused with 421, and an
 /// address outside the token with 404. Under the token, `/` lists the documents,
 /// `/play/<path>` plays one and `/studio/` serves the studio, for `GET` and `HEAD` only, and
-/// `/api/documents/<path>` reads and writes one by the rules of [`crate::api`]. A path is looked up among the documents the
+/// `/api/documents/<path>` reads and writes one by the rules of [`crate::api`], and
+/// `/api/bundles/` imports a bundle into a new folder by [`crate::api::import`]. A path is looked up among the documents the
 /// folder holds, never joined to the folder, so no address reaches another file.
 pub fn answer(session: &Session, request: &Request) -> Reply {
     let (method, url, host) = (request.method, request.url, request.host);
@@ -247,6 +248,9 @@ pub fn answer(session: &Session, request: &Request) -> Reply {
     else {
         return not_found();
     };
+    if rest == "/api/bundles/" {
+        return crate::api::import(session, request);
+    }
     if let Some(wanted) = rest.strip_prefix("/api/documents/") {
         return match decode(wanted) {
             Some(wanted) => crate::api::answer(session, request, &wanted),
@@ -565,7 +569,7 @@ fn encode(path: &str) -> String {
 
 /// A path read from an address, or `None` when its percent-encoding is broken or it is not
 /// UTF-8.
-fn decode(path: &str) -> Option<String> {
+pub(crate) fn decode(path: &str) -> Option<String> {
     let bytes = path.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut at = 0;
@@ -632,6 +636,24 @@ mod tests {
         assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
         assert!(body.contains("<a href=\"studio/\">Open the studio</a> to start a story"));
         assert!(reply.policy.contains("default-src 'none'"));
+    }
+
+    #[test]
+    fn the_import_of_a_bundle_is_reached_only_under_the_secret_and_with_its_header() {
+        let address = "/0123456789abcdef0123456789abcdef/api/bundles/?name=payments";
+        let refused = answer(&session(), &request("POST", address, HOST));
+        assert_eq!(refused.status, 403);
+        assert!(String::from_utf8_lossy(&refused.body).contains("X-Lonely-Chart"));
+        let elsewhere = "/ffffffffffffffffffffffffffffffff/api/bundles/";
+        assert_eq!(
+            answer(&session(), &request("POST", elsewhere, HOST)).status,
+            404
+        );
+        let read = Request {
+            marker: Some("1"),
+            ..request("GET", address, HOST)
+        };
+        assert_eq!(answer(&session(), &read).status, 405);
     }
 
     #[test]
