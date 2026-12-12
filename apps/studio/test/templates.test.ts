@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { CompilerSession } from "@lonely-chart/editor";
 
 import { TEMPLATES, TEMPLATES_VERSION, TITLE_MAX, freeFileName, madeFrom, nameOf, nextFileName, titleProblem } from "../src/templates.ts";
@@ -11,7 +12,7 @@ let compiler: Compiler;
 let session: CompilerSession;
 
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
   session = {
     open: async (source) => compiler.open(source),
     apply: async (transaction) => compiler.apply(transaction),

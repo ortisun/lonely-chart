@@ -123,6 +123,34 @@ pub extern "C" fn lcl_asset_sets() -> usize {
     give(answer)
 }
 
+/// Give the compiler the asset set in the first `length` bytes of the input, a bundle in JSON.
+/// Gives the length of the answer, a [`crate::Provided`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_provide(length: usize) -> usize {
+    let bundle = input_text(length);
+    give(crate::provide_set(&bundle))
+}
+
+/// The asset sets the document in the first `length` bytes of the input imports whose
+/// drawings the compiler does not have yet. Gives the length of the answer, a
+/// [`crate::Missing`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_missing(length: usize) -> usize {
+    let source = input_text(length);
+    give(crate::missing_sets(&source))
+}
+
+/// Compile the open document again, for a set given since. Gives the length of the answer, a
+/// [`crate::ApplyAnswer`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_refresh() -> usize {
+    let answer = EDITING.with(|open| match open.borrow_mut().as_mut() {
+        Some(editing) => editing.refresh(),
+        None => NOTHING_OPEN.to_owned(),
+    });
+    give(answer)
+}
+
 /// The text of the open document. Gives its length in bytes of UTF-8.
 #[unsafe(no_mangle)]
 pub extern "C" fn lcl_source() -> usize {

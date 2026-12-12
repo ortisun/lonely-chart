@@ -178,15 +178,21 @@ reference that names nothing is one of the rules only the compiler checks.
 
 ## Have an editor check it as you type
 
-An editor that reads `xsi:schemaLocation` checks the document against the XSD on every key
-stroke, underlines what the XSD refuses, and completes the names of elements, attributes and
-the values of an enumeration such as `shape`.
+An editor that reads `xsi:schemaLocation` checks the document against the XSD as you type,
+underlines what the XSD refuses, and completes the names of elements, attributes and the
+values of an enumeration such as `shape`. It needs to find the XSD, and today it finds it by a
+relative path or by a setting, not by the address on GitHub:
+
+| What the document names | What the editor does |
+|---|---|
+| A relative path, such as `../lcl-1.0.xsd` in the example or `../../../packages/contracts/lcl-1.0.xsd` in a golden presentation | Reads the XSD from the disk, and checks and completes |
+| The address on GitHub, as a template of the studio and `convert` write it | Downloads it, and the address answers 404 Not Found until the repository is public and a release puts the XSD on `main`: the editor says it cannot download the XSD, then "Cannot find the declaration of element 'lcl'", and checks nothing else. Associate the files with the XSD, below |
+| No XSD | Checks nothing until the files are associated with the XSD |
 
 **Visual Studio Code.** Install the extension *XML* by Red Hat (`redhat.vscode-xml`). A file
-named `.lcl.xml` opens as XML. The extension reads `xsi:schemaLocation`: a relative path, as in
-the example, is read from the disk, and an address is downloaded once and kept, which the
-setting `xml.downloadExternalResources.enabled` allows. To check a document that names no
-XSD, associate the files with it in the settings of the workspace:
+named `.lcl.xml` opens as XML. Associate the files with the XSD in the settings of the
+workspace, `.vscode/settings.json`, with the path of the XSD from the folder you opened:
+`packages/contracts/lcl-1.0.xsd` in the repository, `lcl-1.0.xsd` in the folder of this page.
 
 ```json
 {
@@ -196,10 +202,30 @@ XSD, associate the files with it in the settings of the workspace:
 }
 ```
 
+The association wins over the address a document names, so a document started from a
+template is checked too. The server of the extension, LemMinX 0.40.1, gave these diagnostics
+for broken copies of the OSI Model, which names the XSD by a relative path, shown here as the
+line, the column and the first sentence of each
+([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)):
+
+```text
+60:48 Value 'hexagon' is not in the enumeration list. It must be one of the following: rectangle, ellipse, text, line
+16:8  Attribute 'id' is missing from element 'entity'.
+38:8  Element name 'frobnicate' is invalid. One of the following is expected: entity
+19:18 Duplicate unique value [application] found for identity constraint "identifier" of element "lcl".
+```
+
+After `<` inside `<actions>`, it offers the 14 actions, from `reveal` to `together`; inside
+`shape=""`, `rectangle`, `ellipse`, `text` and `line`; and on a hover, the documentation of
+the XSD. A transition of a component to a state it does not declare is refused at the start
+of its `<component>` element, not at the transition. A reference to an entity that does not
+exist draws nothing: only the compiler checks it.
+
 **IntelliJ IDEA**, and the other editors of JetBrains. A file named `.lcl.xml` opens as XML,
 and a relative `xsi:schemaLocation` is read from the disk. An address shows *URI is not
-registered*: press Alt Enter on it and choose *Fetch external resource*, or register the
-namespace with the local file in *Settings*, *Languages & Frameworks*, *Schemas and DTDs*.
+registered*, and *Fetch external resource* fails while the address answers 404: register the
+address with the local file in *Settings*, *Languages & Frameworks*, *Schemas and DTDs*, under
+*External Schemas and DTDs*, giving the address as the URI and `lcl-1.0.xsd` as the file.
 
 The editor checks only what the XSD says. Run `lonely-chart validate` for the rest, or open
 the document in the studio with `lonely-chart serve`, which compiles it as you type.
@@ -254,10 +280,15 @@ document of XML back as `document.lcl.xml`.
 
 ## Limits
 
-*   The editors were not run for this page. The checks with `xmllint` and `lonely-chart`
-    above were run on 2026-12-12; the steps for Visual Studio Code and IntelliJ follow the
-    documentation of the Red Hat extension and of JetBrains, and both editors validate with
-    the same rules of XSD 1.0 as `xmllint`.
+*   **The server of Visual Studio Code was run, not the editor.** On 2026-12-12 LemMinX
+    0.40.1, the server the Red Hat extension runs, was driven over the Language Server
+    Protocol with the settings above; Visual Studio Code itself and IntelliJ were not run, and
+    the steps for IntelliJ follow the documentation of JetBrains
+    ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). The checks
+    with `xmllint` and `lonely-chart` above were run the same day.
+*   **The address on GitHub answers 404** until the repository is public and a release puts
+    the XSD on `main`, so an editor finds the XSD of a new document only through the
+    association of the files or a registered URI.
 *   The libraries of `libraries/components/`, the asset manifests, the diagram gallery and
     generated layers are still written in YAML; the compiler reads either spelling for them,
     and their move is on [the roadmap](../../project/roadmap.md).
@@ -278,4 +309,5 @@ document of XML back as `document.lcl.xml`.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The editor's setup as LemMinX 0.40.1 answered it: the address on GitHub answers 404, the association of the files makes a new document checked, and what the server gives ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | First written. |

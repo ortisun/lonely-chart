@@ -584,11 +584,16 @@ moment, and the storage writes. The two storages:
 
 | Storage | Reads | Saves | Compiler |
 |---|---|---|---|
-| `servedStorage` | `GET /<secret>/api/documents/<path>`, the address found from the page's own location | `PUT` with `If-Match`; a `412` is held as a conflict | `/<secret>/studio/lcl_wasm.wasm` |
-| `fileStorage` | The element `lc-edit` | A new page: `ownTemplate` reads the template back from the page's markup, the script and style sheet whose SHA-256 its policy names and the notices, and `fillPage` fills it as `offline::page` does; then `showSaveFilePicker`, or a download | The element `lc-compiler`, decoded from base64 when **Edit** is first pressed |
+| `servedStorage` | `GET /<secret>/api/documents/<path>`, the address found from the page's own location | `PUT` with `If-Match`; a `412` is held as a conflict | `/<secret>/studio/lcl_wasm.wasm`, and each asset set the document imports from `/<secret>/studio/sets/<folder>.json` |
+| `fileStorage` | The element `lc-edit` | A new page: `ownTemplate` reads the template back from the page's markup, the script and style sheet whose SHA-256 its policy names and the notices, and `fillPage` fills it as `offline::page` does, with the same `sets`; then `showSaveFilePicker`, or a download | The element `lc-compiler`, decoded from base64 when **Edit** is first pressed, and the asset sets under `sets` in `lc-edit` |
 
 The rules:
 
+*   **The compiler holds no drawing of an asset set.** The panel asks the storage for the
+    sets the document imports before it compiles it, and again when a compilation says a set
+    has not arrived (`LCL-R063`), each set once. An offline file has only the sets its
+    document imported when it was built, since it makes no request
+    ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)).
 *   **A copy is built from strings, never from the DOM.** The page a story played in has
     changed; a copy rebuilt from the template is byte for byte what `build --html` writes
     for the same text, which `packages/player/test/edit.test.ts` checks, so a copy can be
@@ -731,6 +736,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The slide show: its layer over the player, its interface, and the rules of its clock, canvas and screen ([the note](../verification/2026-12-12-the-slide-show.md)). |

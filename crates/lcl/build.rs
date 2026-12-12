@@ -7,7 +7,11 @@
 //!
 //! The manifest compiled in leaves out the keys of an entry that only `make assets` reads,
 //! `sha256`, `source` and `author`: a checksum does not compress, and for a set of 1,403 icons
-//! the three are most of the bytes the manifest adds to the WebAssembly module.
+//! the three are most of the bytes the manifest adds to the binary.
+//!
+//! For WebAssembly the list holds each set's name and version only, and no manifest and no
+//! file: the page that runs the module gives it a set's drawings when a document imports the
+//! set, so the module carries none of them (decision record 42).
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -24,6 +28,10 @@ fn main() {
         .collect();
     folders.sort();
     let out = Path::new(&env::var("OUT_DIR").expect("cargo sets OUT_DIR")).to_path_buf();
+    println!("cargo:rerun-if-env-changed=TARGET");
+    let compiled = !env::var("TARGET")
+        .expect("cargo sets TARGET")
+        .starts_with("wasm32");
     let mut code = String::from("&[\n");
     for folder in folders {
         println!("cargo:rerun-if-changed={}", folder.display());
@@ -45,16 +53,24 @@ fn main() {
             .filter(|file| Path::new(file).extension().is_some_and(|ext| ext == "svg"))
             .collect();
         files.sort();
-        let _ = writeln!(code, "    Set {{\n        name: \"lonely-chart/{name}\",");
         let manifest =
             fs::read_to_string(absolute.join("manifest.yaml")).expect("the manifest of a set");
-        let compiled = out.join(format!("{name}.manifest.yaml"));
-        fs::write(&compiled, compiled_manifest(&manifest)).expect("OUT_DIR is writable");
+        let version = manifest
+            .lines()
+            .find_map(|line| line.strip_prefix("version: "))
+            .expect("a manifest has a version")
+            .trim();
         let _ = writeln!(
             code,
-            "        manifest: include_str!({}),",
-            literal(&compiled)
+            "    Set {{\n        name: \"lonely-chart/{name}\",\n        version: {version:?},"
         );
+        if !compiled {
+            code.push_str("        manifest: \"\",\n        files: &[],\n    },\n");
+            continue;
+        }
+        let kept = out.join(format!("{name}.manifest.yaml"));
+        fs::write(&kept, compiled_manifest(&manifest)).expect("OUT_DIR is writable");
+        let _ = writeln!(code, "        manifest: include_str!({}),", literal(&kept));
         code.push_str("        files: &[\n");
         for file in files {
             let _ = writeln!(

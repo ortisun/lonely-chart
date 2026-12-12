@@ -52,9 +52,9 @@ lonely-chart explore examples/repositories/payment-platform \
 
 ```text
 Would run the tests of `payment-platform` at 076d833 in Seatbelt and rewrite the claims of `generated/payment-platform.lcl.xml`. Nothing was run.
-The folder is copied without `.git` into `/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-41194-344684000`, removed after the run, and this runs there:
-  /usr/bin/sandbox-exec -p <the profile below> /opt/homebrew/Cellar/node/26.13.1_3/bin/node --test --test-reporter=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-41194-344684000/reporter.mjs --test-reporter-destination=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-41194-344684000/results.jsonl
-The code sees only these variables: PATH=/opt/homebrew/Cellar/node/26.13.1_3/bin:/usr/bin:/bin, HOME=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-41194-344684000/home, TMPDIR=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-41194-344684000/tmp, LANG=C.UTF-8, TZ=UTC, NO_COLOR=1.
+The folder is copied without `.git` into `/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0`, removed after the run, and this runs there:
+  /usr/bin/sandbox-exec -p <the profile below> /opt/homebrew/Cellar/node/26.13.1_3/bin/node --test --test-reporter=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/reporter.mjs --test-reporter-destination=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/results.jsonl
+The code sees only these variables: PATH=/opt/homebrew/Cellar/node/26.13.1_3/bin:/usr/bin:/bin, HOME=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/home, TMPDIR=/private/var/folders/60/bf6rmfzx6zq67nrbzb3m0p480000gn/T/lonely-chart-explore-84925-0/tmp, LANG=C.UTF-8, TZ=UTC, NO_COLOR=1.
 What the sandbox lets it reach:
   (version 1)
   (deny default)
@@ -64,6 +64,11 @@ What the sandbox lets it reach:
 
 The profile goes on with the folders it may read and the one folder it may write. On Linux
 the same place lists the arguments of bubblewrap, one to a line.
+
+The folder is named by the process and a count of its runs,
+`lonely-chart-explore-<process>-<run>`, and is always made new: a name that is already
+taken is passed over and left as it is. Two explorations at once, in one process or in two,
+never share a folder.
 
 ## Run the tests
 
@@ -181,4 +186,5 @@ that give no result end with `1`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Correction: the folder of a run is named by a count of the runs of the process, not by the clock, whose microseconds gave two runs started together the same folder ([the note](../../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | First written, with `explore` running the tests ([decision record 36](../../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

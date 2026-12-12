@@ -199,6 +199,16 @@ of the OSI Model in full screen at 1280 by 800 pixels with the canvas 1280 by 72
 between two black bands of 40 pixels, and Escape ended the show and full screen together
 ([the note](../../verification/2026-12-12-the-slide-show.md)).
 
+The same day the show ran in Firefox 162 and in WebKit 27.2, the engine of Safari, both
+headless and driven by Playwright: F5 gave real full screen in both, every key of the map
+above answered, the toolbar showed on a move and hid 3 seconds later, and the end of the show
+and Escape behaved as this page says, in 62 checks each. Firefox makes its full screen 1366
+by 768 pixels, a shape a little wider than 16 by 9, so the canvas there is 1365 by 768 with
+half a pixel of black at each side instead of bands above and below. In a frame that may not
+use full screen, all three filled the window and said so
+([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). Safari
+itself, an iPhone and a real pager have not been tried.
+
 ## Related pages
 
 *   [The player](../../reference/player.md#the-slide-show): every key, control and sentence of
@@ -213,4 +223,5 @@ between two black bands of 40 pixels, and Escape ended the show and full screen 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The show measured in Firefox 162 and WebKit 27.2 ([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). |
 | 2026-12-12 | First written, with the slide show of the player ([the note](../../verification/2026-12-12-the-slide-show.md)). |

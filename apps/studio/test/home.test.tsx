@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { CompilerSession } from "@lonely-chart/editor";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
@@ -22,7 +23,7 @@ const NOW = Date.UTC(2026, 11, 12, 12, 0, 0);
 
 let compiler: Compiler;
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 const session = (): CompilerSession => ({
   open: async (source, files, texts) => compiler.open(source, files, texts),

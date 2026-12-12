@@ -472,7 +472,7 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert!(html.contains("default-src 'none'"));
     assert!(!html.contains("<!--lonely-chart:"));
     // It carries the document's text and the compiler, to edit itself.
-    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl.xml","text":"#));
+    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl.xml","sets":[],"text":"#));
     assert!(html.contains(r#"<script id="lc-compiler" type="application/wasm">AGFzbQ"#));
     assert!(html.contains("'wasm-unsafe-eval'; connect-src 'none'"));
     // Building again gives the same bytes.
@@ -723,43 +723,90 @@ fn serve_serves_an_empty_folder_so_the_studio_can_start_a_story_in_it() {
 #[test]
 fn serve_keeps_serving_when_its_output_is_closed() {
     // As `lonely-chart serve | head -1` does once it has read its line: the server's output
-    // goes nowhere. Here it is closed before the server writes anything.
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
-        .args(["serve", "--port", &port.to_string(), "examples/golden"])
-        .current_dir(root())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .expect("the server starts");
-    drop(child.stdout.take());
-    let mut answered = None;
-    for _ in 0..100 {
+    // goes nowhere. Here it is closed before the server writes anything, so the server cannot
+    // say its port, and the test chooses one. Nothing holds a port for another process:
+    // another program may take it between the choice and the server's bind, and then the
+    // server stops, saying that it cannot listen, and the test chooses another.
+    for _ in 0..10 {
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
+            .args(["serve", "--port", &port.to_string(), "examples/golden"])
+            .current_dir(root())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("the server starts");
+        drop(child.stdout.take());
+        let started = first_answer(&mut child, port);
+        let running = child.try_wait().unwrap().is_none();
+        let _ = child.kill();
+        let _ = child.wait();
+        match started {
+            Started::Answered(line) => {
+                // Without the token the server answers 404, and answers at all only if it is
+                // alive.
+                assert_eq!(line, "HTTP/1.1 404 Not Found");
+                assert!(running, "the server stopped when its output was closed");
+                return;
+            }
+            Started::Stopped(why) if why.contains("The server cannot listen") => {}
+            Started::Stopped(why) => panic!("the server stopped without answering: {why}"),
+        }
+    }
+    panic!("ten ports in a row were taken before the server could listen on them");
+}
+
+/// How the wait for a server whose output is closed ended.
+enum Started {
+    /// It answered: the first line of its answer.
+    Answered(String),
+    /// It stopped before answering: its status and what it wrote to its error output.
+    Stopped(String),
+}
+
+/// Wait until the server of `child` answers a request on `port`, or stops.
+///
+/// The wait counts no attempts, since how long a start takes is not the server's: macOS
+/// checks a program that was just linked before its first run, one program at a time, and
+/// with other new programs starting, as when other builds and tests run, that check alone
+/// took up to 13.8 seconds (the note of 2026-12-12 on the tests that failed at random).
+/// Five seconds of attempts failed there 4 times in 5. Its limit only turns a server that
+/// neither answers nor stops into a failure instead of a test that never ends.
+fn first_answer(child: &mut std::process::Child, port: u16) -> Started {
+    use std::io::{Read as _, Write as _};
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            let mut why = String::new();
+            let _ = child.stderr.take().unwrap().read_to_string(&mut why);
+            return Started::Stopped(format!("{status}: {why}"));
+        }
+        let left = limit.saturating_duration_since(std::time::Instant::now());
+        assert!(
+            !left.is_zero(),
+            "the server neither answered nor stopped in 120 seconds"
+        );
+        // Connected, the server listens; it answers once it takes the connection.
         if let Ok(mut stream) = std::net::TcpStream::connect(("127.0.0.1", port)) {
-            use std::io::{Read as _, Write as _};
+            stream.set_read_timeout(Some(left)).unwrap();
             write!(
                 stream,
                 "GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
             )
             .unwrap();
             let mut response = String::new();
-            if stream.read_to_string(&mut response).is_ok() && !response.is_empty() {
-                answered = response.lines().next().map(str::to_owned);
-                break;
+            if stream.read_to_string(&mut response).is_ok()
+                && let Some(line) = response.lines().next()
+            {
+                return Started::Answered(line.to_owned());
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(50));
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let running = child.try_wait().unwrap().is_none();
-    let _ = child.kill();
-    let _ = child.wait();
-    // Without the token the server answers 404, and answers at all only if it is alive.
-    assert_eq!(answered.as_deref(), Some("HTTP/1.1 404 Not Found"));
-    assert!(running, "the server stopped when its output was closed");
 }
 
 /// A hostile document with one error on each of 40,000 lines indented by a tab, each a `: `

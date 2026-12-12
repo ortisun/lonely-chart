@@ -170,7 +170,11 @@ pub struct OfferedSet {
     pub alias: String,
     /// True when the document already imports it, so placing an asset adds no import.
     pub imported: bool,
-    /// Its assets, in the order of its manifest.
+    /// True when the compiler has its drawings. A page gives them with [`crate::provide_set`]
+    /// when a document imports the set or a drawer opens; until then `assets` is empty
+    /// (decision record 42).
+    pub loaded: bool,
+    /// Its assets, in the order of its manifest; none while the set is not loaded.
     pub assets: Vec<OfferedAsset>,
 }
 
@@ -283,6 +287,7 @@ pub fn asset_sets(source: &str) -> String {
                     |import| import.alias.clone(),
                 ),
                 imported: import.is_some(),
+                loaded: set.is_loaded(),
                 assets: set
                     .assets()
                     .iter()
@@ -488,6 +493,47 @@ impl Editing {
             description: self.session.describe(path),
         })
         .expect("the answer is plain JSON")
+    }
+
+    /// Compile the open document again, as it is, for a set given to the compiler since the
+    /// last transaction: the document that waited for the set's drawings (`LCL-R063`) gets its
+    /// plan. Gives an [`ApplyAnswer`] in JSON with no splice and an empty inverse, so the
+    /// history of the document does not change, and the whole plan as its patch.
+    ///
+    /// # Panics
+    ///
+    /// Never in practice: the answer is always written as JSON.
+    #[must_use]
+    pub fn refresh(&mut self) -> String {
+        let listed: Vec<&str> = self.files.iter().map(String::as_str).collect();
+        let given: Vec<(&str, &str)> = self
+            .texts
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let source = self.session.source().to_owned();
+        self.session = Session::open(
+            &source,
+            Some(&Files {
+                paths: &listed,
+                texts: &given,
+            }),
+        );
+        let whole = self.session.plan().cloned().map(Change::Plan);
+        let answer = ApplyAnswer {
+            applied: Some(Applied {
+                diagnostics: report(
+                    self.session.source(),
+                    self.session.diagnostics(),
+                    Some(self.session.tree()),
+                ),
+                patch: whole.as_ref().map(|whole| vec![change(whole)]),
+                splices: Vec::new(),
+                inverse: Transaction::new(Vec::new()),
+            }),
+            refused: None,
+        };
+        serde_json::to_string(&answer).expect("the answer is plain JSON")
     }
 
     /// Every official asset set, as [`asset_sets`] gives it for the open document.

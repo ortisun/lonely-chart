@@ -1,7 +1,8 @@
 // The messages between the page and the compiler's worker: a request names one method of the
 // session, and the answer gives its result or the message of its error. Only the methods of
 // the session cross, so a message cannot reach anything else of the module.
-import type { Compiler } from "@lonely-chart/compiler";
+import { type Compiler, joinRefresh, waitsForSets } from "@lonely-chart/compiler";
+import type { ApplyAnswer } from "@lonely-chart/contracts";
 import type { CompilerSession } from "@lonely-chart/editor";
 
 /** The methods of the session the worker answers. */
@@ -21,17 +22,39 @@ export interface Request {
 export type Answer = { readonly id: number; readonly result: unknown } | { readonly id: number; readonly error: string };
 
 /**
- * Answer one request with the compiler, once it is ready.
+ * Fetch the bundles of some asset sets into the page, so the compiler's `sets` gives them. A set
+ * that does not arrive is left out, and the document that imports it says so (`LCL-R063`).
+ */
+export type FetchSets = (names: readonly string[]) => Promise<void>;
+
+/**
+ * Answer one request with the compiler, once it is ready. With `fetchSets`, the sets a document
+ * imports arrive before it is opened, every set before the drawer lists them, and the sets a
+ * transaction imports before its answer, so a page loads only the sets it uses
+ * (decision record 42).
  *
  * @example
  * await answerRequest(ready, { id: 1, method: "open", args: ["lcl: 1.0\n…", [], {}] }); // { id: 1, result: { diagnostics, plan } }
  */
-export async function answerRequest(ready: Promise<Compiler>, request: Request): Promise<Answer> {
+export async function answerRequest(ready: Promise<Compiler>, request: Request, fetchSets?: FetchSets): Promise<Answer> {
   try {
     if (!METHODS.includes(request.method)) throw new Error(`The compiler has no method \`${String(request.method)}\`.`);
     const compiler = await ready;
+    if (fetchSets && request.method === "open") await fetchSets(compiler.missingSets(String(request.args[0] ?? "")));
+    if (fetchSets && request.method === "assetSets") await fetchSets(compiler.missingSets());
     const call = compiler[request.method] as (...args: unknown[]) => unknown;
-    return { id: request.id, result: call.apply(compiler, [...request.args]) };
+    const result = call.apply(compiler, [...request.args]);
+    if (fetchSets && request.method === "apply") {
+      const answer = result as ApplyAnswer;
+      if (answer.applied && waitsForSets(answer.applied.diagnostics)) {
+        const names = compiler.missingSets(compiler.source());
+        await fetchSets(names);
+        if (compiler.missingSets(compiler.source()).length < names.length) {
+          return { id: request.id, result: joinRefresh(answer, compiler.refresh()) };
+        }
+      }
+    }
+    return { id: request.id, result };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : String(error) };
   }

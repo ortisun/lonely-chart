@@ -34,6 +34,7 @@ opened at, so it needs no other knowledge of the server.
 | `/<secret>/studio/` | [The home page](#the-home-page), where **All documents** and **Choose a document** go |
 | `/<secret>/api/documents/` | The list of the home page, read with the header `X-Lonely-Chart: 1`: `{"folder", "creates", "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}` |
 | `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
+| `/<secret>/studio/sets/<folder>.json` | The bundle of an official asset set, such as `sets/icons.json`, which the worker fetches before it opens a document that imports the set, when the drawer opens, and after a transaction that imports it, each once a session ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). `application/json; charset=utf-8` under the studio's policy; a folder that is not lowercase words joined by `-`, or not a set, answers `404` |
 | `/<secret>/play/<path>` | Where **Play** goes, and **Play** of a document on the home page |
 | `/<secret>/` | The list of `serve`, which plays the documents without the studio and links to the home page |
 
@@ -53,9 +54,10 @@ five files (`apps/cli/src/studio.rs`):
 | `worker.js` | The compiler's side of the worker, headed by the product's notice | `text/javascript; charset=utf-8` |
 | `lcl_wasm.wasm` | The compiler, `crates/lcl-wasm`, built with the paths of the machine rewritten, and with the SHA-256 of the sources it was built from in its custom section `lonely-chart-inputs` | `application/wasm` |
 
-They were 1,682,526 bytes in all on 2026-12-12 with the code editor, the module 839,008 of
-them and the script 821,842
-([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). Any other name under
+They were 2,265,746 bytes in all on 2026-12-12, the module 1,120,598 of them, 370,346 in
+gzip, with no drawing of an asset set
+([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)). Beside them the binary
+gives the bundles of the asset sets at `sets/<folder>.json`. Any other name under
 `/<secret>/studio/` answers `404`.
 
 ## The policy of the page
@@ -630,7 +632,8 @@ document while it is open.
 | The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description |
 | A set | Its name and version, then its drawings in the order of its manifest. A set of more than 200 drawings shows its first 60 until a word is typed, then "And <n> more. Type a name to find one." |
 | A drawing | A button with the drawing in the text color and its title under it, or for a badge only the product's name on its color, in white or black, at the drawer's size, outlined where the drawer's surface would hide it, the badges of a set wrapping as words do; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license, with ", a badge" for a badge. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
-| "Reading the asset sets…" | Until the compiler answers |
+| "Reading the asset sets…" | Until the compiler answers. The first time, the worker fetches the sets the document does not import, about 100 ms on the same computer; the next time it answers in under 10 ms |
+| "The set … did not arrive. Reload the page, and if this stays, start lonely-chart serve again." | Above the sets, when the bundle of a set did not reach the compiler, such as when `serve` stopped; that set shows no drawing |
 | "No asset matches “…”. Try a shorter word." | When nothing is found |
 
 A placement is one transaction with the origin `canvas`, kept only when the document stays
@@ -833,6 +836,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The address `sets/<folder>.json`, which gives the worker the bundle of an asset set, the drawer's line for a set that did not arrive, and the sizes of the files without the drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |

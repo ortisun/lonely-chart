@@ -3082,6 +3082,50 @@ error LCL-R062 at 12:85: `badges.postgresql` is a badge, PostgreSQL written on i
 tells a state or a category apart, draw it with an icon, such as `icons.database`, which takes
 the `stroke` it is given, and name the product in its `text`.
 
+### `LCL-R063` The drawings of an asset set have not reached the compiler
+
+A document imports an official asset set, and the compiler that runs in the page does not
+hold its drawings yet.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the example below is the test, compiled with the sets hidden as the WebAssembly module holds none; `crates/lcl/tests/resolution.rs` gives the set afterward |
+| **Since** | 2026-12-12 |
+
+**Why.** The compiler in WebAssembly, which the studio and the editor of a presentation run,
+knows every official set by its name and version and carries none of its drawings: the page
+gives it the bundle of each set a document imports, so a page loads only the sets its
+documents use
+([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)).
+The studio fetches the bundle from `lonely-chart serve` before it opens the document, and an
+editable offline file carries the bundles of the sets its document imported when it was
+built. When a bundle did not arrive, the server was stopped or the file was built before the
+import was written, the compiler cannot check the names written after the alias, and says so
+once, at the name of the set: the assets placed under that alias are not checked until it
+arrives, so one missing set gives one error. The command line holds every set and never gives
+this error.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - assets: lonely-chart/shapes
+    version: 0.1.0
+```
+
+```text
+error LCL-R063 at 6:13: The drawings of the asset set `lonely-chart/shapes` have not reached this compiler. The page that runs it gives them when a document imports the set: reload the page, and if this stays, start `lonely-chart serve` again.
+```
+
+**What to do.** In the studio, reload the page; if the error stays, start
+`lonely-chart serve` again, since the page reaches the sets through it. In an editable offline
+file, build the file again with `lonely-chart build --html` after writing the import: the file
+makes no request, so it holds only the sets its document imported when it was built.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { describe, expect, inject, test } from "vitest";
 
@@ -20,7 +21,7 @@ const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and
 
 describe("the states of the shell in the showroom", () => {
   test("carry the diagnostic the compiler gives for the OSI Model with a < typed in its title", async () => {
-    const compiler = await createCompiler(readFileSync(inject("compilerModule")));
+    const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
     const first = compiler.compile(broken(OSI)).diagnostics[0];
     expect({ code: first?.code, severity: first?.severity, message: first?.message, line: first?.start.line, column: first?.start.column }).toEqual({
       code: BROKEN_TITLE.code,
@@ -32,7 +33,7 @@ describe("the states of the shell in the showroom", () => {
   });
 
   test("are every state, each with what it says, and the canvas drawn only where there is a plan", async () => {
-    const compiler = await createCompiler(readFileSync(inject("compilerModule")));
+    const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
     const plan = compiler.compile(OSI).plan as Plan;
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
     const orderSource = readFileSync(resolve(ORDER, "document.lcl"), "utf8");
@@ -65,6 +66,7 @@ describe("the states of the shell in the showroom", () => {
       ["A Mermaid view", 1, true],
       ["Asset drawer", 0, true],
       ["Asset drawer, searched", 0, true],
+      ["Asset drawer, a set that did not arrive", 0, true],
       ["First steps, all done", 0, true],
     ]);
     expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(18);
@@ -97,6 +99,11 @@ describe("the states of the shell in the showroom", () => {
     expect(/class="studio-drawer-pill[^"]*"[^>]*>([^<]+)</.exec(searched)?.[1]).toBe("Azure SQL Database");
     expect(searched).toContain('class="studio-drawer-pills"');
     expect(/class="studio-drawer-tile-title">([^<]+)</.exec(searched.slice(searched.indexOf('aria-label="lonely-chart/icons"')))?.[1]).toBe("Database");
+    // A set whose bundle did not reach the compiler is named, with what to do, and shows no drawing.
+    const absent = said("Asset drawer, a set that did not arrive");
+    expect(absent).toContain("The set lonely-chart/icons did not arrive. Reload the page,");
+    expect(absent).not.toContain('aria-label="lonely-chart/icons"');
+    expect(said("Asset drawer")).not.toContain("did not arrive");
     expect(said("On the canvas")).toContain('aria-label="Assets"');
     expect(said("On the canvas")).not.toContain('id="studio-drawer"');
     // The selection outlines Transport, selects the text the compiler locates for it, and is said.
@@ -177,7 +184,7 @@ describe("the states of the shell in the showroom", () => {
   });
 
   test("show a move whose text compiles to the places its canvas draws", async () => {
-    const compiler = await createCompiler(readFileSync(inject("compilerModule")));
+    const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
     const plan = compiler.compile(OSI).plan as Plan;
     const moved = movedDocument({ plan, source: OSI });
     expect(moved.source).toContain('<appearance entity="transport" shape="rectangle" at="920, 490" size="400, 100" text="4 Transport"/>');

@@ -354,9 +354,13 @@ fn hostile_mutants_of_every_document_end_in_diagnostics_the_same_way_twice() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     // The official asset sets are read once a process, the first time a document imports one:
-    // 1,430 icons take about 60 ms in a release build and seconds in this one. Read them before
-    // the clock starts, so the budget measures a compilation, not the reading of the sets.
+    // 1,430 icons take about 110 ms in this debug build. Read them into the process's store
+    // before the clock starts, so the budget measures a compilation, not the reading of the
+    // sets. `check_official` alone reads each set and keeps nothing.
     lcl::assets::check_official().expect("every official set reads");
+    for set in lcl::assets::OFFICIAL {
+        let _ = (set.assets(), set.version());
+    }
     let mut with_a_plan = 0_u64;
     let mut parsed = 0_u64;
     let mut slowest = (Duration::ZERO, 0);

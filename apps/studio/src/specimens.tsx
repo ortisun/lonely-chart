@@ -408,6 +408,8 @@ export function renderShellStates(options: {
     drawer?: boolean;
     /** The words in the drawer's search field. */
     drawerQuery?: string;
+    /** The sets whose bundles did not reach the compiler, shown not loaded in the drawer. */
+    drawerAbsent?: readonly string[];
     /** Whether the first steps show over the canvas. */
     steps?: boolean;
   }> = [
@@ -563,6 +565,15 @@ export function renderShellStates(options: {
             drawer: true,
             drawerQuery: "database",
           },
+          {
+            name: "Asset drawer, a set that did not arrive",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            drawer: true,
+            drawerAbsent: ["lonely-chart/icons"],
+          },
         ]
       : []),
     ...(options.blank
@@ -616,7 +627,7 @@ export function renderShellStates(options: {
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         onAddBox={state.code ? () => {} : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
-        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
+        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code
@@ -692,4 +703,9 @@ export function renderHomeStates(): RenderedHomeState[] {
       </>,
     ),
   }));
+}
+
+/** The sets with those named shown as a drawer shows a set whose bundle did not arrive. */
+function absentSets(sets: readonly OfferedSet[], absent: readonly string[] = []): readonly OfferedSet[] {
+  return sets.map((set) => (absent.includes(set.name) ? { ...set, loaded: false, assets: [] } : set));
 }

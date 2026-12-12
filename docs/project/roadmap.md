@@ -172,8 +172,9 @@ everywhere. What remains of it:
     move is decided and not built: an XSD of their own, generated from a definition in Rust,
     in a namespace of their own, with `manifest.xml` read by `crates/lcl/build.rs`,
     `crates/lcl/src/assets.rs`, `tools/check_content.py`, the three importers of
-    `tools/` and the readers of the player. It waits for the branch on asset sets that
-    changes the same files to be merged.
+    `tools/` and the readers of the player, including the bundles of asset sets that
+    [decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)
+    builds from the manifests.
 *   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
     XML by the test `xml`; three valid fixtures, 02, 06 and 82, carry a twin of XML, and the
     fixtures of the reader of XML are in `tests/fixtures/xml/`.
@@ -182,7 +183,12 @@ everywhere. What remains of it:
     document's own spelling, `760, 490` in XML, needs the description of a key and the
     transactions to carry a value written as an attribute of XML.
 *   `discover --regenerate` rewrites a layer of YAML in YAML; it does not offer to convert it.
-*   No editor was run for the guide; the checks with `xmllint` were.
+*   The address on GitHub that a new document names for its XSD answers 404 until the
+    repository is public and a release puts the XSD on `main`. LemMinX 0.40.1, the server
+    of the Red Hat extension, validates and completes a document that names the XSD by a
+    relative path, or any document once its files are associated with the XSD; Visual
+    Studio Code itself and IntelliJ were not run
+    ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)).
 
 After the release come the five usability sessions, then milestone 2. The parts of milestone
 2 that no person sees may start before the sessions end.
@@ -227,7 +233,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     scene that offers it, and "Add a choice" adds a scene in a new lane. A document places
     a drawing of an imported asset set with `asset` ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md));
     the asset drawer, opened from the top bar, finds them by a word and places one with a
-    press or a drag, writing the import, the box and its reveal in one step of undo
+    press or a drag, writing the import, the box and its reveal in one step of undo; the
+    compiler in the page holds no drawing, and receives each set a document imports from
+    `serve` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md))
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md),
     [Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
@@ -331,8 +339,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     toolbar and the list of shortcuts, with the whole window when full screen is refused
     ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md),
     [Present a story](../guide/player/present-a-story.md),
-    [the note](../verification/2026-12-12-the-slide-show.md)). A presenter view waits for
-    speaker notes, which a plan does not have.
+    [the note](../verification/2026-12-12-the-slide-show.md)), measured in Chrome, Firefox and
+    WebKit ([the note of Firefox and WebKit](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)).
+    A presenter view waits for speaker notes, which a plan does not have. Safari itself is
+    not tried.
 *   The diagram gallery has its first references. Built on 2026-12-12: `libraries/diagrams/`
     holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
     lays out, each a story an author copies, with a fidelity report a test compares and a
@@ -475,6 +485,8 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
+| 2026-12-12 | The slide show was measured in Firefox and WebKit, and the editor's checks from the XSD with LemMinX, whose download of the address answers 404 ([the slide show](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md), [the editor](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `badges`, 3,537 products named by their name on their color ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The set `icons`, 1,430 technology icons of Tabler Icons under MIT ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

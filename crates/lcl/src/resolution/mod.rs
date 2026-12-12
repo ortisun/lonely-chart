@@ -485,7 +485,7 @@ impl<'a> Resolver<'a> {
 
     /// Declare the alias of an import of an asset set, and find the set at a version that
     /// satisfies it (`LCL-R060` for a set the compiler does not hold, `LCL-R006` for the
-    /// version).
+    /// version, `LCL-R063` for a set whose drawings the page has not given the compiler yet).
     fn import_set(&mut self, import: &'a Node, name: &'a str, name_span: Span) {
         let alias = library::alias(import, name);
         match import.get("as") {
@@ -532,6 +532,17 @@ impl<'a> Resolver<'a> {
                 asked_span,
                 format!("`{name}` {asked} is not available: the asset set is at version {held}. Ask for `{held}`, and check the set's history for what changed."),
             ));
+        }
+        if !set.is_loaded() {
+            // A page gives the WebAssembly module a set's drawings when a document imports it
+            // (decision record 42); until then the names written after the alias are not checked.
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-R063",
+                name_span,
+                format!("The drawings of the asset set `{name}` have not reached this compiler. The page that runs it gives them when a document imports the set: reload the page, and if this stays, start `lonely-chart serve` again."),
+            ));
+            self.sets.insert(alias, None);
+            return;
         }
         self.sets.insert(
             alias,

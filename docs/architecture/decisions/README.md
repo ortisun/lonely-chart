@@ -48,6 +48,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 39 | [XML is the primary syntax of LCL, and its XSD is the normative contract of a document](0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) | Accepted |
 | 40 | [The technology icons are Tabler's, compiled into the compiler](0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md) | Accepted |
 | 41 | [A product without a licensed logo is named by a badge](0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md) | Accepted |
+| 42 | [Asset sets reach the browser as bundles loaded on demand](0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md) | Accepted |
 | 43 | [Every file of LCL is written in XML and checked by a generated XSD](0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for

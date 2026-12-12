@@ -6,7 +6,7 @@
 // studio does, or as a new copy of the offline file when the person asks. The panel is a
 // region, not a dialog: it traps no focus, E opens it, and Close or Escape gives the focus back
 // to Edit.
-import type { Compiler } from "@lonely-chart/compiler";
+import { type Compiler, type CompilerOptions, waitsForSets } from "@lonely-chart/compiler";
 import type { Plan, Reported } from "@lonely-chart/contracts";
 
 import { type CodeView, mountCode } from "./code.ts";
@@ -24,8 +24,8 @@ const WIDTH = { min: 320, start: 480, step: 16 } as const;
 /** What the panel needs of the page around it. */
 export interface EditHost {
   readonly storage: Storage;
-  /** Instantiate the compiler from its module. */
-  readonly createCompiler: (module: BufferSource) => Promise<Compiler>;
+  /** Instantiate the compiler from its module, taking the asset sets from `options.sets`. */
+  readonly createCompiler: (module: BufferSource, options?: CompilerOptions) => Promise<Compiler>;
   /** Play `plan` in place of the story on screen, at the same scene and moment. */
   readonly apply: (plan: Plan) => void;
   /** Play the scene on screen from its start. */
@@ -61,6 +61,10 @@ export class EditPanel {
   private editButton: HTMLButtonElement | null = null;
   private view: CodeView | null = null;
   private compiler: Compiler | null = null;
+  /** The bundles of the asset sets the storage gave, by name. */
+  private readonly bundles = new Map<string, string>();
+  /** The sets asked of the storage, each asked once. */
+  private readonly asked = new Set<string>();
   private opened: Opened | null = null;
   private loading: Promise<void> | null = null;
   private compileTimer: ReturnType<typeof setTimeout> | undefined;
@@ -196,7 +200,8 @@ export class EditPanel {
 
   private async load(): Promise<void> {
     const [module, opened] = await Promise.all([this.host.storage.compiler(), this.host.storage.open()]);
-    this.compiler = await this.host.createCompiler(module);
+    this.compiler = await this.host.createCompiler(module, { sets: (name) => this.bundles.get(name) });
+    await this.fetchSets(opened.text);
     this.opened = opened;
     this.savedText = opened.text;
     this.fileName.textContent = opened.path;
@@ -240,11 +245,30 @@ export class EditPanel {
     this.compile({ announce: true });
   }
 
+  /**
+   * Fetch the bundles of the asset sets `text` imports that the compiler lacks and that were
+   * not asked for yet, so a set is asked for once. Gives true when one arrived.
+   */
+  private async fetchSets(text: string): Promise<boolean> {
+    const names = (this.compiler?.missingSets(text) ?? []).filter((name) => !this.asked.has(name));
+    if (names.length === 0) return false;
+    for (const name of names) this.asked.add(name);
+    const given = await this.host.storage.sets(names);
+    for (const [name, bundle] of Object.entries(given)) this.bundles.set(name, bundle);
+    return Object.keys(given).length > 0;
+  }
+
   /** Compile the text, underline its diagnostics, and show the plan when there is one. */
   private compile(options: { announce: boolean }): void {
     this.compileTimer = undefined;
     if (!this.compiler || !this.view || !this.opened) return;
     const { diagnostics, plan } = this.compiler.open(this.view.text(), this.opened.files, this.opened.texts);
+    // An import of a set typed in the editor: fetch it, then compile again.
+    if (waitsForSets(diagnostics)) {
+      void this.fetchSets(this.view.text()).then((arrived) => {
+        if (arrived) this.compile(options);
+      });
+    }
     this.errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
     this.view.setDiagnostics(diagnostics);
     this.showProblems();

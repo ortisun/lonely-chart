@@ -56,6 +56,14 @@ describe("the storage of a page of serve", () => {
   }
   const json = (status: number, value: unknown) => new Response(JSON.stringify(value), { status });
 
+  test("fetches the bundle of each set it is asked for from the studio's address, and leaves out one that fails", async () => {
+    const { asked, fetcher } = server([() => new Response('{"set":"lonely-chart/icons"}'), () => new Response("missing", { status: 404 })]);
+    const storage = servedStorage(fetcher, { root: "/abc/", path: "a.lcl" });
+    expect(await storage.sets(["lonely-chart/icons", "lonely-chart/nothing"])).toEqual({ "lonely-chart/icons": '{"set":"lonely-chart/icons"}' });
+    expect(asked.map((request) => request.url).sort()).toEqual(["/abc/studio/sets/icons.json", "/abc/studio/sets/nothing.json"]);
+    expect(await servedStorage(server([]).fetcher, { root: "/abc/", path: "a.lcl" }).sets(["lonely-chart/icons"])).toEqual({});
+  });
+
   test("reads the document and the compiler from its own server, and saves with the digest it read", async () => {
     const { asked, fetcher } = server([
       () => json(200, { text: "lcl: 1.0\n", digest: "9-a", files: ["b.mmd"], texts: { "b.mmd": "x" } }),
@@ -129,6 +137,17 @@ describe("the copy an editable offline file saves of itself", () => {
     if (script) script.textContent = "alert(1)";
     await expect(ownTemplate(page)).rejects.toThrow("no longer holds the script and the style sheet its policy allows");
     await expect(ownTemplate(new DOMParser().parseFromString("<p>x</p>", "text/html"))).rejects.toThrow("not an offline file of lonely-chart");
+  });
+
+  test("gives the sets the file carries, and none it does not", async () => {
+    const { page } = builtPage();
+    const bundle = { files: { "cylinder.svg": "<svg/>" }, manifest: "set: lonely-chart/shapes\n", set: "lonely-chart/shapes", version: "0.1.0" };
+    const source: FileSource = { mode: "file", path: "a.lcl", text: "lcl: 1.0\n", files: [], texts: {}, sets: [bundle] };
+    const storage = fileStorage(source, { document: page, fileName: "a.html", download: () => {} });
+    expect(await storage.sets(["lonely-chart/shapes", "lonely-chart/icons"])).toEqual({ "lonely-chart/shapes": JSON.stringify(bundle) });
+    const { sets: _carried, ...built } = source;
+    const older = fileStorage(built, { document: page, fileName: "a.html", download: () => {} });
+    expect(await older.sets(["lonely-chart/shapes"])).toEqual({});
   });
 
   test("carries the compiler the studio runs", async () => {

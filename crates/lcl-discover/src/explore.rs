@@ -286,7 +286,8 @@ impl Prepared {
     /// sees, and what the sandbox lets it reach, with the folder a run would make.
     #[must_use]
     pub fn plan(&self) -> Plan {
-        let scratch = scratch_path();
+        // The folder the next run of this process would make, when its name is free.
+        let scratch = scratch_path(RUNS.load(std::sync::atomic::Ordering::Relaxed));
         let folder = scratch.join("repository");
         let jail = Jail {
             scratch: &scratch,
@@ -477,20 +478,57 @@ fn test_arguments(scratch: &Path, arguments: &[String]) -> Vec<OsString> {
     all
 }
 
-/// A name for a new folder of this run, under the temporary folder of the system.
-fn scratch_path() -> PathBuf {
+/// The runs this process has started, which names the folder of each run.
+static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The name of the folder of run `run` of this process, under the temporary folder of the
+/// system: `lonely-chart-explore-<process>-<run>`.
+///
+/// The run is a count, not the clock: the clock of macOS counts microseconds, and two runs
+/// started together in one process got the same name from it, so the second could not make
+/// its folder and, removing it, took the first one's away.
+fn scratch_path(run: u64) -> PathBuf {
     let base = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.subsec_nanos());
-    base.join(format!(
-        "lonely-chart-explore-{}-{nanos}",
-        std::process::id()
-    ))
+    base.join(format!("lonely-chart-explore-{}-{run}", std::process::id()))
 }
 
-/// Removes the folder of a run when the run ends, however it ends.
+/// The folder of one run, removed when the run ends, however it ends.
 struct Scratch(PathBuf);
+
+impl Scratch {
+    /// The most names tried before giving up: a name is taken only by a folder left by an
+    /// earlier process with the same id, or made by someone else in a shared temporary
+    /// folder.
+    const TRIES: u32 = 1_000;
+
+    /// Make a new folder that no other run, of this process or another, has. A name already
+    /// taken is never used, as `mkdtemp` does: the folder is made new or not at all.
+    fn new() -> std::io::Result<Self> {
+        let mut taken = None;
+        for _ in 0..Self::TRIES {
+            let path = scratch_path(RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+            match fs::create_dir(&path) {
+                // Only a folder this run made is removed when it ends.
+                Ok(()) => return Ok(Self(path)),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    taken = Some(error);
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Err(taken.unwrap_or_else(|| std::io::Error::other("no name is free")))
+    }
+
+    /// Where the probe tries to write: beside the folder, as unique as its name, so two runs
+    /// at once never look at each other's file, and not its name with more after it, so no
+    /// rule of the sandbox that matched a name's start could let the write through.
+    fn probe_target(&self) -> PathBuf {
+        let name = self.0.file_name().unwrap_or_default().to_string_lossy();
+        let run = name.strip_prefix("lonely-chart-explore-").unwrap_or(&name);
+        self.0
+            .with_file_name(format!("lonely-chart-explore-probe-{run}"))
+    }
+}
 
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -513,11 +551,10 @@ pub fn run_tests(
     sandbox: &Sandbox,
     limits: &Limits,
 ) -> Result<Ran, Refusal> {
-    let scratch = Scratch(scratch_path());
-    let root = &scratch.0;
-    fs::create_dir(root).map_err(|error| {
+    let scratch = Scratch::new().map_err(|error| {
         Refusal::Failed(format!("A folder for the run cannot be made: {error}."))
     })?;
+    let root = &scratch.0;
     let copy = root.join("repository");
     for made in [root.join("home"), root.join("tmp"), copy.clone()] {
         fs::create_dir(&made).map_err(|error| {
@@ -533,7 +570,7 @@ pub fn run_tests(
         folder: &copy,
         readable: readable.to_vec(),
     };
-    check(sandbox, &jail, node)?;
+    check(sandbox, &jail, node, &scratch.probe_target())?;
     let output = root.join("output.txt");
     let log = fs::File::create(&output)
         .map_err(|error| Refusal::Failed(format!("The output cannot be kept: {error}.")))?;
@@ -562,17 +599,12 @@ pub fn run_tests(
 
 /// Run the probe in the sandbox: it must read no home folder, write nothing beside its own
 /// folder and reach no address of the internet.
-fn check(sandbox: &Sandbox, jail: &Jail, node: &Path) -> Result<(), Refusal> {
+fn check(sandbox: &Sandbox, jail: &Jail, node: &Path, outside: &Path) -> Result<(), Refusal> {
     let home = std::env::var_os("HOME").unwrap_or_default();
-    let outside = jail
-        .scratch
-        .parent()
-        .unwrap_or(Path::new("/"))
-        .join(format!("lonely-chart-explore-probe-{}", std::process::id()));
     let mut command = sandbox.command(
         jail,
         node,
-        &["-e".into(), PROBE.into(), home, outside.clone().into()],
+        &["-e".into(), PROBE.into(), home, outside.into()],
     );
     command
         .stdin(Stdio::null())
@@ -588,7 +620,7 @@ fn check(sandbox: &Sandbox, jail: &Jail, node: &Path) -> Result<(), Refusal> {
         .wait_with_output()
         .map_err(|error| Refusal::NoSandbox(format!("the sandbox did not answer: {error}")))?;
     let wrote = outside.exists();
-    let _ = fs::remove_file(&outside);
+    let _ = fs::remove_file(outside);
     let found: serde_json::Value = serde_json::from_slice(&output.stdout).map_err(|_| {
         let why = String::from_utf8_lossy(&output.stderr);
         Refusal::NoSandbox(format!(
@@ -831,6 +863,48 @@ mod tests {
             rewritten.len(),
             xml.len() + "test-backed".len() - "unverified".len()
         );
+    }
+
+    /// Runs started together get a folder each, and none removes another's: with names from
+    /// the clock of macOS, which counts microseconds, two threads released at once shared a
+    /// name 12 times in 200 (the note of 2026-12-12 on the tests that failed at random).
+    #[test]
+    fn runs_started_together_get_a_folder_each_and_keep_it() {
+        let together = 16;
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(together));
+        let made: Vec<std::io::Result<Scratch>> = (0..together)
+            .map(|_| {
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    Scratch::new()
+                })
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|thread| thread.join().unwrap())
+            .collect();
+        let made: Vec<Scratch> = made.into_iter().map(Result::unwrap).collect();
+        let names: std::collections::BTreeSet<&Path> = made.iter().map(|s| s.0.as_path()).collect();
+        assert_eq!(names.len(), together);
+        assert!(made.iter().all(|scratch| scratch.0.is_dir()));
+        let paths: Vec<PathBuf> = made.iter().map(|s| s.0.clone()).collect();
+        drop(made);
+        assert!(paths.iter().all(|path| !path.exists()));
+    }
+
+    /// A folder already at the next name, left by an earlier process with the same id, is
+    /// passed over and kept as it is.
+    #[test]
+    fn a_name_already_taken_is_passed_over_and_left_alone() {
+        let taken = scratch_path(RUNS.load(std::sync::atomic::Ordering::Relaxed));
+        fs::create_dir_all(&taken).unwrap();
+        fs::write(taken.join("kept.txt"), "kept").unwrap();
+        let scratch = Scratch::new().unwrap();
+        assert_ne!(scratch.0, taken);
+        drop(scratch);
+        assert_eq!(fs::read_to_string(taken.join("kept.txt")).unwrap(), "kept");
+        fs::remove_dir_all(&taken).unwrap();
     }
 
     #[test]
