@@ -72,7 +72,7 @@ Keys are how a morph knows that a box of one view and a box of another are the s
 ([rule 2](architecture.md#the-rules)).
 
 **The frame** (`Frame`) is the drawing: the camera rectangle, the background, and one
-`NodeFrame` per visible node with its shape, place, size, labels, opacity and emphasis.
+`NodeFrame` per visible node with its shape, place, size, labels, opacity, dimming and emphasis.
 
 **The renderer** keeps one SVG group per key from frame to frame and changes only what
 differs. **The player** builds the page, owns the clock, and turns controls and keys into
@@ -110,10 +110,16 @@ positions.
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
     lasts as long as the motion it replaces.
 
-A spotlight dims what it does not name to an opacity of 0.5 (`SPOTLIGHT_DIM`). The dimmed
-labels then have a contrast of 3.24 to 1 in the light theme and 4.09 to 1 in the dark one
-([the themes](https://github.com/ortisun/lonely-chart/tree/develop/libraries/themes)),
-enough for large text, while the named nodes keep full contrast and the focus stroke.
+A spotlight dims what it does not name, apart from its opacity: each `NodeFrame` carries
+`dimmed`, from 0 to 1, and the renderer takes half of the shape's opacity at 1
+(`SPOTLIGHT_DIM`) and turns the label from the text color to the muted color at full
+opacity. The rule is that a label stays readable, because WCAG 2.2 gives no exception for
+text dimmed on purpose and the context behind a spotlight is still read. A dimmed label
+reaches 6.05 to 1 in the light theme and 7.23 to 1 in the dark one, at the end of every
+scene of the OSI Model, against 2.16 to 1 when the whole node was dimmed by opacity
+([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). The named nodes keep their label in the text color and the focus stroke,
+so the spotlight still reads as focus by three cues: the stroke, the dimmed shapes, and
+labels falling from about 16 to 6 to 1.
 
 ## How a frame is drawn
 
@@ -321,10 +327,10 @@ Chrome is driven by `packages/player/test/chrome.ts` over the Chrome DevTools Pr
 the WebSocket that Node carries, so the test adds no package. A script given to the page
 before its own makes the player's clock read each frame's time times 5: Chrome draws every
 frame, and the story plays in about 2 seconds. The renderer sizes a label by assuming letters
-0.56 of their size wide; the labels check is where a font wider than that would show. A
-dimmed label, the context behind a spotlight, is left out of the contrast check: at half
-opacity it falls to 2.16:1, which is for design 2 to settle
-([the note](../verification/2026-12-11-the-browser-playthrough.md)).
+0.56 of their size wide; the labels check is where a font wider than that would show.
+Every label counts in the contrast check, the context behind a spotlight included, and it
+is measured against its shape at the shape's own opacity
+([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)).
 
 The test runs in `make check` when Chrome is installed, found at its usual place or named
 in `LONELY_CHART_CHROME`, and is skipped otherwise. In continuous integration it is never
@@ -521,6 +527,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A spotlight dims the shape and turns the label to the muted color, so every label passes the contrast check, which no longer leaves dimmed labels out; the outline reads a group as its members in the list of its action ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
 | 2026-12-11 | Groups and pan: an action on a group acts on its members, a group draws its frame, a zoom and a pan go to where their targets are when they end and keep inside the view, and the showroom lists what each golden presentation uses ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The browser playthrough gives each test 60 seconds, so a busy machine no longer cuts it short. |
 | 2026-12-11 | The showroom records the tiles that come near one per task. |
