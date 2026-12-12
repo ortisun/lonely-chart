@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
+use lcl_discover::regenerate::Previous;
 use lcl_discover::{Limits, Options, Refusal};
 
 use crate::UNUSABLE_INPUT;
@@ -14,48 +15,16 @@ use crate::UNUSABLE_INPUT;
 pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
         Ok(found) => found,
-        Err(refusal) => {
-            let unusable = matches!(
-                refusal,
-                Refusal::Unreadable(_) | Refusal::Option(_) | Refusal::NoRevision
-            );
-            if unusable {
-                eprintln!("error: {refusal}");
-                return ExitCode::from(UNUSABLE_INPUT);
-            }
-            println!("error: {refusal}");
-            if let Refusal::Invalid(diagnostics, document) = &refusal {
-                let index = lcl::LineIndex::new(document);
-                for diagnostic in diagnostics {
-                    print!(
-                        "{}",
-                        crate::report::render(
-                            Path::new("<discovered>"),
-                            document,
-                            &index,
-                            diagnostic
-                        )
-                    );
-                }
-            }
-            return ExitCode::FAILURE;
-        }
+        Err(refusal) => return refused(&refusal),
     };
-    for skipped in &found.skipped {
-        println!("note: `{}` skipped: {}.", skipped.path, skipped.why);
-    }
-    for path in &found.broken {
-        println!(
-            "note: `{path}` has a part the parser could not read; what it could read is kept."
-        );
-    }
+    notes(&found);
     let target = out.map_or_else(
         || Path::new(&format!("{}.lcl", found.repository)).to_path_buf(),
         Path::to_path_buf,
     );
     if target.exists() {
         eprintln!(
-            "error: `{}` exists, and discovery never overwrites a file. Remove it, or give another with `--out`.",
+            "error: `{}` exists, and discovery never overwrites a file. Remove it, give another with `--out`, or replace a generated layer with `--regenerate`.",
             target.display()
         );
         return ExitCode::from(UNUSABLE_INPUT);
@@ -70,6 +39,216 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
         eprintln!("error: `{}` cannot be written: {error}.", target.display());
         return ExitCode::from(UNUSABLE_INPUT);
     }
+    println!("{}", summary(&found, "Wrote", &target));
+    ExitCode::SUCCESS
+}
+
+/// Discover the repository in `folder` again over the generated layer at `out`, and write
+/// the new layer in its place in one step (decision record 34). The author's documents are
+/// the `.lcl` files beside the layer's folder `generated` that name its repository under
+/// `generated`; what they name is kept while its code is gone.
+pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
+    let Some(target) = out else {
+        eprintln!("error: `--regenerate` replaces a generated layer: name it with `--out`.");
+        return ExitCode::from(UNUSABLE_INPUT);
+    };
+    let layer = match read_text(target) {
+        Ok(text) => text,
+        Err(why) => {
+            eprintln!(
+                "error: `{}` cannot be replaced: {why}. `--regenerate` replaces a layer that discovery wrote.",
+                target.display()
+            );
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+    };
+    let repository = match Previous::read(&layer, Vec::new()) {
+        Ok(previous) => previous.repository().to_owned(),
+        Err(why) => {
+            eprintln!(
+                "error: `{}` is not a layer that discovery wrote: {why}.",
+                target.display()
+            );
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+    };
+    let (documents, authors) = authors_of(target, &repository);
+    let previous = match Previous::read(&layer, authors) {
+        Ok(previous) => previous,
+        Err(why) => {
+            eprintln!(
+                "error: `{}` is not a layer that discovery wrote: {why}.",
+                target.display()
+            );
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+    };
+    let found = match lcl_discover::regenerate(folder, options, &previous, &Limits::default()) {
+        Ok(found) => found,
+        Err(refusal) => return refused(&refusal),
+    };
+    notes(&found);
+    if let Err(error) = crate::replace_file(target, found.document.as_bytes()) {
+        eprintln!("error: `{}` cannot be written: {error}.", target.display());
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
+    println!("{}", summary(&found, "Rewrote", target));
+    if documents.is_empty() {
+        println!(
+            "note: no document beside the folder `generated` reads `{repository}`, so nothing was kept for an author."
+        );
+    }
+    if let Some(regeneration) = &found.regeneration {
+        tell(regeneration, &documents);
+    }
+    ExitCode::SUCCESS
+}
+
+/// Tell the author what a regeneration kept, dropped and changed under an override.
+fn tell(regeneration: &lcl_discover::Regeneration, documents: &[String]) {
+    let kept: Vec<String> = regeneration
+        .entities
+        .iter()
+        .map(|id| format!("the entity `{id}`"))
+        .chain(
+            regeneration
+                .relations
+                .iter()
+                .map(|id| format!("the relation `{id}`")),
+        )
+        .chain(
+            regeneration
+                .stale
+                .iter()
+                .map(|id| format!("the record `{id}`")),
+        )
+        .collect();
+    if !kept.is_empty() {
+        let stale = if regeneration.stale.is_empty() {
+            ""
+        } else {
+            " A record kept is marked `stale` at the revision where it last held."
+        };
+        println!(
+            "Kept what {} {} although discovery no longer finds it: {}.{stale}",
+            listed(documents),
+            if documents.len() == 1 {
+                "names"
+            } else {
+                "name"
+            },
+            joined(&kept),
+        );
+    }
+    for (old, new) in &regeneration.renamed {
+        println!(
+            "note: `{old}` may now be `{new}`: both cite the same operation or tests. Move what names `{old}` to `{new}`, and the next regeneration drops `{old}`."
+        );
+    }
+    if !regeneration.dropped.is_empty() {
+        println!(
+            "Dropped {} that no document names.",
+            crate::report::plural(regeneration.dropped.len(), "identifier", "identifiers")
+        );
+    }
+    for changed in &regeneration.report.changed {
+        println!("note: {}{}.", changed[..1].to_uppercase(), &changed[1..]);
+    }
+    for orphaned in &regeneration.report.orphaned {
+        println!(
+            "warning: An override names {orphaned}, which the new layer does not have: the document reports `LCL-R050` until the override is removed."
+        );
+    }
+}
+
+/// The text of a regular file of at most the size of a document.
+fn read_text(path: &Path) -> Result<String, String> {
+    let metadata = std::fs::symlink_metadata(path).map_err(|error| format!("{error}"))?;
+    if !metadata.is_file() {
+        return Err("it is not a regular file".to_owned());
+    }
+    if metadata.len() > lcl::syntax::MAX_FILE_BYTES as u64 {
+        return Err(format!(
+            "it has more than {} bytes",
+            lcl::syntax::MAX_FILE_BYTES
+        ));
+    }
+    let bytes = std::fs::read(path).map_err(|error| format!("{error}"))?;
+    String::from_utf8(bytes).map_err(|_| "it is not text in UTF-8".to_owned())
+}
+
+/// The names and texts of the author's documents that read the layer at `layer`: the
+/// regular `.lcl` files of the folder that holds its folder `generated`, each naming
+/// `repository` under `generated`. A link is not followed.
+fn authors_of(layer: &Path, repository: &str) -> (Vec<String>, Vec<String>) {
+    let mut found = Vec::new();
+    let story = layer
+        .parent()
+        .filter(|folder| {
+            folder
+                .file_name()
+                .is_some_and(|name| name == lcl::layers::FOLDER)
+        })
+        .and_then(Path::parent)
+        .map(|story| {
+            if story.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                story
+            }
+        });
+    let Some(story) = story else {
+        return (Vec::new(), Vec::new());
+    };
+    let Ok(entries) = std::fs::read_dir(story) else {
+        return (Vec::new(), Vec::new());
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|extension| extension != "lcl") {
+            continue;
+        }
+        let Ok(text) = read_text(&path) else { continue };
+        let reads = lcl::parse(&text)
+            .root
+            .get("generated")
+            .and_then(lcl::syntax::Node::items)
+            .unwrap_or_default()
+            .iter()
+            .any(|item| {
+                item.get("repository")
+                    .and_then(lcl::syntax::Node::scalar)
+                    .is_some_and(|scalar| scalar.value == repository)
+            });
+        if reads {
+            found.push((entry.file_name().to_string_lossy().into_owned(), text));
+        }
+    }
+    found.sort();
+    found.into_iter().unzip()
+}
+
+/// Names in code format, joined with commas and "and".
+fn listed(names: &[String]) -> String {
+    joined(
+        &names
+            .iter()
+            .map(|name| format!("`{name}`"))
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// Texts joined with commas and "and".
+fn joined(texts: &[String]) -> String {
+    match texts {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// The line that says what discovery read and wrote.
+fn summary(found: &lcl_discover::Discovery, verb: &str, target: &Path) -> String {
     let short = &found.revision[..7];
     let untested = if found.uncited_tests == 0 {
         String::new()
@@ -79,14 +258,48 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
             found.uncited_tests
         )
     };
-    println!(
-        "Read {} files of `{}` at {short}. Wrote `{}`: {} entities, {} relations and {} records of evidence, each `unverified` or `documented` until a person or a test checks it.{untested}",
+    format!(
+        "Read {} files of `{}` at {short}. {verb} `{}`: {} entities, {} relations and {} records of evidence, each `unverified` or `documented` until a person or a test checks it.{untested}",
         found.files,
         found.repository,
         target.display(),
         found.entities,
         found.relations,
         found.records,
+    )
+}
+
+/// The notes of the files skipped or read in part.
+fn notes(found: &lcl_discover::Discovery) {
+    for skipped in &found.skipped {
+        println!("note: `{}` skipped: {}.", skipped.path, skipped.why);
+    }
+    for path in &found.broken {
+        println!(
+            "note: `{path}` has a part the parser could not read; what it could read is kept."
+        );
+    }
+}
+
+/// Report a refusal and give the status it ends with.
+fn refused(refusal: &Refusal) -> ExitCode {
+    let unusable = matches!(
+        refusal,
+        Refusal::Unreadable(_) | Refusal::Option(_) | Refusal::NoRevision
     );
-    ExitCode::SUCCESS
+    if unusable {
+        eprintln!("error: {refusal}");
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
+    println!("error: {refusal}");
+    if let Refusal::Invalid(diagnostics, document) = refusal {
+        let index = lcl::LineIndex::new(document);
+        for diagnostic in diagnostics {
+            print!(
+                "{}",
+                crate::report::render(Path::new("<discovered>"), document, &index, diagnostic)
+            );
+        }
+    }
+    ExitCode::FAILURE
 }
