@@ -7,7 +7,8 @@ the checks, the language fixtures in `tests/fixtures/`, the compiler of LCL in `
 with the commands `validate`, `fmt`, `build`, `unpack` and `serve`, the reader and writer of
 bundles (`.lcpkg`) in `crates/lcl-package/`, the generated schemas and TypeScript types of the plan and of the compiler's answers in `packages/contracts/`, the player
 (`packages/visual-runtime`, `packages/renderer-svg`, `packages/player`, in a pnpm workspace,
-with the light and dark themes in `libraries/themes/`), the official component libraries in
+with the light and dark themes in `libraries/themes/`), the editor's core in `packages/editor` and
+the controls of the studio in `packages/design-system`, the official component libraries in
 `libraries/components/`, compiled into the compiler and imported by name, the asset sets in
 `libraries/assets/`, checked by `make assets`, and the first golden presentation in
 `examples/golden/`. `build --html` writes the offline file, whose template of the player is

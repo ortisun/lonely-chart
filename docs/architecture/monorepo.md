@@ -57,7 +57,8 @@ lonely-chart/
                           page of timelines with its gallery, and the showroom
     editor/               the editor's core: history, selection by path, the plan
                           kept by patches; later the tools and snapping
-    design-system/        tokens, React components, their stories
+    design-system/        the controls of the studio on React Aria, the tokens as
+                          CSS variables, and the specimens of the showroom
     plugin-sdk/           the contracts an adapter or a domain implements
   plugins/
     diagram-adapters/     mermaid, excalidraw, drawio, bpmn
@@ -89,7 +90,7 @@ lonely-chart/
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
-| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor` exists since 2026-12-12 ([the editor's core](editor.md)) |
+| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor` and `packages/design-system` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)) |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
@@ -256,6 +257,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `packages/design-system` is created, with the controls of the studio ([the design system](design-system.md)). |
 | 2026-12-12 | `packages/editor` is created, with the editor's core ([the editor's core](editor.md)). |
 | 2026-12-12 | `crates/lcl-package` is created, for bundles. |
 | 2026-12-12 | The library `kubernetes` exists, for Kubernetes Internals. |

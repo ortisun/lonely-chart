@@ -113,7 +113,7 @@ on a focused button presses that button.
 | **Reading order** | By rows from the top, and from the left within a row. Two objects share a row when their middles are closer than half the height of the lower one |
 | **Keys** | On the canvas, Up, Down, Left and Right arrow move the cursor to the nearest object that way; they do not move the story. Enter explores the object under the cursor when it is an entity. Anywhere, O moves the focus to the outline |
 | **Nearest** | Among the objects whose middle lies in the direction, those that share the cursor's row (for left and right) or column (for up and down) by any overlap come first, and the closest of them wins. When none shares it, the closest wins, with a step aside counted twice |
-| **Ring** | A dashed line of `color.focus`, of the width of `stroke.focus`, `CURSOR_GAP` scene units outside the object, drawn above every node while the canvas has the focus. A spotlight's stroke is solid and on the node, so the two differ by their shape |
+| **Ring** | A dashed line of `color.focus`, of the width of `stroke.focus`, `CURSOR_GAP` scene units outside the object, drawn above every node while the canvas has the focus. A spotlight's stroke is solid, on the node and in `color.spotlight`, so the two differ by their shape |
 | **What is said** | A status line read by screen readers (`aria-live="polite"`), not shown: the object's name, its text when a state gives one, and "pointed at" under a spotlight, such as "The message: TCP \| DATA, pointed at." Past the edge: "Nothing further down. <the object>." With nothing shown: "Nothing is shown on the canvas yet." |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-canvas-by-keyboard.md))  |
 
@@ -212,7 +212,7 @@ development server and as one offline file
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#edits`, `#edit-<story>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#assets` or `#themes` |
+| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#edits`, `#edit-<story>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#studio`, `#control-<name>` such as `#control-save-state`, `#assets` or `#themes` |
 | **Default** | No `theme`: the theme the system asks for, followed when it changes |
 | **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server and `pnpm showroom` need Rust and cargo. A `theme` other than `light` or `dark` is ignored. An address with `?plan=` goes on to the player of a story |
 | **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
@@ -225,6 +225,7 @@ development server and as one offline file
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
+| Studio controls | Each control of the design system of the studio, in each of its states, the light theme and the dark one side by side; a state a pointer or the keyboard brings shown by the attribute React Aria sets | `renderSpecimens` of `@lonely-chart/design-system/specimens`, rendered to static markup in Node by the plugin `lonely-chart-studio-controls` into `virtual:studio-controls`, with the style sheet of the design system ([the design system](design-system.md#the-specimens)) |
 | Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
 | Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
 
@@ -564,6 +565,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Studio controls of the showroom. A spotlight draws its border in its own token, `color.spotlight`, which has the value of `color.focus` in both themes. |
 | 2026-12-12 | `applyPatch` of the runtime, for the editor's core, and the section Edits of the showroom. |
 | 2026-12-12 | A story tile of the showroom lists what the didactic pass found in the story ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | The section Automatic layout of the showroom, and the routes of connectors in a laid-out view. |

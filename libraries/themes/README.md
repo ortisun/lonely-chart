@@ -23,6 +23,16 @@ each one in the color of the current theme ([Build a plan, "Color an appearance"
 A test of `crates/lcl` keeps the words of the compiler and of this file equal, and checks that
 each names a token of both themes.
 
+The tokens of the studio, added on 2026-12-12, give its controls everything they draw with
+([the design system](../../docs/architecture/design-system.md)): the accent under the
+pointer and pressed; the divider between regions; the backgrounds of a quiet control under
+the pointer, pressed and chosen; the floating surface of menus, tooltips and dialogs with its
+shadow, none in the dark theme where the surface is lighter instead; the veil behind a
+dialog; `color.selection` and `color.spotlight`, told apart on the canvas by weight and shape;
+the guide of alignment; the three status colors, kept for diagnostics and the save state;
+and the type scale, spacing, radii, sizes, the focus ring and motion. `pnpm tokens` writes
+every token as a CSS variable, and `make check` compares them.
+
 The player chooses between them by the media query `prefers-color-scheme` and follows a
 change at once, keeping its place in the story
 ([Play a story](../../docs/guide/player/play-a-story.md)).

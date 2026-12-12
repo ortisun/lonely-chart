@@ -31,6 +31,8 @@ synonyms for them. The entries are in alphabetical order.
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
 | Color of the theme | One of the twelve words a document may write for a color, such as `muted` or `blue`, drawn in the color of the theme the player shows. They are in `libraries/themes/colors.json`; another word is `LCL-S014` ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
+| Design system | The controls of the studio, `packages/design-system`: buttons, tools, tooltips, menus, dialogs, fields, the save state, the count of problems, splitters and banners, in React with React Aria Components and read from the tokens ([the design system](../architecture/design-system.md)). |
+| Design token | A named value of a theme, such as `color.accent` or `space.2`, in the format of the W3C Design Tokens Community Group; a control reads its CSS variable, `--lc-color-accent`, never a raw value ([the design system](design-system.md#the-tokens-as-css-variables)). |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Didactic pass | The sixth pass of the compiler, which checks what a story teaches without a model: objectives covered, at most seven new things a scene, and nothing used before the viewer can see it. Its codes are `LCL-D`, and its findings are warnings and infos, never errors ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
 | Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
@@ -94,7 +96,7 @@ synonyms for them. The entries are in alphabetical order.
 | Splice | The operation of a transaction that replaces a range of the text with other text, as a code editor sends what its author typed. Every inverse is made of splices. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
-| Spotlight | The action that points at its targets: they take the focus stroke, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
+| Spotlight | The action that points at its targets: they take the thick border of `color.spotlight`, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
@@ -113,6 +115,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Design system and Design token, with the design system; a spotlight's border is `color.spotlight`. |
 | 2026-12-12 | Digest of a document, with the save of `serve`. |
 | 2026-12-12 | History of the editor, with the editor's core. |
 | 2026-12-12 | Bundle, rewritten as built; the manifest of a bundle under Manifest; Lockfile, as a bundle carries it. |
