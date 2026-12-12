@@ -1,0 +1,21 @@
+{
+  "summary": "The generated layer holds `overrides`, which only an author's document writes, so layers would chain: `LCL-R049`, at the name of the repository.",
+  "diagnostics": [
+    {
+      "code": "LCL-R049",
+      "message": "The generated layer `generated/payment-platform.lcl` holds `overrides`, which a generated layer does not hold: it is written by a generator, reads no layer and imports no library. Run `lonely-chart validate generated/payment-platform.lcl`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 33,
+          "line": 9
+        },
+        "start": {
+          "column": 17,
+          "line": 9
+        },
+        "text": "payment-platform"
+      }
+    }
+  ]
+}

@@ -1454,7 +1454,7 @@ An identifier names two things.
 | **Fixture** | [fixture 27](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/27-duplicate-identifier) |
 | **Since** | 2026-12-11 |
 
-**Why.** Identifiers are global in a document, so a reference has one meaning.
+**Why.** Identifiers are global in a document, so a reference has one meaning. A document and the generated layers it reads share one set of identifiers, so an object of the author's own may not take a generated identifier. The same code is given for a layer named twice under `generated` and for an object overridden twice, whose changes belong in one override ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 
 ```yaml
 lcl: 1.0
@@ -1836,7 +1836,7 @@ A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg`, a `.png`, or
 **Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
 
 ```text
-error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, `.mmd`, `.svg` and `.png` files, and libraries at `libraries/<owner>/<name>/library.lcl`.
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`.
   --> r027.lcpkg: run.exe
 ```
 
@@ -2403,6 +2403,174 @@ warning LCL-R046 at 9:9: No entity and no relation cites the evidence `store`. N
 ```
 
 **What to do.** Name the record in the `evidence` of the entity or the relation it backs, or remove it.
+
+### `LCL-R047` The story's folder holds no generated layer the document names
+
+An item of `generated` names a repository, and the story's folder holds no `generated/<repository>.lcl`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 47](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/47-generated-layer-missing) |
+| **Since** | 2026-12-12 |
+
+**Why.** The author's document is played over the layer, so without it the story's generated entities, views and stories do not exist. The message gives the command that writes the file, since the usual cause is that discovery has not run yet ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+generated:
+  - repository: platform
+```
+
+```text
+error LCL-R047 at 6:17: The story's folder holds no `generated/platform.lcl`, the generated layer of `platform`. Write it with `lonely-chart discover <repository> --id platform --out generated/platform.lcl`, or remove this item.
+```
+
+**What to do.** Write the layer with `lonely-chart discover <repository> --id <repository> --out generated/<repository>.lcl` from the story's folder, or remove the item.
+
+### `LCL-R048` A generated layer was not read here
+
+An item of `generated` names a repository, and this compiler was given the document without its folder, as `lcl::compile` runs, or the layer's path without its text, or a layer that is too large or not UTF-8.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_layer_that_was_not_read_says_why` in [`crates/lcl/tests/layers.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/layers.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** The story cannot be checked without its layer, so it is an error. It has its own code because the remedy is usually the host, not the file, as for a library of the author's own that was not read (`LCL-R045`, [decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+
+```text
+error[LCL-R048]: The generated layer `generated/payment-platform.lcl` was not read: this compiler was given the document without its folder. `lonely-chart validate` reads it.
+```
+
+**What to do.** Compile the document with its folder: `lonely-chart validate`, `build` and `serve` read it. When the message says the file cannot be read, write it again with `lonely-chart discover`.
+
+### `LCL-R049` A generated layer has a problem
+
+The file of a generated layer holds `generated`, `overrides` or `imports`, has an error of its own, or declares no repository with the identifier the item names.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 48](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/48-generated-layer-with-a-problem) |
+| **Since** | 2026-12-12 |
+
+**Why.** A layer is written by a generator and read whole, so it must be sound alone. It reads no layer and corrects nothing, so that layers never chain and every correction is in one place, the author's document. The diagnostic sits at the item that names the layer, and gives the line of the layer's first error, so `lonely-chart validate` on the layer shows it in full ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+
+```yaml title="generated/platform.lcl"
+lcl: 1.0
+document:
+  id: platform-discovered
+  title: What discovery read in platform
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+model:
+  entities:
+    - {id: capture-payment, title: capturePayment}
+imports:
+  - {library: lonely-chart/basic, version: 1.0.0}
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+generated:
+  - repository: platform
+```
+
+```text
+error LCL-R049 at 6:17: The generated layer `generated/platform.lcl` holds `imports`, which a generated layer does not hold: it is written by a generator, reads no layer and imports no library. Run `lonely-chart validate generated/platform.lcl`.
+```
+
+**What to do.** Run `lonely-chart validate generated/<repository>.lcl`, and write the layer again with `lonely-chart discover` rather than by hand. A correction goes under `overrides` in the author's document.
+
+### `LCL-R050` An override names nothing generated
+
+An override under `overrides` names an identifier that no generated layer has, or an appearance whose view does not show it, or an appearance that names both an entity and a relation, or neither.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 49](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/49-override-names-nothing) |
+| **Since** | 2026-12-12 |
+
+**Why.** An override changes a generated object by its identifier, so one that names nothing would be ignored without a word. The usual cause is a renamed symbol in the repository, which gives the object a new identifier when discovery runs again ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+
+```yaml title="generated/platform.lcl"
+lcl: 1.0
+document:
+  id: platform-discovered
+  title: What discovery read in platform
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+model:
+  entities:
+    - {id: capture-payment, title: capturePayment}
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+generated:
+  - repository: platform
+overrides:
+  model:
+    entities:
+      - {id: capture, title: Capture the payment}
+```
+
+```text
+error LCL-R050 at 10:14: No generated layer has the entity `capture`. Check the identifier in the generated layer, or remove this override.
+```
+
+**What to do.** Find the identifier in the generated layer and write it in the override, or remove the override.
+
+### `LCL-R051` An override names an object of the document's own
+
+An override names an entity, a relation, a view or a record of evidence that the author's document writes itself.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 50](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/50-override-of-the-documents-own) |
+| **Since** | 2026-12-12 |
+
+**Why.** An override exists for what the author cannot edit, the generated layer. An object of the document's own is changed where it is written, so that each value has one place ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+overrides:
+  model:
+    entities:
+      - {id: issuer, title: The issuing bank}
+model:
+  entities:
+    - {id: issuer, title: Issuer}
+```
+
+```text
+error LCL-R051 at 8:14: The entity `issuer` is written in this document, not in a generated layer. Change it where it is written, and remove this override.
+```
+
+**What to do.** Change the object where it is written, and remove the override.
 
 ## Semantic: `LCL-V`
 
@@ -3165,6 +3333,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | Libraries of the author's own: `LCL-R043` to `LCL-R045`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |

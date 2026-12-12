@@ -11,7 +11,8 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    to 4 are built on 2026-12-12; the later steps are named in order and are specified when
+    to 4 are built on 2026-12-12, and the first part of Build step 5, the layers and their
+    overrides; regeneration and the later steps are named in order and are specified when
     they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
@@ -21,7 +22,10 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     entities, 18 relations and 35 records, which compiles with no problem and plays
     ([decision record 33](../decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)).
     Exploring an entity in the player lists its records, with a link to the line on GitHub,
-    GitLab or Codeberg, and the showroom's section Repositories plays both stories.
+    GitLab or Codeberg, and the showroom's section Repositories plays both stories. An
+    author's document reads the layer discovery writes, `generated/<repository>.lcl`, and
+    corrects it by identifier under `overrides`, with `LCL-R047` to `LCL-R051` (fixtures 46
+    to 50, [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -134,8 +138,8 @@ to 10 and the order of the build steps; each change is said where it applies.
     ([decision record 26](../decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md));
     once layers exist it is counted after they are composed.
 *   **Decision 12. The layers of decision record 6 are decided by Build step 5.** The form of
-    an override is a format authors store; it is decided when the first regeneration needs
-    it. Two rules hold from Build step 3: the id of a generated record comes from what it
+    an override is a format authors store, decided at Build step 5 by
+    [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md), which supersedes decision record 6. Two rules hold from Build step 3: the id of a generated record comes from what it
     points at (repository, path and symbol), and a regeneration never deletes a record that
     something cites; it marks it stale.
 
@@ -245,7 +249,8 @@ describes and the checkout page.
 
 ## 6. Open questions
 
-*   **Question 1.** The form of an override layer (Decision 9). Answered at Build step 5.
+*   **Question 1.** The form of an override layer (Decision 9). Answered at Build step 5 by
+    [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md).
 *   **Question 2.** The reader of TypeScript. Answered at Build step 3, with an expert
     review of the candidates.
 
@@ -286,3 +291,12 @@ describes and the checkout page.
     discovery moved into a folder of its own and names this repository's `url`, so the
     showroom compiles it and its links lead to the sample on GitHub. The source records of
     discovery read "Cited as unverified", the class discovery writes, until tests run them.
+*   **Build step 5, layers.** An expert review chose the form: the author's document names
+    the layer, rather than the layer naming its corrections, so that discovery owns one file
+    and never touches the author's. The compiler joins the texts of the author's document and
+    its layers rather than copying nodes, because the lowering and the resolution read the
+    text behind a span. A problem inside a layer is reported at the item of `generated` that
+    names it, since the author's file is the one open. A step of a generated story has no
+    `source`, which the studio reads as "not written in this file". `discover` makes the
+    folder of `--out`, so the command `LCL-R047` gives works as written. Regeneration,
+    stable identifiers across a new discovery and `stale` are the next part of this step.

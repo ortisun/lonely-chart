@@ -1,0 +1,8 @@
+lcl: 1.0
+document:
+  id: payment-lifecycle
+  title: Payment Lifecycle
+
+# The folder holds no generated/payment-platform.lcl: discovery has not written it yet.
+generated:
+  - repository: payment-platform

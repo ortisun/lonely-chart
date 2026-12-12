@@ -1,0 +1,9 @@
+lcl: 1.0
+document:
+  id: payment-lifecycle
+  title: Payment Lifecycle
+
+# The generated layer holds overrides of its own, which only an author's document writes:
+# layers never chain.
+generated:
+  - repository: payment-platform

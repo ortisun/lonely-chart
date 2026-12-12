@@ -1,0 +1,4 @@
+{
+  "summary": "An author's document reads the layer discovery wrote, `generated/payment-platform.lcl`, and corrects it by identifier under `overrides`: a title, a description, a label, a note, the text of an appearance and an appearance hidden; its own story uses the generated identifiers.",
+  "diagnostics": []
+}

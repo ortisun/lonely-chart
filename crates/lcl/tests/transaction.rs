@@ -170,8 +170,13 @@ fn a_rename_changes_every_reference_and_keeps_the_document_valid() {
 fn collect_ids(node: &Node, out: &mut Vec<String>) {
     match &node.kind {
         NodeKind::Mapping { entries, .. } => {
-            // The document's own `id` names the file, not a thing of the namespace.
-            for entry in entries.iter().filter(|entry| entry.key.name != "document") {
+            // The document's own `id` names the file, not a thing of the namespace, and an
+            // override names an object of a generated layer, which this document cannot
+            // rename (decision record 34).
+            for entry in entries
+                .iter()
+                .filter(|entry| entry.key.name != "document" && entry.key.name != "overrides")
+            {
                 if entry.key.name == "id"
                     && let Some(scalar) = entry.value.scalar()
                     && !out.contains(&scalar.value)

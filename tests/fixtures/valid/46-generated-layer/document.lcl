@@ -1,0 +1,46 @@
+lcl: 1.0
+document:
+  id: payment-lifecycle
+  title: Payment Lifecycle
+  language: en
+
+# The layer discover wrote, read from generated/payment-platform.lcl. Discovery rewrites that
+# file; this one is the author's, and a regeneration never writes it.
+generated:
+  - repository: payment-platform
+
+# What the author corrects in the generated layer, each object named by its identifier, with
+# only the keys it changes.
+overrides:
+  evidence:
+    - id: src-payments-capture-payment
+      note: Read by hand; the guard on the authorized amount is at line 60.
+  model:
+    entities:
+      - id: capture-payment
+        title: Capture the payment
+        description: Takes at most the authorized amount, and only once.
+    relations:
+      - id: capture-payment-calls-authorize-payment
+        label: needs
+  views:
+    - id: code
+      appearances:
+        - {entity: capture-payment, text: Capture}
+        - {entity: get-payment, hidden: true}
+
+# The author's own story, told with the generated identifiers.
+stories:
+  - id: payment-lifecycle
+    audience: developer
+    objectives:
+      - id: capture-after-authorize
+        statement: See that a payment is captured only after it is authorized.
+    scenes:
+      - id: authorize-then-capture
+        title: Authorize, then capture
+        view: code
+        covers: [capture-after-authorize]
+        actions:
+          - reveal: [authorize-payment, capture-payment, capture-payment-calls-authorize-payment]
+          - spotlight: capture-payment

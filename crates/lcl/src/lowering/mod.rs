@@ -644,21 +644,25 @@ pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
 /// for its views.
 #[must_use]
 pub fn lower_with(tree: &SyntaxTree, sources: &Sources) -> (Plan, Vec<Diagnostic>) {
-    lower_in(tree, sources, &crate::library::Shelf::default())
+    lower_in(tree, sources, &crate::library::Shelf::default(), usize::MAX)
 }
 
 /// Lower as [`lower_with`] does, with the libraries of the author's own the resolution pass
-/// read from the story's folder.
+/// read from the story's folder. A node at or after `generated_from` in the text comes from a
+/// generated layer (decision record 34): a step it writes has no `source`, since the studio
+/// cannot edit it in the author's document.
 pub(crate) fn lower_in(
     tree: &SyntaxTree,
     sources: &Sources,
     shelf: &crate::library::Shelf,
+    generated_from: usize,
 ) -> (Plan, Vec<Diagnostic>) {
     let mut lowering = Lowering {
         source: &tree.source,
         root: &tree.root,
         diagnostics: Vec::new(),
         sources,
+        generated_from,
     };
     let views = list(&tree.root, "views")
         .iter()
@@ -982,6 +986,8 @@ struct Lowering<'a> {
     root: &'a Node,
     diagnostics: Vec<Diagnostic>,
     sources: &'a Sources,
+    /// Where the text of the generated layers starts; `usize::MAX` with none.
+    generated_from: usize,
 }
 
 /// The timeline of a scene while it is built.
@@ -1412,7 +1418,8 @@ impl<'a> Lowering<'a> {
                     duration_ms,
                     easing: written.easing().unwrap_or(by_direction),
                     action,
-                    source: (!path.is_empty()).then(|| path.to_owned()),
+                    source: (!path.is_empty() && written.value.span.start < self.generated_from)
+                        .then(|| path.to_owned()),
                 });
                 start.saturating_add(duration_ms)
             }
