@@ -1,0 +1,4 @@
+{
+  "summary": "A document imports a library of the author's own from its folder, at `libraries/acme/billing/library.lcl`, names its component with the alias as it would an official one, and moves the entity through the transitions the library declares; the library's version 0.2.1 satisfies the 0.2.0 asked for.",
+  "diagnostics": []
+}

@@ -1,0 +1,25 @@
+lcl: 1.0
+document:
+  id: bills
+  title: Components for stories about billing
+  version: 0.2.1
+  language: en
+
+components:
+  # A bill sent to a customer, from its draft until it is paid or written off.
+  - id: invoice
+    title: Invoice
+    initial: draft
+    states:
+      - {name: draft, text: DRAFT}
+      - {name: sent, text: SENT}
+      - {name: paid, text: PAID}
+      - {name: void, text: VOID}
+    transitions:
+      - {from: draft, to: sent}
+      - {from: sent, to: paid}
+      - {from: sent, to: void}
+
+model:
+  entities:
+    - {id: stray, title: A stray entity}

@@ -21,15 +21,22 @@ use crate::span::Span;
 use crate::story::{successors, walk};
 use crate::syntax::{Node, NodeKind, SyntaxTree};
 
-/// Check a resolved syntax tree and return the diagnostics of the semantic pass.
+/// Check a resolved syntax tree and return the diagnostics of the semantic pass. The
+/// components of a library of the author's own are not known here: [`crate::compile_in`]
+/// reads them from the story's folder.
 #[must_use]
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
+    check_with(tree, &library::Shelf::default())
+}
+
+/// Check as [`check`] does, with the libraries of the author's own already read.
+pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     signals(&tree.root, &mut diagnostics);
     for view in list(&tree.root, "views") {
         groups(view, &mut diagnostics);
     }
-    let imported = library::imported(&tree.root);
+    let imported = library::imported(&tree.root, shelf);
     let components = components(&tree.root, &imported);
     let entities = entities(&tree.root, &components);
     for story in list(&tree.root, "stories") {
@@ -343,7 +350,7 @@ struct Component<'a> {
     transitions: Vec<(&'a str, &'a str)>,
     initial: Option<&'a str>,
     declared_at: Span,
-    library: Option<&'static str>,
+    library: Option<&'a str>,
 }
 
 /// The components an entity may name: those of the document by their identifier, and those
@@ -362,7 +369,7 @@ fn components<'a>(root: &'a Node, imported: &'a [Imported]) -> HashMap<String, C
         import.components().iter().filter_map(|component| {
             let mut found = component_of(component, format!("{}.", import.alias))?;
             found.declared_at = import.at;
-            found.library = Some(import.library.name);
+            found.library = Some(import.name.as_str());
             Some(found)
         })
     });

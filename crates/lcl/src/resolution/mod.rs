@@ -185,10 +185,23 @@ impl Kind {
 const SHOWN: &[Kind] = &[Kind::Entity, Kind::Relation, Kind::Appearance];
 
 /// Check identifiers, references and paths. With a package, also check that each path names
-/// a file it holds (`LCL-R004`); without one, paths are checked only for their shape.
+/// a file it holds (`LCL-R004`), and read the libraries of the author's own the document
+/// imports (`LCL-R043`, `LCL-R044`); without one, paths are checked only for their shape, and
+/// such a library cannot be read.
 #[must_use]
 pub fn check(tree: &SyntaxTree, package: Option<&dyn Package>) -> Vec<Diagnostic> {
-    let mut resolver = Resolver::new(&tree.source);
+    let (shelf, mut diagnostics) = library::shelve(tree, package);
+    diagnostics.extend(check_with(tree, package, &shelf));
+    diagnostics
+}
+
+/// Check as [`check`] does, with the libraries of the author's own already read.
+pub(crate) fn check_with(
+    tree: &SyntaxTree,
+    package: Option<&dyn Package>,
+    shelf: &library::Shelf,
+) -> Vec<Diagnostic> {
+    let mut resolver = Resolver::new(&tree.source, shelf);
     resolver.collect(&tree.root);
     resolver.references(&tree.root);
     resolver.paths(&tree.root, package);
@@ -198,7 +211,8 @@ pub fn check(tree: &SyntaxTree, package: Option<&dyn Package>) -> Vec<Diagnostic
 /// Every place an identifier is written: where it is declared, each reference to it, and
 /// each expression that reads it, with the span of the name alone. A rename replaces them.
 pub(crate) fn occurrences(tree: &SyntaxTree) -> Vec<(String, Span)> {
-    let mut resolver = Resolver::new(&tree.source);
+    let shelf = library::Shelf::default();
+    let mut resolver = Resolver::new(&tree.source, &shelf);
     resolver.collect(&tree.root);
     resolver.references(&tree.root);
     resolver.expressions(&tree.root);
@@ -207,6 +221,8 @@ pub(crate) fn occurrences(tree: &SyntaxTree) -> Vec<(String, Span)> {
 
 struct Resolver<'a> {
     source: &'a str,
+    /// The libraries of the author's own the document imports, read from its package.
+    shelf: &'a library::Shelf,
     names: HashMap<&'a str, (Kind, Span)>,
     duplicated: Vec<&'a str>,
     /// The components of each imported library, by alias. An import whose library was not
@@ -229,9 +245,10 @@ fn text<'a>(node: &'a Node, key: &str) -> Option<(&'a str, Span)> {
 }
 
 impl<'a> Resolver<'a> {
-    fn new(source: &'a str) -> Self {
+    fn new(source: &'a str, shelf: &'a library::Shelf) -> Self {
         Self {
             source,
+            shelf,
             names: HashMap::new(),
             duplicated: Vec::new(),
             libraries: HashMap::new(),
@@ -369,6 +386,10 @@ impl<'a> Resolver<'a> {
             Some(written) => self.name(alias, written.span, Kind::Import),
             None => self.declare(alias, name_span, Kind::Import),
         }
+        if library::find(name).is_none() && library::is_own(name) {
+            self.own(import, name, name_span, alias);
+            return;
+        }
         let Some(found) = library::find(name) else {
             let names = library::OFFICIAL.iter().map(|library| library.name);
             let suggestion = nearest(name, names);
@@ -410,6 +431,41 @@ impl<'a> Resolver<'a> {
             ));
         }
         self.libraries.insert(alias, Some(found.components()));
+    }
+
+    /// Find a library of the author's own among those read from the package (`LCL-R005`
+    /// when the folder does not hold it, `LCL-R006` for a version that does not satisfy the
+    /// import).
+    fn own(&mut self, import: &'a Node, name: &str, name_span: Span, alias: &'a str) {
+        let own = match self.shelf.get(name) {
+            Some(library::Shelved::Read(own)) => own,
+            Some(library::Shelved::Missing) => {
+                let path = library::path_of(name);
+                self.diagnostics.push(Diagnostic::error(
+                    "LCL-R005",
+                    name_span,
+                    format!("There is no library `{name}`: the story's folder holds no `{path}`. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there."),
+                ));
+                self.libraries.insert(alias, None);
+                return;
+            }
+            // Reported when it was read, or not read at all, as for the occurrences.
+            Some(library::Shelved::Reported) | None => {
+                self.libraries.insert(alias, None);
+                return;
+            }
+        };
+        let components = library::Library::components_of(&own.source);
+        if let (Some((asked, asked_span)), Some(held)) = (text(import, "version"), own.version())
+            && !library::satisfies(&held, asked)
+        {
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-R006",
+                asked_span,
+                format!("`{name}` {asked} is not available: the library in the story's folder is at version {held}. Ask for `{held}`, or unpack the version the story was written for."),
+            ));
+        }
+        self.libraries.insert(alias, Some(components));
     }
 
     fn checkpoints(&mut self, actions: &'a [Node]) {
