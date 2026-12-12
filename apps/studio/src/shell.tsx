@@ -5,7 +5,7 @@
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
-import { Code } from "lucide-react";
+import { Code, SlidersHorizontal } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
@@ -30,6 +30,21 @@ export interface CodeRegion {
   /** The code editor, or what stands in its place in the showroom. */
   readonly panel: ReactNode;
 }
+
+/** The inspector's region: whether it shows, its width, and the panel in it. */
+export interface InspectorRegion {
+  readonly open: boolean;
+  /** Its width in pixels, between {@link INSPECTOR_MIN} and {@link INSPECTOR_MAX}. */
+  readonly width: number;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onWidthChange: (width: number) => void;
+  readonly panel: ReactNode;
+}
+
+/** The narrowest, the first and the widest width of the inspector, in pixels (design 10, decision 11). */
+export const INSPECTOR_MIN = 240;
+export const INSPECTOR_WIDTH = 288;
+export const INSPECTOR_MAX = 400;
 
 /** Where the saving stands, and what its controls do. */
 export interface SaveRegion {
@@ -67,6 +82,8 @@ export interface ShellProps {
   readonly onShowProblem?: ((diagnostic: Reported) => void) | undefined;
   /** What is selected, outlined on the canvas, and what a click on the canvas selects. */
   readonly selection?: SelectionRegion | undefined;
+  /** The inspector, once a document is open. */
+  readonly inspector?: InspectorRegion | undefined;
 }
 
 /** The selection as the canvas shows it (design 10, decision 10). */
@@ -227,18 +244,20 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
+  const inspectorRegion = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [regions] = useState(() => [top, codeRegion, canvas]);
+  const [regions] = useState(() => [top, codeRegion, canvas, inspectorRegion]);
   useRegionKeys(regions);
   // The width goes through a variable set from script, as the page's policy allows no inline
   // style in its markup.
   useLayoutEffect(() => {
     body.current?.style.setProperty("--studio-code-width", `${code?.width ?? CODE_MIN}px`);
-  }, [code?.width]);
+    body.current?.style.setProperty("--studio-inspector-width", `${inspector?.width ?? INSPECTOR_WIDTH}px`);
+  }, [code?.width, inspector?.width]);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan) : null;
@@ -259,6 +278,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
+        {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
         {/* Play opens the file as serve compiles it, so it is offered only when that compiles. */}
         {showsDocument && playHref && plan && errors === 0 ? (
           <Button variant="primary" onPress={() => window.location.assign(playHref)}>
@@ -312,6 +332,25 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             </p>
           ) : null}
         </main>
+        {showsDocument && inspector ? (
+          <>
+            <Splitter
+              label="Resize the inspector"
+              orientation="vertical"
+              pane="end"
+              value={inspector.width}
+              min={INSPECTOR_MIN}
+              max={INSPECTOR_MAX}
+              folded={!inspector.open}
+              controls="studio-inspector"
+              onChange={inspector.onWidthChange}
+              onFoldChange={(folded) => inspector.onOpenChange(!folded)}
+            />
+            <aside ref={inspectorRegion} id="studio-inspector" className="studio-inspector" tabIndex={-1} aria-label="Inspector" hidden={!inspector.open}>
+              {inspector.panel}
+            </aside>
+          </>
+        ) : null}
       </div>
       <ModalDialog
         isOpen={problemsOpen}

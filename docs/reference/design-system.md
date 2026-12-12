@@ -152,9 +152,34 @@ A field of one line of text with its label above it.
 | `label` | `string` | Its label |
 | `description` | `string`, optional | Help under it, read with it |
 | `errorMessage` | `string`, optional | The error, shown with an icon in place of the help while `isInvalid` |
-| React Aria's props | `TextFieldProps` | `value`, `defaultValue`, `onChange`, `isInvalid`, `isDisabled` and the rest |
+| `placeholder` | `string`, optional | What the empty field says, in the muted color, such as the value used when none is written |
+| React Aria's props | `TextFieldProps` | `value`, `defaultValue`, `onChange`, `onBlur`, `onKeyDown`, `inputMode`, `isInvalid`, `isDisabled` and the rest |
 
-States: rest, focused, invalid, disabled.
+States: rest, focused, invalid, disabled, empty.
+
+### `ChoiceField`
+
+A choice of one word from a short list, with its label above it: a button that shows the
+word chosen and opens the list under it, WAI-ARIA's select-only combobox (React Aria
+`Select`). The arrows, Home, End and typing a letter move through the words; Enter or a click
+chooses one.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its label, which names the button with the word chosen |
+| `items` | `readonly { id: string; label: string }[]` | The words, in order |
+| `value` | `string \| null` | The id chosen, or `null` for none |
+| `onChange` | `(id: string) => void` | Called with the id chosen |
+| `description` | `string`, optional | Help under it |
+| `placeholder` | `string`, optional | What the button says with nothing chosen; "Not set" by default |
+| `isDisabled` | `boolean`, optional | Whether it can be used |
+
+```tsx
+<ChoiceField label="Shape" items={["rectangle", "ellipse"].map((id) => ({ id, label: id }))} value="rectangle" onChange={setShape} />
+```
+
+States: rest, not set, focused, disabled. The inspector of the studio uses it for a key whose
+type is a choice, such as `shape` and `connector`.
 
 ### `SaveState`
 
@@ -304,8 +329,7 @@ controls.
 
 ## Limits
 
-*   The controls of the shell, the palette, the inspector and the storyboard enter with their
-    build steps of [design 10](../architecture/designs/10-the-studio.md#4-build-steps); this
+*   The controls of the palette and the storyboard enter with their build steps of [design 10](../architecture/designs/10-the-studio.md#4-build-steps); this
     package holds the controls they are made of.
 *   Nothing here runs in the player: the player, the runtime, the renderer and the compiler's
     package neither depend on React nor import this package, and a test refuses it.
@@ -314,6 +338,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `ChoiceField`, and the `placeholder` of `Field`, for the inspector ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | `autoFocus` of `MenuList`, for the list of A. |
 | 2026-12-12 | The link to the themes goes to the repository, since the themes are outside the documents. |
 | 2026-12-12 | Run under a strict policy: React Aria's rule for what can be pressed, carried in `styles.css`, and `PRESSABLE_STYLE_ID`. |

@@ -478,3 +478,20 @@ Each is one branch, with its test or fixture first.
     value is the text the document writes, not a value compiled, so an inspector shows what
     the code shows; and a group answers with the keys of a group only. The module grew by
     5,834 bytes, 1,763 with gzip.
+*   **2026-12-12.** The inspector of step 8 is built
+    ([the note](../../verification/2026-12-12-the-inspector.md)). Decided while building,
+    with the reasons: with nothing selected it shows the scene, as design 2 says, and with
+    several things it says so and shows no field, since one field cannot hold several
+    values; a box shows its appearance under "In this view" and its entity or relation under
+    "Transport, in every view", so a person sees which edit reaches every view; a field
+    writes on Enter or when the focus leaves it, never on each key, so the history holds one
+    entry an edit, and Escape puts back the value; an edit goes with `keepValid`, so the
+    compiler's refusal stays under the field and nothing changes; a choice is React Aria's
+    `Select`, a new control of the design system, with "(not set)" for an optional key; an
+    identifier's edit is a `rename` everywhere and the selection follows it; a list or a
+    mapping is changed in the code, which **Show in the code** opens; an empty field says
+    what is used instead, the name or the theme; "Use the name everywhere" (decision 18) and
+    "Return to automatic layout" (decision 14) are built as shortcuts above the fields. The
+    source of a position, the lock of an expression (decision 15) and "In this scene"
+    (decision 21) wait for the storyboard. The studio's script grew by 67,091 bytes, 19,945
+    with gzip, mostly for the collections of the `Select`, which the palette shares.

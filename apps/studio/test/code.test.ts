@@ -34,6 +34,7 @@ const session = (): CompilerSession => ({
   apply: async (transaction) => compiler.apply(transaction),
   locate: async (path) => compiler.locate(path),
   pathAt: async (index) => compiler.pathAt(index),
+  describe: async (path) => compiler.describe(path),
 });
 
 /** Wait until the editor's queue is empty: every call answers within a few turns. */

@@ -143,6 +143,9 @@ importers:
         specifier: workspace:*
         version: link:../visual-runtime
     devDependencies:
+      '@lonely-chart/compiler':
+        specifier: workspace:*
+        version: link:../compiler
       '@lonely-chart/design-system':
         specifier: workspace:*
         version: link:../design-system

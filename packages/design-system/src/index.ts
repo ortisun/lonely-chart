@@ -4,6 +4,7 @@
 // this package (decision record 16).
 export { Banner, type BannerProps, type BannerTone } from "./banner.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./button.tsx";
+export { type ChoiceItem, ChoiceField, type ChoiceFieldProps } from "./choice-field.tsx";
 export { DialogBody, type DialogBodyProps, ModalDialog } from "./dialog.tsx";
 export { Field, type FieldProps } from "./field.tsx";
 export { IconButton, type IconButtonProps } from "./icon-button.tsx";

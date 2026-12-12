@@ -32,6 +32,7 @@ function session(): CompilerSession {
     apply: async (transaction) => compiler.apply(transaction),
     locate: async (path) => compiler.locate(path),
     pathAt: async (index) => compiler.pathAt(index),
+    describe: async (path) => compiler.describe(path),
   };
 }
 
@@ -256,6 +257,8 @@ describe("the entries of the history", () => {
     const located = await editor.locate("model/entities/pod");
     expect(source.slice(located.start?.index, located.end?.index)).toBe("{id: pod, title: Pod}");
     expect((await editor.pathAt(source.indexOf("Pod"))).path).toBe("model/entities/pod/title");
+    const pod = (await editor.describe("model/entities/pod")).description;
+    expect(pod?.keys.find((key) => key.name === "title")?.value).toBe("Pod");
   });
 });
 

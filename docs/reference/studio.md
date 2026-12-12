@@ -102,6 +102,7 @@ real compiler and a fake `serve`.
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
 | **Code** | With a document | A toggle, pressed while the code is shown |
+| **Inspector** | With a document | A toggle, pressed while the inspector is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
 
 ## The code
@@ -389,6 +390,60 @@ words are trimmed and quoted when YAML needs it. The status line says "Changed t
 <words>." A group, a box whose words come from the states of a component, a text written as
 an expression and a part of a Mermaid view are refused, with the reason.
 
+## The inspector
+
+The region `#studio-inspector`, named "Inspector", sits right of the canvas, with a divider
+named "Resize the inspector" between them (`apps/studio/src/inspector.ts`,
+`apps/studio/src/inspector-panel.tsx`, tested by `apps/studio/test/inspector.test.ts` and
+`apps/studio/test/shell.test.tsx`). It shows what the compiler's
+[`describe`](compiler.md#compilerdescribe) gives for what is selected, after every change of
+the document or of the selection.
+
+| Selected | Title, then the parts |
+|---|---|
+| Nothing | The scene on the canvas, then **This scene**: its keys, such as `title` and `view` |
+| One box, group or connector | Its name and "A box of the view stack", then **In this view**: the keys of its appearance; then **Transport, in every view**: the keys of the entity or the relation it shows |
+| An entity or a relation, from the cursor of the code | Its name, then **In every view** |
+| Several things | "3 things are selected. Select one to see its properties." |
+| A document that does not compile | "The document does not compile yet, so there are no properties to show. Correct it in the code." |
+| A text that does not parse | "The text does not parse. Correct it in the code to change properties here." |
+
+Each part shows its [basic keys](glossary.md) first; the others wait under **Advanced**,
+folded. Each key is a field of the kind its type takes:
+
+| Type of the key | Field | What an edit writes |
+|---|---|---|
+| `text` | A line of text, the words without their quotes | `set` with the words, quoted by the compiler when YAML needs it |
+| `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." |
+| `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `set` with `[x, y]`; a value that is not a number is refused: "Y of position takes a number, such as 120." |
+| `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key |
+| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name |
+| A list or a mapping, such as `members` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: changed in the code |
+| Any other type, such as `color`, `angle` or a value written as an expression | A line of text in the monospaced font | `set` with the text as LCL, such as `accent` or `15deg` |
+
+*   **Enter or leaving the field writes it**, as one entry of the history with origin
+    `inspector`, and the save follows. **Escape** puts back the value. A field emptied
+    removes its key; an empty required key is refused: "Identifier is required here, so it
+    cannot be emptied."
+*   **An edit that would add an error is refused** and changes nothing, the compiler's
+    message under the field, as a delete on the canvas is.
+*   **An empty field says what is used instead**, in the muted color: "Transport, the name"
+    for the text of a box that shows an entity, "From the theme" for its colors, "Not set"
+    for the others.
+*   **The status line says the edit**: "Changed position of Transport to 700, 490.",
+    "Removed text of Transport.", "Not changed: ..." with the compiler's reason.
+
+Two shortcuts stand above the fields of a box when they apply:
+
+| Shortcut | Shown when | What it does | Said |
+|---|---|---|---|
+| **Use the name everywhere** | The view writes its own `text` for a box whose entity has a different title: "This view says it differently: "4 Transport", where the name is "Transport"." | Removes the view's `text`, so the box says the entity's title | "This view now says the name, Transport." |
+| **Return to automatic layout** | A box of a view with `layout` writes its own `at` | Removes its `at`, so the compiler places it | "Web returns to the automatic layout." |
+
+The inspector is 288 pixels wide at first, from 240 to 400; the divider moves by 8 pixels a
+press of an arrow, and **Enter** folds it. Keys typed in a field stay in it, Ctrl Z
+included, except F6 and Ctrl S.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -409,18 +464,22 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Key of `localStorage` | Value | What it does |
 |---|---|---|
 | `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | Whether the code is shown and its width, for the next document; when it cannot be read, the code is shown at 480 pixels |
+| `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is shown at 288 pixels |
 
 ## The keys
 
 | Keys | Where | What they do |
 |---|---|---|
-| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, the code, then the canvas, skipping the code while it is folded |
+| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, the code, the canvas, then the inspector, skipping a region while it is folded |
 | Shift F6 | Anywhere | Moves the focus to the region before |
 | Tab, Shift Tab | Anywhere | Move between the controls, as in any page |
 | Ctrl Z, Cmd Z on a Mac | Anywhere | Undoes the last entry of the history, whichever part made it |
 | Ctrl Shift Z, Ctrl Y | Anywhere | Redoes |
 | Ctrl S, Cmd S | Anywhere | Saves at once |
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
+| The arrows, Enter | On the divider "Resize the inspector" | Resize the inspector by 8 pixels; fold it |
+| Enter, Escape | In a field of the inspector | Write the field; put back its value |
+| The arrows, Enter, a letter | On a choice of the inspector | Open the list, choose a word, go to the word that starts with the letter |
 | Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
 | The arrows, Shift and the arrows | On the canvas, with a selection | Move it by 1 scene unit, or by 10 |
 | Escape | On the canvas | Lets go of what is selected; with nothing selected, lets the next Tab leave the canvas |
@@ -451,9 +510,13 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 *   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
     duplicates, groups, connects, aligns, distributes, edits text, pans and zooms: the tools
-    of build step 7. The tool rail, with V and H as tools, comes with the inspector.
-*   Align and distribute have keys only until the command palette and the inspector show
-    them.
+    of build step 7. The tool rail, with V and H as tools, is not built.
+*   Align and distribute have keys only until the command palette shows them.
+*   The inspector shows one thing at a time; with several selected it says so and shows no
+    field. It does not name the action that placed a box ("Position set by Move in ..."),
+    does not lock a value written as an expression, and has no "In this scene" with the
+    actions of a scene: those come with the storyboard (design 10, decisions 14, 15 and 21).
+*   A color is typed as LCL; there is no color picker.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
 *   The field edits one line; a label of several lines is written in the code.
@@ -475,6 +538,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The inspector: what `describe` gives for the selection or the scene, its fields, its shortcuts, its place kept ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | The zoom and the pan of the canvas ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | The alignment: Alt with a letter aligns, Alt Shift distributes ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | The snap: a drag snaps to edges, centers, equal gaps and the grid, with guides ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |

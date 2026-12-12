@@ -39,7 +39,11 @@ describe("the states of the shell in the showroom", () => {
     const orderSource = readFileSync(resolve(ORDER, "document.lcl"), "utf8");
     const order = compiler.compile(orderSource, Object.keys(texts), texts);
     expect(order.diagnostics).toEqual([]);
-    const states = renderShellStates({ document: { plan, source: OSI }, mermaid: { plan: order.plan as Plan, source: orderSource } });
+    const describeIn = (source: string, path: string) => {
+      compiler.open(source);
+      return compiler.describe(path);
+    };
+    const states = renderShellStates({ document: { plan, source: OSI }, mermaid: { plan: order.plan as Plan, source: orderSource }, describe: describeIn });
     expect(states.map((state) => [state.name, state.plan, state.code !== null])).toEqual([
       ["No document", null, false],
       ["Opening, after 300 ms", null, false],
@@ -48,6 +52,7 @@ describe("the states of the shell in the showroom", () => {
       ["On the canvas", 0, true],
       ["A selection", 0, true],
       ["Moved", 2, true],
+      ["Inspector, advanced", 0, true],
       ["Connecting", 0, true],
       ["Snapping", 0, true],
       ["Zoomed in", 0, true],
@@ -56,7 +61,7 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(13);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(14);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -87,7 +92,19 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Connecting", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Inspector, advanced", "Connecting", "Snapping", "Zoomed in"]);
+    // The inspector shows what the studio shows: the scene with nothing selected, Transport and
+    // its entity when it is selected, "Advanced" open in its own state, and why it is empty
+    // when the document does not compile or parse.
+    expect(said("On the canvas")).toContain("This scene");
+    expect(said("A selection")).toContain("In this view");
+    expect(said("A selection")).toContain("This view says it differently: &quot;4 Transport&quot;, where the name is &quot;Transport&quot;.");
+    expect(said("A selection")).not.toContain("<details class=\"studio-inspector-advanced\" open");
+    expect(said("Inspector, advanced")).toContain("<details class=\"studio-inspector-advanced\" open");
+    expect(said("Moved")).toContain("2 things are selected. Select one to see its properties.");
+    expect(said("Does not compile")).toContain("The document does not compile yet");
+    expect(said("Last plan kept")).toContain("The text does not parse.");
+    expect(renderShellStates({ document: { plan, source: OSI } })[4]?.html).not.toContain("studio-inspector");
     // The drag of "Connecting" joins two boxes the studio can connect.
     const drag = states.find((state) => state.name === "Connecting")?.selection?.connecting;
     expect(drag).toEqual(CONNECTING);

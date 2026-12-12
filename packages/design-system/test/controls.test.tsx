@@ -8,7 +8,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { Button, IconButton, PRESSABLE_STYLE_ID, ProblemCount, SaveState, Splitter, ToolButton, keyLabel, problemsLabel, saveWords, sizeAfterKey } from "../src/index.ts";
+import { Button, ChoiceField, IconButton, PRESSABLE_STYLE_ID, ProblemCount, SaveState, Splitter, ToolButton, keyLabel, problemsLabel, saveWords, sizeAfterKey } from "../src/index.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,6 +55,38 @@ describe("an icon button and a tool", () => {
     act(() => select?.click());
     expect(select?.getAttribute("aria-pressed")).toBe("true");
     expect(select?.hasAttribute("data-selected")).toBe(true);
+  });
+});
+
+describe("a choice field", () => {
+  test("names its button by its label and the word chosen, and opens its list by the keyboard", () => {
+    const chosen: string[] = [];
+    function Shape() {
+      const [value, setValue] = useState<string | null>("rectangle");
+      return (
+        <ChoiceField
+          label="Shape"
+          items={["rectangle", "ellipse"].map((id) => ({ id, label: id }))}
+          value={value}
+          onChange={(id) => {
+            chosen.push(id);
+            setValue(id);
+          }}
+        />
+      );
+    }
+    render(<Shape />);
+    const button = host.querySelector("button");
+    expect(button?.textContent).toContain("rectangle");
+    const labelledBy = (button?.getAttribute("aria-labelledby") ?? "").split(" ");
+    expect(labelledBy.map((id) => document.getElementById(id)?.textContent)).toContain("Shape");
+    act(() => button?.focus());
+    key(button as Element, "ArrowDown");
+    const options = [...document.querySelectorAll('[role="option"]')];
+    expect(options.map((option) => option.textContent)).toEqual(["rectangle", "ellipse"]);
+    act(() => (options[1] as HTMLElement).click());
+    expect(chosen).toEqual(["ellipse"]);
+    expect(host.querySelector("button")?.textContent).toContain("ellipse");
   });
 });
 

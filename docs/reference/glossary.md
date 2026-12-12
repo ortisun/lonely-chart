@@ -64,6 +64,7 @@ synonyms for them. The entries are in alphabetical order.
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution pass finds the library and checks its version ([the libraries](libraries.md)). |
 | History of the editor | The one list of what was edited in the studio, whatever surface made it: each entry holds its inverse, the selection before and after, and its origin ([the editor's core](../architecture/editor.md)). |
+| Inspector | The region right of the studio's canvas that shows the properties of what is selected, or of the scene, the basic keys first and the others under "Advanced"; a field's edit is one step of undo ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)). |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
@@ -140,6 +141,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Inspector. |
 | 2026-12-12 | Basic key. |
 | 2026-12-12 | Zoom of the canvas. |
 | 2026-12-12 | Distribute. |
