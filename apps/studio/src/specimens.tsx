@@ -12,7 +12,7 @@ import { type Movable, movable, moveOperations, movedPlan, placedByMove } from "
 import { keysOf, spokenSelection } from "./selection.ts";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
-import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
+import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
@@ -26,10 +26,10 @@ export interface RenderedShellState {
   /**
    * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
    * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
-   * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, null when
-   * the canvas is empty.
+   * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
+   * document with a choice, null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -180,6 +180,11 @@ export interface ShellDocument {
   readonly source: string;
 }
 
+/** Where the document with a choice is shown to be, in the state "Lanes of a choice". */
+export const CHOICES_PATH = "kubernetes-internals/document.lcl";
+/** The scene the state "Lanes of a choice" shows: the one that offers the choice. */
+export const CHOICES_SCENE = "into-a-pod";
+
 /** Where the document with a Mermaid view is shown to be, in the state that draws it. */
 export const MERMAID_PATH = "an-order/document.lcl";
 
@@ -297,12 +302,12 @@ function pickedSpoken(plan: Plan): string {
 }
 
 /** The storyboard of a specimen: the cards of the first story, the first scene shown, and a card held when asked. */
-function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], picked: { scene: string; at: number } | null, scene: string | null = null): StoryboardRegion {
+function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], picked: { scene: string; at: number } | null, scene: string | null = null, height: number = STORYBOARD_HEIGHT): StoryboardRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
   const board = plan ? storyboardOf(plan, null, diagnostics) : null;
   return {
     open: true,
-    height: STORYBOARD_HEIGHT,
+    height,
     onOpenChange: () => {},
     onHeightChange: () => {},
     panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan, sceneOf(plan, scene))?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} initialPicked={picked} />,
@@ -328,6 +333,8 @@ export function renderShellStates(options: {
   readonly document: ShellDocument;
   readonly path?: string;
   readonly mermaid?: ShellDocument;
+  /** A document whose story offers a choice, for a last state that shows the lanes of the storyboard. */
+  readonly choices?: ShellDocument;
   /** The compiler's `describe`, for the inspector of each state with a document; without it the states have no inspector. */
   readonly describe?: DescribeIn;
 }): RenderedShellState[] {
@@ -344,7 +351,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3;
+    plan?: 1 | 2 | 3 | 4;
     spoken?: string;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
@@ -357,6 +364,8 @@ export function renderShellStates(options: {
     moment?: string;
     /** The scene chosen in the storyboard; the first scene when absent. */
     scene?: string;
+    /** How tall the storyboard stands, in pixels; its default when absent. */
+    storyboardHeight?: number;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -476,6 +485,20 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    ...(options.choices
+      ? [
+          {
+            name: "Lanes of a choice",
+            path: CHOICES_PATH,
+            surface: { kind: "document", plan: options.choices.plan, parses: true } as const,
+            plan: 4 as const,
+            code: { text: options.choices.source, diagnostics: [] },
+            save: saved,
+            scene: CHOICES_SCENE,
+            storyboardHeight: STORYBOARD_MAX,
+          },
+        ]
+      : []),
   ];
   return states.map((state) => ({
     name: state.name,
@@ -510,7 +533,7 @@ export function renderShellStates(options: {
         }
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
-        storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null) : undefined}
+        storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code
             ? {

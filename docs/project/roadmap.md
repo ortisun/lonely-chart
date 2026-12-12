@@ -188,7 +188,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     moving a scene as one step of undo. With nothing selected, the inspector's "In this
     scene" lists the actions of the scene, and the canvas shows the moment after the one
     chosen, where a drag of a box that a `move` places changes that move's `to`, and buttons add an action at that moment, for the scene or
-    the box selected; the lanes of a choice follow
+    the box selected. A story with a choice shows each other way of it as a lane under the
+    scene that offers it; "Add a choice" follows
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
@@ -387,6 +388,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | An author's document reads a generated layer and overrides it by identifier ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a box a `move` places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |

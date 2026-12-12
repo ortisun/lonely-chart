@@ -138,6 +138,7 @@ enters it when the tool is run.
 *   **Measured.** [The drag of a moved box](../verification/2026-12-12-the-drag-of-a-moved-box.md)
 *   **Measured.** [The handles on the canvas](../verification/2026-12-12-the-handles-on-the-canvas.md)
 *   **Measured.** [The inspector](../verification/2026-12-12-the-inspector.md)
+*   **Measured.** [The lanes of a choice](../verification/2026-12-12-the-lanes-of-a-choice.md)
 *   **Measured.** [The compiler's module across platforms: the same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ too, so the studio's check compares the fingerprint of the sources](../verification/2026-12-12-the-module-across-platforms.md)
 *   **Measured.** [The moments of a scene](../verification/2026-12-12-the-moments-of-a-scene.md)
 *   **Measured.** [The move on the canvas](../verification/2026-12-12-the-move-on-the-canvas.md)
