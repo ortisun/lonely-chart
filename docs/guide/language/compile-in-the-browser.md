@@ -184,8 +184,7 @@ the native answer on all 30 fixtures and the OSI Model.
 *   [The compiler](../../architecture/compiler.md#how-it-runs-in-the-browser): how the
     module and JavaScript share their buffers, and why places are counted three ways.
 *   [Check a document](check-a-document.md): the same diagnostics from the command line.
-*   [Decision record 2](../../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md),
-    proposed: one compiler in Rust for native and browser.
+*   [Decision record 2](../../architecture/decisions/0002-one-compiler-in-rust-for-native-and-browser.md): one compiler in Rust for native and browser.
 
 ## History
 

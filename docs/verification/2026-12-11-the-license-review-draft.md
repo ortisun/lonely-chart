@@ -116,3 +116,36 @@ GitHub serves for the old names.
     now shows the licenses read here, marked as read by an agent.
 *   When the first TypeScript package enters, its dependencies need the check that
     `cargo deny` gives the crates.
+
+## What followed, on 2026-12-11
+
+The owner delegated the reading of the licenses with the other pending decisions, and a
+review of licenses read the sources again
+([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
+The draft is accepted with these corrections, now in
+[the architecture's table](../architecture/architecture.md#dependencies-and-their-state):
+
+*   PlantUML's repository is under GPL-3.0, not LGPL-3.0; its MIT build is the artifact
+    `net.sourceforge.plantuml:plantuml-mit` on Maven Central.
+*   ELK.js declares `EPL-2.0 OR GPL-3.0-or-later` on npm, and the product elects EPL-2.0.
+*   Graphviz is under EPL-2.0.
+*   The packages installed with the D3 modules and MathJax are recorded: the D3 modules
+    under ISC; `speech-rule-engine`, `mhchemparser` and `mj-context-menu` under Apache-2.0;
+    `@xmldom/xmldom`, `commander` and `wicked-good-xpath` under MIT; `glob`, `minimatch` and
+    `lru-cache` under BlueOak-1.0.0. `tools/check_npm_licenses.py` allows Python-2.0,
+    PSF-2.0 and BlueOak-1.0.0, and excuses lightningcss, under MPL-2.0, which builds style
+    sheets and is not bundled.
+*   The font of MathJax declares Apache-2.0 but carries no license file, and its repository
+    answered 404; its glyphs come from New Computer Modern, listed on CTAN under the GUST
+    Font License. [Decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)
+    gained a rule for fonts, and MathJax stays out of the offline file of a story until the
+    font's license is confirmed.
+*   The offline file of a story bundled `d3-color` with no notice. It now carries the
+    notices of the product and of every bundled package, and so does the offline showroom
+    ([the reference of the player](../reference/player.md#the-offline-file)).
+*   Draw.io's restriction covers drawings traced from its icons or made with them as a
+    reference, so no agent draws an asset of the bank from them.
+*   bpmn-js, a license of its own that restricts modification, is not allowed for
+    bundling; Lightweight Charts, whose attribution would appear in authors' stories, stays
+    postponed.
+

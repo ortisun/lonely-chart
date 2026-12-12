@@ -1154,7 +1154,7 @@ An import names a library that is not among the official libraries the compiler 
 | **Fixture** | [fixture 32](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/32-unknown-library) |
 | **Since** | 2026-12-11 |
 
-**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed).
+**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)).
 
 ```yaml
 lcl: 1.0

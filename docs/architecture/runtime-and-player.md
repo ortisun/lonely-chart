@@ -190,8 +190,7 @@ outline, and its dashes and its gap tell it from a spotlight without relying on 
 The offline file is the player and one plan in one HTML page, which plays with no server and
 no network. The player is TypeScript and the command line is a Rust binary, so the player
 reaches the binary as a template built ahead of time
-([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md),
-proposed).
+([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)).
 
 ```mermaid
 flowchart LR
@@ -475,8 +474,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
     actions of the language, and records timelines of objects and animations written as
     programs, after Manim. Both give one type of frame, drawn by one renderer and played by
     one clock ([the animation engine](animation-engine.md),
-    [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md),
-    proposed).
+    [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
 *   **Not the compiler.** The player reads a plan that the command line wrote. The
     compiler runs in a browser through `@lonely-chart/compiler`
     ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
@@ -502,7 +500,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 | 2026-12-11 | The showroom records the tiles that come near one per task. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file. |
 | 2026-12-11 | The showroom: where its sections come from, and what keeps its specimens complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
-| 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
+| 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). |
 | 2026-12-11 | The browser playthrough: the offline file of the OSI Model played to its end and back in Google Chrome, with its policy, its labels and its contrast measured there ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The accessibility checks: the criteria of WCAG 2.2 judged on every state of the page, and why they are written in the test ([the note](../verification/2026-12-11-the-accessibility-checks.md)). |
 | 2026-12-11 | The golden playthrough: the frames at every checkpoint kept in a file, and the player played to the end and back against a player that jumps ([the note](../verification/2026-12-11-the-golden-playthrough.md)). |
@@ -513,5 +511,5 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 | 2026-12-11 | The page says that the compiler runs in a browser and that the player does not load it. |
 | 2026-12-11 | `serve` plays a folder with the page of the offline file ([the note](../verification/2026-12-11-serve.md)). |
 | 2026-12-11 | The clock runs at a speed and backward ([the note](../verification/2026-12-11-speed-and-reverse.md)). |
-| 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed; [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
+| 2026-12-11 | The offline file: the template, how the command line fills it, and its policy ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md); [the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)). |
 | 2026-12-11 | First written, with the player of milestone 1 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)). |

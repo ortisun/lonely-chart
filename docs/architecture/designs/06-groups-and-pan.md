@@ -5,14 +5,15 @@ area: architecture
 number: 6
 status: drafted
 date: 2026-12-11
-summary: "A proposal, waiting for the owner, for the two things milestone 1 names that the language lacks: a group of appearances that actions take as one, and a pan of the camera at the same scale."
+summary: "The two things milestone 1 names that the language lacks, a group of appearances that actions take as one and a pan of the camera at the same scale, approved with changes and not built yet."
 ---
 
 # Design 6: Groups and pan
 
-*   **Status:** Drafted on 2026-12-11 by an agent, as a proposal. Not built, and not to be
-    built before the owner approves the shape of the language it adds
-    ([the roadmap, "How the work is done"](../../project/roadmap.md#how-the-work-is-done)).
+*   **Status:** Drafted on 2026-12-11 by an agent, as a proposal, and approved the same day
+    with the changes of section 8, by the owner's delegation of the pending decisions
+    ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). Not built yet; it is built next, from its fixtures. Where section
+    8 and the sections before it differ, section 8 decides.
 *   **What works:** nothing of this design. Today a `zoom` from one target to another of the
     same size moves the camera as a pan would, and an action takes a list of targets.
 *   **Owner's request:** [the roadmap, milestone 1](../../project/roadmap.md#milestone-1-a-story-plays-from-text):
@@ -141,3 +142,40 @@ host to the other.
 ## 7. What the build changed
 
 Nothing is built.
+
+## 8. The changes of the approval
+
+A review of language design read this design against design 3 and the runtime
+([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). It is approved with these changes:
+
+*   **a. The key of a group is `members`,** not `group`. On an item, `group: [a, b]` reads as
+    "this item belongs to a and b", and the plan already calls the field `members`
+    (contract 3).
+*   **b. In `move` of a group, `to` is the top-left corner of the group's bounds,** read when
+    the step starts, because contract 3 of design 3 defines a point as a top-left corner.
+*   **c. A group lists the keys it may have:** `id`, `members`, `shape` (`rectangle` only),
+    `stroke`, `stroke-width` and `fill`. `size` and `rotate` are refused, because the bounds
+    come from the members.
+*   **d. Visibility and order of the frame.** Revealing a group reveals its members and its
+    frame. The frame is never drawn while all its members are hidden, as a connector is not
+    drawn while an end is hidden. The frame is drawn at the group's place in the list of
+    appearances. Without these, decision 10 of design 3 would leave the frame of a group not
+    yet revealed visible around hidden members.
+*   **e. A pan goes to where its target is when the pan ends,** and so does a `zoom`. Today a
+    zoom reads the bounds at the current time and interpolates from the camera at its start
+    (`packages/visual-runtime/src/state.ts`), which with this design's example puts the
+    camera at x=625 at half time while the message is at 690. The end position tracks a
+    target that moves with the same duration and easing exactly, and stays deterministic
+    under seek and reverse.
+*   **f. A pan that can do nothing is a warning:** one with no zoom before it in the view, or
+    right after a transition, keeps the camera where it is, and "add no control that does
+    nothing" applies to a document too.
+*   **g. Contract 3's reason is corrected.** A new kind of step is not backward compatible
+    for a reader of the plan; it is allowed because the plan's form is at version 0
+    (`crates/lcl/src/lowering/json.rs`).
+*   **h. Three rules stated:** an appearance may belong to several groups; a member listed
+    twice in one group is an error; a frame never morphs, because the ids of groups are
+    unique in a document, so it crossfades.
+
+The open questions are answered: groups are flat, and `pan` stays, because the roadmap names
+it and a zoom keeps the scale only when two targets happen to have the same size.

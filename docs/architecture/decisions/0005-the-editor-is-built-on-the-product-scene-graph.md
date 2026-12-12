@@ -3,13 +3,14 @@ title: "0005: The editor is built on the product's own scene graph, not on a can
 type: decision
 area: architecture
 number: 5
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
 # 0005: The editor is built on the product's own scene graph, not on a canvas kit
 
-Status: proposed on 2026-12-10.
+Status: proposed on 2026-12-10 and accepted on 2026-12-11 with the changes below, by the
+owner's delegation of the pending decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
 
 **Context.** [The master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
 asks for one scene graph and one state engine, and allows tldraw only if its license and its
@@ -24,14 +25,17 @@ model would decide what the language can express.
 same SVG renderer. Editing tools (select, move, resize, connect, type, group) produce
 transactions on the LCL document, and the compiler answers with a patch for the scene. D3
 modules are used as libraries for math (scales, shapes, interpolation, easing, hierarchy,
-spatial indexing). The renderer applies patches itself inside one element that React
-mounts and never renders into. Excalidraw and Draw.io remain available as hosted adapters
+spatial indexing). The renderer applies patches itself inside one element of the page
+that the interface's framework mounts and never renders into; the framework is chosen when
+the studio is built, and none exists in the repository yet. Excalidraw and Draw.io remain available as hosted adapters
 for people who bring drawings from them.
 
 **Alternatives.**
 
-*   *tldraw.* Years of editor ergonomics for free. A second state engine, and a production
-    license to buy (not checked against the current terms).
+*   *tldraw.* Years of editor ergonomics for free, and a second state engine. Its terms
+    were not read at the source and are not judged under
+    [decision record 9](0009-the-product-is-open-source-under-the-mit-license.md); they would
+    be before any use.
 *   *Excalidraw as the main canvas.* MIT license, the same second state engine, and no path
     to transitions that keep identity.
 
@@ -43,3 +47,6 @@ for people who bring drawings from them.
     renderer.
 *   Snapping, alignment guides, connector routing and text editing are written by the
     project. Each is scheduled when a golden presentation needs it.
+*   Editing text in the canvas, with input methods for languages that compose characters
+    and with screen readers, is the largest risk of writing the editor: it gets a spike of
+    its own before the studio's text tool.

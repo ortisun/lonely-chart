@@ -153,8 +153,7 @@ Each library is a folder with one document, `library.lcl`, that holds only `docu
 version. The compiler includes the official libraries when it is built, and a document
 imports one by name and version and names its components with the import's alias, as
 `networking.packet`
-([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
-proposed; [the libraries](../reference/libraries.md)). Components today have states and
+([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md); [the libraries](../reference/libraries.md)). Components today have states and
 transitions only; properties, ports and motion come with the libraries that need them.
 
 | Library | Needed by | Phase |
@@ -227,7 +226,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 |---|---|
 | Rust code | One Cargo workspace at the root |
 | TypeScript code | One pnpm workspace at the root (`pnpm-workspace.yaml`, `package.json`, `tsconfig.json`), created on 2026-12-11. TypeScript checks the types, Vitest runs the tests, Vite serves and builds the player |
-| The player inside the command line | `pnpm offline` builds the player into `apps/cli/assets/offline-player.html`, the template of the offline file, and `pnpm offline:check`, run by `make check`, fails when the committed template differs from the player ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), proposed) |
+| The player inside the command line | `pnpm offline` builds the player into `apps/cli/assets/offline-player.html`, the template of the offline file, and `pnpm offline:check`, run by `make check`, fails when the committed template differs from the player ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)) |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
@@ -260,7 +259,7 @@ too long.
 | 2026-12-11 | `libraries/themes/dark` is created. |
 | 2026-12-11 | `libraries/components/networking` is created, and `make content` checks `libraries/` as well as `examples/`. |
 | 2026-12-11 | `crates/lcl-wasm` and `packages/compiler` are created, for the compiler in the browser. |
-| 2026-12-11 | `packages/visual-runtime` holds the animation engine, and `packages/player` the page of timelines and its gallery ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
+| 2026-12-11 | `packages/visual-runtime` holds the animation engine, and `packages/player` the page of timelines and its gallery ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). |
 | 2026-12-11 | `apps/cli/assets/` holds the template of the offline file, generated from `packages/player` by `pnpm offline`. |
 | 2026-12-11 | The pnpm workspace, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` and `libraries/themes/light` are created; `packages/contracts` gains the generated TypeScript types. |
 | 2026-12-11 | `packages/contracts/` is created with the generated JSON Schema of the plan. |

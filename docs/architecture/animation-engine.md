@@ -194,8 +194,7 @@ imports MathJax, and it is loaded before a recording, because `record` is synchr
     rate function and paint.
 *   [Play a timeline](../guide/player/play-a-timeline.md): the page that plays the gallery.
 *   [Design 7](designs/07-the-animation-engine.md) and
-    [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md),
-    proposed.
+    [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md).
 *   [The verification note](../verification/2026-12-11-the-animation-engine.md): what was
     run and measured.
 

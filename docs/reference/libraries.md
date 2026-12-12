@@ -14,8 +14,7 @@ import to write and each component with its states. The list is complete: a test
 components and states. How to import a library is in
 [Use a component from a library](../guide/language/use-a-library.md), and why the libraries
 are compiled into the compiler is in
-[decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
-proposed.
+[decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md).
 
 ## How to read an entry
 

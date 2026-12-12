@@ -35,8 +35,7 @@ flowchart LR
 The diagram follows one import from the document to the plan. The official libraries are
 compiled into the compiler, so an import reads no file and needs no network, and the
 command line and the browser give the same answer
-([decision record 12](../../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
-proposed). [The libraries](../../reference/libraries.md) lists each one with its components
+([decision record 12](../../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). [The libraries](../../reference/libraries.md) lists each one with its components
 and their states.
 
 ## Import the library
@@ -187,7 +186,7 @@ error[LCL-V001]: `networking.packet` declares no transition from `segment` to `b
     pipeline.
 *   [Check a document](check-a-document.md): run `validate` and read its output.
 *   [Decision record 12](../../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md):
-    why the libraries are compiled into the compiler, proposed.
+    why the libraries are compiled into the compiler.
 
 ## History
 

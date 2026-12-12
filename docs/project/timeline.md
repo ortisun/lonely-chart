@@ -47,6 +47,7 @@ enters it when the tool is run.
 *   **Asked.** [The owner asks for a showroom](briefs/2026-12-11-the-owner-asks-for-a-showroom.md)
 *   **Asked.** [The owner asks for an animation engine after Manim](briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)
 *   **Asked.** [The owner asks for rich documentation](briefs/2026-12-11-the-owner-asks-for-rich-documentation.md)
+*   **Asked.** [The owner delegates the pending decisions](briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)
 *   **Asked.** [The owner lets agents merge into develop](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)
 *   **Specified.** [Design 3: The LCL subset of YAML and the language fixtures](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
 *   **Specified.** [Design 4: The canonical form of LCL and the formatter](../architecture/designs/04-the-canonical-form.md)

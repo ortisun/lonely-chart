@@ -304,6 +304,20 @@ them:
     exactly.
 *   **Question 6.** Are the limits of Contract 2 acceptable as a start?
 
+**Answered on 2026-12-11** by the owner's delegation of the pending decisions, after a review
+of language design ran the 34 fixtures ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). (1) Yes, with one key,
+`source`, for every view backed by a file, where an image view now uses `asset`, and with
+`scenes` required in a story. (2) Yes; an element of a list that starts with `=` and opens a
+parenthesis it does not close gets a message that says to quote it, and a quoted expression
+is still an expression, since the field decides the type. (3) Yes, extended to groups by
+design 6. (4) The quotes stay, with no second form; a plain name that is not a token of the
+theme becomes an error that suggests `"#fff"`. (5) Yes, with fixture 22's message corrected
+to "`800ms` for milliseconds, `800s` for seconds" and fixture 07's comment about YAML 1.1
+corrected. (6) Yes, with a fourth limit of 100 diagnostics a document, built the same day as
+`LCL-P017`. Fixtures are added for a lone leading `---`, an expression split by a comma and
+an unknown color token, and fixture 24 gains scenes. These changes are built from their
+fixtures, each on its own branch.
+
 ## 7. What the build changed
 
 *   **2026-12-11.** The parser of `crates/lcl` gives the exact diagnostics of fixtures 13

@@ -3,7 +3,7 @@ title: "0013: One engine: the runtime records timelines of objects after Manim, 
 type: decision
 area: architecture
 number: 13
-status: proposed
+status: accepted
 date: 2026-12-11
 ---
 
@@ -12,8 +12,9 @@ date: 2026-12-11
 Status: proposed on 2026-12-11 by an agent, on the owner's request of the same day
 ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)).
 The owner chose one engine over a package apart, in their own words: "Deixe uma engine só...
-quero que tenhamos uma engine que crie animacoes, svg etc...". The rest of this record waits
-for the owner. It changes one sentence of
+quero que tenhamos uma engine que crie animacoes, svg etc...". The rest of this record was
+accepted the same day with the changes below, by the owner's delegation of the pending
+decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). It changes one sentence of
 [the runtime and the player](../runtime-and-player.md), "not a general animation library",
 and brings forward two rows of the technology choices of
 [the architecture](../architecture.md#the-technology-choices): the D3 modules, planned for
@@ -41,7 +42,7 @@ written.
 
 *   **One engine.** The objects, the animations, the camera and the timeline live in
     `packages/visual-runtime`, which stays pure: no DOM, no clock, no randomness. A frame has
-    one type for a story and for a timeline: `nodes`, laid out by the compiler, and `marks`,
+    one type for a story and for a timeline: `nodes`, placed where the document puts them, and `marks`,
     the paths, texts and images of a timeline. `packages/renderer-svg` draws both, and
     `packages/player` plays both with one clock.
 *   **A timeline is recorded, then asked.** `record` runs the author's program once. Each
@@ -109,15 +110,24 @@ written.
     runtime is pure" covers both.
 *   Every frame of a story gains an empty `marks` list. The golden frames were recorded
     again with that one change.
-*   The offline file grows, because the renderer it carries draws marks and resolves
-    paints. The figure is in
-    [the verification note](../../verification/2026-12-11-the-animation-engine.md).
-*   The names of Manim become names users store in their programs. A change to one is a
-    breaking change of the runtime package.
+*   The offline file does not grow: the player it carries draws no timeline, and the
+    template stayed at 61,219 bytes
+    ([the verification note](../../verification/2026-12-11-the-animation-engine.md)).
+*   The engine's interface stays internal: the packages are private, at version 0.0.0, and
+    no user can load a timeline. Its names become names users store only when
+    [design 7](../designs/07-the-animation-engine.md), question 1, decides how a
+    document holds a timeline; until then a name may change freely.
 *   Updaters must set, not add: a function that moves an object by a small step each frame
     cannot be sought. The engine gives each updater the time since it was added, and the
     guide says how to write one.
 *   MathJax and the D3 modules are now dependencies before a golden presentation needs them
     ([decision record 7](0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)).
-    The fixtures that need them are the timelines of the gallery, which the tests of the
-    player record and check; the owner may ask for a golden presentation in their place.
+    They entered by the provisional fixtures that record 7 allows: the gallery's timelines
+    `derivative` and `formula` for MathJax, `d3-shape`, `d3-scale`, `d3-ease` and `d3-color`,
+    bound to Essence of Derivatives of milestone 5; and the timeline `network` for `d3-force`
+    and `d3-hierarchy`, bound to the automatic layout of milestone 2. `d3-contour` draws the
+    implicit curves of Manim, which the owner asked for with every capability of Manim
+    ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)).
+*   `d3-force` and `d3-hierarchy` overlap ELK, which [the architecture](../architecture.md)
+    plans under EPL-2.0 for automatic layout. Milestone 2 chooses one engine of graph layout
+    for the studio, not two.
