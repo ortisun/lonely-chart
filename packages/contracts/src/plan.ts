@@ -454,6 +454,12 @@ export interface Appearance {
    */
   name: string;
   /**
+   * Where automatic layout put it, for a box of a canvas view that writes no `at`
+   * (design 8). Absent for every other appearance, so `properties` keeps only what the
+   * document wrote.
+   */
+  placed?: Placed | null;
+  /**
    * Its other fields, such as `at` or `text`, typed by the schema, in the order of the
    * schema, then the keys it does not know in the order written: the order of the canonical
    * form, so formatting a document never changes its plan.
@@ -465,6 +471,28 @@ export interface Appearance {
    * The relation it shows, if any.
    */
   relation?: string | null;
+}
+/**
+ * The place and the size automatic layout gave a box (design 8), in scene units.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Placed".
+ */
+export interface Placed {
+  /**
+   * Its top-left corner.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number];
+  /**
+   * Its width and height: its own `size`, or the default of 200 by 80.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  size: [number, number];
 }
 /**
  * What the document is: its identifier, its title and its language.

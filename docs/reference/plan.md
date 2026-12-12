@@ -90,7 +90,7 @@ view.
 |---|---|---|
 | `id` | string | The identifier of the view |
 | `kind` | string | `canvas`, `mermaid` or `image` |
-| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
+| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
 
 ### An appearance
@@ -101,6 +101,7 @@ view.
 | `entity` | string or null | The entity it shows |
 | `relation` | string or null | The relation it shows |
 | `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape` |
+| `placed` | object, absent when the box writes `at` or the view is not laid out | Where automatic layout put a box of a canvas view that writes no `at`: `at`, its top-left corner, and `size`, its own `size` or 200 by 80, each an array of two whole numbers in scene units. The player draws the box at `properties.at`, otherwise at `placed.at` ([design 8](../architecture/designs/08-automatic-layout.md)). Example: `{"at": [600, 260], "size": [200, 80]}` |
 | `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written. For a group, only the keys of its frame: `shape`, `stroke`, `stroke-width` and `fill` |
 
 ### A value
@@ -204,6 +205,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `placed` of an appearance, the place automatic layout gave a box that writes no `at` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The title of a scene enters the plan ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | An image view names its file with `source`, as every view backed by a file does. A color in `properties` is kept as written, a hexadecimal or a word of the theme, which the player resolves. |
 | 2026-12-11 | Groups and pan: `members` of an appearance, the action `pan`, and a zoom framed where its targets are when it ends ([design 6](../architecture/designs/06-groups-and-pan.md)). |

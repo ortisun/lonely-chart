@@ -211,6 +211,120 @@ What the compiler refuses, and what it warns about:
 The OSI Model of `examples/golden/` frames each host's stack as a group, and follows the
 bits across the cable with a pan.
 
+## Let the compiler lay out a view
+
+A box of a canvas view that writes no `at` is placed by the compiler: it arranges the boxes
+in layers along their relations, with few crossings, and writes each place into the plan
+([design 8](../../architecture/designs/08-automatic-layout.md)). In this version of the
+payment story no box writes `at`, and `layout: right` asks for the relations to run from left
+to right:
+
+```yaml
+lcl: 1.0
+document:
+  id: payment
+  title: How a payment is checked
+
+model:
+  entities:
+    - {id: request, title: Payment request}
+    - {id: validation, title: Validation}
+    - {id: fraud, title: Fraud check}
+    - {id: ledger, title: Ledger}
+  relations:
+    - {id: validates, from: request, to: validation}
+    - {id: screens, from: request, to: fraud}
+    - {id: records, from: validation, to: ledger}
+    - {id: clears, from: fraud, to: ledger}
+
+views:
+  - id: flow
+    kind: canvas
+    size: [1920, 1080]
+    layout: right
+    appearances:
+      - {entity: request, shape: rectangle, text: Request}
+      - {entity: validation, shape: rectangle, text: Validation}
+      - {entity: fraud, shape: rectangle, text: Fraud check}
+      - {entity: ledger, shape: rectangle, text: Ledger}
+      - {relation: validates}
+      - {relation: screens}
+      - {relation: records}
+      - {relation: clears}
+
+stories:
+  - id: main
+    scenes:
+      - id: arrive
+        title: The request arrives
+        view: flow
+        actions:
+          - reveal: request
+          - reveal: [validates, screens, validation, fraud]
+          - reveal: [records, clears, ledger]
+```
+
+Build it:
+
+```bash
+lonely-chart build payment
+```
+
+```text
+Wrote `payment/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+Each box gains `placed`, its top-left corner and its size, beside the `properties` the
+document wrote. The request stands first, the validation and the fraud check share the next
+layer, one above the other, and the ledger closes the row; the drawing is centered in the
+view of 1920 by 1080:
+
+| Box | `placed.at` | `placed.size` |
+|---|---|---|
+| `request` | `[580, 500]` | `[200, 80]` |
+| `validation` | `[860, 440]` | `[200, 80]` |
+| `fraud` | `[860, 560]` | `[200, 80]` |
+| `ledger` | `[1140, 500]` | `[200, 80]` |
+
+The first appearance of the plan:
+
+```json
+{
+  "name": "request",
+  "entity": "request",
+  "relation": null,
+  "properties": {
+    "shape": "rectangle",
+    "text": "Request"
+  },
+  "placed": {
+    "at": [580, 500],
+    "size": [200, 80]
+  }
+}
+```
+
+What decides the places:
+
+*   **The direction.** `layout` takes `down`, the default, `right`, `up` or `left`, and
+    belongs to a canvas view only: on a Mermaid or an image view it is the error
+    [`LCL-S016`](../../reference/diagnostics.md#lcl-s016-a-view-that-is-not-a-canvas-asks-for-a-layout).
+*   **The size.** A box keeps its own `size`, otherwise it is 200 by 80.
+*   **A box that writes `at`** keeps it and moves no other box: give a box `at` and the
+    others stay where they were. The layout does not avoid it, so check that it meets no
+    laid-out box.
+*   **A loop** is drawn in the direction of the layout from the box written first, and its
+    arrows keep their way.
+*   **Boxes no relation links** stand side by side, in the order of their first box.
+*   **The same document** gives the same places on every build, natively and in the
+    browser.
+*   **Past 500 boxes** in one view, the boxes go on a grid in the order written, with the
+    warning
+    [`LCL-L004`](../../reference/diagnostics.md#lcl-l004-a-view-has-too-many-boxes-to-lay-out-as-a-graph).
+
+Connectors join the laid-out boxes from edge to edge, as they join boxes placed by hand.
+
 ## Color an appearance
 
 `stroke` and `fill` of an appearance, a group's frame included, take a color in one of two
@@ -299,11 +413,19 @@ kept.
 *   **A color is a word of the theme or a hexadecimal**, with no second form such as
     `rgb(...)`, and no other token of the theme, such as `panel`, has a word
     ([design 3, question 4](../../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
+*   **Automatic layout does not route connectors.** A connector across several layers is a
+    straight or elbow line between its boxes, and may cross a box between them; a group is
+    not laid out as one box, and a box with `at` does not steer the others
+    ([design 8, build steps 2 and 3](../../architecture/designs/08-automatic-layout.md#4-build-steps)).
 *   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
     come from the scene before, on one path and not another, so the compiler does not warn
     there.
 
 ## What was measured
+
+Laying out 50 boxes and 80 relations adds a median of 0.34 milliseconds to a compile in
+WebAssembly, and 200 boxes add 2.2 milliseconds, measured on 2026-12-12
+([automatic layout](../../verification/2026-12-12-automatic-layout.md)).
 
 Writing the plan of a document of 1,000 entities takes a median of 0.32 milliseconds, and
 the plan is 364,113 bytes, 10,652 with gzip. The plans of the 12 valid fixtures and of the
@@ -322,6 +444,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Let the compiler lay out a view": `layout`, `placed`, and the limits of automatic layout ([decision record 14](../../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The worked example gives its scene a title, and the plan carries it ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | Corrected: a word of the theme, such as `muted`, was drawn as written, which draws nothing. "Color an appearance" gives the twelve words, resolved in the current theme, and `LCL-S014` for another word. |

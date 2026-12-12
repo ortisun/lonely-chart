@@ -22,6 +22,7 @@ synonyms for them. The entries are in alphabetical order.
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
+| Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -103,6 +104,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Automatic layout. |
 | 2026-12-12 | Drill-down. |
 | 2026-12-11 | A scene has an optional title. |
 | 2026-12-11 | Spotlight, which dims the shape of what it does not name and keeps its label readable. |

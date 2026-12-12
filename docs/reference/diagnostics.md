@@ -1078,6 +1078,44 @@ error LCL-S015 at 9:42: `=max(400` opens a parenthesis that it does not close: i
 
 **What to do.** Quote the expression, as the message writes it: `at: ["=max(400, 120)", 490]`. When the parenthesis is never closed, close it as well.
 
+### `LCL-S016` A view that is not a canvas asks for a layout
+
+A Mermaid or an image view writes `layout`, which only a canvas view takes.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 57](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/57-layout-on-a-mermaid-view) |
+| **Since** | 2026-12-12 |
+
+**Why.** `layout` names the direction in which the compiler arranges the boxes of a canvas
+view that write no `at` ([design 8](../architecture/designs/08-automatic-layout.md)). A
+Mermaid view is laid out by Mermaid from its source, and an image is drawn as it is, so the
+key would do nothing. A key that does nothing is an error, never ignored, and this one has
+its own code because an author who writes it expects the view to be arranged, and the message
+says why it is not.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: photo
+    kind: image
+    source: photo.png
+    layout: right
+```
+
+```text
+error LCL-S016 at 9:5: `layout` arranges the appearances of a canvas view, and this view is not a canvas: Mermaid lays out its own source, and an image is drawn as it is. Remove `layout`, or make the view a canvas.
+```
+
+**What to do.** Remove `layout`. To have the compiler arrange boxes, draw them in a canvas
+view: `kind: canvas`, with `appearances` that write no `at`. A Mermaid flowchart sets its own
+direction in its source, as `flowchart LR`.
+
 ## Resolution: `LCL-R`
 
 The resolution pass collects the identifiers of the document, finds each imported library,
@@ -1724,10 +1762,40 @@ warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transi
 
 **What to do.** Zoom to the target first, then pan: `zoom: {target: network}` brings the camera close, and a later `pan` follows what moves. To frame the target at a new scale, a `zoom` alone does it.
 
+### `LCL-L004` A view has too many boxes to lay out as a graph
+
+A canvas view has more than 500 boxes, at least one without `at`, so automatic layout places
+them on a grid in the order written instead of arranging them by their relations.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | lowering |
+| **Fixture** | None: an example needs 501 boxes; `crates/lcl/tests/layout.rs` generates one and is its test |
+| **Since** | 2026-12-12 |
+
+**Why.** The time of a layered layout grows faster than the number of boxes: 500 boxes take
+6.6 ms natively ([the note](../verification/2026-12-12-automatic-layout.md)), and a hostile
+document must not make lowering slow, natively or in a transaction of the studio. A person
+does not read a graph of 500 boxes either. The grid keeps every box visible and apart: rows
+of as many boxes as the square root of their number, rounded up, each cell as large as the largest box
+with a gap of 40 units, from 40 units off the top-left corner. The warning is given once, on
+the view's list of appearances. For the document of `crates/lcl/tests/layout.rs`, 501
+entities shown once each in one view, written one to a line:
+
+```text
+warning LCL-L004 at 510:7: This view has 501 boxes to lay out, more than the 500 that automatic layout arranges as a graph, so they are placed on a grid in the order written. Give some of them `at`, or split the view.
+```
+
+**What to do.** Split the view into views of a few dozen boxes each, which a story can move
+between with a transition. A box that writes `at` is still counted, since it takes part in
+the layout, so giving boxes `at` helps only when every box has one: then nothing is laid out.
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Automatic layout: the error `LCL-S016` and the warning `LCL-L004` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | `LCL-S014` and `LCL-S015` added. `LCL-P005` says to remove a marker before the document, with a fix; `LCL-S007` offers the two readings of a number without its unit; `LCL-S005` covers `scenes`, now required in a story. |
 | 2026-12-11 | `LCL-P016` refuses an escape cut by a character of several bytes, where the parser panicked. |

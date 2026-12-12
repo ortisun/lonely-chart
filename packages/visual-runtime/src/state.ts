@@ -1,7 +1,7 @@
 import type { Effect, Scene, Step, Story } from "@lonely-chart/contracts";
 
 import { clamp01, ease, lerp } from "./easing.ts";
-import { type PlanIndex, type Point, type Rect, keyOf, point } from "./plan.ts";
+import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf } from "./plan.ts";
 
 /**
  * How much of its opacity a spotlight takes from the shape of what it does not name. The
@@ -377,11 +377,11 @@ function centered(camera: Rect, middle: Point, view: Rect): Rect {
   };
 }
 
-/** Where a key is placed in a view, as written. */
+/** Where a key is placed in a view: as written, otherwise where automatic layout put it. */
 export function placeOf(index: PlanIndex, view: string | null, key: string): Point | undefined {
   const found = index.view(view);
   const appearance = found?.appearances.find((a) => keyOf(found.id, a) === key);
-  return point(appearance?.properties["at"]);
+  return appearance ? appearanceAt(appearance) : undefined;
 }
 
 /** The region of a whole view. */
@@ -401,8 +401,8 @@ function boundsOf(index: PlanIndex, state: WorldState, view: string | null, want
   for (const appearance of found.appearances) {
     const key = keyOf(found.id, appearance);
     if (!wanted.includes(key)) continue;
-    const at = state.moved[`${found.id}|${key}`] ?? point(appearance.properties["at"]);
-    const size = point(appearance.properties["size"]) ?? [0, 0];
+    const at = state.moved[`${found.id}|${key}`] ?? appearanceAt(appearance);
+    const size = appearanceSize(appearance) ?? [0, 0];
     if (!at) continue;
     left = Math.min(left, at[0]);
     top = Math.min(top, at[1]);

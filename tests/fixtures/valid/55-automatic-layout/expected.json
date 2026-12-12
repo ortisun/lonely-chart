@@ -1,0 +1,4 @@
+{
+  "summary": "Boxes that write no `at` are laid out by the compiler, top down, a loop and a separate part included, with no diagnostic.",
+  "diagnostics": []
+}

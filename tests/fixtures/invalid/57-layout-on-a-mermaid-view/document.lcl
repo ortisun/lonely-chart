@@ -1,0 +1,11 @@
+lcl: 1.0
+document:
+  id: layout-on-a-mermaid-view
+  title: A layout asked of a view that places its own content
+  language: en
+
+views:
+  - id: flow
+    kind: mermaid
+    source: flow.mmd
+    layout: right

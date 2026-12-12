@@ -1,0 +1,21 @@
+{
+  "summary": "`layout` belongs to a canvas view; a Mermaid view lays out its own source, so the key is an error with its own code.",
+  "diagnostics": [
+    {
+      "code": "LCL-S016",
+      "severity": "error",
+      "message": "`layout` arranges the appearances of a canvas view, and this view is not a canvas: Mermaid lays out its own source, and an image is drawn as it is. Remove `layout`, or make the view a canvas.",
+      "span": {
+        "start": {
+          "line": 11,
+          "column": 5
+        },
+        "end": {
+          "line": 11,
+          "column": 11
+        },
+        "text": "layout"
+      }
+    }
+  ]
+}

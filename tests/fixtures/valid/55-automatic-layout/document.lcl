@@ -1,0 +1,51 @@
+lcl: 1.0
+document:
+  id: automatic-layout
+  title: A control loop and a scheduler that the compiler lays out
+  language: en
+
+model:
+  entities:
+    - {id: desired, title: Desired state}
+    - {id: observe, title: Observe}
+    - {id: compare, title: Compare}
+    - {id: act, title: Act}
+    - {id: scheduler, title: Scheduler}
+    - {id: node, title: Node}
+    - {id: legend, title: Legend}
+  relations:
+    - {id: reads, from: desired, to: compare}
+    # The loop closes here: the search from the first box reaches Compare before Observe, so
+    # the layout reverses this edge to draw the loop top down, and the arrow keeps its way.
+    - {id: observed, from: observe, to: compare}
+    - {id: decides, from: compare, to: act}
+    - {id: changes, from: act, to: observe}
+    - {id: binds, from: scheduler, to: node}
+
+views:
+  - id: loop
+    kind: canvas
+    # No appearance writes `at`, so every box is laid out, from the top down.
+    appearances:
+      - {entity: desired, shape: rectangle}
+      - {entity: observe, shape: rectangle}
+      - {entity: compare, shape: rectangle}
+      - {entity: act, shape: rectangle}
+      - {entity: scheduler, shape: rectangle, size: [240, 80]}
+      - {entity: node, shape: rectangle}
+      - {entity: legend, shape: text, size: [160, 40]}
+      - {relation: reads}
+      - {relation: observed}
+      - {relation: decides}
+      - {relation: changes}
+      - {relation: binds}
+
+stories:
+  - id: main
+    scenes:
+      - id: the-loop
+        view: loop
+        actions:
+          - reveal: [desired, observe, compare, act]
+          - reveal: [reads, observed, decides, changes]
+          - reveal: [scheduler, node, binds]

@@ -12,6 +12,7 @@ import {
   sceneTitle,
   stateAt,
 } from "../src/index.ts";
+import { placeOf } from "../src/state.ts";
 
 function load(name: string): PlanIndex {
   const plans = inject("plans");
@@ -33,6 +34,26 @@ const at = (scene: string, timeMs: number) => {
   if (!path) throw new Error(`no path to ${scene}`);
   return { story, path, timeMs };
 };
+
+describe("a view the compiler laid out", () => {
+  const laid = load("automatic-layout");
+  const end = { story: "main", path: ["the-loop"], timeMs: 99_999 };
+
+  test("draws each box where the plan placed it, at the size it was given", () => {
+    const frame = frameAt(laid, end);
+    expect(node(frame.nodes, "desired")).toMatchObject({ x: 600, y: 260, width: 200, height: 80 });
+    expect(node(frame.nodes, "scheduler")).toMatchObject({ width: 240, height: 80 });
+  });
+
+  test("joins the boxes with their connectors, and zooms to where they stand", () => {
+    const frame = frameAt(laid, end);
+    const reads = node(frame.nodes, "reads");
+    const desired = node(frame.nodes, "desired");
+    // The connector leaves Desired from its bottom edge, toward Compare below.
+    expect(reads.points[0]?.[1]).toBe(desired.y + desired.height);
+    expect(placeOf(laid, "loop", "observe")).toEqual([600, 740]);
+  });
+});
 
 describe("the name of a scene", () => {
   const titled = load("scene-title").story("main");

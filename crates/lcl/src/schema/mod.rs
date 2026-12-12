@@ -247,6 +247,15 @@ impl Checker<'_> {
 
     fn unknown_key(&mut self, entry: &Entry, schema: &ObjectSchema) {
         let name = &entry.key.name;
+        // A view of another kind than a canvas places its own content (design 8).
+        if schema.name == "view" && name == "layout" {
+            self.error(
+                "LCL-S016",
+                entry.key.span,
+                "`layout` arranges the appearances of a canvas view, and this view is not a canvas: Mermaid lays out its own source, and an image is drawn as it is. Remove `layout`, or make the view a canvas.".to_owned(),
+            );
+            return;
+        }
         let owner = if schema.name == "the file" {
             "The file".to_owned()
         } else {
