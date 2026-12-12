@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import * as runtime from "@lonely-chart/visual-runtime";
-import { type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
+import { COLOR_WORDS, type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
 import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
@@ -20,6 +20,7 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { storyFeatures } from "../src/showroom/stories.ts";
+import { swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
 const specimensFolder = `${repository}packages/player/src/showroom/specimens/`;
@@ -186,6 +187,18 @@ describe("the showroom", () => {
         renderer.dispose();
       }
     });
+  });
+});
+
+describe("the colors of the showroom", () => {
+  test("name, beside each token a document can write, the word it writes", () => {
+    for (const name of ["light", "dark"] as const) {
+      const shown = swatches(name);
+      expect(shown.find((swatch) => swatch.token === "color.text.muted")?.word).toBe("muted");
+      expect(shown.find((swatch) => swatch.token === "color.panel")?.word).toBeNull();
+      const words = shown.flatMap((swatch) => (swatch.word === null ? [] : [swatch.word]));
+      expect(words.sort()).toEqual(Object.keys(COLOR_WORDS).sort());
+    }
   });
 });
 

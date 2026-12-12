@@ -1,6 +1,8 @@
 // The colors of a theme as the showroom shows them: each color token with its value and its
 // contrast against the canvas, measured as WCAG 2.2 measures it, so a reader sees which colors
 // may carry a line or a label.
+import { COLOR_WORDS } from "@lonely-chart/visual-runtime";
+
 import { TOKENS, type ThemeName } from "../theme.ts";
 
 /** A color token of a theme. */
@@ -11,6 +13,8 @@ export interface Swatch {
   readonly value: string;
   /** Its contrast against `color.canvas`, from 1 to 21. */
   readonly contrast: number;
+  /** The word a document writes for it, such as `muted`, or null when a document cannot name it. */
+  readonly word: string | null;
 }
 
 /**
@@ -37,16 +41,23 @@ export function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Every color token of a theme, in the order of its file, with its contrast against the canvas. */
+/**
+ * Every color token of a theme, in the order of its file, with its contrast against the
+ * canvas and the word a document writes for it.
+ */
 export function swatches(name: ThemeName): Swatch[] {
   const color = (TOKENS[name] as { color: Record<string, unknown> }).color;
   const canvas = (color["canvas"] as { $value: string }).$value;
+  const words = new Map(Object.entries(COLOR_WORDS).map(([word, path]) => [`color.${path}`, word]));
   const found: Swatch[] = [];
   const walk = (group: Record<string, unknown>, path: string): void => {
     for (const [key, value] of Object.entries(group)) {
       if (key.startsWith("$")) continue;
       const token = value as { $value?: unknown };
-      if (typeof token.$value === "string") found.push({ token: `${path}.${key}`, value: token.$value, contrast: contrast(token.$value, canvas) });
+      if (typeof token.$value === "string") {
+        const named = `${path}.${key}`;
+        found.push({ token: named, value: token.$value, contrast: contrast(token.$value, canvas), word: words.get(named) ?? null });
+      }
       else walk(value as Record<string, unknown>, `${path}.${key}`);
     }
   };

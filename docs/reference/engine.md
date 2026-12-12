@@ -420,6 +420,8 @@ rate.thereAndBack(0.5); // 1
 | `mixPaint` | `(a, b, t) => Paint` | Two CSS colors mixed to one; otherwise `{ mix: [a, b, t] }`, resolved by the renderer |
 | `resolvePaint` | `(paint, colors) => string` | The CSS color of a paint with the colors of a theme |
 | `tokenOf` | `(paint) => string \| null` | The path a paint names, or null |
+| `COLOR_WORDS` | `Readonly<Record<string, string>>` | The twelve words a document may write for a color, each with the path under `color` of the token it names, read from `libraries/themes/colors.json`: `foreground` (`text.default`), `background` (`canvas`), `muted` (`text.muted`), `accent`, and the eight colors of the palette (`category.<word>`) |
+| `documentPaint` | `(color: string) => Paint` | The paint of a color a document wrote: `documentPaint("muted")` is `token("text.muted")`, and a hexadecimal is given back as written. The renderer draws `stroke` and `fill` of a node with it |
 
 ```ts
 mixPaint("#000000", "#ffffff", 0.5); // "#808080"
@@ -547,6 +549,7 @@ since they quote the tags of a file. The tests of the engine check the messages.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `COLOR_WORDS` and `documentPaint`: the words of the theme a document writes, resolved by the renderer. |
 | 2026-12-11 | Every new address of an image is checked, and TeX refuses `\href`, `\style` and `\cssId`, which the engine never writes; `\class` stays for the parts of a formula. |
 | 2026-12-11 | `applyWave` says what it does to a `Text`, found by the showroom. |
 | 2026-12-11 | Correction: `showSubmobjectsOneByOne` leaves the last member alone at the end; it used to give the group every member back. Found by the specimen `creation-subsets` of the showroom. |

@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { type Frame, imageAddress, type Mark, type NodeFrame, type Paint, resolvePaint } from "@lonely-chart/visual-runtime";
+import { type Frame, documentPaint, imageAddress, type Mark, type NodeFrame, type Paint, resolvePaint } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -305,7 +305,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // The frame of a group draws in the line of a connector, so it reads as a boundary around
     // nodes and not as a node of its own.
     const quiet = connector || kind === "frame";
-    const stroke = node.focus ? theme.focus : (node.stroke ?? (quiet ? theme.connector : theme.nodeStroke));
+    // A color the document wrote is a hexadecimal, drawn as written, or a word of the theme,
+    // drawn in the color of the current theme.
+    const written = (color: string | null): string | null => (color === null ? null : paint(documentPaint(color)));
+    const fill = written(node.fill);
+    const stroke = node.focus ? theme.focus : (written(node.stroke) ?? (quiet ? theme.connector : theme.nodeStroke));
     const strokeWidth = node.focus
       ? theme.focusStrokeWidth
       : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth : theme.nodeStrokeWidth));
@@ -317,19 +321,19 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
         setAttribute(shape, "rx", String(theme.radius));
-        setAttribute(shape, "fill", node.fill ?? theme.nodeFill);
+        setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "frame") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
         setAttribute(shape, "rx", String(theme.radius * 2));
         // A frame is drawn over the members written before it, so it fills nothing by default.
-        setAttribute(shape, "fill", node.fill ?? "none");
+        setAttribute(shape, "fill", fill ?? "none");
       } else if (kind === "ellipse") {
         setAttribute(shape, "cx", String(node.width / 2));
         setAttribute(shape, "cy", String(node.height / 2));
         setAttribute(shape, "rx", String(node.width / 2));
         setAttribute(shape, "ry", String(node.height / 2));
-        setAttribute(shape, "fill", node.fill ?? theme.nodeFill);
+        setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else {
         setAttribute(shape, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
         setAttribute(shape, "fill", "none");
