@@ -1,0 +1,12 @@
+lcl: 1.0
+document:
+  id: comparison-as-number
+  title: A comparison where a number is needed
+  language: en
+
+model:
+  signals:
+    - {id: h, initial: 1}
+    # A comparison is true or false, and a signal is a number.
+    - id: small
+      value: =h < 0.5

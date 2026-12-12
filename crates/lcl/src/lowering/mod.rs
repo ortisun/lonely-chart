@@ -104,7 +104,7 @@ pub struct Document {
 }
 
 /// The model of the document, which every view shows a part of.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct Model {
     /// The entities, in the order written.
     pub entities: Vec<Entity>,
@@ -114,6 +114,33 @@ pub struct Model {
     /// imported libraries that an entity uses, named `alias.identifier`, in the order of the
     /// imports.
     pub components: Vec<Component>,
+    /// The signals, in the order written: the values a `set` animates and an expression
+    /// reads.
+    pub signals: Vec<Signal>,
+}
+
+/// A value that changes while a story plays: an input, which a `set` animates from its
+/// initial value, or a derived signal, whose value is an expression of other signals.
+///
+/// ```
+/// let source = "lcl: 1.0\ndocument: {id: x, title: y}\nmodel:\n  signals:\n    - {id: h, initial: 1, range: [0.05, 1]}\n    - {id: twice, value: =h * 2}\n";
+/// let plan = lcl::compile(source).plan.expect("no error");
+/// let [h, twice] = &plan.model.signals[..] else { panic!("two signals") };
+/// assert_eq!((h.initial, h.range), (Some(1.0), Some([0.05, 1.0])));
+/// assert_eq!(twice.value.as_ref().map(|value| value.expression.as_str()), Some("=h * 2"));
+/// ```
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+pub struct Signal {
+    /// The identifier of the signal, which an expression reads it by.
+    pub id: String,
+    /// The value of an input signal before any `set`; 0 when it writes none.
+    #[serde(serialize_with = "write_optional_number")]
+    pub initial: Option<f64>,
+    /// The lowest and the highest value it is meant to take, as a slider would offer them.
+    #[serde(serialize_with = "write_optional_point")]
+    pub range: Option<[f64; 2]>,
+    /// The expression of a derived signal.
+    pub value: Option<crate::expression::Binding>,
 }
 
 /// A thing the model describes.
@@ -357,8 +384,9 @@ pub const LAYOUT_MARGIN: i64 = 40;
 /// The value of a property of a view or an appearance, typed by the schema of LCL.
 ///
 /// A number, a length or an angle is a number (an angle in degrees, a duration in
-/// milliseconds); a point, a size, a region or a range is a list; an expression, a color, a
-/// choice or a text is a text. The player reads values, never LCL.
+/// milliseconds); a point, a size, a region or a range is a list; an expression is a
+/// [`Binding`](crate::expression::Binding), its text and its tree; a color, a choice or a
+/// text is a text. The player reads values, never LCL.
 ///
 /// ```
 /// use lcl::lowering::PropertyValue;
@@ -375,7 +403,8 @@ pub const LAYOUT_MARGIN: i64 = 40;
 #[serde(untagged)]
 // The schema takes this description instead of the doc comment, whose example is Rust.
 #[schemars(
-    description = "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range)."
+    transform = plain_references,
+    description = "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), an expression with its tree, a text (a color, a choice or a text), or a list (a point, a size, a region or a range)."
 )]
 pub enum PropertyValue {
     /// A number.
@@ -384,10 +413,32 @@ pub enum PropertyValue {
         #[schemars(with = "f64")]
         f64,
     ),
-    /// A text, an expression that starts with `=`, a color or a word of a choice.
+    /// An expression, as written and as the tree the runtime evaluates at each frame.
+    Expression(crate::expression::Binding),
+    /// A text, a color or a word of a choice.
     Text(String),
     /// The items of a point, a size, a region, a range or another list.
     List(Vec<PropertyValue>),
+}
+
+/// Drop the description beside each reference of a schema, so that the generated
+/// TypeScript names the type referred to instead of copying it under a new name.
+pub(crate) fn plain_references(schema: &mut schemars::Schema) {
+    fn strip(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(object) => {
+                if object.contains_key("$ref") {
+                    object.remove("description");
+                }
+                object.values_mut().for_each(strip);
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    let mut value = serde_json::Value::from(std::mem::take(schema));
+    strip(&mut value);
+    *schema = schemars::Schema::try_from(value).expect("a schema stays a schema");
 }
 
 /// Write properties as one JSON object, in their order.
@@ -400,7 +451,7 @@ fn write_properties<S: Serializer>(
 
 /// Write a number without a fraction as an integer: `560`, not `560.0`.
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature serde asks for
-fn write_number<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
+pub(crate) fn write_number<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
     // Below 2 to the 53, every integer is exact in a double.
     if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
         #[allow(clippy::cast_possible_truncation)]
@@ -408,6 +459,30 @@ fn write_number<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::E
         serializer.serialize_i64(integer)
     } else {
         serializer.serialize_f64(*value)
+    }
+}
+
+/// Write a number that may be missing with [`write_number`].
+#[allow(clippy::ref_option)] // the signature serde asks for
+fn write_optional_number<S: Serializer>(
+    value: &Option<f64>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    match value {
+        Some(number) => write_number(number, serializer),
+        None => serializer.serialize_none(),
+    }
+}
+
+/// Write a pair that may be missing with [`write_point`].
+#[allow(clippy::ref_option)] // the signature serde asks for
+fn write_optional_point<S: Serializer>(
+    value: &Option<[f64; 2]>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    match value {
+        Some(pair) => write_point(pair, serializer),
+        None => serializer.serialize_none(),
     }
 }
 
@@ -653,8 +728,8 @@ pub enum Action {
     Set {
         /// The signal.
         signal: String,
-        /// The value it takes: a number, or an expression that starts with `=`.
-        to: String,
+        /// The value it takes: a number, or an expression evaluated when the step starts.
+        to: PropertyValue,
     },
 }
 
@@ -895,6 +970,27 @@ fn model(root: &Node, shelf: &crate::library::Shelf) -> Model {
             })
             .collect(),
         components: components(root, part("entities"), shelf),
+        signals: part("signals")
+            .iter()
+            .filter_map(|signal| {
+                let range =
+                    signal.get("range").and_then(Node::items).and_then(|items| {
+                        match items.iter().map(number).collect::<Option<Vec<f64>>>()?[..] {
+                            [lowest, highest] => Some([lowest, highest]),
+                            _ => None,
+                        }
+                    });
+                Some(Signal {
+                    id: owned(signal, "id")?,
+                    initial: signal.get("initial").and_then(number),
+                    range,
+                    value: signal
+                        .get("value")
+                        .and_then(Node::scalar)
+                        .and_then(|scalar| crate::expression::Binding::of(&scalar.value)),
+                })
+            })
+            .collect(),
     }
 }
 
@@ -1296,6 +1392,13 @@ impl<'a> Lowering<'a> {
             (_, Some(items)) => {
                 PropertyValue::List(items.iter().map(|item| self.typed(item, None)).collect())
             }
+            (Some(Type::Expression | Type::NumberOrExpression), None)
+                if scalar.is_some_and(|text| text.starts_with('=')) =>
+            {
+                scalar
+                    .and_then(crate::expression::Binding::of)
+                    .map_or_else(as_text, PropertyValue::Expression)
+            }
             (Some(Type::Number | Type::Length | Type::NumberOrExpression), None) => {
                 number(node).map_or_else(as_text, PropertyValue::Number)
             }
@@ -1551,7 +1654,7 @@ impl<'a> Lowering<'a> {
             }
             "set" => {
                 let signal = text(value, "signal")?.to_owned();
-                let to = self.written(value.get("to")?);
+                let to = self.typed(value.get("to")?, Some(Type::NumberOrExpression));
                 (Action::Set { signal, to }, Easing::EaseInOut)
             }
             "transition" => {

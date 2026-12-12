@@ -27,7 +27,7 @@ synonyms for them. The entries are in alphabetical order.
 | Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
-| Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
+| Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In the plan, the expression as written and its tree. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document, the files its views name and the libraries of the author's own it imports, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). The bundle of a library holds the manifest and `library.lcl` alone. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -53,6 +53,7 @@ synonyms for them. The entries are in alphabetical order.
 | Exploration | `lonely-chart explore`: a repository's own tests run inside the sandbox of the operating system, and each record of the generated layer whose test passed becomes `test-backed`. Capturing screens is not built yet ([Explore a repository](../guide/repository/explore-a-repository.md)). |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations, its views and the evidence it cites. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
+| Expression | A value written after `=` that reads numbers and signals with operators and the functions of a fixed list, typed, bounded in cost, and checked by the compiler ([the expressions](expressions.md)). |
 | Fidelity report | What an adapter or an importer states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. The importer of Excalidraw libraries writes one into the README of the set, a row for each item, and each reference of the diagram gallery keeps one as `fidelity.json`. |
 | First steps | The checklist over a blank canvas in the studio: add your first thing, connect it to another, make it appear in a scene, each ticked from the document ([the studio](studio.md#the-first-steps)). |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
@@ -155,6 +156,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Expression; a binding in the plan. |
 | 2026-12-12 | Import report. |
 | 2026-12-12 | First steps. |
 | 2026-12-12 | Home page, Template. |

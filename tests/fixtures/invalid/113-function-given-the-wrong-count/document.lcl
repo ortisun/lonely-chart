@@ -1,0 +1,12 @@
+lcl: 1.0
+document:
+  id: wrong-count
+  title: A function given fewer values than it takes
+  language: en
+
+model:
+  signals:
+    - {id: h, initial: 1}
+    # `clamp` takes the value, its lowest and its highest.
+    - id: kept
+      value: "=clamp(h, 0)"

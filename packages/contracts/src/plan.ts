@@ -2,6 +2,36 @@
 // Do not edit: change the Rust types of crates/lcl/src/lowering/ and run `pnpm contracts`.
 
 /**
+ * An expression as the plan carries it: a number, a signal, or an operator or a function applied to values, which the runtime evaluates at the time of each frame.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Expression".
+ */
+export type Expression =
+  | {
+      /**
+       * Its value.
+       */
+      number: number;
+    }
+  | {
+      /**
+       * The identifier of the signal.
+       */
+      signal: string;
+    }
+  | {
+      /**
+       * The values it is applied to, in order.
+       */
+      args: Expression[];
+      /**
+       * `+`, `-`, `*`, `/`, `%`, `^`, `neg` for a minus sign before a value, `<`, `<=`,
+       * `>`, `>=`, `==`, `!=`, or the name of a function of [`FUNCTIONS`].
+       */
+      op: string;
+    };
+/**
  * An action placed on the timeline of its scene.
  *
  * This interface was referenced by `Plan`'s JSON-Schema
@@ -128,17 +158,17 @@ export type Step1 =
        */
       signal: string;
       /**
-       * The value it takes: a number, or an expression that starts with `=`.
+       * The value it takes: a number, or an expression evaluated when the step starts.
        */
-      to: string;
+      to: number | Binding | string | PropertyValue[];
     };
 /**
- * The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range).
+ * The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), an expression with its tree, a text (a color, a choice or a text), or a list (a point, a size, a region or a range).
  *
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "PropertyValue".
  */
-export type PropertyValue = number | string | PropertyValue[];
+export type PropertyValue = number | Binding | string | PropertyValue[];
 /**
  * How strong a claim is. The player says that a claim is cited as such, never that it is
  * verified: the compiler checks the form of evidence, not its truth.
@@ -371,6 +401,11 @@ export interface Model {
    * The relations, in the order written.
    */
   relations: Relation[];
+  /**
+   * The signals, in the order written: the values a `set` animates and an expression
+   * reads.
+   */
+  signals: Signal[];
 }
 /**
  * A component: a kind of thing with states, such as a packet that gains headers.
@@ -467,6 +502,55 @@ export interface Relation {
    * The entity it leads to.
    */
   to: string;
+}
+/**
+ * A value that changes while a story plays: an input, which a `set` animates from its
+ * initial value, or a derived signal, whose value is an expression of other signals.
+ *
+ * ```
+ * let source = "lcl: 1.0\ndocument: {id: x, title: y}\nmodel:\n  signals:\n    - {id: h, initial: 1, range: [0.05, 1]}\n    - {id: twice, value: =h * 2}\n";
+ * let plan = lcl::compile(source).plan.expect("no error");
+ * let [h, twice] = &plan.model.signals[..] else { panic!("two signals") };
+ * assert_eq!((h.initial, h.range), (Some(1.0), Some([0.05, 1.0])));
+ * assert_eq!(twice.value.as_ref().map(|value| value.expression.as_str()), Some("=h * 2"));
+ * ```
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Signal".
+ */
+export interface Signal {
+  /**
+   * The identifier of the signal, which an expression reads it by.
+   */
+  id: string;
+  /**
+   * The value of an input signal before any `set`; 0 when it writes none.
+   */
+  initial?: number | null;
+  /**
+   * The lowest and the highest value it is meant to take, as a slider would offer them.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  range?: [number, number] | null;
+  /**
+   * The expression of a derived signal.
+   */
+  value?: Binding | null;
+}
+/**
+ * A binding as the plan carries it: the expression as written, and its tree.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Binding".
+ */
+export interface Binding {
+  /**
+   * The expression as the document writes it, with its `=`.
+   */
+  expression: string;
+  tree: Expression;
 }
 /**
  * A repository the evidence points into, at the revision its claims were read at.
@@ -841,6 +925,11 @@ export interface Model1 {
    * The relations, in the order written.
    */
   relations: Relation[];
+  /**
+   * The signals, in the order written: the values a `set` animates and an expression
+   * reads.
+   */
+  signals: Signal[];
 }
 /**
  * The form of a transition that the player plays when the viewer, or the system, asks for

@@ -26,7 +26,7 @@ DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 DEFAULT_REFERENCE = Path(__file__).resolve().parent.parent / "docs" / "reference" / "diagnostics.md"
 ENTRY = re.compile(r"^### `(?P<code>LCL-[A-Z]\d{3})`", re.M)
 GROUPS = ("valid", "invalid")
-FOLDER = re.compile(r"^(?P<number>\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
+FOLDER = re.compile(r"^(?P<number>\d{2,3})-[a-z0-9]+(-[a-z0-9]+)*$")
 CODE = re.compile(r"^LCL-(?P<letter>[PSRVDL])\d{3}$")
 PASS_OF_LETTER = {
     "P": "parse",
@@ -213,7 +213,7 @@ def check(root: Path, yaml: bool = False, reference: Path | None = None) -> list
         for folder in sorted(path for path in base.iterdir() if path.is_dir()):
             match = FOLDER.match(folder.name)
             if not match:
-                problems.append(f"{folder}: a fixture folder is named <two digits>-<words-joined-by-hyphens>")
+                problems.append(f"{folder}: a fixture folder is named <two or three digits>-<words-joined-by-hyphens>")
                 continue
             if match["number"] in numbers:
                 problems.append(f"{folder}: number {match['number']} is also used by {numbers[match['number']]}")

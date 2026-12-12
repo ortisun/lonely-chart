@@ -35,6 +35,7 @@ nav:
           - "Use a component from a library": guide/language/use-a-library.md
           - "Place an asset on a canvas": guide/language/place-an-asset.md
           - "Cite the evidence behind a story": guide/language/cite-evidence.md
+          - "Bind a value to a signal": guide/language/bind-a-value-to-a-signal.md
           - "Build a plan": guide/language/build-a-plan.md
           - "Draw a view from a Mermaid file": guide/language/draw-a-view-from-a-mermaid-file.md
           - "Move a story to another machine": guide/language/move-a-story-to-another-machine.md
@@ -81,6 +82,7 @@ nav:
       - "The studio": reference/studio.md
       - "The player": reference/player.md
       - "The animation engine": reference/engine.md
+      - "Expressions": reference/expressions.md
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
       - "The diagram gallery": reference/diagram-gallery.md

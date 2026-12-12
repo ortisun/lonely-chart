@@ -1,0 +1,15 @@
+lcl: 1.0
+document:
+  id: unreadable-expressions
+  title: Two expressions the compiler cannot read
+  language: en
+
+model:
+  signals:
+    - {id: h, initial: 1}
+    # The parenthesis opened before `2` is never closed.
+    - id: slope
+      value: =h * (2 + h
+    # An expression reads numbers and signals, not the properties of a part.
+    - id: right
+      value: =origin.x + 10

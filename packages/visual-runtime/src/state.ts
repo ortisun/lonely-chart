@@ -1,4 +1,4 @@
-import type { Effect, Scene, Step, Story } from "@lonely-chart/contracts";
+import type { Effect, PropertyValue, Scene, Step, Story } from "@lonely-chart/contracts";
 
 import { clamp01, ease, lerp } from "./easing.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf } from "./plan.ts";
@@ -52,8 +52,8 @@ export interface WorldState {
   transition: TransitionState | null;
   /** The keys a reduced transition highlights, while the full transition would play. */
   highlight: readonly string[];
-  /** The value of each signal that a `set` changed, as written. */
-  signals: Record<string, string>;
+  /** The value each signal that a `set` changed takes, as the plan writes it. */
+  signals: Record<string, PropertyValue>;
 }
 
 /** How a state is computed: `reducedMotion` plays the reduced form of every step. */

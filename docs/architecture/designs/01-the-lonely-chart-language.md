@@ -380,4 +380,13 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     and two cases of block scalars that the formatter changed. The package reader it also names is built on 2026-12-12, with hostile archives
     crafted by hand, and is not fuzzed yet
     ([the fuzzer](../../verification/2026-12-11-the-fuzzer.md)).
+*   **Build step 9** is built in the compiler on 2026-12-12 (`lcl::expression`): the
+    reader of expressions, the names checked against the signals, the number of values of
+    each function, the two types, a number and a comparison, the limits of 32 levels and 500
+    operations with the derived signals read, and the evaluation in Rust. The plan carries
+    the signals and each expression as its tree, which the runtime does not evaluate yet
+    ([the expressions](../../reference/expressions.md)). Decided by an agent under the
+    owner's instruction: the functions are the sixteen of the reference, in radians, with
+    no named constants and no reading of a part's properties, which wait for a golden
+    presentation that needs them; `round` rounds a half up, as the browser does.
 *   Nothing else is built.
