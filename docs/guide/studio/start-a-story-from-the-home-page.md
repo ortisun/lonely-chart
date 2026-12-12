@@ -82,8 +82,9 @@ comments kept, as the test "is the template with the title as the document's tit
   </imports>
 ```
 
-The document names its XSD, so an editor of XML checks it as it is typed
-([Write a document in XML](../language/write-a-document-in-xml.md)).
+The document names its XSD by its address on GitHub, which answers 404 until the repository
+is public, so an editor of XML checks it as it is typed once its files are associated with the
+XSD ([Write a document in XML](../language/write-a-document-in-xml.md#have-an-editor-check-it-as-you-type)).
 
 The title is the document's `title`, its `id` and the story's `title`. The rest is the
 template: rename the boxes on the canvas, change the words in the inspector, and play it.
@@ -200,6 +201,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | An editor checks a new document once its files are associated with the XSD, since the address answers 404 ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | A new document is in XML and named `.lcl.xml`; the examples show the XML of the templates ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The first steps of a blank canvas ([the note](../../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
