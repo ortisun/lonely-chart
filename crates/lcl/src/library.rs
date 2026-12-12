@@ -7,8 +7,9 @@
 //! owner other than `lonely-chart`, and lives in the story's folder at
 //! `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, read through the
 //! package like a Mermaid file (decision record 31). A library is written in XML, the primary
-//! spelling, and YAML stays accepted when read (decision record 42). A document imports either kind under an alias and names its
-//! components with the alias, as `networking.packet` (design 1, decision 3).
+//! spelling, and YAML stays accepted when read (decision record 42). A document imports
+//! either kind under an alias and names its components with the alias, as
+//! `networking.packet` (design 1, decision 3).
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\n\
@@ -20,7 +21,7 @@
 //! assert_eq!(plan.model.components[0].id, "networking.packet");
 //!
 //! let library = lcl::library::find("lonely-chart/networking").expect("an official library");
-//! assert_eq!(library.version().as_deref(), Some("0.1.0"));
+//! assert_eq!(library.version().as_deref(), Some("0.1.1"));
 //! ```
 
 use std::collections::BTreeMap;
@@ -230,7 +231,7 @@ pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
 ///     .iter()
 ///     .map(|diagnostic| diagnostic.code)
 ///     .collect();
-/// assert_eq!(codes, ["LCL-S001"]); // read as YAML, the text is no mapping of keys
+/// assert_eq!(codes, ["LCL-P009"]); // read as YAML, the text is a plain scalar of many lines
 /// ```
 #[must_use]
 pub fn check_as(name: &str, source: &str, syntax: Syntax) -> Vec<Diagnostic> {

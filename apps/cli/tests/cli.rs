@@ -133,7 +133,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 34 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 37 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -2134,7 +2134,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
         "{printed}"
     );
     let after = std::fs::read_to_string(&layer).unwrap();
-    assert_eq!(after.matches("claim: test-backed").count(), 13);
+    assert_eq!(after.matches(r#"claim="test-backed""#).count(), 13);
     let valid = run(&["validate", layer_text]);
     assert!(valid.status.success(), "{}", stdout(&valid));
 
