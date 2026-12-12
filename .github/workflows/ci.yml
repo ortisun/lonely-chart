@@ -30,7 +30,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
-      - run: make test-typescript licenses-npm
+      - run: make test-typescript licenses-npm repositories
 
   licenses:
     runs-on: ubuntu-latest

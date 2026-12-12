@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content assets hooks
+.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content assets repositories hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses actions docs rustdoc docs-follow showroom-follow fixtures content assets ## Run every check of continuous integration
+check: fmt-check lint test licenses actions docs rustdoc docs-follow showroom-follow fixtures content assets repositories ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -85,6 +85,12 @@ content: ## Validate and format-check every document under libraries/ and exampl
 	cargo run -q -p lonely-chart -- fmt --check libraries
 	cargo run -q -p lonely-chart -- validate examples
 	cargo run -q -p lonely-chart -- fmt --check examples
+
+# The sample repositories that the analyzers read run and check: their tests pass and their
+# types check with the workspace's TypeScript (design 26).
+repositories: ## Run the tests of the sample repositories under examples/repositories/ and check their types
+	cd examples/repositories/payment-platform && node --test
+	pnpm exec tsc -p examples/repositories/payment-platform/tsconfig.json
 
 # Rule 2 of docs/architecture/monorepo.md: every asset has a manifest entry with a license,
 # and every SVG holds only shapes that take their color from the theme.
