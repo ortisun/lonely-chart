@@ -72,6 +72,20 @@ describe("the SVG renderer", () => {
     expect(element.querySelector("marker path")?.getAttribute("fill")).toBe("#a7aebb");
   });
 
+  test("draws a color word of the document in the color of the current theme, and a hexadecimal as written", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const shown = frame([{ ...box("a", 100), stroke: "muted", fill: "blue" }, { ...box("b", 600), stroke: "#123456" }]);
+    renderer.render(shown);
+    const rect = (key: string) => element.querySelector(`[data-key="${key}"] rect`);
+    expect(rect("a")?.getAttribute("stroke")).toBe(tokens.color.text.muted.$value);
+    expect(rect("a")?.getAttribute("fill")).toBe(tokens.color.category.blue.$value);
+    expect(rect("b")?.getAttribute("stroke")).toBe("#123456");
+    renderer.setTheme(themeFromTokens(darkTokens));
+    renderer.render(shown);
+    expect(rect("a")?.getAttribute("stroke")).toBe(darkTokens.color.text.muted.$value);
+  });
+
   test("rings the node of the keyboard cursor with a dashed line outside it, and follows it", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);

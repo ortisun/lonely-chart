@@ -6,7 +6,7 @@
 //! `loop: yes` is refused (design 3, contract 3). It runs only on a tree with no parse error.
 //!
 //! ```
-//! let source = "lcl: 1.0\ndocument:\n  id: kiosk\n  title: A kiosk\nstories:\n  - id: main\n    loop: yes\n";
+//! let source = "lcl: 1.0\ndocument:\n  id: kiosk\n  title: A kiosk\nstories:\n  - id: main\n    loop: yes\n    scenes: []\n";
 //! let diagnostics = lcl::check(source);
 //! assert_eq!(diagnostics[0].code, "LCL-S010");
 //! assert_eq!(diagnostics[0].fix.as_deref(), Some("true"));
@@ -170,7 +170,11 @@ impl Checker<'_> {
             if schema.name == "the file" && required.name == "lcl" {
                 continue;
             }
-            if !entries.iter().any(|entry| entry.key.name == required.name) {
+            // A key written under its former name is reported once, as unknown with a fix.
+            let renamed = RENAMED.iter().any(|(old, new)| {
+                *new == required.name && entries.iter().any(|entry| entry.key.name == *old)
+            });
+            if !renamed && !entries.iter().any(|entry| entry.key.name == required.name) {
                 self.missing(node, entries, required.name, schema.name);
             }
         }
@@ -250,6 +254,15 @@ impl Checker<'_> {
         };
         let names = schema.fields.iter().map(|field| field.name);
         let mut message = format!("{owner} has no key `{name}`.");
+        let renamed = RENAMED
+            .iter()
+            .find(|(old, new)| old == name && schema.field(new).is_some())
+            .map(|(_, new)| *new);
+        if let Some(new) = renamed {
+            let _ = write!(message, " The key is now `{new}`.");
+            self.error("LCL-S004", entry.key.span, message).fix = Some(new.to_owned());
+            return;
+        }
         let suggestion = nearest(name, names);
         if let Some(suggestion) = suggestion {
             let _ = write!(message, " Did you mean `{suggestion}`?");
@@ -303,6 +316,9 @@ impl Checker<'_> {
     }
 
     fn node(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
+        if self.split_expression(node) {
+            return;
+        }
         match ty {
             Type::Text | Type::Path => {
                 if node.scalar().is_none() {
@@ -481,9 +497,10 @@ impl Checker<'_> {
         }
         let name = field.name;
         if unit.is_empty() {
+            // The unit is not certain, so the advice offers the two readings of the number,
+            // not one value written two ways.
             let advice = if units.contains(&"ms") {
-                let seconds = digits.parse::<f64>().unwrap_or_default() / 1000.0;
-                format!("Write `{digits}ms` or `{seconds}s`.")
+                format!("Write `{digits}ms` for milliseconds or `{digits}s` for seconds.")
             } else {
                 format!("Write `{digits}{}`.", units[0])
             };
@@ -503,16 +520,81 @@ impl Checker<'_> {
     }
 
     fn color(&mut self, node: &Node, field: Field<'_>) {
-        let accepted = node.scalar().is_some_and(|scalar| {
-            let quoted = matches!(
-                scalar.style,
-                ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted
-            );
-            (quoted && is_hex_color(&scalar.value)) || is_name(&scalar.value)
-        });
-        if !accepted {
-            self.wrong_type(node, field, "a color: a quoted hexadecimal color such as `\"#1F6FEB\"`, or a token of the theme such as `accent`");
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, COLOR);
+            return;
+        };
+        let quoted = matches!(
+            scalar.style,
+            ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted
+        );
+        if quoted && is_hex_color(&scalar.value) || THEME_COLORS.contains(&scalar.value.as_str()) {
+            return;
         }
+        if !is_name(&scalar.value) {
+            self.wrong_type(node, field, COLOR);
+            return;
+        }
+        // A word that names no color of the theme would reach the drawing unchanged, where
+        // the browser draws nothing for it.
+        let name = field.name;
+        let word = &scalar.value;
+        let words = THEME_COLORS.join("`, `");
+        self.error(
+            "LCL-S014",
+            node.span,
+            format!("`{name}` takes a color, and `{word}` is not a color of the theme. Write a quoted hexadecimal color such as `\"#6B7280\"`, or one of `{words}`."),
+        );
+    }
+
+    /// Report an expression of a flow list that a comma split in two, such as
+    /// `[=max(w, 10), 490]`, read as `=max(w` and `10)`, and say to quote it. A quoted
+    /// expression is still an expression, because the field decides the type. Gives true when
+    /// it reported one, so that the type of the list is not judged as well.
+    fn split_expression(&mut self, node: &Node) -> bool {
+        let NodeKind::Sequence { flow: true, items } = &node.kind else {
+            return false;
+        };
+        let mut reported = false;
+        let mut at = 0;
+        while at < items.len() {
+            let opened = items[at].scalar().filter(|scalar| {
+                scalar.style == ScalarStyle::Plain && scalar.value.starts_with('=')
+            });
+            let Some(first) = opened else {
+                at += 1;
+                continue;
+            };
+            let mut depth = parenthesis_depth(&first.value);
+            if depth <= 0 {
+                at += 1;
+                continue;
+            }
+            let mut last = at;
+            while depth > 0 && last + 1 < items.len() {
+                last += 1;
+                depth += items[last]
+                    .scalar()
+                    .map_or(0, |scalar| parenthesis_depth(&scalar.value));
+            }
+            let start = items[at].span;
+            let whole = Span::new(start.start, items[last].span.end);
+            let piece = &first.value;
+            let joined = self.text(whole).to_owned();
+            let advice = if depth == 0 {
+                format!("Quote the expression, as `\"{joined}\"`.")
+            } else {
+                "Close the parenthesis, and quote an expression that holds a comma.".to_owned()
+            };
+            self.error(
+                "LCL-S015",
+                start,
+                format!("`{piece}` opens a parenthesis that it does not close: in a list, a comma ends an element, so the expression was split. {advice}"),
+            );
+            reported = true;
+            at = last + 1;
+        }
+        reported
     }
 
     fn boolean(&mut self, node: &Node, field: Field<'_>) {
@@ -708,6 +790,46 @@ fn is_version(text: &str) -> bool {
         && parts
             .iter()
             .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// The words a document may write for a color, each a color of the theme that the renderer
+/// resolves in the current theme. `libraries/themes/colors.json` gives the token each one
+/// names, and a test keeps the two lists equal.
+///
+/// ```
+/// assert!(lcl::schema::THEME_COLORS.contains(&"accent"));
+/// assert!(!lcl::schema::THEME_COLORS.contains(&"grey"));
+/// ```
+pub const THEME_COLORS: &[&str] = &[
+    "foreground",
+    "background",
+    "muted",
+    "accent",
+    "blue",
+    "orange",
+    "teal",
+    "vermilion",
+    "purple",
+    "sky",
+    "yellow",
+    "gray",
+];
+
+/// Keys that were renamed while the language is at a version 0 of its form: a key written
+/// under its former name gets `LCL-S004` with the new name as its fix, and no `LCL-S005` for
+/// the new one. An image view named its file `asset` until every view took `source`.
+const RENAMED: &[(&str, &str)] = &[("asset", "source")];
+
+/// What a color field takes, as a message says it.
+const COLOR: &str = "a color: a quoted hexadecimal color such as `\"#1F6FEB\"`, or a color of the theme such as `accent`";
+
+/// How many more parentheses a text opens than it closes.
+fn parenthesis_depth(text: &str) -> i64 {
+    text.chars().fold(0, |depth, c| match c {
+        '(' => depth + 1,
+        ')' => depth - 1,
+        _ => depth,
+    })
 }
 
 fn is_hex_color(text: &str) -> bool {

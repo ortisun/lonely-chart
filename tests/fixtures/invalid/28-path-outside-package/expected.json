@@ -24,11 +24,11 @@
       "span": {
         "start": {
           "line": 13,
-          "column": 12
+          "column": 13
         },
         "end": {
           "line": 13,
-          "column": 22
+          "column": 23
         },
         "text": "/etc/hosts"
       }

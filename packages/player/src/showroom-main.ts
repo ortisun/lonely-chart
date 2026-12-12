@@ -141,7 +141,7 @@ function build(): void {
     ),
   );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
-  const themes = section("themes", "Themes", "Every color token of the light and dark themes, with its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
+  const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
   const main = element("main", { class: "sr-main" }, stories, timelines, capabilities, assets, themes);
   root.replaceChildren(header, main, dialog());
@@ -348,6 +348,7 @@ function themeTable(name: ThemeName): HTMLElement {
       "tr",
       {},
       element("td", {}, element("span", { class: "sr-swatch", style: `background:${swatch.value}`, "aria-hidden": "true" }), element("code", {}, swatch.token)),
+      element("td", {}, swatch.word === null ? "" : element("code", {}, swatch.word)),
       element("td", {}, element("code", {}, swatch.value)),
       element("td", { class: "sr-number" }, `${swatch.contrast.toFixed(1)}:1`),
     ),
@@ -356,7 +357,7 @@ function themeTable(name: ThemeName): HTMLElement {
     "table",
     { class: "sr-table" },
     element("caption", {}, `The ${name} theme`),
-    element("thead", {}, element("tr", {}, element("th", { scope: "col" }, "Token"), element("th", { scope: "col" }, "Value"), element("th", { scope: "col", class: "sr-number" }, "On the canvas"))),
+    element("thead", {}, element("tr", {}, element("th", { scope: "col" }, "Token"), element("th", { scope: "col" }, "In a document"), element("th", { scope: "col" }, "Value"), element("th", { scope: "col", class: "sr-number" }, "On the canvas"))),
     element("tbody", {}, ...rows),
   );
 }

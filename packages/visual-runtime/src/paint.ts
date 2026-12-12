@@ -4,6 +4,8 @@
 // in the light and in the dark theme (docs/architecture/runtime-and-player.md).
 import { rgb } from "d3-color";
 
+import colorWords from "../../../libraries/themes/colors.json" with { type: "json" };
+
 /** A CSS color such as `#1d5bd1`, a token reference made by {@link token}, or a mix of two. */
 export type Paint = string | { readonly mix: readonly [Paint, Paint, number] };
 
@@ -22,6 +24,28 @@ export function token(path: string): Paint {
 /** The path of the token a paint refers to, or null for a color or a mix. */
 export function tokenOf(paint: Paint): string | null {
   return typeof paint === "string" && paint.startsWith(PREFIX) ? paint.slice(PREFIX.length) : null;
+}
+
+/**
+ * The words a document may write for a color, each with the path under `color` of the token
+ * it names. The compiler accepts exactly these words (`LCL-S014` refuses another), and
+ * `libraries/themes/colors.json` holds them for both.
+ */
+export const COLOR_WORDS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(colorWords).filter(([word]) => !word.startsWith("$")),
+);
+
+/**
+ * The paint of a color a document wrote: the token of a word of {@link COLOR_WORDS}, or the
+ * color as written, such as a hexadecimal.
+ *
+ * @example
+ * documentPaint("muted"); // token("text.muted"), drawn in the muted gray of the current theme
+ * documentPaint("#1F6FEB"); // "#1F6FEB"
+ */
+export function documentPaint(color: string): Paint {
+  const path = Object.hasOwn(COLOR_WORDS, color) ? COLOR_WORDS[color] : undefined;
+  return path === undefined ? color : token(path);
 }
 
 /** The color of text and of a stroke that names none: `color.text.default`. */

@@ -208,6 +208,46 @@ What the compiler refuses, and what it warns about:
 The OSI Model of `examples/golden/` frames each host's stack as a group, and follows the
 bits across the cable with a pan.
 
+## Color an appearance
+
+`stroke` and `fill` of an appearance, a group's frame included, take a color in one of two
+forms:
+
+*   **A word of the theme**, drawn in the color of the theme the player shows, so it changes
+    with the light and the dark theme: `foreground`, `background`, `muted`, `accent`, and the
+    categorical palette `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
+    `gray`. The showroom's theme section shows each word beside its token and its value.
+*   **A quoted hexadecimal color**, such as `"#E8F1FD"`, drawn as written in both themes. It
+    is quoted, because after a space `#` starts a comment (`LCL-S012`).
+
+Leave the key out to take the theme's color for a node. A word that is not one of the
+twelve is an error, because the browser would draw nothing for it. This document writes
+`grey` for the second box:
+
+```yaml
+    appearances:
+      - {entity: request, shape: rectangle, at: [460, 490], size: [300, 100], stroke: accent}
+      - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}
+```
+
+```bash
+lonely-chart build colors
+```
+
+```text
+error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.
+  --> colors/document.lcl:18:89
+   |
+18 |       - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}
+   |                                                                                         ^^^^
+
+Checked 1 file: 1 error, 0 warnings, 0 info. Built 0 plans; 1 document with an error has no plan.
+```
+
+Write `gray`, and the plan is written. It keeps each color as the document wrote it,
+`stroke: "accent"` and `fill: "#E8F1FD"`, and the player resolves the word in its theme
+([the reference of the plan](../../reference/plan.md)).
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -253,10 +293,9 @@ kept.
     whole.
 *   **The frame of a group keeps 20 units from its members**, a number of the player, not a
     token of the theme, and it is a rectangle with the rounded corners of the theme.
-*   **A color the document writes is drawn as written.** `stroke` and `fill` of an
-    appearance, a group's frame included, go into the drawing unchanged, so a word that
-    names a token of the theme, such as `muted`, is not a color the browser draws. Write a
-    color such as `"#6B7280"`, or leave the key out for the theme's.
+*   **A color is a word of the theme or a hexadecimal**, with no second form such as
+    `rgb(...)`, and no other token of the theme, such as `panel`, has a word
+    ([design 3, question 4](../../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
 *   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
     come from the scene before, on one path and not another, so the compiler does not warn
     there.
@@ -280,6 +319,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Corrected: a word of the theme, such as `muted`, was drawn as written, which draws nothing. "Color an appearance" gives the twelve words, resolved in the current theme, and `LCL-S014` for another word. |
 | 2026-12-11 | Groups of appearances and the action `pan` ([design 6](../../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The player plays the plan ([Play a story](../player/play-a-story.md)). |
 | 2026-12-11 | The plan holds the document, the model, and the choices of a scene. |

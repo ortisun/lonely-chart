@@ -1,6 +1,6 @@
 lcl: 1.0
-# Every value below is text, because each field takes text. Full YAML would read
-# no and on as false and true, 1.0 as a number and null as nothing.
+# Every value below is text, because each field takes text. A YAML 1.1 reader takes
+# no and on as false and true, and a YAML 1.2 reader 1.0 as a number and null as nothing.
 document:
   id: typed-by-schema
   title: no

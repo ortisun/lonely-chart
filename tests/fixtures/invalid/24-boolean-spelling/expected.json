@@ -7,11 +7,11 @@
       "message": "`loop` takes `true` or `false`, and `yes` is neither.",
       "span": {
         "start": {
-          "line": 10,
+          "line": 21,
           "column": 11
         },
         "end": {
-          "line": 10,
+          "line": 21,
           "column": 14
         },
         "text": "yes"

@@ -16,6 +16,13 @@ theme has its own values, darker on the light canvas and lighter on the dark one
 | `light/` | The default theme: the canvas and the controls of the player |
 | `dark/` | The theme the player uses when the system asks for a dark appearance. A theme of its own, not an inversion: its accent is lighter and less saturated, and a panel is lighter than the canvas instead of casting a shadow |
 
+`colors.json` holds the twelve words a document may write for a color, each with the token
+it names: `foreground`, `background`, `muted`, `accent` and the eight colors of the palette.
+The compiler accepts exactly these words (`LCL-S014` refuses another), and the renderer draws
+each one in the color of the current theme ([Build a plan, "Color an appearance"](../../docs/guide/language/build-a-plan.md#color-an-appearance)).
+A test of `crates/lcl` keeps the words of the compiler and of this file equal, and checks that
+each names a token of both themes.
+
 The player chooses between them by the media query `prefers-color-scheme` and follows a
 change at once, keeping its place in the story
 ([Play a story](../../docs/guide/player/play-a-story.md)).

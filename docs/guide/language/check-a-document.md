@@ -133,6 +133,29 @@ Checked 1 file: no problems.
 The status is 0, so a script or a step of continuous integration that runs the command
 passes.
 
+## Quote an expression that holds a comma
+
+Inside a list written on one line, `[...]`, a comma ends an element. An expression that holds
+a comma is split, and the command says so instead of saying only that the point has three
+elements:
+
+```bash
+lonely-chart validate tests/fixtures/invalid/43-expression-split-by-a-comma
+```
+
+```text
+error[LCL-S015]: `=max(width` opens a parenthesis that it does not close: in a list, a comma ends an element, so the expression was split. Quote the expression, as `"=max(width, 120)"`.
+  --> tests/fixtures/invalid/43-expression-split-by-a-comma/document.lcl:19:46
+   |
+19 |       - {entity: box, shape: rectangle, at: [=max(width, 120), 490], size: [200, 100]}
+   |                                              ^^^^^^^^^^
+
+Checked 1 file: 1 error, 0 warnings, 0 info.
+```
+
+Write `at: ["=max(width, 120)", 490]`. A quoted expression is still an expression, because
+the field decides the type of a value, not its quotes.
+
 ## Use it in a script
 
 The exit status says what was found:
@@ -182,6 +205,7 @@ appearances on an Apple M3 Max, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | "Quote an expression that holds a comma", with `LCL-S015`. |
 | 2026-12-11 | A symbolic link under a folder is skipped ([the threat model](../../architecture/threat-model.md)). |
 | 2026-12-11 | The limits point at `fmt`, which is built. |
 | 2026-12-11 | First written, with the command `validate`. |

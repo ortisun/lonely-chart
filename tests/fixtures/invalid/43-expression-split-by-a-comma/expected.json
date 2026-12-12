@@ -1,0 +1,21 @@
+{
+  "summary": "In a flow list a comma ends an element, so an expression that holds one is split. The message names the piece and gives the quoted expression, which is still an expression because the field decides the type.",
+  "diagnostics": [
+    {
+      "code": "LCL-S015",
+      "severity": "error",
+      "message": "`=max(width` opens a parenthesis that it does not close: in a list, a comma ends an element, so the expression was split. Quote the expression, as `\"=max(width, 120)\"`.",
+      "span": {
+        "start": {
+          "line": 19,
+          "column": 46
+        },
+        "end": {
+          "line": 19,
+          "column": 56
+        },
+        "text": "=max(width"
+      }
+    }
+  ]
+}

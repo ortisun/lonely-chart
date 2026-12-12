@@ -184,7 +184,7 @@ The resolution stage works in three passes over the checked tree.
     part that names nothing is `LCL-R001`. Each member of a group names an appearance of
     the group's own view, by its `id`, entity or relation: a name that view does not show,
     or a `view/name` of another view, is `LCL-R007`.
-3.  **It checks each path** of a view, `source` or `asset`. An absolute path, or one whose
+3.  **It checks each path** of a view, its `source`. An absolute path, or one whose
     `..` climb above the document's folder, is `LCL-R003` before any file is read. With a
     package, a path to a file the package does not hold is `LCL-R004`.
 
@@ -620,6 +620,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The schema checks a color against the twelve words of the theme (`LCL-S014`) and reports an expression split by a comma (`LCL-S015`); every view backed by a file names it with `source`. |
 | 2026-12-11 | An escape cut by a character of several bytes is `LCL-P016`, not a panic, and the fuzzer compares a text past the limit of diagnostics by its severities and its count ([the note](../verification/2026-12-11-the-escape-on-a-character-boundary.md)). |
 | 2026-12-11 | Groups and pan: the schema of a group (`LCL-S013`), its members (`LCL-R007`), a group that holds itself or lists a member twice (`LCL-V004`, `LCL-V005`), and a pan with no camera (`LCL-L002`) ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | A document reports at most 100 diagnostics (`LCL-P017`). |
