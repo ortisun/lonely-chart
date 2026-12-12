@@ -55,7 +55,7 @@ line, the file, the list and the focused element.
 
 ## What follows
 
-[Select, move, resize, turn, delete and copy on the canvas](../guide/studio/select-and-move-on-the-canvas.md),
+[Select, move, resize, turn, delete, copy and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md),
 [the studio](../reference/studio.md#the-connection) and [the player](../reference/player.md)
 state these figures. The seventh branch of build step 7 of
 [design 10](../architecture/designs/10-the-studio.md) is done; the next edits text on the

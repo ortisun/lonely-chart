@@ -21,6 +21,7 @@ import { movables, moveOperations, movedPlan } from "./move.ts";
 import { keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
+import { type EditableText, editableText, spokenText, textOperations } from "./text.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
 import { grouping, mentionsOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
@@ -499,6 +500,50 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run, showPath],
   );
 
+  // Enter or a double click edits the words of a box in place; the end of the edit is one
+  // transaction, never one while an input method composes.
+  const [textEdit, setTextEdit] = useState<EditableText | null>(null);
+  const onTextStart = useCallback(
+    (key: string, view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!plan) return;
+      const text = editableText(plan, view, key);
+      if ("refused" in text) {
+        setSpoken(text.refused);
+        return;
+      }
+      setTextEdit(text);
+    },
+    [editor],
+  );
+  const onTextEnd = useCallback(
+    (value: string | null) => {
+      const text = textEdit;
+      setTextEdit(null);
+      if (!editor || !text || value === null) return;
+      const operations = textOperations(text, value);
+      if ("refused" in operations) {
+        setSpoken(operations.refused);
+        return;
+      }
+      if (operations.length === 0) return;
+      void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenText(text, value) : `Not changed: ${outcome.message}`);
+      });
+    },
+    [editor, run, textEdit],
+  );
+  const textField = useMemo(() => {
+    if (!textEdit) return null;
+    const hint =
+      textEdit.scope === "everywhere"
+        ? "Changes the title of this thing in every view that shows it by its name."
+        : textEdit.scope === "relation"
+          ? "Changes the label of the relation this connector draws."
+          : "Changes the text this view writes for the box.";
+    return { key: textEdit.key, value: textEdit.value, label: `Text of ${textEdit.title}`, hint: `${hint} Enter keeps it, Escape leaves it as it was.` };
+  }, [textEdit]);
+
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
   const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
   // The handles show on one box selected, each kind only when it can act: a control that
@@ -584,7 +629,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, connectables, connectList, onConnect, onConnectList } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
       />
     </>
   );

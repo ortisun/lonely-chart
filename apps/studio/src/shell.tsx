@@ -97,6 +97,10 @@ export interface SelectionRegion {
   readonly connectList?: CanvasProps["connectList"] | undefined;
   readonly onConnect?: ((from: string, to: string, view: string | null) => void) | undefined;
   readonly onConnectList?: ((from: string | null, view: string | null) => void) | undefined;
+  /** The text edited in place, and what starts and ends the edit. */
+  readonly textEdit?: CanvasProps["textEdit"] | undefined;
+  readonly onTextStart?: ((key: string, view: string | null) => void) | undefined;
+  readonly onTextEnd?: ((value: string | null) => void) | undefined;
   /** Group or ungroup, or say why not. */
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
@@ -202,6 +206,9 @@ function CanvasSurface({
           {...(selection?.connectList !== undefined ? { connectList: selection.connectList } : {})}
           {...(selection?.onConnect ? { onConnect: selection.onConnect } : {})}
           {...(selection?.onConnectList ? { onConnectList: selection.onConnectList } : {})}
+          {...(selection?.textEdit !== undefined ? { textEdit: selection.textEdit } : {})}
+          {...(selection?.onTextStart ? { onTextStart: selection.onTextStart } : {})}
+          {...(selection?.onTextEnd ? { onTextEnd: selection.onTextEnd } : {})}
         />
       );
     }

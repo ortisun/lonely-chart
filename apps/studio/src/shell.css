@@ -79,6 +79,23 @@
   min-width: 0;
 }
 
+.studio-text-field {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 var(--lc-space-1);
+  border: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  background: var(--lc-color-floating);
+  color: var(--lc-color-text-default);
+  font-family: var(--lc-font-family-sans);
+  text-align: center;
+  transform-origin: center;
+}
+
+.studio-text-field:focus {
+  outline: none;
+}
+
 .studio-connect {
   position: absolute;
   top: var(--lc-space-3);
@@ -147,7 +164,8 @@
 }
 
 /* Said to a screen reader and not shown: what a selection on the canvas selected. */
-.studio-announce {
+.studio-announce,
+.studio-visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;

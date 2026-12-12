@@ -770,15 +770,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 
   function labels(entry: Drawn, node: NodeFrame, scale: number): void {
     const connector = node.shape === "connector" || node.shape === "line";
-    const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
-    // Letters of about 0.56 of their size wide: shrink a label until it fits its node.
-    const size = connector
-      ? 22
-      : Math.min(
-          node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)),
-          // The middle of a diamond or an ellipse is narrower than its box.
-          (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
-        );
+    const size = labelSize(node);
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
     const wanted = readable ? node.labels.filter((label) => label.text !== "") : [];
     while (entry.labels.length > wanted.length) entry.labels.pop()?.remove();
@@ -847,6 +839,24 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       drawnMarks.clear();
     },
   };
+}
+
+/**
+ * The size of the label of a node, in scene units: 22 on a connector; otherwise a part of the
+ * node's height, shrunk until the longest label fits its width, at letters of about 0.56 of
+ * their size wide. The studio's field of text takes the same size, so typing looks as drawn.
+ *
+ * @example
+ * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [{ text: "4 Transport", opacity: 1 }] }); // 38
+ */
+export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): number {
+  if (node.shape === "connector" || node.shape === "line") return 22;
+  const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
+  return Math.min(
+    node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)),
+    // The middle of a diamond or an ellipse is narrower than its box.
+    (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
+  );
 }
 
 /** Points of a box's own frame where they stand on screen, turned with the box around its center. */

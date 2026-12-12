@@ -778,6 +778,91 @@ describe("the move", () => {
     expect(host.querySelector("section.studio-connect")).toBeNull();
   });
 
+  test("Enter edits the words of the box in place; Enter keeps them, as one step of undo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    await nudge("Enter");
+    await settle();
+    const field = host.querySelector("input.studio-text-field") as HTMLInputElement;
+    expect(field.value).toBe("Receiver");
+    expect(field.getAttribute("aria-label")).toBe("Text of Receiver");
+    expect(document.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Changes the text this view writes for the box. Enter keeps it, Escape leaves it as it was.",
+    );
+    expect(document.activeElement).toBe(field);
+    // Receiver is 360 by 120 units at 1240 and 480: 180 by 60 pixels at half size.
+    expect([field.style.left, field.style.top, field.style.width, field.style.height]).toEqual(["620px", "240px", "180px", "60px"]);
+    // Ctrl Z in the field is the field's own: the document is not undone.
+    await act(async () => {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      field.value = "Receiver: the far end";
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain('{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: "Receiver: the far end"}');
+    expect(said()).toBe("Changed the text of Receiver to Receiver: the far end.");
+    expect(host.querySelector("input.studio-text-field")).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("main"));
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("while an input method composes, Enter takes its candidate and edits nothing; Escape leaves the words", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await act(async () => {
+      host.querySelector("[data-key='receiver']")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    await settle();
+    const field = host.querySelector("input.studio-text-field") as HTMLInputElement;
+    expect(field.value).toBe("Receiver");
+    await act(async () => {
+      field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+      field.value = "受信";
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(host.querySelector("input.studio-text-field")).not.toBeNull();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    await act(async () => {
+      field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "受信" }));
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("text: 受信}");
+    // Escape leaves the words as they were. A double click aimed at the stage, as a browser
+    // aims it after the press captured the pointer, finds the box under its point.
+    const receiver = host.querySelector("[data-key='receiver']");
+    document.elementFromPoint = () => receiver;
+    await act(async () => {
+      host.querySelector(".studio-stage svg")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 710, clientY: 270 }));
+    });
+    await settle();
+    await act(async () => {
+      const again = host.querySelector("input.studio-text-field") as HTMLInputElement;
+      again.value = "Gone";
+      again.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("text: 受信}");
+    expect(host.querySelector("input.studio-text-field")).toBeNull();
+    // The edit kept is one step of undo, after an edit left with Escape too.
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
