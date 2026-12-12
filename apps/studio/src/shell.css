@@ -26,6 +26,11 @@
   min-width: 0;
 }
 
+.studio-place > .studio-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .studio-crumb {
   overflow: hidden;
   text-overflow: ellipsis;
