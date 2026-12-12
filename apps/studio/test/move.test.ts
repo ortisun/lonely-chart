@@ -65,6 +65,10 @@ describe("what a drag moves", () => {
     const cable = later.stories[0]?.scenes.find((scene) => scene.id === "across-the-cable");
     if (cable) cable.steps = cable.steps.filter((step) => step.action !== "move");
     expect(movable(later, "hosts", "main", "across-the-cable", "message")).toMatchObject({ at: [560, 820], mover: { scene: "down-the-sender" } });
+    // A move whose action no text of this file wrote, such as one of a generated layer, is changed where it is written.
+    const unwritten = structuredClone(plan);
+    for (const step of unwritten.stories[0]?.scenes.find((scene) => scene.id === "down-the-sender")?.steps ?? []) step.source = null;
+    expect(movable(unwritten, "hosts", "main", "down-the-sender", "message")).toEqual({ key: "message", refused: "A move of this scene places it, and that move is not written in this file. Change it where it is written." });
     // The drag writes the to of that move, and the drawing before the drop moves its step.
     const node = movable(plan, "hosts", "main", "down-the-sender", "message", 1500);
     if ("refused" in node) throw new Error(node.refused);

@@ -116,6 +116,9 @@ describe("the shell of the studio in the showroom", () => {
     // "In this scene" lists the actions of the scene with nothing selected; its own state chooses the reveal of Transport.
     expect(tile.querySelector("tbody tr:nth-child(5) td.lc-light section[aria-label='In this scene']")?.querySelectorAll(".studio-moment")).toHaveLength(9);
     expect(tile.querySelector("tbody tr:nth-child(10) td.lc-dark .studio-moment[aria-selected='true']")?.textContent).toContain("Reveal Transport");
+    // "In this scene" offers the actions to add: for the scene with nothing selected, for Transport when it is selected.
+    expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view"]);
+    expect([...(tile.querySelector("tbody tr:nth-child(6) td.lc-dark .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Hide it", "Put it in the spotlight", "Move it", "Zoom to it"]);
     // "Moved by its move" chooses Down the sender in the storyboard, and selects the message.
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("down-the-sender");
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-inspector-title")?.textContent).toBe("The message");

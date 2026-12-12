@@ -34,7 +34,8 @@ import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { momentsOf, spokenMoment } from "./moments.ts";
 import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
-import { Inspector, type InspectorSection } from "./inspector-panel.tsx";
+import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
+import { addOperation, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -797,6 +798,38 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [moments, showPath],
   );
 
+  // "In this scene" adds an action after the moment shown: for the one box selected, or for
+  // the scene with nothing selected. The canvas then shows the moment after it.
+  const adding = useMemo((): SceneAdding | null => {
+    if (!plan || !place || !editor) return null;
+    const insertion = insertionAt(place, moment?.source ?? null, moment?.label ?? null);
+    const [only] = selected;
+    const offered = selected.length === 0 ? sceneActions() : selected.length === 1 && only ? offeredFor(plan, place, only, moment?.endMs ?? null) : null;
+    if (!offered) return null;
+    return {
+      where: insertion.where,
+      offered: offered.map((each) => ({
+        label: each.label,
+        run: () => {
+          void run(() => editor.edit([addOperation(insertion, each)], { origin: "inspector", keepValid: true })).then((outcome) => {
+            if (!outcome.applied) {
+              setSpoken(`Not added: ${outcome.message}`);
+              return;
+            }
+            setSpoken(each.done);
+            // A wait is time, with no moment of its own; any other action becomes the moment shown.
+            if (each.source.startsWith("wait:")) return;
+            const now = editor.getState().plan;
+            const added = insertion.position === null ? (now ? momentsOf(now, place).at(-1)?.source : undefined) : `${insertion.list}/#${insertion.position}`;
+            if (!added) return;
+            setMomentSource(added);
+            void showPath(added);
+          });
+        },
+      })),
+    };
+  }, [plan, place?.story, place?.scene, editor, moment, selected, run, showPath]);
+
   const conflict =
     saveState.kind === "conflict" && saver && editor
       ? {
@@ -857,6 +890,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                     onCommit={onInspectorCommit}
                     onShowInCode={(path) => void showPath(path)}
                     moments={selected.length === 0 && place ? { moments, current: moment?.source ?? null, onChoose: onChooseMoment } : null}
+                    adding={adding}
                   />
                 ),
               }

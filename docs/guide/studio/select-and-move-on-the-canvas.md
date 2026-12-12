@@ -323,6 +323,7 @@ nothing moves, and the status line read by screen readers says why:
 | Drag a part of a view drawn from a Mermaid file | "A view of kind mermaid places its parts from its source. Change the source to move them." | Edit the `.mmd` file; its layout places the parts |
 | Drag a box at a moment while a `move` of it goes on | "It is moving at this moment. Choose the moment after its move to change where it goes." | Choose the moment after that move in **In this scene**, or the end of the scene |
 | Drag a box that a `move` places with other things, or through its group | "A move of this scene takes it with other things. Change the `to` of that move in the code." | Change that `to` in the code, or split the move |
+| Drag a box that a `move` written in another file places | "A move of this scene places it, and that move is not written in this file. Change it where it is written." | Change the move in the file that writes it |
 | Resize a box that a `move` places at the moment shown | "A move places it at this moment. Resize it at a moment before its move, or change its size in the code." | Choose a moment before the move, or change `size` in the code |
 | Drag a box whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." | Change the expression in the code |
 | Drag a part that no appearance draws, such as the diamond of a Mermaid flowchart | "This part is drawn by no appearance of the document, so it has no place to change." | Nothing: it has no place of its own |

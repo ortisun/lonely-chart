@@ -19,6 +19,13 @@ export interface SceneMoments {
   readonly onChoose: (source: string | null) => void;
 }
 
+/** The actions "In this scene" offers to add, and where they go. */
+export interface SceneAdding {
+  /** Where a new action goes, said above the buttons: "New actions go after Reveal Transport." */
+  readonly where: string;
+  readonly offered: readonly { readonly label: string; readonly run: () => void }[];
+}
+
 /** The word a choice shows for a key the document does not write. */
 export const NOT_SET = "(not set)";
 
@@ -50,6 +57,24 @@ export interface InspectorProps {
   readonly advancedOpen?: boolean;
   /** The actions of the scene, shown under "In this scene" when nothing is selected. */
   readonly moments?: SceneMoments | null | undefined;
+  /** The actions to add, under "In this scene": for the box selected, or for the scene. */
+  readonly adding?: SceneAdding | null | undefined;
+}
+
+/** The buttons that add an action, with where it goes. */
+function Adding({ where, offered }: SceneAdding) {
+  return (
+    <div className="studio-adding" role="group" aria-label="Add an action">
+      <p className="studio-muted">{where}</p>
+      <div className="studio-adding-buttons">
+        {offered.map((each) => (
+          <Button key={each.label} variant="secondary" onPress={each.run}>
+            {each.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** The value of the row "The end of the scene" in the list of moments. */
@@ -59,7 +84,7 @@ const END = "";
  * The actions of the scene as a list box: a click or the arrows choose the moment the canvas
  * shows, Home the first action and End the end of the scene.
  */
-function InScene({ moments, current, onChoose }: SceneMoments) {
+function InScene({ moments, current, onChoose, adding }: SceneMoments & { readonly adding: SceneAdding | null }) {
   const list = useRef<HTMLOListElement>(null);
   const rows = [...moments.map((moment) => ({ key: moment.source, label: moment.label, timing: timingLabel(moment) })), { key: END, label: "The end of the scene", timing: "" }];
   const chosen = current ?? END;
@@ -95,6 +120,7 @@ function InScene({ moments, current, onChoose }: SceneMoments) {
           </li>
         ))}
       </ol>
+      {adding ? <Adding {...adding} /> : null}
     </section>
   );
 }
@@ -238,7 +264,7 @@ function Fields({ part, fields, onCommit, onShowInCode }: { readonly part: Inspe
  * @example
  * <Inspector inspected={inspectedParts(plan, selection, place)} sections={sections} onCommit={write} />
  */
-export function Inspector({ inspected, sections, onCommit, onShowInCode, advancedOpen = false, moments = null }: InspectorProps) {
+export function Inspector({ inspected, sections, onCommit, onShowInCode, advancedOpen = false, moments = null, adding = null }: InspectorProps) {
   if (!inspected) return null;
   if ("message" in inspected) {
     return (
@@ -275,7 +301,14 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
           </section>
         );
       })}
-      {moments ? <InScene {...moments} /> : null}
+      {moments ? (
+        <InScene {...moments} adding={adding ?? null} />
+      ) : adding ? (
+        <section className="studio-inspector-part" aria-label="In this scene">
+          <h3 className="studio-inspector-heading">In this scene</h3>
+          <Adding {...adding} />
+        </section>
+      ) : null}
       {advanced.length > 0 ? (
         <details className="studio-inspector-advanced" open={advancedOpen}>
           <summary>Advanced</summary>
