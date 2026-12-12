@@ -2,6 +2,7 @@
 // holds no clock: the player owns the one clock and asks for frames (the architecture,
 // rule 3).
 export { clamp01, ease, lerp } from "./easing.ts";
+export { type EvidenceLine, type SourceLink, evidenceOf, sourceLink } from "./evidence.ts";
 export { DEFAULT_SIZE, type Frame, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, frameAt, stateLabel } from "./frame.ts";
 export {
   type EntityDetails,
