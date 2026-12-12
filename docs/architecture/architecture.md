@@ -227,6 +227,7 @@ note. The roadmap then states the measured figure.
 | Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
 | Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
 | Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
+| The compiler's WebAssembly module, compressed | Holds no drawing of an asset set: a page fetches the sets its documents import. Measured at 370 KB in gzip, 179 KB less than with every set compiled in ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)) | Every page that edits carries it, and an editable offline file in base 64 |
 
 ## Dependencies and their state
 
@@ -326,6 +327,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The compiler's module holds no drawing of an asset set, with its measured size ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL: the parser row names both spellings, and `@codemirror/lang-xml` and `xmllint` are adopted, the crates of XML not ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | CodeMirror enters the player for the editor of a presentation; the offline file carries its notices and those of the crates of the compiler ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | Storage: generated layers and overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

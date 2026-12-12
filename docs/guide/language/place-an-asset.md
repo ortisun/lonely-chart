@@ -21,15 +21,17 @@ name a product with a badge of `lonely-chart/badges`.
 
 ## What it does
 
-An import names the set and the version your document was written for. The compiler holds
-the official sets, as it holds the official libraries, so it reads no file. An appearance
+An import names the set and the version your document was written for. The command line
+holds every official set, as it holds the official libraries, so it reads no file; in the
+studio, the page gives the compiler the set your document imports before it compiles it
+([how a set reaches the compiler](../../reference/assets.md#how-a-set-reaches-the-compiler)). An appearance
 that writes `asset: <alias>.<identifier>` is drawn by that drawing, fitted into its box with
 its proportions kept, in the color of its `stroke` or of the theme, and its `text` stands
 under the drawing ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
 
 ```mermaid
 flowchart LR
-    import["imports:<br/>assets: lonely-chart/infrastructure"] --> set["the set,<br/>compiled into the compiler"]
+    import["imports:<br/>assets: lonely-chart/infrastructure"] --> set["the set: compiled into the command line,<br/>given to the compiler in a page"]
     appearance["asset: infrastructure.server"] --> set
     set --> plan["the plan's assets:<br/>the drawing as paths"]
     plan --> player["the player fits the paths<br/>into the box"]
@@ -377,6 +379,7 @@ error[LCL-R001]: `check` names no asset set. Write it after the alias of its set
 | `LCL-R062` A badge takes no `stroke` | The appearance is drawn by a badge, which is drawn on its product's color | Remove the `stroke` or `stroke-width`; to color the box, draw it with an icon and name the product in `text` |
 | `LCL-R061` A mark takes no `stroke` | The appearance is drawn by the mark of a product, which is drawn in its owner's color and width | Remove the `stroke` or `stroke-width`; to color the box, draw it with a concept of the set and name the product in `text` |
 | `LCL-S018` An import brings one thing | An import names a library and a set at once | Write one import for each |
+| `LCL-R063` The drawings of the asset set have not reached this compiler | Only in a browser: the page did not give the compiler the set, because `serve` stopped, or because an editable offline file was built before the import was written | In the studio, reload the page, and start `lonely-chart serve` again if it stays. For an offline file, run `lonely-chart build --html` again |
 
 Each code is in [the diagnostics](../../reference/diagnostics.md).
 
@@ -408,6 +411,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | "Show a product by its mark", with fixtures 100 and 101 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

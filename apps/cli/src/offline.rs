@@ -47,7 +47,8 @@ pub enum Mode<'a> {
     /// The page `serve` sends: the editor reads and saves the document through the server.
     Served,
     /// The offline file, carrying the document's text, the files it names and the texts it
-    /// reads, and the compiler, so that it edits itself and saves a new copy.
+    /// reads, the bundles of the asset sets it imports, and the compiler, so that it edits
+    /// itself and saves a new copy.
     File(&'a Source),
     /// The offline file of `build --html --play-only`: it carries neither the text nor the
     /// compiler, and offers no editor.
@@ -87,6 +88,7 @@ impl Mode<'_> {
                 "files": source.files,
                 "mode": "file",
                 "path": source.path,
+                "sets": sets_of(&source.text),
                 "text": source.text,
                 "texts": source.texts,
             })
@@ -94,6 +96,24 @@ impl Mode<'_> {
             Self::PlayOnly => "null".to_owned(),
         }
     }
+}
+
+/// The bundles of the official asset sets a document imports, each once, in the order written:
+/// the module an editable file carries holds no drawing, so the file carries the sets its
+/// document uses (decision record 42). A set imported later in the file's editor does not
+/// arrive, since the file makes no request; the editor says so with `LCL-R063`.
+fn sets_of(text: &str) -> Vec<serde_json::Value> {
+    let mut names: Vec<String> = Vec::new();
+    for import in lcl::assets::imported(text) {
+        if !names.contains(&import.name) {
+            names.push(import.name);
+        }
+    }
+    names
+        .iter()
+        .filter_map(|name| lcl::assets::bundle(name))
+        .map(|bundle| serde_json::from_str(&bundle).expect("a bundle is JSON"))
+        .collect()
 }
 
 /// The offline page of a plan: the template with the title, the plan, the policy, what the
@@ -316,6 +336,38 @@ mod tests {
             element(&page, "lc-compiler"),
             base64(crate::studio::COMPILER)
         );
+    }
+
+    #[test]
+    fn an_editable_file_carries_the_sets_its_document_imports_and_no_other() {
+        let source = Source {
+            path: "document.lcl".to_owned(),
+            text: "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: again}\n  - {assets: lonely-chart/nothing}\n".to_owned(),
+            ..Source::default()
+        };
+        let page = page("x", "{}", Mode::File(&source));
+        let read: serde_json::Value =
+            serde_json::from_str(element(&page, "lc-edit")).expect("JSON");
+        let sets = read["sets"].as_array().expect("a list of bundles");
+        assert_eq!(sets.len(), 1, "each set once, and only an official one");
+        assert_eq!(sets[0]["set"], "lonely-chart/shapes");
+        assert!(
+            sets[0]["files"]["cylinder.svg"]
+                .as_str()
+                .unwrap()
+                .starts_with("<svg")
+        );
+        let none = page_of_text("lcl: 1.0\n");
+        assert_eq!(none["sets"], serde_json::json!([]));
+    }
+
+    fn page_of_text(text: &str) -> serde_json::Value {
+        let source = Source {
+            text: text.to_owned(),
+            ..Source::default()
+        };
+        serde_json::from_str(element(&page("x", "{}", Mode::File(&source)), "lc-edit"))
+            .expect("JSON")
     }
 
     #[test]

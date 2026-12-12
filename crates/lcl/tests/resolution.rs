@@ -252,3 +252,84 @@ fn a_path_written_in_another_case_than_the_folder_is_refused() {
         );
     }
 }
+
+/// A page gives the WebAssembly module each asset set a document imports (decision record 42).
+/// Until it does, the import says so once, and the names written after its alias are not
+/// checked, so one missing set gives one error and not one for each asset placed.
+#[test]
+fn a_set_whose_drawings_have_not_arrived_is_reported_once_until_it_is_given() {
+    let source = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"),
+    )
+    .expect("the fixture");
+    assert!(lcl::check(&source).is_empty());
+    let bundle = lcl::assets::bundle("lonely-chart/infrastructure").expect("compiled in natively");
+    lcl::assets::hide_compiled(true);
+    let missing = lcl::check(&source);
+    let reported: Vec<_> = missing.iter().map(|diagnostic| diagnostic.code).collect();
+    assert_eq!(reported, ["LCL-R063"], "{missing:?}");
+    assert!(missing[0].message.contains("`lonely-chart/infrastructure`"));
+    assert_eq!(
+        &source[missing[0].span.start..missing[0].span.end],
+        "lonely-chart/infrastructure"
+    );
+    assert_eq!(
+        lcl::assets::missing(&source),
+        ["lonely-chart/infrastructure"]
+    );
+    assert_eq!(
+        lcl::assets::provide(&bundle),
+        Ok("lonely-chart/infrastructure")
+    );
+    assert!(lcl::check(&source).is_empty());
+    assert!(lcl::assets::missing(&source).is_empty());
+    lcl::assets::hide_compiled(false);
+}
+
+/// A bundle is outside data: each way it can be wrong is refused in words, and nothing is kept.
+#[test]
+fn a_bundle_that_is_not_a_set_the_compiler_knows_is_refused() {
+    let good: serde_json::Value =
+        serde_json::from_str(&lcl::assets::bundle("lonely-chart/shapes").expect("compiled in"))
+            .expect("JSON");
+    let with = |key: &str, value: serde_json::Value| {
+        let mut bundle = good.clone();
+        bundle[key] = value;
+        bundle.to_string()
+    };
+    lcl::assets::hide_compiled(true);
+    let refusals = [
+        ("[]".to_owned(), "is not in the form of a bundle"),
+        (
+            with("set", "lonely-chart/nothing".into()),
+            "There is no asset set `lonely-chart/nothing`",
+        ),
+        (
+            with("version", "9.9.9".into()),
+            "the compiler knows it at version",
+        ),
+        (with("files", serde_json::json!({})), "is not in the set"),
+        (
+            with(
+                "files",
+                serde_json::json!({"cylinder.svg": "<svg><script/></svg>"}),
+            ),
+            "lonely-chart/shapes",
+        ),
+        (
+            " ".repeat(lcl::assets::MAX_BUNDLE_BYTES + 1),
+            "more than the",
+        ),
+    ];
+    for (bundle, said) in refusals {
+        let refused = lcl::assets::provide(&bundle).expect_err("refused");
+        assert!(refused.contains(said), "{refused}");
+        assert!(
+            !lcl::assets::find("lonely-chart/shapes")
+                .unwrap()
+                .is_loaded()
+        );
+    }
+    lcl::assets::hide_compiled(false);
+}

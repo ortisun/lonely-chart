@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { OfferedSet, Plan } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 
 import { FREE_STEP, PLACED_SIDE, SAMPLE, freePlace, placedSize, placement, searchAssets, shownAssets, viewOfScene } from "../src/drawer.ts";
 
@@ -13,7 +14,7 @@ const BARE = "lcl: 1.0\ndocument: {id: bare, title: Bare}\nviews:\n  - id: board
 let compiler: Compiler;
 
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 
 /** The sets the module offers for a document. */

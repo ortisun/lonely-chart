@@ -624,6 +624,13 @@
   color: var(--lc-color-text-muted);
 }
 
+.studio-drawer-absent {
+  margin: 0;
+  padding: var(--lc-space-2) var(--lc-space-3);
+  border-inline-start: 3px solid var(--lc-color-status-warning);
+  color: var(--lc-color-text-default);
+}
+
 .studio-drawer-set {
   display: grid;
   gap: var(--lc-space-2);

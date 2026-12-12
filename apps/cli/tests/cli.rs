@@ -472,7 +472,7 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert!(html.contains("default-src 'none'"));
     assert!(!html.contains("<!--lonely-chart:"));
     // It carries the document's text and the compiler, to edit itself.
-    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl.xml","text":"#));
+    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl.xml","sets":[],"text":"#));
     assert!(html.contains(r#"<script id="lc-compiler" type="application/wasm">AGFzbQ"#));
     assert!(html.contains("'wasm-unsafe-eval'; connect-src 'none'"));
     // Building again gives the same bytes.

@@ -5,7 +5,9 @@
 //! example is compiled as a document alone in an empty folder, so a path names no file,
 //! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
 //! the example names. A block written ```` ```yaml title="<path>" ```` before it is the one
-//! file of its folder, at that path, such as a library of the author's own.
+//! file of its folder, at that path, such as a library of the author's own. The example of
+//! `LCL-R063` is compiled as the WebAssembly module compiles it before a page gives it a set:
+//! with the sets compiled in hidden.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -166,11 +168,13 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             continue;
         }
         let index = LineIndex::new(source);
+        lcl::assets::hide_compiled(code == "LCL-R063");
         let diagnostics = match (mermaid, &one) {
             (Some(text), _) => lcl::check_in(source, &Mermaid(text)),
             (None, Some(one)) => lcl::check_in(source, one),
             (None, None) => lcl::check_in(source, &Empty),
         };
+        lcl::assets::hide_compiled(false);
         let actual: String = diagnostics
             .iter()
             .map(|d| show(source, &index, d))

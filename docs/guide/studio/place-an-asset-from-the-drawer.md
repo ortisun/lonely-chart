@@ -133,10 +133,12 @@ and the import it added back together, and the file is again what it was.
 | "There is no view on screen to place the asset in. Add a scene that shows a canvas view first." | The document has no scene yet. Add a story with a scene in the code |
 | "Not placed:" and a message of the compiler | The placement would add an error to the document, such as an import of the set at another version. Read the message, and correct the import in the code |
 | "No asset matches" and the word | No drawing has a word beginning with it. Try a shorter word |
+| "The set … did not arrive." | The studio fetches each set from `lonely-chart serve` the first time the drawer opens, and that one did not come back. Reload the page; if it stays, start `lonely-chart serve` again |
 
 ## Limits
 
-*   **Only the official sets.** The drawer offers the sets the compiler carries; a set
+*   **Only the official sets.** The drawer offers the official sets, which the studio
+    fetches from `serve` the first time it opens, in about 100 ms; a set
     of your own is not read yet ([Place an asset on a canvas](../language/place-an-asset.md#limits)).
 *   **The drawer covers the left of the canvas.** Drop on the part of the canvas you see, or
     close the drawer to see the whole scene.
@@ -167,6 +169,7 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The drawer fetches the sets the first time it opens, and names a set that did not arrive ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The drawer shows the 3,537 badges of `lonely-chart/badges`, and the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The drawer shows the 1,430 icons of `lonely-chart/icons`, and finds a drawing by its name before its tags. |
 | 2026-12-12 | The drawer shows the set `messaging`, and a product mark in its owner's color, with its owner in the tooltip. |

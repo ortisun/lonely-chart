@@ -1,0 +1,111 @@
+// The asset sets reach the compiler in WebAssembly as bundles (decision record 42): the module
+// knows each set by its name and version, and a page gives it the drawings of the sets a
+// document imports. Each test makes its own compiler, so no set given in one is seen in another.
+import { readFileSync } from "node:fs";
+
+import { describe, expect, inject, test } from "vitest";
+
+import { createCompiler, joinRefresh, setFile, waitsForSets } from "../src/index.ts";
+import { bundleOf, folderSets } from "../src/folder.ts";
+
+const module = () => readFileSync(inject("compilerModule"));
+
+const IMPORTS = "lcl: 1.0\ndocument:\n  id: shop\n  title: A shop\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n";
+const PLACED = `${IMPORTS}model:\n  entities:\n    - {id: db, title: Orders}\nviews:\n  - id: canvas\n    kind: canvas\n    size: [400, 300]\n    appearances:\n      - {entity: db, asset: shapes.cylinder, at: [40, 40], size: [80, 100]}\n`;
+
+describe("a compiler given no set", () => {
+  test("knows every set by name and version, and holds none of their drawings", async () => {
+    const compiler = await createCompiler(module());
+    compiler.open(IMPORTS);
+    const sets = compiler.assetSets().sets;
+    expect(sets.map((set) => set.name)).toEqual([
+      "lonely-chart/annotations",
+      "lonely-chart/badges",
+      "lonely-chart/icons",
+      "lonely-chart/infrastructure",
+      "lonely-chart/messaging",
+      "lonely-chart/shapes",
+    ]);
+    expect(sets.every((set) => !set.loaded && set.assets.length === 0)).toBe(true);
+    expect(compiler.missingSets()).toHaveLength(6);
+    expect(compiler.missingSets(IMPORTS)).toEqual(["lonely-chart/shapes"]);
+  });
+
+  test("says once that the set has not arrived, and checks no asset under its alias", async () => {
+    const compiler = await createCompiler(module());
+    const { diagnostics, plan } = compiler.compile(PLACED);
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["LCL-R063"]);
+    expect(diagnostics[0]?.message).toContain("`lonely-chart/shapes`");
+    expect(waitsForSets(diagnostics)).toBe(true);
+    expect(plan).toBeNull();
+  });
+
+  test("compiles the document once the bundle is given, as the native compiler does", async () => {
+    const compiler = await createCompiler(module());
+    const bundle = bundleOf("lonely-chart/shapes") as string;
+    expect(compiler.provideSet(bundle)).toEqual({ provided: "lonely-chart/shapes", refused: null });
+    expect(compiler.provideSet(bundle)).toEqual({ provided: "lonely-chart/shapes", refused: null });
+    expect(compiler.compile(PLACED).diagnostics).toEqual([]);
+    expect(compiler.missingSets(PLACED)).toEqual([]);
+  });
+
+  test("refuses a bundle of another version, and a text that is not a bundle", async () => {
+    const compiler = await createCompiler(module());
+    const other = JSON.stringify({ ...JSON.parse(bundleOf("lonely-chart/shapes") as string), version: "9.0.0" });
+    expect(compiler.provideSet(other).refused).toBe("The bundle holds `lonely-chart/shapes` 9.0.0, and the compiler knows it at version 0.1.0.");
+    expect(compiler.provideSet("<html>").refused).toMatch(/^The asset set is not in the form of a bundle/);
+    expect(compiler.missingSets(IMPORTS)).toEqual(["lonely-chart/shapes"]);
+  });
+});
+
+describe("a compiler given a source of sets", () => {
+  test("takes the sets a document imports before it compiles or opens it, and no other", async () => {
+    const asked: string[] = [];
+    const sets = folderSets();
+    const compiler = await createCompiler(module(), {
+      sets: (name) => {
+        asked.push(name);
+        return sets(name);
+      },
+    });
+    expect(compiler.open(PLACED).diagnostics).toEqual([]);
+    expect(asked).toEqual(["lonely-chart/shapes"]);
+    const offered = compiler.assetSets().sets;
+    expect(offered.every((set) => set.loaded)).toBe(true);
+    expect(offered.find((set) => set.name === "lonely-chart/shapes")?.imported).toBe(true);
+  });
+
+  test("compiles a transaction that imports a set again once the set is taken", async () => {
+    const compiler = await createCompiler(module(), { sets: folderSets() });
+    compiler.open("lcl: 1.0\ndocument:\n  id: shop\n  title: A shop\n");
+    const answer = compiler.apply({
+      operations: [{ op: "set", path: "imports", value: { source: "[{assets: lonely-chart/messaging, version: 0.1.0}]" } }],
+    });
+    expect(answer.refused).toBeNull();
+    expect(answer.applied?.diagnostics).toEqual([]);
+    expect(answer.applied?.splices.length).toBeGreaterThan(0);
+    expect(answer.applied?.inverse.operations.length).toBeGreaterThan(0);
+  });
+
+  test("leaves a set the source does not have missing, and says so", async () => {
+    const compiler = await createCompiler(module(), { sets: () => undefined });
+    expect(compiler.compile(PLACED).diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["LCL-R063"]);
+    expect(compiler.missingSets(PLACED)).toEqual(["lonely-chart/shapes"]);
+  });
+});
+
+describe("the helpers of the sets", () => {
+  test("name the file of a set and join a refresh to the transaction before it", async () => {
+    expect(setFile("lonely-chart/icons")).toBe("icons.json");
+    const compiler = await createCompiler(module());
+    compiler.open(PLACED);
+    compiler.provideSet(bundleOf("lonely-chart/shapes") as string);
+    const refreshed = compiler.refresh();
+    expect(refreshed.applied?.diagnostics).toEqual([]);
+    expect(refreshed.applied?.splices).toEqual([]);
+    expect(refreshed.applied?.inverse.operations).toEqual([]);
+    expect(refreshed.applied?.patch?.[0]?.change).toBe("plan");
+    const first = { applied: { splices: [], inverse: { operations: [] }, diagnostics: [], patch: null }, refused: null };
+    expect(joinRefresh(first, refreshed).applied?.patch).toEqual(refreshed.applied?.patch);
+  });
+});

@@ -9,6 +9,7 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { ChangeSet, EditorState } from "@codemirror/state";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { afterEach, beforeAll, describe, expect, inject, test } from "vitest";
 
@@ -28,7 +29,7 @@ const FIXTURE = readFileSync(resolve(repository, "tests/fixtures/valid/02-commen
 
 let compiler: Compiler;
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 const session = (): CompilerSession => ({
   open: async (source, files, texts) => compiler.open(source, files, texts),

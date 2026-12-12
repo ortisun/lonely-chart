@@ -441,13 +441,19 @@ export interface OfferedSet {
    */
   alias: string;
   /**
-   * Its assets, in the order of its manifest.
+   * Its assets, in the order of its manifest; none while the set is not loaded.
    */
   assets: OfferedAsset[];
   /**
    * True when the document already imports it, so placing an asset adds no import.
    */
   imported: boolean;
+  /**
+   * True when the compiler has its drawings. A page gives them with [`crate::provide_set`]
+   * when a document imports the set or a drawer opens; until then `assets` is empty
+   * (decision record 42).
+   */
+  loaded: boolean;
   /**
    * Its name, as an import writes it, such as `lonely-chart/shapes`.
    */
@@ -706,6 +712,19 @@ export interface Place4 {
   offset: number;
 }
 /**
+ * The answer of [`missing_sets`]: the sets a document imports whose drawings the compiler
+ * does not have yet.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Missing".
+ */
+export interface Missing {
+  /**
+   * The names of the sets, in the order the document imports them.
+   */
+  sets: string[];
+}
+/**
  * The form of [`lcl::assets::Drawing`] in the answers of the compiler, under a name of its own
  * so that the TypeScript types of the plan and of the answers, exported together, do not
  * both declare `Drawing`. A test compares the two forms.
@@ -741,6 +760,22 @@ export interface PathAt {
    * The path of the innermost key or item that holds the place, or `null`.
    */
   path: string | null;
+}
+/**
+ * The answer of [`provide_set`]: the name of the set given, or why it was refused.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Provided".
+ */
+export interface Provided {
+  /**
+   * The name of the set the compiler now has, such as `lonely-chart/icons`.
+   */
+  provided: string | null;
+  /**
+   * Why the bundle was refused, in words for a person.
+   */
+  refused: string | null;
 }
 /**
  * An ordered list of operations, applied whole or not at all.

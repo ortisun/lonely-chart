@@ -121,6 +121,8 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
     panel.current?.querySelector("input")?.focus();
   }, []);
   const found = useMemo(() => (sets ? searchAssets(sets, query) : []), [sets, query]);
+  // A set whose bundle did not reach the compiler (decision record 42) holds no asset to show.
+  const absent = useMemo(() => (sets ?? []).filter((set) => !set.loaded), [sets]);
   const count = found.reduce((sum, each) => sum + each.assets.length, 0);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
@@ -137,6 +139,12 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
       <p id="studio-drawer-hint" className="studio-drawer-hint">
         Press a drawing to place it in the middle of the view, or drag it onto the canvas.
       </p>
+      {absent.length > 0 ? (
+        <p className="studio-drawer-absent" role="status">
+          {absent.length === 1 ? `The set ${absent[0]?.name} did not arrive` : `The sets ${absent.map((set) => set.name).join(", ")} did not arrive`}. Reload the page,
+          and if this stays, start lonely-chart serve again.
+        </p>
+      ) : null}
       {sets === null ? (
         <p className="studio-drawer-empty" role="status">
           Reading the asset sets…
