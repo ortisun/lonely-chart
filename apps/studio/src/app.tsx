@@ -15,7 +15,7 @@ import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import type { MoveSession } from "./canvas.tsx";
-import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
+import { movables, moveOperations, movedPlan } from "./move.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, Shell, type Surface, placeOf } from "./shell.tsx";
@@ -255,13 +255,11 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const plan = editor?.getState().plan;
       const place = plan ? placeOf(plan) : null;
       if (!editor || !plan || !place) return null;
-      const found = keys.map((key) => movable(plan, view, place.story, place.scene, key));
-      const refused = found.find((each) => "refused" in each);
-      if (refused && "refused" in refused) {
-        setSpoken(refused.refused);
+      const nodes = movables(plan, view, place.story, place.scene, keys);
+      if ("refused" in nodes) {
+        setSpoken(nodes.refused);
         return null;
       }
-      const nodes = found as Movable[];
       return {
         preview: (dx, dy) => movedPlan(plan, nodes, dx, dy),
         commit: (dx, dy) => {

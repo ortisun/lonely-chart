@@ -8,7 +8,7 @@ import type { Plan } from "@lonely-chart/contracts";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type Movable, movable, moveOperations, movedPlan } from "../src/move.ts";
+import { type Movable, movable, movables, moveOperations, movedPlan } from "../src/move.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -34,6 +34,20 @@ describe("what a drag moves", () => {
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
     const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl"), "utf8"), Object.keys(texts), texts).plan as Plan;
     expect(movable(order, "order", "main", "the-steps", "cart")).toMatchObject({ refused: "A view of kind mermaid places its parts from its source. Change the source to move them." });
+  });
+
+  test("of a group is the at of each of its members, and a node named twice moves once", () => {
+    const layers = movables(plan, "hosts", "main", "two-hosts", ["hosts/sender-stack", "transport"]);
+    expect(Array.isArray(layers) && layers.map((node) => node.path.split("/").at(-1))).toEqual([
+      "application",
+      "presentation",
+      "session",
+      "transport",
+      "network",
+      "data-link",
+      "physical",
+    ]);
+    expect(movables(plan, "hosts", "main", "down-the-sender", ["hosts/sender-stack", "message"])).toMatchObject({ refused: expect.stringContaining("comes from a move of the scene") });
   });
 
   test("writes one set of at a node, rounded, which the compiler applies as one transaction", () => {
