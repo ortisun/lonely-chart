@@ -20,6 +20,10 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 8 | [Automatic layout](08-automatic-layout.md): the compiler places the boxes of a canvas view that write no `at`, in layers and in integers, routes their connectors around the boxes between, and writes both into the plan; the layout of groups is not built | Built in part |
 | 9 | [Timelines in a document](09-timelines-in-a-document.md): a timeline of the animation engine enters a document as LCL compiled into the plan, its updaters as signals and bindings, its kinds from official libraries, and no code runs in the player; decided on paper, built in milestone 5 | Drafted |
 | 10 | [The studio](10-the-studio.md): how the studio of milestone 2 is built, a React shell over a functional editor core, CodeMirror, the compiler in a worker, autosave through `serve`, and the rules of the canvas, the inspector and the storyboard | Drafted |
+| 20 | [The didactic pass](20-the-didactic-pass.md): a sixth pass of the compiler checks what a story teaches, without a model, along every path: objectives covered, at most seven new things a scene, nothing used before it is shown; never an error | Built |
+
+The numbers 11 to 19 are kept for the designs of the studio and 20 to 29 for milestone 3,
+which are built at the same time, so two branches never take one number.
 
 The next designs are written when their milestone starts: the visual runtime and the
 renderer contract, the package format, the evidence model, the agent tools.

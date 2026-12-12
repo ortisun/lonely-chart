@@ -16,8 +16,9 @@ how to read what it prints, and what its exit status means.
 ## What it does
 
 The command takes one path: a `.lcl` file, or a folder whose `.lcl` files it checks one by
-one. For each document it runs the five passes of [the compiler](../../architecture/compiler.md):
-the parse, the schema, the resolution, the semantic checks and the lowering. A pass runs
+one. For each document it runs the six passes of [the compiler](../../architecture/compiler.md):
+the parse, the schema, the resolution, the semantic checks, the didactic checks of what a
+story teaches, and the lowering. A pass runs
 only when the passes before it found no error, so you see the first kind of problem first.
 
 Each problem is a diagnostic. It has a severity, a code such as `LCL-R001`, a message that
@@ -156,6 +157,84 @@ Checked 1 file: 1 error, 0 warnings, 0 info.
 Write `at: ["=max(width, 120)", 490]`. A quoted expression is still an expression, because
 the field decides the type of a value, not its quotes.
 
+## Check what a story teaches
+
+The didactic pass reads a story as a teacher would, and reports with warnings and infos,
+never errors, so a story that teaches badly still compiles and plays
+([design 20](../../architecture/designs/20-the-didactic-pass.md)). It checks that each
+objective is covered by a scene, that no scene shows more than seven new things at once, and
+that the viewer can see what an action, a camera or a connector uses, on every path a viewer
+can take through the choices.
+
+Fixture 80 is a story of a request that breaks three of these rules:
+
+```bash
+lonely-chart validate tests/fixtures/valid/80-objectives-and-new-things
+```
+
+```text
+info[LCL-D002]: A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:42:13
+   |
+42 |       - id: name-the-cache
+   |             ^^^^^^^^^^^^^^
+
+warning[LCL-D001]: No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:44:13
+   |
+44 |       - id: background-work
+   |             ^^^^^^^^^^^^^^^
+
+warning[LCL-D004]: The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:49:13
+   |
+49 |       - id: everything
+   |             ^^^^^^^^^^
+
+info[LCL-D003]: The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:65:13
+   |
+65 |       - id: the-end
+   |             ^^^^^^^
+
+Checked 1 file: 0 errors, 2 warnings, 2 info.
+```
+
+The status is 0: warnings and infos do not fail the command. What each finding asks:
+
+*   **`LCL-D001`**: the objective `background-work` is stated, and no scene names it in
+    `covers`. Cover it in the scene that teaches it, or remove it.
+*   **`LCL-D004`**: the scene `everything` shows nine entities and two new kinds of
+    connector. The three connectors labeled `asks` and `sends` count as two, because the
+    relations of one label are one idea. Split the scene: the parts in front first, then
+    the rest.
+*   **`LCL-D003`**: the scene `the-end` serves no objective. Name the one it serves.
+*   **`LCL-D002`**, an info: only the branch `the-cache` covers `name-the-cache`, and the
+    choice **Go on** skips it. Leave it when the branch is a detour on purpose.
+
+With the objective removed, the first scene split into `the-front` and `everything`, and
+`covers: [follow-a-request]` on the last scene, only the info about the detour is left:
+
+```text
+info[LCL-D002]: A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
+  --> document.lcl:42:13
+   |
+42 |       - id: name-the-cache
+   |             ^^^^^^^^^^^^^^
+
+Checked 1 file: 0 errors, 0 warnings, 1 info.
+```
+
+Fixture 81 shows the other findings: a spotlight, a zoom or a pan on something not shown
+(`LCL-D005`, `LCL-D006`), and a connector revealed while one of its ends is hidden
+(`LCL-D007`). An action on something revealed later in the same scene passes, because
+moving a thing into place before it appears is staging. When a thing is shown on one path
+and not on another, the message says "on some of the paths that lead here".
+
+A story with no `objectives` gets no finding about objectives. The limit of seven new things
+is fixed for now, and no key silences a finding
+([decision record 26](../../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)).
+
 ## Use it in a script
 
 The exit status says what was found:
@@ -190,7 +269,9 @@ file. The plan the compiler makes is not saved: the `build` command will write i
 
 The compiler takes a median of 4.2 milliseconds for a document of 1,000 entities and 1,000
 appearances on an Apple M3 Max, measured on 2026-12-11
-([the lowering pass](../../verification/2026-12-11-the-lowering-stage.md)).
+([the lowering pass](../../verification/2026-12-11-the-lowering-stage.md)). The didactic
+pass takes 0.43 milliseconds on a story of 500 entities and 100 scenes, measured on
+2026-12-12 ([the didactic pass](../../verification/2026-12-12-the-didactic-pass.md)).
 
 ## Related pages
 
@@ -205,6 +286,7 @@ appearances on an Apple M3 Max, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Check what a story teaches", with the didactic pass ([decision record 26](../../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | "Quote an expression that holds a comma", with `LCL-S015`. |
 | 2026-12-11 | A symbolic link under a folder is skipped ([the threat model](../../architecture/threat-model.md)). |
