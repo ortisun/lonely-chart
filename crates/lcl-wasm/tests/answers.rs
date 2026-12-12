@@ -26,7 +26,7 @@ fn answers() -> Vec<(PathBuf, String, Value)> {
 #[test]
 fn every_fixture_gets_a_plan_only_without_an_error() {
     let answers = answers();
-    assert_eq!(answers.len(), 59);
+    assert_eq!(answers.len(), 63);
     for (folder, _, value) in answers {
         let errors = value["diagnostics"]
             .as_array()
