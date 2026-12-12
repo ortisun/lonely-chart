@@ -280,7 +280,7 @@ describe("the offline showroom", () => {
       "script-src 'sha256-c2NyaXB0'",
       "style-src-elem 'sha256-c3R5bGU='",
       "style-src-attr 'unsafe-inline'",
-      "img-src data:",
+      "img-src data: blob:",
       "base-uri 'none'",
       "form-action 'none'",
     ]);

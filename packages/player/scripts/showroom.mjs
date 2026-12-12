@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 
 import { build } from "vite";
 
-import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+import { bundledPackages, embeddedNotices, noticesComment, readNotice } from "../src/notices.ts";
 
 import { goldenStories } from "../src/golden-stories.ts";
 import { scriptText } from "../src/offline.ts";
@@ -47,7 +47,10 @@ const style = String(styles[0].source).trimEnd();
 // The notices of the product and of every package the showroom bundles, MathJax and its
 // fonts included (decision record 9).
 const folders = bundledPackages(scripts[0].moduleIds);
-const notices = noticesComment(readNotice(repository), folders.map((folder) => readNotice(folder, folders)));
+const notices = noticesComment(readNotice(repository), [
+  ...folders.map((folder) => readNotice(folder, folders)),
+  ...embeddedNotices(repository),
+]);
 const page = showroomFile({ script, style, scriptHash: sha256(script), styleHash: sha256(style), notices });
 await writeFile(target, page);
 console.log(`Wrote showroom.html: ${(Buffer.byteLength(page) / 1048576).toFixed(1)} MiB. Open it in a browser.`);

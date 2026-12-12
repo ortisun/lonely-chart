@@ -378,6 +378,80 @@ describe("the player", () => {
     expect(player.current.exploring).toBeNull();
   });
 
+  test("exports the frame on screen from a menu that keeps its keys and pauses the story", async () => {
+    const saved: Array<{ name: string; type: string; text: Promise<string> }> = [];
+    URL.createObjectURL = (blob: Blob) => {
+      saved.push({ name: "", type: blob.type, text: blob.text() });
+      return "blob:test";
+    };
+    URL.revokeObjectURL = () => {};
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      (saved.at(-1) as { name: string }).name = this.download;
+    };
+    try {
+      player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+      const button = root.querySelector<HTMLButtonElement>("header button[aria-haspopup=menu]") as HTMLButtonElement;
+      const menu = root.querySelector<HTMLElement>("[role=menu]") as HTMLElement;
+      expect(button.textContent).toBe("Export frame");
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(menu.hidden).toBe(true);
+      expect([...menu.querySelectorAll("[role=menuitem]")].map((item) => item.textContent)).toEqual([
+        "SVG, vector",
+        "PNG, image",
+        "PDF, light, for printing",
+      ]);
+
+      player.play();
+      button.click();
+      expect(player.current.playing).toBe(false);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(document.activeElement?.textContent).toBe("SVG, vector");
+      // The arrows move in the menu and never reach the scenes of the player.
+      const key = (name: string) => document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+      key("ArrowDown");
+      expect(document.activeElement?.textContent).toBe("PNG, image");
+      key("End");
+      expect(document.activeElement?.textContent).toBe("PDF, light, for printing");
+      key("ArrowDown");
+      expect(document.activeElement?.textContent).toBe("SVG, vector");
+      key("ArrowRight");
+      expect(player.current.path).toEqual(["seven-layers"]);
+      key("Escape");
+      expect(menu.hidden).toBe(true);
+      expect(document.activeElement).toBe(button);
+
+      // Enter on an item exports the frame, at its time in the scene.
+      player.seek(1200);
+      button.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      key("Enter");
+      await Promise.resolve();
+      expect(saved.at(-1)?.name).toBe("the-osi-model-and-what-tcp-ip-implements-seven-layers-at-1-2s.svg");
+      expect(saved.at(-1)?.type).toBe("image/svg+xml");
+      const svg = await (saved.at(-1)?.text as Promise<string>);
+      expect(svg).toContain("<title id=\"lc-title\">The OSI model, and what TCP/IP implements: Seven layers</title>");
+      expect(svg).not.toContain("data-key");
+      expect(root.querySelector(".lc-export-status")?.textContent).toBe(
+        "Made the-osi-model-and-what-tcp-ip-implements-seven-layers-at-1-2s.svg. Your browser saves it.",
+      );
+
+      // The PDF is light whatever the theme on screen; the SVG of the dark theme says so.
+      player.setTheme(themeFromTokens(darkTokens));
+      player.jump("what-tcp-ip-implements");
+      player.seek(1e9);
+      expect(await player.exportFrame("pdf")).toBe("the-osi-model-and-what-tcp-ip-implements-what-tcp-ip-implements.pdf");
+      const pdf = await (saved.at(-1)?.text as Promise<string>);
+      expect(pdf.startsWith("%PDF-1.7")).toBe(true);
+      // The canvas of the light theme, #f6f6f3, fills the page.
+      expect(pdf).toContain("0.965 0.965 0.953 rg");
+      expect(await player.exportFrame("svg")).toBe("the-osi-model-and-what-tcp-ip-implements-what-tcp-ip-implements-dark.svg");
+      player.explore("transport");
+      expect(await player.exportFrame("svg")).toMatch(/-exploring-transport-dark\.svg$/);
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
+
   test("refuses a plan without a story with a sentence", () => {
     const empty = { ...plan("osi-model"), stories: [] };
     expect(() => new Player(root, empty, theme, { reducedMotion: false })).toThrow(

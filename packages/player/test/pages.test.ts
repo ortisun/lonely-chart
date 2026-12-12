@@ -20,6 +20,11 @@ describe("the pages of the player", () => {
     expect(directives).toContain("form-action 'none'");
   });
 
+  test.each(["index.html", "play.html"])("%s draws the PNG of Export frame from a blob image", (page) => {
+    const policy = /Content-Security-Policy" content="([^"]+)"/.exec(readFileSync(resolve(player, page), "utf8"))?.[1] ?? "";
+    expect(policy).toContain("img-src 'self' data: blob:");
+  });
+
   test("the development server answers no page of another origin", () => {
     expect(config.server?.cors).toBe(false);
   });

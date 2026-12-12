@@ -84,6 +84,23 @@ export function readNotice(folder: string, others: readonly string[] = []): Noti
   return { name, version, license, text: `${recorded.note}\n\n${readFileSync(sourceFile, "utf8").trim()}` };
 }
 
+/**
+ * The notices of data that the workspace itself holds from a third party, which no package
+ * folder carries: the widths of Helvetica from Adobe's font metrics, which the PDF of "Export
+ * frame" centers its labels with. The text is read from the generated module, so the notice
+ * in a page is the paragraph that module holds, unmodified, as Adobe's terms ask.
+ *
+ * @throws Error when the module holds no notice, so that the data never ships without it.
+ */
+export function embeddedNotices(repository: string): Notice[] {
+  const module = join(repository, "packages/renderer-svg/src/core-fonts.ts");
+  const literal = /^export const ADOBE_NOTICE = (".*");$/m.exec(readFileSync(module, "utf8"))?.[1];
+  if (!literal) throw new Error(`${module} holds no ADOBE_NOTICE, so the widths of Helvetica cannot ship with their notice.`);
+  const modified =
+    "Modified: only the advance widths of the glyphs of WinAnsiEncoding in Helvetica and Helvetica-Bold are kept, in packages/renderer-svg/src/core-fonts.ts, written by tools/core_font_widths.py.";
+  return [{ name: "Adobe Core 14 AFM font metrics", version: "", license: "Adobe AFM notice", text: `${modified}\n\n${JSON.parse(literal) as string}` }];
+}
+
 /** The heading of a notice: its name, its version when it has one, and its license. */
 const heading = (notice: Notice): string => `${notice.name}${notice.version ? ` ${notice.version}` : ""} (${notice.license})`;
 

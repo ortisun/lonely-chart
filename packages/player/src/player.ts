@@ -1,10 +1,11 @@
 import type { Plan, Scene, Story } from "@lonely-chart/contracts";
-import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
+import { PdfRefusal, type Renderer, type Theme, createRenderer, exportSvg, pdfFromSvg, pngOf, svgFile } from "@lonely-chart/renderer-svg";
 import {
   type CanvasObject,
   type Direction,
   type EntityDetails,
   type Exploration,
+  type Frame,
   type Outline,
   PlanIndex,
   type Position,
@@ -25,6 +26,9 @@ import {
   startExploring,
   viewTitle,
 } from "@lonely-chart/visual-runtime";
+
+import { type ExportFormat, type ExportMenu, exportMenu, exportName, saveFile } from "./export-menu.ts";
+import { rendererTheme } from "./theme.ts";
 
 /** What the player shows at one moment, apart from the canvas. */
 export interface PlayerState {
@@ -78,6 +82,10 @@ export class Player {
   /** The explorations before the current one, the latest last, which Back returns to. */
   private trail: Exploration[] = [];
   private detailsKey = "";
+  private theme: Theme;
+  private readonly exporter: ExportMenu;
+  /** Each export takes the next number; the line of a slower one gives way to a later one. */
+  private exportRequest = 0;
 
   constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
     this.index = new PlanIndex(plan);
@@ -96,7 +104,11 @@ export class Player {
       exploring: null,
     };
     this.elements = build(root, plan, story);
+    this.theme = theme;
     this.renderer = createRenderer(this.elements.canvas, theme);
+    // Opening the menu pauses the story, so the frame chosen is the frame the viewer sees.
+    this.exporter = exportMenu(document, { open: () => this.pause(), choose: (format) => void this.exportFrame(format) });
+    this.elements.header.append(this.exporter.root);
     this.wire();
     this.resize();
     this.draw();
@@ -354,6 +366,7 @@ export class Player {
    * The page calls it when the system switches between a light and a dark appearance.
    */
   setTheme(theme: Theme): void {
+    this.theme = theme;
     this.renderer.setTheme(theme);
     this.draw();
   }
@@ -361,6 +374,7 @@ export class Player {
   dispose(): void {
     cancelAnimationFrame(this.frameRequest);
     for (const remove of this.listeners) remove();
+    this.exporter.dispose();
     this.renderer.dispose();
   }
 
@@ -423,15 +437,73 @@ export class Player {
     this.draw();
   }
 
+  /** The frame on screen: the story's at the current time, or the one being explored. */
+  private frame(): Frame {
+    const options = { reducedMotion: this.state.reducedMotion };
+    return this.exploration
+      ? exploreFrame(this.index, this.position, this.exploration, options)
+      : frameAt(this.index, this.position, options);
+  }
+
+  /**
+   * Export the frame on screen as a file the browser saves (design 22): an SVG or a PNG in the
+   * theme on screen, or a PDF in the light theme, for printing. The status line says what was
+   * made, or why nothing was and what to do.
+   */
+  async exportFrame(format: ExportFormat): Promise<string | null> {
+    const mine = ++this.exportRequest;
+    const status = this.exporter.status;
+    const say = (text: string) => {
+      if (mine === this.exportRequest) status.textContent = text;
+    };
+    const light = rendererTheme("light");
+    const dark = this.theme.canvas !== light.canvas;
+    const scene = this.scene;
+    const name = exportName({
+      title: this.index.plan.document.title,
+      scene: scene.id,
+      atEnd: this.atEnd(),
+      timeMs: this.state.timeMs,
+      exploring: this.exploration?.entity ?? null,
+      dark,
+      format,
+    });
+    const outline = outlineAt(this.index, this.position, { reducedMotion: this.state.reducedMotion });
+    const shown = outline.shown.length > 0 ? `Shown: ${outline.shown.join(", ")}.` : "Nothing is shown yet.";
+    const words = {
+      title: `${this.index.plan.document.title}: ${sceneTitle(scene)}`,
+      description: [shown, ...outline.changes].join(" "),
+    };
+    // Work that takes longer than 300 ms says so (design 2, contract 4).
+    const slow = setTimeout(() => say(`Making ${name}…`), 300);
+    try {
+      const frame = this.frame();
+      let file: Blob;
+      if (format === "svg") {
+        file = new Blob([svgFile(exportSvg(frame, this.theme, words))], { type: "image/svg+xml" });
+      } else if (format === "png") {
+        file = await pngOf(exportSvg(frame, this.theme, words));
+      } else {
+        const page = pdfFromSvg(exportSvg(frame, light, words), { title: words.title, producer: "lonely-chart" });
+        file = new Blob([page as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+      }
+      saveFile(document, file, name);
+      say(`Made ${name}. Your browser saves it.`);
+      return name;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      say(error instanceof PdfRefusal ? `The PDF was not made. ${reason}` : `${name} was not made. ${reason}`);
+      return null;
+    } finally {
+      clearTimeout(slow);
+    }
+  }
+
   private draw(): void {
     const options = { reducedMotion: this.state.reducedMotion };
     // The ring shows only while the keyboard is on the canvas, as a focus outline does.
     this.renderer.setCursor(this.canvasFocused && this.keyboardCursor ? this.cursorKey : null);
-    this.renderer.render(
-      this.exploration
-        ? exploreFrame(this.index, this.position, this.exploration, options)
-        : frameAt(this.index, this.position, options),
-    );
+    this.renderer.render(this.frame());
     this.controls();
     this.panel();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
@@ -682,6 +754,7 @@ export class Player {
 }
 
 interface Elements {
+  header: HTMLElement;
   stage: HTMLElement;
   canvas: SVGSVGElement;
   status: HTMLElement;
@@ -828,6 +901,7 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   main.append(viewer, side);
   root.replaceChildren(header, main);
   return {
+    header,
     stage,
     canvas,
     status,
