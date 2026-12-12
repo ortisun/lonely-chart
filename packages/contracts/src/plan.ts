@@ -132,6 +132,14 @@ export type Step1 =
  */
 export type PropertyValue = number | string | PropertyValue[];
 /**
+ * How strong a claim is. The player says that a claim is cited as such, never that it is
+ * verified: the compiler checks the form of evidence, not its truth.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Claim".
+ */
+export type Claim = "source-backed" | "test-backed" | "documented" | "inferred" | "unverified";
+/**
  * How an action moves through its duration.
  *
  * This interface was referenced by `Plan`'s JSON-Schema
@@ -145,17 +153,32 @@ export type Easing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
  * via the `definition` "Effect".
  */
 export type Effect = "morph" | "crossfade" | "zoom" | "cut";
+/**
+ * What a record of evidence points at.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "EvidenceKind".
+ */
+export type EvidenceKind = "source" | "interface" | "test" | "document";
 
 /**
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
  */
 export interface Plan {
   document: Document;
+  /**
+   * The records of evidence that entities and relations cite, in the order written.
+   */
+  evidence: Evidence[];
   model: Model;
   /**
    * The version of the form of the plan.
    */
   plan: number;
+  /**
+   * The repositories the evidence points into, in the order written.
+   */
+  repositories: Repository[];
   /**
    * The stories of the document, in the order written.
    */
@@ -181,6 +204,66 @@ export interface Document {
    * The title of the document.
    */
   title: string;
+}
+/**
+ * A record of evidence: what it points at, in which repository, and how strong a claim it
+ * backs.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Evidence".
+ */
+export interface Evidence {
+  /**
+   * How strong a claim it backs.
+   */
+  claim: "source-backed" | "test-backed" | "documented" | "inferred" | "unverified";
+  /**
+   * The identifier of the record.
+   */
+  id: string;
+  /**
+   * What it points at.
+   */
+  kind: "source" | "interface" | "test" | "document";
+  /**
+   * The first and the last line, from 1.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  lines?: [number, number] | null;
+  /**
+   * A note for the reader.
+   */
+  note?: string | null;
+  /**
+   * The operation of an interface, such as `POST /payments`.
+   */
+  operation?: string | null;
+  /**
+   * The path of the file, relative to the repository's root.
+   */
+  path: string;
+  /**
+   * The identifier of the repository it points into.
+   */
+  repository: string;
+  /**
+   * The revision it was read at, when it is not the repository's.
+   */
+  revision?: string | null;
+  /**
+   * The last revision where it held, when it no longer does.
+   */
+  stale?: string | null;
+  /**
+   * The symbol of a source, such as `PaymentStore.save`.
+   */
+  symbol?: string | null;
+  /**
+   * The names of a test, from the outermost group to the test.
+   */
+  test?: string[] | null;
 }
 /**
  * The entities, relations and components that the views show.
@@ -257,6 +340,10 @@ export interface Entity {
    */
   description?: string | null;
   /**
+   * The identifiers of the records of evidence it rests on, empty when it cites none.
+   */
+  evidence: string[];
+  /**
    * The identifier of the entity.
    */
   id: string;
@@ -273,6 +360,10 @@ export interface Entity {
  */
 export interface Relation {
   /**
+   * The identifiers of the records of evidence it rests on, empty when it cites none.
+   */
+  evidence: string[];
+  /**
    * The entity it starts from.
    */
   from: string;
@@ -288,6 +379,34 @@ export interface Relation {
    * The entity it leads to.
    */
   to: string;
+}
+/**
+ * A repository the evidence points into, at the revision its claims were read at.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Repository".
+ */
+export interface Repository {
+  /**
+   * The identifier of the repository.
+   */
+  id: string;
+  /**
+   * The full hash of the commit its claims were read at.
+   */
+  revision: string;
+  /**
+   * The folder of the repository that the paths of its evidence start from.
+   */
+  root?: string | null;
+  /**
+   * Its title.
+   */
+  title?: string | null;
+  /**
+   * The `https` address of its home page.
+   */
+  url?: string | null;
 }
 /**
  * The execution plan of one story.

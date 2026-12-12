@@ -1,0 +1,4 @@
+{
+  "summary": "A story cites what its claims rest on: a repository declared once at a full commit hash, with its home page and the folder its paths start from, and five records of evidence of the four kinds, each with a class its kind takes, cited by two entities and a relation. The compiler checks how they are written and opens no repository, so the document has no diagnostic and its plan carries every record.",
+  "diagnostics": []
+}

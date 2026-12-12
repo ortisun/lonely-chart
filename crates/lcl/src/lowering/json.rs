@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{Document, Model, Plan, Story, View};
+use super::{Document, Evidence, Model, Plan, Repository, Story, View};
 
 /// The version of the form of a written plan, in its field `plan`.
 ///
@@ -23,6 +23,10 @@ struct Written<'a> {
     plan: u32,
     /// What the document is.
     document: &'a Document,
+    /// The repositories the evidence points into, in the order written.
+    repositories: &'a [Repository],
+    /// The records of evidence that entities and relations cite, in the order written.
+    evidence: &'a [Evidence],
     /// The entities, relations and components that the views show.
     model: &'a Model,
     /// The views of the document, in the order written.
@@ -53,6 +57,8 @@ impl Plan {
         let written = Written {
             plan: PLAN_VERSION,
             document: &self.document,
+            repositories: &self.repositories,
+            evidence: &self.evidence,
             model: &self.model,
             views: &self.views,
             stories: &self.stories,

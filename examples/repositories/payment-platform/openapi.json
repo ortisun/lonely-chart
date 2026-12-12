@@ -1,0 +1,382 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Payment platform",
+    "version": "0.1.0",
+    "description": "The sample payment platform that lonely-chart's analyzers read. Amounts are whole numbers of the smallest unit of their currency.",
+    "license": {
+      "name": "CC0-1.0",
+      "identifier": "CC0-1.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000"
+    }
+  ],
+  "paths": {
+    "/payments": {
+      "post": {
+        "operationId": "createPayment",
+        "summary": "Create a payment for an amount, before any card is asked.",
+        "responses": {
+          "201": {
+            "description": "The payment, created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000,
+                    "description": "In the smallest unit of the currency, such as cents."
+                  },
+                  "currency": {
+                    "$ref": "#/components/schemas/Currency"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^pay_[0-9]{4,}$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPayment",
+        "summary": "Read a payment.",
+        "responses": {
+          "200": {
+            "description": "The payment as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/payments/{id}/authorize": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^pay_[0-9]{4,}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "authorizePayment",
+        "summary": "Ask the card's issuer to hold the amount: the payment is authorized, or it fails.",
+        "responses": {
+          "200": {
+            "description": "The payment, authorized or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "card"
+                ],
+                "properties": {
+                  "card": {
+                    "type": "string",
+                    "description": "The token of the card."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}/capture": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^pay_[0-9]{4,}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "capturePayment",
+        "summary": "Take the held amount, or part of it, from the card, once.",
+        "responses": {
+          "200": {
+            "description": "The payment, captured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000,
+                    "description": "In the smallest unit of the currency, such as cents."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}/refund": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^pay_[0-9]{4,}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "refundPayment",
+        "summary": "Give back part or all of what was captured.",
+        "responses": {
+          "200": {
+            "description": "The payment, refunded in part or in whole.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000,
+                    "description": "In the smallest unit of the currency, such as cents."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "EUR",
+          "GBP",
+          "USD"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "money",
+          "captured",
+          "refunded"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "authorized",
+              "captured",
+              "refunded",
+              "failed"
+            ]
+          },
+          "money": {
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000,
+                "description": "In the smallest unit of the currency, such as cents."
+              },
+              "currency": {
+                "$ref": "#/components/schemas/Currency"
+              }
+            }
+          },
+          "authorization": {
+            "type": "string",
+            "description": "The issuer's reference for the amount it holds."
+          },
+          "captured": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refunded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failure": {
+            "type": "string",
+            "enum": [
+              "declined",
+              "insufficient_funds"
+            ]
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "The request was refused; the code says why.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

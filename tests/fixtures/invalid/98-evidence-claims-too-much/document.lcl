@@ -1,0 +1,31 @@
+lcl: 1.0
+document:
+  id: evidence-claims-too-much
+  title: Evidence whose class claims more than its kind shows
+  language: en
+
+repositories:
+  - id: payment-platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+
+evidence:
+  # An interface description is written by hand: it documents, it does not back.
+  - id: capture-operation
+    kind: interface
+    claim: source-backed
+    repository: payment-platform
+    path: openapi.json
+    operation: POST /payments/{id}/capture
+  # A line of source is not a test that passed.
+  - id: capture-source
+    kind: source
+    claim: test-backed
+    repository: payment-platform
+    path: src/payments.ts
+    symbol: capturePayment
+
+model:
+  entities:
+    - id: capture
+      title: Capture the payment
+      evidence: [capture-operation, capture-source]

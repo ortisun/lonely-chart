@@ -30,6 +30,8 @@ the schema and the types change together.
 |---|---|---|
 | `plan` | integer | The version of the form, [`PLAN_VERSION`](#the-version). Today `0` |
 | `document` | [document](#the-document) | What the document is |
+| `repositories` | array of [repositories](#a-repository) | The repositories the evidence points into, in the order written; empty when none |
+| `evidence` | array of [records of evidence](#a-record-of-evidence) | The records that entities and relations cite, in the order written; empty when none |
 | `model` | [model](#the-model) | The entities, relations and components the views show |
 | `views` | array of [views](#a-view) | The views of the document, in the order written |
 | `stories` | array of [stories](#a-story) | The stories of the document, in the order written |
@@ -60,6 +62,7 @@ the schema and the types change together.
 | `title` | string or null | Its title, which the outline of a scene reads |
 | `description` | string or null | Its description |
 | `component` | string or null | The component it is drawn with, as the `id` of a component of the plan |
+| `evidence` | array of strings | The `id` of each [record of evidence](#a-record-of-evidence) it rests on, in the order written; empty when it cites none |
 
 ### A relation
 
@@ -69,6 +72,7 @@ the schema and the types change together.
 | `from` | string | The entity it starts from |
 | `to` | string | The entity it leads to |
 | `label` | string or null | The label drawn on it |
+| `evidence` | array of strings | The `id` of each [record of evidence](#a-record-of-evidence) it rests on; empty when it cites none |
 
 An appearance of a relation is drawn between the appearances of its two entities in the same
 view.
@@ -81,6 +85,36 @@ view.
 | `title` | string or null | Its title |
 | `initial` | string or null | The state an entity starts in: the one the component names, otherwise its first state |
 | `states` | array of objects | Each state: `name`, a string, and `text`, the text an entity shows in it, a string or null |
+
+### A repository
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the repository, which records name |
+| `title` | string or null | Its title |
+| `revision` | string | The full hash of the commit its claims were read at |
+| `url` | string or null | The `https` address of its home page |
+| `root` | string or null | The folder of the repository that the paths of its evidence start from |
+
+### A record of evidence
+
+What a claim rests on ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
+The compiler checks how a record is written, never whether it still holds.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier of the record |
+| `kind` | `"source"`, `"interface"`, `"test"` or `"document"` | What it points at |
+| `claim` | `"source-backed"`, `"test-backed"`, `"documented"`, `"inferred"` or `"unverified"` | How strong a claim it backs; a player says "cited as", never "verified" |
+| `repository` | string | The `id` of the repository it points into |
+| `path` | string | The file, relative to the repository's root |
+| `symbol` | string or null | For a `source`, the symbol, such as `PaymentStore.save` |
+| `lines` | `[first, last]` or null | For a `source`, its first and last line, from 1 |
+| `operation` | string or null | For an `interface`, the operation, such as `POST /payments` |
+| `test` | array of strings or null | For a `test`, its names, from the outermost group to the test |
+| `revision` | string or null | The revision it was read at, when it is not the repository's |
+| `stale` | string or null | The last revision where it held, when it no longer does |
+| `note` | string or null | A note for the reader |
 
 ## The scene description
 
@@ -232,6 +266,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `repositories` and `evidence` of the file, and `evidence` of an entity and a relation ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | `size` of a view and `part` of an appearance, the drawing of a Mermaid file ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | `route` of an appearance, the points of a connector between two laid-out boxes ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | `placed` of an appearance, the place automatic layout gave a box that writes no `at` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |

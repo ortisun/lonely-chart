@@ -15,6 +15,7 @@
 
 pub mod diagnostic;
 pub mod didactic;
+pub mod evidence;
 pub mod format;
 pub mod layout;
 pub mod library;

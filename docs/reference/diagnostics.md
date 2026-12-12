@@ -1118,6 +1118,224 @@ error LCL-S016 at 9:5: `layout` arranges the appearances of a canvas view, and t
 view: `kind: canvas`, with `appearances` that write no `at`. A Mermaid flowchart sets its own
 direction in its source, as `flowchart LR`.
 
+### `LCL-S030` A path of evidence is not a plain path inside the repository
+
+The `path` of a record of evidence, or the `root` of a repository, is not a relative path written plainly: it starts or ends with `/`, has an empty part, a `.` or `..` part, a `\`, a drive such as `C:` in its first part, or a control character or a character that hides or reorders text.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** A reviewer opens the file a record points at, and a later command reads it in the repository. A path that climbs out of the repository, or starts from the root of a machine, could point at a file outside it; a hidden character could make two paths look the same. Spaces and characters outside ASCII are kept as written, with no normalization, since Git tells names apart byte by byte ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: capture-evidence
+    kind: source
+    claim: source-backed
+    repository: platform
+    path: ../secrets/payments.ts
+    symbol: capturePayment
+model:
+  entities:
+    - {id: capture, evidence: [capture-evidence]}
+```
+
+```text
+error LCL-S030 at 13:11: `path` takes a path inside the repository, relative to its root, and `../secrets/payments.ts` has a `.` or `..` part.
+```
+
+**What to do.** Write the path from the root of the repository, or from its `root` when it has one, with its parts joined by `/`. When the only problem is a `\` or a `/` at an end, the fix gives the path written plainly.
+
+### `LCL-S031` A revision is not the full hash of a commit
+
+The `revision` of a repository or of a record, or its `stale`, is not 40 or 64 lowercase hexadecimal characters: a branch, a tag or a short hash.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** A branch moves and a short hash can come to name two commits, so a reviewer could open other code than the code the claim was read in. A full hash names one commit for good. A hash in capitals is the same commit written otherwise; the fix writes it in lowercase ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: main
+```
+
+```text
+error LCL-S031 at 7:15: `revision` takes the full hash of a commit, 40 or 64 lowercase hexadecimal characters, and `main` is not the full hash of a commit. A branch moves and a short hash can come to name another commit, so a reviewer could open other code.
+```
+
+**What to do.** Write the full hash of the commit, as `git rev-parse HEAD` prints it in the repository.
+
+### `LCL-S032` Lines are not a range of lines from 1
+
+The `lines` of a record are not `[first, last]` with two whole numbers from 1 and the first not after the last.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** Lines locate a claim inside a file: `1.5`, `0` or a range backwards locate nothing. A range written backwards has a fix, the same two numbers in order.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: capture-evidence
+    kind: source
+    claim: source-backed
+    repository: platform
+    path: src/payments.ts
+    symbol: capturePayment
+    lines: [65, 58]
+model:
+  entities:
+    - {id: capture, evidence: [capture-evidence]}
+```
+
+```text
+error LCL-S032 at 15:12: `lines` takes `[first, last]`, whole numbers of lines from 1 with the first not after the last, and the first, 65, is after the last, 58.
+  fix: replace it with `[58, 65]`
+```
+
+**What to do.** Write the first and the last line of the symbol, counted from 1, as an editor shows them.
+
+### `LCL-S033` An operation is not a method and a path
+
+The `operation` of a record of the kind `interface` is not a method of OpenAPI in capitals, one space, and a path from `/` with no space.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** An operation names one entry of an interface description, such as `POST /payments/{id}/capture`, written as the description writes it, so a later command finds it there. A method in lowercase has a fix, the same method in capitals.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: capture-evidence
+    kind: interface
+    claim: documented
+    repository: platform
+    path: openapi.json
+    operation: post /payments/{id}/capture
+model:
+  entities:
+    - {id: capture, evidence: [capture-evidence]}
+```
+
+```text
+error LCL-S033 at 14:16: `operation` takes a method in capitals, one space and a path from `/`, such as `POST /payments`, and `post /payments/{id}/capture` is not one. The methods are `GET`, `PUT`, `POST`, `DELETE`, `OPTIONS`, `HEAD`, `PATCH`, `TRACE`.
+  fix: replace it with `POST /payments/{id}/capture`
+```
+
+**What to do.** Write the method in capitals, one of `GET`, `PUT`, `POST`, `DELETE`, `OPTIONS`, `HEAD`, `PATCH` and `TRACE`, then the path as the description writes it.
+
+### `LCL-S034` The address of a repository is not a plain https address
+
+The `url` of a repository is not an `https` address with a host, or it holds a user name or a password, a query, a fragment, a space or a control character.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** The address travels in every copy of the story, its plan, its bundle and its offline file, and a player builds links from it. A token in the address would be published with the story; a scheme other than `https`, such as `javascript:`, could run code when a reviewer opens it; a query or a fragment would change what a link opens.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+    url: https://ghp_token@github.com/acme/platform
+```
+
+```text
+error LCL-S034 at 8:10: `url` takes the `https` address of the repository's home page, and `https://ghp_token@github.com/acme/platfo…` has a user name or a password, which would travel in every copy of the story.
+```
+
+**What to do.** Write the address of the repository's home page, such as `https://github.com/acme/platform`, with no credentials. A private repository needs no token in the story: the reviewer signs in to the host.
+
+### `LCL-S035` A symbol is not names joined by dots
+
+The `symbol` of a record of the kind `source` is not names joined by `.`, each a letter, `_`, `$` or `#` followed by letters, digits, `_` or `$`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 99](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/99-evidence-places) |
+| **Since** | 2026-12-12 |
+
+**Why.** A symbol names one declaration of the file, such as `capturePayment` or `PaymentStore.save`, so a later command can find it and say when it moved or vanished. A space, a call or an empty name cannot name a declaration. Two declarations with the same name are told apart by `lines`.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: capture-evidence
+    kind: source
+    claim: source-backed
+    repository: platform
+    path: src/payments.ts
+    symbol: capture payment
+model:
+  entities:
+    - {id: capture, evidence: [capture-evidence]}
+```
+
+```text
+error LCL-S035 at 14:13: `symbol` takes names joined by `.`, such as `PaymentStore.save`, each a letter, `_`, `$` or `#` followed by letters, digits, `_` or `$`, and `capture payment` is not one.
+```
+
+**What to do.** Write the name of the declaration, and of the class or the object it belongs to, joined by `.`.
+
 ## Resolution: `LCL-R`
 
 The resolution pass collects the identifiers of the document, finds each imported library,
@@ -2150,6 +2368,42 @@ error[LCL-R045]: The library `acme/billing` was not read: this compiler was give
 
 **What to do.** Compile the document with its folder: `lonely-chart validate` and `serve` read it, and `serve` gives the studio the texts of the libraries a document imports. In the browser, give `compile(source, files, texts)` of `@lonely-chart/compiler` the library's text ([the guide](../guide/language/compile-in-the-browser.md)).
 
+### `LCL-R046` A record of evidence is cited by nothing
+
+A record of `evidence` is named by no entity and no relation.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 97](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/97-evidence-names-nothing) |
+| **Since** | 2026-12-12 |
+
+**Why.** A record backs a claim only when something cites it, so one that nothing cites is likely a mistake: a citation forgotten, or a record left behind when a claim was removed. It is harmless, so it is a warning. It is not a code of the semantic pass, since every code of that pass is an error ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: store
+    kind: source
+    claim: source-backed
+    repository: platform
+    path: src/store.ts
+    symbol: PaymentStore.save
+```
+
+```text
+warning LCL-R046 at 9:9: No entity and no relation cites the evidence `store`. Name it in the `evidence` of what it backs, or remove it.
+```
+
+**What to do.** Name the record in the `evidence` of the entity or the relation it backs, or remove it.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -2375,6 +2629,45 @@ error LCL-V005 at 15:52: The group `layers` lists `transport` twice. Remove one 
 ```
 
 **What to do.** Remove one of the two, or replace it with the member you meant.
+
+### `LCL-V016` The class of a claim does not fit the kind of its evidence
+
+A record's `claim` is a class its `kind` does not take. A `source` takes `source-backed`, `documented`, `inferred` and `unverified`; an `interface` and a `document` take `documented`, `inferred` and `unverified`; a `test` takes `test-backed`, `inferred` and `unverified`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 98](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/98-evidence-claims-too-much) |
+| **Since** | 2026-12-12 |
+
+**Why.** A reader trusts a story by its classes, so a class must not claim more than its pointer shows. An interface description is written by hand and states intent, not what the code does; `test-backed` means that a test asserts the claim and passed in a recorded run, which a line of source cannot show ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). The message offers no fix: which weaker class is right is the author's to choose.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+repositories:
+  - id: platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+evidence:
+  - id: capture-evidence
+    kind: interface
+    claim: source-backed
+    repository: platform
+    path: openapi.json
+    operation: POST /payments/{id}/capture
+model:
+  entities:
+    - {id: capture, evidence: [capture-evidence]}
+```
+
+```text
+error LCL-V016 at 11:12: Evidence of the kind `interface` cannot be `source-backed`. An interface description is written by hand and states what is intended, not what the code does. It takes `documented`, `inferred`, `unverified`.
+```
+
+**What to do.** Choose a class the kind takes: `documented` for what a description or a page states, `unverified` for a pointer not yet checked. To back the claim with the source, add a record of the kind `source` that points at the code.
 
 ## Didactic: `LCL-D`
 
@@ -2830,6 +3123,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | Libraries of the author's own: `LCL-R043` to `LCL-R045`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `LCL-R040` lists the links of an ambiguous pair even when the file has one link the other way round, where it offered that reverse as the fix. |
 | 2026-12-12 | Mermaid views: the errors `LCL-R033` to `LCL-R037`, `LCL-R040` and `LCL-R041`, and the warnings `LCL-R038`, `LCL-R039` and `LCL-R042`; an example may carry its Mermaid file in an `mmd` block; `LCL-R032` shows an image, since the compiler refuses a Mermaid file that is a link first ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |

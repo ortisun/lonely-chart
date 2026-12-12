@@ -1,0 +1,80 @@
+lcl: 1.0
+document:
+  id: evidence
+  title: A capture and what it rests on
+  language: en
+
+# The repository is declared once, at the commit its claims were read at. Each record of
+# evidence points into it; the compiler checks how they are written, and never opens it.
+repositories:
+  - id: payment-platform
+    title: The payment platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+    url: https://github.com/ortisun/lonely-chart
+    root: examples/repositories/payment-platform
+
+evidence:
+  - id: capture-source
+    kind: source
+    claim: source-backed
+    repository: payment-platform
+    path: src/payments.ts
+    symbol: capturePayment
+    lines: [58, 65]
+  - id: capture-operation
+    kind: interface
+    claim: documented
+    repository: payment-platform
+    path: openapi.json
+    operation: POST /payments/{id}/capture
+  - id: capture-test
+    kind: test
+    claim: unverified
+    repository: payment-platform
+    path: test/payments.test.ts
+    test: [a captured payment cannot be captured again]
+    note: Read in the file, not run.
+  - id: authorize-source
+    kind: source
+    claim: source-backed
+    repository: payment-platform
+    path: src/payments.ts
+    symbol: authorizePayment
+  - id: life-of-a-payment
+    kind: document
+    claim: documented
+    repository: payment-platform
+    path: README.md
+
+model:
+  entities:
+    - id: authorize
+      title: Authorize the payment
+      evidence: [authorize-source]
+    - id: capture
+      title: Capture the payment
+      evidence: [capture-source, capture-operation, capture-test]
+  relations:
+    - {id: then, from: authorize, to: capture, label: then, evidence: [life-of-a-payment]}
+
+views:
+  - id: flow
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: authorize, at: [460, 480], size: [400, 120]}
+      - {entity: capture, at: [1060, 480], size: [400, 120]}
+      - {relation: then}
+
+stories:
+  - id: a-payment-is-captured
+    audience: student
+    objectives:
+      - id: see-a-capture
+        statement: See that a payment is captured after it is authorized.
+    scenes:
+      - id: captured
+        view: flow
+        covers: [see-a-capture]
+        actions:
+          - reveal: [authorize, capture, then]
