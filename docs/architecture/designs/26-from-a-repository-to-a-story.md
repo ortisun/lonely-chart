@@ -11,9 +11,8 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    to 4 are built on 2026-12-12, and the first part of Build step 5, the layers and their
-    overrides; regeneration and the later steps are named in order and are specified when
-    they are built.
+    to 4 are built on 2026-12-12, and Build step 5, the layers, their overrides and regeneration; the later steps are named
+    in order and are specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
@@ -25,7 +24,8 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     GitLab or Codeberg, and the showroom's section Repositories plays both stories. An
     author's document reads the layer discovery writes, `generated/<repository>.lcl`, and
     corrects it by identifier under `overrides`, with `LCL-R047` to `LCL-R051` (fixtures 46
-    to 50, [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+    to 50, [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)), and `discover --regenerate`
+    replaces the layer, keeping its identifiers and what the author names.
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -298,5 +298,13 @@ describes and the checkout page.
     text behind a span. A problem inside a layer is reported at the item of `generated` that
     names it, since the author's file is the one open. A step of a generated story has no
     `source`, which the studio reads as "not written in this file". `discover` makes the
-    folder of `--out`, so the command `LCL-R047` gives works as written. Regeneration,
-    stable identifiers across a new discovery and `stale` are the next part of this step.
+    folder of `--out`, so the command `LCL-R047` gives works as written.
+*   **Build step 5, regeneration.** No identifier of the old layer is given to anything new,
+    even when its pointer is gone, so an override can never fall on another object. A
+    rename is suggested, not followed: the old entity stays while the author names it, and
+    the new entity that shares the most of its records is named in a note, because moving
+    the author's names silently would rewrite the author's meaning. A record gone from an
+    entity still found stays cited by it with `stale`, so the claim says what it lost rather
+    than leaving a record nothing cites (`LCL-R046`). No value of the sample's layer changes
+    under an override today, since discovery writes no description or note and a title is
+    the symbol it points at; the report of such a change is tested on its own.

@@ -225,8 +225,10 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 *   **The compiler does not check that a record holds.** It checks how the record is written
     and whether its class fits its kind; the file, the symbol and the lines are not read.
     [`discover`](../repository/discover-a-repository.md) writes records from a
-    repository, `unverified` or `documented`; marking a record that no longer holds with
-    `stale`, the last revision where it did, comes with regeneration, not built yet.
+    repository, `unverified` or `documented`, and `discover --regenerate` marks a record whose
+    symbol, operation or test is gone with `stale`, the last revision where it held, when
+    the author's document still needs it
+    ([Correct a generated story](../repository/correct-a-generated-story.md#regenerate-after-the-code-changes)).
 *   **The player shows the evidence of an entity, not of a relation.** Exploring an entity
     lists its records with a link to the line on GitHub, GitLab or Codeberg
     ([Read what a claim rests on](../player/play-a-story.md#read-what-a-claim-rests-on));
@@ -251,6 +253,7 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `stale` is written by regeneration. |
 | 2026-12-12 | The player shows the evidence of an entity; the limit that said it showed none now says it shows no relation's. |
 | 2026-12-12 | `discover` writes records from a repository; the limit that said it was not built is gone. |
 | 2026-12-12 | First written, with repositories, the four kinds of evidence and the classes they take. |

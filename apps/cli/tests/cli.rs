@@ -1727,7 +1727,7 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     assert_eq!(
         stderr(&again),
         format!(
-            "error: `{out_text}` exists, and discovery never overwrites a file. Remove it, or give another with `--out`.\n"
+            "error: `{out_text}` exists, and discovery never overwrites a file. Remove it, give another with `--out`, or replace a generated layer with `--regenerate`.\n"
         )
     );
 }
@@ -1759,6 +1759,115 @@ fn discover_makes_the_folder_of_a_generated_layer_that_a_document_reads() {
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
     let plan = std::fs::read_to_string(story.join("document.plan.json")).unwrap();
     assert!(plan.contains("\"title\": \"Capture the payment\""));
+}
+
+#[test]
+fn discover_regenerates_a_layer_and_keeps_what_the_authors_document_names() {
+    let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("regenerated-layer");
+    let _ = std::fs::remove_dir_all(&story);
+    std::fs::create_dir_all(&story).unwrap();
+    let layer = story.join("generated/payment-platform.lcl");
+    let layer_text = layer.to_str().unwrap();
+    let first = run(&[
+        "discover",
+        "examples/repositories/payment-platform",
+        "--revision",
+        "076d833c88aebe2da6ed245dddd7b36daf2badcd",
+        "--id",
+        "payment-platform",
+        "--out",
+        layer_text,
+    ]);
+    assert!(first.status.success(), "{}", stderr(&first));
+    std::fs::write(
+        story.join("document.lcl"),
+        "lcl: 1.0\ndocument: {id: lifecycle, title: Lifecycle}\ngenerated:\n  - repository: payment-platform\noverrides:\n  model:\n    entities:\n      - {id: capture-payment, title: Capture the payment}\n",
+    )
+    .unwrap();
+
+    // A copy of the sample where `capturePayment` is renamed.
+    let copy = Path::new(env!("CARGO_TARGET_TMPDIR")).join("regenerated-sample");
+    let _ = std::fs::remove_dir_all(&copy);
+    let sample = root().join("examples/repositories/payment-platform");
+    for path in ["openapi.json", "src", "test"] {
+        copy_tree(&sample.join(path), &copy.join(path));
+    }
+    for entry in walk(&copy) {
+        let text = std::fs::read_to_string(&entry).unwrap();
+        std::fs::write(&entry, text.replace("capturePayment", "captureFunds")).unwrap();
+    }
+    let arguments = [
+        "discover",
+        copy.to_str().unwrap(),
+        "--revision",
+        "2222222222222222222222222222222222222222",
+        "--out",
+        layer_text,
+        "--regenerate",
+    ];
+    let output = run(&arguments);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let shown = stdout(&output);
+    assert!(
+        shown.contains("Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment` and the record `src-payments-capture-payment`."),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("note: `capture-payment` may now be `capture-funds`"),
+        "{shown}"
+    );
+    let output = run(&["validate", story.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    // Without `--out`, or over a file that is not a layer, nothing is written.
+    let output = run(&["discover", copy.to_str().unwrap(), "--regenerate"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        stderr(&output),
+        "error: `--regenerate` replaces a generated layer: name it with `--out`.\n"
+    );
+    let author = story.join("document.lcl");
+    let output = run(&[
+        "discover",
+        copy.to_str().unwrap(),
+        "--out",
+        author.to_str().unwrap(),
+        "--regenerate",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output).contains("is not a layer that discovery wrote: it declares 0 repositories"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+/// Copy a folder or a file.
+fn copy_tree(from: &Path, to: &Path) {
+    if from.is_dir() {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            copy_tree(&entry.path(), &to.join(entry.file_name()));
+        }
+    } else {
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(from, to).unwrap();
+    }
+}
+
+/// The files under a folder.
+fn walk(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(walk(&path));
+        } else {
+            found.push(path);
+        }
+    }
+    found
 }
 
 #[test]

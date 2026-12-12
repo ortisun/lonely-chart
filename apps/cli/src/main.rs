@@ -86,7 +86,9 @@ enum Command {
     /// `openapi.json` and at the tests that call them. Nothing of the repository is run, and
     /// its comments are never read. Every text is scanned for secrets first: one stops the
     /// command, and nothing is written. The document is written to `<repository>.lcl` in
-    /// the current folder, never over a file that exists.
+    /// the current folder, never over a file that exists. With `--regenerate`, the layer
+    /// `--out` names is replaced: identifiers are kept for what they point at, and what the
+    /// author's documents beside its folder `generated` name is kept while its code is gone.
     Discover {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
@@ -102,6 +104,10 @@ enum Command {
         /// The `https` address of the repository's home page.
         #[arg(long)]
         url: Option<String>,
+        /// Replace the generated layer `--out` names, keeping its identifiers and what the
+        /// author's documents name.
+        #[arg(long)]
+        regenerate: bool,
     },
     /// Check a bundle whole, then write its document and files into a new folder.
     ///
@@ -140,11 +146,15 @@ fn main() -> ExitCode {
             id,
             revision,
             url,
-        } => discover::discover(
-            &folder,
-            out.as_deref(),
-            &lcl_discover::Options { id, revision, url },
-        ),
+            regenerate,
+        } => {
+            let options = lcl_discover::Options { id, revision, url };
+            if regenerate {
+                discover::regenerate(&folder, out.as_deref(), &options)
+            } else {
+                discover::discover(&folder, out.as_deref(), &options)
+            }
+        }
     }
 }
 
@@ -522,7 +532,7 @@ fn write_output(target: &Path, contents: &[u8]) -> Result<(), ExitCode> {
 ///
 /// When the folder cannot hold the new file, or the rename fails; the new file is then
 /// removed.
-fn replace_file(target: &Path, contents: &[u8]) -> std::io::Result<()> {
+pub(crate) fn replace_file(target: &Path, contents: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
     let folder = target
         .parent()

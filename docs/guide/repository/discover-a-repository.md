@@ -154,7 +154,7 @@ no function of that name.
 | `` error: `<place>` holds text that looks like a GitHub token, and a document would carry it to everyone who reads the story. Nothing was written. ... `` | A test name, a path or a symbol looks like a secret | Remove the secret from the repository, or rename the test |
 | `` error: No revision: the folder is in no Git repository whose `HEAD` names a commit. ... `` | The folder is in no Git repository, or `HEAD` names nothing | Give `--revision <full hash>` |
 | `` error: `--revision` takes the full hash of a commit, and `main` is not the full hash of a commit. `` | A branch or a short hash | Give the 40 characters `git rev-parse HEAD` prints |
-| `` error: `payment-platform.lcl` exists, and discovery never overwrites a file. ... `` | The file was written before | Remove it, or give another with `--out` |
+| `` error: `payment-platform.lcl` exists, and discovery never overwrites a file. ... `` | The file was written before | Remove it, give another with `--out`, or replace a generated layer with `--regenerate` |
 | `` error: The folder holds more than 5000 files of TypeScript, the most discovery reads. ... `` | A limit | Give a smaller folder of the repository |
 
 A secret stops the command. Here a test of a small repository holds a token in its name:
@@ -191,11 +191,10 @@ repository. To correct the story without editing this file, write it as a genera
     `test-backed`, is the work of `explore`, not built yet.
 *   **Uncommitted changes are not seen.** The revision is the commit of `HEAD`; a file
     changed since is read as it is on disk. Commit before discovering.
-*   **Regeneration is not built.** A second discovery writes a new file. An author's edits
-    already live apart from the generated file, in the overrides of their own document;
-    keeping identifiers stable across a new discovery and marking a claim `stale` come with
-    the rest of
-    [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md), Build step 5.
+*   **A second discovery into the same file is refused** unless the file is a generated
+    layer and `--regenerate` is given: then identifiers are kept and what the author's
+    document names is kept while its code is gone
+    ([Correct a generated story](correct-a-generated-story.md#regenerate-after-the-code-changes)).
 
 ## Related pages
 
@@ -211,6 +210,7 @@ repository. To correct the story without editing this file, write it as a genera
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `--regenerate` replaces a generated layer. |
 | 2026-12-12 | `--out` makes its folder, and the file can be a generated layer that an author's document corrects. |
 | 2026-12-12 | The player shows the evidence of a selected box, with a link to its lines when `--url` names a known host. |
 | 2026-12-12 | First written, with the first cut of discovery. |

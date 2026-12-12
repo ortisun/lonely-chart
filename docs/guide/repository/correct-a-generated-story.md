@@ -3,7 +3,7 @@ title: "Correct a generated story"
 type: guide
 area: repository
 date: 2026-12-12
-summary: "Keep what discovery writes as a generated layer, correct its titles, labels, notes and boxes from a document of your own, and tell your story with its identifiers."
+summary: "Keep what discovery writes as a generated layer, correct it from a document of your own, and regenerate it after the code changes without losing a correction."
 ---
 
 # Correct a generated story
@@ -12,8 +12,9 @@ What discovery writes is right about the code and plain about everything else: a
 `capturePayment`, an arrow labeled `calls`, every endpoint on one canvas. This page shows
 how to correct it without editing the file discovery wrote. That file stays a generated
 layer, and your corrections and your story live in a document of your own that reads it.
-The page builds such a document over the sample payment platform, then shows what the
-compiler reports when a correction names nothing.
+The page builds such a document over the sample payment platform, regenerates the layer
+after a function is renamed, and shows what the compiler reports when a correction names
+nothing.
 
 ## How the files are laid out
 
@@ -36,8 +37,8 @@ flowchart LR
 The diagram shows the two files becoming one document before any check. Your document
 names the layer under `generated`. The compiler reads it from `generated/<repository>.lcl`,
 applies your `overrides`, and checks and plays the result as one document. You never edit
-the layer. Discovery owns it, and the regeneration of a later step will write over it
-([decision record 34](../../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
+the layer. Discovery owns it, and `discover --regenerate` writes over it when the code
+changes ([decision record 34](../../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 
 ## Write the layer
 
@@ -150,6 +151,56 @@ of your own may still show it.
 Any other key is refused by the schema, with the keys it accepts. Raising the class of a
 claim, and moving or resizing a generated box, are not in this first cut.
 
+## Regenerate after the code changes
+
+When the repository changes, run `discover` again with `--regenerate` and the layer as
+`--out`. It replaces the layer and never writes your document. Three rules keep your
+document compiling:
+
+*   **An identifier stays with what it points at.** A record keeps its identifier while it
+    points at the same symbol, operation or test, an entity while its first record does, and
+    a relation while it joins the same two entities. No identifier of the old layer is given
+    to anything new, so an override never moves to another object without a word.
+*   **What you name is kept while its code is gone.** An entity or a relation your
+    documents name stays in the layer, and a record you name, or that an entity you name
+    cites, stays with `stale` set to the revision where it last held. The player shows such
+    a record as "Held last at" that revision.
+*   **What nobody names is dropped.**
+
+Your documents are the `.lcl` files beside the folder `generated` that name the repository
+under `generated`.
+
+In this run, a later commit renames `capturePayment` to `captureFunds`. The command is run
+on a copy of the sample with that change, given the revision
+`2222222222222222222222222222222222222222`, as the new commit's full hash:
+
+```bash
+lonely-chart discover ../repo-copy/payment-platform \
+  --revision 2222222222222222222222222222222222222222 \
+  --out generated/payment-platform.lcl --regenerate
+```
+
+```text
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl`: 16 entities, 19 relations and 36 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment`, the relation `route-calls-capture-payment` and the record `src-payments-capture-payment`. A record kept is marked `stale` at the revision where it last held.
+note: `capture-payment` may now be `capture-funds`: both cite the same operation or tests. Move what names `capture-payment` to `capture-funds`, and the next regeneration drops `capture-payment`.
+Dropped 2 identifiers that no document names.
+```
+
+The identifier and the address of the repository come from the old layer. `validate .`
+still prints `Checked 2 files: no problems.`: your overrides and your story still find
+`capture-payment`. Follow the note: replace `capture-payment` with `capture-funds` in
+`document.lcl`, and regenerate again. The old entity is dropped:
+
+```text
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Dropped 3 identifiers that no document names.
+```
+
+A regeneration also reports, as a note, a generated value that changed under one of your
+overrides, and, as a warning, an override that names an object the new layer no longer
+has, which `LCL-R050` then reports in your document.
+
 ## When it refuses
 
 | What you see | Why | What to do |
@@ -160,6 +211,9 @@ claim, and moving or resizing a generated box, are not in this first cut.
 | `` error[LCL-R050]: No generated layer has the entity `capture`. ... `` | The override names an identifier the layer does not have | Copy the identifier from the layer |
 | `` error[LCL-R051]: The entity `issuer` is written in this document, not in a generated layer. ... `` | The override names an object of your own | Change it where you wrote it |
 | `` error[LCL-R002]: The entity `capture-payment` is already overridden. ... `` | Two overrides of one object | Write its changes in one override |
+| `` error: `--regenerate` replaces a generated layer: name it with `--out`. `` | `--regenerate` without the layer | Give `--out generated/<repository>.lcl` |
+| `` error: `document.lcl` is not a layer that discovery wrote: ... `` | `--out` names your own document | Give the layer, never your document |
+| `` error: The layer replaced is the layer of `payment-platform`, not of `shop`. ... `` | `--id` names another repository | Leave `--id` out: it comes from the layer |
 
 Here the override names `capture` in place of `capture-payment`:
 
@@ -196,11 +250,12 @@ not written in your file: the studio does not edit it there.
 *   **No deletion.** An override hides an appearance; it never removes an entity, a
     relation or a record.
 *   **The first keys only.** The table above lists every key an override may change.
-*   **Regeneration is not built.** Running `discover` again into the same file is refused,
-    since it never overwrites a file. Keeping identifiers stable across a new discovery,
-    marking a claim `stale` and reporting the overrides a rename leaves behind come with
-    the next part of
-    [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md), Build step 5.
+*   **A rename is suggested, not followed.** A renamed function is a new entity; the old
+    one stays while you name it, and the note suggests the new identifier when the two
+    share the most records. Moving your names is yours to do.
+*   **A record that moves but still holds keeps its identifier.** Its lines are read again;
+    only a record whose symbol, operation or test is gone becomes `stale`.
+*   **One layer a run.** Each repository's layer is regenerated by its own command.
 
 ## Related pages
 
@@ -217,4 +272,5 @@ not written in your file: the studio does not edit it there.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Regenerate after the code changes, with `discover --regenerate`. |
 | 2026-12-12 | First written, with generated layers and overrides. |
