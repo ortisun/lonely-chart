@@ -16,7 +16,7 @@ import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
-import { storyFeatures } from "./showroom/stories.ts";
+import { didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
@@ -215,6 +215,7 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
     element("h3", {}, story.title),
     element("p", { class: "sr-muted" }, `${folder}/${story.id}: ${count(plan.views.length, "view")}, ${count(scenes, "scene")}.`),
     element("p", { class: "sr-muted" }, `Uses ${storyFeatures(plan).join(", ")}.`),
+    element("ul", { class: "sr-findings", "aria-label": "What the didactic pass found" }, ...didacticLines(story.findings).map((line) => element("li", {}, line))),
     element("div", { class: "sr-actions" }, open),
   );
 }

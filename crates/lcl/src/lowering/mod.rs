@@ -33,7 +33,7 @@ use serde::{Serialize, Serializer};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::schema::definition::{ObjectSchema, Type, view_schema};
 use crate::schema::short_field;
-use crate::semantic::successors;
+use crate::story::{successors, walk};
 use crate::syntax::{Node, NodeKind, SyntaxTree};
 
 /// The duration of an action that does not write one, in milliseconds.
@@ -1045,35 +1045,14 @@ impl<'a> Lowering<'a> {
     /// The view at the start of each scene, followed through the story until nothing
     /// changes, as the semantic pass follows states.
     fn entry_views(&mut self, scenes: &'a [Node]) -> Vec<Known<'a>> {
-        let mut entry = vec![Known::Nothing; scenes.len()];
-        if scenes.is_empty() {
-            return entry;
-        }
-        entry[0] = Known::Unknown;
-        let position = |id: &str| {
-            scenes
-                .iter()
-                .position(|scene| text(scene, "id") == Some(id))
-        };
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for at in 0..scenes.len() {
-                let exit = self.scene(&scenes[at], entry[at], false).view;
-                for next in successors(scenes, at) {
-                    let incoming = match text(&scenes[next], "from-checkpoint") {
-                        Some(from) => position(from).map_or(Known::Unknown, |from| {
-                            self.scene(&scenes[from], entry[from], false).view
-                        }),
-                        None => exit,
-                    };
-                    let merged = entry[next].merge(incoming);
-                    changed |= merged != entry[next];
-                    entry[next] = merged;
-                }
-            }
-        }
-        entry
+        walk(
+            scenes,
+            Known::Nothing,
+            Known::Unknown,
+            &Known::Unknown,
+            |at, &entered| self.scene(&scenes[at], entered, false).view,
+            |&a, &b| a.merge(b),
+        )
     }
 
     /// Lay out the actions of a scene from the view it is entered in. With `report`, the
@@ -1281,7 +1260,30 @@ impl<'a> Lowering<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::milliseconds;
+    use super::{Action, Effect, REDUCED_DURATION_MS, milliseconds};
+
+    /// Every effect the language accepts lowers with a reduced form in which nothing moves, so
+    /// that a new effect cannot enter without one. This test is what the roadmap's "a
+    /// transition with no reduced-motion form" asks of milestone 3: the didactic pass has no
+    /// such finding, because none can happen (design 20, decision 4).
+    #[test]
+    fn every_effect_of_the_language_has_a_reduced_form() {
+        for effect in crate::schema::definition::EFFECTS {
+            let source = format!(
+                "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: first\n    kind: canvas\n  - id: second\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: first\n        actions:\n          - transition: {{to: second, effect: {effect}}}\n"
+            );
+            let plan = crate::compile(&source).plan.expect("a plan");
+            let Action::Transition { reduced, .. } = &plan.stories[0].scenes[0].steps[0].action
+            else {
+                panic!("{effect}: not a transition")
+            };
+            assert!(
+                matches!(reduced.effect, Effect::Cut | Effect::Crossfade)
+                    && reduced.duration_ms <= REDUCED_DURATION_MS,
+                "{effect}: {reduced:?}"
+            );
+        }
+    }
 
     #[test]
     fn a_duration_is_read_in_milliseconds() {

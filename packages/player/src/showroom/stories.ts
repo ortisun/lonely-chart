@@ -11,6 +11,42 @@ import type { Plan } from "@lonely-chart/contracts";
  */
 export const LAYOUT_FIXTURES: readonly string[] = ["55-automatic-layout", "56-layout-to-the-right"];
 
+/** A finding of the didactic pass on a story, as the command line printed it. */
+export interface Finding {
+  readonly severity: "warning" | "info";
+  readonly code: string;
+  readonly message: string;
+}
+
+/**
+ * The findings of the didactic pass in the output of `lonely-chart build` or `validate`: each
+ * line `warning[LCL-D...]: <message>` or `info[LCL-D...]: <message>`, in the order printed.
+ * The didactic pass gives no error, and the findings of the other passes are left out.
+ *
+ * @example
+ * didacticFindings("info[LCL-D002]: A viewer can finish the story ...\n  --> document.lcl:132:13\n");
+ * // [{ severity: "info", code: "LCL-D002", message: "A viewer can finish the story ..." }]
+ */
+export function didacticFindings(output: string): Finding[] {
+  return [...output.matchAll(/^(warning|info)\[(LCL-D\d{3})\]: (.*)$/gm)].map(([, severity, code, message]) => ({
+    severity: severity as Finding["severity"],
+    code: code as string,
+    message: message as string,
+  }));
+}
+
+/**
+ * What the showroom says under a story of what the didactic pass found in it: one line a
+ * finding, or one line that says there is none.
+ *
+ * @example
+ * didacticLines([]); // ["The didactic pass finds nothing to correct."]
+ */
+export function didacticLines(findings: readonly Finding[]): string[] {
+  if (findings.length === 0) return ["The didactic pass finds nothing to correct."];
+  return findings.map((finding) => `${finding.severity === "warning" ? "Warning" : "Info"} ${finding.code}: ${finding.message}`);
+}
+
 /** The words of each action, in the order the showroom lists them. */
 const ACTIONS: readonly (readonly [string, string])[] = [
   ["reveal", "reveal"],

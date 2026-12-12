@@ -21,7 +21,7 @@ import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
 import { layoutDocuments } from "../src/golden-stories.ts";
-import { LAYOUT_FIXTURES, storyFeatures } from "../src/showroom/stories.ts";
+import { LAYOUT_FIXTURES, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -218,6 +218,26 @@ describe("the stories of the showroom", () => {
   test("name automatic layout and routed connectors first when the compiler placed a box", () => {
     const laid = JSON.parse(inject("plans")["automatic-layout"] ?? "null") as Plan;
     expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
+  });
+
+  test("say under each story what the didactic pass found, from the output of the command line", () => {
+    const output = [
+      "info[LCL-D002]: A viewer can finish the story without meeting the objective `recovery`.",
+      "  --> document.lcl:132:13",
+      "warning[LCL-S011]: No installed plugin declares `acme-review`, so its data is kept and not checked.",
+      "warning[LCL-D004]: The scene `the-cluster` shows 8 new things.",
+      "Checked 1 file: 0 errors, 2 warnings, 1 info. Built 1 plan.",
+    ].join("\n");
+    const findings = didacticFindings(output);
+    expect(findings).toEqual([
+      { severity: "info", code: "LCL-D002", message: "A viewer can finish the story without meeting the objective `recovery`." },
+      { severity: "warning", code: "LCL-D004", message: "The scene `the-cluster` shows 8 new things." },
+    ]);
+    expect(didacticLines(findings)).toEqual([
+      "Info LCL-D002: A viewer can finish the story without meeting the objective `recovery`.",
+      "Warning LCL-D004: The scene `the-cluster` shows 8 new things.",
+    ]);
+    expect(didacticLines([])).toEqual(["The didactic pass finds nothing to correct."]);
   });
 
   test("show laid-out fixtures that exist and compile", () => {

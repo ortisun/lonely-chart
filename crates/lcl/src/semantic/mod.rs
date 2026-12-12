@@ -18,6 +18,7 @@ use crate::diagnostic::Diagnostic;
 use crate::library::{self, Imported};
 use crate::schema::nearest;
 use crate::span::Span;
+use crate::story::{successors, walk};
 use crate::syntax::{Node, NodeKind, SyntaxTree};
 
 /// Check a resolved syntax tree and return the diagnostics of the semantic pass.
@@ -299,31 +300,6 @@ fn cycle_diagnostic(cycle: &[usize], derived: &[(&str, Span, Vec<&str>)]) -> Dia
 
 // ---------------------------------------------------------------------- scenes
 
-/// The scenes a scene leads to: its `next`, its choices, or, with neither, the scene after it.
-pub(crate) fn successors(scenes: &[Node], at: usize) -> Vec<usize> {
-    let scene = &scenes[at];
-    let position = |id: &str| {
-        scenes
-            .iter()
-            .position(|other| text(other, "id") == Some(id))
-    };
-    let choices = list(scene, "choices");
-    if let Some(next) = text(scene, "next") {
-        return position(next).into_iter().collect();
-    }
-    if !choices.is_empty() {
-        return choices
-            .iter()
-            .filter_map(|choice| text(choice, "scene").and_then(position))
-            .collect();
-    }
-    if at + 1 < scenes.len() {
-        vec![at + 1]
-    } else {
-        Vec::new()
-    }
-}
-
 fn reachability(scenes: &[Node], diagnostics: &mut Vec<Diagnostic>) {
     if scenes.is_empty() {
         return;
@@ -486,38 +462,25 @@ fn states<'a>(
             )
         })
         .collect();
-    let position = |id: &str| {
-        scenes
-            .iter()
-            .position(|scene| text(scene, "id") == Some(id))
-    };
     // The state at the start of each scene, computed until nothing changes. A scene that
     // starts from a checkpoint starts from the end of the scene of that name; a checkpoint
     // inside a scene gives an unknown state, which is never wrong.
-    let mut entry: Vec<States<'a>> = vec![BTreeMap::new(); scenes.len()];
-    entry[0] = initial.clone();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for at in 0..scenes.len() {
-            let exit = run_scene(&scenes[at], entry[at].clone(), entities, None);
-            for next in successors(scenes, at) {
-                let incoming = match text(&scenes[next], "from-checkpoint") {
-                    Some(from) => position(from).map_or_else(
-                        || {
-                            entities
-                                .keys()
-                                .map(|entity| (*entity, Known::Unknown))
-                                .collect()
-                        },
-                        |from| run_scene(&scenes[from], entry[from].clone(), entities, None),
-                    ),
-                    None => exit.clone(),
-                };
-                changed |= merge_into(&mut entry[next], &incoming);
-            }
-        }
-    }
+    let lost: States<'a> = entities
+        .keys()
+        .map(|entity| (*entity, Known::Unknown))
+        .collect();
+    let entry = walk(
+        scenes,
+        BTreeMap::new(),
+        initial,
+        &lost,
+        |at, start| run_scene(&scenes[at], start.clone(), entities, None),
+        |target, incoming| {
+            let mut merged = target.clone();
+            merge_into(&mut merged, incoming);
+            merged
+        },
+    );
     for (at, scene) in scenes.iter().enumerate() {
         let _ = run_scene(scene, entry[at].clone(), entities, Some(diagnostics));
     }

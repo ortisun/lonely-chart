@@ -37,11 +37,12 @@ flowchart LR
     parse --> schema["Schema<br/>LCL-S<br/>built"]
     schema --> resolution["Resolution<br/>LCL-R<br/>built"]
     resolution --> semantic["Semantic<br/>LCL-V<br/>built"]
-    semantic --> lowering["Lowering<br/>LCL-L<br/>built"]
+    semantic --> didactic["Didactic<br/>LCL-D<br/>built"]
+    didactic --> lowering["Lowering<br/>LCL-L<br/>built"]
     lowering --> plan["execution plan"]
 ```
 
-The diagram shows the five passes in the order they run, with the letter of their codes.
+The diagram shows the six passes in the order they run, with the letter of their codes.
 [The compiler](../architecture/compiler.md) explains how each pass is built.
 
 ## How to read an entry
@@ -1662,6 +1663,326 @@ error LCL-V005 at 15:52: The group `layers` lists `transport` twice. Remove one 
 
 **What to do.** Remove one of the two, or replace it with the member you meant.
 
+## Didactic: `LCL-D`
+
+The didactic pass checks what a story teaches, without a model: that each objective is
+covered, that a scene does not show too many new things at once, and that the viewer can see
+what an action, a camera or a connector uses, along every path of the story. Its findings
+are warnings and infos, never errors, so a story that teaches badly still compiles and plays
+([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md),
+[design 20](../architecture/designs/20-the-didactic-pass.md)). It runs only when the passes
+before it reported no error. The roadmap's fourth finding, a transition with no form for
+reduced motion, has no code: lowering gives every effect its reduced form, and a test fails
+when an effect lacks one.
+
+### `LCL-D001` No scene covers an objective
+
+A story states an objective that no scene names in its `covers`.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | didactic |
+| **Fixture** | [fixture 80](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/80-objectives-and-new-things) |
+| **Since** | 2026-12-12 |
+
+**Why.** An objective says what a viewer can do at the end, and a scene that teaches it says so in `covers`. An objective no scene covers is either taught without being named, or not taught at all, and a reader of the story cannot tell which (Mager, *Preparing Instructional Objectives*; design 20, section 3).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    objectives:
+      - {id: name-the-layers, statement: Name the seven layers.}
+      - {id: follow-a-packet, statement: Follow a packet down the stack.}
+    scenes:
+      - id: the-layers
+        covers: [name-the-layers]
+```
+
+```text
+warning LCL-D001 at 9:14: No scene covers the objective `follow-a-packet`. Add it to the `covers` of the scene that teaches it, or remove the objective.
+```
+
+**What to do.** Add the objective to the `covers` of the scene that teaches it. If no scene teaches it, write that scene, or remove the objective.
+
+### `LCL-D002` An objective is covered on some paths only
+
+Every scene that covers an objective is on a branch, so a viewer can reach the end of the story without meeting it.
+
+| | |
+|---|---|
+| **Severity** | info |
+| **Pass** | didactic |
+| **Fixture** | [fixture 80](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/80-objectives-and-new-things) |
+| **Since** | 2026-12-12 |
+
+**Why.** A choice lets the viewer skip a scene. When only skipped scenes cover an objective, some viewers finish without it. That is often what the author wants, for a detour that goes deeper, so it is an information, not a warning (design 20, section 3).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    objectives:
+      - {id: the-path, statement: Follow a request from the browser to the database.}
+      - {id: the-cache, statement: Say why a cache sits before the database.}
+    scenes:
+      - id: the-request
+        covers: [the-path]
+        choices:
+          - {label: Why a cache?, scene: caching}
+          - {label: Go on, scene: the-end}
+      - id: caching
+        covers: [the-cache]
+        next: the-end
+      - id: the-end
+        covers: [the-path]
+```
+
+```text
+info LCL-D002 at 9:14: A viewer can finish the story without meeting the objective `the-cache`: only the scene `caching` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
+```
+
+**What to do.** If every viewer needs the objective, cover it in a scene on every path, such as the scene the branches return to. If the branch is a detour on purpose, leave it.
+
+### `LCL-D003` A scene covers no objective
+
+A story states objectives, and one of its scenes names none of them in `covers`.
+
+| | |
+|---|---|
+| **Severity** | info |
+| **Pass** | didactic |
+| **Fixture** | [fixture 80](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/80-objectives-and-new-things) |
+| **Since** | 2026-12-12 |
+
+**Why.** A scene that serves no objective is a candidate for removal: what does not serve the objective competes with what does (Mayer, the coherence principle). A short scene of transition or a closing can still be right, so it is an information. A story that states no objectives gets no finding of this kind.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+stories:
+  - id: main
+    objectives:
+      - {id: the-path, statement: Follow a request from the browser to the database.}
+    scenes:
+      - id: the-request
+        covers: [the-path]
+      - id: thanks
+```
+
+```text
+info LCL-D003 at 12:13: The scene `thanks` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.
+```
+
+**What to do.** Name the objective the scene serves in `covers`. If it serves none, ask whether the story needs it.
+
+### `LCL-D004` A scene shows too many new things
+
+A scene shows more than seven things of the model that the viewer has not met before on every path to it.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | didactic |
+| **Fixture** | [fixture 80](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/80-objectives-and-new-things) |
+| **Since** | 2026-12-12 |
+
+**Why.** What a viewer must take in at once is limited (Sweller, cognitive load theory). Working memory holds about four chunks unaided (Cowan, 2001); a diagram stays on screen and reveals come one after another, so the limit is seven. A thing met before, even if it was hidden since, is not new. The connectors of one label count once, and the entities of one component revealed in one action count once, because a pattern repeated is learned once. A group frame and a shape of the view only are not counted.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: browser
+    - id: dns
+    - id: balancer
+    - id: web
+    - id: cache
+    - id: database
+    - id: queue
+    - id: worker
+views:
+  - id: system
+    kind: canvas
+    layout: right
+    appearances:
+      - {entity: browser, shape: rectangle}
+      - {entity: dns, shape: rectangle}
+      - {entity: balancer, shape: rectangle}
+      - {entity: web, shape: rectangle}
+      - {entity: cache, shape: rectangle}
+      - {entity: database, shape: rectangle}
+      - {entity: queue, shape: rectangle}
+      - {entity: worker, shape: rectangle}
+stories:
+  - id: main
+    scenes:
+      - id: everything
+        view: system
+        actions:
+          - reveal: [browser, dns, balancer, web, cache, database, queue, worker]
+```
+
+```text
+warning LCL-D004 at 31:13: The scene `everything` shows 8 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue` and `worker`.
+```
+
+**What to do.** Split the scene in two, for example the parts first and then how they connect (Mayer, the pre-training principle), or show some of the things in an earlier scene.
+
+### `LCL-D005` An action acts on something not shown
+
+A `spotlight`, `move`, `set-state` or `fade` names something the viewer cannot see at that point, on every path to it or on some.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | didactic |
+| **Fixture** | [fixture 81](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/81-shown-before-used) |
+| **Since** | 2026-12-12 |
+
+**Why.** A change to something hidden happens out of sight, so the viewer sees nothing change. An action before a `reveal` of the same target later in the scene is staging, and is not reported: a thing can be moved into place, or given its state, before it appears. A target is shown when it was revealed and not hidden or faded to 0 since; a group is shown when every member is.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: client
+    - id: server
+  relations:
+    - {id: asks, from: client, to: server, label: asks}
+views:
+  - id: system
+    kind: canvas
+    appearances:
+      - {entity: client, shape: rectangle, at: [100, 100], size: [200, 80]}
+      - {entity: server, shape: rectangle, at: [500, 100], size: [200, 80]}
+      - {relation: asks}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: system
+        actions:
+          - reveal: client
+          - spotlight: server
+```
+
+```text
+warning LCL-D005 at 25:24: The spotlight on `server` acts on something not shown, so the viewer sees nothing change there. Reveal `server` before it.
+```
+
+**What to do.** Reveal the target before the action, or move the reveal earlier in the scene. When the message says "on some of the paths that lead here", reveal it on the path that misses it.
+
+### `LCL-D006` A camera frames something not shown
+
+A `zoom` or a `pan` stops on something the viewer cannot see.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | didactic |
+| **Fixture** | [fixture 81](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/81-shown-before-used) |
+| **Since** | 2026-12-12 |
+
+**Why.** The camera tells the viewer where to look. Framing something hidden shows an empty area, and a later reveal does not excuse it, because the camera has already stopped there.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: client
+    - id: server
+  relations:
+    - {id: asks, from: client, to: server, label: asks}
+views:
+  - id: system
+    kind: canvas
+    appearances:
+      - {entity: client, shape: rectangle, at: [100, 100], size: [200, 80]}
+      - {entity: server, shape: rectangle, at: [500, 100], size: [200, 80]}
+      - {relation: asks}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: system
+        actions:
+          - reveal: client
+          - zoom: {target: server}
+```
+
+```text
+warning LCL-D006 at 25:28: The zoom frames `server`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `server` first.
+```
+
+**What to do.** Reveal the target before the zoom or the pan, or in the same `together`.
+
+### `LCL-D007` A connector is revealed with a hidden end
+
+A `reveal` shows a relation while one of its two ends is hidden.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | didactic |
+| **Fixture** | [fixture 81](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/81-shown-before-used) |
+| **Since** | 2026-12-12 |
+
+**Why.** A connector is drawn to the box of each end. With one end hidden, it points at an empty place, and the viewer reads a relation to nothing. An end revealed in the same step, in the same `together` or the same `reveal`, counts as shown.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: client
+    - id: server
+  relations:
+    - {id: asks, from: client, to: server, label: asks}
+views:
+  - id: system
+    kind: canvas
+    appearances:
+      - {entity: client, shape: rectangle, at: [100, 100], size: [200, 80]}
+      - {entity: server, shape: rectangle, at: [500, 100], size: [200, 80]}
+      - {relation: asks}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: system
+        actions:
+          - reveal: client
+          - reveal: asks
+          - reveal: server
+```
+
+```text
+warning LCL-D007 at 25:21: The connector `asks` is revealed while its end `server` is hidden, so it points at nothing. Reveal `server` first, or in the same step.
+```
+
+**What to do.** Reveal both ends first, or reveal the connector together with the end it lacks.
+
 ## Lowering: `LCL-L`
 
 The lowering pass turns a checked document into the scene description and the execution
@@ -1753,11 +2074,12 @@ stories:
         actions:
           - reveal: transport
           - transition: {to: lower, effect: crossfade}
+          - reveal: network
           - pan: network
 ```
 
 ```text
-warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.
+warning LCL-L002 at 27:18: This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.
 ```
 
 **What to do.** Zoom to the target first, then pan: `zoom: {target: network}` brings the camera close, and a later `pan` follows what moves. To frame the target at a new scale, a `zoom` alone does it.
@@ -1795,6 +2117,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The didactic pass: the warnings `LCL-D001`, `LCL-D004` to `LCL-D007` and the infos `LCL-D002` and `LCL-D003`; the example of `LCL-L002` reveals what it pans to ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | Automatic layout: the error `LCL-S016` and the warning `LCL-L004` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | `LCL-S014` and `LCL-S015` added. `LCL-P005` says to remove a marker before the document, with a fix; `LCL-S007` offers the two readings of a number without its unit; `LCL-S005` covers `scenes`, now required in a story. |

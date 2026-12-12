@@ -219,8 +219,8 @@ development server and as one offline file
 
 | Section | What it holds | Where it comes from |
 |---|---|---|
-| Stories | Each golden presentation: the end of its first scene, its views and scenes, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
-| Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55 and 56 of `tests/fixtures/valid/`, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
+| Stories | Each golden presentation: the end of its first scene, its views and scenes, what the didactic pass found in it, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
+| Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, what the didactic pass found, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55 and 56 of `tests/fixtures/valid/`, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
 | Edits | Each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
@@ -235,7 +235,7 @@ fifths of the most marks any end has. Its controls:
 |---|---|
 | **Play** / **Pause** (`aria-pressed`) | Plays the timeline in the tile from its start on its own clock, with the words of each step under it; another tile that plays stops. At the end the still comes back. With reduced motion, each step is shown as it ends |
 | **Open** | Opens the timeline in a dialog with `TimelinePlayer`, its controls and its keys |
-| **Open the story** | Opens the story in a dialog with `Player`, its controls, its outline and its keys. Above it, the tile says what the story uses of the language: "Uses groups, reveal, spotlight, move, zoom, pan, states of a component, morph, checkpoints." for the OSI Model |
+| **Open the story** | Opens the story in a dialog with `Player`, its controls, its outline and its keys. Above it, the tile says what the story uses of the language: "Uses groups, reveal, spotlight, move, zoom, pan, states of a component, morph, checkpoints." for the OSI Model. Under that line, the tile lists what the didactic pass found in the story, one line a finding, as "Info LCL-D002: A viewer can finish the story without meeting the objective `recovery`: ..." for Kubernetes Internals, or "The didactic pass finds nothing to correct." for the OSI Model |
 | **Close**, Escape | Closes the dialog, stops the player and removes it |
 
 A tile is recorded only when it comes within one screen height of the viewport, so the page
@@ -284,8 +284,10 @@ plans in the module would not be enough: the minifier writes `\u003c` back as `<
 | `goldenStories` | `(repository: string) => Plugin` | The plugin of Vite that serves `virtual:golden-stories`, used by the development server and by `pnpm showroom` |
 | `goldenDocuments` | `(repository: string) => string[]` | The `document.lcl` of each folder of `examples/golden/`, by name. A folder that is a link is skipped; a `document.lcl` that is a link or a special file throws "`<path>` is not a regular file", so a branch cannot make the build copy a file from outside the repository |
 | `showroomFile` | `(built: { script, style, scriptHash, styleHash }) => string` | The page of the offline showroom, described above |
-| `compileGoldenStories` | `(repository: string) => { id, title, plan }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository. Throws with the diagnostics when a document does not compile. Runs in Node only |
-| `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan }[]` | The compiled golden presentations, as the page receives them |
+| `compileGoldenStories` | `(repository: string) => { id, title, plan, findings }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository, and keeps the didactic findings the command prints. Throws with the diagnostics when a document does not compile. Runs in Node only |
+| `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan, findings: Finding[] }[]` | The compiled golden presentations, as the page receives them |
+| `didacticFindings` | `(output: string) => Finding[]` | The findings of the didactic pass in the output of `build` or `validate`: each line `warning[LCL-D...]` or `info[LCL-D...]`, as `{ severity, code, message }`, in the order printed |
+| `didacticLines` | `(findings: readonly Finding[]) => string[]` | The lines a tile shows: `Warning LCL-D004: ...` or `Info LCL-D002: ...`, or "The didactic pass finds nothing to correct." |
 
 ```ts
 // packages/player/src/showroom/specimens/text.ts
@@ -563,6 +565,7 @@ from an embedded plan.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `applyPatch` of the runtime, for the editor's core, and the section Edits of the showroom. |
+| 2026-12-12 | A story tile of the showroom lists what the didactic pass found in the story ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | The section Automatic layout of the showroom, and the routes of connectors in a laid-out view. |
 | 2026-12-12 | The showroom's section Components, with `shownComponents`, and `stateLabel` of the runtime. |
 | 2026-12-12 | The label of an entity with a component names it before its state when its appearance writes `text`, as `web-2: Running`. |

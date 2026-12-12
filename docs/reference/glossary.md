@@ -32,6 +32,7 @@ synonyms for them. The entries are in alphabetical order.
 | Color of the theme | One of the twelve words a document may write for a color, such as `muted` or `blue`, drawn in the color of the theme the player shows. They are in `libraries/themes/colors.json`; another word is `LCL-S014` ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
+| Didactic pass | The sixth pass of the compiler, which checks what a story teaches without a model: objectives covered, at most seven new things a scene, and nothing used before the viewer can see it. Its codes are `LCL-D`, and its findings are warnings and infos, never errors ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
@@ -59,6 +60,7 @@ synonyms for them. The entries are in alphabetical order.
 | Mark | What a frame of a timeline holds for the renderer: a path, a text or an image, with a key that is the same from frame to frame. A story gives nodes; a timeline gives marks ([the animation engine](../architecture/animation-engine.md)). |
 | Mobject | An object of the animation engine, named as in Manim: points in space, a look, and objects inside it. A `VMobject` is a path of cubic Bézier curves with a fill and a stroke ([the animation engine](../architecture/animation-engine.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
+| New thing | In the didactic pass, an entity or a relation of the model that a scene shows for the first time on every path to it. The relations of one label count once, and the entities of one component revealed in one action count once. A scene that shows more than seven gets `LCL-D004` ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
@@ -111,6 +113,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | History of the editor, with the editor's core. |
+| 2026-12-12 | Didactic pass, and New thing. |
 | 2026-12-12 | Session of the compiler and Splice, with the session in WebAssembly. |
 | 2026-12-12 | Route. |
 | 2026-12-12 | Binding and Signal, with the decision on timelines in a document; the showroom lists components. |

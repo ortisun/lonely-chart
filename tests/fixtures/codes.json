@@ -44,6 +44,13 @@
   "LCL-V003": {"pass": "semantic", "severity": "error", "title": "A scene cannot be reached"},
   "LCL-V004": {"pass": "semantic", "severity": "error", "title": "A group holds itself"},
   "LCL-V005": {"pass": "semantic", "severity": "error", "title": "A group lists a member twice"},
+  "LCL-D001": {"pass": "didactic", "severity": "warning", "title": "No scene covers an objective"},
+  "LCL-D002": {"pass": "didactic", "severity": "info", "title": "An objective is covered on some paths only"},
+  "LCL-D003": {"pass": "didactic", "severity": "info", "title": "A scene covers no objective"},
+  "LCL-D004": {"pass": "didactic", "severity": "warning", "title": "A scene shows too many new things"},
+  "LCL-D005": {"pass": "didactic", "severity": "warning", "title": "An action acts on something not shown"},
+  "LCL-D006": {"pass": "didactic", "severity": "warning", "title": "A camera frames something not shown"},
+  "LCL-D007": {"pass": "didactic", "severity": "warning", "title": "A connector is revealed with a hidden end"},
   "LCL-L001": {"pass": "lowering", "severity": "info", "title": "A morph has no correspondence and plays as a crossfade"},
   "LCL-L002": {"pass": "lowering", "severity": "warning", "title": "A pan has no camera to move"},
   "LCL-L004": {"pass": "lowering", "severity": "warning", "title": "A view has too many boxes to lay out as a graph"}

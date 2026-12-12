@@ -63,7 +63,7 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, eight links to the sections, and the section Stories with a tile of Kubernetes internals showing the control plane and three nodes, and a tile of the OSI model showing its seven layers, each with the button Open the story.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, eight links to the sections, and the section Stories with a tile of Kubernetes internals showing its control plane and the start of what the didactic pass found, and a tile of the OSI model showing its seven layers and the line The didactic pass finds nothing to correct.](../../assets/showroom/showroom-light.jpg)
 
 The links under the title go to the eight sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
@@ -111,7 +111,11 @@ the names of the engine it uses.
 *   **Open** opens the timeline in a dialog with the full player of timelines: its clock,
     its controls and its keys ([play a timeline](play-a-timeline.md)).
 *   **Open the story**, on a golden presentation, opens it in a dialog with the player of a
-    story, its outline and its keys ([play a story](play-a-story.md)).
+    story, its outline and its keys ([play a story](play-a-story.md)). Above the button, the
+    tile says what the story uses of the language and what the didactic pass of the compiler
+    found in it: Kubernetes Internals shows one info, that a viewer who chooses **Continue**
+    never meets the objective `recovery`, and the OSI Model shows "The didactic pass finds
+    nothing to correct." ([check what a story teaches](../language/check-a-document.md#check-what-a-story-teaches)).
 *   **Close** or Escape closes the dialog and stops its player.
 
 A tile is recorded when it comes near the screen, one tile at a time, so a tile far down the
@@ -212,6 +216,7 @@ a visible scope leave the showroom as it was.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The section Edits: a drag of each golden presentation, before and after its patch. The screenshot was taken again. |
+| 2026-12-12 | A story tile lists what the didactic pass found in the story. |
 | 2026-12-12 | The section Automatic layout: fixtures 55 and 56, laid out by the compiler with their connectors routed. The screenshot was taken again. |
 | 2026-12-12 | The section Components: each component of the golden presentations with its states, and Kubernetes Internals among the stories. |
 | 2026-12-11 | The tiles are recorded one at a time, and the speed of the offline file is stated. |

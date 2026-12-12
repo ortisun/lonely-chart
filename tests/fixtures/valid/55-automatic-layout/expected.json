@@ -1,4 +1,21 @@
 {
   "summary": "Boxes that write no `at` are laid out by the compiler, top down, a loop and a separate part included, with no diagnostic.",
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "code": "LCL-D004",
+      "severity": "warning",
+      "message": "The scene `the-loop` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `desired`, `observe`, `compare`, `act`, `reads`, `observed`, `decides`, `changes`, `scheduler`, `node` and `binds`.",
+      "span": {
+        "start": {
+          "line": 46,
+          "column": 13
+        },
+        "end": {
+          "line": 46,
+          "column": 21
+        },
+        "text": "the-loop"
+      }
+    }
+  ]
 }
