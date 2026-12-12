@@ -52,7 +52,11 @@ def test_the_real_reference_matches_the_manifests():
     assert (
         check_content.check(
             ROOT / "libraries" / "assets",
-            reference=[ROOT / "docs" / "reference" / "assets.md", ROOT / "docs" / "reference" / "icon-catalog.md"],
+            reference=[
+                ROOT / "docs" / "reference" / "assets.md",
+                ROOT / "docs" / "reference" / "icon-catalog.md",
+                ROOT / "docs" / "reference" / "badge-catalog.md",
+            ],
         )
         == []
     )
@@ -317,3 +321,50 @@ def test_a_reference_that_names_another_version_fails(tmp_path):
         "assets.md: the sets are ['lonely-chart/shapes 0.2.0'], while the manifests give "
         "['lonely-chart/shapes 0.1.0']."
     ]
+
+
+BADGES = (
+    "set: lonely-chart/badges\n"
+    "version: 0.1.0\n"
+    "license: CC0-1.0\n"
+    "kind: badges\n"
+    "assets:\n"
+    '  - {id: "postgresql", title: "PostgreSQL", color: "#4169E1", tags: [postgres]}\n'
+    '  - {id: "aws", title: "AWS"}\n'
+)
+
+
+def test_a_set_of_badges_holds_no_files_and_passes(tmp_path):
+    assert problems_of(write_set(tmp_path / "badges", BADGES, files={})) == []
+
+
+@pytest.mark.parametrize(
+    ("entry", "problem"),
+    [
+        ('  - {id: "x", title: "X", file: "x.svg"}', "the key `file` is not part of a badge"),
+        ('  - {id: "x", title: ""}', "the name the badge shows, is missing or empty"),
+        ('  - {id: "x", title: "X", color: "#4169e1"}', "six uppercase"),
+        ('  - {id: "X-Y", title: "X"}', "the id is not lowercase words"),
+        ('  - {id: "x", title: "' + "a" * 41 + '"}', "a badge shows at most 40"),
+    ],
+)
+def test_a_badge_breaking_a_rule_fails(tmp_path, entry, problem):
+    manifest = BADGES.split("assets:\n")[0] + "assets:\n" + entry + "\n"
+    problems = problems_of(write_set(tmp_path / "badges", manifest, files={}))
+    assert any(problem in each for each in problems), problems
+
+
+def test_an_unknown_kind_of_set_fails(tmp_path):
+    manifest = BADGES.replace("kind: badges", "kind: logos")
+    assert any("`kind` is `logos`" in each for each in problems_of(write_set(tmp_path / "badges", manifest, files={})))
+
+
+def test_the_reference_of_badges_gives_each_color_or_none(tmp_path):
+    root = tmp_path / "assets"
+    write_set(root / "badges", BADGES, files={})
+    page = tmp_path / "badge-catalog.md"
+    rows = "### lonely-chart/badges 0.1.0\n\n| Identifier | Name | Color |\n|---|---|---|\n"
+    page.write_text(rows + "| `postgresql` | PostgreSQL | `#4169E1` |\n| `aws` | AWS | none |\n")
+    assert check_content.check_reference(page, root) == []
+    page.write_text(rows + "| `postgresql` | PostgreSQL | `#000000` |\n| `aws` | AWS | none |\n")
+    assert any("no row for `postgresql: PostgreSQL: `#4169E1``" in each for each in check_content.check_reference(page, root))

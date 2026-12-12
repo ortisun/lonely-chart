@@ -64,8 +64,48 @@ pub struct Asset {
     /// For the mark of a product, who owns it and the color it is drawn in; `None` for a
     /// drawing that takes the theme's color.
     pub mark: Option<Mark>,
+    /// For a badge of a set of `kind: badges`, the name it shows and its color; its drawing
+    /// then holds only its frame (decision record 41).
+    pub badge: Option<Badge>,
     /// The drawing.
     pub drawing: Drawing,
+}
+
+/// A badge: a product shown by its name, in the theme's typeface, on its brand color, which
+/// draws no logo (decision record 41). The renderer fills the frame of the badge's drawing
+/// with the color and writes the name in black or white, whichever reads on it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Badge {
+    /// The name the badge shows, such as `PostgreSQL`.
+    pub name: String,
+    /// The product's brand color, `#` and six uppercase hexadecimal digits; absent for a
+    /// product the project names without a color, which is drawn in the theme's colors.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+/// The height of a badge's frame, in the units of its drawing; its width follows its name.
+pub const BADGE_HEIGHT: f64 = 40.0;
+
+/// The frame of a badge of this name: [`BADGE_HEIGHT`] high, and wide enough for the name at
+/// half that height, about 0.6 of its size for each character, with a margin on each side of
+/// 0.4 of the height. A drawer places a badge in a box of these proportions.
+///
+/// ```
+/// let frame = lcl::assets::badge_frame("PostgreSQL");
+/// assert_eq!(frame.view_box, [0.0, 0.0, 152.0, 40.0]);
+/// assert!(frame.paths.is_empty());
+/// ```
+#[must_use]
+pub fn badge_frame(name: &str) -> Drawing {
+    // A name of a set has at most 40 characters; a longer one is counted as `u32::MAX`.
+    let characters = f64::from(u32::try_from(name.chars().count()).unwrap_or(u32::MAX));
+    let width = (characters * 0.6 * BADGE_HEIGHT / 2.0 + 0.8 * BADGE_HEIGHT).round();
+    Drawing {
+        view_box: [0.0, 0.0, width.max(BADGE_HEIGHT), BADGE_HEIGHT],
+        stroke_width: 0.0,
+        paths: Vec::new(),
+    }
 }
 
 /// The mark of a product, a trademark of its owner, which is drawn as its owner draws it: in
@@ -137,6 +177,7 @@ impl Set {
     fn read_all(&self) -> Result<Vec<Asset>, String> {
         let tree = parse(self.manifest);
         let license = field(&tree.root, "license").ok_or("the manifest has no license")?;
+        let badges = field(&tree.root, "kind").as_deref() == Some("badges");
         let mut assets = Vec::new();
         for entry in tree
             .root
@@ -145,6 +186,10 @@ impl Set {
             .unwrap_or_default()
         {
             let id = field(entry, "id").ok_or("an entry has no id")?;
+            if badges {
+                assets.push(read_badge(entry, id, &license)?);
+                continue;
+            }
             let file = field(entry, "file").ok_or_else(|| format!("`{id}` has no file"))?;
             let text = self
                 .files
@@ -176,12 +221,46 @@ impl Set {
                 license: field(entry, "license").unwrap_or_else(|| license.clone()),
                 attribution: field(entry, "attribution"),
                 mark,
+                badge: None,
                 drawing,
                 id,
             });
         }
         Ok(assets)
     }
+}
+
+/// The badge of one entry of a set of `kind: badges`: its name is its title.
+fn read_badge(entry: &Node, id: String, license: &str) -> Result<Asset, String> {
+    let name = field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?;
+    let color = field(entry, "color");
+    if let Some(color) = &color
+        && !(color.len() == 7
+            && color.starts_with('#')
+            && color[1..]
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'A'..=b'F').contains(&byte)))
+    {
+        return Err(format!(
+            "the badge `{id}` has the color `{color}`, not `#` and six digits"
+        ));
+    }
+    Ok(Asset {
+        title: name.clone(),
+        tags: entry
+            .get("tags")
+            .and_then(Node::items)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|tag| Some(tag.scalar()?.value.clone()))
+            .collect(),
+        license: license.to_owned(),
+        attribution: None,
+        mark: None,
+        drawing: badge_frame(&name),
+        badge: Some(Badge { name, color }),
+        id,
+    })
 }
 
 fn field(node: &Node, key: &str) -> Option<String> {
@@ -905,7 +984,28 @@ mod tests {
     #[test]
     fn every_official_set_reads() {
         check_official().unwrap();
-        assert_eq!(OFFICIAL.len(), 5);
+        assert_eq!(OFFICIAL.len(), 6);
+    }
+
+    #[test]
+    fn a_badge_is_a_name_and_a_color_in_a_frame_without_paths() {
+        let badges = find("lonely-chart/badges").expect("the set of badges");
+        let postgres = badges.asset("postgresql").expect("PostgreSQL");
+        assert_eq!(
+            postgres.badge,
+            Some(Badge {
+                name: "PostgreSQL".to_owned(),
+                color: Some("#4169E1".to_owned()),
+            })
+        );
+        assert!(postgres.drawing.paths.is_empty());
+        // A product the project names in words has no color.
+        let aws = badges.asset("aws").expect("AWS");
+        assert_eq!(
+            aws.badge.as_ref().map(|badge| badge.color.clone()),
+            Some(None)
+        );
+        assert!(badges.assets().len() > 3_500);
     }
 
     #[test]

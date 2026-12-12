@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
+import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -868,6 +868,16 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
    * canvas (decision record 38). The plate is the group's first child, hidden when not needed.
    */
   function drawAsset(group: SVGElement, node: NodeFrame, stroke: string): void {
+    // A badge and a drawing hold different children: start again when the kind changes.
+    const kind = node.badge ? "badge" : "drawing";
+    if (group.dataset["kind"] !== kind) {
+      group.replaceChildren();
+      group.dataset["kind"] = kind;
+    }
+    if (node.badge) {
+      drawBadge(group, node);
+      return;
+    }
     const drawing = node.drawing;
     const paths = drawing?.paths ?? [];
     if (group.firstElementChild?.tagName !== "rect") group.prepend(make("rect"));
@@ -918,6 +928,55 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(element, "stroke", path.stroked ? color : "none");
       setAttribute(element, "stroke-width", width);
     });
+  }
+
+  /**
+   * A badge (decision record 41): a rounded box in the frame of the badge's drawing, fitted
+   * into the box with its proportions kept and centered, filled with the product's color, and
+   * the product's name in the middle, in black or white, whichever reads on that color. A badge
+   * without a color is drawn as a box of the theme. It takes an outline of the theme's line
+   * where its color would not stand out from the canvas, and the spotlight's ring when focused.
+   */
+  function drawBadge(group: SVGElement, node: NodeFrame): void {
+    const badge = node.badge;
+    if (!badge) return;
+    if (group.childElementCount !== 2) group.replaceChildren(make("rect"), make("text"));
+    const box = group.children[0] as SVGElement;
+    const name = group.children[1] as SVGElement;
+    const [, , vw, vh] = node.drawing?.view_box ?? [0, 0, node.width, node.height];
+    const scale = Math.min(node.width / vw, node.height / vh);
+    const width = vw * scale;
+    const height = vh * scale;
+    const left = (node.width - width) / 2;
+    const top = (node.height - height) / 2;
+    const color = badge.color ?? theme.nodeFill;
+    const edge = node.focus ? theme.spotlight : badge.color && !badgeEdge(badge.color, [ground]) ? "none" : theme.nodeStroke;
+    setAttribute(box, "x", String(round(left)));
+    setAttribute(box, "y", String(round(top)));
+    setAttribute(box, "width", String(round(width)));
+    setAttribute(box, "height", String(round(height)));
+    setAttribute(box, "rx", String(round(height / 2)));
+    setAttribute(box, "fill", color);
+    setAttribute(box, "stroke", edge);
+    setAttribute(box, "stroke-width", edge === "none" ? "" : String(node.focus ? theme.focusStrokeWidth : theme.nodeStrokeWidth));
+    // The name fills half the height, or less when it is long: about 0.6 of the size for each
+    // character, with a margin of 0.4 of the height on each side.
+    const characters = Math.max(1, [...badge.name].length);
+    const size = Math.max(1, Math.min(height * 0.5, (width - 0.8 * height) / (characters * 0.6)));
+    setAttribute(name, "x", String(round(left + width / 2)));
+    setAttribute(name, "y", String(round(top + height / 2)));
+    // The baseline a third of an em under the middle centers capitals and small letters, in
+    // the SVG and in the PDF, which reads `dy` but not `dominant-baseline`.
+    setAttribute(name, "dy", "0.35em");
+    setAttribute(name, "text-anchor", "middle");
+    setAttribute(name, "font-size", String(round(size)));
+    setAttribute(name, "font-family", theme.fontFamily);
+    setAttribute(name, "font-weight", "bold");
+    setAttribute(name, "fill", badge.color ? badgeInk(badge.color) : theme.text);
+    // The group carries the stroke of the appearance, which the name must not take.
+    setAttribute(name, "stroke", "none");
+    // Text, never markup.
+    if (name.textContent !== badge.name) name.textContent = badge.name;
   }
 
   /** The lifeline of a participant: a dashed line down from the middle of its box. */

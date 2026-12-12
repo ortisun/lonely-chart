@@ -85,6 +85,44 @@ const MARKS = new Map(
   Object.entries(manifests).map(([path, text]) => [path.split("/").at(-2) as string, marksOf(text)]),
 );
 
+/** A badge of the set `lonely-chart/badges`: a product's name on its color (decision record 41). */
+export interface ShowroomBadge {
+  readonly id: string;
+  readonly name: string;
+  /** The product's brand color; absent for a product the project names without one. */
+  readonly color?: string;
+}
+
+/**
+ * The badges of a manifest of `kind: badges`, whose entries are written one to a line by
+ * `tools/import_badges.py`, in its order. A line that names no badge in that form is refused,
+ * so that the showroom never leaves a badge out.
+ *
+ * @example
+ * badgesOf('kind: badges\nassets:\n  - {id: "aws", title: "AWS"}\n  - {id: "c-sharp", title: "C#"}\n');
+ * // [{ id: "aws", name: "AWS" }, { id: "c-sharp", name: "C#" }]
+ */
+export function badgesOf(manifest: string): ShowroomBadge[] {
+  const quoted = '"((?:[^"\\\\]|\\\\.)*)"';
+  const form = new RegExp(`^ {2}- \\{id: ${quoted}, title: ${quoted}(?:, color: "(#[0-9A-F]{6})")?(?:, tags: \\[[^\\]]*\\])?\\}$`);
+  const unescape = (text: string): string => text.replace(/\\(.)/g, "$1");
+  return manifest
+    .replaceAll("\r\n", "\n")
+    .split("\n")
+    .filter((line) => line.startsWith("  - "))
+    .map((line) => {
+      const found = form.exec(line);
+      if (!found) throw new Error(`A badge of the manifest is not written in the form tools/import_badges.py writes: ${line}`);
+      const [, id = "", name = "", color] = found;
+      return { id: unescape(id), name: unescape(name), ...(color ? { color } : {}) };
+    });
+}
+
+/** Every badge of the asset sets of `kind: badges`, in the order of their manifest. */
+export const BADGES: readonly ShowroomBadge[] = Object.entries(manifests)
+  .filter(([, text]) => /^kind: badges$/m.test(text))
+  .flatMap(([, text]) => badgesOf(text));
+
 /** Every SVG file of the asset sets, set by set, in the order of their names; a mark in its owner's color. */
 export const ASSETS: readonly ShowroomAsset[] = Object.entries(assetFiles)
   .map(([path, text]) => {

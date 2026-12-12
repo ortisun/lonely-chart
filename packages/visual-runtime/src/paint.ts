@@ -181,6 +181,35 @@ export function markPlate(color: string, behind: readonly string[], plates: read
   return best;
 }
 
+/** The contrast the name on a badge needs against the badge's color, as text (WCAG 1.4.3). */
+export const BADGE_CONTRAST = 4.5;
+
+/**
+ * The color a badge writes its product's name in on the badge's color (decision record 41):
+ * white or black, whichever has the more contrast. One of the two always has 4.58:1 or more
+ * against any color, so the name always reads, whatever color the product's owner chose.
+ *
+ * @example
+ * badgeInk("#4169E1"); // "#FFFFFF": white on the blue of PostgreSQL
+ * badgeInk("#FFD21E"); // "#000000": black on the yellow of Hugging Face
+ */
+export function badgeInk(color: string): string {
+  return contrast(color, "#FFFFFF") >= contrast(color, "#000000") ? "#FFFFFF" : "#000000";
+}
+
+/**
+ * True when a badge of this color needs an outline to stand out from what is behind it: when
+ * its color has less than 3:1 against any of the colors `behind` it, as a shape (WCAG 1.4.11).
+ * The name inside reads either way; the outline shows where the badge ends.
+ *
+ * @example
+ * badgeEdge("#231F20", ["#0d1117"]); // true: the near-black of Kafka on a dark canvas
+ * badgeEdge("#4169E1", ["#ffffff"]); // false
+ */
+export function badgeEdge(color: string, behind: readonly string[]): boolean {
+  return behind.some((ground) => contrast(color, ground) < MARK_CONTRAST);
+}
+
 /**
  * The clear space around the mark of a product, as a share of its longer side: an eighth, the
  * space most owners ask for. The renderer always keeps it inside the box, with or without a

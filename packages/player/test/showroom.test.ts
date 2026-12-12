@@ -17,7 +17,7 @@ import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { GALLERY } from "../src/gallery/index.ts";
-import { AREAS, ASSETS, SPECIMENS, marksOf } from "../src/showroom/index.ts";
+import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
 import { assetDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
@@ -140,6 +140,16 @@ describe("the showroom", () => {
     const sets = readdirSync(`${repository}libraries/assets`, { withFileTypes: true }).filter((entry) => entry.isDirectory());
     const files = sets.flatMap((set) => readdirSync(`${repository}libraries/assets/${set.name}`).filter((file) => file.endsWith(".svg")).map((file) => `${set.name}/${file.replace(/\.svg$/, "")}`));
     expect(ASSETS.map((asset) => `${asset.set}/${asset.id}`)).toEqual(files.sort());
+  });
+
+  test("has every badge of the set of badges, each with its color or none", () => {
+    const manifest = readFileSync(`${repository}libraries/assets/badges/manifest.yaml`, "utf8");
+    expect(BADGES).toHaveLength(manifest.split("\n").filter((line) => line.startsWith("  - ")).length);
+    expect(BADGES.find((badge) => badge.id === "postgresql")).toEqual({ id: "postgresql", name: "PostgreSQL", color: "#4169E1" });
+    expect(BADGES.find((badge) => badge.id === "aws")).toEqual({ id: "aws", name: "AWS" });
+    // A name with a quote or a backslash is read back as written.
+    expect(badgesOf('kind: badges\nassets:\n  - {id: "a", title: "Say \\"hi\\" \\\\ bye", color: "#000000", tags: [x, y]}\n')).toEqual([{ id: "a", name: 'Say "hi" \\ bye', color: "#000000" }]);
+    expect(() => badgesOf("kind: badges\nassets:\n  - {id: a}\n")).toThrow(/not written in the form/);
   });
 
   test("shows a product mark in its owner's color, and a concept in the theme's", () => {

@@ -11,8 +11,9 @@ summary: "Technology icons and company marks: sets by domain in one color with a
 # Design 27: Technology icons and brand marks
 
 *   **Status:** Drafted on 2026-12-12. Built in part the same day: Build step 1, Build
-    step 2 for the `messaging` set, and the technology icons of `lonely-chart/icons` in
-    place of the concept icons of Build step 3, with the changes of section 7.
+    step 2 for the `messaging` set, the technology icons of `lonely-chart/icons` in
+    place of the concept icons of Build step 3, and the name badges of `lonely-chart/badges`
+    for the products without a licensed logo, with the changes of section 7.
 *   **What works:** today, a document places the drawings of three official sets with
     `asset` ([decision record 35](../decisions/0035-a-document-places-an-asset-of-an-imported-set.md)),
     the studio's drawer offers them, and a maintainer imports an Excalidraw library as a new
@@ -434,6 +435,25 @@ starts. The stages are in the order an author meets them.
         first time a document asks for it.
     *   **The drawer** finds an asset by its title or identifier before its tags, so a search
         among 1,466 drawings shows the drawing it names first.
+*   **The name badges** are built on 2026-12-12, the second step of the brief. They change
+    Decisions 3 and 5, which named a product without a mark "in text", and
+    [decision record 41](../decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)
+    settles them ([the note](../../verification/2026-12-12-name-badges.md)):
+    *   **A product without a licensed logo is named by a badge.** `lonely-chart/badges`
+        holds 3,537 badges, each a product's name, bold, in the theme's typeface, on its
+        brand color, with the name in white or black, whichever reads on it. The names and
+        colors of 3,477 come from the data of Simple Icons 16.40.0, under CC0; no drawing of
+        Simple Icons is read.
+    *   **The products Simple Icons removed are named without a color.** AWS and its
+        services, Azure, Microsoft, Java, C#, OpenAI, Oracle and 17 others, 60 in all, have
+        badges drawn in the theme's colors. Decision 3 still holds for their logos and
+        colors.
+    *   **A set of a new kind.** A manifest gains `kind: badges`, whose entries have no file;
+        the plan's asset gains `badge`, with `name` and `color`, and a drawing with a frame
+        and no paths. `stroke` and `stroke-width` on a badge are the error `LCL-R062`.
+    *   **The drawer** shows the first 60 drawings of a set of more than 200 until a word is
+        typed, and the badges as wrapping pills at the size of its text.
+    *   **The budget** of Question 1 has 24 KB in gzip left after the badges.
 *   **Not built:**
     *   the `ai` set and the other domain sets of Contract 7, for the concepts the icons do
         not draw;

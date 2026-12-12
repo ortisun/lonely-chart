@@ -87,6 +87,7 @@ nav:
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
       - "The icon catalog": reference/icon-catalog.md
+      - "The badge catalog": reference/badge-catalog.md
       - "The diagram gallery": reference/diagram-gallery.md
       - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md

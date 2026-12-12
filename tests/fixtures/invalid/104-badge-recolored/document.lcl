@@ -1,0 +1,15 @@
+lcl: 1.0
+document:
+  id: badge-recolored
+  title: A badge given a color and a width of line
+
+imports:
+  - assets: lonely-chart/badges
+    version: 0.1.0
+
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: db, asset: badges.postgresql, at: [100, 100], size: [240, 56], stroke: accent}
+      - {id: cloud, asset: badges.aws, at: [400, 100], size: [120, 56], stroke-width: 4}

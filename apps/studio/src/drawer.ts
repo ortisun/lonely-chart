@@ -13,6 +13,18 @@ import { PASTE_OFFSET, freshName, takenNames } from "./clipboard.ts";
 /** The longer side of a box placed from the drawer, in scene units; the other keeps the drawing's proportions. */
 export const PLACED_SIDE = 120;
 
+/** The height of a badge placed from the drawer, in scene units; its width keeps its frame's proportions. */
+export const PLACED_BADGE_HEIGHT = 48;
+
+/**
+ * A set of more drawings than this shows only its first {@link SAMPLE} until a word is typed:
+ * drawing thousands of tiles makes the drawer slow to open, and nobody browses them all.
+ */
+export const LARGE_SET = 200;
+
+/** How many drawings a large set shows before a word is typed. */
+export const SAMPLE = 60;
+
 /** The step of the search for a free place, in scene units, and the gap kept around the boxes there. */
 export const FREE_STEP = 40;
 
@@ -60,14 +72,30 @@ export function searchAssets(sets: readonly OfferedSet[], query: string): FoundS
 }
 
 /**
+ * The assets a set shows in the drawer: all of them once a word is typed or when the set is
+ * small; otherwise the first {@link SAMPLE} of a set of more than {@link LARGE_SET}, with the
+ * number left out, which the drawer says.
+ *
+ * @example
+ * shownAssets({ set: badges, assets: badges.assets }, ""); // { shown: the first 60, more: 3477 }
+ */
+export function shownAssets(found: FoundSet, query: string): { shown: readonly OfferedAsset[]; more: number } {
+  if (query.trim() !== "" || found.assets.length <= LARGE_SET) return { shown: found.assets, more: 0 };
+  return { shown: found.assets.slice(0, SAMPLE), more: found.assets.length - SAMPLE };
+}
+
+/**
  * The size of a box that draws an asset: its longer side {@link PLACED_SIDE}, the other in the
- * proportions of the drawing's `viewBox`, in whole units.
+ * proportions of the drawing's `viewBox`, in whole units. A badge is {@link PLACED_BADGE_HEIGHT}
+ * high, so its name reads at the size of a label.
  *
  * @example
  * placedSize(server); // [101, 120] for a viewBox of 101 by 120
+ * placedSize(postgresql); // [182, 48] for a badge of 152 by 40
  */
 export function placedSize(asset: OfferedAsset): [number, number] {
   const [, , width, height] = asset.drawing.view_box;
+  if (asset.badge) return [Math.max(1, Math.round((width * PLACED_BADGE_HEIGHT) / Math.max(height, 1))), PLACED_BADGE_HEIGHT];
   const longer = Math.max(width, height, 1);
   return [Math.max(1, Math.round((width * PLACED_SIDE) / longer)), Math.max(1, Math.round((height * PLACED_SIDE) / longer))];
 }

@@ -92,6 +92,10 @@ pub struct Asset {
     /// theme's (decision record 38); absent for a drawing in the theme's color.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<crate::assets::Mark>,
+    /// For a badge, the name it shows and its color, drawn by the renderer in the frame of
+    /// the drawing, which has no paths (decision record 41); absent for a drawing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub badge: Option<crate::assets::Badge>,
     /// Its frame and its paths.
     pub drawing: crate::assets::Drawing,
 }
@@ -751,6 +755,7 @@ fn assets_of(root: &Node, views: &[View]) -> Vec<Asset> {
             license: found.license.clone(),
             attribution: found.attribution.clone(),
             mark: found.mark.clone(),
+            badge: found.badge.clone(),
             drawing: found.drawing.clone(),
         });
     }

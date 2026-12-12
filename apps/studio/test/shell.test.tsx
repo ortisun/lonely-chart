@@ -1548,12 +1548,21 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/messaging", "lonely-chart/shapes"]);
-    expect(tiles()).toHaveLength(1466);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/badges", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    // A large set shows its first 60 drawings, and says how many more a word finds.
+    expect(tiles()).toHaveLength(156);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-more")].map((each) => each.textContent)).toEqual(["And 3,477 more. Type a name to find one.", "And 1,370 more. Type a name to find one."]);
     // The mark of a product is drawn in its owner's color, and says whose mark it is.
     const kafka = tiles().find((each) => each.textContent === "Apache Kafka");
     expect(kafka?.querySelector("path")?.getAttribute("fill")).toBe("#231F20");
     expect(kafka?.getAttribute("title")).toBe("messaging.kafka, Apache-2.0, a mark of The Apache Software Foundation");
+    // A badge is the product's name on its color, in white or black, whichever reads on it.
+    const abb = tiles().find((each) => each.textContent === "ABB");
+    const pill = abb?.querySelector<HTMLElement>(".studio-drawer-pill");
+    expect(pill?.style.backgroundColor).toBe("rgb(255, 0, 15)");
+    expect(pill?.style.color).toBe("rgb(0, 0, 0)");
+    expect(abb?.getAttribute("title")).toBe("badges.abb, CC0-1.0, a badge");
+    expect(abb?.closest("ul")?.className).toBe("studio-drawer-pills");
     // The search field has the focus; a word keeps the drawings it begins a word of.
     const search = document.activeElement as HTMLInputElement;
     expect(search.tagName).toBe("INPUT");

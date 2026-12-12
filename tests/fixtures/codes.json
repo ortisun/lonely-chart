@@ -90,6 +90,7 @@
   "LCL-R051": {"pass": "resolution", "severity": "error", "title": "An override names an object of the document's own"},
   "LCL-R060": {"pass": "resolution", "severity": "error", "title": "An asset set does not exist"},
   "LCL-R061": {"pass": "resolution", "severity": "error", "title": "A product mark is given a color or a width of line"},
+  "LCL-R062": {"pass": "resolution", "severity": "error", "title": "A badge is given a color or a width of line"},
   "LCL-V001": {"pass": "semantic", "severity": "error", "title": "A component does not declare a transition"},
   "LCL-V002": {"pass": "semantic", "severity": "error", "title": "Bindings form a cycle"},
   "LCL-V003": {"pass": "semantic", "severity": "error", "title": "A scene cannot be reached"},

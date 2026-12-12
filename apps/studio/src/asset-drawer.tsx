@@ -5,11 +5,11 @@
 import type { OfferedAsset, OfferedSet } from "@lonely-chart/contracts";
 import { Field, IconButton } from "@lonely-chart/design-system";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
-import { MARK_MARGIN, markPlate } from "@lonely-chart/visual-runtime";
+import { MARK_MARGIN, badgeEdge, badgeInk, markPlate } from "@lonely-chart/visual-runtime";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
-import { ASSET_DRAG_TYPE, searchAssets } from "./drawer.ts";
+import { ASSET_DRAG_TYPE, searchAssets, shownAssets } from "./drawer.ts";
 
 /** What the drawer shows and what it does. */
 export interface AssetDrawerProps {
@@ -55,6 +55,22 @@ export function draggedAsset(sets: readonly OfferedSet[], text: string): { set: 
   const set = sets.find((each) => each.name === name);
   const asset = set?.assets.find((each) => each.id === id);
   return set && asset ? { set, asset } : null;
+}
+
+/**
+ * A badge in a tile, as the canvas draws it: the product's name on its color in black or white,
+ * outlined where the drawer's surface would hide it, or a badge of the text color when the
+ * product has no color (decision record 41). The name is written at the size of the drawer's
+ * text, so a long one stays as readable as a short one.
+ */
+function Pill({ name, color, colors }: { readonly name: string; readonly color: string | undefined; readonly colors: PlateColors | null }) {
+  const edged = color === undefined || (colors !== null && badgeEdge(color, colors.behind));
+  const style = color === undefined ? undefined : { backgroundColor: color, color: badgeInk(color) };
+  return (
+    <span className={`studio-drawer-pill${edged ? " studio-drawer-pill-edged" : ""}`} style={style}>
+      {name}
+    </span>
+  );
 }
 
 /**
@@ -134,34 +150,49 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
           <p className="studio-visually-hidden" role="status">
             {query.trim() ? `${count} ${count === 1 ? "asset matches" : "assets match"}.` : ""}
           </p>
-          {found.map(({ set, assets }) => (
-            <section key={set.name} className="studio-drawer-set" aria-label={set.name}>
-              <h3 className="studio-drawer-set-name">
-                {set.name} <span className="studio-muted">{set.version}</span>
-              </h3>
-              <ul className="studio-drawer-grid">
-                {assets.map((asset) => (
-                  <li key={asset.id}>
-                    <button
-                      type="button"
-                      className="studio-drawer-tile"
-                      draggable
-                      aria-describedby="studio-drawer-hint"
-                      title={`${set.alias}.${asset.id}, ${asset.license}${asset.mark ? `, a mark of ${asset.mark.owner}` : ""}`}
-                      onClick={() => onPlace(set, asset)}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData(ASSET_DRAG_TYPE, dragText(set, asset));
-                        event.dataTransfer.effectAllowed = "copy";
-                      }}
-                    >
-                      <Preview asset={asset} colors={colors} />
-                      <span className="studio-drawer-tile-title">{asset.title}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          {found.map((each) => {
+            const { set } = each;
+            const { shown, more } = shownAssets(each, query);
+            return (
+              <section key={set.name} className="studio-drawer-set" aria-label={set.name}>
+                <h3 className="studio-drawer-set-name">
+                  {set.name} <span className="studio-muted">{set.version}</span>
+                </h3>
+                <ul className={shown.every((asset) => asset.badge) ? "studio-drawer-pills" : "studio-drawer-grid"}>
+                  {shown.map((asset) => (
+                    <li key={asset.id}>
+                      <button
+                        type="button"
+                        className="studio-drawer-tile"
+                        draggable
+                        aria-describedby="studio-drawer-hint"
+                        title={`${set.alias}.${asset.id}, ${asset.license}${asset.mark ? `, a mark of ${asset.mark.owner}` : asset.badge ? ", a badge" : ""}`}
+                        onClick={() => onPlace(set, asset)}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(ASSET_DRAG_TYPE, dragText(set, asset));
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                      >
+                        {asset.badge ? (
+                          <Pill name={asset.badge.name} color={asset.badge.color ?? undefined} colors={colors} />
+                        ) : (
+                          <>
+                            <Preview asset={asset} colors={colors} />
+                            <span className="studio-drawer-tile-title">{asset.title}</span>
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {more > 0 ? (
+                  <p className="studio-drawer-more studio-muted">
+                    And {more.toLocaleString("en")} more. Type a name to find one.
+                  </p>
+                ) : null}
+              </section>
+            );
+          })}
         </>
       )}
     </aside>

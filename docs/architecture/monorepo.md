@@ -106,13 +106,15 @@ modules of `crates/lcl` until they need to be more.
 
 ### The asset bank
 
-`libraries/assets/` holds what an author drags onto a canvas. Five sets exist, each at 0.1.0
+`libraries/assets/` holds what an author drags onto a canvas. Six sets exist, each at 0.1.0
 ([the asset sets](../reference/assets.md)). Three are drawn for the project: `shapes/` with
 11 shapes, `annotations/` with 9 marks and `infrastructure/` with 8 drawings. `icons/` holds
 1,430 technology icons of Tabler Icons under MIT, with the text of that license
 ([decision record 40](decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `messaging/`
 holds 7 concepts drawn for the project and the official logo of Apache Kafka, drawn in its
-owner's color ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). They are compiled into
+owner's color ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). `badges/` holds
+no file: its manifest names 3,537 products, each drawn as its name on its brand color
+([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). They are compiled into
 the compiler, and a document places one after importing its set, as `asset:
 infrastructure.server` ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)); the asset drawer of the
 studio shows them and places them. The build script of `crates/lcl` lists the folders, so a
@@ -122,6 +124,7 @@ new set needs no line of code.
 |---|---|---|
 | `shapes/` | Geometric and diagram shapes and block arrows. Exists since 2026-12-11 | Drawn for the project, in `currentColor` so the theme colors them |
 | `annotations/` | Callouts, braces, rings, pointers, check and cross marks. Exists since 2026-12-11 | Drawn for the project, in `currentColor` |
+| `badges/` | Badges, the names and brand colors of products, with no file. Exists since 2026-12-12 | The data of Simple Icons 16.40.0 under CC0, imported by `tools/import_badges.py`, and 60 products named by the project without a color |
 | `icons/` | Technology icons: computers, devices, servers, databases, code, version control, charts, systems and files of a type. Exists since 2026-12-12 | The outline icons of Tabler Icons 3.57.0 under MIT, imported by `tools/import_tabler_icons.py`, without its category Brand |
 | `messaging/`, `cloud/`, `databases/`, `ai/`, `languages/`, `design/`, `containers/` | The concepts of each domain the icons do not draw, and the marks of its products, one set a domain | `messaging/` exists since 2026-12-12; the others are planned in [design 27](designs/27-technology-icons-and-brand-marks.md): concepts drawn for the project, and each mark as its owner publishes it, read at the owner's files and rules first, under the mark's own license. No set is fetched: an icon its owner allows only in diagrams, such as the official AWS icons, enters a set of the author's own in a story, never the bank |
 | `illustrations/` | Larger drawings used by templates and golden presentations | Drawn for the project |
@@ -275,6 +278,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `icons/`, 1,430 technology icons of Tabler Icons, and the list of sets written by the compiler's build script ([decision record 40](decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | The set `messaging/`, with the first product mark ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

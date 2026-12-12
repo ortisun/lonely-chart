@@ -10,13 +10,14 @@ summary: "Import an asset set, draw a box of a canvas view with one of its drawi
 
 The asset sets of `libraries/assets/` hold drawings an author places in a story: shapes,
 marks that point and group, infrastructure such as a server, a user or a lock, 1,430
-technology icons, and the concepts and products of messaging, such as a topic or Apache
-Kafka. You
+technology icons, the concepts and products of messaging, such as a topic or Apache
+Kafka, and the badges of 3,537 products, each its name on its color. You
 import a set once at the top of a document and draw a box with one of its drawings, so a
 server looks like a server without a picture of your own. This page imports
 `lonely-chart/infrastructure`, draws three boxes with it, and corrects what the compiler
 reports when a name is wrong. Its last sections draw a technology with an icon of
-`lonely-chart/icons` and show a product by its mark, which is drawn in its owner's color.
+`lonely-chart/icons`, show a product by its mark, which is drawn in its owner's color, and
+name a product with a badge of `lonely-chart/badges`.
 
 ## What it does
 
@@ -277,9 +278,84 @@ Played in the light theme, the Kafka mark is black on the canvas. In the dark th
 would vanish, with 1.1 to 1 against the canvas, so it stands on a light plate, still black
 ([the note](../../verification/2026-12-12-product-marks.md)).
 
-A product whose owner does not let others show its logo has no mark in a set. Show it with a
-concept and its name: RabbitMQ as `{asset: messaging.queue, text: RabbitMQ}`, and Amazon SQS
-the same way. The set's README lists the products left out and why.
+A product whose owner does not let others show its logo has no mark in a set. Name it with a
+badge, as the next section does, or show it with a concept and its name: RabbitMQ as
+`{asset: messaging.queue, text: RabbitMQ}`. The set's README lists the products left out and
+why.
+
+## Name a product with a badge
+
+Most products have no logo the project may show: only 116 of the 3,477 logos of Simple Icons
+carry a license it allows. A badge names the product instead: its name, bold, in the theme's
+typeface, on the product's brand color, like a badge of shields.io. It draws no logo, so any
+product can have one ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
+`lonely-chart/badges` holds 3,537, listed in [the badge catalog](../../reference/badge-catalog.md).
+
+1.  Import the set of badges:
+
+    ```yaml
+    imports:
+      - assets: lonely-chart/badges
+        version: 0.1.0
+    ```
+
+2.  Find the badge's identifier: the product's name in lowercase words joined by `-`, such
+    as `postgresql`, `apache-kafka`, `node-js` or `c-sharp`. The catalog lists every one,
+    and the studio's drawer finds one by its name.
+
+3.  Draw a box with the badge. Make it wide and low, about four times as wide as it is high:
+    the badge keeps its own proportions in the box and is as round as it is high. Give it no
+    `stroke` and no `stroke-width`. A badge holds the product's name, so the box needs no
+    `text`; a `text` stands under it, as under any asset:
+
+    ```yaml
+    - {entity: store, asset: badges.postgresql, at: [620, 80], size: [240, 56]}
+    - {entity: service, asset: badges.python, at: [80, 190], size: [200, 56], text: Orders service}
+    ```
+
+4.  Name a product of Amazon, Microsoft, Oracle or OpenAI the same way, such as `badges.aws`,
+    `badges.amazon-s3`, `badges.microsoft-azure`, `badges.java` or `badges.openai`. Their
+    owners asked Simple Icons to remove their logos, so the project gives them no color: their
+    badges are drawn in the theme's colors.
+
+Fixture 103, `tests/fixtures/valid/103-name-badges/document.lcl`, names an orders service in
+Python that writes to PostgreSQL and publishes to Apache Kafka, on AWS. Copied into a folder
+of its own and built:
+
+```bash
+lonely-chart validate document.lcl
+lonely-chart build document.lcl
+```
+
+```text
+Checked 1 file: no problems.
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan carries each badge with its name and its color, and a drawing with a frame and no
+paths:
+
+```json
+{
+  "id": "badges.postgresql",
+  "set": "lonely-chart/badges",
+  "version": "0.1.0",
+  "title": "PostgreSQL",
+  "license": "CC0-1.0",
+  "badge": {"name": "PostgreSQL", "color": "#4169E1"},
+  "drawing": {"view_box": [0.0, 0.0, 152.0, 40.0], "stroke_width": 0.0, "paths": []}
+}
+```
+
+Played, each name is in white or black, whichever reads on its color: white on the blue of
+PostgreSQL and on the near-black of Kafka. On the dark canvas the near-black badge of Kafka
+would not stand out, so it takes an outline of the theme's line. AWS, without a color, is a
+box of the theme ([the note](../../verification/2026-12-12-name-badges.md)).
+
+![The badges of Python, PostgreSQL, Apache Kafka and AWS, with arrows INSERT and OrderPlaced, in the light theme](../../assets/libraries/badges-canvas-light.jpg)
+
+![The same canvas in the dark theme: Kafka's badge is outlined](../../assets/libraries/badges-canvas-dark.jpg)
 
 ## When it goes wrong
 
@@ -298,6 +374,7 @@ error[LCL-R001]: `check` names no asset set. Write it after the alias of its set
 | `LCL-R060` There is no asset set | The name is not one the compiler holds | Use the name the message offers, or one of [the asset sets](../../reference/assets.md) |
 | `LCL-R001` The asset set imported as `x` has no asset | The set holds no drawing of that name | Use the nearest name the message offers |
 | `LCL-S017` An appearance is drawn by its `shape` or by an `asset` | The appearance also writes `shape`, `fill`, `from`, `to`, `connector` or `relation` | Remove the key the message names |
+| `LCL-R062` A badge takes no `stroke` | The appearance is drawn by a badge, which is drawn on its product's color | Remove the `stroke` or `stroke-width`; to color the box, draw it with an icon and name the product in `text` |
 | `LCL-R061` A mark takes no `stroke` | The appearance is drawn by the mark of a product, which is drawn in its owner's color and width | Remove the `stroke` or `stroke-width`; to color the box, draw it with a concept of the set and name the product in `text` |
 | `LCL-S018` An import brings one thing | An import names a library and a set at once | Write one import for each |
 
@@ -310,6 +387,8 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 *   **An asset is a box of a canvas view.** A Mermaid view draws its own boxes, and a
     relation is a line, so neither takes an asset.
 *   **One color a drawing.** Every path takes the stroke; a drawing is never in two colors.
+*   **A badge shows a name, not a logo.** Its name is the product's as the catalog writes
+    it, in the theme's typeface; a badge of another wording is not built.
 *   **No change of drawing in a scene.** `set-state` changes the text of a component, not
     the asset of a box.
 
@@ -318,6 +397,8 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 *   [The asset sets](../../reference/assets.md): every set, its rules and its drawings.
 *   [The icon catalog](../../reference/icon-catalog.md): every icon of `lonely-chart/icons`
     with its tags.
+*   [The badge catalog](../../reference/badge-catalog.md): every badge of
+    `lonely-chart/badges` with its color.
 *   [Add an asset to a set](../libraries/add-an-asset.md): draw a new one and check it.
 *   [Use a component from a library](use-a-library.md): the import of a library, which an
     import of a set follows.
@@ -327,6 +408,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | "Show a product by its mark", with fixtures 100 and 101 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Written, with fixtures 60 to 63 ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

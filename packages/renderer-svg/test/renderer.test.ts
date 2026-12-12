@@ -472,6 +472,76 @@ describe("the SVG renderer", () => {
     expect(element.querySelector('[data-key="broker"] g > path')?.getAttribute("fill")).toBe("#231F20");
   });
 
+  test("draws a badge as the product's name on its color, in black or white, outlined where the canvas hides it", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["name-badges"] as string) as Plan);
+    const drawn = (tokensOfTheme: typeof tokens) => {
+      const element = svg();
+      const renderer = createRenderer(element, themeFromTokens(tokensOfTheme));
+      renderer.setViewport(1000, 460);
+      renderer.render(frameAt(index, { story: "main", path: ["order"], timeMs: 5000 }));
+      return element;
+    };
+    const light = drawn(tokens);
+    const postgres = light.querySelector('[data-key="store"] g');
+    const box = postgres?.querySelector("rect");
+    const name = postgres?.querySelector("text");
+    // The blue of PostgreSQL, with the name in white, which has 5.0:1 on it.
+    expect(box?.getAttribute("fill")).toBe("#4169E1");
+    expect(name?.textContent).toBe("PostgreSQL");
+    expect(name?.getAttribute("fill")).toBe("#FFFFFF");
+    expect(name?.getAttribute("stroke")).toBe("none");
+    // The blue stands out from the light canvas, so the badge has no outline.
+    expect(box?.getAttribute("stroke")).toBe("none");
+    // The badge keeps the proportions of its frame, 152 by 40, inside the box of 240 by 56,
+    // and is as round as it is high.
+    const [x = 0, width = 0, height = 0] = ["x", "width", "height"].map((key) => Number(box?.getAttribute(key)));
+    expect(height).toBe(56);
+    expect(width).toBeCloseTo((152 / 40) * 56, 0);
+    expect(x).toBeCloseTo((240 - width) / 2, 0);
+    expect(box?.getAttribute("rx")).toBe("28");
+    // AWS has no color of its own: a box of the theme, with the name in the theme's text.
+    const aws = light.querySelector('[data-key="cloud"] g');
+    expect(aws?.querySelector("rect")?.getAttribute("fill")).toBe(theme.nodeFill);
+    expect(aws?.querySelector("rect")?.getAttribute("stroke")).toBe(theme.nodeStroke);
+    expect(aws?.querySelector("text")?.getAttribute("fill")).toBe(theme.text);
+    // A badge has no paths.
+    expect(postgres?.querySelector("path")).toBeNull();
+
+    // On the dark canvas the near-black of Kafka has 1.1:1, so the badge takes an outline; its
+    // name stays white.
+    const dark = drawn(darkTokens);
+    const kafka = dark.querySelector('[data-key="events"] g');
+    expect(kafka?.querySelector("rect")?.getAttribute("fill")).toBe("#231F20");
+    expect(kafka?.querySelector("rect")?.getAttribute("stroke")).toBe(themeFromTokens(darkTokens).nodeStroke);
+    expect(kafka?.querySelector("text")?.getAttribute("fill")).toBe("#FFFFFF");
+    expect(light.querySelector('[data-key="events"] g rect')?.getAttribute("stroke")).toBe("none");
+  });
+
+  test("rings a badge in the spotlight, and draws a drawing again after a badge in the same box", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["name-badges"] as string) as Plan);
+    const frame = frameAt(index, { story: "main", path: ["order"], timeMs: 5000 });
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(1000, 460);
+    renderer.render({ ...frame, nodes: frame.nodes.map((node) => (node.key === "store" ? { ...node, focus: true } : node)) });
+    const box = element.querySelector('[data-key="store"] g > rect');
+    expect(box?.getAttribute("stroke")).toBe(theme.spotlight);
+    expect(box?.getAttribute("fill")).toBe("#4169E1");
+    // The same box, now drawn by a drawing: the badge's name is gone and its paths are drawn.
+    const drawing = { view_box: [0, 0, 10, 10] as [number, number, number, number], stroke_width: 1, paths: [{ d: "M0 0 L10 10", filled: false, stroked: true }] };
+    renderer.render({
+      ...frame,
+      nodes: frame.nodes.map((node) => {
+        if (node.key !== "store") return node;
+        const { badge: _, ...rest } = node;
+        return { ...rest, drawing };
+      }),
+    });
+    const group = element.querySelector('[data-key="store"] g');
+    expect(group?.querySelector("text")).toBeNull();
+    expect(group?.querySelector("path")?.getAttribute("d")).toBeTruthy();
+  });
+
   test("refuses the drawing of an asset that holds path data the compiler does not write", () => {
     expect(fitted("M0 0 L10 10 Z", "shapes.box", 2, 5, 0)).toBe("M5 0 L25 20 Z");
     expect(() => fitted("M0 0 A5 5 0 0 1 10 10", "shapes.box", 1, 0, 0)).toThrow('The drawing of the asset "shapes.box" holds path data the renderer does not draw');

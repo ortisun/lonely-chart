@@ -225,6 +225,36 @@ button:focus-visible {
 }
 
 /* The owner of a product mark, under the name a document writes. */
+/* A badge: a product's name on its color, as the canvas draws it (decision record 41). */
+.sr-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sr-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.sr-badge-plain,
+.sr-badge-edged {
+  border-color: var(--lc-text);
+}
+
+.sr-badge-plain {
+  color: var(--lc-text);
+}
+
 .sr-mark-owner {
   display: block;
   margin-top: 4px;

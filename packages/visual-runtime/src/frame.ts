@@ -1,4 +1,4 @@
-import type { Appearance, Drawing, Mark as ProductMark } from "@lonely-chart/contracts";
+import type { Appearance, Badge, Drawing, Mark as ProductMark } from "@lonely-chart/contracts";
 
 import { lerp } from "./easing.ts";
 import type { Mark } from "./marks.ts";
@@ -88,6 +88,11 @@ export interface NodeFrame {
    * and never in the theme's color (decision record 38).
    */
   readonly productMark?: ProductMark;
+  /**
+   * For a badge, the product's name and its color, which the renderer draws in the frame of
+   * the drawing, a rounded box of the color with the name in black or white (decision record 41).
+   */
+  readonly badge?: Badge;
 }
 
 /** What the renderer draws at one moment. */
@@ -378,7 +383,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}) } : {}),
+    ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }
 

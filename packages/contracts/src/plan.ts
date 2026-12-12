@@ -214,6 +214,11 @@ export interface Asset {
    * The text a story that shows it must show, for an asset under CC BY 4.0.
    */
   attribution?: string | null;
+  /**
+   * For a badge, the name it shows and its color, drawn by the renderer in the frame of
+   * the drawing, which has no paths (decision record 41); absent for a drawing.
+   */
+  badge?: Badge | null;
   drawing: Drawing;
   /**
    * The name the appearances write, `alias.identifier`, such as `infrastructure.server`.
@@ -240,6 +245,25 @@ export interface Asset {
    * The version of the set the compiler holds.
    */
   version: string;
+}
+/**
+ * A badge: a product shown by its name, in the theme's typeface, on its brand color, which
+ * draws no logo (decision record 41). The renderer fills the frame of the badge's drawing
+ * with the color and writes the name in black or white, whichever reads on it.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Badge".
+ */
+export interface Badge {
+  /**
+   * The product's brand color, `#` and six uppercase hexadecimal digits; absent for a
+   * product the project names without a color, which is drawn in the theme's colors.
+   */
+  color?: string | null;
+  /**
+   * The name the badge shows, such as `PostgreSQL`.
+   */
+  name: string;
 }
 /**
  * Its frame and its paths.
