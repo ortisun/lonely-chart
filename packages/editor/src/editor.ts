@@ -77,6 +77,13 @@ export interface EditOptions {
   readonly group?: string;
   /** The selection after the edit; the selection before it when absent. */
   readonly selectionAfter?: readonly string[];
+  /**
+   * Refuse the edit when it gives the document an error it did not have, such as a reference
+   * to something it removes: the session undoes it at once, nothing is told or kept, and the
+   * outcome carries the compiler's message of the first new error. For a surface that must
+   * never leave the document broken, such as a delete on the canvas.
+   */
+  readonly keepValid?: boolean;
 }
 
 /** The editor's core. */
@@ -114,6 +121,24 @@ export interface Editor {
    * replays those it did not make itself. Gives the function that stops it.
    */
   onSplices(listener: (splices: readonly Splice[], origin: Origin) => void): () => void;
+}
+
+/** The first error of `after` that `before` does not have, by its code and its message; null when there is none. */
+function newError(before: readonly Reported[], after: readonly Reported[]): Reported | null {
+  const known = new Map<string, number>();
+  for (const each of before) {
+    if (each.severity !== "error") continue;
+    const name = `${each.code} ${each.message}`;
+    known.set(name, (known.get(name) ?? 0) + 1);
+  }
+  for (const each of after) {
+    if (each.severity !== "error") continue;
+    const name = `${each.code} ${each.message}`;
+    const left = known.get(name) ?? 0;
+    if (left === 0) return each;
+    known.set(name, left - 1);
+  }
+  return null;
 }
 
 /** The pause, in milliseconds, under which typing joins the entry before it. */
@@ -189,9 +214,16 @@ export function createEditor(session: CompilerSession, options: { readonly now?:
     if (operations.length === 0) return { applied: true, splices: [] };
     const answer = await session.apply({ operations: [...operations], acceptUnparsed: how.acceptUnparsed });
     if (!answer.applied) return { applied: false, message: answer.refused?.message ?? "The edit was refused." };
+    const inverse = answer.applied.inverse.operations;
+    if (how.keepValid) {
+      const added = newError(state.diagnostics, answer.applied.diagnostics);
+      if (added) {
+        await session.apply({ operations: [...inverse], acceptUnparsed: true });
+        return { applied: false, message: added.message };
+      }
+    }
     const selectionBefore = state.selection;
     const selectionAfter = how.selectionAfter ?? selectionBefore;
-    const inverse = answer.applied.inverse.operations;
     const splices = absorb(answer.applied, how.origin);
     if (inverse.length > 0) {
       const time = now();

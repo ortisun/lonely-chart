@@ -211,6 +211,28 @@ describe("the entries of the history", () => {
     expect(editor.getState().diagnostics[0]?.severity).toBe("error");
   });
 
+  test("with keepValid, refuses an edit that adds an error, with the compiler's message, leaving no trace", async () => {
+    const editor = await opened({ now: 0 });
+    const told: string[] = [];
+    editor.onSplices((splices) => told.push(...splices.map((splice) => splice.text)));
+    const before = editor.getState();
+    // Removing the only entity leaves its list with no value, an error the document did not have.
+    const outcome = await editor.edit([{ op: "remove", path: "model/entities/pod" }], { origin: "canvas", keepValid: true });
+    expect(outcome.applied).toBe(false);
+    expect(!outcome.applied && outcome.message).toMatch(/^`entities` has no value\./);
+    expect(editor.getState()).toBe(before);
+    expect(editor.getState().canUndo).toBe(false);
+    expect(told).toEqual([]);
+    // The session holds the text before the edit: the next edit applies to it.
+    const next = await editor.edit([{ op: "set", path: "document/title", value: { text: "z" } }], { origin: "inspector", keepValid: true });
+    expect(next.applied).toBe(true);
+    expect(editor.getState().source).toBe(source.replace("title: y", "title: z"));
+    // Without keepValid the same edit is applied, error and all.
+    const broken = await editor.edit([{ op: "remove", path: "model/entities/pod" }], { origin: "canvas" });
+    expect(broken.applied).toBe(true);
+    expect(editor.getState().diagnostics.some((each) => each.severity === "error")).toBe(true);
+  });
+
   test("takes in the file on disk as one entry, and tells the code editor every change", async () => {
     const editor = await opened({ now: 0 });
     const seen: string[] = [];
