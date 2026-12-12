@@ -353,7 +353,7 @@ describe("the code", () => {
 });
 
 describe("the keys between regions", () => {
-  test("F6 goes from the top bar to the canvas and back, Shift F6 the other way", async () => {
+  test("F6 goes from the top bar to the code and the canvas and back, Shift F6 the other way, skipping folded code", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
@@ -377,6 +377,17 @@ describe("the keys between regions", () => {
     expect(top.getAttribute("aria-label")).toBe("Top bar");
     expect(code.getAttribute("aria-label")).toBe("Code");
     expect(canvas.getAttribute("aria-label")).toBe("Canvas");
+    // Folded, the code is skipped: the focus goes from the top bar to the canvas.
+    const toggle = host.querySelector("header [aria-label='Code']") as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    expect(code.hidden).toBe(true);
+    top.focus();
+    await press();
+    expect(document.activeElement).toBe(canvas);
+    await press(true);
+    expect(document.activeElement).toBe(top);
   });
 
   test("opens the problems from the count, each with its code and its line", async () => {
