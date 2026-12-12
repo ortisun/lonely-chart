@@ -24,7 +24,7 @@ synonyms for them. The entries are in alphabetical order.
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
-| Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
+| Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document and the files its views name, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Chrome DevTools Protocol | The messages over a WebSocket by which a program drives Google Chrome: opens pages, runs scripts in them and hears what they report. The browser playthrough drives Chrome with it ([the runtime and the player](../architecture/runtime-and-player.md#the-browser-playthrough)). |
@@ -56,8 +56,8 @@ synonyms for them. The entries are in alphabetical order.
 | Layer | A file that contributes to a document. An override layer changes named properties of objects defined in another layer. |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
-| Lockfile | The file that pins the exact version and checksum of everything a document imports. |
-| Manifest | The `manifest.yaml` of an asset set: its name, version and license, and one entry for each file with its title, tags and sha256 checksum. `make assets` compares it with the files ([the asset sets](assets.md)). |
+| Lockfile | What pins the exact version and checksum of everything a document imports. A bundle carries it as the `imports` of its manifest; a lockfile beside a document is not built. |
+| Manifest | The `manifest.yaml` of an asset set: its name, version and license, and one entry for each file with its title, tags and sha256 checksum. `make assets` compares it with the files ([the asset sets](assets.md)). The `manifest.yaml` of a bundle is its first file: every other file with its size and SHA-256, and each imported library locked to its version and the SHA-256 of its text ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | Mark | What a frame of a timeline holds for the renderer: a path, a text or an image, with a key that is the same from frame to frame. A story gives nodes; a timeline gives marks ([the animation engine](../architecture/animation-engine.md)). |
 | Mobject | An object of the animation engine, named as in Manim: points in space, a look, and objects inside it. A `VMobject` is a path of cubic Bézier curves with a fill and a stroke ([the animation engine](../architecture/animation-engine.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
@@ -115,6 +115,7 @@ synonyms for them. The entries are in alphabetical order.
 |---|---|
 | 2026-12-12 | Digest of a document, with the save of `serve`. |
 | 2026-12-12 | History of the editor, with the editor's core. |
+| 2026-12-12 | Bundle, rewritten as built; the manifest of a bundle under Manifest; Lockfile, as a bundle carries it. |
 | 2026-12-12 | Didactic pass, and New thing. |
 | 2026-12-12 | Session of the compiler and Splice, with the session in WebAssembly. |
 | 2026-12-12 | Route. |

@@ -162,7 +162,7 @@ fn write(session: &Session, request: &Request, wanted: &str) -> Reply {
         Err(_) if !created => return not_found(),
         _ => {}
     }
-    if let Err(error) = crate::replace_file(&file, &new_text) {
+    if let Err(error) = crate::replace_file(&file, new_text.as_bytes()) {
         return text(500, &format!("The document could not be written: {error}."));
     }
     json(

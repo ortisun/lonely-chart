@@ -12,7 +12,9 @@ This page lists every command of `lonely-chart`, the command line of the product
 arguments, what it prints and its exit status. It is complete: a command that is not on
 this page is not built. The commands are in the order a person uses them;
 [Check a document](../guide/language/check-a-document.md) explains `validate` with a worked
-example, [Build a plan](../guide/language/build-a-plan.md) explains `build`, and
+example, [Build a plan](../guide/language/build-a-plan.md) explains `build`,
+[Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)
+explains `build --package` and `unpack`, and
 [Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains `serve`.
 
 ## How to read an entry
@@ -40,10 +42,10 @@ Checks documents of LCL and prints each diagnostic where it is.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart validate <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed |
-| **Output** | Each diagnostic, then the line `Checked <n> files: ...`, to the standard output. A problem with the path, to the standard error |
-| **Exit status** | `0` when no document has an error; `1` when one has; `2` when the path does not exist, holds no `.lcl` file or cannot be read |
-| **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Writes nothing |
+| **Arguments** | `<path>`: a `.lcl` file, a folder, or a bundle `.lcpkg`. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed. A bundle is checked whole, then its document is compiled against the files it holds |
+| **Output** | Each refusal of a bundle, each diagnostic, then the line `Checked <n> files: ...`, to the standard output. A problem with the path, to the standard error |
+| **Exit status** | `0` when no document or bundle has an error; `1` when one has; `2` when the path does not exist, holds no `.lcl` file or cannot be read |
+| **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Reads a bundle only when it is a regular file of at most 67,108,864 bytes; a larger one is refused with `LCL-R024` from its size, unread. Writes nothing |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) |
 
 Each document is compiled by every pass of [the compiler](../architecture/compiler.md),
@@ -107,7 +109,7 @@ Rewrites documents of LCL in the canonical form, keeping their meaning and their
 | | |
 |---|---|
 | **Syntax** | `lonely-chart fmt [--check] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--check`: write nothing, list the documents that are not in the canonical form |
 | **Output** | `Formatted <file>.` for each file changed, or with `--check` `<file> is not in the canonical form.`, then the line `Checked <n> files: ...`, to the standard output. A document the parser refuses, and a problem with the path, to the standard error |
 | **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no `.lcl` file or cannot be read or written |
@@ -143,13 +145,13 @@ with `--html` the offline file of each, a page that plays the story with no netw
 
 | | |
 |---|---|
-| **Syntax** | `lonely-chart build [--html] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it |
-| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network |
-| **Output** | Each diagnostic as `validate` prints it, `Wrote <file>.` for each plan and each offline file written, then the line `Checked <n> files: ... Built <n> plans.`, to the standard output. A problem with the path or with a plan file, to the standard error |
-| **Exit status** | `0` when every document has a plan; `1` when a document has an error, and so no plan; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a plan cannot be written |
-| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither |
-| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md) |
+| **Syntax** | `lonely-chart build [--html] [--package] <path>` |
+| **Arguments** | `<path>`: a `.lcl` file, a folder, searched as `validate` searches it, or a bundle `.lcpkg`, checked as `validate` checks it |
+| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document and the files its views name; refused with the status 2 when `<path>` is a bundle |
+| **Output** | Each refusal and diagnostic as `validate` prints it, `Wrote <file>.` for each plan, offline file and bundle written, then the line `Checked <n> files: ... Built <n> plans.`, or with `--package` `Built <n> plans and <n> bundles.`, to the standard output. A problem with the path or with a file to write, to the standard error |
+| **Exit status** | `0` when every document has a plan, and with `--package` a bundle; `1` when a document has an error, and so no plan, or a file it names cannot be packed; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a file cannot be written |
+| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither. With `--package`, each file a view names is read from the document's folder only when every part of its path is a folder or, last, a regular file, and none is a symbolic link (`LCL-R032`); the bundle is written as the plan is. The plan of a bundle is written beside the bundle, as `<name>.plan.json` |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md); `--package` and bundles as the path on 2026-12-12, by [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
 
 The plan holds every view, every step of every scene with its start and duration in
 milliseconds, and the defaults the document leaves out; [the plan](plan.md) lists every
@@ -188,6 +190,54 @@ allows its own script and style sheet and nothing else. The same document gives 
 bytes. [The player](player.md#the-offline-file) describes the page, and
 [Share a story as one file](../guide/player/share-a-story-as-one-file.md) shows it used.
 
+With `--package`, each plan is followed by its bundle. Run on a copy of fixture 11 in a
+folder `payment-flow`:
+
+```bash
+lonely-chart build --package payment-flow/document.lcl
+```
+
+```text
+Wrote `payment-flow/document.plan.json`.
+Wrote `payment-flow/document.lcpkg`.
+Checked 1 file: no problems. Built 1 plan and 1 bundle.
+```
+
+The bundle is a ZIP whose first file, `manifest.yaml`, lists every other file with its size
+and SHA-256 and locks each imported library; then come `document.lcl` and the files its
+views name, and nothing else. The same document and files give the same bytes. A file that
+cannot be packed is reported with its code, and the line ends with
+`Built 1 plan and 0 bundles; 1 document has no bundle.`
+
+## Bundles
+
+### `unpack`
+
+Checks a bundle whole, then writes its document and the files it holds into a new folder.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart unpack <bundle> <folder>` |
+| **Arguments** | `<bundle>`: a bundle, `.lcpkg`. `<folder>`: the folder to make; it must not exist, and its parent must |
+| **Output** | Each refusal or warning of the bundle, then `Checked 1 bundle: no problems. Unpacked <n> files into <folder>.`, or `Checked 1 bundle: <counts>. Unpacked nothing.`, to the standard output. A folder that exists or cannot be made, and a problem with the bundle file, to the standard error |
+| **Exit status** | `0` when the files are written; `1` when the bundle has an error, and nothing is written; `2` when the bundle cannot be read, the folder exists or cannot be made, or a file cannot be written |
+| **Files** | Reads the bundle as `validate` does, and checks it whole in memory before anything is written. Makes `<folder>`, then creates each file new inside it, so that no link can be waiting there. Writes `document.lcl` and the files the document names, not `manifest.yaml`, which `build --package` writes again. When a file cannot be written, the folder is removed |
+| **Since** | 2026-12-12, [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
+
+On another machine, with the bundle written above copied as `payment-flow.lcpkg`:
+
+```bash
+lonely-chart unpack payment-flow.lcpkg payment-flow
+```
+
+```text
+Checked 1 bundle: no problems. Unpacked 2 files into `payment-flow`.
+```
+
+Unpacking again into the same folder prints
+`` `payment-flow` exists. Give the name of a new folder: `unpack` writes into nothing that exists. ``
+to the standard error and ends with the status 2.
+
 ## Playing
 
 ### `serve`
@@ -198,7 +248,7 @@ each document when its page is asked for.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart serve [--port <port>] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/` and a line on how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
@@ -257,17 +307,16 @@ and the status 2.
 
 ## Not built
 
-The option `--package` of `build`, which writes a bundle of sources, assets and checksums
-(contract 5), not the offline file of `--html`, is specified in
-[design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md). Until it is
-built the command line refuses it, with the status 2. `serve` hosts the player; the studio it
-will also host is not built.
+A bundle of a library, `.lclib`, is not built: `build --package` packs a presentation.
+`serve` hosts the player; the studio it will also host is not built, and `serve` does not
+open a bundle.
 
 ## History
 
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |
+| 2026-12-12 | Bundles: `build --package` writes `<name>.lcpkg`, `validate` and `build` take a bundle, and `unpack` writes its files into a new folder ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | `build examples` writes the plans of the two golden presentations. |
 | 2026-12-11 | The example of `validate` on a folder counts fixture 44, the title of a scene. |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
