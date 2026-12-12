@@ -38,6 +38,7 @@ flowchart LR
         core["the editor's core<br/>packages/editor"]
         canvas["the canvas<br/>runtime + renderer"]
         inspector["the inspector"]
+        storyboard["the storyboard"]
     end
     worker["the worker<br/>crates/lcl-wasm"]
     disk[("the folder")]
@@ -53,6 +54,9 @@ flowchart LR
     shell -- "plan, scene, tokens" --> canvas
     shell -- "the parts of the selection,<br/>what describe gave" --> inspector
     inspector -- "an edit, origin inspector" --> core
+    shell -- "the plan, the diagnostics" --> storyboard
+    storyboard -- "the scene chosen" --> shell
+    storyboard -- "a move of a scene,<br/>origin storyboard" --> core
 ```
 
 Key: a box is a part, the box around parts is where they run, the cylinder is the folder on
@@ -67,7 +71,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
 | The inspector, `apps/studio/src/inspector.ts` and `inspector-panel.tsx` | The properties of what is selected, or of the scene, as the compiler's `describe` gives them, the basic keys first; each field's edit is a transaction of origin `inspector` ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
-| The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
+| The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
+| The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
 
 ## The rules
@@ -144,6 +149,13 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
     The diagram follows a press of the pointer from the canvas to the file; each box is a
     step, and each arrow is labeled with what leads to the next.
+*   **The scene on screen is the studio's, never the document's.** Which scene the canvas
+    shows is a choice of the person, kept in the page, like the zoom: choosing a card writes
+    nothing, and a document never records where it was looked at. Only a card put down after
+    Space writes, one `move` of the scene. The canvas draws a later scene at the end of the
+    path a viewer takes to it (`pathTo` of the runtime), so a box a `move` placed in an
+    earlier scene stands where the player shows it, and the drag of that box is refused with
+    the scene of the `move`.
 *   **Nothing is written over a change it did not see** (contract 3). Every write names the
     digest the studio last read, and `serve` answers `412` when the file has another. A
     change on disk is taken in only while the studio has nothing unsaved; otherwise the
@@ -158,7 +170,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     says what failed and how to go on (design 2, contract 4).
 *   **No control that does nothing.** The handles of a selection are drawn only on a box a
     handle can resize. Only the regions that work are shown, the top bar, the
-    code and the canvas; Play is shown only while the file compiles, because the player
+    code, the canvas, the inspector and the storyboard; Play is shown only while the file compiles, because the player
     compiles the same file, and Retry only after a failed write.
 *   **The studio is built from its sources alone** (decision 8). `pnpm studio` builds it with
     fixed file names and the compiler's module with the paths of the machine rewritten, so no
@@ -186,12 +198,14 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
     deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
     zooms, and a move snaps with guides; the inspector changes the properties of one thing;
-    the storyboard and the asset drawer are the next build steps of design 10.
+    the storyboard chooses and orders the scenes; the actions of a scene, the lanes of a
+    choice and the asset drawer are the next build steps of design 10.
 
 ## Related pages
 
-*   [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md) and
-    [Edit a document in code](../guide/studio/edit-a-document-in-code.md)
+*   [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md),
+    [Edit a document in code](../guide/studio/edit-a-document-in-code.md) and
+    [Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)
 *   [The studio](../reference/studio.md), the reference of its addresses, files, policy,
     states and keys
 *   [The editor's core](editor.md) and [the design system](design-system.md)
@@ -201,6 +215,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The storyboard, and the rule that the scene on screen is the studio's ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | The inspector, and `describe` crossing to the worker ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | The canvas pans and zooms. |
 | 2026-12-12 | The canvas aligns and distributes. |

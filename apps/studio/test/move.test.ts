@@ -31,6 +31,13 @@ describe("what a drag moves", () => {
     expect(movable(plan, "stack", "main", "seven-layers", "no-such-node")).toMatchObject({ refused: expect.stringContaining("drawn by no appearance") });
     expect(movable(plan, "models", "main", "seven-layers", "covers-session")).toMatchObject({ refused: "A connector follows the boxes it joins. Move one of them." });
     expect(movable(plan, "hosts", "main", "down-the-sender", "message")).toMatchObject({ refused: expect.stringContaining("comes from a move of the scene") });
+    // A move in an earlier scene of the path places the box at the end of a later scene too.
+    const later = structuredClone(plan);
+    const cable = later.stories[0]?.scenes.find((scene) => scene.id === "across-the-cable");
+    if (cable) cable.steps = cable.steps.filter((step) => step.action !== "move");
+    expect(movable(later, "hosts", "main", "across-the-cable", "message")).toMatchObject({
+      refused: "Its place at the end of this scene comes from a move of the scene Down the sender. Change the `to` of that move in the code.",
+    });
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
     const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl"), "utf8"), Object.keys(texts), texts).plan as Plan;
     expect(movable(order, "order", "main", "the-steps", "cart")).toMatchObject({ refused: "A view of kind mermaid places its parts from its source. Change the source to move them." });

@@ -1150,6 +1150,123 @@ describe("the inspector", () => {
   });
 });
 
+describe("the storyboard", () => {
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const strip = () => host.querySelector(".studio-filmstrip") as HTMLElement;
+  const cards = () => [...host.querySelectorAll<HTMLElement>(".studio-card")];
+  const current = () => cards().find((card) => card.getAttribute("aria-selected") === "true")?.dataset.card;
+  const canvasLabel = () => host.querySelector(".studio-canvas [aria-label^='The canvas']")?.getAttribute("aria-label");
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const press = async (key: string, options: KeyboardEventInit = {}) =>
+    act(async () => {
+      (document.activeElement ?? strip()).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+    });
+  const order = (text: string) => [...text.matchAll(/^ {6}- id: ([a-z-]+)$/gm)].map((match) => match[1]).filter((id) => id !== "sender-stack" && id !== "receiver-stack" && !id?.startsWith("name-") && !id?.startsWith("follow-") && !id?.startsWith("map-"));
+
+  test("shows the scenes of the story as cards; a click shows that scene on the canvas and in the inspector", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    expect(cards().map((card) => card.dataset.card)).toEqual(["seven-layers", "two-hosts", "down-the-sender", "across-the-cable", "up-the-receiver", "what-tcp-ip-implements"]);
+    expect(cards()[0]?.textContent).toContain("Seven layers");
+    expect(cards()[0]?.getAttribute("aria-label")).toMatch(/^Scene 1 of 6, Seven layers, view stack · 8 steps · /);
+    expect(current()).toBe("seven-layers");
+    expect(canvasLabel()).toBe("The canvas: Seven layers, at the end of the scene");
+    await act(async () => {
+      cards()[3]?.click();
+    });
+    await settle();
+    expect(current()).toBe("across-the-cable");
+    expect(canvasLabel()).toBe("The canvas: Across the cable, at the end of the scene");
+    expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("Across the cable");
+  });
+
+  test("the arrows choose a scene; Space, the arrows and Space move it as one step of undo, each step said", async () => {
+    vi.useFakeTimers();
+    const disk = { text: OSI };
+    await render("osi/document.lcl", fakeServe(disk).fetcher);
+    await settle();
+    await act(async () => {
+      cards()[0]?.focus();
+    });
+    await press("ArrowRight");
+    await settle();
+    expect(current()).toBe("two-hosts");
+    expect(document.activeElement?.getAttribute("data-card")).toBe("two-hosts");
+    await press("End");
+    await settle();
+    expect(current()).toBe("what-tcp-ip-implements");
+    await press(" ");
+    expect(said()).toBe("Picked up What TCP/IP implements, scene 6 of 6. The arrows move it, Space puts it down, Escape cancels.");
+    await press("ArrowLeft");
+    expect(said()).toBe("What TCP/IP implements, now scene 5 of 6.");
+    await press("ArrowLeft");
+    expect(cards().map((card) => card.dataset.card).indexOf("what-tcp-ip-implements")).toBe(3);
+    // Nothing is written until the card is put down.
+    expect(codeView().state.doc.toString()).toBe(OSI);
+    await press(" ");
+    await settle();
+    expect(said()).toBe("Moved What TCP/IP implements to scene 4 of 6.");
+    expect(order(codeView().state.doc.toString())).toEqual(["seven-layers", "two-hosts", "down-the-sender", "what-tcp-ip-implements", "across-the-cable", "up-the-receiver"]);
+    await settle(SAVE_DELAY_MS);
+    expect(order(disk.text)[3]).toBe("what-tcp-ip-implements");
+    await act(async () => {
+      globalThis.document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle(SAVE_DELAY_MS);
+    expect(codeView().state.doc.toString()).toBe(OSI);
+  });
+
+  test("Escape puts a card back where it was, and writes nothing", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await act(async () => {
+      cards()[1]?.focus();
+    });
+    await press(" ");
+    await press("ArrowRight");
+    await press("Escape");
+    await settle();
+    expect(said()).toBe("Two hosts stays where it was.");
+    expect(cards()[1]?.dataset.card).toBe("two-hosts");
+    expect(codeView().state.doc.toString()).toBe(OSI);
+  });
+
+  test("counts the problems of each scene on its card", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    // A misspelled target: the canvas and the storyboard keep the last plan that compiled.
+    const at = OSI.indexOf("target: application, duration") + "target: applica".length;
+    await act(async () => {
+      codeView().dispatch({ changes: { from: at, to: at + 1 }, userEvent: "input.type" });
+    });
+    await settle(600);
+    expect(cards()[0]?.querySelector(".studio-card-problems")?.textContent).toBe("! 1");
+    expect(cards()[0]?.getAttribute("aria-label")).toMatch(/, 1 error$/);
+    expect(cards()[1]?.querySelector(".studio-card-problems")).toBeNull();
+  });
+
+  test("folds with its button and keeps its place for the next visit", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, storage);
+    await settle();
+    const region = host.querySelector("#studio-storyboard") as HTMLElement;
+    expect(region.hidden).toBe(false);
+    const toggle = host.querySelector("header [aria-label='Storyboard']") as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    expect(region.hidden).toBe(true);
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:storyboard") ?? "null")).toEqual({ open: false, width: 136 });
+    const splitter = host.querySelector("[aria-label='Resize the storyboard']");
+    expect(splitter?.getAttribute("aria-orientation")).toBe("horizontal");
+    expect([splitter?.getAttribute("aria-valuemin"), splitter?.getAttribute("aria-valuemax")]).toEqual(["112", "320"]);
+  });
+});
+
 describe("the cursor", () => {
   const outlines = () => host.querySelectorAll("[data-selection] rect").length;
   test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {
@@ -1332,7 +1449,7 @@ describe("the code", () => {
 });
 
 describe("the keys between regions", () => {
-  test("F6 goes from the top bar to the code, the canvas and the inspector and back, Shift F6 the other way, skipping folded code", async () => {
+  test("F6 goes from the top bar to the code, the canvas, the inspector and the storyboard and back, Shift F6 the other way, skipping folded code", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
@@ -1340,6 +1457,7 @@ describe("the keys between regions", () => {
     const code = host.querySelector("#studio-code") as HTMLElement;
     const canvas = host.querySelector("main") as HTMLElement;
     const inspector = host.querySelector("#studio-inspector") as HTMLElement;
+    const storyboard = host.querySelector("#studio-storyboard") as HTMLElement;
     const press = (shiftKey = false) =>
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "F6", shiftKey, bubbles: true }));
@@ -1353,12 +1471,17 @@ describe("the keys between regions", () => {
     await press();
     expect(document.activeElement).toBe(inspector);
     await press();
+    expect(document.activeElement).toBe(storyboard);
+    await press();
     expect(document.activeElement).toBe(top);
+    await press(true);
+    expect(document.activeElement).toBe(storyboard);
     await press(true);
     expect(document.activeElement).toBe(inspector);
     await press(true);
     expect(document.activeElement).toBe(canvas);
     expect(inspector.getAttribute("aria-label")).toBe("Inspector");
+    expect(storyboard.getAttribute("aria-label")).toBe("Storyboard");
     expect(top.getAttribute("aria-label")).toBe("Top bar");
     expect(code.getAttribute("aria-label")).toBe("Code");
     expect(canvas.getAttribute("aria-label")).toBe("Canvas");

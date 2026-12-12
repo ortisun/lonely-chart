@@ -82,7 +82,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | Could not be opened | `serve` refuses the read, cannot be reached, or the compiler's module fails | "The document could not be opened.", the reason, and **Choose a document** |
 | Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in the code; the studio saves it." |
 | No scene | The plan has no story with a scene | "This document has no scene to show yet." |
-| On the canvas | The plan has a scene | The end of the first scene of the first story, drawn by the renderer with the tokens of the theme the system asks for. When the system changes theme, the studio draws in the other one and keeps the document, its history, its selection and the place in the code: it does not read the file again |
+| On the canvas | The plan has a scene | The end of the scene chosen in [the storyboard](#the-storyboard), the first scene of the first story at first, after the scenes a viewer passes through to reach it, drawn by the renderer with the tokens of the theme the system asks for. When the system changes theme, the studio draws in the other one and keeps the document, its history, its selection and the place in the code: it does not read the file again |
 | Last plan kept | The text stopped parsing after a plan was shown | A banner, "The text does not parse at line `<n>`: `<message>` The canvas shows the last plan that compiled." |
 
 A view of kind `mermaid` is drawn from its file in "On the canvas", as the player draws it,
@@ -103,6 +103,7 @@ real compiler and a fake `serve`.
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
 | **Code** | With a document | A toggle, pressed while the code is shown |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown |
+| **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
 
 ## The code
@@ -428,7 +429,8 @@ folded. Each key is a field of the kind its type takes:
 *   **An edit that would add an error is refused** and changes nothing, the compiler's
     message under the field, as a delete on the canvas is.
 *   **An empty field says what is used instead**, in the muted color: "Transport, the name"
-    for the text of a box that shows an entity, "From the theme" for its colors, "Not set"
+    for the text of a box that shows an entity, "From the theme" for its colors, "hosts, from
+    before" for the **View** of a scene that names none, "Not set"
     for the others.
 *   **The status line says the edit**: "Changed position of Transport to 700, 490.",
     "Removed text of Transport.", "Not changed: ..." with the compiler's reason.
@@ -443,6 +445,40 @@ Two shortcuts stand above the fields of a box when they apply:
 The inspector is 288 pixels wide at first, from 240 to 400; the divider moves by 8 pixels a
 press of an arrow, and **Enter** folds it. Keys typed in a field stay in it, Ctrl Z
 included, except F6 and Ctrl S.
+
+## The storyboard
+
+The region `#studio-storyboard`, named "Storyboard", sits under the canvas and the
+inspector, with a divider named "Resize the storyboard" above it
+(`apps/studio/src/storyboard.ts`, `apps/studio/src/storyboard-panel.tsx`, tested by
+`apps/studio/test/storyboard.test.ts` and `apps/studio/test/shell.test.tsx`). It shows the
+scenes of the story on screen as a list of cards across, named "Scenes of `<story>`", in the
+order the story is written in. Above the cards stand the story's title, or a choice
+**Story** when the document has several, and "The arrows choose a scene; Space picks it up
+to move it."
+
+| Part of a card | What it says | From |
+|---|---|---|
+| The number | Its place in the story, from 1 | The order of `scenes` |
+| The name | The scene's `title`, or its identifier as words | `title`, `id` |
+| The details | "view hosts · 7 steps · 3.5 s", and "2 choices" when it offers choices | The plan's `view`, the number of `steps` (a `wait` is time, not a step), `durationMs`, `choices` |
+| The mark | "! 1" in the color of danger for errors, "▲ 2" in the color of warning for warnings only | The diagnostics whose path is the scene's or inside it |
+| Its name for a screen reader | "Scene 4 of 6, Across the cable, view hosts · 7 steps · 3.5 s, 1 error" | All of the above |
+
+The card chosen is outlined in the accent color, and its scene is the one the canvas, the
+top bar and the inspector show. Choosing a scene lets go of the selection.
+
+| Action | What it does | Said |
+|---|---|---|
+| A click on a card, or the arrows, Home and End | Chooses that scene | Nothing; the top bar and the canvas's name say the scene |
+| Space on a card | Picks it up: it is dashed and raised | "Picked up What TCP/IP implements, scene 6 of 6. The arrows move it, Space puts it down, Escape cancels." |
+| The arrows, Home, End, with a card held | Move it among the others; nothing is written | "What TCP/IP implements, now scene 4 of 6." |
+| Space or Enter, with a card held | Puts it down: one `move` of `stories/<story>/scenes/<scene>`, as one entry of the history with origin `storyboard`, refused with the compiler's reason when the document would break | "Moved What TCP/IP implements to scene 4 of 6.", or "Not moved: ..." |
+| Escape, with a card held | Puts it back; nothing is written | "What TCP/IP implements stays where it was." |
+
+With no story, the storyboard says "This document has no story yet. Add one in the code to
+see its scenes here." It is 136 pixels high at first, from 112 to 320; the divider moves by 8
+pixels a press of an arrow, and **Enter** folds it.
 
 ## The save states
 
@@ -465,12 +501,13 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 |---|---|---|
 | `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | Whether the code is shown and its width, for the next document; when it cannot be read, the code is shown at 480 pixels |
 | `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is shown at 288 pixels |
+| `lonely-chart:studio:storyboard` | `{"open": <boolean>, "width": <pixels>}` | Whether the storyboard is shown and its height, kept under `width` as the other regions keep their size; when it cannot be read, it is shown at 136 pixels |
 
 ## The keys
 
 | Keys | Where | What they do |
 |---|---|---|
-| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, the code, the canvas, then the inspector, skipping a region while it is folded |
+| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, the code, the canvas, the inspector, then the storyboard, skipping a region while it is folded |
 | Shift F6 | Anywhere | Moves the focus to the region before |
 | Tab, Shift Tab | Anywhere | Move between the controls, as in any page |
 | Ctrl Z, Cmd Z on a Mac | Anywhere | Undoes the last entry of the history, whichever part made it |
@@ -478,6 +515,9 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl S, Cmd S | Anywhere | Saves at once |
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
 | The arrows, Enter | On the divider "Resize the inspector" | Resize the inspector by 8 pixels; fold it |
+| The arrows, Enter | On the divider "Resize the storyboard" | Resize the storyboard by 8 pixels; fold it |
+| The arrows, Home, End | On a card of the storyboard | Choose the scene before or after, the first or the last |
+| Space, then the arrows, then Space or Enter; Escape | On a card of the storyboard | Pick the card up, move it, put it down; put it back |
 | Enter, Escape | In a field of the inspector | Write the field; put back its value |
 | The arrows, Enter, a letter | On a choice of the inspector | Open the list, choose a word, go to the word that starts with the letter |
 | Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
@@ -515,7 +555,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
     field. It does not name the action that placed a box ("Position set by Move in ..."),
     does not lock a value written as an expression, and has no "In this scene" with the
-    actions of a scene: those come with the storyboard (design 10, decisions 14, 15 and 21).
+    actions of a scene: those come next (design 10, decisions 14, 15 and 21).
+*   The storyboard shows the scenes in the order they are written; the scenes of a choice do
+    not yet sit in a lane of their own (design 10, decision 20). A card moves by the
+    keyboard only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
@@ -528,8 +571,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     until it is removed in the code.
 *   A turned box is not resized from the canvas.
 *   The cursor of the code selects one thing; Shift on the canvas selects more.
-*   The canvas shows the end of one scene. A node a `move` of that scene places is not
-    moved by a drag yet: the plan does not say which action of the text wrote the step.
+*   The canvas shows the end of one scene. A node a `move` places, in that scene or in one a
+    viewer passes through to reach it, is not moved by a drag yet: the plan does not say
+    which action of the text wrote the step. The refusal names the scene of that `move`.
 *   A change of a file the document reads opens the document again, and the history starts
     over.
 *   It runs only under `serve`.
@@ -538,6 +582,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The storyboard: the cards of a story, the scene chosen for the canvas, the move of a scene by the keyboard, its place kept; a scene's empty **View** says the view it starts in ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | The inspector: what `describe` gives for the selection or the scene, its fields, its shortcuts, its place kept ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | The zoom and the pan of the canvas ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | The alignment: Alt with a letter aligns, Alt Shift distributes ([the note](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |

@@ -4,7 +4,7 @@
 // elsewhere. This module says, with no state, whether a node can be moved, and writes the
 // operations that move it, so the canvas and the keyboard share one rule.
 import type { Appearance, Operation, Plan } from "@lonely-chart/contracts";
-import { appearanceAt, keyOf } from "@lonely-chart/visual-runtime";
+import { appearanceAt, keyOf, pathTo, sceneTitle } from "@lonely-chart/visual-runtime";
 
 import { pathOfKey } from "./selection.ts";
 
@@ -58,9 +58,16 @@ export function movable(plan: Plan, view: string | null, story: string, scene: s
   const found = appearanceOf(plan, view, key, "move");
   if ("refused" in found) return found;
   const { path, appearance } = found;
-  const steps = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.steps ?? [];
-  if (steps.some((step) => step.action === "move" && step.targets.includes(key))) {
-    return { key, refused: "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." };
+  // A move in this scene, or in a scene a viewer passes through to reach it, places the box.
+  const shown = plan.stories.find((each) => each.id === story);
+  const walked = (shown ? pathTo(shown, scene) : undefined) ?? [scene];
+  const mover = [...walked]
+    .reverse()
+    .map((id) => shown?.scenes.find((each) => each.id === id))
+    .find((each) => each?.steps.some((step) => step.action === "move" && step.targets.includes(key)));
+  if (mover) {
+    const which = mover.id === scene ? "of the scene" : `of the scene ${sceneTitle(mover)}`;
+    return { key, refused: `Its place at the end of this scene comes from a move ${which}. Change the \`to\` of that move in the code.` };
   }
   const at = appearanceAt(appearance);
   if (!at) return { key, refused: "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." };
