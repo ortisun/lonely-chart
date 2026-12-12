@@ -1,6 +1,6 @@
 [package]
 name = "lcl-discover"
-description = "Discovery of lonely-chart: a repository read into a document whose every claim cites its evidence"
+description = "Discovery of lonely-chart: a repository read into a document whose every claim cites its evidence, and its tests run in a sandbox"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

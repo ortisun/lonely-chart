@@ -207,6 +207,51 @@ impl Previous {
     }
 
     /// The identifier of the old record that points at `pointer`.
+    /// The commit the old layer was read at.
+    #[must_use]
+    pub fn revision(&self) -> &str {
+        &self.revision
+    }
+
+    /// The written claim of the old record that points at `pointer`.
+    pub(crate) fn claim(&self, pointer: &Pointer) -> Option<&str> {
+        let record = self
+            .records
+            .iter()
+            .find(|record| record.pointer.as_ref() == Some(pointer))?;
+        record
+            .fields
+            .iter()
+            .find(|(key, _)| key == "claim")
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// The records of kind `test` that still hold, `stale` ones left out: each identifier,
+    /// path, names from the outermost suite to the test, and written claim.
+    pub(crate) fn tests(&self) -> Vec<(&str, &str, &[String], &str)> {
+        self.records
+            .iter()
+            .filter(|record| record.stale.is_none())
+            .filter_map(|record| match &record.pointer {
+                Some(Pointer::Test(path, names)) => {
+                    let claim = record
+                        .fields
+                        .iter()
+                        .find(|(key, _)| key == "claim")
+                        .map_or("unverified", |(_, value)| value.as_str());
+                    Some((record.id.as_str(), path.as_str(), names.as_slice(), claim))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The text of the old layer.
+    #[must_use]
+    pub fn layer(&self) -> &str {
+        &self.layer
+    }
+
     pub(crate) fn record(&self, pointer: &Pointer) -> Option<&str> {
         self.records
             .iter()

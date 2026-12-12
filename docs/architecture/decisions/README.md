@@ -42,6 +42,8 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 33 | [Discovery reads TypeScript with Tree-sitter, in a crate of its own](0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) | Accepted |
 | 34 | [An author's document reads a generated layer and overrides it by identifier](0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md) | Accepted |
 | 35 | [A document places an asset of an imported set](0035-a-document-places-an-asset-of-an-imported-set.md) | Accepted |
+| 36 | [A repository's code runs only inside the sandbox of the operating system](0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md) | Accepted |
 
-The numbers 17 to 25 are kept for the decisions of the studio and 26 to 35 for milestones 3
-and 4, which are built at the same time, so two branches never take one number.
+The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
+milestones 3 and 4, which are built at the same time; two branches agree on a number before
+taking it.

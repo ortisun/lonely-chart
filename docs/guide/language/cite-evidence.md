@@ -89,7 +89,9 @@ show:
 
 An interface description is written by hand and states what is intended, so it documents a
 claim and never backs it as source. `test-backed` means that the test asserts the claim and
-passed in a run you recorded; a test you only read is `unverified`. When in doubt, choose the
+passed in a run you recorded; a test you only read is `unverified`. `lonely-chart explore`
+runs a repository's tests in a sandbox and writes `test-backed` for each test that passed
+([Explore a repository](../repository/explore-a-repository.md)). When in doubt, choose the
 weaker class: a reader trusts a story by its classes.
 
 ## Cite the records
@@ -253,6 +255,7 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `explore` writes `test-backed`. |
 | 2026-12-12 | `stale` is written by regeneration. |
 | 2026-12-12 | The player shows the evidence of an entity; the limit that said it showed none now says it shows no relation's. |
 | 2026-12-12 | `discover` writes records from a repository; the limit that said it was not built is gone. |
