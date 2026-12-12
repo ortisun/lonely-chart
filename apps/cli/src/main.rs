@@ -361,41 +361,40 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         Err(status) => return status,
     };
     let mut counts = report::Counts::default();
-    let (mut plans, mut bundles) = (0, 0);
+    let (mut plans, mut bundles, mut libraries) = (0, 0, 0);
     for file in &files {
         let compiled = match compile_file(file) {
             Ok(compiled) => compiled,
             Err(status) => return status,
         };
         compiled.report(file, &mut counts);
-        let Some(plan) = &compiled.plan else {
-            continue;
-        };
-        let json = plan.to_json();
-        if let Err(status) = write_output(&file.with_extension("plan.json"), json.as_bytes()) {
-            return status;
-        }
-        if html {
-            let page = offline::page(&plan.document.title, &json);
-            if let Err(status) = write_output(&file.with_extension("html"), page.as_bytes()) {
+        // A library of the author's own holds no story: it has no plan, and with `--package`
+        // it gives the bundle of the library (decision record 31).
+        if library_name(file).is_some() {
+            if lcl::diagnostic::has_error(&compiled.diagnostics) {
+                continue;
+            }
+            libraries += 1;
+        } else {
+            let Some(plan) = &compiled.plan else {
+                continue;
+            };
+            let json = plan.to_json();
+            if let Err(status) = write_output(&file.with_extension("plan.json"), json.as_bytes()) {
                 return status;
             }
+            if html {
+                let page = offline::page(&plan.document.title, &json);
+                if let Err(status) = write_output(&file.with_extension("html"), page.as_bytes()) {
+                    return status;
+                }
+            }
+            plans += 1;
         }
-        plans += 1;
         if packing {
-            match package::pack(file, &compiled.source) {
-                Ok(bytes) => {
-                    if let Err(status) = write_output(&file.with_extension("lcpkg"), &bytes) {
-                        return status;
-                    }
-                    bundles += 1;
-                }
-                Err(refusals) => {
-                    for refusal in &refusals {
-                        print!("{}", package::render(file, refusal));
-                        counts.add(refusal.severity);
-                    }
-                }
+            match write_bundle(file, &compiled.source, &mut counts) {
+                Ok(written) => bundles += usize::from(written),
+                Err(status) => return status,
             }
         }
     }
@@ -407,7 +406,7 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         );
     }
     let mut missing = Vec::new();
-    let no_plan = files.len() - plans;
+    let no_plan = files.len() - plans - libraries;
     if no_plan > 0 {
         missing.push(format!(
             "{} with an error {} no plan",
@@ -415,8 +414,8 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
             if no_plan == 1 { "has" } else { "have" }
         ));
     }
-    if packing && plans > bundles {
-        let no_bundle = plans - bundles;
+    if packing && plans + libraries > bundles {
+        let no_bundle = plans + libraries - bundles;
         missing.push(format!(
             "{} {} no bundle",
             report::plural(no_bundle, "document", "documents"),
@@ -430,6 +429,24 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
     } else {
         println!("{checked} Built {built}; {}.", missing.join("; "));
         ExitCode::FAILURE
+    }
+}
+
+/// Write the bundle of a document, or of a library, beside it: true when it was written,
+/// false when it was refused, each refusal printed and counted.
+fn write_bundle(file: &Path, source: &str, counts: &mut report::Counts) -> Result<bool, ExitCode> {
+    match package::pack(file, source) {
+        Ok(bytes) => {
+            write_output(&file.with_extension("lcpkg"), &bytes)?;
+            Ok(true)
+        }
+        Err(refusals) => {
+            for refusal in &refusals {
+                print!("{}", package::render(file, refusal));
+                counts.add(refusal.severity);
+            }
+            Ok(false)
+        }
     }
 }
 
@@ -504,18 +521,11 @@ fn compile_plan(
         .unwrap_or(Path::new("."));
     if let Ok(text) = std::str::from_utf8(bytes) {
         let mut compilation = lcl::compile_in(text, &Folder(folder.to_path_buf()));
-        // A library of the author's own is also checked for what a library may not be
-        // (decision record 31), so that `validate` shows what its import reports.
-        if let Some(name) = lcl::library::name_at(&file.to_string_lossy()) {
-            let form: Vec<lcl::Diagnostic> = lcl::library::check(&name, text)
-                .into_iter()
-                .filter(|diagnostic| diagnostic.code == "LCL-R044")
-                .collect();
-            if !form.is_empty() {
-                compilation.plan = None;
-                compilation.diagnostics.extend(form);
-                lcl::diagnostic::sort(&mut compilation.diagnostics);
-            }
+        // A library of the author's own is checked as a library (decision record 31), so
+        // that `validate` shows what its import reports, and has no plan.
+        if let Some(name) = library_name(file) {
+            compilation.diagnostics = lcl::library::check(&name, text);
+            compilation.plan = None;
         }
         (text.to_owned(), compilation.diagnostics, compilation.plan)
     } else {
@@ -523,6 +533,13 @@ fn compile_plan(
         let tree = lcl::parse_bytes(bytes);
         (tree.source, tree.diagnostics, None)
     }
+}
+
+/// The name of the library of the author's own whose file `file` is, read from the path made
+/// absolute, so that the answer does not depend on the folder the command runs in.
+pub(crate) fn library_name(file: &Path) -> Option<String> {
+    let absolute = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
+    lcl::library::name_at(&absolute.to_string_lossy())
 }
 
 /// The documents a path names: the file itself, or every `.lcl` file under a folder, in the

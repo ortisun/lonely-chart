@@ -93,7 +93,7 @@ pub fn open(file: &Path) -> Result<Reading, ExitCode> {
 /// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl` is
 /// a library, and gives the bundle of that library.
 pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
-    if let Some(name) = lcl::library::name_at(&file.to_string_lossy()) {
+    if let Some(name) = crate::library_name(file) {
         return lcl_package::write_library(&name, source, &written_by());
     }
     let folder = file
@@ -218,6 +218,22 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
         return ExitCode::FAILURE;
     };
     if let Some(name) = read.library() {
+        // The library itself is checked before anything is written, so that a library a
+        // story cannot use never enters its folder.
+        let text = String::from_utf8_lossy(read.document());
+        let shown = bundle.join(lcl::library::FILE);
+        let diagnostics = lcl::library::check(name, &text);
+        if !diagnostics.is_empty() {
+            let index = lcl::LineIndex::new(&text);
+            for diagnostic in &diagnostics {
+                print!("{}", report::render(&shown, &text, &index, diagnostic));
+                counts.add(diagnostic.severity);
+            }
+        }
+        if lcl::diagnostic::has_error(&diagnostics) {
+            println!("Checked 1 bundle: {} Unpacked nothing.", found(&counts));
+            return ExitCode::FAILURE;
+        }
         return unpack_library(name, read.document(), folder, &counts);
     }
     if let Err(error) = std::fs::create_dir(folder) {

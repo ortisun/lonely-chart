@@ -102,7 +102,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 23 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 25 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -1571,4 +1571,63 @@ fn validate_checks_a_library_of_the_authors_own_as_a_library() {
     let shown = stdout(&output);
     assert_eq!(shown.matches("error[LCL-R044]").count(), 2, "{shown}");
     assert!(shown.contains("this one holds `model`"));
+}
+
+#[test]
+fn a_library_is_a_library_from_any_folder_and_has_no_plan() {
+    let story = copy_fixture("valid/92-own-library", "own-library-any-folder");
+    let library = story.join("libraries/acme/billing");
+    // Run from the library's own folder, with the file named alone.
+    let output = Command::new(env!("CARGO_BIN_EXE_lonely-chart"))
+        .args(["build", "--package", "library.lcl"])
+        .current_dir(&library)
+        .output()
+        .expect("the binary runs");
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert_eq!(
+        stdout(&output),
+        "Wrote `library.lcpkg`.\nChecked 1 file: no problems. Built 0 plans and 1 bundle.\n"
+    );
+    assert!(!library.join("library.plan.json").exists());
+    let bytes = std::fs::read(library.join("library.lcpkg")).unwrap();
+    let bundle = lcl_package::read(&bytes).bundle.expect("a bundle");
+    assert_eq!(
+        bundle.library(),
+        Some("acme/billing"),
+        "the bundle of a library, not of a story"
+    );
+
+    // A folder: the story has a plan and a bundle, the library a bundle only.
+    std::fs::remove_file(library.join("library.lcpkg")).unwrap();
+    let output = run(&["build", "--package", story.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(
+        stdout(&output).ends_with("Checked 2 files: no problems. Built 1 plan and 2 bundles.\n")
+    );
+    assert!(library.join("library.lcpkg").is_file());
+    assert!(!library.join("library.plan.json").exists());
+}
+
+#[test]
+fn unpack_checks_a_library_before_it_writes_it() {
+    let folder = copy_fixture(
+        "invalid/94-own-library-with-a-problem",
+        "own-library-bad-bundle",
+    );
+    let library =
+        std::fs::read_to_string(folder.join("libraries/acme/billing/library.lcl")).unwrap();
+    let bundle = folder.join("bad.lcpkg");
+    std::fs::write(
+        &bundle,
+        lcl_package::write_library("acme/billing", &library, "lonely-chart 0.0.0").unwrap(),
+    )
+    .unwrap();
+    let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-bad-story");
+    let _ = std::fs::remove_dir_all(&story);
+    std::fs::create_dir_all(&story).unwrap();
+    let output = run(&["unpack", bundle.to_str().unwrap(), story.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    assert!(stdout(&output).contains("error[LCL-R044]"));
+    assert!(stdout(&output).ends_with("Unpacked nothing.\n"));
+    assert!(!story.join("libraries").exists(), "nothing was written");
 }
