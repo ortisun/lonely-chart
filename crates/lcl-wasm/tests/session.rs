@@ -18,7 +18,7 @@ fn documents() -> Vec<PathBuf> {
         .chain(
             std::fs::read_dir(root.join("examples/golden"))
                 .expect("golden presentations")
-                .map(|entry| entry.expect("an entry").path().join("document.lcl")),
+                .map(|entry| entry.expect("an entry").path().join("document.lcl.xml")),
         )
         .filter(|path| path.is_file())
         .collect();
@@ -45,7 +45,8 @@ fn every_edit_undone_gives_back_the_first_bytes() {
 #[test]
 fn a_valid_document_takes_every_edit_and_refuses_a_path_while_it_does_not_parse() {
     let source = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/golden/osi-model/document.lcl"),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/golden/osi-model/document.lcl.xml"),
     )
     .expect("the OSI Model");
     let (steps, _) = rehearsal::rehearse(&source, &[], &[]);
@@ -62,7 +63,7 @@ fn a_valid_document_takes_every_edit_and_refuses_a_path_while_it_does_not_parse(
     // The title is a document change; the entity, a model change.
     assert_eq!(answer(2)["applied"]["patch"][0]["change"], "document");
     assert_eq!(answer(3)["applied"]["patch"][0]["change"], "model");
-    assert_eq!(answer(4)["start"]["line"], 5);
+    assert_eq!(answer(4)["start"]["line"], 7);
     assert_eq!(answer(5)["path"], "document/title");
     // Half a key: accepted, with diagnostics and no patch.
     let typing = answer(6);

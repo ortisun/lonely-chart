@@ -13,6 +13,8 @@
 //! assert_eq!(diagnostics[0].code, "LCL-V002");
 //! ```
 
+mod declared;
+
 use std::collections::{BTreeMap, HashMap};
 
 use crate::diagnostic::Diagnostic;
@@ -36,6 +38,7 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
     let mut diagnostics = Vec::new();
     claims(&tree.root, &mut diagnostics);
     signals(&tree.root, &mut diagnostics);
+    declared::check(&tree.root, &mut diagnostics);
     for view in list(&tree.root, "views") {
         once(view, &mut diagnostics);
         groups(view, &mut diagnostics);

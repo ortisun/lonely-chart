@@ -111,6 +111,44 @@ impl Session {
         }
     }
 
+    /// The text of what a path names, as the value of a transaction writes it: the text of
+    /// the key and its value, or of the item, in a document of YAML; the same on one line of
+    /// YAML in a document of XML, such as `{entity: pod, at: [760, 490]}`, so that a copy
+    /// pastes into either spelling. `None` when the path names nothing.
+    ///
+    /// ```
+    /// use lcl::transaction::Session;
+    ///
+    /// let xml = format!(
+    ///     "<lcl xmlns='{}' version='1.0'><document id='x' title='X'/><model><entities><entity id='pod' title='Pod'/></entities></model></lcl>",
+    ///     lcl::xml::NAMESPACE
+    /// );
+    /// let session = Session::open(&xml, None);
+    /// assert_eq!(session.text_of("model/entities/pod").as_deref(), Some("{id: pod, title: Pod}"));
+    /// ```
+    #[must_use]
+    pub fn text_of(&self, path: &str) -> Option<String> {
+        if self.tree.syntax == crate::Syntax::Yaml {
+            return self
+                .locate(path)
+                .map(|span| span.text(&self.tree.source).to_owned());
+        }
+        match (Editor { tree: &self.tree }).find(path).ok()? {
+            Place::Entry { mapping, index } => {
+                let entry = &mapping.entries()?[index];
+                Some(format!(
+                    "{}: {}",
+                    entry.key.name,
+                    crate::convert::yaml::inline(&entry.value)
+                ))
+            }
+            Place::Item { list, index } => {
+                Some(crate::convert::yaml::inline(&list.items()?[index]))
+            }
+            Place::Missing { .. } => None,
+        }
+    }
+
     /// The path of the innermost key or item that holds a byte, named as a transaction names
     /// it: `views/cluster/appearances/web-1/at`. `None` outside every key.
     #[must_use]

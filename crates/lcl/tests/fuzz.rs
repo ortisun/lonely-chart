@@ -113,7 +113,11 @@ fn corpus() -> Vec<(String, String)> {
             continue;
         };
         for entry in entries.flatten() {
-            let path = entry.path().join("document.lcl");
+            let path = ["document.lcl.xml", "document.lcl"]
+                .iter()
+                .map(|name| entry.path().join(name))
+                .find(|path| path.is_file())
+                .unwrap_or_default();
             if let Ok(text) = std::fs::read_to_string(&path) {
                 found.push((
                     format!("{folder}/{}", entry.file_name().to_string_lossy()),

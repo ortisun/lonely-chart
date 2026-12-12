@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P018",
+      "message": "`</lcl>` does not close `<document>`, which is open since line 6. Close `<document>` first.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 7
+        },
+        "start": {
+          "column": 1,
+          "line": 7
+        },
+        "text": "</lcl"
+      }
+    }
+  ],
+  "summary": "An element closed by the end tag of another is not well-formed, and the reader stops there.",
+  "xsd": "refuses"
+}

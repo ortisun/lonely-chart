@@ -588,7 +588,9 @@ export interface KeyDescription {
    */
   required: boolean;
   /**
-   * Its value as the document writes it, or `null` when the part does not have it.
+   * Its value as the document writes it, or `null` when the part does not have it. A
+   * document of XML gives it as a transaction's `source` writes it, on one line of YAML,
+   * such as `[760, 490]`, so that the value shown is the value an edit sends back.
    */
   value: string | null;
 }
@@ -624,6 +626,12 @@ export interface Located {
    * Where the key or the item starts.
    */
   start: Place4 | null;
+  /**
+   * Its text as the value of a transaction writes it, which a copy pastes: the text
+   * between `start` and `end` in a document of YAML, and the same part on one line of
+   * YAML in a document of XML.
+   */
+  text: string | null;
 }
 /**
  * A place in the source.

@@ -330,6 +330,7 @@ pub(crate) fn compose(tree: &SyntaxTree, layers: &[Layer]) -> (Composed, Vec<Dia
     relabel(&mut root, &counts, &relabeled);
     hide(&mut root, &counts, &hidden);
     let composed = SyntaxTree {
+        syntax: tree.syntax,
         source,
         tokens: Vec::new(),
         root,

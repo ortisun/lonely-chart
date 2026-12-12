@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 /// Edit `source` as a studio would, then undo every edit that applied. Gives the steps, each
 /// with what was asked and the answer as JSON text, and the text at the end.
 pub fn rehearse(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Vec<Value>, String) {
+    let units = |text: &str| text.encode_utf16().count();
     let (mut editing, opened) = lcl_wasm::Editing::open_with(source, files, texts);
     let mut steps = vec![json!({ "kind": "open", "answer": opened })];
     let mut inverses: Vec<Value> = Vec::new();
@@ -22,13 +23,23 @@ pub fn rehearse(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Vec<Va
         }
         steps.push(json!({ "kind": "apply", "input": input.to_string(), "answer": answer }));
     };
-    let units = |text: &str| text.encode_utf16().count();
-
+    // A comment at the start, in the spelling of the document: after the declaration of XML,
+    // which nothing may come before.
+    let (at, comment) = if lcl::Syntax::of_text(source) == lcl::Syntax::Xml {
+        let at = if source.starts_with("<?xml") {
+            source.find('\n').map_or(0, |end| units(&source[..=end]))
+        } else {
+            0
+        };
+        (at, "<!-- Opened in the studio. -->\n")
+    } else {
+        (0, "# Opened in the studio.\n")
+    };
     apply(
         &mut editing,
         &mut steps,
         json!({ "operations": [
-            { "op": "splice", "start": 0, "end": 0, "text": "# Opened in the studio.\n" }
+            { "op": "splice", "start": at, "end": at, "text": comment }
         ]}),
     );
     apply(

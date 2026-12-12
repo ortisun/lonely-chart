@@ -185,7 +185,7 @@
           "type": "boolean"
         },
         "value": {
-          "description": "Its value as the document writes it, or `null` when the part does not have it.",
+          "description": "Its value as the document writes it, or `null` when the part does not have it. A\ndocument of XML gives it as a transaction's `source` writes it, on one line of YAML,\nsuch as `[760, 490]`, so that the value shown is the value an edit sends back.",
           "type": [
             "string",
             "null"
@@ -246,11 +246,19 @@
             }
           ],
           "description": "Where the key or the item starts."
+        },
+        "text": {
+          "description": "Its text as the value of a transaction writes it, which a copy pastes: the text\nbetween `start` and `end` in a document of YAML, and the same part on one line of\nYAML in a document of XML.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "end",
-        "start"
+        "start",
+        "text"
       ],
       "type": "object"
     },

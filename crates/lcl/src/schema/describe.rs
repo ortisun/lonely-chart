@@ -42,7 +42,9 @@ pub struct KeyDescription {
     pub required: bool,
     /// Whether it is one of the few keys that matter first, shown before the others.
     pub basic: bool,
-    /// Its value as the document writes it, or `null` when the part does not have it.
+    /// Its value as the document writes it, or `null` when the part does not have it. A
+    /// document of XML gives it as a transaction's `source` writes it, on one line of YAML,
+    /// such as `[760, 490]`, so that the value shown is the value an edit sends back.
     pub value: Option<String>,
 }
 
@@ -84,9 +86,10 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
             },
             required: field.required,
             basic: field.basic,
-            value: node
-                .get(field.name)
-                .map(|value| value.span.text(&tree.source).trim_end().to_owned()),
+            value: node.get(field.name).map(|value| match tree.syntax {
+                crate::Syntax::Yaml => value.span.text(&tree.source).trim_end().to_owned(),
+                crate::Syntax::Xml => crate::convert::yaml::inline(value),
+            }),
         })
         .collect();
     Some(Description {
@@ -169,7 +172,7 @@ const fn kind_of(ty: Type) -> &'static str {
 mod tests {
     use super::describe;
 
-    const OSI: &str = include_str!("../../../../examples/golden/osi-model/document.lcl");
+    const OSI: &str = include_str!("../../../../examples/golden/osi-model/document.lcl.xml");
 
     #[test]
     fn an_appearance_gives_its_keys_its_basic_ones_and_their_values() {
