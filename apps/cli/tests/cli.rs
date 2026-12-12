@@ -1884,3 +1884,112 @@ fn discover_refuses_a_revision_that_is_not_a_full_hash() {
         "error: `--revision` takes the full hash of a commit, and `main` is not the full hash of a commit.\n"
     );
 }
+
+/// True when Node.js and the sandbox of the system are here; otherwise the test is skipped,
+/// unless `LONELY_CHART_SANDBOX_REQUIRED` is set, as in continuous integration.
+fn sandbox_here() -> bool {
+    let found = lcl_discover_sandbox_found();
+    if !found {
+        assert!(
+            std::env::var_os("LONELY_CHART_SANDBOX_REQUIRED").is_none(),
+            "Node.js and the sandbox are required here, and one is missing"
+        );
+        eprintln!("skipped: Node.js or the sandbox of the system is missing");
+    }
+    found
+}
+
+fn lcl_discover_sandbox_found() -> bool {
+    let on_path = |name: &str| {
+        std::env::var_os("PATH").is_some_and(|paths| {
+            std::env::split_paths(&paths).any(|folder| folder.join(name).is_file())
+        })
+    };
+    let sandbox = if cfg!(target_os = "macos") {
+        Path::new("/usr/bin/sandbox-exec").is_file()
+    } else {
+        cfg!(target_os = "linux") && on_path("bwrap")
+    };
+    on_path("node") && sandbox
+}
+
+#[test]
+fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
+    let missing = run(&["explore", "examples/repositories/payment-platform"]);
+    assert_eq!(missing.status.code(), Some(2));
+    assert_eq!(
+        stderr(&missing),
+        "error: `explore` rewrites the claims of a generated layer: name it with `--out`.\n"
+    );
+    if !sandbox_here() {
+        return;
+    }
+    let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("explored-layer");
+    let _ = std::fs::remove_dir_all(&story);
+    let layer = story.join("generated/payment-platform.lcl");
+    let layer_text = layer.to_str().unwrap();
+    let revision = "076d833c88aebe2da6ed245dddd7b36daf2badcd";
+    let sample = "examples/repositories/payment-platform";
+    let written = run(&[
+        "discover",
+        sample,
+        "--revision",
+        revision,
+        "--out",
+        layer_text,
+    ]);
+    assert!(written.status.success(), "{}", stderr(&written));
+    let before = std::fs::read_to_string(&layer).unwrap();
+
+    let dry = run(&[
+        "explore",
+        sample,
+        "--revision",
+        revision,
+        "--out",
+        layer_text,
+        "--dry-run",
+    ]);
+    assert!(dry.status.success(), "{}", stderr(&dry));
+    assert!(stdout(&dry).contains("Nothing was run."));
+    assert!(stdout(&dry).contains("The code sees only these variables: PATH="));
+    assert_eq!(std::fs::read_to_string(&layer).unwrap(), before);
+
+    let ran = run(&[
+        "explore",
+        sample,
+        "--revision",
+        revision,
+        "--out",
+        layer_text,
+    ]);
+    assert!(ran.status.success(), "{}", stderr(&ran));
+    let printed = stdout(&ran);
+    assert!(
+        printed.contains(
+            "with no network and nothing outside a copy of the folder: 19 passed and 0 failed."
+        ),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(
+            "Raised 13 records of evidence to `test-backed`, each by a test that passed."
+        ),
+        "{printed}"
+    );
+    let after = std::fs::read_to_string(&layer).unwrap();
+    assert_eq!(after.matches("claim: test-backed").count(), 13);
+    let valid = run(&["validate", layer_text]);
+    assert!(valid.status.success(), "{}", stdout(&valid));
+
+    let other = run(&[
+        "explore",
+        sample,
+        "--revision",
+        "2222222222222222222222222222222222222222",
+        "--out",
+        layer_text,
+    ]);
+    assert_eq!(other.status.code(), Some(2));
+    assert!(stderr(&other).contains("Regenerate the layer with `discover --regenerate` first."));
+}

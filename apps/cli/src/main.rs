@@ -2,6 +2,7 @@
 
 mod api;
 mod discover;
+mod explore;
 mod offline;
 mod package;
 mod report;
@@ -109,6 +110,28 @@ enum Command {
         #[arg(long)]
         regenerate: bool,
     },
+    /// Run a repository's own tests inside the sandbox of the operating system, and mark
+    /// `test-backed` each record of the generated layer whose test passed.
+    ///
+    /// The folder is copied without `.git` into a new folder, and `node --test` runs there in
+    /// Seatbelt on macOS or bubblewrap on Linux: it reads only the system, Node.js and the
+    /// copy, writes only the copy, reaches no network but its own `localhost`, and sees no
+    /// variable of yours. Without a sandbox nothing runs. The layer must have been read at
+    /// the commit the folder is at. A record whose test failed, was skipped or did not run is
+    /// `unverified`. With `--dry-run`, nothing runs, and the command says what would.
+    Explore {
+        /// The folder of the repository, or a folder inside one.
+        folder: PathBuf,
+        /// The generated layer whose claims are rewritten, `generated/<repository>.lcl`.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// The full hash of the commit the files are at; by default read from Git's `HEAD`.
+        #[arg(long)]
+        revision: Option<String>,
+        /// Say what would run, with what the sandbox lets it reach, and run nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Check a bundle whole, then write its document and files into a new folder.
     ///
     /// Nothing is written when the bundle has an error. The folder must not exist: the
@@ -140,6 +163,12 @@ fn main() -> ExitCode {
             serve::serve(&path, port)
         }
         Command::Unpack { bundle, folder } => package::unpack(&bundle, &folder),
+        Command::Explore {
+            folder,
+            out,
+            revision,
+            dry_run,
+        } => explore::explore(&folder, out.as_deref(), revision.as_deref(), dry_run),
         Command::Discover {
             folder,
             out,

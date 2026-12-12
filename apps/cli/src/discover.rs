@@ -162,7 +162,7 @@ fn tell(regeneration: &lcl_discover::Regeneration, documents: &[String]) {
 }
 
 /// The text of a regular file of at most the size of a document.
-fn read_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     let metadata = std::fs::symlink_metadata(path).map_err(|error| format!("{error}"))?;
     if !metadata.is_file() {
         return Err("it is not a regular file".to_owned());
