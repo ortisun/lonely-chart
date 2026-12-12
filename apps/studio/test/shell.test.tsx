@@ -224,6 +224,73 @@ describe("the document", () => {
   });
 });
 
+describe("the selection", () => {
+  const outlines = () => host.querySelectorAll("[data-selection] rect").length;
+  const clickNode = async (key: string) =>
+    act(async () => {
+      host.querySelector(`[data-key='${key}']`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+  test("a click on the canvas selects the node, outlines it, shows its text in the code and says it", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    expect(outlines()).toBe(0);
+    await clickNode("receiver");
+    await settle();
+    expect(outlines()).toBe(1);
+    const shown = codeView().state.selection.main;
+    expect(FIXTURE.slice(shown.from, shown.to)).toBe("{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver}");
+    expect(host.querySelector(".studio-announce")?.textContent).toBe("Receiver is selected.");
+    // The empty canvas lets go of it.
+    await act(async () => {
+      host.querySelector(".studio-stage svg")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await settle();
+    expect(outlines()).toBe(0);
+    expect(host.querySelector(".studio-announce")?.textContent).toBe("Nothing is selected.");
+  });
+
+  test("Escape on the canvas lets go of what is selected", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await clickNode("sender");
+    await settle();
+    expect(outlines()).toBe(1);
+    const canvas = host.querySelector("main") as HTMLElement;
+    canvas.focus();
+    await act(async () => {
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await settle();
+    expect(outlines()).toBe(0);
+  });
+
+  test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ selection: { anchor: FIXTURE.indexOf("text: Sender") }, userEvent: "select" });
+    });
+    await settle();
+    expect(outlines()).toBe(1);
+    expect(host.querySelector("[data-selection] rect")?.getAttribute("x")).toBe(String(320 - 4 * (1920 / 960)));
+    // An entity of the model is outlined in the view too.
+    await act(async () => {
+      codeView().dispatch({ selection: { anchor: FIXTURE.indexOf("id: receiver") + 4 }, userEvent: "select" });
+    });
+    await settle();
+    expect(outlines()).toBe(1);
+    await act(async () => {
+      codeView().dispatch({ selection: { anchor: FIXTURE.indexOf("language: en") }, userEvent: "select" });
+    });
+    await settle();
+    expect(outlines()).toBe(0);
+  });
+});
+
 describe("the code", () => {
   test("shows the document's text, and saves what is typed one second after the last key", async () => {
     vi.useFakeTimers();

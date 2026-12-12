@@ -64,6 +64,18 @@ export interface ShellProps {
   readonly save?: SaveRegion | undefined;
   /** Show a problem where it is written, from the dialog Problems. */
   readonly onShowProblem?: ((diagnostic: Reported) => void) | undefined;
+  /** What is selected, outlined on the canvas, and what a click on the canvas selects. */
+  readonly selection?: SelectionRegion | undefined;
+}
+
+/** The selection as the canvas shows it (design 10, decision 10). */
+export interface SelectionRegion {
+  /** The keys of the nodes to outline. */
+  readonly keys: readonly string[];
+  /** What a screen reader hears after a selection made on the canvas, or "" for nothing. */
+  readonly spoken: string;
+  /** Select the node with this key, or nothing with null; `view` is the view on screen. */
+  readonly onPick: (key: string | null, view: string | null) => void;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -92,7 +104,14 @@ function Message({ role, title, children }: { readonly role: "status" | "alert";
 }
 
 /** The canvas region in each of its states. */
-function CanvasSurface({ surface, diagnostics, tokens, listHref, hasCode }: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref"> & { readonly hasCode: boolean }) {
+function CanvasSurface({
+  surface,
+  diagnostics,
+  tokens,
+  listHref,
+  hasCode,
+  selection,
+}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection"> & { readonly hasCode: boolean }) {
   const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
@@ -138,7 +157,16 @@ function CanvasSurface({ surface, diagnostics, tokens, listHref, hasCode }: Pick
           </Message>
         );
       }
-      return <Canvas plan={surface.plan} story={place.story} scene={place.scene} tokens={tokens} label={`The canvas: ${place.label}, at the end of the scene`} />;
+      return (
+        <Canvas
+          plan={surface.plan}
+          story={place.story}
+          scene={place.scene}
+          tokens={tokens}
+          label={`The canvas: ${place.label}, at the end of the scene`}
+          {...(selection ? { selected: selection.keys, onPick: selection.onPick } : {})}
+        />
+      );
     }
   }
 }
@@ -147,7 +175,7 @@ function CanvasSurface({ surface, diagnostics, tokens, listHref, hasCode }: Pick
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -224,8 +252,25 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             />
           </>
         ) : null}
-        <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} />
+        <main
+          ref={canvas}
+          className="studio-canvas"
+          tabIndex={-1}
+          aria-label="Canvas"
+          onKeyDown={(event) => {
+            // Escape lets go of what is selected (design 10, decision 12).
+            if (event.key === "Escape" && selection && selection.keys.length > 0) {
+              event.preventDefault();
+              selection.onPick(null, null);
+            }
+          }}
+        >
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} />
+          {selection ? (
+            <p className="studio-announce" aria-live="polite">
+              {selection.spoken}
+            </p>
+          ) : null}
         </main>
       </div>
       <ModalDialog

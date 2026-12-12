@@ -7,7 +7,7 @@ import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 import { describe, expect, inject, test } from "vitest";
 
-import { UNCLOSED_TITLE, renderShellStates, unclosed } from "../src/specimens.tsx";
+import { SELECTED_PATH, UNCLOSED_TITLE, renderShellStates, unclosed } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -41,12 +41,13 @@ describe("the states of the shell in the showroom", () => {
       ["Could not be opened", null, false],
       ["Does not compile", null, true],
       ["On the canvas", 0, true],
+      ["A selection", 0, true],
       ["Last plan kept", 0, true],
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(8);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(9);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -64,5 +65,13 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // The selection outlines Transport, selects the text the compiler locates for it, and is said.
+    const selected = states.find((state) => state.name === "A selection")?.selection;
+    expect(selected?.keys).toEqual(["transport"]);
+    compiler.open(OSI);
+    const located = compiler.locate(SELECTED_PATH);
+    expect([selected?.from, selected?.to]).toEqual([located.start?.index, located.end?.index]);
+    expect(said("A selection")).toContain("Transport is selected.");
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection"]);
   });
 });

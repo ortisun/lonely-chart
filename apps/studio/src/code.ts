@@ -100,7 +100,10 @@ const studioTheme = EditorView.theme({
     backgroundColor: "var(--lc-color-panel)",
     color: "var(--lc-color-text-muted)",
   },
-  ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "var(--lc-color-hover)" },
+  // CodeMirror draws the selection in a layer under the lines, so the active line lets it show
+  // through rather than covering it.
+  ".cm-activeLine": { backgroundColor: "color-mix(in srgb, var(--lc-color-hover) 55%, transparent)" },
+  ".cm-activeLineGutter": { backgroundColor: "var(--lc-color-hover)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-content ::selection": {
     backgroundColor: "var(--lc-color-selected)",
   },
@@ -211,6 +214,11 @@ export interface CodeOptions {
   readonly label: string;
   /** Undo, redo and save, run by their keys from inside the code. */
   readonly keys?: { readonly undo: () => void; readonly redo: () => void; readonly save: () => void };
+  /**
+   * Told the index of the cursor, in UTF-16 units, each time the person moves it or types; not
+   * when the studio moves it, so showing a selection made elsewhere does not come back.
+   */
+  readonly onCursor?: (index: number) => void;
 }
 
 /** The code editor, mounted. */
@@ -224,6 +232,11 @@ export interface CodeController {
   run<T>(command: () => Promise<T>): Promise<T>;
   /** Select a span of the text, scroll to it and give the code the focus. */
   reveal(start: number, end: number): void;
+  /**
+   * Select a span of the text and scroll to it, leaving the focus where it is, as the code
+   * shows what was selected on the canvas. It is not told back through `onCursor`.
+   */
+  show(start: number, end: number): void;
   destroy(): void;
 }
 
@@ -262,10 +275,13 @@ export function mountCode(parent: HTMLElement, editor: Editor, options: CodeOpti
         looks(options.label),
         readOnly.of(EditorState.readOnly.of(false)),
         EditorView.updateListener.of((update) => {
+          let moved = false;
           for (const transaction of update.transactions) {
-            if (!transaction.docChanged || transaction.annotation(fromStudio)) continue;
-            send(splicesOf(transaction.changes));
+            if (transaction.annotation(fromStudio)) continue;
+            if (transaction.selection || transaction.docChanged) moved = true;
+            if (transaction.docChanged) send(splicesOf(transaction.changes));
           }
+          if (moved) options.onCursor?.(update.state.selection.main.head);
         }),
       ],
     }),
@@ -310,6 +326,12 @@ export function mountCode(parent: HTMLElement, editor: Editor, options: CodeOpti
   });
   showDiagnostics();
 
+  const span = (start: number, end: number) => {
+    const length = view.state.doc.length;
+    const anchor = Math.min(Math.max(start, 0), length);
+    return { anchor, head: Math.min(Math.max(end, anchor), length) };
+  };
+
   const setReadOnly = (value: boolean) => view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(value)) });
 
   return {
@@ -325,11 +347,13 @@ export function mountCode(parent: HTMLElement, editor: Editor, options: CodeOpti
       }
     },
     reveal(start, end) {
-      const length = view.state.doc.length;
-      const anchor = Math.min(Math.max(start, 0), length);
-      const head = Math.min(Math.max(end, anchor), length);
-      view.dispatch({ selection: { anchor, head }, scrollIntoView: true });
+      const selection = span(start, end);
+      view.dispatch({ selection, effects: EditorView.scrollIntoView(selection.anchor, { y: "center" }) });
       view.focus();
+    },
+    show(start, end) {
+      const selection = span(start, end);
+      view.dispatch({ selection, effects: EditorView.scrollIntoView(selection.anchor, { y: "center" }), annotations: fromStudio.of(true) });
     },
     destroy() {
       stopSplices();
