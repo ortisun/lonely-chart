@@ -24,7 +24,8 @@ export function outlineAt(index: PlanIndex, position: Position, options: StateOp
   const shown: string[] = [];
   for (const node of frame.nodes) {
     // A node a spotlight dims is still shown; one that is still appearing is not yet.
-    const present = (state.shown[node.key] ?? 0) * (state.opacity[node.key] ?? 1);
+    // A part of a Mermaid file's backdrop is shown from the first frame (design 23).
+    const present = node.backdrop ? node.opacity : (state.shown[node.key] ?? 0) * (state.opacity[node.key] ?? 1);
     // A frame is not read: its members are, each in its place.
     if (present < 0.5 || node.shape === "connector" || node.shape === "frame") continue;
     const name = nameOf(index, node.key) ?? node.labels.at(-1)?.text;
@@ -50,7 +51,8 @@ export function nameOf(index: PlanIndex, key: string): string | undefined {
   if (slash > 0) {
     const view = key.slice(0, slash);
     const appearance = index.appearance(view, key.slice(slash + 1));
-    const written = appearance?.properties["text"];
+    // A part of a Mermaid file is read by its label in the file (design 23).
+    const written = appearance?.properties["text"] ?? appearance?.part?.text;
     if (typeof written === "string" && written !== "") return written;
     // A group is read as its members, which is what a viewer sees of it.
     const members = memberNames(index, key);

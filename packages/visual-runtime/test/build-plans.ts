@@ -1,9 +1,9 @@
 // Before the tests, compile the documents they play with the command line of this
 // repository, so that the tests read the plan and the offline file it writes today.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import type { TestProject } from "vitest/node";
 
@@ -35,7 +35,11 @@ export default function setup(project: TestProject): void {
   for (const [name, document] of Object.entries(DOCUMENTS)) {
     const target = join(folder, name);
     mkdirSync(target);
-    copyFileSync(join(repository, document), join(target, "document.lcl"));
+    // The document and the files its views name, such as a Mermaid file, never a link.
+    cpSync(dirname(join(repository, document)), target, {
+      recursive: true,
+      filter: (source) => !lstatSync(source).isSymbolicLink() && !source.endsWith(".plan.json"),
+    });
     execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", "--html", target], {
       cwd: repository,
       stdio: ["ignore", "ignore", "inherit"],

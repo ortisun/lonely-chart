@@ -28,11 +28,23 @@ export interface Label {
   readonly opacity: number;
 }
 
+/**
+ * How the line of a connector is drawn: solid, as every connector of a canvas view; dashed,
+ * as a reply or a dotted edge of a Mermaid file; or thick (design 23).
+ */
+export type LineStyle = "solid" | "dashed" | "thick";
+
+/** What the end of a connector is drawn with (design 23). */
+export type HeadStyle = "arrow" | "open" | "cross" | "none";
+
 /** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
 export interface NodeFrame {
   readonly key: string;
-  /** A `frame` is the rectangle drawn around the members of a group. */
-  readonly shape: "rectangle" | "ellipse" | "text" | "line" | "connector" | "frame";
+  /**
+   * A `frame` is the rectangle drawn around the members of a group. `rounded`, `diamond` and
+   * `note` are boxes of a Mermaid file (design 23).
+   */
+  readonly shape: "rectangle" | "rounded" | "ellipse" | "diamond" | "note" | "text" | "line" | "connector" | "frame";
   /** The corner of the node, in scene units. */
   readonly x: number;
   readonly y: number;
@@ -57,6 +69,14 @@ export interface NodeFrame {
   readonly fill: string | null;
   readonly stroke: string | null;
   readonly strokeWidth: number | null;
+  /** For a connector, how its line is drawn; solid when absent. */
+  readonly line?: LineStyle;
+  /** For a connector, what its end is drawn with; an arrow when absent. */
+  readonly head?: HeadStyle;
+  /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
+  readonly lifeline?: number;
+  /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
+  readonly backdrop?: boolean;
 }
 
 /** What the renderer draws at one moment. */
@@ -156,6 +176,10 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
     width: lerp(from.width, to.width, p),
     height: lerp(from.height, to.height, p),
     rotate: lerp(from.rotate, to.rotate, p),
+    // A lifeline grows from nothing, or shrinks to nothing, when only one view draws it.
+    ...(from.lifeline !== undefined || to.lifeline !== undefined
+      ? { lifeline: lerp(from.lifeline ?? 0, to.lifeline ?? 0, p) }
+      : {}),
     opacity: lerp(from.opacity, to.opacity, p),
     dimmed: lerp(from.dimmed, to.dimmed, p),
     focus: p < 0.5 ? from.focus : to.focus,
@@ -171,7 +195,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
   const relations: Appearance[] = [];
   const shapes = new Map<string, NodeFrame>();
   for (const appearance of view.appearances) {
-    if (appearance.members || (appearance.relation && !appearance.entity)) continue;
+    if (appearance.members || (appearance.relation && !appearance.entity) || isLink(appearance)) continue;
     const key = keyOf(view.id, appearance);
     shapes.set(key, shapeNode(index, state, view.id, key, appearance));
   }
@@ -182,17 +206,25 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
     if (appearance.members) {
       const frame = frameNode(index, state, view.id, key, appearance, shapes);
       if (frame) nodes.set(key, frame);
-    } else if (appearance.relation && !appearance.entity) {
+    } else if ((appearance.relation && !appearance.entity) || isLink(appearance)) {
       relations.push(appearance);
     } else {
       nodes.set(key, shapes.get(key) as NodeFrame);
     }
   }
+  // The key of each appearance by its name, for a link of a Mermaid file, which names the two
+  // appearances it joins.
+  const named = new Map(view.appearances.map((appearance) => [appearance.name, keyOf(view.id, appearance)]));
   // A connector is drawn after the shapes it joins, between their places in this frame: along
   // the route automatic layout gave it while both boxes stand where the layout put them,
   // otherwise from edge to edge.
   for (const appearance of relations) {
     const key = keyOf(view.id, appearance);
+    if (isLink(appearance)) {
+      const link = linkNode(state, view.id, key, appearance, named, nodes);
+      if (link) nodes.set(key, link);
+      continue;
+    }
     const relation = index.relation(appearance.relation as string);
     const from = relation && nodes.get(relation.from);
     const to = relation && nodes.get(relation.to);
@@ -221,8 +253,98 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
   return nodes;
 }
 
+/** True for an appearance that draws an edge or a message of a Mermaid file. */
+function isLink(appearance: Appearance): boolean {
+  const kind = appearance.part?.kind;
+  return kind === "edge" || kind === "message";
+}
+
+/**
+ * A link of a Mermaid file: between the two boxes it joins, along its route while both stand
+ * where the layout put them, otherwise from edge to edge. A link of the backdrop is as present
+ * as the less present of its two ends, so it never points at a box that is not there.
+ */
+function linkNode(
+  state: WorldState,
+  view: string,
+  key: string,
+  appearance: Appearance,
+  named: ReadonlyMap<string, string>,
+  nodes: ReadonlyMap<string, NodeFrame>,
+): NodeFrame | undefined {
+  const part = appearance.part;
+  const joins = part?.joins;
+  if (!part || !joins) return undefined;
+  const fromKey = named.get(joins[0]);
+  const toKey = named.get(joins[1]);
+  const from = fromKey ? nodes.get(fromKey) : undefined;
+  const to = toKey ? nodes.get(toKey) : undefined;
+  if (!from || !to || !fromKey || !toKey) return undefined;
+  const still = (end: string) => state.moved[`${view}|${end}`] === undefined;
+  const route = appearance.route && still(fromKey) && still(toKey) ? appearance.route : undefined;
+  const properties = appearance.properties;
+  return {
+    key,
+    shape: "connector",
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    points: route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, false),
+    rotate: 0,
+    labels: part.text ? [{ text: part.text, opacity: 1 }] : [],
+    opacity: part.backdrop ? Math.min(from.opacity, to.opacity) : presence(state, key),
+    dimmed: dimming(state, key),
+    focus: focused(state, key),
+    fill: null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+    line: lineStyle(part.line),
+    head: headStyle(part.head),
+    ...(part.backdrop ? { backdrop: true } : {}),
+  };
+}
+
+function lineStyle(word: string | null | undefined): LineStyle {
+  return word === "dashed" || word === "thick" ? word : "solid";
+}
+
+function headStyle(word: string | null | undefined): HeadStyle {
+  return word === "open" || word === "cross" || word === "none" ? word : "arrow";
+}
+
+/** The shape a box of a Mermaid file is drawn with. */
+function partShape(word: string | null | undefined): NodeFrame["shape"] {
+  return word === "rounded" || word === "ellipse" || word === "diamond" || word === "note" ? word : "rectangle";
+}
+
 function shapeNode(index: PlanIndex, state: WorldState, view: string, key: string, appearance: Appearance): NodeFrame {
   const properties = appearance.properties;
+  const part = appearance.part;
+  if (part) {
+    const at = state.moved[`${view}|${key}`] ?? appearanceAt(appearance) ?? [0, 0];
+    const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
+    return {
+      key,
+      shape: partShape(part.shape),
+      x: at[0],
+      y: at[1],
+      width: size[0],
+      height: size[1],
+      points: [],
+      rotate: 0,
+      labels: labelsOf(index, state, appearance),
+      // A part of the backdrop is drawn from the first frame: no action reaches it.
+      opacity: part.backdrop ? 1 : presence(state, key),
+      dimmed: dimming(state, key),
+      focus: focused(state, key),
+      fill: null,
+      stroke: null,
+      strokeWidth: null,
+      ...(typeof part.lifeline === "number" ? { lifeline: part.lifeline } : {}),
+      ...(part.backdrop ? { backdrop: true } : {}),
+    };
+  }
   const shape = text(properties["shape"]);
   const at = state.moved[`${view}|${key}`] ?? appearanceAt(appearance) ?? [0, 0];
   const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
@@ -344,7 +466,8 @@ export function stateLabel(written: string | null | undefined, state: string): s
 function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): Label[] {
   const entity = appearance.entity;
   const component = entity ? index.component(index.entity(entity)?.component) : undefined;
-  const written = text(appearance.properties["text"]);
+  // The label of a part of a Mermaid file is the file's own wording (design 23).
+  const written = text(appearance.properties["text"]) ?? appearance.part?.text ?? undefined;
   if (entity && component) {
     const named = (name: string): string => stateLabel(written, index.stateText(entity, name));
     const change = state.states[entity];
