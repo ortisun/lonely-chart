@@ -155,6 +155,8 @@ pub static ROOT: ObjectSchema = ObjectSchema {
         required("lcl", Type::Text),
         required("document", Type::Object(&DOCUMENT)),
         optional("imports", Type::List(&Type::Object(&IMPORT))),
+        optional("generated", Type::List(&Type::Object(&GENERATED))),
+        optional("overrides", Type::Object(&OVERRIDES)),
         optional("repositories", Type::List(&Type::Object(&REPOSITORY))),
         optional("evidence", Type::List(&Type::Evidence)),
         optional("components", Type::List(&Type::Object(&COMPONENT))),
@@ -182,6 +184,79 @@ pub static IMPORT: ObjectSchema = ObjectSchema {
         optional("theme", Type::Text),
         required("version", Type::Version),
         optional("as", Type::Identifier),
+    ],
+};
+
+/// A generated layer the document reads: `generated/<repository>.lcl` in the story's folder,
+/// written only by a generator (decision record 34).
+pub static GENERATED: ObjectSchema = ObjectSchema {
+    name: "generated layer",
+    fields: &[required("repository", Type::Identifier)],
+};
+
+/// The corrections of a document to the objects of its generated layers, each named by its
+/// identifier, with only the keys it changes: the words a person reads, and whether an
+/// appearance of a generated view is shown (decision record 34).
+pub static OVERRIDES: ObjectSchema = ObjectSchema {
+    name: "overrides",
+    fields: &[
+        optional("evidence", Type::List(&Type::Object(&EVIDENCE_OVERRIDE))),
+        optional("model", Type::Object(&MODEL_OVERRIDES)),
+        optional("views", Type::List(&Type::Object(&VIEW_OVERRIDE))),
+    ],
+};
+
+pub static EVIDENCE_OVERRIDE: ObjectSchema = ObjectSchema {
+    name: "override of a record",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("note", Type::Text).basic(),
+    ],
+};
+
+pub static MODEL_OVERRIDES: ObjectSchema = ObjectSchema {
+    name: "overrides of the model",
+    fields: &[
+        optional("entities", Type::List(&Type::Object(&ENTITY_OVERRIDE))),
+        optional("relations", Type::List(&Type::Object(&RELATION_OVERRIDE))),
+    ],
+};
+
+pub static ENTITY_OVERRIDE: ObjectSchema = ObjectSchema {
+    name: "override of an entity",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("title", Type::Text).basic(),
+        optional("description", Type::Text).basic(),
+    ],
+};
+
+pub static RELATION_OVERRIDE: ObjectSchema = ObjectSchema {
+    name: "override of a relation",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("label", Type::Text).basic(),
+    ],
+};
+
+pub static VIEW_OVERRIDE: ObjectSchema = ObjectSchema {
+    name: "override of a view",
+    fields: &[
+        required("id", Type::Identifier),
+        optional(
+            "appearances",
+            Type::List(&Type::Object(&APPEARANCE_OVERRIDE)),
+        ),
+    ],
+};
+
+pub static APPEARANCE_OVERRIDE: ObjectSchema = ObjectSchema {
+    name: "override of an appearance",
+    fields: &[
+        optional("entity", Type::Identifier),
+        optional("relation", Type::Identifier),
+        optional("text", Type::Text).basic(),
+        optional("hidden", Type::Boolean).basic(),
     ],
 };
 

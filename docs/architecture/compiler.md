@@ -210,6 +210,19 @@ named with an owner other than `lonely-chart`, is read before the first step fro
 of the package, `libraries/<owner>/<name>/library.lcl`, at most 1 MiB, and checked for the
 form of a library (`LCL-R043`, `LCL-R044`); the semantic pass and the lowering take it from
 there ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+Before these three steps, a document that names generated layers is composed with them
+([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). The compiler reads each layer from
+`generated/<repository>.lcl` of the package and checks it alone: an error of its own, a key
+a layer does not hold, or no repository of that identifier is `LCL-R049`, a missing file
+`LCL-R047`, a file not given `LCL-R048`. It then joins the texts, the author's first and
+each layer after it, so that every span still points at text, adds the layer's objects to
+each list, applies the `overrides` of the author's document by identifier (`LCL-R050`,
+`LCL-R051`), and runs resolution, the semantic and didactic passes and the lowering on the
+composed tree. A diagnostic whose place is inside a layer is moved to the item of
+`generated` that names it, with the layer's file and line in its message, and loses its
+fix. A step of a generated story gets no `source`, since its action is not written in the
+author's file.
+
 The semantic pass then follows the
 transitions of a library's component as it does a component of the document, with the
 import as the related place of `LCL-V001`, and the lowering puts the components of a library
@@ -752,6 +765,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The resolution pass composes a document with its generated layers and applies its overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | The semantic pass checks the classes of evidence (`LCL-V016`) and that a view shows each entity and relation once (`LCL-V017`). |
 | 2026-12-12 | The resolution pass reads the libraries of the author's own from the story's folder ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | The studio's code is the first client of transactions ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

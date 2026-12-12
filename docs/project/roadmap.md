@@ -312,7 +312,11 @@ and an instruction to an agent planted on purpose, checked by `make repositories
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
 *   After a change to the sample repository, regeneration updates what changed, marks what
     became stale, and loses no manual edit
-    ([decision record 6](../architecture/decisions/0006-generated-content-and-edits-live-in-separate-layers.md)).
+    ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). Since 2026-12-12 an
+    author's document reads the generated layer and corrects it by identifier, so the edits
+    already live apart from what discovery writes
+    ([Correct a generated story](../guide/repository/correct-a-generated-story.md));
+    regeneration itself is not built.
 *   Text planted in the sample repository that tries to instruct the agent has no effect,
     and secrets planted in it do not reach a prompt, a capture or an export.
 *   The MCP server exposes the same tools.
@@ -383,6 +387,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | An author's document reads a generated layer and overrides it by identifier ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a box a `move` places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | "In this scene" lists the actions of a scene ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |

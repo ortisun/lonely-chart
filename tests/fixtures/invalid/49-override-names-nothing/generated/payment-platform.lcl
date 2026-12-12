@@ -1,0 +1,64 @@
+lcl: 1.0
+document:
+  id: payment-platform-discovered
+  title: What discovery read in payment-platform
+repositories:
+  - id: payment-platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+    url: https://github.com/ortisun/lonely-chart
+    root: examples/repositories/payment-platform
+evidence:
+  - id: src-payments-authorize-payment
+    kind: source
+    claim: unverified
+    repository: payment-platform
+    path: src/payments.ts
+    symbol: authorizePayment
+    lines: [40, 56]
+  - id: src-payments-capture-payment
+    kind: source
+    claim: unverified
+    repository: payment-platform
+    path: src/payments.ts
+    symbol: capturePayment
+    lines: [58, 65]
+  - id: openapi-get-payments-id
+    kind: interface
+    claim: documented
+    repository: payment-platform
+    path: openapi.json
+    operation: GET /payments/{id}
+model:
+  entities:
+    - id: authorize-payment
+      title: authorizePayment
+      evidence: [src-payments-authorize-payment]
+    - id: capture-payment
+      title: capturePayment
+      evidence: [src-payments-capture-payment]
+    - id: get-payment
+      title: GET /payments/{id}
+      evidence: [openapi-get-payments-id]
+  relations:
+    - id: capture-payment-calls-authorize-payment
+      from: capture-payment
+      to: authorize-payment
+      label: calls
+      evidence: [src-payments-capture-payment]
+views:
+  - id: code
+    kind: canvas
+    size: [1920, 1080]
+    layout: right
+    appearances:
+      - {entity: authorize-payment, shape: rectangle, text: authorizePayment}
+      - {entity: capture-payment, shape: rectangle, text: capturePayment}
+      - {entity: get-payment, shape: rectangle, text: "GET /payments/{id}"}
+      - {relation: capture-payment-calls-authorize-payment}
+stories:
+  - id: main
+    scenes:
+      - id: part-1
+        view: code
+        actions:
+          - reveal: [authorize-payment, capture-payment, capture-payment-calls-authorize-payment, get-payment]

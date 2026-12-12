@@ -185,8 +185,10 @@ needed to draw it.
 ### Storage
 
 A project is a folder ([decision record 4](decisions/0004-the-project-folder-is-the-first-storage.md)).
-Generated content and human edits are separate files
-([decision record 6](decisions/0006-generated-content-and-edits-live-in-separate-layers.md)).
+Generated content and human edits are separate files: a generator writes a layer at
+`generated/<repository>.lcl`, and the author's document reads it and corrects it by
+identifier under `overrides`
+([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)).
 
 ## The rules
 
@@ -321,6 +323,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Storage: generated layers and overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | Tree-sitter enters for discovery, in `crates/lcl-discover`, which writes the first records of evidence ([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
 | 2026-12-12 | Evidence and the knowledge graph: records of four kinds, classes that fit their kind, `stale` a key and not a class, built in the language and the plan ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | CodeMirror 6 is adopted in the studio, with `@lezer/highlight` and style-mod ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

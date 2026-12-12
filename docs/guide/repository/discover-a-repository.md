@@ -172,8 +172,11 @@ file the parser cannot read in full is kept with what it could read, with a note
 
 ## What it writes
 
-One file, `<repository>.lcl` in the current folder, or the file `--out` names. It never
-writes over a file, and it writes nothing into the repository. See
+One file, `<repository>.lcl` in the current folder, or the file `--out` names, whose folder
+it makes when missing. It never writes over a file, and it writes nothing into the
+repository. To correct the story without editing this file, write it as a generated layer,
+`--out generated/<repository>.lcl`, beside a document of your own that reads it
+([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
 
 ## Limits
@@ -188,12 +191,16 @@ writes over a file, and it writes nothing into the repository. See
     `test-backed`, is the work of `explore`, not built yet.
 *   **Uncommitted changes are not seen.** The revision is the commit of `HEAD`; a file
     changed since is read as it is on disk. Commit before discovering.
-*   **Regeneration is not built.** A second discovery writes a new file; keeping the edits of
-    an author and marking a claim `stale` come with the layers of
+*   **Regeneration is not built.** A second discovery writes a new file. An author's edits
+    already live apart from the generated file, in the overrides of their own document;
+    keeping identifiers stable across a new discovery and marking a claim `stale` come with
+    the rest of
     [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md), Build step 5.
 
 ## Related pages
 
+*   [Correct a generated story](correct-a-generated-story.md): keep this file as a layer and
+    correct it from a document of your own.
 *   [Cite the evidence behind a story](../language/cite-evidence.md): the keys of a record,
     written by hand.
 *   [Decision record 33](../../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md):
@@ -204,5 +211,6 @@ writes over a file, and it writes nothing into the repository. See
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `--out` makes its folder, and the file can be a generated layer that an author's document corrects. |
 | 2026-12-12 | The player shows the evidence of a selected box, with a link to its lines when `--url` names a known host. |
 | 2026-12-12 | First written, with the first cut of discovery. |

@@ -116,7 +116,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 26 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 28 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -1574,6 +1574,53 @@ fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it()
 }
 
 #[test]
+fn a_generated_layer_is_checked_has_no_plan_and_travels_in_the_bundle_of_its_story() {
+    let story = copy_fixture("valid/46-generated-layer", "generated-layer");
+    let output = run(&["build", "--package", story.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(
+        stdout(&output).ends_with("Checked 2 files: no problems. Built 1 plan and 1 bundle.\n"),
+        "{}",
+        stdout(&output)
+    );
+    // The layer is played through the author's document: it has no plan or bundle of its own.
+    assert!(!story.join("generated/payment-platform.plan.json").exists());
+    assert!(!story.join("generated/payment-platform.lcpkg").exists());
+    let plan = std::fs::read_to_string(story.join("document.plan.json")).unwrap();
+    assert!(
+        plan.contains("\"title\": \"Capture the payment\""),
+        "{plan}"
+    );
+
+    // The bundle carries the layer to another machine.
+    let elsewhere = Path::new(env!("CARGO_TARGET_TMPDIR")).join("generated-layer-elsewhere");
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    let output = run(&[
+        "unpack",
+        story.join("document.lcpkg").to_str().unwrap(),
+        elsewhere.to_str().unwrap(),
+    ]);
+    assert!(
+        stdout(&output).contains("Unpacked 2 files into"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(elsewhere.join("generated/payment-platform.lcl").is_file());
+    let output = run(&["validate", elsewhere.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    // Without its layer, the document reports where it looked.
+    std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl")).unwrap();
+    let output = run(&["validate", elsewhere.join("document.lcl").to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).contains("error[LCL-R047]"),
+        "{}",
+        stdout(&output)
+    );
+}
+
+#[test]
 fn validate_checks_a_library_of_the_authors_own_as_a_library() {
     let folder = copy_fixture(
         "invalid/94-own-library-with-a-problem",
@@ -1683,6 +1730,35 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
             "error: `{out_text}` exists, and discovery never overwrites a file. Remove it, or give another with `--out`.\n"
         )
     );
+}
+
+#[test]
+fn discover_makes_the_folder_of_a_generated_layer_that_a_document_reads() {
+    let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered-layer");
+    let _ = std::fs::remove_dir_all(&story);
+    std::fs::create_dir_all(&story).unwrap();
+    let layer = story.join("generated/payment-platform.lcl");
+    let output = run(&[
+        "discover",
+        "examples/repositories/payment-platform",
+        "--revision",
+        "076d833c88aebe2da6ed245dddd7b36daf2badcd",
+        "--id",
+        "payment-platform",
+        "--out",
+        layer.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(layer.is_file());
+    std::fs::write(
+        story.join("document.lcl"),
+        "lcl: 1.0\ndocument: {id: lifecycle, title: Lifecycle}\ngenerated:\n  - repository: payment-platform\noverrides:\n  model:\n    entities:\n      - {id: capture-payment, title: Capture the payment}\n",
+    )
+    .unwrap();
+    let output = run(&["build", story.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let plan = std::fs::read_to_string(story.join("document.plan.json")).unwrap();
+    assert!(plan.contains("\"title\": \"Capture the payment\""));
 }
 
 #[test]

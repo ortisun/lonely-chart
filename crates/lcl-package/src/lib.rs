@@ -248,11 +248,35 @@ pub fn libraries(document: &str) -> Vec<String> {
     paths
 }
 
-/// The files a document names: its sources and its libraries of the author's own.
+/// The paths of the generated layers a document reads, in the order written: the files a
+/// bundle of it holds beside its sources (decision record 34).
+///
+/// ```
+/// let document = "generated:\n  - repository: payment-platform\n";
+/// assert_eq!(lcl_package::layers(document), ["generated/payment-platform.lcl"]);
+/// ```
+#[must_use]
+pub fn layers(document: &str) -> Vec<String> {
+    let tree = lcl::parse(document);
+    let mut paths: Vec<String> = Vec::new();
+    for item in list(&tree.root, "generated") {
+        if let Some(repository) = text(item, "repository") {
+            let path = lcl::layers::path_of(repository);
+            if !paths.contains(&path) {
+                paths.push(path);
+            }
+        }
+    }
+    paths
+}
+
+/// The files a document names: its sources, its libraries of the author's own and its
+/// generated layers.
 fn named(document: &str) -> BTreeSet<String> {
     sources(document)
         .into_iter()
         .chain(libraries(document))
+        .chain(layers(document))
         .collect()
 }
 
@@ -314,7 +338,7 @@ fn check_file(path: &str, bytes: &[u8], refusals: &mut Vec<Refusal>) {
             "LCL-R027",
             Some(path),
             format!(
-                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, and libraries at `libraries/<owner>/<name>/library.lcl`."
+                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`."
             ),
         ));
         return;
@@ -632,7 +656,7 @@ fn names<'a>(raws: &[zip::Raw<'a>]) -> Result<Vec<&'a str>, Vec<Refusal>> {
             refusals.push(Refusal::error(
                 "LCL-R027",
                 Some(name),
-                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, and libraries at `libraries/<owner>/<name>/library.lcl`."),
+                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`."),
             ));
             continue;
         };

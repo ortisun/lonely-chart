@@ -1,0 +1,21 @@
+{
+  "summary": "A document names a generated layer that its folder does not hold: `LCL-R047` names the file it looked for and how to write it.",
+  "diagnostics": [
+    {
+      "code": "LCL-R047",
+      "message": "The story's folder holds no `generated/payment-platform.lcl`, the generated layer of `payment-platform`. Write it with `lonely-chart discover <repository> --id payment-platform --out generated/payment-platform.lcl`, or remove this item.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 33,
+          "line": 8
+        },
+        "start": {
+          "column": 17,
+          "line": 8
+        },
+        "text": "payment-platform"
+      }
+    }
+  ]
+}

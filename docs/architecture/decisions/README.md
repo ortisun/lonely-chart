@@ -21,7 +21,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 3 | [LCL is a strict subset of YAML, read by the project's own lossless parser](0003-lcl-is-a-strict-subset-of-yaml.md) | Accepted |
 | 4 | [The project folder is the first storage, and the server comes with teams](0004-the-project-folder-is-the-first-storage.md) | Accepted |
 | 5 | [The editor is built on the product's own scene graph, not on a canvas kit](0005-the-editor-is-built-on-the-product-scene-graph.md) | Accepted |
-| 6 | [Generated content and human edits live in separate layers](0006-generated-content-and-edits-live-in-separate-layers.md) | Proposed |
+| 6 | [Generated content and human edits live in separate layers](0006-generated-content-and-edits-live-in-separate-layers.md) | Superseded by 34 |
 | 7 | [A dependency or a service enters when a golden presentation needs it](0007-a-dependency-enters-when-a-golden-presentation-needs-it.md) | Accepted |
 | 8 | [The project follows Conventional Commits, Semantic Versioning and Gitflow](0008-conventional-commits-semantic-versions-and-gitflow.md) | Accepted |
 | 9 | [The product is open source under the MIT license, and its own content is in the public domain](0009-the-product-is-open-source-under-the-mit-license.md) | Amended |
@@ -40,6 +40,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 31 | [A library of the author's own lives in the story's folder](0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md) | Accepted |
 | 32 | [A story cites its evidence in the document](0032-a-story-cites-its-evidence-in-the-document.md) | Accepted |
 | 33 | [Discovery reads TypeScript with Tree-sitter, in a crate of its own](0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) | Accepted |
+| 34 | [An author's document reads a generated layer and overrides it by identifier](0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 to 35 for milestones 3
 and 4, which are built at the same time, so two branches never take one number.

@@ -60,6 +60,7 @@ nav:
       - Repository:
           - guide/repository/README.md
           - "Discover a repository": guide/repository/discover-a-repository.md
+          - "Correct a generated story": guide/repository/correct-a-generated-story.md
       - Libraries:
           - guide/libraries/README.md
           - "Start from a reference of the diagram gallery": guide/libraries/start-from-a-diagram-reference.md
