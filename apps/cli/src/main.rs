@@ -163,8 +163,17 @@ fn compile_file(file: &Path) -> Result<Compiled, ExitCode> {
                 plan: None,
             });
         };
+        let shown = match bundle.library() {
+            Some(_) => file.join(lcl::library::FILE),
+            None => shown,
+        };
         let (source, diagnostics, plan) = if let Ok(text) = std::str::from_utf8(bundle.document()) {
-            let compilation = lcl::compile_in(text, &bundle);
+            let mut compilation = lcl::compile_in(text, &bundle);
+            // A library is checked as a library, and has no plan to build.
+            if let Some(name) = bundle.library() {
+                compilation.diagnostics = lcl::library::check(name, text);
+                compilation.plan = None;
+            }
             (text.to_owned(), compilation.diagnostics, compilation.plan)
         } else {
             // A document that is not UTF-8 stops at the parse, with `LCL-P015`.
@@ -333,6 +342,20 @@ fn build(path: &Path, html: bool, packing: bool) -> ExitCode {
         );
         return ExitCode::from(UNUSABLE_INPUT);
     }
+    if package::is_bundle(path)
+        && let Ok(reading) = package::open(path)
+        && let Some(name) = reading
+            .bundle
+            .as_ref()
+            .and_then(lcl_package::Bundle::library)
+    {
+        eprintln!(
+            "`{}` is the bundle of the library `{name}`, which holds no story to build. Unpack it into the folder of a story that imports it: `lonely-chart unpack {} <story folder>`.",
+            path.display(),
+            path.display()
+        );
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
     let files = match documents_or_status(path) {
         Ok(files) => files,
         Err(status) => return status,
@@ -480,7 +503,20 @@ fn compile_plan(
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if let Ok(text) = std::str::from_utf8(bytes) {
-        let compilation = lcl::compile_in(text, &Folder(folder.to_path_buf()));
+        let mut compilation = lcl::compile_in(text, &Folder(folder.to_path_buf()));
+        // A library of the author's own is also checked for what a library may not be
+        // (decision record 31), so that `validate` shows what its import reports.
+        if let Some(name) = lcl::library::name_at(&file.to_string_lossy()) {
+            let form: Vec<lcl::Diagnostic> = lcl::library::check(&name, text)
+                .into_iter()
+                .filter(|diagnostic| diagnostic.code == "LCL-R044")
+                .collect();
+            if !form.is_empty() {
+                compilation.plan = None;
+                compilation.diagnostics.extend(form);
+                lcl::diagnostic::sort(&mut compilation.diagnostics);
+            }
+        }
         (text.to_owned(), compilation.diagnostics, compilation.plan)
     } else {
         // A file that is not UTF-8 stops at the parse, with `LCL-P015`.

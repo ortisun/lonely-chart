@@ -1477,3 +1477,98 @@ fn commands_that_work_on_documents_refuse_a_bundle() {
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("is a bundle already"));
 }
+
+/// Copy a folder of the fixtures into a new folder of the tests, without its expected
+/// diagnostics.
+fn copy_fixture(fixture: &str, name: &str) -> PathBuf {
+    fn copy(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let target = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy(&entry.path(), &target);
+            } else if entry.file_name() != "expected.json" {
+                std::fs::copy(entry.path(), target).unwrap();
+            }
+        }
+    }
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&folder);
+    copy(&root().join("tests/fixtures").join(fixture), &folder);
+    folder
+}
+
+#[test]
+fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it() {
+    let first = copy_fixture("valid/92-own-library", "own-library-first");
+    let library = first.join("libraries/acme/billing/library.lcl");
+    let output = run(&["build", "--package", library.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let bundle = first.join("libraries/acme/billing/library.lcpkg");
+    assert!(bundle.is_file());
+
+    // A second story imports the library, which its folder does not hold yet.
+    let second = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-second");
+    let _ = std::fs::remove_dir_all(&second);
+    std::fs::create_dir_all(&second).unwrap();
+    std::fs::copy(first.join("document.lcl"), second.join("document.lcl")).unwrap();
+    let output = run(&["validate", second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stdout(&output).contains("error[LCL-R005]: There is no library `acme/billing`"));
+
+    let output = run(&["unpack", bundle.to_str().unwrap(), second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).contains("Unpacked the library `acme/billing` into"));
+    assert_eq!(
+        std::fs::read(second.join("libraries/acme/billing/library.lcl")).unwrap(),
+        std::fs::read(&library).unwrap()
+    );
+    let output = run(&["validate", second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    // A second unpack replaces nothing.
+    let output = run(&["unpack", bundle.to_str().unwrap(), second.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("holds the library `acme/billing` already"));
+
+    // The library has no story to build.
+    let output = run(&["build", bundle.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("holds no story to build"));
+    let output = run(&["validate", bundle.to_str().unwrap()]);
+    assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
+
+    // The story's bundle carries the library to another machine.
+    let document = second.join("document.lcl");
+    let output = run(&["build", "--package", document.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let elsewhere = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-elsewhere");
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    let output = run(&[
+        "unpack",
+        second.join("document.lcpkg").to_str().unwrap(),
+        elsewhere.to_str().unwrap(),
+    ]);
+    assert!(
+        stdout(&output).contains("Unpacked 2 files into"),
+        "{}",
+        stdout(&output)
+    );
+    let output = run(&["validate", elsewhere.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+}
+
+#[test]
+fn validate_checks_a_library_of_the_authors_own_as_a_library() {
+    let folder = copy_fixture(
+        "invalid/94-own-library-with-a-problem",
+        "own-library-problem",
+    );
+    let library = folder.join("libraries/acme/billing/library.lcl");
+    let output = run(&["validate", library.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    let shown = stdout(&output);
+    assert_eq!(shown.matches("error[LCL-R044]").count(), 2, "{shown}");
+    assert!(shown.contains("this one holds `model`"));
+}
