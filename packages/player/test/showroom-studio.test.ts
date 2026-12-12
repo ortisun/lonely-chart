@@ -38,18 +38,22 @@ describe("the shell of the studio in the showroom", () => {
   test("shows every state in both themes, with the scene drawn where the studio draws one", async () => {
     const shell = await renderedShell(resolve(import.meta.dirname, "../../.."));
     const drawn: string[] = [];
-    const tile = shellTile(shell.states, (stage, theme) => {
-      drawn.push(theme);
+    const tile = shellTile(shell.states, (stage, theme, plan) => {
+      drawn.push(`${theme} ${plan}`);
       stage.dataset.drawn = theme;
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "Last plan kept"]);
-    expect(drawn).toEqual(["light", "dark", "light", "dark"]);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "Last plan kept", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
     for (const row of rows) {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
     }
-    expect(JSON.parse(shell.plan).document.title).toBe("The OSI model, and what TCP/IP implements");
+    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid"]);
+    // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
+    const order = JSON.parse(shell.plans[1] ?? "null");
+    expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
+    expect(tile.querySelector("tbody tr:nth-child(7) .studio-top")?.textContent).toContain("How an order is paid");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });

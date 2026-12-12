@@ -16,10 +16,13 @@ import { compileDocuments } from "./golden-stories.ts";
 /** The golden presentation the shell of the studio is shown around. */
 export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl";
 
-/** The states of the shell around the golden presentation, with its plan for the canvas. */
+/** The document whose view the studio draws from a Mermaid file, in the last state. */
+export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl";
+
+/** The states of the shell around the golden presentation, with the plans for the canvas. */
 export interface RenderedShell {
-  /** The plan, as JSON, whose first scene the showroom draws into the canvas. */
-  readonly plan: string;
+  /** The plans, as JSON, whose first scene the showroom draws into a canvas: a state's `plan` indexes them. */
+  readonly plans: readonly string[];
   readonly states: readonly RenderedShellState[];
 }
 
@@ -33,13 +36,16 @@ export async function renderedControls(repository: string): Promise<RenderedSpec
   return module.renderSpecimens();
 }
 
-/** Render every state of the shell of the studio around the OSI Model, compiled by the command line. */
+/**
+ * Render every state of the shell of the studio around the OSI Model, and the document with a
+ * Mermaid view, both compiled by the command line, which reads the Mermaid file from disk.
+ */
 export async function renderedShell(repository: string): Promise<RenderedShell> {
-  const [compiled] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT)]);
-  if (!compiled) throw new Error(`${SHELL_DOCUMENT} did not compile.`);
+  const [compiled, mermaid] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT), join(repository, SHELL_MERMAID_DOCUMENT)]);
+  if (!compiled || !mermaid) throw new Error(`${SHELL_DOCUMENT} or ${SHELL_MERMAID_DOCUMENT} did not compile.`);
   const source = join(repository, "apps/studio/src/specimens.tsx");
-  const { module } = await runnerImport<{ renderShellStates: (plan: unknown) => RenderedShellState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
-  return { plan: compiled.plan, states: module.renderShellStates(JSON.parse(compiled.plan)) };
+  const { module } = await runnerImport<{ renderShellStates: (plan: unknown, path: string | undefined, mermaid: unknown) => RenderedShellState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
+  return { plans: [compiled.plan, mermaid.plan], states: module.renderShellStates(JSON.parse(compiled.plan), undefined, JSON.parse(mermaid.plan)) };
 }
 
 /**
@@ -55,7 +61,7 @@ export function studioControls(repository: string): Plugin {
     async load(id) {
       if (id !== resolved) return undefined;
       const shell = await renderedShell(repository);
-      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plan: ${shell.plan}, states: ${JSON.stringify(shell.states)} };`;
+      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plans: [${shell.plans.join(", ")}], states: ${JSON.stringify(shell.states)} };`;
     },
   };
 }
