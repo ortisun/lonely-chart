@@ -3,15 +3,16 @@ title: "The compiler in the browser"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every function of @lonely-chart/compiler, every export of the WebAssembly module, every key of its answers, and the Rust functions of crates/lcl-wasm."
+summary: "Every function of @lonely-chart/compiler, the session that edits an open document, every export of the WebAssembly module, every key of its answers, and crates/lcl-wasm."
 ---
 
 # The compiler in the browser
 
 This page lists everything a developer can rely on when running the compiler of LCL in a
-browser: the functions of the package `@lonely-chart/compiler`, every key of the answers it
-gives, the exports of the WebAssembly module, how the module is built, and the Rust functions
-of `crates/lcl-wasm`. It is complete for 2026-12-11. A worked example is in
+browser: the functions of the package `@lonely-chart/compiler`, the session that keeps one
+document open and edits it with transactions, every key of the answers it gives, the
+exports of the WebAssembly module, how the module is built, and the Rust side in
+`crates/lcl-wasm`. It is complete for 2026-12-12. A worked example is in
 [Compile in the browser](../guide/language/compile-in-the-browser.md), and the reasons for
 the design are in [the compiler](../architecture/compiler.md#how-it-runs-in-the-browser).
 
@@ -23,7 +24,7 @@ what it means. A type such as `string or null` means the key is always present, 
 when there is no value.
 
 The JSON Schema of the answers is `packages/contracts/compiler.schema.json`, generated from
-the Rust types of `crates/lcl-wasm/src/lib.rs`, and the TypeScript types in
+the Rust types of `crates/lcl-wasm/src/lib.rs` and `session.rs`, and the TypeScript types in
 `packages/contracts/src/compiler.ts` are generated from it. A Rust test fails when the
 schema differs from the types, and `pnpm contracts:check` fails when the TypeScript types
 differ from the schema.
@@ -84,6 +85,84 @@ the errors of the parse that prevent it.
 compiler.format("lcl:   1.0\n"); // { text: "lcl: 1.0\n", diagnostics: [] }
 ```
 
+## The session
+
+A studio keeps one document open in the module and edits it with transactions
+([design 5](../architecture/designs/05-transactions.md) gives the operations,
+[design 10](../architecture/designs/10-the-studio.md), contract 1, the session). The module
+holds the text, its tree and the last plan that compiled, so a transaction neither parses
+nor compiles the document before it again. One module holds one document: `open` replaces
+the one open before.
+
+### `Compiler.open`
+
+```ts
+open(source: string, files?: readonly string[]): Compilation;
+```
+
+Opens `source` for editing and gives the same `Compilation` as `compile`, with the same
+`files`. The files stay with the session for every later transaction.
+
+### `Compiler.apply`
+
+```ts
+apply(transaction: TransactionInput): ApplyAnswer;
+```
+
+Applies [a transaction](#a-transaction) to the open document, whole or not at all, and
+gives [the answer of `apply`](#the-answer-of-apply). Every offset of a `splice`, given and
+returned, counts units of UTF-16, as a JavaScript string does.
+
+```ts
+compiler.open("lcl: 1.0\ndocument:\n  id: x\n  title: y\n");
+const answer = compiler.apply({ operations: [{ op: "set", path: "document/title", value: { text: "z" } }] });
+answer.applied?.patch; // [{ change: "document", document: { id: "x", title: "z", language: null } }]
+compiler.apply({ acceptUnparsed: true, operations: answer.applied?.inverse.operations ?? [] }); // undo
+```
+
+The tests "counts a splice in units of UTF-16, as the string it came from" and "accepts
+typing that does not parse, and refuses an edit by path until it does" of
+`packages/compiler/test/compiler.test.ts` run examples of this kind.
+
+*   **Typing that does not parse is accepted only with `acceptUnparsed`** and only when every
+    operation is a `splice`: the text changes, the diagnostics of the parse come back, and
+    `patch` is `null`, so a canvas keeps the last plan.
+*   **An operation by path is refused while the text does not parse**, with the message
+    "The document does not parse, so nothing can be found by its path. Correct the text
+    first."
+*   **An undo sends the `inverse` with `acceptUnparsed`**: it is made of splices and puts
+    back a text that was there, which may not parse.
+*   **The patch compares with the last plan that compiled**, not with the text before, so the
+    first transaction that parses again after typing gives every change since.
+
+### `Compiler.locate`
+
+```ts
+locate(path: string): Located;
+```
+
+Gives [where a path is written](#the-answer-of-locate): from the first character of the key
+to the end of its value, or the whole item of a list. Both places are `null` when the path
+names nothing or the text does not parse.
+
+### `Compiler.pathAt`
+
+```ts
+pathAt(index: number): PathAt;
+```
+
+Gives the path of the innermost key or item that holds the place `index`, counted in units
+of UTF-16, named as a transaction names it: `model/entities/app/title`. An item is named by
+its `id`, its `entity`, its `relation`, its value in a list of names, or `#n` counted from 1.
+
+### `Compiler.source`
+
+```ts
+source(): string;
+```
+
+Gives the text of the open document, the empty string when none is open.
+
 ## The answers
 
 ### The answer of `compile`
@@ -111,6 +190,85 @@ compiler.format("lcl:   1.0\n"); // { text: "lcl: 1.0\n", diagnostics: [] }
 | `end` | [place](#a-place) | Where it ends, after its last character |
 | `related` | array of [related places](#a-related-place) | Other parts of the source that explain it |
 | `fix` | string or null | The text that replaces the part from `start` to `end`, when the repair is certain |
+| `path` | string or null | The path of the innermost key or item that holds `start`, such as `views/flow/appearances/validaton/entity`, named as `pathAt` names it; `null` outside every key, and in the answer of `format` |
+
+### A transaction
+
+What `apply` takes, as `TransactionInput`.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `operations` | array of [operations](#an-operation) | The operations, applied in order, whole or not at all |
+| `acceptUnparsed` | boolean, optional | Accept a text that does not parse when every operation is a `splice`; `false` when absent |
+
+### An operation
+
+Each operation is an object whose `op` says its kind. A `value` is `{"text": "..."}`, a
+scalar written with the quotes it needs, or `{"source": "..."}`, LCL written as it is, such
+as `"[100, 80]"` or `"{id: pod, title: Pod}"`.
+
+| `op` | Keys | What it does |
+|---|---|---|
+| `set` | `path`, `value` | Sets the value of a key, adding the key when its mapping lacks it |
+| `add` | `path`, `value`, `position` optional | Adds an item to a list, at `position` counted from 1 or at the end |
+| `remove` | `path` | Removes a key or an item, with the comments just above it |
+| `move` | `path`, `to`, `position` optional | Moves an item to a list |
+| `rename` | `from`, `to` | Gives a thing another identifier and changes every reference to it |
+| `splice` | `start`, `end`, `text` | Replaces the units from `start` to `end` with `text` |
+
+### The answer of `apply`
+
+Exactly one of the two keys holds an object.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `applied` | [applied](#applied) or null | The transaction was applied |
+| `refused` | [refused](#refused) or null | The transaction was refused, and the document is unchanged |
+
+### Applied
+
+| Key | Type | Meaning |
+|---|---|---|
+| `splices` | array of `splice` operations | What the transaction did to the text, in order, each on the text the one before left: a copy of the text that replays them stays equal to the document |
+| `inverse` | object with `operations` | The transaction that undoes it, all splices |
+| `diagnostics` | array of [diagnostics](#a-diagnostic) | The diagnostics of the document as it is now |
+| `patch` | array of [changes](#a-change) or null | What changed in the plan since the last plan that compiled, or `null` while the document has an error |
+
+### Refused
+
+| Key | Type | Meaning |
+|---|---|---|
+| `operation` | integer | The position of the operation refused, from 1, or 0 for the result as a whole |
+| `message` | string | What went wrong, such as "`views/v/appearances` has no item `pod`." |
+| `problems` | array of strings | The messages of the errors of the parse, when the result could not be read |
+
+### A change
+
+Each change replaces one whole part of the plan, found by its identifier, in the form of
+[the plan](plan.md). `change` says which.
+
+| `change` | Other keys | Replaces |
+|---|---|---|
+| `plan` | `plan` | The whole plan, with its version |
+| `document` | `document` | The document's own part |
+| `model` | `model` | The model |
+| `view` | `view` | The view with the same `id` |
+| `appearance` | `view`, `appearance` | The appearance with the same `name` in the view `view` |
+| `story` | `story` | The story with the same `id` |
+| `scene` | `story`, `scene` | The scene with the same `id` in the story `story` |
+
+### The answer of `locate`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `start` | [place](#a-place) or null | Where the key or the item starts |
+| `end` | [place](#a-place) or null | Where it ends |
+
+### The answer of `pathAt`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `path` | string or null | The path, or `null` outside every key |
 
 ### A related place
 
@@ -143,7 +301,7 @@ cargo build -p lcl-wasm --target wasm32-unknown-unknown --profile wasm
 | | |
 |---|---|
 | **Writes** | `target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm` |
-| **Size** | 350,354 bytes; 129,514 with gzip at level 9; 106,046 with Brotli at level 11 |
+| **Size** | 660,264 bytes; 218,183 with gzip at level 9; 174,999 with Brotli at level 11 ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)) |
 | **Profile** | `wasm` in the root `Cargo.toml`: the release profile with `opt-level = "s"`, `lto`, one code generation unit, `panic = "abort"` and symbols stripped |
 | **Imports** | None |
 
@@ -160,6 +318,11 @@ these exports; a page calls them only to load the module without the package.
 | `lcl_input` | `(length) → address` | Makes room for `length` bytes of input and gives where to write them. Growing the memory may replace `memory.buffer`, so read the buffer after this call |
 | `lcl_compile` | `(source, files) → length` | Compiles the first `source` bytes of the input, with the next `files` bytes as the paths of the folder, one a line, and gives the length of the answer |
 | `lcl_format` | `(source) → length` | Formats the first `source` bytes of the input, and gives the length of the answer |
+| `lcl_open` | `(source, files) → length` | Opens the first `source` bytes of the input for editing, with the next `files` bytes as the paths of the folder, and gives the length of the answer of `compile` |
+| `lcl_apply` | `(length) → length` | Applies the transaction in the first `length` bytes of the input, as JSON, to the open document |
+| `lcl_locate` | `(length) → length` | Answers where the path in the first `length` bytes of the input is written |
+| `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
+| `lcl_source` | `() → length` | Writes the text of the open document as the answer |
 | `lcl_output` | `() → address` | Where the answer of the last call starts: JSON in UTF-8 of the given length |
 
 Lengths and addresses are counted in bytes. A length larger than the input is cut to the
@@ -176,6 +339,15 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | `lcl_wasm::compile_in(source: &str, package: &dyn lcl::resolution::Package) -> String` | The same with any package, such as `lcl::resolution::Folder` for a folder on disk |
 | `lcl_wasm::format(source: &str) -> String` | The answer of `format` as JSON |
 | `lcl_wasm::compiler_schema() -> String` | The JSON Schema of the answers, the content of `packages/contracts/compiler.schema.json` |
+| `lcl_wasm::Editing::open(source: &str, files: &[&str]) -> (Editing, String)` | A session and the answer of `compile` |
+| `Editing::apply(&mut self, input: &str) -> String` | The answer of `apply`, from a transaction in JSON |
+| `Editing::locate(&self, path: &str) -> String` | The answer of `locate` |
+| `Editing::path_at(&self, index: usize) -> String` | The answer of `pathAt` |
+| `Editing::source(&self) -> &str` | The text of the open document |
+
+The session rests on `lcl::transaction::Session` and `lcl::transaction::apply_with`, whose
+`Options` choose units of UTF-16 and accept a text that does not parse; their documentation
+in the crate has examples that `cargo test` runs.
 
 ```rust
 let answer: serde_json::Value =
@@ -194,5 +366,6 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The session: `open`, `apply`, `locate`, `pathAt` and `source`, their answers and exports, the `path` of a diagnostic, and the module's new size ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | First written, with `crates/lcl-wasm` and `@lonely-chart/compiler` ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |

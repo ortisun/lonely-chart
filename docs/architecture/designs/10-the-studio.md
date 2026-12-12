@@ -257,4 +257,13 @@ Each is one branch, with its test or fixture first.
 
 ## 7. What the build changed
 
-Nothing is built yet.
+*   **2026-12-12.** Step 1 is built
+    ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
+    The session gives `open`, `apply`, `locate`, `pathAt` and `source`; `apply` takes
+    `acceptUnparsed`, and its answer gives the forward `splices`, the `inverse`, the
+    diagnostics and the patch, or a refusal. Three things the contract did not say were
+    decided while building: an undo is sent with `acceptUnparsed`, because an inverse is
+    made of splices and may put back a text that did not parse; the patch compares with the
+    last plan that compiled, so the first transaction that parses again after typing gives
+    every change since; and `describe` waits for the inspector of step 8, which is its first
+    user. The module grew by 186,910 bytes, 56,216 with gzip.

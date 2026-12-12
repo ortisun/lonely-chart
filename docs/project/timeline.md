@@ -105,3 +105,4 @@ enters it when the tool is run.
 *   **Decided.** [0016: The studio is a React shell over a functional editor core, with CodeMirror, the compiler in a worker and autosave through serve](../architecture/decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
 *   **Measured.** [Connector routing: 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms in WebAssembly, every route clear of every box, and 7.6 kilobytes more of compiler](../verification/2026-12-12-connector-routing.md)
+*   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)

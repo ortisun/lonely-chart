@@ -83,9 +83,11 @@ synonyms for them. The entries are in alphabetical order.
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema pass checks a document against it. |
+| Session of the compiler | A document kept open in the compiler for a studio: its text, its tree and the last plan that compiled, edited by transactions whose splices count units of UTF-16 ([the compiler in the browser](compiler.md#the-session)). Not to be confused with the secret of a session of `serve`, or with a usability session. |
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every component with its states, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
+| Splice | The operation of a transaction that replaces a range of the text with other text, as a code editor sends what its author typed. Every inverse is made of splices. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
 | Spotlight | The action that points at its targets: they take the focus stroke, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
@@ -107,6 +109,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Session of the compiler and Splice, with the session in WebAssembly. |
 | 2026-12-12 | Route. |
 | 2026-12-12 | Binding and Signal, with the decision on timelines in a document; the showroom lists components. |
 | 2026-12-12 | Automatic layout. |

@@ -3,23 +3,26 @@ title: "Compile in the browser"
 type: guide
 area: language
 date: 2026-12-11
-summary: "Build the compiler's WebAssembly module, load it with @lonely-chart/compiler, and compile and format a document in a page with the native answer."
+summary: "Build the compiler's WebAssembly module, load it with @lonely-chart/compiler, compile and format a document, and keep one open to edit it with transactions."
 ---
 
 # Compile in the browser
 
 `@lonely-chart/compiler` runs the compiler of LCL in a page, with no server: the same Rust
 code as `lonely-chart validate` and `build`, built into WebAssembly. This page builds the
-module, loads it, compiles a draft with a mistake, reads the diagnostic and its place, and
-gets the plan once the mistake is fixed. It is for someone who writes a page or a tool that
-checks LCL as a person types; the studio will be the first.
+module, loads it, compiles a draft with a mistake, reads the diagnostic and its place, gets
+the plan once the mistake is fixed, then keeps a document open and edits it as a studio
+does. It is for someone who writes a page or a tool that checks or edits LCL as a person
+types; the studio will be the first.
 
 ## What it does
 
-The package gives two functions. `compile` takes the text of a document and the files of
+The package gives two functions that answer once, and a session. `compile` takes the text of a document and the files of
 its folder, and gives every diagnostic and, when none is an error, the plan, exactly as
 [`lonely-chart build`](build-a-plan.md) writes it. `format` gives the document in
 [the canonical form](format-a-document.md), or the errors of the parse that prevent it.
+`open` keeps a document in the module, and `apply`, `locate` and `pathAt` edit it and
+answer where things are written, without parsing the whole text from JavaScript again.
 
 A browser has no folder to look in, so the page says which files the document's folder
 holds, as paths relative to the document such as `diagrams/payment.mmd`. A path the
@@ -50,8 +53,8 @@ From the root of the repository:
 cargo build -p lcl-wasm --target wasm32-unknown-unknown --profile wasm
 ```
 
-The module is `target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, 350,354 bytes, or
-129,514 with gzip. The profile `wasm` optimizes for size. The target comes with the
+The module is `target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, 660,264 bytes, or
+218,183 with gzip. The profile `wasm` optimizes for size. The target comes with the
 toolchain of `rust-toolchain.toml`; if `cargo` says the target is not installed, run
 `rustup target add wasm32-unknown-unknown`.
 
@@ -147,6 +150,67 @@ console.log(JSON.stringify(compiler.format("lcl:   1.0\ndocument: {id: x,   titl
 refuses the document, `text` is `null` and `diagnostics` holds the errors that stop it, such
 as `LCL-P008` for a tab in the indentation.
 
+## Edit an open document
+
+A studio does not send the whole text on every key press. It opens the document once and
+sends each change as a transaction of [design 5](../../architecture/designs/05-transactions.md):
+an edit by path from a canvas or an inspector, or a splice of text from a code editor. This
+program opens a small document, renames an entity by its path, finds where the title is
+written, types half a word, tries an edit by path while the text does not parse, and undoes
+both:
+
+```ts
+const source = "lcl: 1.0\ndocument: {id: layers, title: Camadas 🧅}\nmodel:\n  entities:\n    - {id: app, title: Application}\n";
+compiler.open(source);
+
+const renamed = compiler.apply({ operations: [{ op: "set", path: "model/entities/app/title", value: { text: "Aplicação" } }] });
+console.log("splices:", JSON.stringify(renamed.applied?.splices));
+console.log("patch:", renamed.applied?.patch?.map((change) => change.change));
+
+const title = compiler.locate("model/entities/app/title");
+console.log("located:", JSON.stringify(compiler.source().slice(title.start?.index, title.end?.index)));
+console.log("path at the onion:", compiler.pathAt(compiler.source().indexOf("🧅")).path);
+
+const end = compiler.source().length;
+const typing = compiler.apply({ acceptUnparsed: true, operations: [{ op: "splice", start: end, end, text: "view" }] });
+console.log("typing:", typing.applied?.diagnostics.map((d) => d.code), "patch:", typing.applied?.patch);
+const byPath = compiler.apply({ operations: [{ op: "remove", path: "model/entities/app" }] });
+console.log("by path:", byPath.refused?.message);
+
+compiler.apply({ acceptUnparsed: true, operations: typing.applied?.inverse.operations ?? [] });
+compiler.apply({ acceptUnparsed: true, operations: renamed.applied?.inverse.operations ?? [] });
+console.log("undone:", compiler.source() === source);
+```
+
+It prints, from a run on 2026-12-12:
+
+```text
+splices: [{"op":"splice","start":93,"end":104,"text":"Aplicação"}]
+patch: [ 'model' ]
+located: "title: Aplicação"
+path at the onion: document/title
+typing: [ 'LCL-P016' ] patch: null
+by path: The document does not parse, so nothing can be found by its path. Correct the text first.
+undone: true
+```
+
+Read it this way:
+
+*   **`splices` say what changed in the text**, in units of UTF-16 after the emoji, so a code
+    editor applies them to its own copy and stays equal to the document without receiving
+    it again.
+*   **`patch` names the parts of the plan that changed**, here the model, so a canvas
+    replaces one part instead of drawing everything again.
+*   **`locate` and `pathAt` go between a path and the text**: a click on a shape finds its
+    line, and the cursor in the text finds what it is on.
+*   **Half a word is accepted with `acceptUnparsed`**, with its diagnostic and no patch, and
+    an edit by path waits until the text parses again.
+*   **`inverse` undoes a transaction**, sent with `acceptUnparsed` because it is made of
+    splices.
+
+[The compiler in the browser](../../reference/compiler.md#the-session) lists every key of
+these answers.
+
 ## When it goes wrong
 
 | What you see | Why | What to do |
@@ -154,16 +218,20 @@ as `LCL-P008` for a tab in the indentation.
 | `CompileError: WebAssembly.compile(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive` | The page's content security policy does not allow WebAssembly | Add `'wasm-unsafe-eval'` to `script-src`. It allows WebAssembly only, not `eval` of JavaScript |
 | `LCL-R004` for a file that is in the folder | The path is not in the list given to `compile`, or is written differently | Give every file of the folder, relative to the document, with `/` between folders |
 | ``error[E0463]: can't find crate for `core` `` from `cargo build` | The target `wasm32-unknown-unknown` is not installed | `rustup target add wasm32-unknown-unknown` |
+| `refused` with "The document does not parse, so nothing can be found by its path" | An edit by path came while the text has an error of the parse | Send splices until the text parses, or undo the typing first |
+| `refused` with "The document would not parse after this transaction" | A transaction without `acceptUnparsed`, or with an operation that is not a splice, would leave the text unreadable | Send typing from a code editor with `acceptUnparsed: true`; an edit by path must leave the text readable |
+| `refused` with "No document is open. Open one first." | `apply` came before `open` | Call `open` with the document |
 
 ## Limits
 
 *   **Nothing in the product uses it yet.** The player plays a plan that the command line
     wrote, and the studio is not built ([the roadmap](../../project/roadmap.md)).
-*   **Transactions are not exported.** The module compiles and formats; the edits of
-    [design 5](../../architecture/designs/05-transactions.md) wait for the studio.
+*   **One module holds one open document.** `open` replaces the one before; a page that
+    edits two documents loads two modules.
 *   **Each call runs to its end on the thread that calls it.** The 1,000 entities take
-    about 8 milliseconds; a page that compiles on every key press of a much larger document
-    should call it from a worker.
+    about 8 milliseconds to compile and 4.5 to drag through the session; a studio calls the
+    module from a worker ([design 10](../../architecture/designs/10-the-studio.md),
+    decision 4).
 *   **It was run in Chrome 158 and Node 26 only**, both on the engine V8, not in Firefox,
     Safari or on a phone.
 *   **The module is not published.** The package is private to the repository, and the
@@ -175,7 +243,11 @@ On 2026-12-11, on an Apple M3 Max, in Chrome 158
 ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)):
 the module starts in a median of 1.2 to 1.3 milliseconds, compiles the generated document
 of 1,000 entities in a median of 8.2 to 8.3 milliseconds with its answer read, and gives
-the native answer on all 30 fixtures and the OSI Model.
+the native answer on all 30 fixtures and the OSI Model. On 2026-12-12, in Node 26
+([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)),
+a drag of one appearance at 1,000 entities through the session took a median of 4.5
+milliseconds and none of 800 passed 16, and the session gave the native answer at every
+step of seven edits and their undo on every fixture.
 
 ## Related pages
 
@@ -190,4 +262,5 @@ the native answer on all 30 fixtures and the OSI Model.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The session: open a document, edit it by path and by splice, locate a path, find the path at a place, undo ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | First written, with the compiler built for the browser ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)). |

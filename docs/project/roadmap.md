@@ -163,7 +163,13 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 *   The editor does the list of decision 3 of
     [design 2](../architecture/designs/02-the-studio-and-the-player.md).
 *   The inspector, the storyboard, the asset drawer and the command palette work.
-*   The code editor and the canvas follow each other, and a diagnostic shows in both.
+*   The code editor and the canvas follow each other, and a diagnostic shows in both. The
+    first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
+    on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
+    transactions in units of UTF-16, accepts typing that does not parse, answers where a path
+    is written and which path holds a place, and gives each diagnostic its path
+    ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
+    The studio itself is not built.
 *   Undo and redo cover every edit. Autosave writes the project folder and keeps comments.
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
