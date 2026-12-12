@@ -22,7 +22,8 @@ light and the dark theme. An Apple M3 Max.
 and a click on the canvas outlines the box and selects its text in the code, leaving the
 focus on the canvas. The outline is 1 pixel wide and 4.1 pixels outside the box on screen,
 in `#1d5bd1` in the light theme and `#82aaf5` in the dark one. The console stayed empty. The
-studio's script grew by 3,854 bytes, 1,257 with gzip.**
+studio's script grew by 3,854 bytes, 1,257 with gzip, and the offline player's template by
+931 bytes, the renderer's code of the outline, which the player never calls.**
 
 **What it does not cover:** a browser other than Chrome. A person: the clicks came from
 Playwright. A screen reader: the text of the status line was read from the page, not heard.
