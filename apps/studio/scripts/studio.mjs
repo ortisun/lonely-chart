@@ -1,14 +1,17 @@
 // Build the studio into `apps/cli/assets/studio/`, which `lonely-chart serve` embeds (design 10,
 // decision 8): the page, its script and style sheet, the compiler's worker and the compiler's
-// module, built so the same sources give the same bytes on any machine. Each script carries the
-// notices of the packages it bundles (decision record 9). With --check, write nothing and fail
-// when the committed files differ from the studio built now.
+// module. The page, the scripts and the style sheet are the same bytes on any machine; the
+// module is the same bytes only on machines of one platform, so it carries the fingerprint of
+// the sources it was built from in its custom section `lonely-chart-inputs`
+// (packages/compiler/scripts/wasm.mjs). Each script carries the notices of the packages it
+// bundles (decision record 9). With --check, write nothing and fail when a committed file
+// differs from the studio built now, or when the committed module was built from other sources.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { build } from "vite";
 
-import { buildWasm } from "../../../packages/compiler/scripts/wasm.mjs";
+import { INPUTS_SECTION, buildWasm, sectionOf, wasmFingerprint, withSection } from "../../../packages/compiler/scripts/wasm.mjs";
 import { bundledPackages, noticesComment, readNotice } from "../../../packages/player/src/notices.ts";
 
 const studio = resolve(import.meta.dirname, "..");
@@ -43,10 +46,14 @@ for (const file of built) {
 // The worker is an asset of the build, so its modules are not listed: it bundles the compiler's
 // package and the product's own code, whose notice is the product's.
 files.set("worker.js", `/*!\n${noticesComment(readNotice(repository), []).replaceAll("*/", "* /")}\n*/\n${files.get("worker.js")}`);
-files.set("lcl_wasm.wasm", readFileSync(buildWasm()));
+const check = process.argv.includes("--check");
+// The check reads the fingerprint of the committed module and does not build one, since a
+// module built here may differ in its bytes from one built on another platform.
+const fingerprint = wasmFingerprint();
+if (!check) files.set("lcl_wasm.wasm", withSection(readFileSync(buildWasm()), INPUTS_SECTION, fingerprint));
 
 const bytes = (value) => (typeof value === "string" ? Buffer.from(value, "utf8") : value);
-if (process.argv.includes("--check")) {
+if (check) {
   const present = (() => {
     try {
       return readdirSync(target).sort();
@@ -56,7 +63,9 @@ if (process.argv.includes("--check")) {
   })();
   const differs = FILES.filter((name) => {
     try {
-      return !readFileSync(join(target, name)).equals(bytes(files.get(name)));
+      const committed = readFileSync(join(target, name));
+      if (name === "lcl_wasm.wasm") return sectionOf(committed, INPUTS_SECTION) !== fingerprint;
+      return !committed.equals(bytes(files.get(name)));
     } catch {
       return true;
     }
