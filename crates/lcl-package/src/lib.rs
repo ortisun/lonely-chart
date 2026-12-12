@@ -5,7 +5,7 @@
 //! `manifest.yaml`, written in the LCL subset of YAML, which lists every other file with its
 //! size and SHA-256, and locks each imported library to the version and the text it was
 //! written with. Then come `document.lcl` and the files its views name with `source`, and
-//! nothing else. [`write`] makes one from a document and its files; [`read`] checks one
+//! nothing else. [`write()`] makes one from a document and its files; [`read`] checks one
 //! whole, in memory, and refuses a hostile archive with a code `LCL-R020` to `LCL-R031`
 //! before anything is compiled or written. A [`Bundle`] that was read is a
 //! [`lcl::resolution::Package`], so the compiler checks its document against it.
