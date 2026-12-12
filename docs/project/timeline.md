@@ -96,6 +96,7 @@ enters it when the tool is run.
 
 ## 2026-12-12
 
+*   **Asked.** [The owner asks for technology icons and logos](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md)
 *   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
 *   **Specified.** [Design 8: Automatic layout](../architecture/designs/08-automatic-layout.md)
 *   **Specified.** [Design 9: Timelines in a document](../architecture/designs/09-timelines-in-a-document.md) (drafted)
@@ -107,6 +108,7 @@ enters it when the tool is run.
 *   **Specified.** [Design 24: Excalidraw libraries](../architecture/designs/24-excalidraw-libraries.md)
 *   **Specified.** [Design 25: The diagram gallery](../architecture/designs/25-the-diagram-gallery.md)
 *   **Specified.** [Design 26: From a repository to a story](../architecture/designs/26-from-a-repository-to-a-story.md)
+*   **Specified.** [Design 27: Technology icons and brand marks](../architecture/designs/27-technology-icons-and-brand-marks.md) (drafted)
 *   **Decided.** [0014: Automatic layout runs in the compiler and writes the places into the plan](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)
 *   **Decided.** [0015: A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)
 *   **Decided.** [0016: The studio is a React shell over a functional editor core, with CodeMirror, the compiler in a worker and autosave through serve](../architecture/decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)
@@ -152,6 +154,7 @@ enters it when the tool is run.
 *   **Measured.** [The selection in the studio](../verification/2026-12-12-the-selection-in-the-studio.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
 *   **Measured.** [The shell of the studio](../verification/2026-12-12-the-shell-of-the-studio.md)
+*   **Measured.** [The sources of technology marks and icons, read at their sources](../verification/2026-12-12-the-sources-of-technology-marks.md)
 *   **Measured.** [The storyboard](../verification/2026-12-12-the-storyboard.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
