@@ -184,7 +184,7 @@ fn fmt(path: &Path, check: bool) -> ExitCode {
         changed += 1;
         if check {
             println!("`{}` is not in the canonical form.", file.display());
-        } else if let Err(error) = std::fs::write(file, formatted) {
+        } else if let Err(error) = replace_file(file, &formatted) {
             eprintln!("`{}` cannot be written: {error}.", file.display());
             return ExitCode::from(UNUSABLE_INPUT);
         } else {
@@ -284,12 +284,52 @@ fn write_output(target: &Path, contents: &str) -> Result<(), ExitCode> {
         );
         return Err(ExitCode::from(UNUSABLE_INPUT));
     }
-    if let Err(error) = std::fs::write(target, contents) {
+    if let Err(error) = replace_file(target, contents) {
         eprintln!("`{}` cannot be written: {error}.", target.display());
         return Err(ExitCode::from(UNUSABLE_INPUT));
     }
     println!("Wrote `{}`.", target.display());
     Ok(())
+}
+
+/// Put `contents` in the place of `target` in one step: write a new file beside it, with a
+/// name nobody else holds, then rename it over `target`. A link or a second name of the file
+/// put at `target` while the command runs is replaced, never written through, and a reader
+/// never sees half a file. The new file keeps the permissions of the one it replaces.
+///
+/// # Errors
+///
+/// When the folder cannot hold the new file, or the rename fails; the new file is then
+/// removed.
+fn replace_file(target: &Path, contents: &str) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let folder = target
+        .parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let mut bytes = [0u8; 8];
+    getrandom::fill(&mut bytes).map_err(std::io::Error::other)?;
+    let name = u64::from_le_bytes(bytes);
+    let temporary = folder.join(format!(".lonely-chart-{name:016x}.tmp"));
+    let written = (|| {
+        // `create_new` refuses a name that exists, a link included, so nothing is followed.
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)?;
+        file.write_all(contents.as_bytes())?;
+        file.sync_all()?;
+        if let Ok(metadata) = std::fs::symlink_metadata(target)
+            && metadata.is_file()
+        {
+            file.set_permissions(metadata.permissions())?;
+        }
+        std::fs::rename(&temporary, target)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    written
 }
 
 /// The text of a file and its diagnostics. Paths are checked against the folder of the file.
