@@ -70,7 +70,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid view to the parts of its file |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
-| `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes |
+| `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes, the classes of evidence, one appearance of a thing in a view, groups |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
 | `story` (private) | `walk`, `successors` | The paths of a story: which scene follows which, and the fixed point over the scenes that the semantic pass, the didactic pass and lowering share |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
@@ -261,6 +261,13 @@ The semantic pass checks what only shows across the whole document.
     lowercase letters, digits and hyphens in it, where a minus sign has spaces around it.
     Signals that read each other in a circle are `LCL-V002`, reported once for the circle.
 *   **Reachable scenes.** A scene that no path from the first scene reaches is `LCL-V003`.
+*   **Evidence.** A record whose class claims more than its kind can show, such as an
+    interface description claimed as `source-backed`, is `LCL-V016`
+    ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
+*   **One appearance of a thing in a view.** A view that shows one entity, or one
+    relation, a second time is `LCL-V017`, with the first appearance as the related place.
+    The runtime keys what it draws by the entity or the relation, so the second would never
+    be drawn, and an action that names the entity could not say which it means.
 *   **Groups.** A member written twice in one group is `LCL-V005`, with the first as the
     related place. A group that holds itself, directly or through the groups it holds, is
     `LCL-V004`, found by a search from each group and reported once, at the first group of
@@ -745,6 +752,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The semantic pass checks the classes of evidence (`LCL-V016`) and that a view shows each entity and relation once (`LCL-V017`). |
 | 2026-12-12 | The resolution pass reads the libraries of the author's own from the story's folder ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | The studio's code is the first client of transactions ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The module `mermaid`, the text of a file through `Package::text`, the binding of Mermaid views in the resolution and their parts in lowering ([design 23](designs/23-mermaid-views.md)). |

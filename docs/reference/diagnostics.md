@@ -2669,6 +2669,48 @@ error LCL-V016 at 11:12: Evidence of the kind `interface` cannot be `source-back
 
 **What to do.** Choose a class the kind takes: `documented` for what a description or a page states, `unverified` for a pointer not yet checked. To back the claim with the source, add a record of the kind `source` that points at the code.
 
+### `LCL-V017` A view shows an entity or a relation twice
+
+Two appearances of one view show the same entity, or the same relation.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 45](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/45-an-entity-twice-in-a-view) |
+| **Since** | 2026-12-12 |
+
+**Why.** The player knows what it draws by the entity or the relation an appearance shows,
+and an action names the entity, as `spotlight: pod`. Of two appearances of `pod` in one view
+the player would draw one and drop the other without a word, and no action could say which
+it meant. A thing silently left out breaks the rule that nothing is ignored, so it is an
+error. Another view may show the same entity: the rule holds within one view.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - {id: pod, title: Pod}
+views:
+  - id: cluster
+    kind: canvas
+    appearances:
+      - {entity: pod, shape: rectangle, at: [100, 100], size: [200, 80], text: Pod}
+      - {entity: pod, id: pod-2, shape: rectangle, at: [100, 400], size: [200, 80], text: Pod}
+```
+
+```text
+error LCL-V017 at 13:18: The view `cluster` already shows the entity `pod`, and a view shows each entity once: the player would draw only one of them. Remove this appearance, or make it show an entity of its own.
+  related at 12:18: `pod` first appears here.
+```
+
+**What to do.** Remove the second appearance, or declare a second entity, such as
+`{id: pod-2, title: Pod}`, and give the appearance `entity: pod-2`. For a relation, declare a
+second relation.
+
 ## Didactic: `LCL-D`
 
 The didactic pass checks what a story teaches, without a model: that each objective is
@@ -3123,6 +3165,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | Libraries of the author's own: `LCL-R043` to `LCL-R045`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `LCL-R040` lists the links of an ambiguous pair even when the file has one link the other way round, where it offered that reverse as the fix. |

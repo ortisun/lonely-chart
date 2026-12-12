@@ -4,7 +4,8 @@
 //! Four things are checked. A `set-state` asks a component only for a transition it
 //! declares, when the state before the action is known when compiling. Derived signals do
 //! not read each other in a circle. Every scene of a story can be reached from its first
-//! scene. A group lists each member once and does not hold itself. The pass runs only on a document with no parse, schema or resolution error.
+//! scene. A view shows each entity and each relation once. A group lists each member once
+//! and does not hold itself. The pass runs only on a document with no parse, schema or resolution error.
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  signals:\n    - id: width\n      value: =height * 2\n    - id: height\n      value: =width / 2\n";
@@ -36,6 +37,7 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
     claims(&tree.root, &mut diagnostics);
     signals(&tree.root, &mut diagnostics);
     for view in list(&tree.root, "views") {
+        once(view, &mut diagnostics);
         groups(view, &mut diagnostics);
     }
     let imported = library::imported(&tree.root, shelf);
@@ -88,6 +90,45 @@ fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
 
 fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
     Some(node.get(key)?.scalar()?.value.as_str())
+}
+
+// ---------------------------------------------------------------------- appearances
+
+/// Report a second appearance of one entity, or of one relation, in one view (`LCL-V017`).
+/// The player knows a thing on the stage by what it shows, so of two appearances of one
+/// entity it would draw only one, and an action that names the entity could not say which.
+fn once(view: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    let id = text(view, "id").unwrap_or_default();
+    let mut seen: HashMap<(&str, &str), Span> = HashMap::new();
+    for appearance in list(view, "appearances") {
+        for key in ["entity", "relation"] {
+            let Some(node) = appearance.get(key) else {
+                continue;
+            };
+            let Some(name) = node.scalar().map(|scalar| scalar.value.as_str()) else {
+                continue;
+            };
+            if let Some(first) = seen.get(&(key, name)) {
+                let key_article = if key == "entity" {
+                    "an entity"
+                } else {
+                    "a relation"
+                };
+                diagnostics.push(
+                    Diagnostic::error(
+                        "LCL-V017",
+                        node.span,
+                        format!(
+                            "The view `{id}` already shows the {key} `{name}`, and a view shows each {key} once: the player would draw only one of them. Remove this appearance, or make it show {key_article} of its own."
+                        ),
+                    )
+                    .with_related(format!("`{name}` first appears here."), *first),
+                );
+            } else {
+                seen.insert((key, name), node.span);
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------- groups

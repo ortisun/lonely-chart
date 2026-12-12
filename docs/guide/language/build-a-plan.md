@@ -414,6 +414,28 @@ Checked 1 file: 1 error, 0 warnings, 0 info. Built 0 plans; 1 document with an e
 The status is 1, and no file is written. Correct the error and build again. A warning or an
 information does not stop the plan: it is printed, and the plan is written.
 
+### A view shows each thing once
+
+A view shows each entity and each relation once. The player knows a box on the stage by the
+entity it shows, and an action such as `spotlight: request` names the entity, so a second
+appearance of `request` in the view `flow` would never be drawn, and no action could say
+which of the two it meant. Here a third appearance shows `request` again, as a retry:
+
+```text
+error[LCL-V017]: The view `flow` already shows the entity `request`, and a view shows each entity once: the player would draw only one of them. Remove this appearance, or make it show an entity of its own.
+  --> payment/document.lcl:18:18
+   |
+18 |       - {entity: request, id: retry, shape: rectangle, at: [200, 800], size: [360, 120], text: Retry}
+   |                  ^^^^^^^
+   = related at 16:18: `request` first appears here.
+
+Checked 1 file: 1 error, 0 warnings, 0 info. Built 0 plans; 1 document with an error has no plan.
+```
+
+To show a second thing, declare a second entity, such as `{id: retry, title: Retry}`, and
+give the appearance `entity: retry`. Another view may show `request` again: the rule holds
+within one view. The studio follows it too: a duplicate on the canvas makes a new entity.
+
 ## What it writes
 
 | File | What happens to it |
@@ -469,6 +491,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "A view shows each thing once": a second appearance of one entity or relation in a view is `LCL-V017`. |
 | 2026-12-12 | `--package` is built; its limit is gone ([Move a story to another machine](move-a-story-to-another-machine.md)). |
 | 2026-12-12 | The routes of the connectors of a laid-out view, with the route of the worked example ([the note](../../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | "Let the compiler lay out a view": `layout`, `placed`, and the limits of automatic layout ([decision record 14](../../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
