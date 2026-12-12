@@ -221,7 +221,11 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     studio since 2026-12-12, byte for byte and through a refusal for each unsafe request
     ([the note](../verification/2026-12-12-the-write-of-serve.md)), and the studio saves
     what is typed one second after the last key, never over a change on disk it did not see
-    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)).
+    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). Every
+    presentation edits its own source since 2026-12-12: the player of `serve` and the
+    offline file show the text beside the stage, compile it as it is typed, keep the story at
+    its moment, and save it to the folder or to a new copy of the file
+    ([Edit a presentation](../guide/player/edit-a-presentation.md)).
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between
@@ -404,6 +408,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 27](../architecture/designs/27-edit-a-presentation.md)). |
 | 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

@@ -92,7 +92,7 @@ synonyms for them. The entries are in alphabetical order.
 | Nudge | A move of what is selected on the studio's canvas by an arrow key: 1 scene unit, or 10 with Shift, each one step of undo ([the studio](studio.md#the-move)). |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
-| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
+| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network, and, unless written with `--play-only`, the text of its document and the compiler, so its source can be edited and saved as a new copy ([Edit a presentation](../guide/player/edit-a-presentation.md)). Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Override | An item under `overrides` of an author's document that changes a generated object, named by its identifier, with only the keys it changes: an entity's `title` and `description`, a relation's `label`, a record's `note`, and an appearance's `text` and `hidden`. It wins over the generated value and deletes nothing. |
 | Port | One of the four dots that a box of the studio's canvas shows under the pointer, or with the key A, outside the middles of its sides: a drag from one, dropped on another box, connects the two with a relation and its connector ([the studio](studio.md#the-connection)). |
@@ -104,7 +104,8 @@ synonyms for them. The entries are in alphabetical order.
 | Patch | What changed in the plan after a transaction, sent so that the player updates the parts that changed by their identifiers instead of building the scene again ([design 5](../architecture/designs/05-transactions.md)). |
 | Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses, or with the scenes taken in a position. |
 | Place | In an answer of the compiler in the browser, a point of the source counted three ways: `offset` in bytes, `index` in units of UTF-16 as a JavaScript string counts, and `line` and `column` as a person reads them ([the compiler in the browser](compiler.md#a-place)). |
-| Player | The surface where a story is watched and explored. |
+| Play-only file | An offline file written with `build --html --play-only`: the player and the plan, without the text of the document and the compiler, for an audience ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |
+| Player | The surface where a story is watched and explored, and, in `serve` and in an offline file, where its source is edited beside the stage ([Edit a presentation](../guide/player/edit-a-presentation.md)). |
 | Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
 | Provisional fixture | A named timeline of the gallery of the player, recorded and checked by `make check`, that stands for a golden presentation not written yet, so that a dependency may enter for it ([decision record 7](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)). When that presentation is written it uses the dependency, or the dependency leaves. |
@@ -153,6 +154,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Play-only file; the offline file and the player edit their source. |
 | 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |

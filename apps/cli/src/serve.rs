@@ -344,15 +344,15 @@ pub(crate) fn documents(session: &Session) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-/// What compiling a document gave: its plan, or the report of its errors.
+/// What compiling a document gave: its plan, or the number of its errors.
 pub(crate) enum Compiled {
     Plan(Box<lcl::lowering::Plan>),
-    Errors(String, usize),
+    Errors(usize),
     Unreadable(String),
 }
 
 pub(crate) fn compile(file: &Path) -> Compiled {
-    let (source, diagnostics, plan) = match crate::read(file) {
+    let (_, diagnostics, plan) = match crate::read(file) {
         Ok(crate::Read::Bytes(bytes)) => crate::compile_plan(file, &bytes),
         Ok(crate::Read::TooLarge(size)) => {
             (String::new(), vec![lcl::syntax::file_too_large(size)], None)
@@ -366,12 +366,7 @@ pub(crate) fn compile(file: &Path) -> Compiled {
         .iter()
         .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
         .count();
-    let index = lcl::LineIndex::new(&source);
-    let rendered = diagnostics
-        .iter()
-        .map(|diagnostic| report::render(file, &source, &index, diagnostic))
-        .collect();
-    Compiled::Errors(rendered, errors)
+    Compiled::Errors(errors)
 }
 
 fn index(session: &Session) -> Reply {
@@ -385,7 +380,7 @@ fn index(session: &Session) -> Reply {
         // its path, and says why it does not play.
         let (name, detail) = match compile(file) {
             Compiled::Plan(plan) => (plan.document.title, relative.clone()),
-            Compiled::Errors(_, errors) => (
+            Compiled::Errors(errors) => (
                 relative.clone(),
                 format!(
                     "{}: open it to see where",
@@ -438,23 +433,22 @@ fn play(session: &Session, wanted: &str) -> Reply {
             policy: PLAYER_POLICY,
             ..page(
                 200,
-                crate::offline::page(&plan.document.title, &plan.to_json()),
+                crate::offline::page(
+                    &plan.document.title,
+                    &plan.to_json(),
+                    crate::offline::Mode::Served,
+                ),
             )
         },
-        Compiled::Errors(rendered, errors) => page(
-            422,
-            shell(
-                &relative,
-                &format!(
-                    "<p><a href=\"/{}/\">All documents</a></p><h1>This document cannot be played</h1><p><code>{}</code> has {}. Correct {}, save the file, then reload this page.</p><pre>{}</pre>",
-                    session.token,
-                    escape(&relative),
-                    report::plural(errors, "error", "errors"),
-                    if errors == 1 { "it" } else { "them" },
-                    escape(&rendered)
-                ),
-            ),
-        ),
+        // A document with an error opens in the player with its editor, which shows the
+        // errors where they are, so that it is corrected and saved from the same page.
+        Compiled::Errors(_) => Reply {
+            policy: PLAYER_POLICY,
+            ..page(
+                422,
+                crate::offline::page(&relative, "null", crate::offline::Mode::Served),
+            )
+        },
         Compiled::Unreadable(reason) => page(
             500,
             shell(
@@ -660,12 +654,21 @@ mod tests {
     }
 
     #[test]
-    fn a_document_plays_in_the_page_of_the_offline_file() {
-        let reply = answer(&session(), &request("GET", OSI, Some("localhost:4747")));
+    fn a_document_plays_in_the_page_of_the_offline_file_with_its_editor() {
+        let session = session();
+        let reply = answer(&session, &request("GET", OSI, Some("localhost:4747")));
         assert_eq!(reply.status, 200);
         let body = String::from_utf8_lossy(&reply.body);
         assert!(body.contains("<title>The OSI model, and what TCP/IP implements</title>"));
         assert!(body.contains(r#"<script id="lc-plan" type="application/json">{"#));
+        // The editor reads and saves through the server; the page carries neither the text,
+        // the compiler, nor the secret, which is only in the address.
+        assert!(body.contains(
+            r#"<script id="lc-edit" type="application/json">{"mode":"served"}</script>"#
+        ));
+        assert!(body.contains(r#"<script id="lc-compiler" type="application/wasm"></script>"#));
+        assert!(body.contains("'wasm-unsafe-eval'; connect-src 'self'"));
+        assert!(!body.contains(&session.token));
         assert_eq!(reply.policy, "frame-ancestors 'none'");
     }
 

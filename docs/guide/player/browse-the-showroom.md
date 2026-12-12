@@ -25,7 +25,7 @@ flowchart TB
     page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> diagrams["Diagram gallery<br/>3 references, one for each notation"]
     page --> repositories["Repositories<br/>2 stories whose claims cite evidence"]
-    page --> edits["Edits<br/>2 drags, before and after their patch"]
+    page --> edits["Edits<br/>the editor of a presentation,<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
@@ -91,7 +91,14 @@ The tile names "evidence" among what the story uses.
 
 ## See what an edit changes
 
-The section Edits shows each golden presentation at the end of its first scene twice: before
+The section Edits opens with the editor of a presentation: the OSI Model at scene 3, 1.5
+seconds in, edited twice in the source beside its stage. The first edit adds ", layer by
+layer" to the title of the scene, and the still shows the story with it. The second misspells
+`message` as `mesage` in a `reveal`; the source underlines it and marks its line, and the
+still shows the last version that compiled. Both were compiled by the compiler in
+WebAssembly when the page was built ([Edit a presentation](edit-a-presentation.md)).
+
+Then it shows each golden presentation at the end of its first scene twice: before
 and after the patch of a drag of its first box of an entity, 160 units to the right. Under
 the two stills, the tile gives the operation a canvas sends for that drag, such as
 `set views/stack/appearances/application/at [920, 100]` for the OSI Model, and the one
@@ -275,6 +282,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

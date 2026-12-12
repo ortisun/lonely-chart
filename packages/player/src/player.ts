@@ -332,6 +332,47 @@ export class Player {
   }
 
   /**
+   * Take up the story where a player of an earlier plan of the same document left it, as the
+   * editor of a presentation does after each change that compiles: the same scenes, the same
+   * moment, the same speed, direction and motion, paused unless `play` asks otherwise.
+   *
+   * A scene is known by its identifier. When the scene left was removed, the story goes to
+   * the last scene of the path that remains, by the shortest path from the start, at its
+   * start; a moment past the end of a shortened scene becomes its end. Exploring is not
+   * taken up: the viewer is back in the story.
+   *
+   * @example
+   * const left = player.current;
+   * player.dispose();
+   * player = new Player(root, editedPlan, theme, { reducedMotion: false });
+   * player.resume(left); // at the same scene and moment, paused
+   */
+  resume(from: PlayerState, options: { play?: boolean } = {}): void {
+    this.returnToStory();
+    const story = this.story;
+    const known = (id: string) => story.scenes.some((scene) => scene.id === id);
+    let path: readonly string[];
+    let timeMs = 0;
+    if (from.story === story.id && from.path.length > 0 && from.path.every(known)) {
+      path = from.path;
+      timeMs = from.timeMs;
+    } else {
+      const remaining = from.story === story.id ? from.path.findLast(known) : undefined;
+      path = (remaining && pathTo(story, remaining)) || [(story.scenes[0] as Scene).id];
+    }
+    const scene = this.index.scene(story, path.at(-1) as string);
+    this.pause();
+    this.set({
+      path,
+      timeMs: Math.max(0, Math.min(timeMs, scene.durationMs)),
+      speed: (SPEEDS as readonly number[]).includes(from.speed) ? from.speed : 1,
+      reverse: from.reverse,
+      reducedMotion: from.reducedMotion,
+    });
+    if (options.play) this.play();
+  }
+
+  /**
    * Set the speed of the clock to one of {@link SPEEDS}; playing goes on at the new speed.
    *
    * @throws RangeError when the speed is not one of them.
@@ -702,9 +743,9 @@ export class Player {
       this.draw();
     });
     on(window, "keydown", (event) => {
-      // A key typed in a field belongs to the field.
+      // A key typed in a field, in the code of the editor or anywhere in its panel belongs there.
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest("input, select, textarea") || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (target?.closest("input, select, textarea, [contenteditable], .lc-edit") || event.altKey || event.ctrlKey || event.metaKey) return;
       // On the canvas, the arrow keys move between its objects instead of between scenes.
       const arrows: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
       const direction = arrows[event.key];

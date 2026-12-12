@@ -60,9 +60,9 @@ change where the page's relative addresses lead or send a form.
 | | |
 |---|---|
 | **What it is** | `<name>.html`, written by [`lonely-chart build --html`](commands.md#build): the player and one plan in one page |
-| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">`; after the body, an HTML comment with the license notice of lonely-chart and of every third-party package whose code the player bundles, today `d3-color` under ISC, and of the widths of Helvetica from Adobe's font metrics, with Adobe's paragraph unmodified ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
-| **Policy** | `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; img-src blob:; base-uri 'none'; form-action 'none'`: the page's own script and style sheet, by their hash, and images at a `blob:` address, which the page makes itself to draw the PNG of **Export frame** ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)) |
-| **Default** | Plays the plan it holds; `?plan=` is ignored, **Open a plan** is not offered, and a file dropped on it is left to the browser |
+| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the source in `<script id="lc-edit" type="application/json">`, `{"mode":"file","path","text","files","texts"}` with every `<` written as `\u003c`, or `null` with `--play-only`; the compiler's WebAssembly module in base64 in `<script id="lc-compiler" type="application/wasm">`, empty with `--play-only`; the player's style sheet in `<style>` and its script in `<script type="module">`; after the body, an HTML comment with the license notice of lonely-chart and of every third-party package whose code the player bundles, today `d3-color` under ISC and CodeMirror's packages under MIT, of the crates linked into the compiler's module, and of the widths of Helvetica from Adobe's font metrics, with Adobe's paragraph unmodified ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
+| **Policy** | `default-src 'none'; script-src 'sha256-…' 'wasm-unsafe-eval'; connect-src 'none'; style-src 'sha256-…'; img-src blob:; base-uri 'none'; form-action 'none'`, without `'wasm-unsafe-eval'` for a file written with `--play-only`, and with `connect-src 'self'` in a page of `serve`: the page's own script and style sheet, by their hash, the compiler it carries, and images at a `blob:` address, which the page makes itself to draw the PNG of **Export frame** ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)) |
+| **Default** | Plays the plan it holds; `?plan=` is ignored, **Open a plan** is not offered, and a file dropped on it is left to the browser. **Edit** opens its source ([The editor of the source](#the-editor-of-the-source)) |
 | **Limits** | Makes no request. Tried in Chrome 158 only |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)) |
 
@@ -100,10 +100,30 @@ in [the README of the themes](https://github.com/ortisun/lonely-chart/blob/devel
 | **Reduce motion** | Plays the reduced form of every step. Starts checked when the system asks for reduced motion | None |
 | List of scenes | Goes to a scene by the shortest way along `next` from the first scene; the current scene is marked | None |
 | Choice buttons | Shown at the end of a scene with choices; each goes to its scene and moves the focus to **Play** | None |
+| **Edit** | A button before **Export frame** (`aria-expanded`, `aria-controls="lc-edit"`), in `serve` and in an editable offline file. Opens or closes [the editor of the source](#the-editor-of-the-source) | E |
 | **Export frame** | A menu button at the end of the header (`aria-haspopup="menu"`, `aria-expanded`). Opening it pauses the story. Its items save the frame on screen: **SVG, vector** and **PNG, image** in the theme on screen, **PDF, light, for printing** in the light theme. See [Export frame](#export-frame) | None: Enter, Space or Down arrow on the button opens it |
 
-A key does nothing while the focus is in a field, or with Alt, Control or Command held. Space
-on a focused button presses that button.
+A key does nothing while the focus is in a field, in the editor of the source or in any
+element that can be edited, or with Alt, Control or Command held. Space on a focused button
+presses that button.
+
+### The editor of the source
+
+| | |
+|---|---|
+| **Where** | The page of `serve` for a document, and an offline file written without `--play-only`. Not the page of `pnpm player`, which has no source |
+| **Opens** | With **Edit** or E: a panel `aside#lc-edit` on the left, 480 pixels wide at first. The story pauses, the text is read the first time (from `serve`, or from `lc-edit`), the compiler is loaded the first time (from `/<secret>/studio/lcl_wasm.wasm`, or decoded from `lc-compiler`), and the cursor goes to the definition of the current scene |
+| **Closes** | With **Close**, Escape inside the panel, **Edit**, or E outside the panel. The story stays paused, and the focus returns to **Edit** |
+| **Compiles** | 500 milliseconds after the typing stops (`COMPILE_DELAY_MS`), with the same compiler as `validate`, the files and texts of the document included. A plan replaces the story at the same scene and time (`Player.resume`); errors are underlined, marked in the gutter and listed, the first five as buttons "Line <n>: <message>", under "<n> errors: the story shows the last version that worked." |
+| **Keys** | Control-S or Command-S saves now; Control-Enter or Command-Enter plays the current scene from its start; the keys of CodeMirror edit, with undo and redo |
+| **Saves in `serve`** | One second after the last key (`SAVE_DELAY_MS`), or at once on **Save**: `PUT /<secret>/api/documents/<path>` with `If-Match`. "Saved to <path>." A `412` shows "The file changed on disk since this page read it. Keep your version, or take the file's." with **Keep my version** and **Take the file's version** |
+| **Saves an offline file** | On **Save a copy…** (or **Save** once a copy was chosen), Control-S or Command-S: a new page with the new title, plan and text, built from the page's own template, handed to `showSaveFilePicker` and then to the same file; where that does not exist, **Download a copy** downloads it. "Saved to <name>." or "Downloaded a copy, <name>. This page is unchanged: open the new file to keep editing it." With errors, the plan is the last one that compiled; with none, "Not saved: a copy needs a version of the story that compiles. Correct the errors first." |
+| **The line of state** | Empty, "Not saved", "Saving…", "Saved to …", or "Not saved." with the reason and **Retry** (`role="status"`) |
+| **Splitter** | `role="separator"`, from 320 pixels to 60% of the window; Left and Right arrow by 16 pixels, Home and End to the ends. Below 800 pixels the panel stacks under the stage |
+| **Leaving** | The browser asks first while the text differs from what was last saved |
+| **What is said** | After a compile asked by typing, "No problems. The story shows your change." or "<n> errors, line <n>. The story shows the last version that worked."; each save's message |
+| **Limits** | Edits one document, not the files it reads nor the libraries it imports. The page of `serve` does not follow a change of the file made elsewhere until its next save |
+| **Since** | 2026-12-12 ([design 27](../architecture/designs/27-edit-a-presentation.md), [the note](../verification/2026-12-12-editing-a-presentation.md)) |
 
 ### Export frame
 
@@ -179,6 +199,7 @@ object of the keyboard cursor, since its members are each in their place.
 
 | When | Title | Text |
 |---|---|---|
+| A document of `serve` with errors | This document cannot be played | Correct the errors in the source, beside: the story plays as soon as it compiles. With a link **All documents**, and the source open |
 | No `?plan=` | Open a plan to play it | A plan is the file that `lonely-chart build <document>` writes beside a document, named `<name>.plan.json`. Open one, or drop it anywhere on this page. |
 | Nothing dropped, such as a folder | This plan cannot be played | Nothing was dropped: drop the file of a plan. |
 | Several files dropped | This plan cannot be played | Drop one plan at a time: <n> files were dropped. |
@@ -241,7 +262,7 @@ development server and as one offline file
 |---|---|---|
 | Stories | Each golden presentation: the end of its first scene, its views and scenes, what the didactic pass found in it, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
 | Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, what the didactic pass found, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55, 56, 82, 83 and 89 of `tests/fixtures/valid/`, the last three drawn from Mermaid files, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
-| Edits | Each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
+| Edits | The editor of a presentation: the source of the OSI Model at scene 3, 1.5 seconds in, beside its still, for an edit that compiles (a longer title) and one with an error (`reveal: mesage`, underlined, the still showing the last version that compiled), from `PRESENTATION_EDIT`, compiled by the compiler in WebAssembly when the page is built in `renderedPresentationEdit` of `studio-controls.ts`, with `editorStates` of `packages/player/src/showroom/presentation-edit.ts`. Then each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
@@ -517,6 +538,7 @@ centered by those widths, that a faded node is one transparency group, and the r
 | `back` | `() => void` | While exploring, returns to the step before; at the first one, nothing |
 | `returnToStory` | `() => void` | Returns to the position left, paused; nothing while following |
 | `explored` | `Exploration \| null` | Where the viewer explores, or null while following |
+| `resume` | `(from: PlayerState, { play? }) => void` | Moves to the position of another player, as after an edit: the same path when its scenes still exist, otherwise the last scene of it that does, at its start; the time held to the scene; the speed, direction and motion kept; paused unless `play` |
 | `exportFrame` | `(format: "svg" \| "png" \| "pdf") => Promise<string \| null>` | Exports the frame on screen as **Export frame** does, hands the file to the browser, and gives its name, or null when it was not made; the status line says why |
 | `dispose` | `() => void` | Stops the clock and removes every listener |
 
@@ -654,6 +676,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The editor of the source, **Edit** and E, the elements `lc-edit` and `lc-compiler` of the offline file, its policy for each kind of page, the message of a document with errors in `serve`, and `resume` ([design 27](../architecture/designs/27-edit-a-presentation.md)). |
 | 2026-12-12 | Exploring lists the evidence of an entity, with the rules of its links; `evidenceOf`, `sourceLink`, and the section Repositories of the showroom ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |
 | 2026-12-12 | `labelSize`, the size of a node's label, shared with the studio's field of text. |

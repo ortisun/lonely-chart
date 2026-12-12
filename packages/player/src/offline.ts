@@ -1,16 +1,122 @@
 // The offline file: one HTML page that holds the player and one plan, and plays with no
 // network. `scripts/offline.mjs` builds the player into the template this module writes, and
 // the command line fills the template with the title and the plan of a document
-// (`lonely-chart build --html`).
+// (`lonely-chart build --html`), what the editor of the page edits, and in an editable file the
+// compiler. `serve` sends the same template for each document. An editable file fills it again
+// itself, with fillPage, to save a new copy of itself (design 27).
 
 /** The id of the element that holds the plan in the page, as JSON. */
 export const EMBEDDED_PLAN = "lc-plan";
+
+/** The id of the element that holds what the editor of the page edits, as JSON. */
+export const EMBEDDED_EDIT = "lc-edit";
+
+/** The id of the element that holds the compiler's WebAssembly in base 64, in an editable file. */
+export const EMBEDDED_COMPILER = "lc-compiler";
+
+/** The marker inside the `script-src` of the policy, which the command line fills with one of {@link POLICIES}. */
+export const POLICY_MARKER = "<!--lonely-chart:policy-->";
 
 /** The marker that the command line replaces with the title of the document, escaped. */
 export const TITLE_MARKER = "<!--lonely-chart:title-->";
 
 /** The marker that the command line replaces with the plan, as JSON with every `<` escaped. */
 export const PLAN_MARKER = "<!--lonely-chart:plan-->";
+
+/** The marker of what the editor edits: `{"mode":"served"}`, the source of an editable file, or `null`. */
+export const EDIT_MARKER = "<!--lonely-chart:edit-->";
+
+/** The marker of the compiler in base 64, empty unless the file is editable. */
+export const COMPILER_MARKER = "<!--lonely-chart:compiler-->";
+
+/**
+ * What each kind of page adds to the `script-src` of its policy, as `apps/cli/src/offline.rs`
+ * writes it: the page of `serve` runs the compiler and reaches its server; an editable file
+ * runs the compiler and reaches nothing; a file of `--play-only` reaches nothing.
+ */
+export const POLICIES = {
+  served: " 'wasm-unsafe-eval'; connect-src 'self'",
+  file: " 'wasm-unsafe-eval'; connect-src 'none'",
+  playOnly: "; connect-src 'none'",
+} as const;
+
+/** What an editable offline file carries of its document, as the element {@link EMBEDDED_EDIT} holds it. */
+export interface FileSource {
+  readonly mode: "file";
+  /** The name of the document's file, such as `document.lcl`. */
+  readonly path: string;
+  /** The text of the document, comments included. */
+  readonly text: string;
+  /** The files the document names that exist, by their path from its folder. */
+  readonly files: readonly string[];
+  /** The texts of the files it reads, such as the Mermaid file of a view, by path. */
+  readonly texts: Readonly<Record<string, string>>;
+}
+
+/** What the editor of a page edits: the document `serve` serves, an editable file's own source, or nothing. */
+export type EditSource = { readonly mode: "served" } | FileSource | null;
+
+/** What fillPage puts in the template. */
+export interface PageParts {
+  readonly title: string;
+  /** The plan as JSON text. */
+  readonly plan: string;
+  readonly source: FileSource;
+  /** The compiler's module in base 64. */
+  readonly compiler: string;
+}
+
+/**
+ * The JSON of an editable file's source with its keys in the order the command line writes
+ * them, so that a copy saved by the page holds what `build --html` would write.
+ *
+ * @example
+ * sourceJson({ mode: "file", path: "a.lcl", text: "lcl: 1.0\n", files: [], texts: {} });
+ * // '{"files":[],"mode":"file","path":"a.lcl","text":"lcl: 1.0\\n","texts":{}}'
+ */
+export function sourceJson(source: FileSource): string {
+  const texts = Object.fromEntries(Object.keys(source.texts).sort().map((path) => [path, source.texts[path]]));
+  return JSON.stringify({ files: source.files, mode: "file", path: source.path, text: source.text, texts });
+}
+
+/** JSON with every `<` written `\u003c`, which JSON reads as the same character. */
+function safeJson(json: string): string {
+  return json.replaceAll("<", "\\u003c");
+}
+
+/** Text escaped for the content of an element, as the command line escapes the title. */
+function escapeText(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+/**
+ * Fill the template as `lonely-chart build --html` fills it for an editable file: the policy
+ * of an editable file, the title escaped, the plan and the source as JSON with every `<`
+ * escaped, and the compiler in base 64. The page saves a new copy of itself with it.
+ *
+ * @example
+ * fillPage(template, { title: "A & B", plan: "{}", source, compiler: "AGFzbQ==" }).includes("<title>A &amp; B</title>"); // true
+ *
+ * @throws Error when the template lacks a marker, or holds one twice.
+ */
+export function fillPage(template: string, parts: PageParts): string {
+  const fills: Array<[string, string]> = [
+    [POLICY_MARKER, POLICIES.file],
+    [TITLE_MARKER, escapeText(parts.title)],
+    [PLAN_MARKER, safeJson(parts.plan)],
+    [EDIT_MARKER, safeJson(sourceJson(parts.source))],
+    [COMPILER_MARKER, parts.compiler],
+  ];
+  let rest = template;
+  let page = "";
+  for (const [marker, fill] of fills) {
+    const at = rest.indexOf(marker);
+    if (at === -1 || rest.indexOf(marker, at + marker.length) !== -1) throw new Error(`The template must hold ${marker} once, after the markers before it.`);
+    page += rest.slice(0, at) + fill;
+    rest = rest.slice(at + marker.length);
+  }
+  return page + rest;
+}
 
 /**
  * The text of a built script, made safe to sit inside a `<script>` element: each `<!--`,
@@ -46,9 +152,10 @@ export interface BuiltPlayer {
  * The template of the offline file, around a built player.
  *
  * The content security policy allows that script and that style sheet by their hash, and
- * nothing else: no request leaves the page, so the file plays without a network and a plan
- * cannot make it load anything. The plan sits in a `<script type="application/json">`
- * element, which the browser never runs.
+ * what the command line adds for each kind of page ({@link POLICIES}): an offline file makes no
+ * request, so it plays without a network and a plan cannot make it load anything. The plan
+ * and what the editor edits sit in `<script type="application/json">` elements, and the
+ * compiler in a `<script type="application/wasm">` element, which the browser never runs.
  *
  * @example
  * const page = offlineTemplate({ script: "run()", style: "p{}", scriptHash: "a", styleHash: "b" });
@@ -63,7 +170,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     ["script", player.script],
     ["style sheet", player.style],
   ] as const) {
-    if (text.includes(TITLE_MARKER) || text.includes(PLAN_MARKER)) {
+    if ([POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, COMPILER_MARKER].some((marker) => text.includes(marker))) {
       throw new Error(`The built ${name} holds a marker of the template.`);
     }
     const closing = name === "script" ? unsafeInScript(text) : text.toLowerCase().includes("</style") ? "</style" : undefined;
@@ -73,7 +180,8 @@ export function offlineTemplate(player: BuiltPlayer): string {
   }
   const policy = [
     "default-src 'none'",
-    `script-src 'sha256-${player.scriptHash}'`,
+    // The command line adds the compiler's WebAssembly and the requests of each kind of page.
+    `script-src 'sha256-${player.scriptHash}'${POLICY_MARKER}`,
     `style-src 'sha256-${player.styleHash}'`,
     // The PNG of "Export frame" is drawn from an image of the exported SVG at a blob: address.
     "img-src blob:",
@@ -94,6 +202,8 @@ export function offlineTemplate(player: BuiltPlayer): string {
     "<body>",
     '<div id="app"></div>',
     `<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`,
+    `<script id="${EMBEDDED_EDIT}" type="application/json">${EDIT_MARKER}</script>`,
+    `<script id="${EMBEDDED_COMPILER}" type="application/wasm">${COMPILER_MARKER}</script>`,
     `<script type="module">${player.script}</script>`,
     "</body>",
     ...(player.notices ? [`<!--\n${player.notices}\n-->`] : []),
