@@ -86,7 +86,7 @@ content: ## Validate and format-check every document under libraries/ and exampl
 	cargo run -q -p lonely-chart -- validate examples
 	cargo run -q -p lonely-chart -- fmt --check examples
 
-# Decision record 37: the XSD of LCL is the normative contract of a document of XML. Every
+# Decision record 39: the XSD of LCL is the normative contract of a document of XML. Every
 # document of XML of the repository validates against it with xmllint of libxml2 (MIT
 # license), the fixtures that are invalid on purpose apart.
 xml: ## Validate every document of XML of the repository against the XSD of LCL with xmllint

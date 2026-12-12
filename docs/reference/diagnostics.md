@@ -615,7 +615,7 @@ which it reports and reads past.
 | **Severity** | error |
 | **Pass** | parse |
 | **Fixture** | [XML fixture 1](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/01-not-well-formed) |
-| **Since** | 2026-12-12 ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)) |
+| **Since** | 2026-12-12 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)) |
 
 **Why.** A file that is not well-formed is not XML: every reader of XML, an editor, `xmllint`
 or another tool, refuses it, so the compiler refuses it too and says where.
@@ -3834,7 +3834,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

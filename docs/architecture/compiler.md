@@ -18,7 +18,7 @@ transaction changes a document, how the same code runs in a browser, and the rul
 keep. All of it is built.
 
 A document is written in XML, the primary spelling, or in the subset of YAML, also accepted
-([decision record 37](decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
 The parse pass reads either into the same syntax tree, so the five passes after it, the
 formatter's rules of order, the transactions and the plan do not know the spelling.
 
@@ -773,7 +773,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
     and the comparison with yaml-edit.
 *   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md): the YAML
     spelling is a strict subset of YAML.
-*   [Decision record 37](decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
+*   [Decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
     and [the XML spelling](../reference/xml.md): XML is the primary spelling, and its XSD
     the normative contract.
 
@@ -781,7 +781,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 37](decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The resolution pass composes a document with its generated layers and applies its overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | The semantic pass checks the classes of evidence (`LCL-V016`) and that a view shows each entity and relation once (`LCL-V017`). |
 | 2026-12-12 | The resolution pass reads the libraries of the author's own from the story's folder ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |

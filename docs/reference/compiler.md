@@ -506,7 +506,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `add` writes an item added to an empty `[]` as a block list, and a pair added inside brackets in braces, where both were refused as a text that does not parse ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `assetSets`, its answer and the export `lcl_asset_sets`; a patch sends the whole plan, with its repositories, evidence and assets, when one of these tables changes ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | `Compiler.describe`, its answer, `lcl_describe`, `Editing::describe` and the basic keys of every part ([design 10](../architecture/designs/10-the-studio.md), step 8). |

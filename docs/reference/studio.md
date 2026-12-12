@@ -808,7 +808,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The asset drawer: **Assets** in the top bar, the panel, what a placement writes and says, its keys, and the inspector of a box drawn by an asset ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

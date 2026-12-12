@@ -63,7 +63,7 @@ In the run of this page, the studio opened the new document 161 milliseconds aft
 with "How a café takes an order" in its top bar. The pictures were taken before the
 templates were written in XML, on 2026-12-12, and show the name `.lcl` of that day; a new
 document is now `.lcl.xml`, in XML, the primary spelling of LCL
-([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). The file begins with the template under the new title, its
+([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). The file begins with the template under the new title, its
 comments kept, as the test "is the template with the title as the document's title" of
 `apps/studio/test/templates.test.ts` checks:
 
@@ -188,7 +188,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
-| 2026-12-12 | A new document is in XML and named `.lcl.xml`; the examples show the XML of the templates ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | A new document is in XML and named `.lcl.xml`; the examples show the XML of the templates ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |
 | 2026-12-12 | Written, with the home page ([the note](../../verification/2026-12-12-the-home-page.md)). |

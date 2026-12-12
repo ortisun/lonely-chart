@@ -674,7 +674,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 37](decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The slide show: its layer over the player, its interface, and the rules of its clock, canvas and screen ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |

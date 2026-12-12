@@ -1,6 +1,6 @@
 //! The syntax of LCL, read into a tree that keeps every byte.
 //!
-//! LCL has two spellings of one language ([decision record 37]): XML, the primary one, whose
+//! LCL has two spellings of one language ([decision record 39]): XML, the primary one, whose
 //! contract is the XSD of `packages/contracts/`, and the subset of YAML of design 3, which
 //! stays accepted. Both are read into the same [`Node`] tree, so every later pass is shared.
 //! On disk the extension decides ([`Syntax::of_path`]); for a text with no name, its first
@@ -33,7 +33,7 @@
 //! assert_eq!(xml.to_text(), xml.source);
 //! ```
 //!
-//! [decision record 37]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+//! [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 
 mod parser;
 
@@ -220,7 +220,7 @@ impl Node {
     }
 }
 
-/// The two spellings of LCL ([decision record 37]). Both read into the same tree.
+/// The two spellings of LCL ([decision record 39]). Both read into the same tree.
 ///
 /// ```
 /// use lcl::Syntax;
@@ -233,7 +233,7 @@ impl Node {
 /// assert_eq!(Syntax::Xml.stem("document.lcl.xml"), Some("document"));
 /// ```
 ///
-/// [decision record 37]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+/// [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Syntax {
     /// The subset of YAML of design 3, in a file `<name>.lcl`. Also accepted.

@@ -208,6 +208,6 @@ its end, which are line feeds of its value; the formatter keeps them now
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A document of XML is written in the canonical XML of [the mapping](../../reference/xml.md#the-mapping), and keeps its spelling ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | A document of XML is written in the canonical XML of [the mapping](../../reference/xml.md#the-mapping), and keeps its spelling ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-11 | A block scalar keeps the blank lines at its start and those that `+` keeps at its end; the fuzzer checks the formatter on every run ([the note](../../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | First written, with the command `fmt`. |

@@ -73,7 +73,7 @@ impl Generator {
         self.out
             .push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         self.out.push_str(
-            "<!-- The XSD of LCL 1.0: the normative contract of a document of LCL in XML\n     (decision record 37). It is generated from crates/lcl/src/schema/definition.rs by\n     lcl::xml::xsd, so the compiler and this file say the same; do not edit it. The test `xml` of the\n     crate `lcl` fails when the two differ, and writes the file again when the variable\n     LCL_WRITE_SCHEMA is set.\n     What XSD 1.0 cannot say is checked by the compiler, and docs/reference/xml.md lists it. -->\n",
+            "<!-- The XSD of LCL 1.0: the normative contract of a document of LCL in XML\n     (decision record 39). It is generated from crates/lcl/src/schema/definition.rs by\n     lcl::xml::xsd, so the compiler and this file say the same; do not edit it. The test `xml` of the\n     crate `lcl` fails when the two differ, and writes the file again when the variable\n     LCL_WRITE_SCHEMA is set.\n     What XSD 1.0 cannot say is checked by the compiler, and docs/reference/xml.md lists it. -->\n",
         );
         let _ = writeln!(
             self.out,

@@ -272,6 +272,6 @@ not written in your file: the studio does not edit it there.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A document is `.lcl.xml`, in XML, or `.lcl`, in YAML, and both are read ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | A document is `.lcl.xml`, in XML, or `.lcl`, in YAML, and both are read ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Regenerate after the code changes, with `discover --regenerate`. |
 | 2026-12-12 | First written, with generated layers and overrides. |

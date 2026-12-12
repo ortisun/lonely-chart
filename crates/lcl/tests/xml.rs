@@ -1,4 +1,4 @@
-//! LCL in XML (decision record 37): the committed XSD is the one the schema gives, every
+//! LCL in XML (decision record 39): the committed XSD is the one the schema gives, every
 //! document reads the same in both spellings, the reader refuses what a safe reader of XML
 //! refuses, and the compiler accepts exactly what the XSD accepts wherever the XSD can say
 //! it.

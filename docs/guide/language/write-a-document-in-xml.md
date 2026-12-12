@@ -19,7 +19,7 @@ IntelliJ to check it, and converts it to YAML and back.
 
 Both spellings are read into the same syntax tree, so a document means the same in either:
 the same diagnostics, the same plan, the same story in the player
-([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
 The XML spelling adds the XSD, `packages/contracts/lcl-1.0.xsd`, which any validator of XML
 can apply. The XSD checks the form of a document: which fields a part has, which are required,
 the form of each value, an identifier used once, the states of a component. The compiler
@@ -262,7 +262,7 @@ document of XML back as `document.lcl.xml`.
     and the checks.
 *   [`convert`](../../reference/commands.md#convert), in the reference of the commands.
 *   [The diagnostics `LCL-P018` to `LCL-P026`](../../reference/diagnostics.md#lcl-p018-the-text-is-not-well-formed-xml).
-*   [Decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
+*   [Decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
     and [design 1](../../architecture/designs/01-the-lonely-chart-language.md).
 
 ## History

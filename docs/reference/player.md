@@ -710,7 +710,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The golden presentations are found as `document.lcl.xml`, in XML, and as `document.lcl` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The golden presentations are found as `document.lcl.xml`, in XML, and as `document.lcl` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The slide show: **Present** and **From this scene** (F5, Shift+F5), its keys, toolbar, overlay, screens and words; `present`, `endPresentation`, `presentation`, `advance`, `retreat` and `goToScene` of the player, and the module `presentation.ts` ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Exploring lists the evidence of an entity, with the rules of its links; `evidenceOf`, `sourceLink`, and the section Repositories of the showroom ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |

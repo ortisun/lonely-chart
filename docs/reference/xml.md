@@ -12,7 +12,7 @@ LCL has two spellings of one language: XML, the primary one, and the subset of Y
 [design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md),
 also accepted. Both are read into the same syntax tree, so every pass after the parse, every
 diagnostic and every plan is the same
-([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
 This page is complete for the XML spelling: the file, the mapping of every kind of field, the
 XSD, what the XSD cannot say, the rules of the reader and the checks that keep the two
 spellings one. [Write a document in XML](../guide/language/write-a-document-in-xml.md) shows
@@ -185,4 +185,4 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | First written, with the XML spelling, the XSD and the command `convert` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | First written, with the XML spelling, the XSD and the command `convert` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

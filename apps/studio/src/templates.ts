@@ -93,7 +93,7 @@ export function nameOf(title: string): string {
 /**
  * The first name of a new document that no document of the folder has: `<name>.lcl.xml`,
  * then `<name>-2.lcl.xml`, `<name>-3.lcl.xml`. A new document is written in XML, the primary
- * spelling of LCL (decision record 37), and a name a document of YAML holds, `<name>.lcl`,
+ * spelling of LCL (decision record 39), and a name a document of YAML holds, `<name>.lcl`,
  * is taken too, so that two documents never share a name.
  *
  * @example

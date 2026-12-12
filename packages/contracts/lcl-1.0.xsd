@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The XSD of LCL 1.0: the normative contract of a document of LCL in XML
-     (decision record 37). It is generated from crates/lcl/src/schema/definition.rs by
+     (decision record 39). It is generated from crates/lcl/src/schema/definition.rs by
      lcl::xml::xsd, so the compiler and this file say the same; do not edit it. The test `xml` of the
      crate `lcl` fails when the two differ, and writes the file again when the variable
      LCL_WRITE_SCHEMA is set.

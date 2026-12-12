@@ -156,7 +156,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The list shows the golden presentations as `document.lcl.xml`, the documents of XML ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The list shows the golden presentations as `document.lcl.xml`, the documents of XML ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | A folder with no document is served, for the studio's home page. |
 | 2026-12-12 | `serve` prints the address of the studio's home page, and its list links to it. |
 | 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

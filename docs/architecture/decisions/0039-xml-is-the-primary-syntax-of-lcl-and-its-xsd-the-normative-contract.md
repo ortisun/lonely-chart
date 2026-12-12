@@ -1,13 +1,13 @@
 ---
-title: "0037: XML is the primary syntax of LCL, and its XSD is the normative contract of a document"
+title: "0039: XML is the primary syntax of LCL, and its XSD is the normative contract of a document"
 type: decision
 area: architecture
-number: 37
+number: 39
 status: accepted
 date: 2026-12-12
 ---
 
-# 0037: XML is the primary syntax of LCL, and its XSD is the normative contract of a document
+# 0039: XML is the primary syntax of LCL, and its XSD is the normative contract of a document
 
 Status: accepted on 2026-12-12. Decided by the owner: "LCL may have two languages, but I want
 it implemented in XML with XSD", then "Yes, XML is the primary one, because it will have the

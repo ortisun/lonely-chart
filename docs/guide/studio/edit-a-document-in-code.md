@@ -219,7 +219,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

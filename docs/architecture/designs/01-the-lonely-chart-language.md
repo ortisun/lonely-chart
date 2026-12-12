@@ -50,7 +50,7 @@ embed script.
 in [decision record 3](../decisions/0003-lcl-is-a-strict-subset-of-yaml.md). A scalar is
 typed by the schema of its field, so `version: 1.0.0` is a version and `title: no` is the
 text "no". Amended on 2026-12-12 by the owner in
-[decision record 37](../decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md):
+[decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md):
 XML is the primary surface and this subset of YAML the second, both read into one tree, with
 the mapping of contract 6.
 
@@ -221,7 +221,7 @@ passes through an invalid state.
 | `lonely-chart fmt <path>` | Rewrites files in the canonical form. `--check` reports without writing |
 | `lonely-chart build <path>` | Writes the compiled plan and, with `--package`, a bundle |
 | `lonely-chart serve <path>` | Serves the studio and the player for a project folder |
-| `lonely-chart convert --to <xml\|yaml> <file>` | Writes a document in the other spelling, beside it, when the two mean the same (added on 2026-12-12 by decision record 37) |
+| `lonely-chart convert --to <xml\|yaml> <file>` | Writes a document in the other spelling, beside it, when the two mean the same (added on 2026-12-12 by decision record 39) |
 
 **Contract 5. File formats.** There is one manifest schema with a `kind` field. The file
 extension tells a person what a file is, and the parser is the same for all.
@@ -241,7 +241,7 @@ an archive whose expanded size or ratio passes a limit, and an entry whose check
 from the manifest. A bundle lists every dependency it does not contain.
 
 **Contract 6. The XML spelling.** Added on 2026-12-12 by
-[decision record 37](../decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md).
+[decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md).
 A document of XML is `<lcl version="1.0">` in the namespace
 `https://github.com/ortisun/lonely-chart/lcl/1.0`, and names its XSD,
 `packages/contracts/lcl-1.0.xsd`, in `xsi:schemaLocation`. The reader of XML gives the same
@@ -421,7 +421,7 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
 *   **Contract 6** is built on 2026-12-12: the reader and the writer of XML, the XSD
     generated from the schema, the command `convert`, the goldens and the templates of the
     studio in XML, and the diagnostics `LCL-P018` to `LCL-P026`, `LCL-V018` and `LCL-V019`
-    ([decision record 37](../decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+    ([decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
     Each of the 27 valid fixtures, written in XML, gives the same diagnostics and plan, and
     each golden presentation converted to YAML and back gives the same plan byte for byte.
 *   Nothing else is built.

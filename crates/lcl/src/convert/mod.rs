@@ -1,5 +1,5 @@
 //! Conversion between the two spellings of LCL: a document of XML written in YAML, or the
-//! reverse, with its comments and its blank lines ([decision record 37]).
+//! reverse, with its comments and its blank lines ([decision record 39]).
 //!
 //! A conversion reads the document, writes it in the other spelling in its canonical form,
 //! and checks that the result means what the source meant: both compile to the same
@@ -17,7 +17,7 @@
 //! # Ok::<(), Vec<lcl::Diagnostic>>(())
 //! ```
 //!
-//! [decision record 37]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+//! [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 
 pub(crate) mod comments;
 pub(crate) mod yaml;

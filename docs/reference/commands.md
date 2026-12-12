@@ -155,7 +155,7 @@ Writes a document in the other spelling of LCL, XML or YAML, beside it, with its
 | **Output** | `Wrote <new file>, the document in <spelling>. <file> is left as it is.`, or with `--stdout` the document, to the standard output. A document that cannot be converted: its errors, as `validate` prints them, and `<file> is not converted: <n> errors.`, to the standard output. A problem with a file, to the standard error |
 | **Exit status** | `0` when the document is written; `1` when it has an error of the parse, or when its conversion would change what it means (`LCL-P026`); `2` when the file cannot be read, or the file to write exists or cannot be written |
 | **Files** | Reads the document as `validate` does, and the files of its folder that its compilation reads. Writes `<name>.lcl` beside `<name>.lcl.xml`, or the reverse, only when no file of that name exists, never through a link. Leaves the document given as it is |
-| **Since** | 2026-12-12, [decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) |
+| **Since** | 2026-12-12, [decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) |
 
 The command compiles the document and its conversion, with the files of the document's
 folder, and writes nothing unless both give the same diagnostics and, without an error, the
@@ -469,7 +469,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | `convert` writes a document in the other spelling; `validate`, `fmt` and `build` read documents in XML, `.lcl.xml`, and in YAML, `.lcl`; `unpack` writes a document of XML as `document.lcl.xml` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | `convert` writes a document in the other spelling; `validate`, `fmt` and `build` read documents in XML, `.lcl.xml`, and in YAML, `.lcl`; `unpack` writes a document of XML as `document.lcl.xml` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `serve` serves a folder with no document yet, which it refused, so that the studio's home page starts the first story in it ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` prints the address of the studio's home page, lists the documents for it at `/<secret>/api/documents/`, links its list to it, and makes a new document only where no file appeared meanwhile ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system and marks `test-backed` the records whose test passed ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

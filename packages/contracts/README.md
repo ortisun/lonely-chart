@@ -8,7 +8,7 @@ Every file here is generated: never edit one by hand
 |---|---|---|
 | `plan.schema.json` | The JSON Schema of the written plan, version 0 of the form ([decision record 10](../../docs/architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md)) | Generated from the Rust types of `crates/lcl/src/lowering/` by `lcl::lowering::plan_schema` |
 | `src/plan.ts` | The TypeScript types of the plan, exported by `@lonely-chart/contracts` | Generated from `plan.schema.json` by `scripts/generate.mjs`, with json-schema-to-typescript 16.0.0 (MIT) |
-| `lcl-1.0.xsd` | The XSD of LCL 1.0: the normative contract of a document in XML, which editors and `xmllint` read through `xsi:schemaLocation` ([decision record 37](../../docs/architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md), [the XML spelling](../../docs/reference/xml.md)) | Generated from the schema of `crates/lcl/src/schema/definition.rs` by `lcl::xml::xsd` |
+| `lcl-1.0.xsd` | The XSD of LCL 1.0: the normative contract of a document in XML, which editors and `xmllint` read through `xsi:schemaLocation` ([decision record 39](../../docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md), [the XML spelling](../../docs/reference/xml.md)) | Generated from the schema of `crates/lcl/src/schema/definition.rs` by `lcl::xml::xsd` |
 
 After a change to the types of the plan, write the schema again and review it with the
 change:

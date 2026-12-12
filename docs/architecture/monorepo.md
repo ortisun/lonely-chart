@@ -270,7 +270,7 @@ too long.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 37](decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The `technology/` folder becomes sets by domain, planned in [design 27](designs/27-technology-icons-and-brand-marks.md), and rule 3 no longer fetches a set whose owner forbids its redistribution. |
 | 2026-12-12 | `libraries/templates/` exists, with the four templates of the home page. |
 | 2026-12-12 | The studio's asset drawer shows the sets. |

@@ -1,4 +1,4 @@
-//! LCL in XML, the primary spelling of the language ([decision record 37]): its namespace,
+//! LCL in XML, the primary spelling of the language ([decision record 39]): its namespace,
 //! its reader, its writer and its XSD.
 //!
 //! A document of XML is read into the same tree as a document of YAML, so every pass after
@@ -25,7 +25,7 @@
 //! assert!(lcl::xml::xsd().contains(r#"targetNamespace="https://github.com/ortisun/lonely-chart/lcl/1.0""#));
 //! ```
 //!
-//! [decision record 37]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+//! [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 
 mod read;
 pub(crate) mod spelling;

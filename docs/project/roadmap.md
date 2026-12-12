@@ -150,7 +150,7 @@ branch from its fixture or test:
     are pinned by commit, checked by `make actions`.
 
 The XML spelling, decided by the owner on 2026-12-12
-([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)), is built: a document is written in XML, the primary spelling,
+([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)), is built: a document is written in XML, the primary spelling,
 named `.lcl.xml` and checked by the XSD `packages/contracts/lcl-1.0.xsd`, or in the subset of
 YAML, also accepted; `validate`, `fmt`, `build`, `serve`, the studio and the browser module
 take both; `convert --to xml|yaml` writes one from the other; the golden presentations and
@@ -444,7 +444,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
