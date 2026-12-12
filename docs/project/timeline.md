@@ -76,6 +76,7 @@ enters it when the tool is run.
 *   **Measured.** [The math spike: a derivation step moves its matched terms from a tree to MathJax 4.1.3 output, exactly, with no network](../verification/2026-12-11-the-math-spike.md)
 *   **Measured.** [The Mermaid spike: nodes, edges, labels, participants and messages of Mermaid 12.4.1 can be addressed, with two rules an adapter must add](../verification/2026-12-11-the-mermaid-spike.md)
 *   **Measured.** [The offline file plays without a network: size, requests and the security policy](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)
+*   **Measured.** [The offline showroom: how fast it opens and plays, and recording one tile at a time](../verification/2026-12-11-the-offline-showroom.md)
 *   **Measured.** [The parser spike: the project's lossless parser against yaml-edit](../verification/2026-12-11-the-parser-spike.md)
 *   **Measured.** [The player plays the OSI Model: tests, frames in Chrome, size and licenses](../verification/2026-12-11-the-player-plays-the-osi-model.md)
 *   **Measured.** [The prototype for the sessions: home, studio and player in one page, every task of the first round walked through by an agent](../verification/2026-12-11-the-prototype-for-the-sessions.md)

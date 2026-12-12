@@ -227,7 +227,11 @@ fifths of the most marks any end has. Its controls:
 | **Close**, Escape | Closes the dialog, stops the player and removes it |
 
 A tile is recorded only when it comes within one screen height of the viewport, so the page
-opens without recording every timeline. A tile that typesets TeX loads MathJax first, once
+opens without recording every timeline. The tiles that come near wait in a queue that records
+one tile per task, `oneAtATime` of `packages/player/src/showroom/queue.ts`, so that a fast
+scroll never records a whole section in one long task; in Chrome on an Apple M3 Max this
+brought the longest freeze of a walk down the page from a median of 309 ms to 201 ms
+([the note](../verification/2026-12-11-the-offline-showroom.md)). A tile that typesets TeX loads MathJax first, once
 for the page. Until a tile is recorded, its canvas is marked `aria-busy` and its buttons are
 disabled. Each canvas is one picture (`role="img"`) named by the title and the description.
 
@@ -242,6 +246,7 @@ repository (ignored by git), which opens from the disk with no server and no net
 | **Writes** | `showroom.html` at the root of the repository, about 11 MiB, most of it MathJax and its fonts |
 | **Holds** | One script, with MathJax and every font of it, one style sheet, every asset as a data address, and the golden presentations compiled when it was written |
 | **Policy** | `default-src 'none'`; the script and the style element only by their SHA-256 hashes; style attributes, for the swatches of the themes; pictures only as `data:` addresses. The page fetches nothing |
+| **Speed** | In Chrome on an Apple M3 Max, served alone: the first content painted in 152 to 192 ms and the page loaded in 269 to 394 ms over five loads; a recorded tile plays at the rate of the screen, a 95th percentile of 9.2 ms between frames at 120 Hz ([the note](../verification/2026-12-11-the-offline-showroom.md)) |
 | **Limits** | It shows the product as it was when it was written: run the command again after a change. **Open the story** plays the story inside the file; it has no address `?plan=` |
 | **Since** | 2026-12-11 |
 
@@ -259,6 +264,7 @@ or the style sheet `</style`, which would end their element early.
 | `ASSETS` | `readonly { set, id, url }[]` | Every SVG file of the asset sets, set by set, read by `import.meta.glob` |
 | `swatches` | `(name: ThemeName) => { token, value, contrast }[]` | Every color token of a theme with its contrast against the canvas |
 | `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
+| `oneAtATime` | `(turn?: () => Promise<void>) => (job: () => unknown) => void` | The queue that records the tiles one per task, in the order they come near, waiting for a job that waits and going on after one that fails |
 | `goldenStories` | `(repository: string) => Plugin` | The plugin of Vite that serves `virtual:golden-stories`, used by the development server and by `pnpm showroom` |
 | `showroomFile` | `(built: { script, style, scriptHash, styleHash }) => string` | The page of the offline showroom, described above |
 | `compileGoldenStories` | `(repository: string) => { id, title, plan }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository. Throws with the diagnostics when a document does not compile. Runs in Node only |
@@ -520,6 +526,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom records the tiles that come near one per task, and the speed of the offline file is stated ([the note](../verification/2026-12-11-the-offline-showroom.md)). |
 | 2026-12-11 | The showroom is at `/` and is also one offline file, `pnpm showroom`; the player of a story moved to `/play.html`, and `/?plan=` goes on to it. |
 | 2026-12-11 | The showroom: its address, sections, controls, parts and the tests that keep it complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The theme named in the address, `?theme=`, for the page of a story and the offline file. |
