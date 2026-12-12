@@ -172,7 +172,7 @@ Every message about the file names its line, and points at the view's `source`.
 | `` error[LCL-R040]: `diagrams/order.mmd` has no node `payment`. Its nodes are `cart`, `check`, `pay`, `wait` and `mail`. `` | A `node` names no node | Write a name from the list |
 | `` error[LCL-R040]: `diagrams/order.mmd` has no link `pay>check`: its link goes from `check` to `pay`. Write `check>pay`. `` | An `edge` is written the other way round, and the fix gives the right one | Accept the fix |
 | `` error[LCL-R041]: An entity is drawn by a node, and `request>validation` is an edge: ... `` | An entity on an edge, a relation on a node, a part drawn twice, or a relation whose ends are not its entities | Draw entities with `node` and relations with `edge`, once each |
-| `` warning[LCL-R042]: The Mermaid file `flow.mmd` was not read here: ... `` | A browser's compiler was given the path without the text | Give it the text ([Compile in the browser](compile-in-the-browser.md)) |
+| `` warning[LCL-R042]: The Mermaid file `flow.mmd` was not read here: ... `` | A browser's compiler was given the path without the text. In the studio, the file is past 1 MiB, not UTF-8 or holds a NUL character, so `serve` gives no text for it | Give it the text ([Compile in the browser](compile-in-the-browser.md)); in the studio, run `lonely-chart validate`, whose `LCL-R033` says what is wrong with the file |
 
 [Diagnostics](../../reference/diagnostics.md#lcl-r033-a-file-a-view-draws-cannot-be-read)
 explains each code with an example.
@@ -209,4 +209,5 @@ of 500 nodes with 1,000 edges and of 64 participants with 2,000 messages.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio draws a Mermaid view from its file; `LCL-R042` there means a file the compiler refuses ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | First written, with Mermaid views ([design 23](../../architecture/designs/23-mermaid-views.md)). |

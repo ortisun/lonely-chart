@@ -114,6 +114,7 @@ synonyms for them. The entries are in alphabetical order.
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
 | Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). A document writes it as a binding. |
 | Usability session | A person who has not seen the product does set tasks with it while thinking aloud, and a facilitator notes where they hesitate, err or give up, without helping ([Run the usability sessions](../operations/run-the-usability-sessions.md)). |
+| Version of a read | What `serve` gives with a document for the studio's next read: the document's digest when it reads no file, and otherwise the digest, `+`, and the digest of the texts it reads, such as a Mermaid file, so a change of that file alone is seen ([commands, `serve`](commands.md#serve)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
@@ -122,6 +123,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Version of a read, with the texts `serve` gives the studio. |
 | 2026-12-12 | Backdrop, Mermaid view and part address, with Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | Region of the studio and State of a surface, and Studio says what is built, with the shell of the studio. |
 | 2026-12-12 | Export frame and Standard fonts of PDF, with scene export. |

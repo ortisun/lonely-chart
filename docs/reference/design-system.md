@@ -12,7 +12,7 @@ This page lists everything `@lonely-chart/design-system` gives: each control of 
 what it takes, the states it shows and the keys it answers, the CSS variables the tokens
 become, and the commands that write them. It is complete for 2026-12-12. Why the package is
 built this way is in [the design system](../architecture/design-system.md); the tokens and
-their contrast are in [the themes](../../libraries/themes/README.md); every control is shown
+their contrast are in [the themes](https://github.com/ortisun/lonely-chart/blob/develop/libraries/themes/README.md); every control is shown
 in each state and in both themes in the section **Studio controls** of
 [the showroom](../guide/player/browse-the-showroom.md#see-the-controls-of-the-studio).
 
@@ -313,5 +313,6 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The link to the themes goes to the repository, since the themes are outside the documents. |
 | 2026-12-12 | Run under a strict policy: React Aria's rule for what can be pressed, carried in `styles.css`, and `PRESSABLE_STYLE_ID`. |
 | 2026-12-12 | The package, with its eleven controls, the tokens as CSS variables and the specimens of the showroom ([design 10](../architecture/designs/10-the-studio.md), build step 4). |

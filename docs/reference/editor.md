@@ -47,7 +47,7 @@ gives them, called directly or through a worker.
 
 | Method | Signature |
 |---|---|
-| `open` | `(source: string, files?: readonly string[]) => Promise<{ diagnostics; plan }>` |
+| `open` | `(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>) => Promise<{ diagnostics; plan }>` |
 | `apply` | `(transaction: TransactionInput) => Promise<ApplyAnswer>` |
 | `locate` | `(path: string) => Promise<Located>` |
 | `pathAt` | `(index: number) => Promise<PathAt>` |
@@ -56,7 +56,7 @@ gives them, called directly or through a worker.
 
 | Method | Signature | What it does |
 |---|---|---|
-| `open` | `(source, files?) => Promise<void>` | Opens a document in place of the one before, with an empty history and nothing selected |
+| `open` | `(source, files?, texts?) => Promise<void>` | Opens a document in place of the one before, with an empty history and nothing selected. `files` are the paths of its folder and `texts` the texts of the files it reads, such as a Mermaid file, by path; every later edit compiles with the same ones |
 | `edit` | `(operations: readonly Operation[], options: EditOptions) => Promise<Outcome>` | Applies operations from the canvas, the inspector or the storyboard. Refused while the text does not parse |
 | `type` | `(splices: readonly Splice[]) => Promise<Outcome>` | Applies what was typed in the code editor, accepted even when the text no longer parses. Each splice applies to the text the one before left |
 | `takeFromDisk` | `(text: string) => Promise<Outcome>` | Takes in the text the file has on disk, as one splice and one entry of origin `disk` |
@@ -123,4 +123,5 @@ One entry of the history (design 10, contract 2).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `open` of the editor and of its session takes the texts of the files a document reads, such as a Mermaid file. |
 | 2026-12-12 | First written, with `packages/editor`. |
