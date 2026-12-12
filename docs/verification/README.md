@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The write of serve](2026-12-12-the-write-of-serve.md) | Fixture 2 saved through `serve` is the same bytes on disk; each of 14 unsafe requests, one a defense, is refused with its status and leaves every file as it was |
 | 2026-12-12 | [The didactic pass](2026-12-12-the-didactic-pass.md) | 0.03 ms on each golden presentation and 0.43 ms on 500 entities and 100 scenes natively, about 0.6 ms more in WebAssembly, after a first version at 31 ms; the predicted findings on the golden presentations; the compiler 13,396 bytes larger with gzip |
 | 2026-12-12 | [The session of the compiler in WebAssembly](2026-12-12-the-session-of-the-compiler-in-webassembly.md) | The native answer at every step of seven edits and their undo on every fixture, each undo exact; a drag at 1,000 entities in 4.5 ms in V8, none of 800 over 16; the module 56,216 bytes larger with gzip |
 | 2026-12-12 | [Connector routing](2026-12-12-connector-routing.md) | 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms more in WebAssembly, 200 in 0.94 and 2.9 ms; every route orthogonal, from side to side and clear of every box; the compiler 7,605 bytes larger with gzip |

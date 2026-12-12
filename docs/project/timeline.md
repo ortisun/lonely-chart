@@ -109,3 +109,4 @@ enters it when the tool is run.
 *   **Measured.** [Connector routing: 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms in WebAssembly, every route clear of every box, and 7.6 kilobytes more of compiler](../verification/2026-12-12-connector-routing.md)
 *   **Measured.** [The didactic pass: 0.43 ms natively and about 0.6 ms in WebAssembly for a story of 500 entities and 100 scenes, after a first version that took 31 ms](../verification/2026-12-12-the-didactic-pass.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
+*   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)

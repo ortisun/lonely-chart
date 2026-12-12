@@ -33,6 +33,7 @@ synonyms for them. The entries are in alphabetical order.
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Didactic pass | The sixth pass of the compiler, which checks what a story teaches without a model: objectives covered, at most seven new things a scene, and nothing used before the viewer can see it. Its codes are `LCL-D`, and its findings are warnings and infos, never errors ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
+| Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
@@ -112,6 +113,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Digest of a document, with the save of `serve`. |
 | 2026-12-12 | History of the editor, with the editor's core. |
 | 2026-12-12 | Didactic pass, and New thing. |
 | 2026-12-12 | Session of the compiler and Splice, with the session in WebAssembly. |

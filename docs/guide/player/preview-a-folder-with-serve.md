@@ -75,10 +75,51 @@ not reach it. It answers only:
 | With a `Host` of `127.0.0.1:<port>` or `localhost:<port>`, so a site whose name resolves to this machine cannot read its pages (DNS rebinding) | `421 Misdirected Request` |
 | Under the secret of the session, so a page that guesses the port cannot name an address | `404 Not Found` |
 | A path that is one of the folder's documents, looked up in the list, never joined to the folder | `404 Not Found` |
-| `GET` and `HEAD`: it only reads | `405 Method Not Allowed` |
+| `GET` and `HEAD`, except `PUT` on the address of the documents, under the checks below | `405 Method Not Allowed` |
 
 Every page carries a content security policy: the server's own pages run no script, the
 player runs only its own, and no other site may show a page of the server in a frame.
+
+## Read and save a document, as the studio does
+
+The studio, when it is built, reads a document and saves it through the address
+`/<secret>/api/documents/<path>` of the same server. A program can do the same. This run, on
+2026-12-12, served a folder holding `payment.lcl`, read it, saved a longer title, then tried
+to save again with the digest it had read first, then from another origin:
+
+```bash
+curl -s -H 'X-Lonely-Chart: 1' http://127.0.0.1:4790/<secret>/api/documents/payment.lcl
+```
+
+```text
+{"digest":"43-13f8d794fd4f608f","path":"payment.lcl","text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves\n"}
+```
+
+```bash
+curl -s -i -X PUT -H 'X-Lonely-Chart: 1' -H 'Origin: http://127.0.0.1:4790' \
+  -H 'Content-Type: application/json' -H 'If-Match: 43-13f8d794fd4f608f' \
+  --data '{"text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves, step by step\n"}' \
+  http://127.0.0.1:4790/<secret>/api/documents/payment.lcl
+```
+
+```text
+HTTP/1.1 200 OK
+{"digest":"51-f30d1662d826995e","path":"payment.lcl"}
+```
+
+The same save again, still naming `43-13f8d794fd4f608f`, answers
+`412 Precondition Failed` with
+`{"digest":"51-f30d1662d826995e","message":"The file changed on disk since the studio read it. Read it again before saving."}`,
+so a save never overwrites what changed since it was read. From `Origin: http://evil.example`
+it answers `403 Forbidden` with "A write must come from a page of this server, and its Origin
+says it does not." The file on disk holds the longer title, written by a new file and a
+rename, so a reader never sees half of it.
+
+A save is refused unless it carries the header `X-Lonely-Chart: 1`, an `Origin` of this
+server, `Content-Type: application/json`, a body of `{"text": "..."}` of at most 8 MiB, a path
+that is a document of the folder or a new `.lcl` name inside it, and the digest the file has
+in `If-Match`, or `If-None-Match: *` for a new document.
+[Commands, `serve`](../../reference/commands.md#serve) gives the status of each refusal.
 
 ## When it goes wrong
 
@@ -92,8 +133,9 @@ player runs only its own, and no other site may show a page of the server in a f
 ## Limits
 
 *   **No automatic reload.** The page does not follow the file; reload it after saving.
-*   **The player only.** The studio that `serve` will also host is not built
-    ([design 2](../../architecture/designs/02-the-studio-and-the-player.md)).
+*   **The player, and the save the studio will use.** The studio that `serve` will host is
+    not built ([design 10](../../architecture/designs/10-the-studio.md)); the address of the
+    documents is ready for it.
 *   **One person, one computer.** The server is not for sharing over a network; to give a
     story to someone, send its [offline file](share-a-story-as-one-file.md).
 
@@ -109,5 +151,6 @@ player runs only its own, and no other site may show a page of the server in a f
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Read and save a document through the address of the documents, with its refusals ([the note](../../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-11 | Correction: a script that reads only the first line, with `| head -1`, leaves the server running. |
 | 2026-12-11 | First written, with `serve` ([the note](../../verification/2026-12-11-serve.md)). |
