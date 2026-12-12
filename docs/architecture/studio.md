@@ -220,8 +220,8 @@ and, before a document is open, to the home page, which retitles a template with
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
     drawings of the asset sets; **Add a box** and **Add a scene** start a blank canvas; the
-    home page starts a story from a template. A box is always a rectangle at first, and the
-    first steps of a blank canvas are the next build step.
+    home page starts a story from a template, and a blank canvas lists its first steps. A box
+    is always a rectangle at first.
 
 ## Related pages
 
@@ -238,6 +238,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The first steps of a blank canvas. |
 | 2026-12-12 | **Add a box** and **Add a scene**. |
 | 2026-12-12 | The home page, which starts a story from a template the compiler retitles ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |
 | 2026-12-12 | The asset drawer, a panel over the canvas opened from the top bar ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)). |

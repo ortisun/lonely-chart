@@ -14,6 +14,8 @@ import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
 import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
+import { firstSteps } from "./first-steps.ts";
+import { FirstSteps } from "./first-steps-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
@@ -31,9 +33,10 @@ export interface RenderedShellState {
    * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
    * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
-   * document with a choice, null when the canvas is empty.
+   * document with a choice, 5 for the blank template with one box, null when the canvas is
+   * empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -186,6 +189,26 @@ export interface ShellDocument {
 
 /** Where the document with a choice is shown to be, in the state "Lanes of a choice". */
 export const CHOICES_PATH = "kubernetes-internals/document.lcl";
+
+/** The path the state "First steps" names for the blank story it shows. */
+export const BLANK_PATH = "how-tea-is-made.lcl";
+
+/**
+ * The blank template started as How tea is made, with the one box **Add a box** puts in it,
+ * written as the home page and that command write them, for the state "First steps": one
+ * step of three done.
+ *
+ * @example
+ * boxedBlank(blank).includes("- reveal: box"); // true
+ */
+export function boxedBlank(blank: string): string {
+  return blank
+    .replace("  id: blank\n  title: Blank", "  id: how-tea-is-made\n  title: How tea is made")
+    .replace("    title: Blank", "    title: How tea is made")
+    .replace("  entities: []", "  entities:\n    - {id: box, title: Box}")
+    .replace("    appearances: []", "    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}")
+    .replace("        actions: []", "        actions:\n          - reveal: box");
+}
 /** The scene the state "Lanes of a choice" shows: the one that offers the choice. */
 export const CHOICES_SCENE = "into-a-pod";
 
@@ -344,6 +367,8 @@ export function renderShellStates(options: {
   readonly describe?: DescribeIn;
   /** The compiler's asset sets, for the button Assets of each state with a document and a state with the drawer open. */
   readonly assetSets?: readonly OfferedSet[];
+  /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
+  readonly blank?: ShellDocument;
 }): RenderedShellState[] {
   const { plan, source } = options.document;
   const moved = movedDocument(options.document);
@@ -358,7 +383,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4;
+    plan?: 1 | 2 | 3 | 4 | 5;
     spoken?: string;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
@@ -375,6 +400,8 @@ export function renderShellStates(options: {
     storyboardHeight?: number;
     /** Whether the asset drawer is open over the canvas. */
     drawer?: boolean;
+    /** Whether the first steps show over the canvas. */
+    steps?: boolean;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -521,6 +548,21 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    ...(options.blank
+      ? [
+          {
+            name: "First steps",
+            path: BLANK_PATH,
+            surface: { kind: "document", plan: options.blank.plan, parses: true } as const,
+            plan: 5 as const,
+            code: { text: options.blank.source, diagnostics: [] },
+            save: saved,
+            steps: true,
+            spoken: "Added Box at 800, 440. Press Enter to write its words, or A to connect it.",
+          },
+        ]
+      : []),
+    { name: "First steps, all done", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, steps: true },
   ];
   return states.map((state) => ({
     name: state.name,
@@ -556,6 +598,7 @@ export function renderShellStates(options: {
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         onAddBox={state.code ? () => {} : undefined}
+        firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={

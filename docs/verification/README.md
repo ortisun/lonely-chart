@@ -18,6 +18,7 @@ and the usability sessions.
 | Day | Note | Result |
 |---|---|---|
 | 2026-12-12 | [The sandbox of explore](2026-12-12-the-sandbox-of-explore.md) | The sample's 19 tests pass in Seatbelt and in bubblewrap; a hostile repository fails each forbidden test, and on macOS only a service of the machine's own `localhost` stays reachable |
+| 2026-12-12 | [The first steps](2026-12-12-the-first-steps.md) | A blank story lists three first steps, ticked by a box, a connection and a scene with a box, and stays closed once closed, in both themes |
 | 2026-12-12 | [Add a box and add a scene](2026-12-12-add-a-box-and-a-scene.md) | From an empty folder, a story is started from the blank template and drawn with Add a box, R and Add a scene, each said within 150 ms, the file in the canonical form, in both themes |
 | 2026-12-12 | [The home page](2026-12-12-the-home-page.md) | The home page shows four templates with their pictures and the folder's documents, makes a story under the title typed into a new file that never replaces another, and opens it, in both themes |
 | 2026-12-12 | [The asset drawer](2026-12-12-the-asset-drawer.md) | The drawer finds a drawing by a word, places it with a press beside the boxes or with a drag, writes the import, the box and its reveal in one step of undo, in both themes |

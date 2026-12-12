@@ -66,10 +66,10 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice", "Asset drawer"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0"]);
-    // Every state with a document shows its code, in both themes: seventeen states.
-    expect(coded).toHaveLength(34);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice", "Asset drawer", "First steps", "First steps, all done"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0"]);
+    // Every state with a document shows its code, in both themes: nineteen states.
+    expect(coded).toHaveLength(38);
     // "A moment of the scene" draws the moment after the reveal of Transport, and "Moved by its
     // move" the moment after the first move of the message, in Down the sender, in both themes.
     expect(times).toEqual([2100, 2100, 1500, 1500]);
@@ -97,7 +97,14 @@ describe("the shell of the studio in the showroom", () => {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
     }
-    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements", "Kubernetes internals, from a Deployment to a running container"]);
+    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements", "Kubernetes internals, from a Deployment to a running container", "How tea is made"]);
+    // The first steps under way show one step of three done, and the OSI Model all three.
+    const steps = (row: number) => [...(tile.querySelectorAll(`tbody tr:nth-child(${row}) td.lc-light .studio-step`) ?? [])].map((each) => each.hasAttribute("data-done"));
+    expect(steps(21)).toEqual([true, false, false]);
+    expect(tile.querySelector("tbody tr:nth-child(21) td.lc-dark .studio-steps")?.textContent).toContain("Add a second box, select the first, press A and choose the second.");
+    expect(steps(22)).toEqual([true, true, true]);
+    expect(tile.querySelector("tbody tr:nth-child(22) td.lc-dark .studio-steps")?.textContent).toContain("Close");
+    expect(tile.querySelector("tbody tr:nth-child(20) .studio-steps")).toBeNull();
     // The fourth plan has the `to` of the first move of the message changed by the drag, and the appearance as written.
     const retargeted = JSON.parse(shell.plans[3] ?? "{}") as Plan;
     expect(retargeted.stories[0]?.scenes.find((scene) => scene.id === "down-the-sender")?.steps.find((step) => step.action === "move")).toMatchObject({ to: [720, 270] });

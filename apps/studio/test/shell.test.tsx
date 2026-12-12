@@ -1671,6 +1671,90 @@ describe("adding a box and a scene", () => {
   });
 });
 
+describe("the first steps", () => {
+  const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const steps = () => host.querySelector<HTMLElement>(".studio-steps");
+  const button = (words: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((element) => element.textContent === words);
+  const done = () => [...host.querySelectorAll(".studio-step")].map((each) => each.hasAttribute("data-done"));
+
+  test("a blank canvas lists the three steps, which tick as a box and a scene are added", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("tea.lcl", fakeServe({ text: BLANK }).fetcher, storage);
+    await settle();
+    expect(steps()?.querySelector("h2")?.textContent).toBe("First steps");
+    expect(steps()?.textContent).toContain("0 of 3 done");
+    expect(done()).toEqual([false, false, false]);
+    // Only the next step says how.
+    expect([...host.querySelectorAll(".studio-step-how")].map((each) => each.textContent)).toEqual(["Press Add a box in the top bar, or R on the canvas, then Enter to name it."]);
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:first-steps") ?? "{}")).toEqual({ "tea.lcl": "open" });
+    await act(async () => {
+      button("Add a box")?.click();
+    });
+    await settle();
+    expect(done()).toEqual([true, false, false]);
+    expect(steps()?.textContent).toContain("1 of 3 done");
+    await act(async () => {
+      button("Add a scene")?.click();
+    });
+    await settle();
+    await act(async () => {
+      button("Add a box")?.click();
+    });
+    await settle();
+    expect(done()).toEqual([true, false, true]);
+    // An undo unticks what it takes back.
+    await act(async () => {
+      host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(done()).toEqual([true, false, false]);
+  });
+
+  test("folds to one line kept for the next visit, and is hidden while the document has an error", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("tea.lcl", fakeServe({ text: BLANK }).fetcher, storage);
+    await settle();
+    await act(async () => {
+      button("Fold")?.click();
+    });
+    expect(button("First steps, 0 of 3 done")).toBeDefined();
+    expect(host.querySelector(".studio-step")).toBeNull();
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:first-steps") ?? "{}")).toEqual({ "tea.lcl": "folded" });
+    await act(async () => root.render(<></>));
+    await render("tea.lcl", fakeServe({ text: BLANK }).fetcher, storage);
+    await settle();
+    expect(button("First steps, 0 of 3 done")).toBeDefined();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: BLANK.indexOf("kind: canvas"), to: BLANK.indexOf("kind: canvas") + 12, insert: "kind: nothing" } });
+    });
+    await settle(1500);
+    expect(steps()).toBeNull();
+  });
+
+  test("a document that was not blank when first opened is offered none; one kept open says when all are done, and Close puts it away", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("osi.lcl", fakeServe({ text: OSI }).fetcher, storage);
+    await settle();
+    expect(steps()).toBeNull();
+    expect(storage.items.get("lonely-chart:studio:first-steps")).toBeUndefined();
+    await act(async () => root.render(<></>));
+    storage.setItem("lonely-chart:studio:first-steps", JSON.stringify({ "osi.lcl": "open" }));
+    await render("osi.lcl", fakeServe({ text: OSI }).fetcher, storage);
+    await settle();
+    expect(steps()?.textContent).toContain("3 of 3 done");
+    expect(steps()?.textContent).toContain("Your story has a thing, a connection and a scene of its own. Press Play to watch it.");
+    await act(async () => {
+      button("Close")?.click();
+    });
+    expect(steps()).toBeNull();
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:first-steps") ?? "{}")).toEqual({ "osi.lcl": "closed" });
+  });
+});
+
 describe("the cursor", () => {
   const outlines = () => host.querySelectorAll("[data-selection] rect").length;
   test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {

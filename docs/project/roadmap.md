@@ -198,8 +198,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
     zoom and a process with a choice that returns, and lists the documents of the folder
     ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
-    **Add a box** and **Add a scene** draw a story on a blank canvas; its first steps, a
-    checklist that ticks itself, are next.
+    **Add a box** and **Add a scene** draw a story on a blank canvas, whose first steps, a
+    checklist that ticks itself, say what to do next. The same story made twice, on the
+    canvas and in code, is next.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -405,6 +406,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The first steps of a blank canvas, which close build step 11 ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

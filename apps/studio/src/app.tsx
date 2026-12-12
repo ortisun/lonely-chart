@@ -39,6 +39,8 @@ import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offe
 import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
 import { boxAddition, sceneAddition } from "./adding.ts";
+import { type FirstStepsState, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "./first-steps.ts";
+import { FirstSteps } from "./first-steps-panel.tsx";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -870,6 +872,31 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     });
   }, [editor, run, showPath]);
 
+  // The first steps: offered to a document blank when it is first opened, then kept by its
+  // path, open, folded or closed, and ticked from the plan.
+  const [stepsState, setStepsState] = useState<FirstStepsState | null>(() => (path ? keptFirstSteps(storage, path) : null));
+  const stepsOffered = useRef(false);
+  useEffect(() => {
+    if (!plan || !path || stepsOffered.current) return;
+    stepsOffered.current = true;
+    if (stepsState === null && isBlank(plan)) {
+      setStepsState("open");
+      keepFirstSteps(storage, path, "open");
+    }
+  }, [plan, path, stepsState, storage]);
+  const changeSteps = useCallback(
+    (state: FirstStepsState) => {
+      setStepsState(state);
+      if (path) keepFirstSteps(storage, path, state);
+    },
+    [path, storage],
+  );
+  const steps = useMemo(() => (plan ? firstSteps(plan) : []), [plan]);
+  const stepsPanel =
+    stepsState === "open" || stepsState === "folded" ? (
+      <FirstSteps steps={steps} folded={stepsState === "folded"} onFold={() => changeSteps("folded")} onOpen={() => changeSteps("open")} onClose={() => changeSteps("closed")} />
+    ) : null;
+
   // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
   // card moved by the keyboard is one move of the scene, as one step of undo.
   const place = plan ? placeOf(plan, scene) : null;
@@ -1076,6 +1103,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onAddBox={editor ? () => addBox(null) : undefined}
+        firstSteps={stepsPanel}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
         selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox } : undefined}

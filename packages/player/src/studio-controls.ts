@@ -56,7 +56,8 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document }) => RenderedShellState[];
+    boxedBlank: (blank: string) => string;
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
   }>(source, {
@@ -72,8 +73,12 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     if (compiler.source() !== source) compiler.open(source);
     return compiler.describe(path);
   };
+  // The first steps under way: the blank template with the box Add a box puts in it.
+  const boxed = module.boxedBlank(text("libraries/templates/blank/document.lcl"));
+  const blankPlan = compiler.compile(boxed).plan;
+  if (!blankPlan) throw new Error("The blank template with a box did not compile.");
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
@@ -81,6 +86,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
       describe,
       // The drawer of assets shows the sets the compiler carries.
       assetSets: compiler.assetSets().sets,
+      blank: { plan: blankPlan, source: boxed },
     }),
   };
 }
