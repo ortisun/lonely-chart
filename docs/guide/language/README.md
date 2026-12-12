@@ -18,6 +18,7 @@ check it. They are in the order a writer needs them.
 | [Use a component from a library](use-a-library.md) | Import an official library, name its components with the import's alias, and correct a wrong import |
 | [Place an asset on a canvas](place-an-asset.md) | Import an asset set, draw a box with one of its drawings, color it with the theme, and correct a wrong name |
 | [Cite the evidence behind a story](cite-evidence.md) | Declare a repository, write records that point at its code, interface, tests and pages, cite them from the model, and choose the class each claim deserves |
+| [Bind a value to a signal](bind-a-value-to-a-signal.md) | Declare signals, derive others with expressions, bind a part's place to them, and correct what the compiler reports about an expression |
 | [Build a plan](build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build`, and read the JSON it writes |
 | [Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md) | Make a view from a Mermaid flowchart or sequence diagram, bind its nodes and edges to the model, and correct what the compiler reports |
 | [Move a story to another machine](move-a-story-to-another-machine.md) | Pack a document and its files into a bundle with `build --package`, check it on another machine, unpack it with `unpack`, and read what a refused bundle reports |

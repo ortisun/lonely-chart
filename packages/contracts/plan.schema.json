@@ -215,6 +215,23 @@
         "stroked"
       ]
     },
+    "Binding": {
+      "description": "A binding as the plan carries it: the expression as written, and its tree.",
+      "type": "object",
+      "properties": {
+        "expression": {
+          "description": "The expression as the document writes it, with its `=`.",
+          "type": "string"
+        },
+        "tree": {
+          "$ref": "#/$defs/Expression"
+        }
+      },
+      "required": [
+        "expression",
+        "tree"
+      ]
+    },
     "Checkpoint": {
       "description": "A checkpoint inside a scene: a state the player can restore exactly.",
       "type": "object",
@@ -676,6 +693,59 @@
         }
       ]
     },
+    "Expression": {
+      "description": "An expression as the plan carries it: a number, a signal, or an operator or a function applied to values, which the runtime evaluates at the time of each frame.",
+      "anyOf": [
+        {
+          "description": "A number written in the expression.",
+          "type": "object",
+          "properties": {
+            "number": {
+              "description": "Its value.",
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "required": [
+            "number"
+          ]
+        },
+        {
+          "description": "The value of a signal at the time of the frame.",
+          "type": "object",
+          "properties": {
+            "signal": {
+              "description": "The identifier of the signal.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "signal"
+          ]
+        },
+        {
+          "description": "An operator or a function applied to values.",
+          "type": "object",
+          "properties": {
+            "args": {
+              "description": "The values it is applied to, in order.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Expression"
+              }
+            },
+            "op": {
+              "description": "`+`, `-`, `*`, `/`, `%`, `^`, `neg` for a minus sign before a value, `<`, `<=`,\n`>`, `>=`, `==`, `!=`, or the name of a function of [`FUNCTIONS`].",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        }
+      ]
+    },
     "Model": {
       "description": "The model of the document, which every view shows a part of.",
       "type": "object",
@@ -700,12 +770,20 @@
           "items": {
             "$ref": "#/$defs/Relation"
           }
+        },
+        "signals": {
+          "description": "The signals, in the order written: the values a `set` animates and an expression\nreads.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          }
         }
       },
       "required": [
         "entities",
         "relations",
-        "components"
+        "components",
+        "signals"
       ]
     },
     "Placed": {
@@ -739,7 +817,7 @@
       ]
     },
     "PropertyValue": {
-      "description": "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), a text (an expression, a color, a choice or a text), or a list (a point, a size, a region or a range).",
+      "description": "The value of a property of a view or an appearance, typed by the schema of LCL: a number (an angle in degrees, a duration in milliseconds), an expression with its tree, a text (a color, a choice or a text), or a list (a point, a size, a region or a range).",
       "anyOf": [
         {
           "description": "A number.",
@@ -747,7 +825,10 @@
           "format": "double"
         },
         {
-          "description": "A text, an expression that starts with `=`, a color or a word of a choice.",
+          "$ref": "#/$defs/Binding"
+        },
+        {
+          "description": "A text, a color or a word of a choice.",
           "type": "string"
         },
         {
@@ -935,6 +1016,51 @@
         "checkpoints",
         "next",
         "choices"
+      ]
+    },
+    "Signal": {
+      "description": "A value that changes while a story plays: an input, which a `set` animates from its\ninitial value, or a derived signal, whose value is an expression of other signals.\n\n```\nlet source = \"lcl: 1.0\\ndocument: {id: x, title: y}\\nmodel:\\n  signals:\\n    - {id: h, initial: 1, range: [0.05, 1]}\\n    - {id: twice, value: =h * 2}\\n\";\nlet plan = lcl::compile(source).plan.expect(\"no error\");\nlet [h, twice] = &plan.model.signals[..] else { panic!(\"two signals\") };\nassert_eq!((h.initial, h.range), (Some(1.0), Some([0.05, 1.0])));\nassert_eq!(twice.value.as_ref().map(|value| value.expression.as_str()), Some(\"=h * 2\"));\n```",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The identifier of the signal, which an expression reads it by.",
+          "type": "string"
+        },
+        "initial": {
+          "description": "The value of an input signal before any `set`; 0 when it writes none.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "range": {
+          "description": "The lowest and the highest value it is meant to take, as a slider would offer them.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "value": {
+          "description": "The expression of a derived signal.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id"
       ]
     },
     "Step": {
@@ -1209,8 +1335,8 @@
               "type": "string"
             },
             "to": {
-              "description": "The value it takes: a number, or an expression that starts with `=`.",
-              "type": "string"
+              "description": "The value it takes: a number, or an expression evaluated when the step starts.",
+              "$ref": "#/$defs/PropertyValue"
             }
           },
           "required": [

@@ -369,7 +369,9 @@ the plan, with the kinds of a library `lonely-chart/math`, updaters written as b
 signals, and no code run in the player
 ([design 9](../architecture/designs/09-timelines-in-a-document.md)). The first scene of
 Essence of Derivatives is the gallery's `derivative` written that way, and the gallery
-program is the oracle its frames are compared with.
+program is the oracle its frames are compared with. Since 2026-12-12 the compiler reads,
+checks and writes expressions into the plan as trees
+([the expressions](../reference/expressions.md)); the player does not evaluate them yet.
 
 *   An equation is a tree whose terms have identifiers, and a derivation step animates the
     terms that persist.
@@ -420,6 +422,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The compiler checks expressions and writes them into the plan ([the expressions](../reference/expressions.md)). |
 | 2026-12-12 | The studio's home page opens a bundle ([the note](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |
 | 2026-12-12 | The same story twice, which ends the build steps of design 10; the usability sessions are rewritten for the built studio ([the note](../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-12 | The first steps of a blank canvas, which close build step 11 ([the note](../verification/2026-12-12-the-first-steps.md)). |

@@ -25,6 +25,7 @@ use std::collections::HashMap;
 
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::evidence;
+use crate::expression::{self, Written};
 use crate::span::Span;
 use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
 
@@ -35,11 +36,7 @@ pub const SUPPORTED_VERSIONS: &[&str] = &["1.0"];
 /// schema pass, in no particular order.
 #[must_use]
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
-    let mut checker = Checker {
-        source: &tree.source,
-        diagnostics: Vec::new(),
-        orders: HashMap::new(),
-    };
+    let mut checker = Checker::new(&tree.source);
     checker.root(&tree.root);
     checker.diagnostics
 }
@@ -47,19 +44,24 @@ pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
 /// The canonical order of the keys of each mapping that the schema knows, by the byte where
 /// the mapping starts: the order of the fields of its part of the schema.
 pub(crate) fn key_orders(tree: &SyntaxTree) -> HashMap<usize, Vec<&'static str>> {
-    let mut checker = Checker {
-        source: &tree.source,
-        diagnostics: Vec::new(),
-        orders: HashMap::new(),
-    };
+    let mut checker = Checker::new(&tree.source);
     checker.root(&tree.root);
     checker.orders
+}
+
+/// The expressions of a document, each in a field that the schema types as an expression,
+/// in the order they are written.
+pub(crate) fn expressions(tree: &SyntaxTree) -> Vec<Written> {
+    let mut checker = Checker::new(&tree.source);
+    checker.root(&tree.root);
+    checker.expressions
 }
 
 struct Checker<'a> {
     source: &'a str,
     diagnostics: Vec<Diagnostic>,
     orders: HashMap<usize, Vec<&'static str>>,
+    expressions: Vec<Written>,
 }
 
 /// Where a value sits, for the words of a message: the field that holds it.
@@ -68,7 +70,28 @@ struct Field<'a> {
     name: &'a str,
 }
 
-impl Checker<'_> {
+impl<'a> Checker<'a> {
+    fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            diagnostics: Vec::new(),
+            orders: HashMap::new(),
+            expressions: Vec::new(),
+        }
+    }
+
+    /// Read an expression the schema accepted, report it with `LCL-S040` when it cannot be
+    /// read, and keep it for the later passes.
+    fn expression(&mut self, node: &Node) {
+        let Some(written) = Written::of(node, self.source) else {
+            return;
+        };
+        if let Some(diagnostic) = expression::syntax(&written) {
+            self.diagnostics.push(diagnostic);
+        }
+        self.expressions.push(written);
+    }
+
     fn error(&mut self, code: &'static str, span: Span, message: String) -> &mut Diagnostic {
         self.diagnostics
             .push(Diagnostic::error(code, span, message));
@@ -406,18 +429,24 @@ impl Checker<'_> {
             Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
             Type::Color => self.color(node, field),
             Type::Boolean => self.boolean(node, field),
-            Type::Expression => self.scalar_matching(
-                node,
-                field,
-                "an expression, which starts with `=`",
-                |text| text.starts_with('='),
-            ),
-            Type::NumberOrExpression => self.scalar_matching(
-                node,
-                field,
-                "a number or an expression",
-                is_number_or_expression,
-            ),
+            Type::Expression => {
+                self.scalar_matching(
+                    node,
+                    field,
+                    "an expression, which starts with `=`",
+                    |text| text.starts_with('='),
+                );
+                self.expression(node);
+            }
+            Type::NumberOrExpression => {
+                self.scalar_matching(
+                    node,
+                    field,
+                    "a number or an expression",
+                    is_number_or_expression,
+                );
+                self.expression(node);
+            }
             Type::Point => self.tuple(node, field, 2, "a point `[x, y]`", is_number_or_expression),
             Type::Size => self.tuple(
                 node,
@@ -864,6 +893,10 @@ impl Checker<'_> {
         });
         if !fits {
             self.wrong_type(node, field, expected);
+            return;
+        }
+        for item in node.items().unwrap_or(&[]) {
+            self.expression(item);
         }
     }
 

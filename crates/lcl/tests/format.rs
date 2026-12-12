@@ -120,7 +120,7 @@ fn every_fixture_that_parses_keeps_its_meaning_and_its_comments() {
         formatted += 1;
     }
     // The fixtures the parser refuses are not formatted: 13 to 19, and 41.
-    assert_eq!(formatted, 69);
+    assert_eq!(formatted, 75);
 }
 
 #[test]

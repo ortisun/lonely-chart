@@ -9,7 +9,7 @@ function plan(): Plan {
     document: { id: "d", title: "Before", language: null },
     repositories: [],
     evidence: [],
-    model: { entities: [{ id: "pod", title: "Pod" } as never], relations: [], components: [] },
+    model: { entities: [{ id: "pod", title: "Pod" } as never], relations: [], components: [], signals: [] },
     views: [
       { id: "v", appearances: [{ name: "pod", at: [0, 0] } as never, { name: "node", at: [10, 0] } as never] } as never,
       { id: "w", appearances: [] } as never,

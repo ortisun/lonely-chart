@@ -1,0 +1,15 @@
+lcl: 1.0
+document:
+  id: costly-expression
+  title: An expression that costs more than a frame allows
+  language: en
+
+model:
+  signals:
+    - {id: h, initial: 1}
+    # Sixty-one operations: thirty-one readings of `h` and thirty additions.
+    - id: wide
+      value: =h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h + h
+    # Ten readings of `wide`, each counting its sixty-one operations, and nine additions.
+    - id: wider
+      value: =wide + wide + wide + wide + wide + wide + wide + wide + wide + wide

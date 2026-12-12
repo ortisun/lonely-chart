@@ -54,6 +54,16 @@ the schema and the types change together.
 | `entities` | array of [entities](#an-entity) | The entities, in the order written |
 | `relations` | array of [relations](#a-relation) | The relations, in the order written |
 | `components` | array of [components](#a-component) | The components the document declares, then the components of imported libraries that an entity names. In LCL they sit beside `model`; in the plan they sit with the entities that use them |
+| `signals` | array of [signals](#a-signal) | The signals, in the order written |
+
+### A signal
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The identifier an expression reads it by |
+| `initial` | number or null | The value of an input signal before any `set`, or `null` when it writes none |
+| `range` | array of two numbers, or null | The lowest and the highest value it is meant to take, as a slider would offer them |
+| `value` | [binding](#a-value) or null | The expression of a derived signal, or `null` for an input signal |
 
 ### An entity
 
@@ -201,7 +211,7 @@ LCL.
 | An angle: `45deg` | A number of degrees: `45` |
 | A duration: `1.2s` | A number of milliseconds: `1200` |
 | A point, a size, a region or a range: `[200, 480]` | An array of numbers: `[200, 480]` |
-| An expression: `=height * 2` | A string: `"=height * 2"` |
+| An expression: `=height * 2` | A binding: `{"expression": "=height * 2", "tree": {"op": "*", "args": [{"signal": "height"}, {"number": 2}]}}`, the text as written and the tree the runtime evaluates ([the expressions](expressions.md#in-the-plan)) |
 | A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"`. A color stays as written, `"#E8F1FD"` or a word of the theme such as `"accent"`, which the renderer draws in the color of its theme (`COLOR_WORDS` of `@lonely-chart/visual-runtime`) |
 
 A number without a fraction is written as an integer: `560`, not `560.0`.
@@ -261,7 +271,7 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 | `fade` | `targets`; `to`: number from 0 to 1 | Changes the opacity of the targets |
 | `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units. For a group, `to` is where the top-left corner of its members' bounds goes, and each member keeps its place relative to that corner |
 | `set-state` | `target`: string; `state`: string | Changes the state of an entity that has a component |
-| `set` | `signal`: string; `to`: string | Changes a signal to a number or an expression, written as text |
+| `set` | `signal`: string; `to`: number or [binding](#a-value) | Changes a signal to a number, or to the value an expression has when the step starts |
 | `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced` | Changes the view |
 
 A reference is an identifier, or a view and an identifier joined by `/`, such as
@@ -292,6 +302,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `signals` of the model; an expression is a binding with its tree, and the `to` of a `set` a number or a binding ([the expressions](expressions.md)). |
 | 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `source` of a step: the path of the action that wrote it. |
 | 2026-12-12 | `repositories` and `evidence` of the file, and `evidence` of an entity and a relation ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

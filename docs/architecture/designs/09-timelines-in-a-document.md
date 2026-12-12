@@ -224,4 +224,9 @@ step 3.
 
 ## 7. What the build changed
 
-Nothing is built yet.
+*   **Build step 2** is built in the compiler on 2026-12-12: expressions are read, checked
+    and written into the plan as trees, with the signals of the model
+    ([the expressions](../../reference/expressions.md)). The plan carries a binding as
+    `{"expression", "tree"}`, so the runtime evaluates a tree and never reads LCL, as
+    decision 1 asks; the runtime's evaluation, the measure of 200 bindings a frame, and
+    decision 4's curve are not built.
