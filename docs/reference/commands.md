@@ -61,7 +61,10 @@ and goes no further. A diagnostic is printed in this shape:
 ```
 
 The lines `= related at` and `= fix` appear only when the diagnostic has them; a fix that
-removes the text reads `= fix: remove it`. Run from the root of the repository on the valid fixtures of the language:
+removes the text reads `= fix: remove it`. A source line longer than 120 characters is shown
+as a window of 120 characters that starts 40 before the mark, with `…` where it is cut. A
+document reports at most 100 diagnostics, then `LCL-P017`, which says how many more it has
+([the reference of diagnostics](diagnostics.md)). Run from the root of the repository on the valid fixtures of the language:
 
 ```bash
 lonely-chart validate tests/fixtures/valid
@@ -234,6 +237,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A long source line is shown as a window around the mark, and a document reports at most 100 diagnostics; the report of a hostile file had taken time that grew with the square of its diagnostics. |
 | 2026-12-11 | Correction: `serve` goes on serving when its output is closed; it used to stop, which made two of its tests fail at random in continuous integration. |
 | 2026-12-11 | The example of `validate` on a folder checks 13 files, with the fixture of an import. |
 | 2026-12-11 | `serve` is built, for the player ([the note](../verification/2026-12-11-serve.md)). |

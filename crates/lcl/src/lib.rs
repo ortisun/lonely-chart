@@ -54,6 +54,23 @@ pub fn parse_bytes(bytes: &[u8]) -> SyntaxTree {
     }
 }
 
+/// The most diagnostics the compiler reports for one document. Past it, the first
+/// `MAX_DIAGNOSTICS`, in the order of their spans, are kept, and one more, `LCL-P017`, says
+/// how many are not shown. A hostile document can give one diagnostic for every few bytes, and
+/// each reader of a diagnostic does work in proportion to its line, so without a limit a file
+/// under the size limit took minutes to report.
+///
+/// ```
+/// let mut source = String::from("lcl: 1.0\ndocument:\n  id: x\n  title: y\n");
+/// for line in 0..150 {
+///     source.extend(["\tk", &line.to_string(), ": v\n"]); // a line the parser refuses
+/// }
+/// let diagnostics = lcl::check(&source);
+/// assert_eq!(diagnostics.len(), lcl::MAX_DIAGNOSTICS + 1);
+/// assert_eq!(diagnostics.last().map(|diagnostic| diagnostic.code), Some("LCL-P017"));
+/// ```
+pub const MAX_DIAGNOSTICS: usize = 100;
+
 /// The stages of the pipeline that are built, in order. A fixture test compares only the
 /// diagnostics of these stages.
 pub const STAGES: &[&str] = &["parse", "schema", "resolution", "semantic", "lowering"];
@@ -138,5 +155,25 @@ pub(crate) fn run_tree(
         plan
     });
     diagnostic::sort(&mut diagnostics);
+    limit(&mut diagnostics);
     Compilation { diagnostics, plan }
+}
+
+/// Keep the first [`MAX_DIAGNOSTICS`] of sorted diagnostics, and say how many more there are
+/// with `LCL-P017`, at the start of the first one not shown.
+fn limit(diagnostics: &mut Vec<Diagnostic>) {
+    let Some(first_hidden) = diagnostics
+        .get(MAX_DIAGNOSTICS)
+        .map(|diagnostic| diagnostic.span.start)
+    else {
+        return;
+    };
+    let hidden = diagnostics.len() - MAX_DIAGNOSTICS;
+    diagnostics.truncate(MAX_DIAGNOSTICS);
+    diagnostics.push(Diagnostic::new(
+        "LCL-P017",
+        Severity::Info,
+        span::Span::empty(first_hidden),
+        format!("This document has {hidden} more problems that are not shown. Correct the ones above and check it again."),
+    ));
 }

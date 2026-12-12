@@ -286,3 +286,45 @@ fn a_continued_text_gets_no_fix_when_one_line_would_change_its_meaning() {
     let tree = parse("title: one\n  two\n");
     assert_eq!(tree.diagnostics[0].fix.as_deref(), Some("one two"));
 }
+
+/// A document of `count + 1` errors: `title` continues on the next line without a block
+/// indicator (`LCL-P009`), and each of `count` lines indented by a tab holds a `: ` inside that
+/// text (`LCL-P016`).
+fn with_tab_errors(count: usize) -> String {
+    let mut text = String::from("lcl: 1.0\ntitle: x\n");
+    for line in 0..count {
+        text.extend(["\tk", &line.to_string(), ": v\n"]);
+    }
+    text
+}
+
+#[test]
+fn a_document_reports_at_most_the_limit_of_diagnostics_and_says_how_many_more_it_has() {
+    let diagnostics = lcl::check(&with_tab_errors(150)); // 151 errors
+    assert_eq!(diagnostics.len(), lcl::MAX_DIAGNOSTICS + 1);
+    assert!(
+        diagnostics[..lcl::MAX_DIAGNOSTICS]
+            .iter()
+            .all(|diagnostic| diagnostic.code != "LCL-P017")
+    );
+    let last = diagnostics.last().expect("a last diagnostic");
+    assert_eq!(last.code, "LCL-P017");
+    assert_eq!(last.severity, lcl::Severity::Info);
+    assert_eq!(
+        last.message,
+        "This document has 51 more problems that are not shown. Correct the ones above and check it again."
+    );
+    // It points where the first problem not shown starts, after every problem shown.
+    assert!(last.span.start > diagnostics[lcl::MAX_DIAGNOSTICS - 1].span.start);
+}
+
+#[test]
+fn a_document_at_the_limit_of_diagnostics_reports_them_all() {
+    let diagnostics = lcl::check(&with_tab_errors(lcl::MAX_DIAGNOSTICS - 1));
+    assert_eq!(diagnostics.len(), lcl::MAX_DIAGNOSTICS);
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.code != "LCL-P017")
+    );
+}

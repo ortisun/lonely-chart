@@ -15,6 +15,7 @@
   "LCL-P014": {"stage": "parse", "severity": "error", "title": "A key is not a plain name"},
   "LCL-P015": {"stage": "parse", "severity": "error", "title": "The file is not UTF-8"},
   "LCL-P016": {"stage": "parse", "severity": "error", "title": "The text is not valid YAML"},
+  "LCL-P017": {"stage": "parse", "severity": "info", "title": "More problems than the compiler shows"},
   "LCL-S001": {"stage": "schema", "severity": "error", "title": "The version line is missing"},
   "LCL-S002": {"stage": "schema", "severity": "error", "title": "The version of the language is not supported"},
   "LCL-S003": {"stage": "schema", "severity": "error", "title": "The version line is not the first key"},

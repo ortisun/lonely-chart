@@ -601,3 +601,63 @@ fn serve_keeps_serving_when_its_output_is_closed() {
     assert_eq!(answered.as_deref(), Some("HTTP/1.1 404 Not Found"));
     assert!(running, "the server stopped when its output was closed");
 }
+
+/// A hostile document with one error on each of 40,000 lines indented by a tab, each a `: `
+/// inside a text that continues (`LCL-P016`), about 429 kilobytes, under the
+/// limit of 1 MiB. The report of its diagnostics took time that grew with the square of their
+/// number, 18 seconds for this one in a release build, because each diagnostic indexed the
+/// lines of the whole file again. It must now take time in proportion to the file, and report
+/// the first hundred with `LCL-P017` for the rest.
+#[test]
+fn many_diagnostics_are_reported_in_time_in_proportion_to_the_file() {
+    let mut text = String::from("lcl: 1.0\ntitle: x\n");
+    for line in 0..40_000 {
+        text.extend(["\tk", &line.to_string(), ": v\n"]);
+    }
+    let file = scratch("many-diagnostics", text.as_bytes());
+    let started = std::time::Instant::now();
+    let output = run(&["validate", &file]);
+    let took = started.elapsed();
+    let out = stdout(&output);
+    assert!(
+        out.contains("info[LCL-P017]: This document has 39901 more problems that are not shown."),
+        "{}",
+        stderr(&output)
+    );
+    assert!(
+        out.ends_with("Checked 1 file: 100 errors, 0 warnings, 1 info.\n"),
+        "{out}"
+    );
+    assert!(
+        took.as_secs() < 15,
+        "validate took {took:?} for 40,000 diagnostics"
+    );
+}
+
+/// A hostile document of one line with 40,000 repeated keys, about 240 kilobytes. Each
+/// diagnostic showed the whole line it is on, so its hundred diagnostics wrote 24 megabytes.
+/// A long line is now shown as a window around the mark.
+#[test]
+fn a_diagnostic_on_a_long_line_shows_a_window_of_it() {
+    let keys: Vec<&str> = std::iter::repeat_n("a: 1", 40_000).collect();
+    let text = format!("lcl: 1.0\ntitle: x\nm: {{{}}}\n", keys.join(", "));
+    let file = scratch("long-line", text.as_bytes());
+    let output = run(&["validate", &file]);
+    let out = stdout(&output);
+    assert!(
+        out.ends_with("Checked 1 file: 100 errors, 0 warnings, 1 info.\n"),
+        "{out}"
+    );
+    assert!(out.len() < 100_000, "the report has {} bytes", out.len());
+    // A window cut at both ends, and no line of the report wider than the window and its marks.
+    assert!(
+        out.lines()
+            .any(|line| line.starts_with("3 | … ") && line.ends_with(" …")),
+        "{}",
+        &out[..out.len().min(2_000)]
+    );
+    assert!(
+        out.lines().all(|line| line.chars().count() <= 130),
+        "a line is wider than the window"
+    );
+}

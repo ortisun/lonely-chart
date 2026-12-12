@@ -527,6 +527,54 @@ error LCL-P016 at 1:8: A sequence starts on the line after its key, with each it
 
 **What to do.** Follow the message. A text that holds `: ` or ` #` is quoted; a quoted text closes on its line; a backslash in double quotes is written `\\`.
 
+### `LCL-P017` More problems than the compiler shows
+
+The document has more than 100 problems, `lcl::MAX_DIAGNOSTICS`. The compiler reports the
+first 100 in the order of their place in the file, and then this one, which says how many
+more there are.
+
+| | |
+|---|---|
+| **Severity** | info |
+| **Stage** | parse, the stage that gives most diagnostics; it is given after every stage that ran |
+| **Fixture** | None: the test of the parser and the test of the command line are its tests |
+| **Since** | 2026-12-11 |
+
+**Why.** A hostile document can give one diagnostic for every few bytes, and the work of
+showing a diagnostic grows with its line. Without a limit, a file of 429 kilobytes, under the
+size limit, whose `title` ran on over 40,000 lines indented by a tab, each with a `: ` inside
+the text, took 18 seconds to report in a
+release build, and a single line of 40,000 repeated keys took 16 seconds; `lonely-chart serve`
+did the same work for a page. A person never reads past the first problems anyway: correcting
+them often removes the rest. The span has no width, at the first problem not shown.
+
+```text
+error[LCL-P009]: This text continues on the next line without a block indicator. Write it on one line, or start a block with `>-`.
+  --> story/document.lcl:2:8
+  |
+2 | title: x
+  |        ^
+
+error[LCL-P016]: A `: ` inside a text starts a mapping. Quote the text.
+  --> story/document.lcl:3:4
+  |
+3 | 	k0: v
+  | 	  ^
+
+...
+
+info[LCL-P017]: This document has 39901 more problems that are not shown. Correct the ones above and check it again.
+  --> story/document.lcl:102:5
+    |
+102 | 	k99: v
+    | 	   ^
+
+Checked 1 file: 100 errors, 0 warnings, 1 info.
+```
+
+**What to do.** Correct the problems shown and check the document again. When a whole file
+gives the same problem on every line, an editor's replace often corrects them at once.
+
 ## Schema: `LCL-S`
 
 The schema stage checks each key against the part of the document it is in, and each value
@@ -1374,6 +1422,7 @@ info LCL-L001 at 24:47: No entity appears in both `cluster` and `closing`, so th
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `LCL-P017`: a document reports at most 100 diagnostics, and says how many more it has. |
 | 2026-12-11 | `LCL-P012` is given from the size of a file, before it is read. |
 | 2026-12-11 | The lowering stage is built: every entry shows the compiler's own messages. |
 | 2026-12-11 | The semantic stage is built: its entries show the compiler's own messages. |

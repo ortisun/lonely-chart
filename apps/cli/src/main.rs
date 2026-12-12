@@ -121,8 +121,9 @@ fn validate(path: &Path) -> ExitCode {
                 return ExitCode::from(UNUSABLE_INPUT);
             }
         };
+        let index = lcl::LineIndex::new(&source);
         for diagnostic in &diagnostics {
-            print!("{}", report::render(file, &source, diagnostic));
+            print!("{}", report::render(file, &source, &index, diagnostic));
             counts.add(diagnostic.severity);
         }
     }
@@ -233,8 +234,9 @@ fn build(path: &Path, html: bool) -> ExitCode {
                 return ExitCode::from(UNUSABLE_INPUT);
             }
         };
+        let index = lcl::LineIndex::new(&source);
         for diagnostic in &diagnostics {
-            print!("{}", report::render(file, &source, diagnostic));
+            print!("{}", report::render(file, &source, &index, diagnostic));
             counts.add(diagnostic.severity);
         }
         let Some(plan) = plan else {
