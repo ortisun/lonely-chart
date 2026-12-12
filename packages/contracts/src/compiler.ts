@@ -417,6 +417,116 @@ export interface Refused {
   problems: string[];
 }
 /**
+ * The answer of [`asset_sets`]: every official asset set, for the drawer of a studio.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "AssetSets".
+ */
+export interface AssetSets {
+  /**
+   * The sets, in the order the compiler holds them.
+   */
+  sets: OfferedSet[];
+}
+/**
+ * An asset set as a drawer offers it.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedSet".
+ */
+export interface OfferedSet {
+  /**
+   * The alias its assets are written after: the one the document imports it under, otherwise
+   * the part of the name after the last `/`.
+   */
+  alias: string;
+  /**
+   * Its assets, in the order of its manifest.
+   */
+  assets: OfferedAsset[];
+  /**
+   * True when the document already imports it, so placing an asset adds no import.
+   */
+  imported: boolean;
+  /**
+   * Its name, as an import writes it, such as `lonely-chart/shapes`.
+   */
+  name: string;
+  /**
+   * The version the compiler holds, which a new import asks for.
+   */
+  version: string;
+}
+/**
+ * An asset as a drawer offers it: what it shows, its license, and its drawing as paths.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedAsset".
+ */
+export interface OfferedAsset {
+  /**
+   * The text a story that shows it must show, or `null`.
+   */
+  attribution: string | null;
+  drawing: OfferedDrawing;
+  /**
+   * Its identifier in the set; a document writes `<alias>.<id>`.
+   */
+  id: string;
+  /**
+   * Its SPDX license.
+   */
+  license: string;
+  /**
+   * The words a search finds it by.
+   */
+  tags: string[];
+  /**
+   * What it shows, in words.
+   */
+  title: string;
+}
+/**
+ * Its drawing, the same as a plan carries.
+ */
+export interface OfferedDrawing {
+  /**
+   * Its paths, in the order of the file.
+   */
+  paths: OfferedPath[];
+  /**
+   * The width of its strokes in the file.
+   */
+  stroke_width: number;
+  /**
+   * The `viewBox` of its file: x, y, width, height.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  view_box: [number, number, number, number];
+}
+/**
+ * The form of [`lcl::assets::AssetPath`] in the answers of the compiler.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedPath".
+ */
+export interface OfferedPath {
+  /**
+   * Path data of the absolute commands `M`, `L`, `C` and `Z` only.
+   */
+  d: string;
+  /**
+   * True when the path is filled with the color of the drawing.
+   */
+  filled: boolean;
+  /**
+   * True when the path is stroked with the color of the drawing.
+   */
+  stroked: boolean;
+}
+/**
  * The answer of [`Editing::describe`].
  *
  * This interface was referenced by `Compiled`'s JSON-Schema
@@ -538,6 +648,31 @@ export interface Place4 {
    * The offset in bytes of UTF-8, as the compiler counts.
    */
   offset: number;
+}
+/**
+ * The form of [`lcl::assets::Drawing`] in the answers of the compiler, under a name of its own
+ * so that the TypeScript types of the plan and of the answers, exported together, do not
+ * both declare `Drawing`. A test compares the two forms.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedDrawing".
+ */
+export interface OfferedDrawing1 {
+  /**
+   * Its paths, in the order of the file.
+   */
+  paths: OfferedPath[];
+  /**
+   * The width of its strokes in the file.
+   */
+  stroke_width: number;
+  /**
+   * The `viewBox` of its file: x, y, width, height.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  view_box: [number, number, number, number];
 }
 /**
  * The answer of [`Editing::path_at`].

@@ -601,3 +601,19 @@ Each is one branch, with its test or fixture first.
     drawing once as paths of `M`, `L`, `C` and `Z`, which the renderer fits into the box in the
     color of the stroke or the theme. The drawer itself, which searches the sets and writes
     the import and the appearance, is the second half.
+*   **2026-12-12.** The second half of build step 10: the asset drawer
+    ([Place an asset from the drawer](../../guide/studio/place-an-asset-from-the-drawer.md),
+    [the note](../../verification/2026-12-12-the-asset-drawer.md)). Decided by an agent under
+    the owner's instruction, each a two-way door, as the independent review of the first half
+    recommended: **Assets** in the top bar opens a panel of 300 pixels over the left of the
+    canvas rather than a fourth region, so the canvas keeps its size while it is closed; a
+    search keeps the drawings that have a word beginning with each word typed; a press places
+    a drawing at the free place nearest the middle of the view, so it covers no box, and a
+    drag at the point where it is let go; a placement is one transaction that adds the import
+    when the set is not imported, the box named after the drawing with its proportions kept,
+    and its reveal at the end of the scene, as a paste does. The compiler answers the sets with
+    `assetSets`, so the drawer shows the drawings the compiler reads, under the alias the
+    document uses. The inspector of a box drawn by an asset shows **Asset** first and no shape
+    or fill. Building it showed that a patch did not carry the plan's tables, so a drawing
+    placed for the first time was drawn as a plain box: a change of the repositories, the
+    evidence or the assets now sends the whole plan.

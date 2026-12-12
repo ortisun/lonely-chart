@@ -24,8 +24,9 @@ impl Patch {
 /// as the new plan has it. The smallest part that holds the change is sent.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Change {
-    /// The whole plan: there was none before, or a view or a story was added, removed or
-    /// moved, so the order of the plan changed.
+    /// The whole plan: there was none before, a view or a story was added, removed or moved,
+    /// so the order of the plan changed, or one of its tables changed: the repositories, the
+    /// evidence, or the drawings of the assets placed.
     Plan(Plan),
     /// The document, whose title or language changed.
     Document(Document),
@@ -78,8 +79,13 @@ pub fn diff(before: Option<&Plan>, after: &Plan) -> Patch {
             .map(|story| story.id.clone())
             .collect::<Vec<_>>()
     };
+    // The tables have no smaller part to send, and change seldom: with an asset placed for
+    // the first time, or a record of evidence added.
     if ids(&before.views) != ids(&after.views)
         || story_ids(&before.stories) != story_ids(&after.stories)
+        || before.repositories != after.repositories
+        || before.evidence != after.evidence
+        || before.assets != after.assets
     {
         return Patch {
             changes: vec![Change::Plan(after.clone())],

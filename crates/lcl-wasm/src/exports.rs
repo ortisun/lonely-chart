@@ -112,6 +112,17 @@ pub extern "C" fn lcl_path_at(index: usize) -> usize {
     give(answer)
 }
 
+/// Every official asset set, with what the open document imports, or with nothing imported
+/// when no document is open. Gives the length of the answer, a [`crate::AssetSets`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_asset_sets() -> usize {
+    let answer = EDITING.with(|open| match open.borrow().as_ref() {
+        Some(editing) => editing.asset_sets(),
+        None => crate::asset_sets(""),
+    });
+    give(answer)
+}
+
 /// The text of the open document. Gives its length in bytes of UTF-8.
 #[unsafe(no_mangle)]
 pub extern "C" fn lcl_source() -> usize {

@@ -56,7 +56,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown }) => RenderedShellState[];
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
   }>(source, {
@@ -79,6 +79,8 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
       choices: { plan: JSON.parse(choices.plan), source: text(SHELL_CHOICES_DOCUMENT) },
       describe,
+      // The drawer of assets shows the sets the compiler carries.
+      assetSets: compiler.assetSets().sets,
     }),
   };
 }

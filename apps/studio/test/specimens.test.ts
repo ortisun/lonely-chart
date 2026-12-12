@@ -43,7 +43,8 @@ describe("the states of the shell in the showroom", () => {
       compiler.open(source);
       return compiler.describe(path);
     };
-    const states = renderShellStates({ document: { plan, source: OSI }, mermaid: { plan: order.plan as Plan, source: orderSource }, describe: describeIn });
+    const assetSets = compiler.assetSets().sets;
+    const states = renderShellStates({ document: { plan, source: OSI }, mermaid: { plan: order.plan as Plan, source: orderSource }, describe: describeIn, assetSets });
     expect(states.map((state) => [state.name, state.plan, state.code !== null])).toEqual([
       ["No document", null, false],
       ["Opening, after 300 ms", null, false],
@@ -63,6 +64,7 @@ describe("the states of the shell in the showroom", () => {
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
+      ["Asset drawer", 0, true],
     ]);
     expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(17);
     // The code of a broken text underlines the error the compiler gives, at the same place.
@@ -82,6 +84,12 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // The drawer shows every set and the button Assets is pressed only in its own state.
+    expect(said("Asset drawer")).toContain('id="studio-drawer"');
+    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(28);
+    expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
+    expect(said("On the canvas")).toContain('aria-label="Assets"');
+    expect(said("On the canvas")).not.toContain('id="studio-drawer"');
     // The selection outlines Transport, selects the text the compiler locates for it, and is said.
     const selected = states.find((state) => state.name === "A selection")?.selection;
     expect(selected?.keys).toEqual(["transport"]);

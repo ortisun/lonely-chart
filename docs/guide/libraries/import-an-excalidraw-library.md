@@ -148,8 +148,8 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 ## Limits
 
-*   **A maintainer tool, not a command of the product.** The studio cannot import a library
-    yet; the importer moves into the product with the asset drawer
+*   **A maintainer tool, not a command of the product.** The studio cannot import a library;
+    its asset drawer offers the official sets only, an imported one once it is added to them
     ([design 24](../../architecture/designs/24-excalidraw-libraries.md#6-open-questions)).
 *   **No words in an asset.** Text is dropped; a drawing whose meaning is in its words does
     not survive the import.
@@ -169,5 +169,6 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset drawer offers the official sets only. |
 | 2026-12-12 | A document places the drawings of a set ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | First written, with the importer and the set `lonely-chart/infrastructure`. |

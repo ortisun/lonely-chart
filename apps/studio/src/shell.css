@@ -578,3 +578,106 @@
   font-size: var(--lc-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/* The asset drawer: a panel over the left of the canvas, scrolled on its own. */
+[data-drawer-toggle] {
+  display: contents;
+}
+
+.studio-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-3);
+  width: var(--lc-size-drawer);
+  max-width: 100%;
+  padding: var(--lc-space-3);
+  overflow-y: auto;
+  border-right: var(--lc-stroke-divider) solid var(--lc-color-border);
+  background: var(--lc-color-floating);
+  color: var(--lc-color-text-default);
+  box-shadow: var(--lc-shadow-floating);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.studio-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio-drawer-title {
+  margin: 0;
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-drawer-hint,
+.studio-drawer-empty {
+  margin: 0;
+  color: var(--lc-color-text-muted);
+}
+
+.studio-drawer-set {
+  display: grid;
+  gap: var(--lc-space-2);
+}
+
+.studio-drawer-set-name {
+  margin: 0;
+  font-size: var(--lc-font-size-xs);
+  font-weight: var(--lc-font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.studio-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(2.5 * var(--lc-size-control)), 1fr));
+  gap: var(--lc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-drawer-tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--lc-space-1);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lc-size-target);
+  padding: var(--lc-space-1);
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: var(--lc-radius-control);
+  background: none;
+  color: var(--lc-color-text-default);
+  font: inherit;
+  font-size: var(--lc-font-size-xs);
+  cursor: grab;
+}
+
+.studio-drawer-tile:hover {
+  border-color: var(--lc-color-border);
+  background: var(--lc-color-hover);
+}
+
+.studio-drawer-tile:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.studio-drawer-preview {
+  width: var(--lc-size-control);
+  height: var(--lc-size-control);
+}
+
+.studio-drawer-tile-title {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: break-word;
+}

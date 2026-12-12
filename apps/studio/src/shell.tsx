@@ -5,9 +5,9 @@
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
-import { Code, GalleryHorizontal, SlidersHorizontal } from "lucide-react";
+import { Code, GalleryHorizontal, Shapes, SlidersHorizontal } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
@@ -48,6 +48,13 @@ export interface StoryboardRegion {
   readonly height: number;
   readonly onOpenChange: (open: boolean) => void;
   readonly onHeightChange: (height: number) => void;
+  readonly panel: ReactNode;
+}
+
+/** The asset drawer: whether it shows over the left of the canvas, and the panel in it. */
+export interface DrawerRegion {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
   readonly panel: ReactNode;
 }
 
@@ -101,6 +108,8 @@ export interface ShellProps {
   readonly inspector?: InspectorRegion | undefined;
   /** The storyboard, once a document is open. */
   readonly storyboard?: StoryboardRegion | undefined;
+  /** The asset drawer, once a document is open. */
+  readonly drawer?: DrawerRegion | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
   readonly scene?: ScenePlace | null | undefined;
   /** The moment of the scene the canvas shows, chosen in the inspector; the end of the scene when absent. */
@@ -160,6 +169,8 @@ export interface SelectionRegion {
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
   readonly onClipboard?: ((verb: ClipboardVerb, keys: readonly string[], view: string | null) => void) | undefined;
+  /** Place an asset dragged from the drawer at a point of the scene. */
+  readonly onDropAsset?: CanvasProps["onDropAsset"] | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -278,6 +289,7 @@ function CanvasSurface({
           {...(selection?.textEdit !== undefined ? { textEdit: selection.textEdit } : {})}
           {...(selection?.onTextStart ? { onTextStart: selection.onTextStart } : {})}
           {...(selection?.onTextEnd ? { onTextEnd: selection.onTextEnd } : {})}
+          {...(selection?.onDropAsset ? { onDropAsset: selection.onDropAsset } : {})}
         />
       );
     }
@@ -288,7 +300,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -305,6 +317,15 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
     body.current?.style.setProperty("--studio-inspector-width", `${inspector?.width ?? INSPECTOR_WIDTH}px`);
     shell.current?.style.setProperty("--studio-storyboard-height", `${storyboard?.height ?? STORYBOARD_HEIGHT}px`);
   }, [code?.width, inspector?.width, storyboard?.height]);
+  // When the drawer closes with the focus inside it, the focus goes back to its button.
+  const drawerWasOpen = useRef(false);
+  useEffect(() => {
+    const was = drawerWasOpen.current;
+    drawerWasOpen.current = Boolean(drawer?.open);
+    if (!was || drawer?.open) return;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body || !focused.isConnected) top.current?.querySelector<HTMLElement>("[data-drawer-toggle] button, button[data-drawer-toggle]")?.focus();
+  }, [drawer?.open]);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan, scene ?? null) : null;
@@ -324,6 +345,11 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
+        {showsDocument && drawer ? (
+          <span data-drawer-toggle="">
+            <ToolButton label="Assets" icon={Shapes} isSelected={drawer.open} onChange={drawer.onOpenChange} aria-controls="studio-drawer" />
+          </span>
+        ) : null}
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
         {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
@@ -374,6 +400,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
           <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} />
+          {showsDocument && drawer?.open ? drawer.panel : null}
           {selection ? (
             <p className="studio-announce" aria-live="polite">
               {selection.spoken}

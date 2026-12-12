@@ -52,6 +52,7 @@ gives them, called directly or through a worker.
 | `locate` | `(path: string) => Promise<Located>` |
 | `pathAt` | `(index: number) => Promise<PathAt>` |
 | `describe` | `(path: string) => Promise<Described>` |
+| `assetSets` | `() => Promise<AssetSets>` |
 
 ## `Editor`
 
@@ -67,6 +68,7 @@ gives them, called directly or through a worker.
 | `locate` | `(path: string) => Promise<Located>` | Where a path is written, as the session answers |
 | `pathAt` | `(index: number) => Promise<PathAt>` | The path that holds a place of the text, in units of UTF-16 |
 | `describe` | `(path: string) => Promise<Described>` | What the part at a path may hold: its keys, their types, which are basic, and their values, as the session answers; the inspector asks it, after the edits before it |
+| `assetSets` | `() => Promise<AssetSets>` | Every official asset set with what the document imports of them, as the session answers, after the edits before it; the asset drawer asks it |
 | `getState` | `() => EditorState` | The state: the same object until something changes, as `useSyncExternalStore` needs |
 | `subscribe` | `(listener: () => void) => () => void` | Calls the listener after every change of the state; gives the function that stops it |
 | `onSplices` | `(listener: (splices, origin) => void) => () => void` | Gives the listener the splices of every change of the text with its origin, so a code editor replays those it did not make |
@@ -126,6 +128,7 @@ One entry of the history (design 10, contract 2).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `assetSets` on the session and the editor, for the asset drawer. |
 | 2026-12-12 | `describe` on the session and the editor, for the inspector. |
 | 2026-12-12 | `keepValid` refuses an edit that adds an error, with the compiler's message |
 | 2026-12-12 | `open` of the editor and of its session takes the texts of the files a document reads, such as a Mermaid file. |

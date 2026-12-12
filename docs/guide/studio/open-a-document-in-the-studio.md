@@ -170,9 +170,10 @@ address it prints.
     and the inspector changes properties
     ([Change properties in the inspector](change-properties-in-the-inspector.md)); the
     storyboard chooses and orders the scenes
-    ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)); the actions
-    of a scene and the asset drawer are the next build steps
-    ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
+    ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)), and adds actions
+    and choices; the asset drawer places drawings
+    ([Place an asset from the drawer](place-an-asset-from-the-drawer.md)); the home page and the templates are the next
+    build steps ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **One scene at a time.** The canvas shows the end of the scene chosen in the storyboard.
     Play shows the whole story.
 *   **Served only.** The studio works under `serve`, which gives it the document; it is not
@@ -199,6 +200,7 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset drawer is built; the home page and the templates are next. |
 | 2026-12-12 | The storyboard chooses the scene the canvas shows, and F6 reaches the inspector and the storyboard ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)). |
 | 2026-12-12 | The inspector changes properties ([Change properties in the inspector](change-properties-in-the-inspector.md)). |
 | 2026-12-12 | The canvas moves what is selected ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |

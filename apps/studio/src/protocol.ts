@@ -5,7 +5,7 @@ import type { Compiler } from "@lonely-chart/compiler";
 import type { CompilerSession } from "@lonely-chart/editor";
 
 /** The methods of the session the worker answers. */
-export const METHODS = ["open", "apply", "locate", "pathAt", "describe"] as const;
+export const METHODS = ["open", "apply", "locate", "pathAt", "describe", "assetSets"] as const;
 
 /** A method of the session. */
 export type Method = (typeof METHODS)[number];
@@ -74,5 +74,6 @@ export function workerSession(port: Port): CompilerSession {
     locate: (path) => call("locate", path),
     pathAt: (index) => call("pathAt", index),
     describe: (path) => call("describe", path),
+    assetSets: () => call("assetSets"),
   };
 }

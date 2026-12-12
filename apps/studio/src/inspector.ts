@@ -141,7 +141,11 @@ const HELP: Readonly<Record<string, string>> = {
   stroke: "A color of the theme, such as accent, or a color in quotes, such as \"#1f6feb\".",
   rotate: "Degrees, such as 15deg.",
   view: "The identifier of a view.",
+  asset: "A drawing of an imported asset set, as its alias and its identifier, such as shapes.cylinder. Its color is the stroke.",
 };
+
+/** The keys a box drawn by an asset does not take, since its drawing decides them (decision record 35, `LCL-S017`). */
+const NOT_WITH_AN_ASSET: ReadonlySet<string> = new Set(["shape", "fill"]);
 
 /** The label of a key: its name in words. */
 export function labelOf(name: string): string {
@@ -252,14 +256,25 @@ export function inheritedOf(plan: Plan, part: string): Readonly<Record<string, s
   return { ...(named ? { text: `${named}, the name` } : {}), fill: "From the theme", stroke: "From the theme" };
 }
 
-/** The fields of a description: the basic ones, and the others for "Advanced", each empty one saying what is used instead. */
+/**
+ * The fields of a description: the basic ones, and the others for "Advanced", each empty one
+ * saying what is used instead. A box drawn by an asset shows its asset first and no shape or
+ * fill, which its drawing decides.
+ */
 export function fieldsOf(described: Described, inherited: Readonly<Record<string, string>> = {}): { readonly basic: readonly InspectorField[]; readonly advanced: readonly InspectorField[] } {
-  const fields = (described.description?.keys ?? []).map((key) => {
-    const field = fieldOf(key);
-    if (field.written) return field;
-    return { ...field, placeholder: inherited[field.key] ?? "Not set" };
-  });
-  return { basic: fields.filter((field) => field.basic), advanced: fields.filter((field) => !field.basic) };
+  const keys = described.description?.keys ?? [];
+  // A box drawn by an asset shows its asset first among the basic keys, and no shape or fill.
+  const drawn = keys.some((key) => key.name === "asset" && key.value !== null);
+  const fields = keys
+    .filter((key) => !drawn || !NOT_WITH_AN_ASSET.has(key.name))
+    .map((key) => {
+      const field = fieldOf(key);
+      const placed = drawn && field.key === "asset" ? { ...field, basic: true } : field;
+      if (placed.written) return placed;
+      return { ...placed, placeholder: inherited[placed.key] ?? "Not set" };
+    });
+  const basic = fields.filter((field) => field.basic);
+  return { basic: [...basic.filter((field) => field.key === "asset"), ...basic.filter((field) => field.key !== "asset")], advanced: fields.filter((field) => !field.basic) };
 }
 
 /** What a field gives when it is changed: the text typed, or the two numbers of a pair. */

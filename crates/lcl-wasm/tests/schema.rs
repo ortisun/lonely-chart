@@ -20,3 +20,30 @@ fn the_committed_schema_is_the_generated_one() {
          LCL_WRITE_SCHEMA=1 cargo test -p lcl-wasm --test schema, and review the change."
     );
 }
+
+/// The drawer's drawing has a schema of its own name; its form is the plan's.
+#[test]
+fn the_offered_drawing_has_the_form_of_the_plans() {
+    let plan: serde_json::Value =
+        serde_json::from_str(&lcl::lowering::plan_schema()).expect("JSON");
+    let answers: serde_json::Value =
+        serde_json::from_str(&lcl_wasm::compiler_schema()).expect("JSON");
+    let properties = |schema: &serde_json::Value, name: &str| {
+        let mut keys: Vec<String> = schema["$defs"][name]["properties"]
+            .as_object()
+            .unwrap_or_else(|| panic!("the schema defines {name}"))
+            .keys()
+            .cloned()
+            .collect();
+        keys.sort();
+        keys
+    };
+    assert_eq!(
+        properties(&plan, "Drawing"),
+        properties(&answers, "OfferedDrawing")
+    );
+    assert_eq!(
+        properties(&plan, "AssetPath"),
+        properties(&answers, "OfferedPath")
+    );
+}

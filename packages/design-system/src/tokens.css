@@ -65,6 +65,7 @@
   --lc-size-icon: 16px;
   --lc-size-icon-rail: 20px;
   --lc-size-menu: 192px;
+  --lc-size-drawer: 300px;
   --lc-size-dialog: 448px;
   --lc-shadow-floating: 0px 4px 16px 0px #1b22302e;
   --lc-motion-duration-quick: 120ms;
@@ -139,6 +140,7 @@
   --lc-size-icon: 16px;
   --lc-size-icon-rail: 20px;
   --lc-size-menu: 192px;
+  --lc-size-drawer: 300px;
   --lc-size-dialog: 448px;
   --lc-shadow-floating: 0px 0px 0px 0px #00000000;
   --lc-motion-duration-quick: 120ms;
@@ -214,6 +216,7 @@
     --lc-size-icon: 16px;
     --lc-size-icon-rail: 20px;
     --lc-size-menu: 192px;
+    --lc-size-drawer: 300px;
     --lc-size-dialog: 448px;
     --lc-shadow-floating: 0px 0px 0px 0px #00000000;
     --lc-motion-duration-quick: 120ms;
