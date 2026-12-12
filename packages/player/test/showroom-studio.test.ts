@@ -36,8 +36,10 @@ describe("the controls of the studio in the showroom", () => {
 });
 
 describe("the shell of the studio in the showroom", () => {
-  // It renders the shell in every state and both themes, about 3 seconds alone; the limit
-  // leaves room for a machine that runs every test file at once.
+  // It compiles three documents and renders the shell in every state and both themes: 1.4
+  // seconds alone, 2.1 to 2.4 with every test file at once, and up to 3.5 with the machine
+  // busy with other work (the note of 2026-12-12 on the tests that failed at random). The
+  // limit is above the default of 5 seconds only for that busy machine.
   test("shows every state in both themes, with the scene drawn where the studio draws one", async () => {
     const shell = await renderedShell(resolve(import.meta.dirname, "../../.."));
     const drawn: string[] = [];
@@ -159,7 +161,7 @@ describe("the shell of the studio in the showroom", () => {
       expect(drawer?.querySelector('[aria-label="lonely-chart/icons"]')).toBeNull();
       expect(drawer?.querySelector('[aria-label="lonely-chart/shapes"] .studio-drawer-tile')).not.toBeNull();
     }
-  }, 20_000);
+  }, 10_000);
 });
 
 describe("the home page of the studio in the showroom", () => {

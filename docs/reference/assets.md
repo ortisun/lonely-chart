@@ -110,7 +110,12 @@ Any other file in the folder is a problem of the check. The compiler holds every
 `libraries/assets/`: its build script, `crates/lcl/build.rs`, lists them in the order of their
 names into `lcl::assets::OFFICIAL`, so a new folder needs no line of code. The manifest it
 compiles in leaves out the keys `sha256`, `source` and `author` of each entry, which only the
-check reads. Every page the product builds that carries the compiler or the drawings of a plan
+check reads. The version of a set is written by the build script, so a compilation reads no
+manifest to know it: a compilation of a document that imports `lonely-chart/badges` takes
+0.13 ms in a release build, not the 26 ms it took when each one parsed the 3,537 entries of
+the manifest for the version
+([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). Every page the
+product builds that carries the compiler or the drawings of a plan
 carries each set's `LICENSE` with the notices of what it bundles: the offline file of
 `build --html`, the studio's worker and the showroom. A set is versioned on its own, by
 [Semantic Versioning](https://semver.org/): a new asset raises the minor version, a changed
@@ -510,6 +515,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A compilation reads no manifest for the version of a set; each compilation of a document that imports the badges used to parse their manifest again ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | How a set reaches the compiler: compiled into the command line, and given to the WebAssembly module as a bundle when a document imports it ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `lonely-chart/badges` 0.1.0, 3,537 badges of products, listed in [the badge catalog](badge-catalog.md), with the key `kind` of a manifest, the keys of a badge, their problems, the importer of badges and `LCL-R062` ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
