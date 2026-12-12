@@ -11,6 +11,8 @@ declare module "virtual:golden-stories" {
   export const STORIES: ReadonlyArray<Compiled>;
   /** The fixtures of `tests/fixtures/valid/` that the showroom shows laid out, compiled with the stories. */
   export const LAYOUTS: ReadonlyArray<Compiled>;
+  /** The references of the diagram gallery, `libraries/diagrams/`, compiled with the stories. */
+  export const DIAGRAMS: ReadonlyArray<Compiled>;
 }
 
 declare module "virtual:studio-controls" {

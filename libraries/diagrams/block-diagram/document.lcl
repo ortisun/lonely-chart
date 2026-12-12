@@ -1,0 +1,70 @@
+lcl: 1.0
+document: {id: block-diagram, title: The parts of a web application, language: en}
+
+model:
+  entities:
+    - {id: browser, title: Browser}
+    - {id: cdn, title: Content delivery network}
+    - {id: balancer, title: Load balancer}
+    - {id: app, title: Application}
+    - {id: cache, title: Cache}
+    - {id: database, title: Database}
+    - {id: queue, title: Queue}
+    - {id: worker, title: Worker}
+  relations:
+    - {id: loads, from: browser, to: cdn}
+    - {id: calls, from: browser, to: balancer}
+    - {id: forwards, from: balancer, to: app}
+    - {id: reads-cache, from: app, to: cache}
+    - {id: stores, from: app, to: database}
+    - {id: enqueues, from: app, to: queue}
+    - {id: takes, from: worker, to: queue}
+    - {id: writes, from: worker, to: database}
+
+views:
+  # A canvas whose boxes write no position: the compiler lays them out in layers along the
+  # relations, from left to right, and routes each connector around the boxes between.
+  - id: parts
+    kind: canvas
+    layout: right
+    appearances:
+      - {entity: browser, shape: rectangle}
+      - {entity: cdn, shape: rectangle, size: [300, 80]}
+      - {entity: balancer, shape: rectangle}
+      - {entity: app, shape: rectangle}
+      - {entity: cache, shape: rectangle}
+      - {entity: database, shape: rectangle}
+      - {entity: queue, shape: rectangle}
+      - {entity: worker, shape: rectangle}
+      - {relation: loads}
+      - {relation: calls}
+      - {relation: forwards}
+      - {relation: reads-cache}
+      - {relation: stores}
+      - {relation: enqueues}
+      - {relation: takes}
+      - {relation: writes}
+
+stories:
+  - id: main
+    audience: developer
+    objectives:
+      - id: name-the-parts
+        statement: Name the parts a request passes through, and the work done later.
+    scenes:
+      - id: the-front
+        view: parts
+        covers: [name-the-parts]
+        actions:
+          - reveal: [browser, cdn, loads]
+          - reveal: [balancer, calls]
+      - id: the-back
+        covers: [name-the-parts]
+        actions:
+          - reveal: [app, forwards]
+          - reveal: [cache, reads-cache, database, stores]
+      - id: later
+        covers: [name-the-parts]
+        actions:
+          - reveal: [queue, enqueues, worker, takes, writes]
+          - spotlight: worker

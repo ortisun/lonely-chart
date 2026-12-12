@@ -32,14 +32,28 @@ export interface CompiledStory {
  * @throws Error when a `document.lcl` is a link or anything but a regular file.
  */
 export function goldenDocuments(repository: string): string[] {
-  const folder = join(repository, "examples", "golden");
+  return documentsOf(join(repository, "examples", "golden"));
+}
+
+/**
+ * The references of the diagram gallery, `libraries/diagrams/`: each folder that holds a
+ * `document.lcl`, by name, with the same refusal of links as `goldenDocuments`.
+ *
+ * @throws Error when a `document.lcl` is a link or anything but a regular file.
+ */
+export function diagramDocuments(repository: string): string[] {
+  return documentsOf(join(repository, "libraries", "diagrams"));
+}
+
+/** The `document.lcl` of each folder of `folder`, by name; a link is skipped, a linked document refused. */
+function documentsOf(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => join(folder, entry.name, "document.lcl"))
     .filter((document) => {
       const status = lstatSync(document, { throwIfNoEntry: false });
       if (status === undefined) return false;
-      if (!status.isFile()) throw new Error(`${document} is not a regular file: a golden presentation is a document of the repository, never a link.`);
+      if (!status.isFile()) throw new Error(`${document} is not a regular file: a document the pages compile is a document of the repository, never a link.`);
       return true;
     })
     .sort();
@@ -101,13 +115,14 @@ export function compileDocuments(repository: string, documents: readonly string[
 }
 
 /**
- * The source of the module the page imports: the golden presentations as `STORIES` and the
- * laid-out fixtures as `LAYOUTS`, with their plans as objects.
+ * The source of the module the page imports: the golden presentations as `STORIES`, the
+ * laid-out fixtures as `LAYOUTS` and the references of the diagram gallery as `DIAGRAMS`, with
+ * their plans as objects.
  */
-export function goldenModule(stories: readonly CompiledStory[], layouts: readonly CompiledStory[] = []): string {
+export function goldenModule(stories: readonly CompiledStory[], layouts: readonly CompiledStory[] = [], diagrams: readonly CompiledStory[] = []): string {
   const entries = (list: readonly CompiledStory[]) =>
     list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
-  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\n`;
+  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\n`;
 }
 
 /**
@@ -124,10 +139,11 @@ export function goldenStories(repository: string): Plugin {
     load(id) {
       if (id !== resolved) return undefined;
       // The document and the files beside it, such as a Mermaid file, so an edit of either compiles again.
-      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository)]) {
+      const diagrams = diagramDocuments(repository);
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams]) {
         for (const file of filesBeside(document)) this.addWatchFile(file);
       }
-      return goldenModule(compileGoldenStories(repository), compileDocuments(repository, layoutDocuments(repository)));
+      return goldenModule(compileGoldenStories(repository), compileDocuments(repository, layoutDocuments(repository)), compileDocuments(repository, diagrams));
     },
   };
 }

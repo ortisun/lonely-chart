@@ -1,0 +1,13 @@
+---
+title: A request to a web service
+---
+flowchart LR
+  %% Every shape and line the reader draws. The parts the document names start hidden;
+  %% the others are the backdrop, drawn from the first frame.
+  user((User)) -->|GET /page| balancer([Load balancer])
+  balancer --> web1[Web server 1] & web2[Web server 2]
+  web1 & web2 --> cache{In the cache?}
+  cache -- yes --> reply(Send the page)
+  cache ==>|no| store[Read the database]
+  balancer -.->|every request| log[Write the access log]
+  log --- audit[Audit trail]
