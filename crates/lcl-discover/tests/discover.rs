@@ -2,7 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use lcl_discover::{Limits, Options, Refusal, discover};
+use lcl_discover::regenerate::Previous;
+use lcl_discover::{Limits, Options, Refusal, discover, regenerate};
 
 /// The commit the sample was added at, so the document does not change with each commit.
 const REVISION: &str = "076d833c88aebe2da6ed245dddd7b36daf2badcd";
@@ -202,4 +203,154 @@ fn two_files_that_export_one_name_give_two_entities() {
     let found = discover(&folder, &options(), &Limits::default()).unwrap();
     assert!(found.document.contains("- id: a-start"));
     assert!(found.document.contains("- id: b-start"));
+}
+
+/// A copy of the sample, with each text replaced in every file, and no Git around it.
+fn changed_sample(name: &str, replace: &[(&str, &str)]) -> PathBuf {
+    let mut files = Vec::new();
+    let mut pending = vec![sample()];
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if path.file_name().unwrap() != "node_modules" {
+                    pending.push(path);
+                }
+            } else {
+                let mut text = std::fs::read_to_string(&path).unwrap();
+                for (from, to) in replace {
+                    text = text.replace(from, to);
+                }
+                let relative = path
+                    .strip_prefix(sample())
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                files.push((relative, text));
+            }
+        }
+    }
+    let borrowed: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(p, t)| (p.as_str(), t.as_str()))
+        .collect();
+    repository(name, &borrowed)
+}
+
+/// An author's document over the layer of the sample: it overrides an entity, names a
+/// function and a call in its story, and names nothing else.
+const AUTHOR: &str = "lcl: 1.0
+document: {id: lifecycle, title: Lifecycle}
+generated:
+  - repository: payment-platform
+overrides:
+  model:
+    entities:
+      - {id: capture-payment, title: Capture the payment}
+      - {id: refund-payment, title: Refund the payment}
+stories:
+  - id: lifecycle
+    scenes:
+      - id: refund
+        view: code
+        actions:
+          - reveal: [refund-payment, route, route-calls-refund-payment]
+";
+
+#[test]
+fn a_regeneration_keeps_identifiers_and_what_the_author_names() {
+    const NEW: &str = "1111111111111111111111111111111111111111";
+    let first = discover(&sample(), &options(), &Limits::default()).unwrap();
+    // `refundPayment` is renamed `returnPayment` in the code.
+    let folder = changed_sample("renamed", &[("refundPayment", "returnPayment")]);
+    let previous = Previous::read(&first.document, vec![AUTHOR.to_owned()]).unwrap();
+    let options = Options {
+        revision: Some(NEW.to_owned()),
+        ..Options::default()
+    };
+    let again = regenerate(&folder, &options, &previous, &Limits::default()).unwrap();
+    let document = &again.document;
+    // The identifier, the address and the records of what did not change are kept.
+    assert_eq!(again.repository, "payment-platform");
+    assert!(
+        document.contains(URL),
+        "the address of the old layer is kept"
+    );
+    assert!(document.contains("- id: capture-payment\n"));
+    assert!(document.contains("- id: src-payments-capture-payment\n"));
+    // The renamed function is a new entity, and the old one, which the author names, is kept
+    // with its records, stale at the revision where they last held.
+    assert!(document.contains("- id: return-payment\n"));
+    assert!(document.contains("- id: refund-payment\n"));
+    assert!(
+        document.contains(&format!("stale: {REVISION}")),
+        "{document}"
+    );
+    let regeneration = again.regeneration.as_ref().unwrap();
+    assert_eq!(regeneration.entities, ["refund-payment"]);
+    assert_eq!(regeneration.relations, ["route-calls-refund-payment"]);
+    assert_eq!(regeneration.stale, ["src-payments-refund-payment"]);
+    assert_eq!(
+        regeneration.renamed,
+        [("refund-payment".to_owned(), "return-payment".to_owned())]
+    );
+    // What the author does not name is dropped, and never given to something new.
+    assert!(
+        regeneration
+            .dropped
+            .contains(&"refund-payment-calls-check-amount".to_owned())
+    );
+    assert!(regeneration.report.orphaned.is_empty());
+
+    // The author's document still compiles over the new layer.
+    let mut layer_and_author = std::collections::BTreeMap::new();
+    layer_and_author.insert(
+        "generated/payment-platform.lcl".to_owned(),
+        document.clone(),
+    );
+    let package = Texts(layer_and_author);
+    let compiled = lcl::compile_in(AUTHOR, &package);
+    let errors: Vec<_> = compiled
+        .diagnostics
+        .iter()
+        .filter(|d| d.severity == lcl::diagnostic::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+
+    // A second regeneration with no change in the code changes nothing.
+    let previous = Previous::read(document, vec![AUTHOR.to_owned()]).unwrap();
+    let third = regenerate(&folder, &options, &previous, &Limits::default()).unwrap();
+    assert_eq!(&third.document, document);
+}
+
+#[test]
+fn a_regeneration_refuses_the_layer_of_another_repository() {
+    let first = discover(&sample(), &options(), &Limits::default()).unwrap();
+    let previous = Previous::read(&first.document, Vec::new()).unwrap();
+    let options = Options {
+        id: Some("shop".to_owned()),
+        ..options()
+    };
+    let refusal = regenerate(&sample(), &options, &previous, &Limits::default()).unwrap_err();
+    assert_eq!(
+        refusal.to_string(),
+        "The layer replaced is the layer of `payment-platform`, not of `shop`. Give `--id payment-platform`, or another `--out`."
+    );
+}
+
+/// The files a test gives the compiler, by path.
+struct Texts(std::collections::BTreeMap<String, String>);
+
+impl lcl::resolution::Package for Texts {
+    fn contains(&self, path: &str) -> bool {
+        self.0.contains_key(path)
+    }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        self.0
+            .get(path)
+            .map_or(lcl::resolution::Text::NotGiven, |text| {
+                lcl::resolution::Text::of(text.as_bytes(), limit)
+            })
+    }
 }
