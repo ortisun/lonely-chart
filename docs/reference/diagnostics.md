@@ -941,6 +941,45 @@ error LCL-S012 at 11:15: `fill` has no value: after a space, `#` starts a commen
 
 **What to do.** Quote the color: `fill: "#1F6FEB"`. The fix does it.
 
+### `LCL-S013` A group has a key that a group may not have
+
+An appearance with `members` is a group, and it has a key that only an appearance drawn on its own has, or a frame that is not a rectangle.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused) |
+| **Since** | 2026-12-11 |
+
+**Why.** A group takes its place and its size from its members, so `at`, `size`, `text` and the other keys of a drawn appearance would say something its members already say, and could contradict them. A group keeps `id`, `members`, and the keys of its frame: `shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: transport
+    - id: network
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: layers, members: [transport, network], at: [80, 80], shape: ellipse}
+```
+
+```text
+error LCL-S013 at 15:53: A group takes its place and its size from its members, so it has no `at`. Remove the key, or give it to the members.
+error LCL-S013 at 15:74: The frame of a group is a rectangle, so its `shape` cannot be `ellipse`.
+  fix: replace it with `rectangle`
+```
+
+**What to do.** Remove the key, or give it to the members. For the frame, write `shape: rectangle`, as the fix does, or leave `shape` out for a group without a frame.
+
 ## Resolution: `LCL-R`
 
 The resolution stage collects the identifiers of the document, finds each imported library,
@@ -1221,6 +1260,46 @@ error LCL-R006 at 7:14: `lonely-chart/networking` 0.2.0 is not available: the li
 
 **What to do.** Ask for the version the message names, then check the document against the library's history in its README: a component or a state the document uses may differ. There is no fix, because an older version may lack what the document was written for.
 
+### `LCL-R007` A group holds what its view does not show
+
+A member of a group names an appearance that the view of the group does not show.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | resolution |
+| **Fixture** | [fixture 37](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/37-member-outside-the-view) |
+| **Since** | 2026-12-11 |
+
+**Why.** A group is drawn and moved in its view, from the places of its members there. A member shown only in another view has no place in this one, so the group could not frame it or move it.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: transport
+    - id: network
+views:
+  - id: upper
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+  - id: lower
+    kind: canvas
+    appearances:
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: layers, members: [network, transport]}
+```
+
+```text
+error LCL-R007 at 18:41: The view `lower` does not show `transport`, so its group `layers` cannot hold it. A group holds appearances of its own view.
+```
+
+**What to do.** Show the member in the view of the group, or remove it from `members`. A member is written by the name it has in the view: its `id`, otherwise its entity, otherwise its relation, never `view/name` of another view.
+
 ## Semantic: `LCL-V`
 
 The semantic stage checks what holds across the document once its references are bound:
@@ -1370,6 +1449,83 @@ error LCL-V003 at 10:13: No path through the story reaches `forgotten`. Lead to 
 
 **What to do.** Lead to the scene with `next` or a choice from another scene, or remove it.
 
+### `LCL-V004` A group holds itself
+
+A group is one of its own members, directly or through groups it holds.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | semantic |
+| **Fixture** | [fixture 38](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/38-group-holds-itself) |
+| **Since** | 2026-12-11 |
+
+**Why.** An action on a group acts on its members, and on the members of the groups it holds. A group that holds itself has no end to that list, and no bounds to frame. The cycle is reported once, at the first group of the document that is in it.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: transport
+    - id: network
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: upper, members: [transport, lower]}
+      - {id: lower, members: [network, upper]}
+```
+
+```text
+error LCL-V004 at 15:42: The group `upper` holds itself, through `lower`. A group cannot hold a group that holds it.
+  related at 16:40: The group `lower` holds `upper` here.
+```
+
+**What to do.** Remove one group of the cycle from the members of the other. A group may hold another group, and an appearance may belong to several groups, as long as no group comes back to itself.
+
+### `LCL-V005` A group lists a member twice
+
+The `members` of a group name the same appearance twice.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | semantic |
+| **Fixture** | [fixture 39](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/39-member-listed-twice) |
+| **Since** | 2026-12-11 |
+
+**Why.** The second mention adds nothing, and it is most often a slip for another member, so the compiler asks rather than guess.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: transport
+    - id: network
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: layers, members: [transport, network, transport]}
+```
+
+```text
+error LCL-V005 at 15:52: The group `layers` lists `transport` twice. Remove one of them.
+  related at 15:32: `transport` is first listed here.
+```
+
+**What to do.** Remove one of the two, or replace it with the member you meant.
+
 ## Lowering: `LCL-L`
 
 The lowering stage turns a checked document into the scene description and the execution
@@ -1422,10 +1578,59 @@ info LCL-L001 at 24:47: No entity appears in both `cluster` and `closing`, so th
 
 **What to do.** Nothing, if a crossfade is what you want: write `effect: crossfade` and the information goes. For a morph, show at least one entity in both views, so that it has something to move.
 
+### `LCL-L002` A pan has no camera to move
+
+A `pan` comes after a transition and before any zoom in its scene, so the camera shows the whole view and the pan does nothing.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Stage** | lowering |
+| **Fixture** | [fixture 40](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/40-pan-without-a-camera) |
+| **Since** | 2026-12-11 |
+
+**Why.** A pan keeps the scale of the camera and moves it, and a camera that shows the whole view has nowhere to go inside it. A transition always ends on the whole view. The compiler knows this only after a transition; at the start of a scene the camera may come from the scene before, so no warning is given there.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  entities:
+    - id: transport
+    - id: network
+views:
+  - id: upper
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+  - id: lower
+    kind: canvas
+    appearances:
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: upper
+        actions:
+          - reveal: transport
+          - transition: {to: lower, effect: crossfade}
+          - pan: network
+```
+
+```text
+warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.
+```
+
+**What to do.** Zoom to the target first, then pan: `zoom: {target: network}` brings the camera close, and a later `pan` follows what moves. To frame the target at a new scale, a `zoom` alone does it.
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups and pan: `LCL-S013`, `LCL-R007`, `LCL-V004`, `LCL-V005` and the warning `LCL-L002` ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | `LCL-P017`: a document reports at most 100 diagnostics, and says how many more it has. |
 | 2026-12-11 | `LCL-P012` is given from the size of a file, before it is read. |
 | 2026-12-11 | The lowering stage is built: every entry shows the compiler's own messages. |

@@ -117,6 +117,97 @@ line each to fit the page. Read it this way:
 
 [The plan](../../reference/plan.md) lists every key of the file.
 
+## Group appearances and follow them with the camera
+
+A group lets a scene take several appearances as one, and `pan` lets the camera follow
+something at the scale it has. In this version of the payment story, the validation and the
+fraud check sit in one framed group, `checks`; the camera comes close to the request and
+follows it while it moves:
+
+```yaml
+lcl: 1.0
+document:
+  id: payment
+  title: How a payment is checked
+
+model:
+  entities:
+    - {id: request, title: Payment request}
+    - {id: validation, title: Validation}
+    - {id: fraud, title: Fraud check}
+
+views:
+  - id: flow
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: request, shape: rectangle, at: [200, 480], size: [360, 120], text: Request}
+      - {entity: validation, shape: rectangle, at: [1200, 380], size: [360, 120], text: Validation}
+      - {entity: fraud, shape: rectangle, at: [1200, 580], size: [360, 120], text: Fraud check}
+      - {id: checks, members: [validation, fraud], shape: rectangle}
+
+stories:
+  - id: main
+    scenes:
+      - id: arrive
+        view: flow
+        actions:
+          - reveal: [request, checks]
+          - zoom: {target: request}
+          - together:
+              - move: {target: request, to: [700, 480], duration: 1.2s, easing: linear}
+              - pan: {target: request, duration: 1.2s, easing: linear}
+          - zoom: {}
+          - spotlight: checks
+```
+
+1.  **Make the group.** An appearance with `members` is a group: it names appearances of the
+    same view, by their `id`, entity or relation, and may name another group. It has an `id`
+    and no place or size of its own, since it takes them from its members.
+2.  **Give it a frame, or not.** `shape: rectangle` draws a line around the members, 20 units
+    away from them, in the stroke of a connector unless `stroke`, `stroke-width` or `fill`
+    say otherwise. Without `shape`, the group is not drawn and only groups.
+3.  **Act on the group.** `reveal: checks` shows the frame and both checks; `spotlight:
+    checks` lights both. Every action takes a group as its members, and `move` of a group
+    takes the top-left corner of the members to `to`, each member keeping its place.
+4.  **Zoom, then pan.** `zoom` brings the camera close to the request. `pan` keeps that
+    scale and moves the camera so the request stays in its middle. With the same duration
+    and easing as the move, the camera follows the request exactly, since both end where
+    the request is when they end. `zoom: {}` shows the whole view again.
+
+Build it:
+
+```bash
+lonely-chart build payment
+```
+
+```text
+Wrote `payment/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+In the plan, the group is an appearance with `members`, and the move and the pan start
+together:
+
+```json
+{"name": "checks", "entity": null, "relation": null, "members": ["validation", "fraud"], "properties": {"shape": "rectangle"}}
+{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "move", "targets": ["request"], "to": [700, 480]}
+{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "pan", "targets": ["request"]}
+```
+
+What the compiler refuses, and what it warns about:
+
+| You write | The compiler says |
+|---|---|
+| `at`, `size`, `text` or another key of a drawn appearance on a group, or `shape: ellipse` | [`LCL-S013`](../../reference/diagnostics.md#lcl-s013-a-group-has-a-key-that-a-group-may-not-have) |
+| A member that the view of the group does not show | [`LCL-R007`](../../reference/diagnostics.md#lcl-r007-a-group-holds-what-its-view-does-not-show) |
+| Two groups that hold each other | [`LCL-V004`](../../reference/diagnostics.md#lcl-v004-a-group-holds-itself) |
+| The same member twice in one group | [`LCL-V005`](../../reference/diagnostics.md#lcl-v005-a-group-lists-a-member-twice) |
+| A `pan` right after a transition, before any zoom | The warning [`LCL-L002`](../../reference/diagnostics.md#lcl-l002-a-pan-has-no-camera-to-move): the camera shows the whole view, so the pan does nothing |
+
+The OSI Model of `examples/golden/` frames each host's stack as a group, and follows the
+bits across the cable with a pan.
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -160,6 +251,15 @@ kept.
     ([design 1, contract 4](../../architecture/designs/01-the-lonely-chart-language.md)).
 *   **Imports are not resolved**, so a document that imports a library cannot be built
     whole.
+*   **The frame of a group keeps 20 units from its members**, a number of the player, not a
+    token of the theme, and it is a rectangle with the rounded corners of the theme.
+*   **A color the document writes is drawn as written.** `stroke` and `fill` of an
+    appearance, a group's frame included, go into the drawing unchanged, so a word that
+    names a token of the theme, such as `muted`, is not a color the browser draws. Write a
+    color such as `"#6B7280"`, or leave the key out for the theme's.
+*   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
+    come from the scene before, on one path and not another, so the compiler does not warn
+    there.
 
 ## What was measured
 
@@ -180,6 +280,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups of appearances and the action `pan` ([design 6](../../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The player plays the plan ([Play a story](../player/play-a-story.md)). |
 | 2026-12-11 | The plan holds the document, the model, and the choices of a scene. |
 | 2026-12-11 | First written, with the command `build`. |

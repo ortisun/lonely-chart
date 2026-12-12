@@ -100,7 +100,8 @@ view.
 | `name` | string | The name a reference gives it after the view and a slash: its own `id`, otherwise its entity, otherwise its relation |
 | `entity` | string or null | The entity it shows |
 | `relation` | string or null | The relation it shows |
-| `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written |
+| `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape` |
+| `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written. For a group, only the keys of its frame: `shape`, `stroke`, `stroke-width` and `fill` |
 
 ### A value
 
@@ -163,12 +164,13 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 
 | `action` | Its other keys | What it does |
 |---|---|---|
-| `reveal` | `targets`: array of references | Shows the targets |
+| `reveal` | `targets`: array of references | Shows the targets. A target that is a group stands for the group and every member it holds, through the groups it holds; so do the targets of every action below |
 | `hide` | `targets` | Hides the targets |
 | `spotlight` | `targets` | Draws attention to the targets and dims the rest |
-| `zoom` | `targets` | Frames the targets, or the whole view when there are none |
+| `zoom` | `targets` | Frames the targets where they are when the zoom ends, kept inside the view, or the whole view when there are none |
+| `pan` | `targets` | Moves the camera, at its scale, so the targets are in its middle where they are when the pan ends, kept inside the view. Does nothing while the camera shows the whole view |
 | `fade` | `targets`; `to`: number from 0 to 1 | Changes the opacity of the targets |
-| `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units |
+| `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units. For a group, `to` is where the top-left corner of its members' bounds goes, and each member keeps its place relative to that corner |
 | `set-state` | `target`: string; `state`: string | Changes the state of an entity that has a component |
 | `set` | `signal`: string; `to`: string | Changes a signal to a number or an expression, written as text |
 | `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced` | Changes the view |
@@ -201,6 +203,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups and pan: `members` of an appearance, the action `pan`, and a zoom framed where its targets are when it ends ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The properties of a view and of an appearance take the order of the schema, so a document and its formatted text give the same plan; found by the fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `components` also holds the components of imported libraries that entities name, under their qualified identifier ([the libraries](libraries.md)). |
 | 2026-12-11 | The document, the model, the title of a story, and the choices and `fromCheckpoint` of a scene enter the plan, for the player. |
