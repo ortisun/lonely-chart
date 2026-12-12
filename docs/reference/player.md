@@ -37,7 +37,11 @@ in TypeScript, then what it returns and an example that a test runs.
 the repository at `/plans/<path from the root>`, such as
 `/plans/examples/golden/osi-model/document.plan.json`. It gives only a regular file whose
 name ends in `.plan.json` and whose real path, once links are resolved, lies inside the
-repository. Any other path answers 404.
+repository. Any other path answers 404. The server listens on this machine only and sets
+`server.cors` to `false`, so a page of another origin, even one on `localhost`, cannot read
+what it serves. The three pages, `index.html`, `play.html` and `timelines.html`, set a policy
+with `default-src 'self'`, `base-uri 'none'` and `form-action 'none'`: a plan's text cannot
+change where the page's relative addresses lead or send a form.
 
 ### A plan dropped on the page
 
@@ -251,8 +255,11 @@ repository (ignored by git), which opens from the disk with no server and no net
 | **Since** | 2026-12-11 |
 
 `showroomFile(built)` of `packages/player/src/showroom/file.ts` writes the page from the
-built script and style sheet and their hashes, and throws when the script holds `</script`
-or the style sheet `</style`, which would end their element early.
+built script and style sheet and their hashes. The script comes from `scriptText`, which
+writes each `<!--`, `<script` and `</script` of the build, such as text of a golden
+presentation, with `\x3C` for its `<`; `showroomFile` throws when the script still holds one,
+or the style sheet holds `</style`, since either could end its element early. Escaping the
+plans in the module would not be enough: the minifier writes `\u003c` back as `<`.
 
 ### The parts of the showroom
 
@@ -266,6 +273,7 @@ or the style sheet `</style`, which would end their element early.
 | `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
 | `oneAtATime` | `(turn?: () => Promise<void>) => (job: () => unknown) => void` | The queue that records the tiles one per task, in the order they come near, waiting for a job that waits and going on after one that fails |
 | `goldenStories` | `(repository: string) => Plugin` | The plugin of Vite that serves `virtual:golden-stories`, used by the development server and by `pnpm showroom` |
+| `goldenDocuments` | `(repository: string) => string[]` | The `document.lcl` of each folder of `examples/golden/`, by name. A folder that is a link is skipped; a `document.lcl` that is a link or a special file throws "`<path>` is not a regular file", so a branch cannot make the build copy a file from outside the repository |
 | `showroomFile` | `(built: { script, style, scriptHash, styleHash }) => string` | The page of the offline showroom, described above |
 | `compileGoldenStories` | `(repository: string) => { id, title, plan }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository. Throws with the diagnostics when a document does not compile. Runs in Node only |
 | `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan }[]` | The compiled golden presentations, as the page receives them |
@@ -295,7 +303,7 @@ change ([what a change shows](../contributing/development.md#what-a-change-shows
 | Puts every specimen in an area | A specimen of an unknown area, or an area with no specimen |
 | Records the example of the guide | An example of [Browse the showroom](../guide/player/browse-the-showroom.md#add-a-specimen) that no longer records |
 | Has every SVG file of the asset sets | A file of `libraries/assets/` the page does not show |
-| The offline showroom | A page whose policy lets in more than its own script, style sheet and data pictures, or that names an outside file with `src` or `href`; a script that holds `</script` |
+| The offline showroom | A page whose policy lets in more than its own script, style sheet and data pictures, or that names an outside file with `src` or `href`; a script that holds `<!--`, `<script` or `</script` |
 | Each specimen | A name of `shows` that is not an export of the engine or that its file does not use; a timeline shorter than 1 second or longer than 20; a step of 1 second or more that plays with no words; a different frame at the same time forward and backward; a failure to draw in either theme |
 
 ## `@lonely-chart/visual-runtime`
@@ -512,7 +520,9 @@ The module `offline.ts` of the same package gives the form of the offline file:
 |---|---|---|
 | `EMBEDDED_PLAN` | `"lc-plan"` | The id of the element that holds the plan |
 | `TITLE_MARKER`, `PLAN_MARKER` | `string` | The two markers of the template, `<!--lonely-chart:title-->` and `<!--lonely-chart:plan-->`, each replaced once by the command line |
-| `offlineTemplate` | `(player: BuiltPlayer) => string` | The template around a built script and style sheet and their SHA-256 in base 64, with the notices of `player.notices` in an HTML comment after the body. Throws when either would end its element early or holds a marker |
+| `offlineTemplate` | `(player: BuiltPlayer) => string` | The template around a built script and style sheet and their SHA-256 in base 64, with the notices of `player.notices` in an HTML comment after the body. Throws when either holds a marker, or could end its element early: a script that holds `<!--`, `<script` or `</script`, or a style sheet that holds `</style` |
+| `scriptText` | `(code: string) => string` | The built script, safe inside a `<script>` element: each `<!--`, `<script` and `</script` written with `\x3C` for its `<`, which means the same inside a string, a template or a regular expression, the only places a minified module holds them. Both build scripts hash the text it gives: `scriptText('a("</script>")')` is `a("\x3C/script>")` |
+| `unsafeInScript` | `(text: string) => string \| undefined` | The first `<!--`, `<script` or `</script` of a script's text, the check of `offlineTemplate` and `showroomFile` |
 
 The module `notices.ts` gives the notices that both offline files carry. The build scripts
 call it with the modules the bundler put in the page:
@@ -541,6 +551,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The gaps of the threat model closed in the player: `scriptText` and `unsafeInScript`, `goldenDocuments` refusing a link, `server.cors` off, and `base-uri` and `form-action` on the three pages. |
 | 2026-12-11 | The offline file and the offline showroom carry the license notice of the product and of every bundled package; the offline file had carried `d3-color` with no notice. |
 | 2026-12-11 | The showroom records the tiles that come near one per task, and the speed of the offline file is stated ([the note](../verification/2026-12-11-the-offline-showroom.md)). |
 | 2026-12-11 | The showroom is at `/` and is also one offline file, `pnpm showroom`; the player of a story moved to `/play.html`, and `/?plan=` goes on to it. |

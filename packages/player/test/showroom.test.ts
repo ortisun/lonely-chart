@@ -207,5 +207,7 @@ describe("the offline showroom", () => {
 
   test("refuses a script that would close its element early", () => {
     expect(() => showroomFile({ script: "a</script>b", style: "", scriptHash: "", styleHash: "" })).toThrow("The built script holds `</script`");
+    expect(() => showroomFile({ script: 'a("<!--")', style: "", scriptHash: "", styleHash: "" })).toThrow("The built script holds `<!--`");
+    expect(() => showroomFile({ script: 'a("\\x3C!--")', style: "", scriptHash: "", styleHash: "" })).not.toThrow();
   });
 });

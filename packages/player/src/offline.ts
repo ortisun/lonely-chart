@@ -12,6 +12,26 @@ export const TITLE_MARKER = "<!--lonely-chart:title-->";
 /** The marker that the command line replaces with the plan, as JSON with every `<` escaped. */
 export const PLAN_MARKER = "<!--lonely-chart:plan-->";
 
+/**
+ * The text of a built script, made safe to sit inside a `<script>` element: each `<!--`,
+ * `<script` and `</script` is written with `\x3C` for its `<`. An HTML parser reads a script
+ * element's text until `</script`, and `<!--` followed by `<script` makes it miss that end, so
+ * a plan whose text holds them could end the element early or swallow the page after it. In
+ * a minified module these sequences occur only inside a string, a template or a regular
+ * expression, where `\x3C` is the same character. Hash the text this gives, not the build's.
+ *
+ * @example
+ * scriptText('const t = "</script>";'); // 'const t = "\\x3C/script>";'
+ */
+export function scriptText(code: string): string {
+  return code.replace(/<(!--|\/?script)/gi, "\\x3C$1");
+}
+
+/** A sequence of a script's text that scriptText would have written otherwise, if any. */
+export function unsafeInScript(text: string): string | undefined {
+  return /<!--|<\/?script/i.exec(text)?.[0];
+}
+
 /** The built player: its script and its style sheet, each with its SHA-256 in base 64. */
 export interface BuiltPlayer {
   script: string;
@@ -34,20 +54,21 @@ export interface BuiltPlayer {
  * const page = offlineTemplate({ script: "run()", style: "p{}", scriptHash: "a", styleHash: "b" });
  * page.includes(PLAN_MARKER); // true, once
  *
- * @throws Error when the script or the style sheet would end its element early or holds a
- *   marker, since the command line would then fill the wrong place.
+ * @throws Error when the script or the style sheet could end its element early (a script not
+ *   passed through {@link scriptText}) or holds a marker, since the command line would then
+ *   fill the wrong place.
  */
 export function offlineTemplate(player: BuiltPlayer): string {
   for (const [name, text] of [
     ["script", player.script],
     ["style sheet", player.style],
   ] as const) {
-    const closing = name === "script" ? "</script" : "</style";
-    if (text.toLowerCase().includes(closing)) {
-      throw new Error(`The built ${name} holds \`${closing}\`, which would end its element early.`);
-    }
     if (text.includes(TITLE_MARKER) || text.includes(PLAN_MARKER)) {
       throw new Error(`The built ${name} holds a marker of the template.`);
+    }
+    const closing = name === "script" ? unsafeInScript(text) : text.toLowerCase().includes("</style") ? "</style" : undefined;
+    if (closing !== undefined) {
+      throw new Error(`The built ${name} holds \`${closing}\`, which could end its element early: pass the script through scriptText.`);
     }
   }
   const policy = [

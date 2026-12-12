@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 import { beforeEach, describe, expect, inject, test, vi } from "vitest";
 
-import { EMBEDDED_PLAN, PLAN_MARKER, TITLE_MARKER, offlineTemplate } from "../src/offline.ts";
+import { EMBEDDED_PLAN, PLAN_MARKER, TITLE_MARKER, offlineTemplate, scriptText } from "../src/offline.ts";
 
 const built = { script: "run()", style: "p{color:red}", scriptHash: "SCRIPT=", styleHash: "STYLE=" };
 
@@ -27,8 +27,19 @@ describe("the template of the offline file", () => {
   });
 
   test("refuses a script or a style sheet that would end its element early", () => {
-    expect(() => offlineTemplate({ ...built, script: 'a("</SCRIPT>")' })).toThrow("would end its element early");
-    expect(() => offlineTemplate({ ...built, style: "p{}</style>" })).toThrow("would end its element early");
+    expect(() => offlineTemplate({ ...built, script: 'a("</SCRIPT>")' })).toThrow("could end its element early");
+    expect(() => offlineTemplate({ ...built, script: 'a("<!--<script>")' })).toThrow("`<!--`");
+    expect(() => offlineTemplate({ ...built, style: "p{}</style>" })).toThrow("could end its element early");
+  });
+
+  test("writes a script so that its element ends where it should, and it means the same", () => {
+    const code = 'globalThis.seen = ["<!--", "<SCRIPT src=x>", `</script>`, /<script/.source];';
+    const safe = scriptText(code);
+    expect(safe).not.toMatch(/<!--|<\/?script/i);
+    expect(() => offlineTemplate({ ...built, script: safe })).not.toThrow();
+    new Function(safe)();
+    expect((globalThis as { seen?: string[] }).seen).toEqual(["<!--", "<SCRIPT src=x>", "</script>", "\\x3Cscript"]);
+    expect(scriptText("if (a < b && c<d) run()")).toBe("if (a < b && c<d) run()");
     expect(() => offlineTemplate({ ...built, script: `a("${PLAN_MARKER}")` })).toThrow("holds a marker");
   });
 

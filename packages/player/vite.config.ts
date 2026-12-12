@@ -34,7 +34,9 @@ function plans(): Plugin {
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [plans(), goldenStories(repository)],
-  server: { host: "127.0.0.1", port: 5173, strictPort: true },
+  // Only this machine, and no page of another origin: the server serves the files of the
+  // repository, and Vite's default would let any page on localhost read them.
+  server: { host: "127.0.0.1", port: 5173, strictPort: true, cors: false },
   // Three pages: the showroom of every example and capability, at `/`; the player of a
   // story; and the page that plays the timelines of the gallery.
   build: {

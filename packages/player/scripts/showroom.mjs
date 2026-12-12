@@ -10,6 +10,7 @@ import { build } from "vite";
 import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
 
 import { goldenStories } from "../src/golden-stories.ts";
+import { scriptText } from "../src/offline.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 
 const player = resolve(import.meta.dirname, "..");
@@ -40,7 +41,8 @@ if (scripts.length !== 1 || styles.length !== 1 || others.length !== 0) {
 }
 
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
-const script = scripts[0].code.trimEnd();
+// Each `<!--`, `<script` and `</script` written with `\\x3C`, so the element ends where it should.
+const script = scriptText(scripts[0].code.trimEnd());
 const style = String(styles[0].source).trimEnd();
 // The notices of the product and of every package the showroom bundles, MathJax and its
 // fonts included (decision record 9).
