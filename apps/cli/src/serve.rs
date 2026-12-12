@@ -336,7 +336,7 @@ pub(crate) fn documents(session: &Session) -> Vec<(String, PathBuf)> {
 
 /// What compiling a document gave: its plan, or the report of its errors.
 enum Compiled {
-    Plan(lcl::lowering::Plan),
+    Plan(Box<lcl::lowering::Plan>),
     Errors(String, usize),
     Unreadable(String),
 }
@@ -350,7 +350,7 @@ fn compile(file: &Path) -> Compiled {
         Err(error) => return Compiled::Unreadable(format!("It cannot be read: {error}.")),
     };
     if let Some(plan) = plan {
-        return Compiled::Plan(plan);
+        return Compiled::Plan(Box::new(plan));
     }
     let errors = diagnostics
         .iter()
