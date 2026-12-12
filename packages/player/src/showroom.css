@@ -182,7 +182,7 @@ button:focus-visible {
 
 .sr-assets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -207,8 +207,12 @@ button:focus-visible {
   object-fit: contain;
 }
 
+/* The name a document writes, `set.asset`, breaks at its dot or hyphen rather than overflow. */
 .sr-assets figcaption {
+  max-width: 100%;
   font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .sr-themes {

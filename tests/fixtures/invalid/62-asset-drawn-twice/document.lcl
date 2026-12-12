@@ -1,0 +1,19 @@
+lcl: 1.0
+document:
+  id: asset-drawn-twice
+  title: An asset with a shape, a fill and the ends of a line, and an import of two things
+
+imports:
+  - assets: lonely-chart/shapes
+    version: 0.1.0
+  - library: lonely-chart/networking
+    assets: lonely-chart/annotations
+    version: 0.1.0
+
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: store, asset: shapes.cylinder, shape: ellipse, at: [100, 100]}
+      - {id: page, asset: shapes.page, fill: '#ffffff', at: [400, 100]}
+      - {id: arrow, asset: shapes.arrow-right, from: [0, 0], to: [100, 0]}

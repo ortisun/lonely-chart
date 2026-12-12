@@ -30,7 +30,7 @@ flowchart TB
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
     page --> studio["Studio controls<br/>the shell in 11 states, 11 controls, both themes"]
-    page --> assets["Assets<br/>28 SVG files in 3 sets"]
+    page --> assets["Assets<br/>a canvas drawn with assets,<br/>28 SVG files in 3 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
@@ -269,6 +269,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |
 | 2026-12-12 | "In this scene" offers Add a choice with nothing selected. |
 | 2026-12-12 | The shell shows "Lanes of a choice", Kubernetes Internals with its lanes, in nineteen states. |
 | 2026-12-12 | The inspector of every state with a document offers the actions "In this scene" adds. |

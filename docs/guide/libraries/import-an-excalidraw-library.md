@@ -14,8 +14,9 @@ under `libraries/assets/`, one SVG for each drawing, drawn clean in the theme's 
 page imports a library step by step, reads what the import changed, and ends with a set that
 `make assets` accepts. It is for a maintainer adding an official set.
 
-No document can place an asset yet: the sets are content for the asset drawer of the studio
-([the asset sets](../../reference/assets.md)).
+A document places the drawings of an imported set with `asset`
+([Place an asset on a canvas](../language/place-an-asset.md)); a new set is also added to the
+list the compiler carries ([Add an asset to a set](add-an-asset.md#compile-it-into-the-compiler)).
 
 ## What it does
 
@@ -168,4 +169,5 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A document places the drawings of a set ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | First written, with the importer and the set `lonely-chart/infrastructure`. |

@@ -4,6 +4,13 @@
   "description": "The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.",
   "type": "object",
   "properties": {
+    "assets": {
+      "description": "The drawings of the asset sets that appearances place, each once; absent when none\ndoes (decision record 35).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Asset"
+      }
+    },
     "document": {
       "description": "What the document is.",
       "$ref": "#/$defs/Document"
@@ -138,6 +145,74 @@
       "required": [
         "name",
         "properties"
+      ]
+    },
+    "Asset": {
+      "description": "The drawing of an asset that an appearance places with `asset` (decision record 35): its\nname as the document writes it, where it comes from, and its paths, which the renderer\nfits into the box of the appearance.",
+      "type": "object",
+      "properties": {
+        "attribution": {
+          "description": "The text a story that shows it must show, for an asset under CC BY 4.0.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drawing": {
+          "description": "Its frame and its paths.",
+          "$ref": "#/$defs/Drawing"
+        },
+        "id": {
+          "description": "The name the appearances write, `alias.identifier`, such as `infrastructure.server`.",
+          "type": "string"
+        },
+        "license": {
+          "description": "Its license, as an SPDX identifier.",
+          "type": "string"
+        },
+        "set": {
+          "description": "The asset set it comes from, such as `lonely-chart/infrastructure`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "What it shows, which the outline and a screen reader read.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of the set the compiler holds.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "set",
+        "version",
+        "title",
+        "license",
+        "drawing"
+      ]
+    },
+    "AssetPath": {
+      "description": "One path of a drawing, in the coordinates of its `viewBox`.",
+      "type": "object",
+      "properties": {
+        "d": {
+          "description": "The path data, in the absolute commands `M`, `L`, `C` and `Z` only.",
+          "type": "string"
+        },
+        "filled": {
+          "description": "True when the path is filled with the color of the drawing.",
+          "type": "boolean"
+        },
+        "stroked": {
+          "description": "True when the path is stroked with the color of the drawing.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "d",
+        "filled",
+        "stroked"
       ]
     },
     "Checkpoint": {
@@ -357,6 +432,39 @@
       "required": [
         "id",
         "title"
+      ]
+    },
+    "Drawing": {
+      "description": "A drawing read from an SVG: its frame and its paths.",
+      "type": "object",
+      "properties": {
+        "paths": {
+          "description": "Its paths, in the order of the file.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssetPath"
+          }
+        },
+        "stroke_width": {
+          "description": "The width of its strokes in the file, which keeps them that wide at any size.",
+          "type": "number",
+          "format": "double"
+        },
+        "view_box": {
+          "description": "The `viewBox` of the file: `[x, y, width, height]`.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        }
+      },
+      "required": [
+        "view_box",
+        "stroke_width",
+        "paths"
       ]
     },
     "Easing": {

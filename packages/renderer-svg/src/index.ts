@@ -765,7 +765,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   }
 
   function update(entry: Drawn, node: NodeFrame, scale: number): void {
-    const signature = JSON.stringify([node, scale > 0 ? Math.round(scale * 1000) : 0]);
+    // The drawing of an asset is named by `asset` in the signature: its paths never change.
+    const signature = JSON.stringify([node, scale > 0 ? Math.round(scale * 1000) : 0], (key, value: unknown) => (key === "drawing" ? undefined : value));
     if (signature === entry.last) return;
     entry.last = signature;
     const group = entry.group;
@@ -788,7 +789,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
               ? make("path")
               : kind === "connector"
                 ? make("polyline")
-                : null;
+                : kind === "asset"
+                  ? make("g")
+                  : null;
       entry.shapeKind = kind;
       if (entry.shape) group.prepend(entry.shape);
     }
@@ -827,6 +830,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "rx", String(theme.radius * 2));
         // A frame is drawn over the members written before it, so it fills nothing by default.
         setAttribute(shape, "fill", fill ?? "none");
+      } else if (kind === "asset") {
+        drawAsset(shape, node, stroke);
       } else if (kind === "ellipse") {
         setAttribute(shape, "cx", String(node.width / 2));
         setAttribute(shape, "cy", String(node.height / 2));
@@ -847,6 +852,35 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
     lifeline(entry, node);
     labels(entry, node, scale);
+  }
+
+  /**
+   * The drawing of an asset, fitted into the box with its proportions kept and centered
+   * (decision record 35): one path for each path of the drawing, in the color of the stroke,
+   * filled where the drawing fills. Its coordinates are moved into the box rather than scaled
+   * by a transform, so its lines keep their width at any size, as the file draws them.
+   */
+  function drawAsset(group: SVGElement, node: NodeFrame, stroke: string): void {
+    const drawing = node.drawing;
+    const paths = drawing?.paths ?? [];
+    while (group.childElementCount > paths.length) group.lastElementChild?.remove();
+    while (group.childElementCount < paths.length) group.append(make("path"));
+    setAttribute(group, "fill", "none");
+    setAttribute(group, "stroke-linecap", "round");
+    setAttribute(group, "stroke-linejoin", "round");
+    if (!drawing) return;
+    const [vx, vy, vw, vh] = drawing.view_box;
+    const scale = Math.min(node.width / vw, node.height / vh);
+    const dx = (node.width - vw * scale) / 2 - vx * scale;
+    const dy = (node.height - vh * scale) / 2 - vy * scale;
+    const width = String(node.strokeWidth ?? drawing.stroke_width);
+    paths.forEach((path, at) => {
+      const element = group.children[at] as SVGElement;
+      setAttribute(element, "d", fitted(path.d, node.asset ?? "", scale, dx, dy));
+      setAttribute(element, "fill", path.filled ? stroke : "none");
+      setAttribute(element, "stroke", path.stroked ? stroke : "none");
+      setAttribute(element, "stroke-width", width);
+    });
   }
 
   /** The lifeline of a participant: a dashed line down from the middle of its box. */
@@ -885,7 +919,14 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.group.append(label);
       entry.labels.push(label);
     }
-    const [cx, cy] = connector ? (node.line !== undefined ? linkLabelAt(node) : middle(node)) : [node.width / 2, node.height / 2];
+    // The label of an asset stands under its drawing, which fills the box.
+    const [cx, cy] = connector
+      ? node.line !== undefined
+        ? linkLabelAt(node)
+        : middle(node)
+      : node.shape === "asset"
+        ? [node.width / 2, node.height + size * 0.8]
+        : [node.width / 2, node.height / 2];
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
       setAttribute(element, "x", String(round(cx)));
@@ -961,11 +1002,38 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): number {
   if (node.shape === "connector" || node.shape === "line") return 22;
   const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
+  // Under an asset, a label may be twice as wide as the drawing.
+  if (node.shape === "asset") return Math.max(12, Math.min(22, (node.width * 1.8) / (longest * 0.56)));
   return Math.min(
     node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)),
     // The middle of a diamond or an ellipse is narrower than its box.
     (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
   );
+}
+
+/** The path data of a drawing in the absolute commands `M`, `L`, `C` and `Z`, the only ones a plan holds. */
+const DRAWING_PATH = /^[MLCZ0-9.\s-]*$/;
+/** The longest path data the renderer draws for one asset, as the compiler bounds it. */
+const MOST_DRAWING_BYTES = 64 * 1024;
+
+/**
+ * The path data of a drawing moved into a box: each pair of numbers scaled and shifted. A
+ * plan may be made by any code, so data that is not of the form the compiler writes is
+ * refused, as an image's address is.
+ *
+ * @example
+ * fitted("M0 0 L10 10 Z", "shapes.box", 2, 5, 0); // "M5 0 L25 20 Z"
+ */
+export function fitted(d: string, asset: string, scale: number, dx: number, dy: number): string {
+  if (d.length > MOST_DRAWING_BYTES || !DRAWING_PATH.test(d)) {
+    throw new Error(`The drawing of the asset "${asset}" holds path data the renderer does not draw: only the commands M, L, C and Z, with numbers.`);
+  }
+  let x = true;
+  return d.replace(/-?\d*\.?\d+/g, (number) => {
+    const value = x ? Number(number) * scale + dx : Number(number) * scale + dy;
+    x = !x;
+    return String(round(value));
+  });
 }
 
 /** Points of a box's own frame where they stand on screen, turned with the box around its center. */

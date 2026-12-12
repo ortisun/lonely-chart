@@ -173,6 +173,11 @@ export type EvidenceKind = "source" | "interface" | "test" | "document";
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
  */
 export interface Plan {
+  /**
+   * The drawings of the asset sets that appearances place, each once; absent when none
+   * does (decision record 35).
+   */
+  assets?: Asset[];
   document: Document;
   /**
    * The records of evidence that entities and relations cite, in the order written.
@@ -195,6 +200,81 @@ export interface Plan {
    * The views of the document, in the order written.
    */
   views: View[];
+}
+/**
+ * The drawing of an asset that an appearance places with `asset` (decision record 35): its
+ * name as the document writes it, where it comes from, and its paths, which the renderer
+ * fits into the box of the appearance.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Asset".
+ */
+export interface Asset {
+  /**
+   * The text a story that shows it must show, for an asset under CC BY 4.0.
+   */
+  attribution?: string | null;
+  drawing: Drawing;
+  /**
+   * The name the appearances write, `alias.identifier`, such as `infrastructure.server`.
+   */
+  id: string;
+  /**
+   * Its license, as an SPDX identifier.
+   */
+  license: string;
+  /**
+   * The asset set it comes from, such as `lonely-chart/infrastructure`.
+   */
+  set: string;
+  /**
+   * What it shows, which the outline and a screen reader read.
+   */
+  title: string;
+  /**
+   * The version of the set the compiler holds.
+   */
+  version: string;
+}
+/**
+ * Its frame and its paths.
+ */
+export interface Drawing {
+  /**
+   * Its paths, in the order of the file.
+   */
+  paths: AssetPath[];
+  /**
+   * The width of its strokes in the file, which keeps them that wide at any size.
+   */
+  stroke_width: number;
+  /**
+   * The `viewBox` of the file: `[x, y, width, height]`.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  view_box: [number, number, number, number];
+}
+/**
+ * One path of a drawing, in the coordinates of its `viewBox`.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "AssetPath".
+ */
+export interface AssetPath {
+  /**
+   * The path data, in the absolute commands `M`, `L`, `C` and `Z` only.
+   */
+  d: string;
+  /**
+   * True when the path is filled with the color of the drawing.
+   */
+  filled: boolean;
+  /**
+   * True when the path is stroked with the color of the drawing.
+   */
+  stroked: boolean;
 }
 /**
  * What the document is.
@@ -716,6 +796,29 @@ export interface Document1 {
    * The title of the document.
    */
   title: string;
+}
+/**
+ * A drawing read from an SVG: its frame and its paths.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Drawing".
+ */
+export interface Drawing1 {
+  /**
+   * Its paths, in the order of the file.
+   */
+  paths: AssetPath[];
+  /**
+   * The width of its strokes in the file, which keeps them that wide at any size.
+   */
+  stroke_width: number;
+  /**
+   * The `viewBox` of the file: `[x, y, width, height]`.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  view_box: [number, number, number, number];
 }
 /**
  * The model of the document, which every view shows a part of.

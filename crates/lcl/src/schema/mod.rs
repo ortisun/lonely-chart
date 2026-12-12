@@ -199,6 +199,54 @@ impl Checker<'_> {
                 "This appearance names nothing it shows. Give it `entity`, `relation`, or its own `id`.".to_owned(),
             );
         }
+        if canvas_appearance && entries.iter().any(|entry| entry.key.name == "asset") {
+            self.asset(entries);
+        }
+        if std::ptr::eq(schema, std::ptr::from_ref(&definition::IMPORT)) {
+            let kinds: Vec<&Entry> = entries
+                .iter()
+                .filter(|entry| matches!(entry.key.name.as_str(), "library" | "theme" | "assets"))
+                .collect();
+            if let [first, _, ..] = kinds[..] {
+                let names: Vec<String> = kinds
+                    .iter()
+                    .map(|entry| format!("`{}`", entry.key.name))
+                    .collect();
+                self.error(
+                    "LCL-S018",
+                    kinds[1].key.span,
+                    format!(
+                        "An import brings one thing, and this one names {}. Write one import for `{}` and another for each of the others.",
+                        names.join(" and "),
+                        first.key.name
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Check the keys of an appearance drawn by an asset (decision record 35): the drawing
+    /// replaces its `shape`, it is a box, so it has no ends of a line, and it takes its colors
+    /// from its `stroke` (`LCL-S017`).
+    fn asset(&mut self, entries: &[Entry]) {
+        for entry in entries {
+            let message = match entry.key.name.as_str() {
+                "shape" => {
+                    "An appearance is drawn by its `shape` or by an `asset`, not both. Remove one."
+                }
+                "relation" => {
+                    "An asset is drawn in a box, and a relation is drawn as a line between two. Draw the asset as an appearance of its own, with its own `id`."
+                }
+                "from" | "to" | "connector" => {
+                    "An asset is drawn in a box, so it has no `from`, `to` or `connector`. Give it `at` and `size`."
+                }
+                "fill" => {
+                    "The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color."
+                }
+                _ => continue,
+            };
+            self.error("LCL-S017", entry.key.span, message.to_owned());
+        }
     }
 
     /// Check the keys of a group: it has an `id`, and only the keys of

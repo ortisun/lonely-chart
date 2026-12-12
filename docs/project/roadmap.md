@@ -189,8 +189,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     scene" lists the actions of the scene, and the canvas shows the moment after the one
     chosen, where a drag of a box that a `move` places changes that move's `to`, and buttons add an action at that moment, for the scene or
     the box selected. A story with a choice shows each other way of it as a lane under the
-    scene that offers it, and "Add a choice" adds a scene in a new lane; the asset drawer
-    follows
+    scene that offers it, and "Add a choice" adds a scene in a new lane. A document places
+    a drawing of an imported asset set with `asset` ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md));
+    the asset drawer that searches them follows
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
@@ -260,7 +261,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     color, with a README that says what changed in each item; `lonely-chart/infrastructure`
     is its first set ([design 24](../architecture/designs/24-excalidraw-libraries.md),
     [decision record 30](../architecture/decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)).
-    The studio imports none until the asset drawer is built.
+    A document places its drawings with `asset` since 2026-12-12 ([Place an asset on a
+    canvas](../guide/language/place-an-asset.md)); the studio's asset drawer will offer them.
 *   The didactic linter reports the findings that need no model: an objective no scene
     covers, a scene over a set number of new elements, a symbol used before it is
     introduced, a transition with no reduced-motion form. Built on 2026-12-12 as the sixth
@@ -391,6 +393,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A document places an asset of an imported set ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer and keeps every correction ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "Add a choice" in "In this scene" ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |

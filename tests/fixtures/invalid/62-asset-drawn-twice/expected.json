@@ -1,0 +1,85 @@
+{
+  "summary": "An import names a library and an asset set at once, and appearances drawn by an asset also have a shape, a fill and the ends of a line.",
+  "diagnostics": [
+    {
+      "code": "LCL-S018",
+      "message": "An import brings one thing, and this one names `library` and `assets`. Write one import for `library` and another for each of the others.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 11,
+          "line": 10
+        },
+        "start": {
+          "column": 5,
+          "line": 10
+        },
+        "text": "assets"
+      }
+    },
+    {
+      "code": "LCL-S017",
+      "message": "An appearance is drawn by its `shape` or by an `asset`, not both. Remove one.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 50,
+          "line": 17
+        },
+        "start": {
+          "column": 45,
+          "line": 17
+        },
+        "text": "shape"
+      }
+    },
+    {
+      "code": "LCL-S017",
+      "message": "The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 44,
+          "line": 18
+        },
+        "start": {
+          "column": 40,
+          "line": 18
+        },
+        "text": "fill"
+      }
+    },
+    {
+      "code": "LCL-S017",
+      "message": "An asset is drawn in a box, so it has no `from`, `to` or `connector`. Give it `at` and `size`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 52,
+          "line": 19
+        },
+        "start": {
+          "column": 48,
+          "line": 19
+        },
+        "text": "from"
+      }
+    },
+    {
+      "code": "LCL-S017",
+      "message": "An asset is drawn in a box, so it has no `from`, `to` or `connector`. Give it `at` and `size`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 64,
+          "line": 19
+        },
+        "start": {
+          "column": 62,
+          "line": 19
+        },
+        "text": "to"
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 //! assert_eq!(tree.to_text(), tree.source); // nothing is lost
 //! ```
 
+pub mod assets;
 pub mod diagnostic;
 pub mod didactic;
 pub mod evidence;

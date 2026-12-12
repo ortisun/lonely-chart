@@ -1,4 +1,4 @@
-import type { Appearance } from "@lonely-chart/contracts";
+import type { Appearance, Drawing } from "@lonely-chart/contracts";
 
 import { lerp } from "./easing.ts";
 import type { Mark } from "./marks.ts";
@@ -44,7 +44,7 @@ export interface NodeFrame {
    * A `frame` is the rectangle drawn around the members of a group. `rounded`, `diamond` and
    * `note` are boxes of a Mermaid file (design 23).
    */
-  readonly shape: "rectangle" | "rounded" | "ellipse" | "diamond" | "note" | "text" | "line" | "connector" | "frame";
+  readonly shape: "rectangle" | "rounded" | "ellipse" | "diamond" | "note" | "text" | "line" | "connector" | "frame" | "asset";
   /** The corner of the node, in scene units. */
   readonly x: number;
   readonly y: number;
@@ -77,6 +77,12 @@ export interface NodeFrame {
   readonly lifeline?: number;
   /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
   readonly backdrop?: boolean;
+  /**
+   * For an `asset`, its name as the document writes it, and its drawing, which the renderer
+   * fits into the box with its proportions kept (decision record 35).
+   */
+  readonly asset?: string;
+  readonly drawing?: Drawing;
 }
 
 /** What the renderer draws at one moment. */
@@ -346,13 +352,14 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     };
   }
   const shape = text(properties["shape"]);
+  const asset = index.asset(text(properties["asset"]));
   const at = state.moved[`${view}|${key}`] ?? appearanceAt(appearance) ?? [0, 0];
   const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
   const from = point(properties["from"]);
   const to = point(properties["to"]);
   return {
     key,
-    shape: shape === "ellipse" || shape === "text" || shape === "line" ? shape : "rectangle",
+    shape: asset ? "asset" : shape === "ellipse" || shape === "text" || shape === "line" ? shape : "rectangle",
     x: at[0],
     y: at[1],
     width: size[0],
@@ -366,6 +373,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...(asset ? { asset: asset.id, drawing: asset.drawing } : {}),
   };
 }
 

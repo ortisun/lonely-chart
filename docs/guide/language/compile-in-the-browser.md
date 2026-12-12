@@ -274,7 +274,7 @@ appearance views/board/appearances/app
   text   text    -
   fill   color   -
   stroke color   -
-others: entity, relation, id, members, from, to, stroke-width, rotate, connector
+others: entity, relation, id, members, asset, from, to, stroke-width, rotate, connector
 a single value: {"description":null}
 ```
 
@@ -341,6 +341,7 @@ since it was added.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `describe` lists `asset` among the other keys of a box ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `describe` gives the keys a part may hold, their types, which are basic and their values, for the inspector ([design 10](../../architecture/designs/10-the-studio.md)). |
 | 2026-12-12 | The studio gets the texts of Mermaid files from `serve` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `compile` and `open` take the texts of Mermaid files, and a view without its text gives `LCL-R042` ([design 23](../../architecture/designs/23-mermaid-views.md)). |

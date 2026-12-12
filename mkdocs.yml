@@ -33,6 +33,7 @@ nav:
           - "Check a document": guide/language/check-a-document.md
           - "Format a document": guide/language/format-a-document.md
           - "Use a component from a library": guide/language/use-a-library.md
+          - "Place an asset on a canvas": guide/language/place-an-asset.md
           - "Cite the evidence behind a story": guide/language/cite-evidence.md
           - "Build a plan": guide/language/build-a-plan.md
           - "Draw a view from a Mermaid file": guide/language/draw-a-view-from-a-mermaid-file.md

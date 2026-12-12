@@ -105,10 +105,12 @@ modules of `crates/lcl` until they need to be more.
 
 ### The asset bank
 
-`libraries/assets/` holds what an author drags onto a canvas. Two sets exist, both drawn for
-the project: `shapes/` with 11 shapes and `annotations/` with 9 marks, each at 0.1.0
-([the asset sets](../reference/assets.md)). No document can place an asset yet; the asset
-drawer of the studio will search them.
+`libraries/assets/` holds what an author drags onto a canvas. Three sets exist, all drawn for
+the project: `shapes/` with 11 shapes, `annotations/` with 9 marks and `infrastructure/` with
+8 drawings, each at 0.1.0 ([the asset sets](../reference/assets.md)). They are compiled into
+the compiler, and a document places one after importing its set, as `asset:
+infrastructure.server` ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)); the asset drawer of the
+studio will search them.
 
 | Folder | Holds | First source |
 |---|---|---|
@@ -260,6 +262,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset bank: three sets, compiled into the compiler and placed by a document ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `crates/lcl-discover` is created, for discovery, in place of the planned `crates/repository`; `examples/repositories` holds the sample payment platform. |
 | 2026-12-12 | `libraries/diagrams/` holds its first three references ([design 25](designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | `tests/conformance/` holds its first suite, the Excalidraw libraries of the importer ([design 24](designs/24-excalidraw-libraries.md)). |

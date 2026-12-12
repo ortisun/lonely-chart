@@ -14,9 +14,28 @@ tables of this page with the manifests and fails when they differ. How to add an
 in [Add an asset to a set](../guide/libraries/add-an-asset.md), and why every asset carries
 a license is in [the monorepo, rule 2](../architecture/monorepo.md#the-rules).
 
-No document can place an asset yet. The sets are what the studio's asset drawer will search
-([design 2](../architecture/designs/02-the-studio-and-the-player.md), build step 9), and a
-story will name them when the language gains a key for it.
+A document places a drawing of a set after importing the set: `- {assets:
+lonely-chart/infrastructure, version: 0.1.0}` under `imports`, then `asset:
+infrastructure.server` on an appearance of a canvas view
+([Place an asset on a canvas](../guide/language/place-an-asset.md), [decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
+The official sets are compiled into the compiler, so the name a document writes is the last
+part of the set's name, a dot and the asset's `id` from the tables below. The studio's
+asset drawer will search them ([design 10](../architecture/designs/10-the-studio.md), build
+step 10).
+
+## How a document places an asset
+
+| Where | Key | Value |
+|---|---|---|
+| An entry of `imports` | `assets` | The name of a set, such as `lonely-chart/shapes`, with `version`, matched as a library's is, and an optional `as` for another alias |
+| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`) |
+
+The compiler reads the drawing into paths of the commands `M`, `L`, `C` and `Z`, which the
+plan carries once for each asset placed ([the plan](plan.md#an-asset)), and which the player
+fits into the box in the color of the appearance's `stroke` or of the theme. That is why a
+file of a set holds only shapes in `currentColor`: the reader of the compiler refuses any
+other element, a color of its own, a transform and a reference, and a test reads every
+drawing of every set.
 
 ## A set
 
@@ -257,5 +276,6 @@ imported from an Excalidraw library and drawn clean with a stroke of 2.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | How a document places an asset, and the name a document writes ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | The importer of Excalidraw libraries and `lonely-chart/infrastructure` 0.1.0, imported with it ([design 24](../architecture/designs/24-excalidraw-libraries.md)). The rule on attributes names the four `stroke-` attributes the check allows, where it said all of them. |
 | 2026-12-11 | First written, with `lonely-chart/shapes` 0.1.0, `lonely-chart/annotations` 0.1.0 and the content check. |

@@ -21,6 +21,13 @@ export const LAYOUT_FIXTURES: readonly string[] = [
 ];
 
 /**
+ * The fixtures of the language that the showroom shows in its section Assets, by folder of
+ * `tests/fixtures/valid/`: a canvas whose boxes are drawn by assets of an imported set
+ * (decision record 35), compiled when the page is built.
+ */
+export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas"];
+
+/**
  * The folder of the diagram gallery, from the root of the repository: every folder of it that
  * holds a `document.lcl` is a reference the section Diagram gallery shows, compiled when the
  * page is built (design 25).

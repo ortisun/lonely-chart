@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, HANDLES, PORTS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, HANDLES, PORTS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, fitted, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -383,6 +383,38 @@ describe("the SVG renderer", () => {
     const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);
     expect(texts).toContain("Internet: IP");
     expect(texts).toContain("covers");
+  });
+
+  test("draws an asset fitted into its box, in its stroke, with its label under it", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["asset-on-a-canvas"] as string) as Plan);
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 400);
+    renderer.render(frameAt(index, { story: "main", path: ["ask"], timeMs: 5000 }));
+    const server = element.querySelector('[data-key="server"]');
+    const paths = [...(server?.querySelectorAll("g > path") ?? [])];
+    // The server of the set is nine paths: its frame, two lines, three dots and three slots.
+    expect(paths).toHaveLength(9);
+    // 101 by 120 fitted into 120 by 140: scaled by 140/120, centered across.
+    const frame = paths[0]?.getAttribute("d") ?? "";
+    expect(frame.startsWith("M")).toBe(true);
+    expect(frame).not.toMatch(/[AHVSQ]/);
+    expect(paths[0]?.getAttribute("stroke")).toBe(theme.nodeStroke);
+    expect(paths[0]?.getAttribute("fill")).toBe("none");
+    // The dots are filled with the color of the line.
+    expect(paths[3]?.getAttribute("fill")).toBe(theme.nodeStroke);
+    const label = server?.querySelector("text");
+    expect(label?.textContent).toBe("Server");
+    expect(Number(label?.getAttribute("y"))).toBeGreaterThan(140);
+    // The lock writes the word accent, so it is drawn in the accent color of the theme.
+    const lock = element.querySelector('[data-key="request/lock"] g > path');
+    expect(lock?.getAttribute("stroke")).toBe(tokens.color.accent.$value);
+    expect(element.querySelector("[style]")).toBeNull();
+  });
+
+  test("refuses the drawing of an asset that holds path data the compiler does not write", () => {
+    expect(fitted("M0 0 L10 10 Z", "shapes.box", 2, 5, 0)).toBe("M5 0 L25 20 Z");
+    expect(() => fitted("M0 0 A5 5 0 0 1 10 10", "shapes.box", 1, 0, 0)).toThrow('The drawing of the asset "shapes.box" holds path data the renderer does not draw');
   });
 });
 

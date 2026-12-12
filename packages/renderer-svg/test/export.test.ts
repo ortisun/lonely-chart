@@ -144,6 +144,20 @@ describe("the PDF export", () => {
     }
   });
 
+  test("draws the paths of an asset in a PDF, its curves as curves", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["asset-on-a-canvas"] as string) as Plan);
+    const end = frameAt(index, { story: "main", path: ["ask"], timeMs: 1e9 });
+    const svg = exportSvg(end, theme, { title: "Assets", description: "" });
+    // The user, the server and the lock: 2, 9 and 3 paths, inside the group of each drawing.
+    expect(svg.querySelectorAll("g > g > path").length).toBeGreaterThanOrEqual(14);
+    const file = text(pdfFromSvg(svg, { title: "Assets", producer: "test" }));
+    expect(file.startsWith("%PDF-1.7")).toBe(true);
+    // The rounded corners of the server and the round head of the user are cubic curves.
+    expect(file.match(/ c /g)?.length ?? 0).toBeGreaterThan(20);
+    // The labels are text, written in hexadecimal: "Server" is 536572766572.
+    expect(file).toContain("<536572766572> Tj");
+  });
+
   test("draws the shapes, lines and tips of a Mermaid file", () => {
     const nodes = [
       box("decide", "Any node left?", { shape: "diamond", width: 200, height: 140 }),

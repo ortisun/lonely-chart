@@ -21,6 +21,9 @@ use std::path::{Path, PathBuf};
 
 pub(crate) mod mermaid;
 
+use std::fmt::Write as _;
+
+use crate::assets;
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::library;
 use crate::schema::nearest;
@@ -256,6 +259,9 @@ struct Resolver<'a> {
     /// The components of each imported library, by alias. An import whose library was not
     /// found has none, and references through it are not reported again.
     libraries: HashMap<&'a str, Option<Vec<String>>>,
+    /// The asset sets imported, by alias, with the identifiers of their assets; `None` for an
+    /// import already reported (decision record 35).
+    sets: HashMap<&'a str, Option<Vec<String>>>,
     /// The alias of each library imported under another name than its own, by its own name.
     renamed: HashMap<&'a str, &'a str>,
     diagnostics: Vec<Diagnostic>,
@@ -280,6 +286,7 @@ impl<'a> Resolver<'a> {
             names: HashMap::new(),
             duplicated: Vec::new(),
             libraries: HashMap::new(),
+            sets: HashMap::new(),
             renamed: HashMap::new(),
             diagnostics: Vec::new(),
             occurrences: Vec::new(),
@@ -408,6 +415,12 @@ impl<'a> Resolver<'a> {
     /// Declare the alias of an import of a library, and find the library at a version that
     /// satisfies it (`LCL-R005`, `LCL-R006`).
     fn import(&mut self, import: &'a Node) {
+        if import.get("library").is_none()
+            && let Some((name, name_span)) = text(import, "assets")
+        {
+            self.import_set(import, name, name_span);
+            return;
+        }
         let Some((name, name_span)) = text(import, "library") else {
             return;
         };
@@ -465,6 +478,140 @@ impl<'a> Resolver<'a> {
             ));
         }
         self.libraries.insert(alias, Some(found.components()));
+    }
+
+    /// Declare the alias of an import of an asset set, and find the set at a version that
+    /// satisfies it (`LCL-R060` for a set the compiler does not hold, `LCL-R006` for the
+    /// version).
+    fn import_set(&mut self, import: &'a Node, name: &'a str, name_span: Span) {
+        let alias = library::alias(import, name);
+        match import.get("as") {
+            Some(written) => self.name(alias, written.span, Kind::Import),
+            None => self.declare(alias, name_span, Kind::Import),
+        }
+        let Some(set) = assets::find(name) else {
+            let names = assets::OFFICIAL.iter().map(|set| set.name);
+            let suggestion = nearest(name, names);
+            let mut message = format!("There is no asset set `{name}`.");
+            if let Some(suggestion) = suggestion {
+                message.push_str(" Did you mean `");
+                message.push_str(suggestion);
+                message.push_str("`?");
+            } else if !name.starts_with("lonely-chart/") {
+                message.push_str(" The compiler holds only the asset sets of `lonely-chart`, and a set of your own cannot be imported yet.");
+            } else {
+                let names: Vec<String> = assets::OFFICIAL
+                    .iter()
+                    .map(|set| format!("`{}`", set.name))
+                    .collect();
+                message.push_str(" The asset sets are ");
+                message.push_str(&join(&names, "and"));
+                message.push('.');
+            }
+            let mut diagnostic = Diagnostic::error("LCL-R060", name_span, message);
+            diagnostic.fix = suggestion.map(str::to_owned);
+            self.diagnostics.push(diagnostic);
+            self.sets.insert(alias, None);
+            if import.get("as").is_none()
+                && let Some(suggestion) = suggestion
+            {
+                let meant = suggestion.rsplit('/').next().unwrap_or(suggestion);
+                self.sets.entry(meant).or_insert(None);
+            }
+            return;
+        };
+        let held = set.version();
+        if let Some((asked, asked_span)) = text(import, "version")
+            && !library::satisfies(&held, asked)
+        {
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-R006",
+                asked_span,
+                format!("`{name}` {asked} is not available: the asset set is at version {held}. Ask for `{held}`, and check the set's history for what changed."),
+            ));
+        }
+        self.sets.insert(
+            alias,
+            Some(set.assets().iter().map(|asset| asset.id.clone()).collect()),
+        );
+    }
+
+    /// Bind the `asset` of an appearance: `alias.identifier`, an asset of an imported set
+    /// (`LCL-R001` otherwise).
+    fn bind_asset(&mut self, node: &Node) {
+        let Some(scalar) = node.scalar() else { return };
+        let inside = self.inside(node);
+        let Some((alias, name)) = scalar.value.split_once('.') else {
+            let mut message = format!("`{}` names no asset set.", scalar.value);
+            let sets: Vec<&str> = self.sets.keys().copied().collect();
+            if let [only] = sets[..] {
+                let _ = write!(
+                    message,
+                    " Write it after the alias of its set, as `{only}.{}`.",
+                    scalar.value
+                );
+            } else {
+                message.push_str(" Write it after the alias of the asset set it comes from, as `shapes.cylinder`, and import the set under `imports`.");
+            }
+            let mut diagnostic = Diagnostic::error("LCL-R001", node.span, message);
+            if let [only] = sets[..] {
+                diagnostic.fix = Some(format!("{only}.{}", scalar.value));
+            }
+            self.diagnostics.push(diagnostic);
+            return;
+        };
+        if inside.end - inside.start == scalar.value.len() {
+            self.occurrences.push((
+                alias.to_owned(),
+                Span::new(inside.start, inside.start + alias.len()),
+            ));
+        }
+        if self.duplicated.contains(&alias) {
+            return;
+        }
+        let assets = match self.sets.get(alias) {
+            Some(Some(assets)) => assets,
+            Some(None) => return,
+            None => {
+                let message = if self.libraries.contains_key(alias) {
+                    format!(
+                        "`{alias}` is a library of components, and `asset` takes an asset of a set. Import the set with `assets:`, or give the entity the component."
+                    )
+                } else {
+                    let aliases = self.sets.keys().copied();
+                    match nearest(alias, aliases) {
+                        Some(suggestion) => format!(
+                            "No asset set of this document is imported as `{alias}`. Did you mean `{suggestion}`?"
+                        ),
+                        None => format!(
+                            "No asset set of this document is imported as `{alias}`. Import it under `imports`, as `- {{assets: lonely-chart/{alias}, version: 0.1.0}}`."
+                        ),
+                    }
+                };
+                let suggestion = nearest(alias, self.sets.keys().copied());
+                let mut diagnostic = Diagnostic::error("LCL-R001", node.span, message);
+                diagnostic.fix = suggestion.map(|suggestion| format!("{suggestion}.{name}"));
+                self.diagnostics.push(diagnostic);
+                return;
+            }
+        };
+        if assets.iter().any(|asset| asset == name) {
+            return;
+        }
+        let suggestion = nearest(name, assets.iter().map(String::as_str));
+        let mut message = format!("The asset set imported as `{alias}` has no asset `{name}`.");
+        if let Some(suggestion) = suggestion {
+            message.push_str(" Did you mean `");
+            message.push_str(suggestion);
+            message.push_str("`?");
+        } else {
+            message.push_str(" Its assets are `");
+            message.push_str(&assets.join("`, `"));
+            message.push_str("`.");
+        }
+        let mut diagnostic = Diagnostic::error("LCL-R001", node.span, message);
+        diagnostic.fix = suggestion.map(|suggestion| format!("{alias}.{suggestion}"));
+        self.diagnostics.push(diagnostic);
     }
 
     /// Find a library of the author's own among those read from the package (`LCL-R005`
@@ -573,6 +720,14 @@ impl<'a> Resolver<'a> {
         let components = match self.libraries.get(alias) {
             Some(Some(components)) => components,
             Some(None) => return,
+            None if self.sets.contains_key(alias) => {
+                self.diagnostics.push(Diagnostic::error(
+                    "LCL-R001",
+                    node.span,
+                    format!("`{alias}` is an asset set, and `component` takes a component of a library. Draw the entity with the asset in its appearance, as `asset: {alias}.{name}`."),
+                ));
+                return;
+            }
             None => {
                 let aliases = self.libraries.keys().copied();
                 let suggestion = self
@@ -685,6 +840,9 @@ impl<'a> Resolver<'a> {
                 }
                 if let Some(relation) = appearance.get("relation") {
                     self.bind(relation, &[Kind::Relation], "relation");
+                }
+                if let Some(asset) = appearance.get("asset") {
+                    self.bind_asset(asset);
                 }
             }
             self.members(view);
