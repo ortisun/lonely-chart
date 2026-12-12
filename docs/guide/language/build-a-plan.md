@@ -323,7 +323,33 @@ What decides the places:
     warning
     [`LCL-L004`](../../reference/diagnostics.md#lcl-l004-a-view-has-too-many-boxes-to-lay-out-as-a-graph).
 
-Connectors join the laid-out boxes from edge to edge, as they join boxes placed by hand.
+Each connector between two laid-out boxes gains `route`, the points of an orthogonal line
+the player draws. `validates` leaves the request from a port a third of the way down its
+right side, turns in the middle of the gap, and enters the validation halfway down its left
+side:
+
+```json
+{
+  "name": "validates",
+  "entity": null,
+  "relation": "validates",
+  "properties": {},
+  "route": [[780, 526], [820, 526], [820, 480], [860, 480]]
+}
+```
+
+What decides the routes:
+
+*   **The ports.** The edges that leave one side of a box are spread evenly along it, in the
+    order of where they go, and so are the edges that enter it. An edge between adjacent
+    layers runs straight when one of its ends has no other edge on that side.
+*   **The turns** fall in the gaps between layers, and two turns in one gap whose spans
+    overlap take separate tracks.
+*   **A long edge** passes beside the boxes of the layers it crosses, never through them, and
+    an edge that closes a loop keeps its arrow pointing the way the relation goes.
+*   **A box that moves.** After a `move`, its connectors run from edge to edge, as they do
+    between boxes placed by hand, and the others keep their routes.
+*   **A box with `at`.** A connector that reaches it runs from edge to edge.
 
 ## Color an appearance
 
@@ -413,19 +439,18 @@ kept.
 *   **A color is a word of the theme or a hexadecimal**, with no second form such as
     `rgb(...)`, and no other token of the theme, such as `panel`, has a word
     ([design 3, question 4](../../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
-*   **Automatic layout does not route connectors.** A connector across several layers is a
-    straight or elbow line between its boxes, and may cross a box between them; a group is
-    not laid out as one box, and a box with `at` does not steer the others
-    ([design 8, build steps 2 and 3](../../architecture/designs/08-automatic-layout.md#4-build-steps)).
+*   **Automatic layout does not lay out a group as one box**, and a box with `at` does not
+    steer the others, so a laid-out box may meet it, and a connector to it may cross a box
+    ([design 8, build step 3](../../architecture/designs/08-automatic-layout.md#4-build-steps)).
 *   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
     come from the scene before, on one path and not another, so the compiler does not warn
     there.
 
 ## What was measured
 
-Laying out 50 boxes and 80 relations adds a median of 0.34 milliseconds to a compile in
-WebAssembly, and 200 boxes add 2.2 milliseconds, measured on 2026-12-12
-([automatic layout](../../verification/2026-12-12-automatic-layout.md)).
+Laying out and routing 50 boxes and 80 relations adds a median of 0.45 milliseconds to a
+compile in WebAssembly, and 200 boxes add 2.9 milliseconds, measured on 2026-12-12
+([connector routing](../../verification/2026-12-12-connector-routing.md)).
 
 Writing the plan of a document of 1,000 entities takes a median of 0.32 milliseconds, and
 the plan is 364,113 bytes, 10,652 with gzip. The plans of the 12 valid fixtures and of the
@@ -444,6 +469,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The routes of the connectors of a laid-out view, with the route of the worked example ([the note](../../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | "Let the compiler lay out a view": `layout`, `placed`, and the limits of automatic layout ([decision record 14](../../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The worked example gives its scene a title, and the plan carries it ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |

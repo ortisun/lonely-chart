@@ -102,6 +102,7 @@ view.
 | `relation` | string or null | The relation it shows |
 | `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape` |
 | `placed` | object, absent when the box writes `at` or the view is not laid out | Where automatic layout put a box of a canvas view that writes no `at`: `at`, its top-left corner, and `size`, its own `size` or 200 by 80, each an array of two whole numbers in scene units. The player draws the box at `properties.at`, otherwise at `placed.at` ([design 8](../architecture/designs/08-automatic-layout.md)). Example: `{"at": [600, 260], "size": [200, 80]}` |
+| `route` | array of points, absent unless automatic layout placed both boxes of a relation | For the appearance of a relation, the points of the connector the layout routed, each an array of two whole numbers in scene units: an orthogonal line from the side of the box of the relation's `from` to the side of the box of its `to`. The player draws it while both boxes stand at their `placed` places, otherwise a line from edge to edge. Example: `[[666, 740], [666, 700], [560, 700], [560, 540], [666, 540], [666, 500]]` |
 | `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written. For a group, only the keys of its frame: `shape`, `stroke`, `stroke-width` and `fill` |
 
 ### A value
@@ -205,6 +206,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `route` of an appearance, the points of a connector between two laid-out boxes ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | `placed` of an appearance, the place automatic layout gave a box that writes no `at` ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The title of a scene enters the plan ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | An image view names its file with `source`, as every view backed by a file does. A color in `properties` is kept as written, a hexadecimal or a word of the theme, which the player resolves. |

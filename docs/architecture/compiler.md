@@ -72,7 +72,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
 | `lowering` | `lower`, `Plan` and its parts, `Placed`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, and the places of boxes no `at` positions |
-| `layout` | `arrange`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
+| `layout` | `arrange`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers with the routes of its edges, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
 | the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
@@ -327,18 +327,30 @@ by reversing the edge that returns to an open box, layers, 24 sweeps that reduce
 eight sweeps that place each box under its neighbors. Every value is an integer and every tie
 falls to the order written, so the native and the WebAssembly plans are the same bytes. Past
 `MOST_BOXES`, 500, the boxes go on a grid in the order written, with the warning `LCL-L004`.
-Fifty boxes take 0.15 ms natively and add 0.34 ms to a compile in WebAssembly
-([the note](../verification/2026-12-12-automatic-layout.md)).
+
+`arrange` also routes each edge, and lowering writes the route as `route` on the appearance
+of a relation whose two boxes it placed. An edge leaves its box from a port on the side that
+faces the flow and enters its other box from the opposite side; the ports of one side are
+spread evenly along it in the order of where their edges go, and an edge between adjacent
+layers runs straight when one end has no other edge on that side. The edge passes through the
+points the layout reserved for it beside the boxes between, and turns only in the gaps between
+layers, each turn on a track of its own when its span overlaps another's. An edge that closes
+a cycle is routed backward and its points reversed, so its arrow keeps its way. Laying out and
+routing fifty boxes takes 0.18 ms natively and adds 0.45 ms to a compile in WebAssembly
+([the note](../verification/2026-12-12-connector-routing.md)).
 
 ```mermaid
 flowchart LR
-    view["canvas view<br/>boxes without at"] --> arrange["layout::arrange<br/>parts, cycles, layers,<br/>order, places"]
+    view["canvas view<br/>boxes without at"] --> arrange["layout::arrange<br/>parts, cycles, layers,<br/>order, places, routes"]
     arrange --> placed["placed: {at, size}<br/>on each box without at"]
-    placed --> runtime["runtime<br/>at, otherwise placed"]
+    arrange --> route["route: points<br/>on each relation<br/>between placed boxes"]
+    placed --> runtime["runtime<br/>at, otherwise placed;<br/>route while both boxes stay"]
+    route --> runtime
 ```
 
-The diagram reads left to right: lowering hands the boxes of a view to the layout, writes
-what it gives into the plan, and the runtime draws from it.
+The diagram reads left to right: lowering hands the boxes and relations of a view to the
+layout, writes the places and the routes it gives into the plan, and the runtime draws from
+them.
 
 Every transition also carries its reduced form, which the player plays when the viewer or
 the system asks for reduced motion
@@ -647,6 +659,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The layout routes the connectors between the boxes it places, and lowering writes `route` ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | Lowering lays out the boxes of a canvas view that write no `at`, with the module `layout` ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md), [the note](../verification/2026-12-12-automatic-layout.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The schema checks a color against the twelve words of the theme (`LCL-S014`) and reports an expression split by a comma (`LCL-S015`); every view backed by a file names it with `source`. |

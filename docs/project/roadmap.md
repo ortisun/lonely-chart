@@ -158,10 +158,11 @@ A person who has not seen LCL makes and changes a story in the studio.
 *   The inspector, the storyboard, the asset drawer and the command palette work.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both.
 *   Undo and redo cover every edit. Autosave writes the project folder and keeps comments.
-*   Automatic layout arranges a graph the author did not position. Its first part is built
-    on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in the
-    direction its `layout` names ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)).
-    The routing of connectors and the layout of groups are not built
+*   Automatic layout arranges a graph the author did not position. Its first two steps are
+    built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
+    the direction its `layout` names, and routes their connectors around the boxes between
+    ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)).
+    The layout of groups is not built
     ([design 8](../architecture/designs/08-automatic-layout.md#4-build-steps)).
 *   Kubernetes Internals plays: drill-down from the cluster to a Pod, the control loop,
     scheduling, a Pod that fails and recovers, with a branch for the failure and a return to
@@ -276,6 +277,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Automatic layout routes the connectors of a laid-out view ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | How a timeline enters a document is decided on paper, inside milestone 2, for milestone 5 ([decision record 15](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)). |
 | 2026-12-12 | Automatic layout of milestone 2: its first part is built, in the compiler ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-12 | Kubernetes Internals is written in text, the first part of milestone 2 that no person sees. |
