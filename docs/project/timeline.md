@@ -96,9 +96,12 @@ enters it when the tool is run.
 
 ## 2026-12-12
 
+*   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
 *   **Specified.** [Design 8: Automatic layout](../architecture/designs/08-automatic-layout.md)
 *   **Specified.** [Design 9: Timelines in a document](../architecture/designs/09-timelines-in-a-document.md) (drafted)
+*   **Specified.** [Design 10: The studio](../architecture/designs/10-the-studio.md) (drafted)
 *   **Decided.** [0014: Automatic layout runs in the compiler and writes the places into the plan](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)
 *   **Decided.** [0015: A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)
+*   **Decided.** [0016: The studio is a React shell over a functional editor core, with CodeMirror, the compiler in a worker and autosave through serve](../architecture/decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
 *   **Measured.** [Connector routing: 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms in WebAssembly, every route clear of every box, and 7.6 kilobytes more of compiler](../verification/2026-12-12-connector-routing.md)

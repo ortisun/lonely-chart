@@ -1,0 +1,260 @@
+---
+title: "Design 10: The studio"
+type: design
+area: architecture
+number: 10
+status: drafted
+date: 2026-12-12
+summary: "How the studio of milestone 2 is built: a React shell over a functional editor core, CodeMirror, the compiler in a worker, autosave through serve, and the canvas rules."
+---
+
+# Design 10: The studio
+
+*   **Status:** Drafted and decided on 2026-12-12 by an agent under the owner's delegation,
+    after two independent expert reviews, one of front-end and editor architecture and one
+    of interaction and visual design ([decision record 16](../decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)).
+    It specifies build steps 3 to 10 of [design 2](02-the-studio-and-the-player.md), which
+    stays the design of the experience; this page is how it is built. Nothing is built yet.
+*   **What works:** nothing of the studio. `lonely-chart serve` plays the documents of a
+    folder and reads only.
+*   **Owner's request:** [the brief](../../project/briefs/2026-12-12-the-owner-asks-to-build-everything.md):
+    "Seguir e nao parar até ter implementado tudo. Nao me perguntar mais nada. Decida com os
+    experts."
+*   **The page for a user:** written with build step 6, under `docs/guide/studio/`.
+
+## 1. Goals
+
+*   **Goal 1.** The goals of design 2: a first three-scene story from a template without the
+    code editor, the same story in code with the canvas following, what the canvas shows is
+    what the player shows, and the whole studio by keyboard.
+*   **Goal 2.** Every edit, from the canvas, the code editor, the inspector, the storyboard
+    or later an agent, is one transaction on the LCL text, applied by the compiler, and one
+    step of one history.
+*   **Goal 3.** The document on disk is the truth. Autosave writes it as the author left it,
+    comments and layout included, and a change made on disk by another program comes back
+    into the studio.
+*   **Goal 4.** A drag draws at the frame rate of the screen, and the canvas catches up with
+    the compiler within the budget of 16 milliseconds a transaction.
+*   **Out of scope:** the assistant (Phase 2), collaboration (Phase 4), a phone, freehand
+    drawing and the rest design 2, decision 3 leaves out.
+
+## 2. Decisions
+
+### The build
+
+*   **Decision 1. The studio is a React application; the player stays plain TypeScript.**
+    `apps/studio` and `packages/design-system` use React 19 with React Aria Components for
+    menus, dialogs, listboxes, the combobox of the palette and drag with a keyboard
+    alternative. The studio is forms, menus, panels and roving focus that contracts 3 to 5
+    of design 2 ask to be accessible; the player's 860 lines of hand-written controls do
+    not scale to ten times that. The budget of 500 kilobytes and the offline file concern
+    the player, which never loads the studio. Refused: a studio in plain TypeScript, for the
+    cost of its accessibility; Lit, whose shadow roots hide ARIA and focus; Solid, Svelte and
+    Preact, whose sets of accessible parts are thinner. Tailwind is not adopted: the tokens
+    already become CSS variables.
+*   **Decision 2. The renderer stays outside React.** The canvas is a `div` React never
+    renders into; the runtime and the renderer draw there from an effect, and a drag never
+    goes through React's state. React reads coarse state (selection, diagnostics, mode, the
+    save state) from the editor's store through `useSyncExternalStore`.
+*   **Decision 3. The editor's core is plain TypeScript, apart from React.**
+    `packages/editor` holds the history, the selection by path, the tools as pure functions
+    from pointer and key events to transactions, and the application of a patch. It is
+    tested without a browser.
+*   **Decision 4. The compiler runs in a worker and keeps the document.** A WebAssembly
+    session holds the source, its tree and its plan, so a transaction does not parse and
+    compile the document before it again. The main thread keeps a mirror of the text,
+    changed only by the splices the worker returns, the last plan that compiled, the
+    diagnostics, the selection and the camera. Offsets at the boundary are UTF-16 units,
+    the unit of JavaScript strings.
+*   **Decision 5. The code editor is CodeMirror 6.** Its edits are changes of one text, the
+    shape of LCL's splices; it has a YAML mode and a lint layer, under MIT, and runs under a
+    strict content security policy without workers. Its own history is not loaded: each of
+    its changes becomes a `Splice` of the studio's one history, and the splices the worker
+    returns for a canvas edit enter it marked so they do not come back. Refused: Monaco,
+    megabytes with its own model and undo stack.
+*   **Decision 6. Text that does not parse is accepted from the code editor.** Typing goes
+    through states that do not parse. A `Splice` sent with `accept_unparsed` changes the
+    text, returns its diagnostics and no patch; the canvas keeps the last plan that
+    compiled, read only, with a banner that names the line. Operations by path are refused
+    while the text does not parse, and the canvas tools say why. This widens design 5,
+    decision 4 for splices only.
+*   **Decision 7. Autosave writes through `lonely-chart serve`.** The studio is served by
+    `serve`, which gains one way to write: `PUT` of a whole document, with `If-Match` of the
+    digest last read, written by a temporary file and a rename. It is refused without the
+    session's token, from another host or origin, without the header `X-Lonely-Chart: 1`
+    and a JSON body (so a page elsewhere needs a preflight that never succeeds), to a path
+    that is not a document of the folder or a new `.lcl` name inside it, past 8 MiB, or to
+    a link. The studio polls the digest of its document every 1.5 seconds and takes a
+    change on disk in as a splice of the history. It writes 1 second after the last edit,
+    even when the text does not parse. Refused: the File System Access API, Chromium only;
+    server-sent events, which would hold the single loop of `serve`.
+*   **Decision 8. The studio travels inside the binary.** `pnpm studio` builds the studio
+    into `apps/cli/assets/studio/`, which the binary embeds, and `pnpm studio:check` in
+    `make check` refuses an embedded studio that differs from its sources, as
+    `pnpm offline:check` does for the player
+    ([decision record 11](../decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)).
+    Its page has the policy `default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
+    worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:;
+    frame-ancestors 'none'; base-uri 'none'; form-action 'none'`.
+
+### The look
+
+*   **Decision 9. The chrome steps back so the story leads.** The system fonts of the
+    tokens; a type scale of 12, 14, 16, 20 and 24 pixels, controls at 14, help at 16,
+    tabular figures for durations; controls 32 pixels high with targets of 24 or more;
+    flat panels with a light divider, shadows only on what floats; in the dark theme a
+    lighter surface instead of a shadow. One accent, the existing blue, for the main button,
+    the selection, focus and the current item; red, amber and green only for diagnostics and
+    the save state. Icons are Lucide (ISC), inlined, 20 pixels in the rail and 16 inline,
+    each with a tooltip of its label and key; the main actions are words ("Play", "Add
+    scene"). This answers design 2, question 1.
+*   **Decision 10. Selection never looks like a spotlight.** Both were the same blue
+    (`color.focus` and `color.accent`). A selection is a 1-pixel outline 4 pixels outside
+    the shape with eight square handles, in a new token `color.selection`; a spotlight keeps
+    its thick border in `color.spotlight`. Weight and shape tell them apart, not only hue.
+    New tokens: `color.selection`, `color.spotlight`, `color.guide`, `color.divider`,
+    `color.status.danger`, `.warning`, `.success`, with the type scale, spacing, radius,
+    elevation and motion, each pair in the contrast tables.
+
+### The regions and the keyboard
+
+*   **Decision 11. The regions of design 2, contract 3, sized for 1280 by 800.** Top bar 48
+    pixels: all stories, the story and the view, the modes that are built, the save state
+    ("Saved", "Saving", "Not saved" with Retry), the number of problems, "Search or run a
+    command", and a split Play (this scene, or present from the start). Tool rail 48. The
+    inspector 288, resizable from 240 to 400. The storyboard 136, with the row of actions on
+    demand; 216 at 1920 by 1080. The asset drawer 300 over the canvas. The code editor
+    splits the canvas. Each divider is a WAI window splitter: arrows resize, Enter folds,
+    and sizes are kept.
+*   **Decision 12. Three layers of keys.** Everywhere: Ctrl or Cmd with K (palette), Z, Shift
+    Z and Y, S (says "Saved"), Enter (play from this scene), Shift Enter (present), `\`
+    (panels), D, G and Shift G; F6 and Shift F6 move between regions. Single keys only while
+    the canvas or the storyboard has the focus, with a setting to turn them off (WCAG
+    2.1.4): V, H or Space, A, T, Shift I, `?`, the arrows to nudge by 1 and with Shift by 10,
+    Tab to the next object, Enter into a group or a text, Shift Enter to the parent, Escape
+    to deselect and a second Escape to let Tab leave the canvas. Never taken: Ctrl or Cmd
+    with T, N, W, L, the digits, Tab, plus and minus, and Alt Left.
+*   **Decision 13. The command palette is a combobox in a dialog.** It finds commands as
+    verbs with their keys, objects, scenes, assets and help; recent first; a command that
+    cannot apply is hidden, and when typed exactly says why.
+
+### The canvas
+
+*   **Decision 14. A drag edits the value that produced what is seen.** The place an object
+    has in the view, or the `to` of the earlier `move` that put it there; the inspector
+    names the source ("Position set by Move in You ask for three Pods"). Dragging a box the
+    compiler laid out writes its `at`, and the inspector offers "Return to automatic
+    layout". A new object added while a scene is selected is revealed in that scene.
+*   **Decision 15. A property bound to an expression is locked on its axis.** The drag
+    moves only along a free axis, a tooltip says which expression computes the other, and
+    the inspector shows it with "Edit the expression" and "Replace with a value". Solving an
+    expression from a drag waits.
+*   **Decision 16. Snapping and guides.** A grid of 20 scene units shown only while
+    dragging; edges and centers snap to other objects within 6 screen pixels, with guides and
+    equal gaps in `color.guide`; Ctrl or Cmd held drags without snapping.
+*   **Decision 17. Connecting through the whole target.** Four ports appear on hover or
+    with A, the whole target highlights as the place to drop, and the drop makes the
+    relation and its connector and opens its label. By keyboard: A, then a list "Connect
+    Service to", then Enter.
+*   **Decision 18. Text is edited in an HTML field over the shape.** No transaction while an
+    input method composes; the edit commits at the end of the composition. If the box shows
+    the entity's title, the edit changes the title in every view; if the view writes its own
+    `text`, the inspector says "This view says it differently" and offers "Use the name
+    everywhere". A spike measures input methods and a screen reader before the tool
+    ([decision record 5](../decisions/0005-the-editor-is-built-on-the-product-scene-graph.md)).
+*   **Decision 19. A diagnostic shows where it is.** A badge on the object, a circle with "!"
+    for an error and a triangle for a warning; a count on the storyboard's card; the
+    underline in the code; the problems panel. Selecting one selects it everywhere (design 2,
+    decision 6). Marks wait 500 milliseconds after typing.
+
+### The story
+
+*   **Decision 20. The storyboard is a filmstrip that branches.** The main path is a row of
+    cards; the scenes of a choice sit in a lane under the scene that offers them, and a
+    return shows as "then: Every part is a loop". A full graph waits for a session that asks
+    for it. This answers design 2, question 2, for the first build; the sessions check it
+    with a reading task on Kubernetes Internals.
+*   **Decision 21. Actions are added from the object or the scene.** With an object
+    selected, the inspector's "In this scene" offers Show it, Put it in the spotlight, Hide
+    it, Move it, Change its state and Zoom to it; with nothing selected, it lists the scene's
+    actions with their durations and "Add an action" or "Add a choice". Selecting an action
+    moves the canvas to the moment after it. A scene is reordered by Space, the arrows and
+    Space, each step said aloud.
+*   **Decision 22. Three templates and three first steps.** "An order on the web" (a flow),
+    "Parts of a whole" (layers and a zoom) and "A process with a decision" (a choice that
+    returns), with the golden presentations as examples to copy. A blank canvas shows a
+    checklist that ticks itself: add your first thing, connect it to another, make it appear
+    in a scene.
+
+## 3. Contracts
+
+*   **Contract 1. The compiler in a worker.** `crates/lcl-wasm` exports a session:
+    `open(source, files)` gives the diagnostics and the plan; `apply(transaction)` gives
+    the forward splices, the inverse, the diagnostics and the patch, or a refusal;
+    `locate(path)` gives a span; `path_at(offset)` gives the innermost path; `describe(path)`
+    gives the keys allowed there with their types and which are basic. A diagnostic carries
+    the innermost path that holds it. `Transaction`, `Operation`, `Value`, `Refusal`,
+    `Patch` and `Change` are in the schema of the compiler's answers, and their TypeScript
+    types are generated.
+*   **Contract 2. The history.** An entry is `{inverse, selectionBefore, selectionAfter,
+    origin}`, `origin` being `canvas`, `code`, `inspector`, `storyboard`, `disk` or later
+    `agent`. Typing within 500 milliseconds is one entry; a drag is one entry; undo sends
+    the inverse, and the inverse it returns is the redo.
+*   **Contract 3. The write of `serve`.** `GET /<token>/api/documents/<path>` gives the text
+    and its digest; `PUT` with `If-Match` writes it, answering 412 to a stale digest; the
+    refusals of decision 7 each answer 403, 404, 413 or 421 with a message.
+*   **Contract 4. The patch in the runtime.** `applyPatch(plan, patch)` replaces the parts
+    of a plan by identifier and gives a new plan.
+
+## 4. Build steps
+
+Each is one branch, with its test or fixture first.
+
+1.  **The session of the compiler in WebAssembly** (contract 1, decision 6). Test first:
+    the native and the WebAssembly answers are equal for every operation on every fixture,
+    and a text with an emoji keeps its UTF-16 offsets.
+2.  **The editor's core** (contracts 2 and 4). Test first: random mixes of code splices and
+    canvas operations, all undone, give back the original bytes, and redo gives the edit.
+3.  **The write of `serve`** (contract 3). Test first: one refusal a defense, a stale
+    digest, and fixture 2 saved byte for byte. The threat model's row of the local server
+    changes with it.
+4.  **The design system** (design 2, build step 3): the tokens of decision 10, the
+    components with their states in both themes, in the showroom.
+5.  **The shell** (design 2, build step 4): the regions, F6, the states of contract 4, the
+    studio served and embedded (decision 8).
+6.  **The code editor** (design 2, build step 8, moved forward): CodeMirror, diagnostics,
+    selection both ways, autosave, the guide `docs/guide/studio/`.
+7.  **The canvas tools** (design 2, build step 5), one branch a group in the order of
+    design 2, decision 3; move carries the measure of the drag; text waits for its spike.
+8.  **The inspector** (design 2, build step 6), from a fixture of basic properties.
+9.  **The storyboard and the action menu** (design 2, build step 7).
+10. **The asset drawer** (design 2, build step 9).
+11. **The home and the templates** (design 2, build step 10), with `libraries/templates/`.
+12. **The same story twice** (design 2, verification 2), and
+    [Run the usability sessions](../../operations/run-the-usability-sessions.md) rewritten
+    for the built studio.
+
+## 5. Verifications
+
+1.  Native and WebAssembly answers equal for every transaction of every fixture.
+2.  The undo property: any history undone gives back the bytes it started from.
+3.  A drag at 1,000 entities: the canvas at the frame rate, the transaction within 16
+    milliseconds, measured in Chrome, Firefox and Safari where they are available.
+4.  One refusal test a defense of the write, run against the binary.
+5.  The checks of the studio's page in every state, as the player's are.
+6.  A check that `react` and the studio's packages never enter the runtime, the renderer,
+    the player or the compiler's package, and that the offline file does not grow.
+7.  The same story made on the canvas and in code compiles to the same plan.
+8.  The usability sessions, on the built studio, with the measures of the rewritten guide.
+
+## 6. Open questions
+
+*   **Question 1.** Whether a font of the product's own enters, for text measured the same
+    on every machine. Answered when a golden presentation shows the gap.
+*   **Question 2.** Whether the storyboard becomes a graph. The usability sessions answer.
+*   **Question 3.** How a drag solves an expression. Answered with milestone 5, when
+    expressions are evaluated.
+
+## 7. What the build changed
+
+Nothing is built yet.

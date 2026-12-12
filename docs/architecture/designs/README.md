@@ -19,6 +19,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 7 | [The animation engine](07-the-animation-engine.md): objects, animations, the stage, steps and the timeline, marks and paints, the camera, the ports for text and TeX, after Manim | Built |
 | 8 | [Automatic layout](08-automatic-layout.md): the compiler places the boxes of a canvas view that write no `at`, in layers and in integers, routes their connectors around the boxes between, and writes both into the plan; the layout of groups is not built | Built in part |
 | 9 | [Timelines in a document](09-timelines-in-a-document.md): a timeline of the animation engine enters a document as LCL compiled into the plan, its updaters as signals and bindings, its kinds from official libraries, and no code runs in the player; decided on paper, built in milestone 5 | Drafted |
+| 10 | [The studio](10-the-studio.md): how the studio of milestone 2 is built, a React shell over a functional editor core, CodeMirror, the compiler in a worker, autosave through `serve`, and the rules of the canvas, the inspector and the storyboard | Drafted |
 
 The next designs are written when their milestone starts: the visual runtime and the
 renderer contract, the package format, the evidence model, the agent tools.
