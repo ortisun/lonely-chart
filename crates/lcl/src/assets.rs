@@ -144,14 +144,27 @@ pub struct AssetPath {
 }
 
 impl Set {
-    /// The version of the set, from its manifest.
+    /// The version of the set, from its manifest, read the first time it is asked for and
+    /// kept for the life of the process.
+    ///
+    /// Each compilation of a document that imports a set asks for its version twice, and the
+    /// manifest of `lonely-chart/badges` lists 3,537 products: parsed for each question, it
+    /// took about 250 ms a compilation in a debug build.
     ///
     /// # Panics
     ///
     /// Never for an official set: a test reads every manifest.
     #[must_use]
     pub fn version(&self) -> String {
-        field(&parse(self.manifest).root, "version").expect("a manifest has a version")
+        static VERSIONS: OnceLock<Vec<OnceLock<String>>> = OnceLock::new();
+        let read =
+            || field(&parse(self.manifest).root, "version").expect("a manifest has a version");
+        let Some(index) = OFFICIAL.iter().position(|set| std::ptr::eq(set, self)) else {
+            // A set made elsewhere, not one of `OFFICIAL`, is read each time.
+            return read();
+        };
+        let versions = VERSIONS.get_or_init(|| OFFICIAL.iter().map(|_| OnceLock::new()).collect());
+        versions[index].get_or_init(read).clone()
     }
 
     /// Its assets in the order of the manifest, each with its drawing read.
