@@ -82,12 +82,12 @@ fn the_sample_s_tests_pass_in_the_sandbox_and_their_records_become_test_backed()
             checked.id
         );
     }
-    let backed = exploration.layer.matches("claim: test-backed").count();
+    let backed = exploration.layer.matches(r#"claim="test-backed""#).count();
     assert_eq!(backed, exploration.checked.len());
     assert_eq!(
         exploration
             .layer
-            .replace("claim: test-backed", "claim: unverified"),
+            .replace(r#"claim="test-backed""#, r#"claim="unverified""#),
         layer
     );
 

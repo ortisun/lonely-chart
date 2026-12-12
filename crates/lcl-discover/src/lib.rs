@@ -97,7 +97,8 @@ pub struct Skipped {
 /// What discovery found and the document it wrote.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Discovery {
-    /// The document, in the canonical form of LCL.
+    /// The document, in the canonical form of LCL in XML, the primary spelling (decision
+    /// record 42).
     pub document: String,
     /// The identifier of the repository.
     pub repository: String,
@@ -315,8 +316,12 @@ fn run(
         previous,
         limits,
     )?;
-    let document = lcl::format::format(&written.text)
+    let yaml = lcl::format::format(&written.text)
         .map_err(|diagnostics| Refusal::Invalid(diagnostics, written.text.clone()))?;
+    // The layer is written in XML, the primary spelling (decision record 42); the conversion
+    // refuses a text whose plan or diagnostics it would change.
+    let document = lcl::convert::convert(&yaml, lcl::Syntax::Yaml, lcl::Syntax::Xml)
+        .map_err(|diagnostics| Refusal::Invalid(diagnostics, yaml.clone()))?;
     let diagnostics = lcl::check(&document);
     if !diagnostics.is_empty() {
         return Err(Refusal::Invalid(diagnostics, document));
