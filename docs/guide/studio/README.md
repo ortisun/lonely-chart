@@ -13,7 +13,7 @@ inside the binary, where a story is seen and, as the build steps of
 [design 10](../../architecture/designs/10-the-studio.md) arrive, edited. Today the studio
 opens a document of the folder, shows its code beside its first scene, counts its problems,
 saves what is typed in the code or moved and resized on the canvas, and follows the file as
-another editor saves it. The canvas selects, moves, resizes, turns, deletes, copies, pastes and groups; its other tools, the inspector and the
+another editor saves it. The canvas selects, moves, resizes, turns, deletes, copies, pastes, groups and connects; its other tools, the inspector and the
 storyboard are not built yet.
 
 | Page | What you learn |

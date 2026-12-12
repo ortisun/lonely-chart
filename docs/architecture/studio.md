@@ -172,7 +172,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
-    deletes, copies, pastes and groups; snapping and guides, connecting and the other tools, then the inspector, the storyboard
+    deletes, copies, pastes, groups and connects; snapping and guides and the other tools, then the inspector, the storyboard
     and the asset drawer, are the next build steps of design 10.
 
 ## Related pages

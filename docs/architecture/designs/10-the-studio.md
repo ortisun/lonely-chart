@@ -417,3 +417,13 @@ Each is one branch, with its test or fixture first.
     and its members alike and the `members` of an outer group, never a word in a comment or
     a text; and a `move` of the group is refused, since its `to` places the members' bounds
     and would mean something else for each member.
+*   **2026-12-12.** The seventh branch of step 7 is built, connect
+    ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). Decided while
+    building, with the reasons: the ports stand 14 pixels outside the outline, beyond the
+    handles, and a box showing its ports hides its handles, so no two targets overlap; the
+    ports stay while the pointer is on one, even where it stands over a neighbor, which a run
+    in Chrome found when 30 units separated two layers; a connection draws a relation of the
+    model the view does not draw yet before it makes a new one, as a paste shows an entity
+    the view does not show; the connector is revealed at the end of the scene, as a paste
+    is; the list of A is a menu of the design system over the canvas, the first box focused;
+    and the label opens nowhere yet, since text is edited on the canvas with decision 18.

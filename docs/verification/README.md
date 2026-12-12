@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The connection on the canvas](2026-12-12-the-connection-on-the-canvas.md) | Four ports on a box connect it to another by a drag or by the list of A; a frame of the drag costs 0.10 ms of work |
 | 2026-12-12 | [The turn on the canvas](2026-12-12-the-turn-on-the-canvas.md) | A round handle turns one box around its center; a frame of a turn costs 0.20 ms of work, Shift snaps to 15 degrees, and 0 degrees removes `rotate` |
 | 2026-12-12 | [The handles on the canvas](2026-12-12-the-handles-on-the-canvas.md) | One box selected shows eight handles, 8 pixels answering in 24; a frame of a resize costs 0.20 ms of work, the release writes `size`, Shift keeps the proportions, and a drag no longer selects the labels' text |
 | 2026-12-12 | [The move on the canvas](2026-12-12-the-move-on-the-canvas.md) | A frame of a drag costs 0.10 ms of work and the code shows the new place 16.2 ms after the release; a drag is one step of undo and one save, and a change of the system's theme no longer loses the document's history |

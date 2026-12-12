@@ -79,6 +79,7 @@ synonyms for them. The entries are in alphabetical order.
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
 | Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
+| Port | One of the four dots that a box of the studio's canvas shows under the pointer, or with the key A, outside the middles of its sides: a drag from one, dropped on another box, connects the two with a relation and its connector ([the studio](studio.md#the-connection)). |
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Paint | A color as an object of the animation engine names it: a token of the theme such as `token("category.blue")`, a CSS color, or a mix of two paints. The renderer resolves it with the theme it draws with ([the animation engine](../architecture/animation-engine.md)). |
 | Pan | The action that moves the camera at the scale it has, so its targets come to its middle where they are when the pan ends. With the duration and easing of a move, the camera follows what moves ([the plan](plan.md#the-actions)). |
@@ -135,6 +136,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Port. |
 | 2026-12-12 | Repository, sample repository and stale; evidence and claim class as decision record 32 defines them, with `stale` a key and not a class. |
 | 2026-12-12 | Handle names the round handle. |
 | 2026-12-12 | Handle. |
