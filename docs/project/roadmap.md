@@ -187,7 +187,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     chosen being the scene the canvas and the inspector show, and Space, the arrows and Space
     moving a scene as one step of undo. With nothing selected, the inspector's "In this
     scene" lists the actions of the scene, and the canvas shows the moment after the one
-    chosen; adding an action and the lanes of a choice follow
+    chosen, where a drag of a box that a `move` places changes that move's `to`; adding an
+    action and the lanes of a choice follow
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
@@ -382,6 +383,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag of a box a `move` places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | "In this scene" lists the actions of a scene ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | The player shows the evidence an entity cites ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The storyboard, the first part of step 9 of design 10 ([the note](../verification/2026-12-12-the-storyboard.md)). |

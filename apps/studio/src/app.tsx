@@ -17,7 +17,7 @@ import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
 import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
-import { movables, moveOperations, movedPlan } from "./move.ts";
+import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
@@ -113,6 +113,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // The action after which the canvas stands, chosen in the inspector's "In this scene"; the
   // end of the scene when null.
   const [momentSource, setMomentSource] = useState<string | null>(null);
+  // The time of that moment, for the callbacks of the canvas, which read it when a drag starts.
+  const momentTime = useRef<number | null>(null);
   const controller = useRef<CodeController | null>(null);
 
   useEffect(() => {
@@ -303,13 +305,24 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor],
   );
 
-  // A drag or an arrow moves what is selected: the at of each appearance, as one edit.
+  // The code shows the text of what a canvas edit made, as a click shows what it selects.
+  const showPath = useCallback(
+    async (path: string | undefined) => {
+      if (!editor || !path) return;
+      const { start, end } = await editor.locate(path);
+      if (start && end) controller.current?.show(start.index, end.index);
+    },
+    [editor],
+  );
+
+  // A drag or an arrow moves what is selected: the at of each appearance, or the to of the
+  // move that places it at the moment shown, as one edit.
   const onMoveStart = useCallback(
     (keys: readonly string[], view: string | null): MoveSession | null => {
       const plan = editor?.getState().plan;
       const place = plan ? placeOf(plan, chosen.current) : null;
       if (!editor || !plan || !place) return null;
-      const nodes = movables(plan, view, place.story, place.scene, keys);
+      const nodes = movables(plan, view, place.story, place.scene, keys, momentTime.current);
       if ("refused" in nodes) {
         setSpoken(nodes.refused);
         return null;
@@ -323,14 +336,17 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
           void run(() => editor.edit(moveOperations(nodes, dx, dy), { origin: "canvas" })).then((outcome) => {
             setSpoken(
               outcome.applied
-                ? `Moved ${nodes.map((node, at) => `${titleOf(plan, node.path)} to ${targets[at]?.join(", ")}`).join("; ")}.`
+                ? `Moved ${nodes.map((node, at) => `${titleOf(plan, node.path)} to ${targets[at]?.join(", ")}${node.mover ? ", the end of its move" : ""}`).join("; ")}.`
                 : `Not moved: ${outcome.message}`,
             );
+            // A box a move places shows the move just changed, not its appearance.
+            const mover = nodes.find((node) => node.mover)?.mover;
+            if (outcome.applied && mover) void showPath(mover.to.replace(/\/move\/to$/, ""));
           });
         },
       };
     },
-    [editor, run],
+    [editor, run, showPath],
   );
 
   // A handle resizes the one box selected: its size, and its place when the left or the top side moves.
@@ -339,7 +355,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const plan = editor?.getState().plan;
       const place = plan ? placeOf(plan, chosen.current) : null;
       if (!editor || !plan || !place) return null;
-      const node = resizable(plan, view, place.story, place.scene, key);
+      const node = resizable(plan, view, place.story, place.scene, key, momentTime.current);
       if ("refused" in node) {
         setSpoken(node.refused);
         return null;
@@ -400,16 +416,6 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       });
     },
     [editor, run],
-  );
-
-  // The code shows the text of what a canvas edit made, as a click shows what it selects.
-  const showPath = useCallback(
-    async (path: string | undefined) => {
-      if (!editor || !path) return;
-      const { start, end } = await editor.locate(path);
-      if (start && end) controller.current?.show(start.index, end.index);
-    },
-    [editor],
   );
 
   // The copy of the canvas, and how many times it was pasted, so each paste stands apart.
@@ -501,7 +507,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const operations: Operation[] = [];
       const written = new Set<string>();
       for (const shift of shifts) {
-        const nodes = movables(plan, view, place.story, place.scene, [shift.key]);
+        const nodes = movables(plan, view, place.story, place.scene, [shift.key], momentTime.current);
         if ("refused" in nodes) {
           setSpoken(nodes.refused);
           return;
@@ -660,9 +666,11 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     const [key] = outlined;
     if (!plan || !place || outlined.length !== 1 || key === undefined) return none;
     const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
-    const kinds = { resize: !("refused" in resizable(plan, view, place.story, place.scene, key)), rotate: !("refused" in rotatable(plan, view, key)) };
+    // The moment shown decides whether a move places the box, and so whether it can be resized.
+    const timeMs = momentSource === null ? null : momentsOf(plan, place).find((each) => each.source === momentSource)?.endMs ?? null;
+    const kinds = { resize: !("refused" in resizable(plan, view, place.story, place.scene, key, timeMs)), rotate: !("refused" in rotatable(plan, view, key)) };
     return kinds.resize || kinds.rotate ? { handles: key, handleKinds: kinds } : none;
-  }, [plan, outlined]);
+  }, [plan, outlined, momentSource]);
 
   // The inspector describes the parts of what is selected, or the scene, after every change of
   // the document or of the selection; a later answer replaces an earlier one only if it is the
@@ -714,11 +722,18 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
 
   const inspectorSections = useMemo((): InspectorSection[] => {
     if (!plan || !editor || !inspected || "message" in inspected) return [];
+    // A box a move places at the moment shown says so, with the move to show in the code.
+    const shown = placeOf(plan, chosen.current);
+    const timeMs = shown && momentSource !== null ? (momentsOf(plan, shown).find((each) => each.source === momentSource)?.endMs ?? null) : null;
     return inspected.parts.map((part) => ({
       part,
       described: described.get(part.path) ?? null,
       inherited: inheritedOf(plan, part.path),
-      shortcuts: shortcutsOf(plan, part.path).map((shortcut) => ({
+      shortcuts: [
+        ...[shown ? placedByMove(plan, shown.story, shown.scene, part.path, timeMs) : null].flatMap((placed) =>
+          placed ? [{ label: "Show the move", note: placed.note, run: () => showPath(placed.source) }] : [],
+        ),
+        ...shortcutsOf(plan, part.path).map((shortcut) => ({
         label: shortcut.label,
         note: shortcut.note,
         run: () => {
@@ -727,8 +742,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
           });
         },
       })),
+      ],
     }));
-  }, [plan, editor, inspected, described, run]);
+  }, [plan, editor, inspected, described, run, momentSource, showPath, scene]);
 
   // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
   // card moved by the keyboard is one move of the scene, as one step of undo.
@@ -771,6 +787,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // The moments of the scene on screen, and the one shown while its action still exists.
   const moments = useMemo(() => (plan ? momentsOf(plan, place) : []), [plan, place?.story, place?.scene]);
   const moment = moments.find((each) => each.source === momentSource) ?? null;
+  momentTime.current = moment?.endMs ?? null;
   const onChooseMoment = useCallback(
     (source: string | null) => {
       setMomentSource(source);

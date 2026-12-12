@@ -33,9 +33,10 @@ export interface Box {
  * @example
  * resizable(plan, "stack", "main", "seven-layers", "transport"); // { key, path, at: [760, 490], size: [400, 100] }
  */
-export function resizable(plan: Plan, view: string | null, story: string, scene: string, key: string): Resizable | Unmovable {
-  const one = movable(plan, view, story, scene, key);
+export function resizable(plan: Plan, view: string | null, story: string, scene: string, key: string, timeMs: number | null = null): Resizable | Unmovable {
+  const one = movable(plan, view, story, scene, key, timeMs);
   if ("refused" in one) return one.refused.startsWith("A group") ? { key, refused: "A group stands around its members. Resize the members." } : one;
+  if (one.mover) return { key, refused: "A move places it at this moment. Resize it at a moment before its move, or change its size in the code." };
   const [, viewId, , name] = one.path.split("/");
   const appearance = plan.views.find((each) => each.id === viewId)?.appearances.find((each) => each.name === name);
   if (!appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };

@@ -536,3 +536,17 @@ Each is one branch, with its test or fixture first.
     a box is selected; the list box follows the selection with the focus, as the storyboard
     does. "Add an action", "Add a choice" and the actions offered for a selected box are the
     second half.
+*   **2026-12-12.** The second half of decision 14 is built
+    ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)): a drag of a box
+    that a `move` places changes that move's `to`, found by the step's `source`. Decided
+    while building, with the reasons: the move that counts is the last one that places the
+    box by the moment shown, in the scene on screen among the steps started before it, or
+    in the scenes on the way there, the latest first, because that is the value that
+    produced the place seen; a moment that falls inside a move refuses the drag, since a
+    place in the middle of a motion is no value of the document; a move of several targets
+    or of a group is refused, since changing its `to` would carry the others; the resize of
+    such a box is refused at that moment, since its size is the appearance's but its place
+    is the move's, and a resize from the left or the top writes both; the inspector keeps
+    the appearance's Position and says above the fields where the move puts the box, with a
+    working "Show the move", rather than showing a place it would not write; after the drop
+    the code selects the move that changed.

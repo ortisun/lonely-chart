@@ -101,7 +101,7 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 | An amber mark with a triangle | The scene has warnings. They do not stop the story from playing |
 | "This document has no story yet. Add one in the code to see its scenes here." | The plan has no story, or the document does not compile yet. Correct it in the code |
 | "Not moved:" and a message of the compiler | The move would add an error to the document, so nothing changed. Read the message, and change the order in the code if the scene must move |
-| A drag of a box is refused: "Its place at the end of this scene comes from a move of the scene Down the sender." | A `move` in an earlier scene places the box at the end of the scene chosen. Change the `to` of that move in the code |
+| A drag of a box is refused: "It is moving at this moment." | The moment chosen in **In this scene** falls while a `move` of the box goes on. Choose the moment after it ([Drag a box that a move places](select-and-move-on-the-canvas.md#drag-a-box-that-a-move-places)) |
 
 ## Limits
 
@@ -141,5 +141,6 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag at a moment changes the move that places the box; the refusal of a box a move places became the refusal while it moves. |
 | 2026-12-12 | "Step through the actions of a scene", with the inspector's "In this scene" ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | First written, with the storyboard ([the note](../../verification/2026-12-12-the-storyboard.md)). |

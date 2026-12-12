@@ -59,12 +59,14 @@ export interface ShellState {
   readonly selection: { readonly keys: readonly string[]; readonly handles: string | null; readonly connecting?: Connecting | null; readonly guides?: Guides | null; readonly camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null; readonly from: number; readonly to: number } | null;
   /** The time of the scene drawn, from its start; the end of the scene when null or absent. */
   readonly timeMs?: number | null;
+  /** The scene of the first story drawn, by its identifier; the first scene when null. */
+  readonly scene?: string | null;
   readonly html: string;
 }
 
 /** What draws the parts of a state the markup leaves empty: the scene of a plan, and the code. */
 export interface ShellDrawing {
-  readonly scene: (stage: HTMLElement, theme: "light" | "dark", plan: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: NonNullable<ShellState["selection"]>["camera"], timeMs?: number | null) => void;
+  readonly scene: (stage: HTMLElement, theme: "light" | "dark", plan: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: NonNullable<ShellState["selection"]>["camera"], timeMs?: number | null, scene?: string | null) => void;
   readonly code: (mount: HTMLElement, code: NonNullable<ShellState["code"]>, selection: ShellState["selection"]) => void;
 }
 
@@ -75,7 +77,7 @@ export interface ShellDrawing {
  * it, and `draw.code` its text into its code region.
  *
  * @example
- * shellTile(SHELL.states, { scene: drawScene, code: drawText }).querySelectorAll("tbody tr").length; // 17
+ * shellTile(SHELL.states, { scene: drawScene, code: drawText }).querySelectorAll("tbody tr").length; // 18
  */
 export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HTMLElement {
   const rows = states.map((state) => {
@@ -84,7 +86,7 @@ export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HT
       // Markup rendered from the studio's own source when the page was built.
       frame.innerHTML = state.html;
       const stage = frame.querySelector<HTMLElement>(".studio-stage");
-      if (state.plan !== null && stage) draw.scene(stage, theme, state.plan, state.selection?.keys ?? [], state.selection?.handles ?? null, state.selection?.connecting ?? null, state.selection?.guides ?? null, state.selection?.camera ?? null, state.timeMs ?? null);
+      if (state.plan !== null && stage) draw.scene(stage, theme, state.plan, state.selection?.keys ?? [], state.selection?.handles ?? null, state.selection?.connecting ?? null, state.selection?.guides ?? null, state.selection?.camera ?? null, state.timeMs ?? null, state.scene ?? null);
       const mount = frame.querySelector<HTMLElement>(".studio-code-mount");
       if (state.code && mount) draw.code(mount, state.code, state.selection);
       return make("td", { class: `sr-control sr-shell lc-${theme}` }, frame);
