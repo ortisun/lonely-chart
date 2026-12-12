@@ -311,10 +311,15 @@ A bundle of a library, `.lclib`, is not built: `build --package` packs a present
 `serve` hosts the player; the studio it will also host is not built, and `serve` does not
 open a bundle.
 
+The command line does not draw pictures. To export a scene, open it in the player (`serve`,
+or the file from `build --html`) and choose **Export frame**
+([Export a frame](../guide/player/export-a-frame.md)).
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The command line draws no picture: a scene exports from **Export frame** in the player ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-12 | Bundles: `build --package` writes `<name>.lcpkg`, `validate` and `build` take a bundle, and `unpack` writes its files into a new folder ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | `build examples` writes the plans of the two golden presentations. |

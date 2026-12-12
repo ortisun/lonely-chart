@@ -87,9 +87,10 @@ Copyright 2010-2026 Mike Bostock
 
 ## What the page may do
 
-The page carries a content security policy that allows its own script and its own style
-sheet and nothing else. It makes no request: it loads no font, no image and no script from
-anywhere, and sends nothing. A document's text cannot change that, because the plan sits in
+The page carries a content security policy that allows its own script, its own style sheet,
+and images at the `blob:` addresses it makes itself to draw the PNG of
+[Export frame](export-a-frame.md), and nothing else. It makes no request: it loads no font,
+no image and no script from anywhere, and sends nothing. A document's text cannot change that, because the plan sits in
 the page as data that the browser never runs, with every `<` written as `\u003c`
 ([the threat model](../../architecture/threat-model.md)).
 
@@ -105,9 +106,9 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 *   **Tried in Chrome only.** Firefox, Safari and phones have not been tried with the file
     ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
-*   **One document, one file.** A file holds one plan. The bundle that carries the sources,
-    the assets and their checksums between tools, `build --package` of
-    [design 1](../../architecture/designs/01-the-lonely-chart-language.md), is not built.
+*   **One document, one file.** A file holds one plan, not the sources it was built from.
+    To move the sources and their files with their checksums, make a bundle with
+    `build --package` ([Move a story to another machine](../language/move-a-story-to-another-machine.md)).
 *   **The file plays only its own plan.** A plan dropped on it is opened by the browser in
     place of the page, not played.
 *   **The limits of the player hold:** exploring selects entities but not branches, the
@@ -128,6 +129,7 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The policy allows the `blob:` images of **Export frame**, and a bundle carries the sources between machines. |
 | 2026-12-11 | The file carries the license notices of the product and of `d3-color`, which it had carried with no notice. |
 | 2026-12-11 | The file explores entities, as the player does. |
 | 2026-12-11 | The file takes no dropped plan; the page of `pnpm player` does. |

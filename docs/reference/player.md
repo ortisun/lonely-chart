@@ -13,7 +13,7 @@ it reads, its controls, its keys and its messages, then the public functions of 
 packages that make it, `@lonely-chart/visual-runtime`, `@lonely-chart/renderer-svg` and
 `@lonely-chart/player`, and the page of timelines that plays the animation engine. The
 objects and animations of the engine have their own reference,
-[the animation engine](engine.md). The list is complete for the player of 2026-12-11. How to use the
+[the animation engine](engine.md). The list is complete for the player of 2026-12-12. How to use the
 player is in [Play a story](../guide/player/play-a-story.md), and why it is built this way
 is in [the runtime and the player](../architecture/runtime-and-player.md).
 
@@ -60,8 +60,8 @@ change where the page's relative addresses lead or send a form.
 | | |
 |---|---|
 | **What it is** | `<name>.html`, written by [`lonely-chart build --html`](commands.md#build): the player and one plan in one page |
-| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">`; after the body, an HTML comment with the license notice of lonely-chart and of every third-party package whose code the player bundles, today `d3-color` under ISC ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
-| **Policy** | `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; base-uri 'none'; form-action 'none'`: the page's own script and style sheet, by their hash, and nothing else |
+| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">`; after the body, an HTML comment with the license notice of lonely-chart and of every third-party package whose code the player bundles, today `d3-color` under ISC, and of the widths of Helvetica from Adobe's font metrics, with Adobe's paragraph unmodified ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
+| **Policy** | `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; img-src blob:; base-uri 'none'; form-action 'none'`: the page's own script and style sheet, by their hash, and images at a `blob:` address, which the page makes itself to draw the PNG of **Export frame** ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)) |
 | **Default** | Plays the plan it holds; `?plan=` is ignored, **Open a plan** is not offered, and a file dropped on it is left to the browser |
 | **Limits** | Makes no request. Tried in Chrome 158 only |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-offline-file-plays-without-a-network.md)) |
@@ -100,9 +100,27 @@ in [the README of the themes](https://github.com/ortisun/lonely-chart/blob/devel
 | **Reduce motion** | Plays the reduced form of every step. Starts checked when the system asks for reduced motion | None |
 | List of scenes | Goes to a scene by the shortest way along `next` from the first scene; the current scene is marked | None |
 | Choice buttons | Shown at the end of a scene with choices; each goes to its scene and moves the focus to **Play** | None |
+| **Export frame** | A menu button at the end of the header (`aria-haspopup="menu"`, `aria-expanded`). Opening it pauses the story. Its items save the frame on screen: **SVG, vector** and **PNG, image** in the theme on screen, **PDF, light, for printing** in the light theme. See [Export frame](#export-frame) | None: Enter, Space or Down arrow on the button opens it |
 
 A key does nothing while the focus is in a field, or with Alt, Control or Command held. Space
 on a focused button presses that button.
+
+### Export frame
+
+| | |
+|---|---|
+| **What it saves** | The frame on screen: the story's at the current time, or the one being explored. Every label is drawn, whatever its size on screen; the ring of the keyboard cursor is not. A spotlight and its dimming are kept |
+| **Keys in the menu** | Down and Up arrow move between the items and wrap, Home and End go to the first and the last, Enter or Space chooses, Escape closes and returns the focus to the button, Tab closes and moves on. No key pressed in the open menu reaches the player |
+| **SVG** | One `<svg>` with `width` and `height` of the camera, a `<title>` (the document and the scene) and a `<desc>` (the outline's **Shown** and **In this scene**), the background the size of the camera, text as text, no `data-` attribute, no script and no font embedded. 8,018 bytes for the last scene of the OSI Model |
+| **PNG** | The SVG drawn at 2 pixels a unit: 3,840 by 2,160 pixels for a camera of 1,920 by 1,080. Refused past 16,777,216 pixels. 415,328 bytes and 132 milliseconds for the last scene of the OSI Model in Chrome 158 |
+| **PDF** | One page of the camera at 0.75 point a unit, in the light theme, drawn as vectors with the standard fonts Helvetica and Courier, which every reader holds, and no font embedded. Not tagged, and not PDF/A. Refused, with a message, for a label with a character outside Windows-1252, such as Δ, and for an image. 10,300 bytes for the last scene of the OSI Model |
+| **File name** | `<title>-<scene>`, in lowercase words joined by hyphens, a title longer than 60 characters cut after its last whole word, then `-at-<seconds>s` before the end of the scene, `-exploring-<entity>` while exploring, and `-dark` for an SVG or a PNG of the dark theme: `the-osi-model-and-what-tcp-ip-implements-seven-layers-at-1-2s.svg` |
+| **What is said** | A status line beside the button (`role="status"`): "Made <file>. Your browser saves it." When the work takes more than 300 milliseconds, "Making <file>…" first. When it fails, "The PDF was not made." or "<file> was not made." and why, such as "The text "Δ latency" holds "Δ" (U+0394), which the fonts of a PDF without embedded fonts do not hold. Export the scene as SVG or PNG." |
+| **Limits** | The browser decides where the file goes, and may ask. The command line draws no picture. A PNG is not the same bytes on every system, since the browser draws its text. The fonts of an SVG are the families of the theme, so another machine may draw it with another font |
+| **Since** | 2026-12-12 ([design 22](../architecture/designs/22-scene-export.md), [the note](../verification/2026-12-12-scene-export.md)) |
+
+The page, the pages of `serve`, the offline file and a story opened in the showroom have the
+menu; a timeline of the gallery does not.
 
 ### The canvas
 
@@ -257,7 +275,7 @@ repository (ignored by git), which opens from the disk with no server and no net
 | **Command** | `pnpm showroom`, which runs `packages/player/scripts/showroom.mjs`; `make check` runs it too |
 | **Writes** | `showroom.html` at the root of the repository, about 11 MiB, most of it MathJax and its fonts |
 | **Holds** | One script, with MathJax and every font of it, one style sheet, every asset as a data address, the golden presentations compiled when it was written, and an HTML comment with the license notice of lonely-chart and of the 14 third-party packages it bundles: MathJax and its font under Apache-2.0, `d3-ease` under BSD-3-Clause, and eleven D3 modules under ISC |
-| **Policy** | `default-src 'none'`; the script and the style element only by their SHA-256 hashes; style attributes, for the swatches of the themes; pictures only as `data:` addresses. The page fetches nothing |
+| **Policy** | `default-src 'none'`; the script and the style element only by their SHA-256 hashes; style attributes, for the swatches of the themes; pictures only as `data:` addresses, and as `blob:` addresses, which the page makes itself to draw the PNG of **Export frame**. The page fetches nothing |
 | **Speed** | In Chrome on an Apple M3 Max, served alone: the first content painted in 152 to 192 ms and the page loaded in 269 to 394 ms over five loads; a recorded tile plays at the rate of the screen, a 95th percentile of 9.2 ms between frames at 120 Hz ([the note](../verification/2026-12-11-the-offline-showroom.md)) |
 | **Limits** | It shows the product as it was when it was written: run the command again after a change. **Open the story** plays the story inside the file; it has no address `?plan=` |
 | **Since** | 2026-12-11 |
@@ -403,6 +421,15 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `SMALLEST_LABEL_PIXELS` | `6` | A label whose letters would be smaller on the screen is not drawn |
 | `Theme.colors` | `Record<string, string>` | Every color token of the theme by its path under `color`, such as `category.blue`, with which the renderer resolves the paints of marks |
 | `Theme.monoFamily` | `string` | The monospaced family of the theme, for a text of a timeline in `mono` |
+| `exportSvg` | `(frame: Frame, theme: Theme, text: ExportText, document?: Document) => SVGSVGElement` | A detached `<svg>` of the frame, drawn by a renderer of its own with no viewport, so every label is drawn: no cursor ring, no `data-` attribute, the background the size of the camera, `dy="0.35em"` instead of `dominant-baseline`, `width`, `height`, `xml:lang`, and a `<title>` and a `<desc>` named by `aria-labelledby` and `aria-describedby`. The same frame gives the same element whatever was drawn before |
+| `ExportText` | `{ title: string; description: string; language?: string }` | The words of an exported picture; an empty description writes no `<desc>`, and the language is `en` when not given |
+| `svgFile` | `(svg: SVGSVGElement) => string` | The text of the file: the XML declaration, the element, and a final line break |
+| `pngOf` | `(svg: SVGSVGElement, scale?: number) => Promise<Blob>` | The PNG of an exported SVG, `PNG_SCALE` pixels a unit unless another scale is given, drawn by the browser from an image at a `blob:` address, so the page must allow `img-src blob:`. Rejects with "The PNG would be <w> by <h> pixels, more than a browser draws on one canvas. Export it as SVG, or at a smaller scale." past `MAX_PNG_PIXELS` |
+| `PNG_SCALE`, `MAX_PNG_PIXELS` | `2`, `16_777_216` | The pixels a unit of a PNG, and the most pixels of one, the area of 4,096 by 4,096 |
+| `pdfFromSvg` | `(svg: SVGSVGElement, options: PdfOptions) => Uint8Array` | The bytes of a one-page PDF 1.7 of an exported SVG. It reads only what the renderer writes: `g` with `transform` and `opacity`, `rect`, `ellipse`, `polyline` with its `marker-end`, `path` in M, L, H, V, C and Z, and `text` with its `tspan`, in hexadecimal colors. Throws `PdfRefusal` for anything else |
+| `PdfOptions` | `{ title: string; producer: string; language?: string }` | The title in the document information and shown by a reader in its window, the program, and the language of the catalog, `en` when not given |
+| `PdfRefusal` | `class extends Error` | A frame the PDF cannot draw. Its message names what and says what to do: "The scene holds an image, which the PDF export does not draw. Export it as SVG or PNG." |
+| `POINTS_PER_UNIT` | `0.75` | Points of the page for one unit of the scene, as 72 points are 96 CSS pixels |
 
 `Renderer.render` also draws the marks of a frame, which a timeline gives, in a layer over
 the nodes and in the order of the frame. A path mark is a `path` with `d`, `fill`, `stroke`
@@ -417,6 +444,18 @@ JPEG, GIF, WebP, AVIF or SVG picture, or a relative address." for any other addr
 Text is written with `textContent`, never as markup: a label `<img src=x onerror=alert(1)>`
 is drawn as those characters, as the renderer test checks. A node wholly outside the camera
 is not drawn.
+
+```ts
+const svg = exportSvg(frame, theme, { title: "OSI Model: Transport", description: "" });
+const file = new Blob([svgFile(svg)], { type: "image/svg+xml" });
+const pdf = pdfFromSvg(exportSvg(frame, lightTheme, words), { title: "OSI Model", producer: "lonely-chart" });
+```
+
+A PDF centers each label with the widths of Helvetica from Adobe's font metrics, held in
+`core-fonts.ts` and written by `tools/core_font_widths.py`; a byte whose width is 0, such as
+`²`, is refused like a character outside Windows-1252. `packages/renderer-svg/test/export.test.ts`
+checks that the cross-reference table of a PDF points at each object, that a label is
+centered by those widths, that a faded node is one transparency group, and the refusals.
 
 ## `@lonely-chart/player`
 
@@ -443,6 +482,7 @@ is not drawn.
 | `back` | `() => void` | While exploring, returns to the step before; at the first one, nothing |
 | `returnToStory` | `() => void` | Returns to the position left, paused; nothing while following |
 | `explored` | `Exploration \| null` | Where the viewer explores, or null while following |
+| `exportFrame` | `(format: "svg" \| "png" \| "pdf") => Promise<string \| null>` | Exports the frame on screen as **Export frame** does, hands the file to the browser, and gives its name, or null when it was not made; the status line says why |
 | `dispose` | `() => void` | Stops the clock and removes every listener |
 
 ```ts
@@ -456,6 +496,20 @@ itself, and walks the canvas of the OSI Model with the arrow keys.
 
 The page exposes its player as `window.lonelyChart` for tests in a browser. It is not an
 interface and may change.
+
+The module `export-menu.ts` of the same package makes the menu **Export frame**:
+
+| Item | Signature | What it does |
+|---|---|---|
+| `exportMenu` | `(document, { open, choose }) => ExportMenu` | The button, the menu and the status line; `open` runs as the menu opens, `choose` with the format chosen once the menu closed |
+| `EXPORT_ITEMS` | `readonly { format, label }[]` | The three items, in their order |
+| `exportName` | `(parts) => string` | The name of the file of a frame, as [Export frame](#export-frame) gives it |
+| `saveFile` | `(document, blob, name) => void` | Hands a file to the browser by a link with `download`, and frees its address 10 seconds later |
+
+`packages/player/test/player.test.ts` walks the menu with the keyboard, checks that no key
+reaches the player while it is open, and exports an SVG and a PDF;
+`packages/player/test/browser.test.ts` exports the three formats in Chrome under the policy
+of the offline file.
 
 The module `timeline-player.ts` of the same package plays a timeline:
 
@@ -545,6 +599,7 @@ call it with the modules the bundler put in the page:
 | `bundledPackages` | `(moduleIds: readonly string[]) => string[]` | The folders of the packages the bundled modules come from, scoped or not, inside the store of pnpm; the workspace's own modules belong to none |
 | `readNotice` | `(folder: string, others?: readonly string[]) => Notice` | The name, version and license of `package.json` and the text of the license file. Throws when a package has no license file, so that no bundled code ships without its notice |
 | `RECORDED` | `Record<string, { textFrom, note }>` | A package that declares a license but carries no file, and the package of the same page whose license file gives the text: today `@mathjax/mathjax-newcm-font`, given the Apache-2.0 text of `@mathjax/src` with a note that its glyphs come from the New Computer Modern fonts under the GUST Font License |
+| `embeddedNotices` | `(repository: string) => Notice[]` | The notices of third-party data the workspace holds itself: today the widths of Helvetica from Adobe's font metrics, with a note of what was kept and Adobe's paragraph read from `core-fonts.ts`. Throws when the module holds no notice |
 | `noticesComment` | `(product: Notice, parts: readonly Notice[]) => string` | The body of the comment: the product's notice first, then each package sorted by name. Throws when a text holds `-->` |
 
 `packages/player/test/notices.test.ts` checks these and reads the notices in the committed
@@ -564,6 +619,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | **Export frame** saves the frame on screen as SVG, PNG or PDF; `exportSvg`, `pngOf` and `pdfFromSvg` of the renderer; the policies allow `img-src blob:` ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | `applyPatch` of the runtime, for the editor's core, and the section Edits of the showroom. |
 | 2026-12-12 | A story tile of the showroom lists what the didactic pass found in the story ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | The section Automatic layout of the showroom, and the routes of connectors in a laid-out view. |
