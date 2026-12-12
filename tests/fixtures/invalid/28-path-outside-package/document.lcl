@@ -10,4 +10,4 @@ views:
     source: ../../secrets/payment.mmd
   - id: screen
     kind: image
-    asset: /etc/hosts
+    source: /etc/hosts

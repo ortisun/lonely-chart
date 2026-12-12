@@ -1,0 +1,18 @@
+lcl: 1.0
+document:
+  id: unknown-color
+  title: A color word the theme does not have
+  language: en
+
+model:
+  entities:
+    - {id: box, title: Box}
+
+views:
+  - id: board
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      # The theme has gray, spelled the American way. Any other word would be drawn as
+      # written, and the browser draws nothing for it.
+      - {entity: box, shape: rectangle, at: [860, 490], size: [200, 100], stroke: grey}

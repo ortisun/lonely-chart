@@ -627,26 +627,25 @@ impl<'a> Resolver<'a> {
     // ------------------------------------------------------------------ paths
 
     fn paths(&mut self, root: &Node, package: Option<&dyn Package>) {
+        // Every view backed by a file names it with `source`.
         for view in list(root, "views") {
-            for key in ["source", "asset"] {
-                let Some((path, span)) = text(view, key) else {
-                    continue;
-                };
-                if let Some(problem) = leaves_package(path) {
-                    self.diagnostics.push(Diagnostic::error(
-                        "LCL-R003",
-                        span,
-                        format!("`{path}` {problem}. A path is relative to the document's folder and stays inside it."),
-                    ));
-                } else if let Some(package) = package
-                    && !package.contains(path)
-                {
-                    self.diagnostics.push(Diagnostic::error(
-                        "LCL-R004",
-                        span,
-                        format!("The package has no file `{path}`. Check the path, which is relative to the document's folder."),
-                    ));
-                }
+            let Some((path, span)) = text(view, "source") else {
+                continue;
+            };
+            if let Some(problem) = leaves_package(path) {
+                self.diagnostics.push(Diagnostic::error(
+                    "LCL-R003",
+                    span,
+                    format!("`{path}` {problem}. A path is relative to the document's folder and stays inside it."),
+                ));
+            } else if let Some(package) = package
+                && !package.contains(path)
+            {
+                self.diagnostics.push(Diagnostic::error(
+                    "LCL-R004",
+                    span,
+                    format!("The package has no file `{path}`. Check the path, which is relative to the document's folder."),
+                ));
             }
         }
     }

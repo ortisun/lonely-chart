@@ -265,7 +265,7 @@ pub static IMAGE: ObjectSchema = ObjectSchema {
     fields: &[
         required("id", Type::Identifier),
         required("kind", Type::Choice(VIEW_KINDS)),
-        required("asset", Type::Path),
+        required("source", Type::Path),
         optional("appearances", Type::List(&Type::Object(&IMAGE_APPEARANCE))),
     ],
 };
@@ -286,7 +286,7 @@ pub static STORY: ObjectSchema = ObjectSchema {
         optional("audience", Type::Text),
         optional("loop", Type::Boolean),
         optional("objectives", Type::List(&Type::Object(&OBJECTIVE))),
-        optional("scenes", Type::List(&Type::Object(&SCENE))),
+        required("scenes", Type::List(&Type::Object(&SCENE))),
     ],
 };
 

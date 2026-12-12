@@ -27,6 +27,7 @@ synonyms for them. The entries are in alphabetical order.
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Chrome DevTools Protocol | The messages over a WebSocket by which a program drives Google Chrome: opens pages, runs scripts in them and hears what they report. The browser playthrough drives Chrome with it ([the runtime and the player](../architecture/runtime-and-player.md#the-browser-playthrough)). |
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
+| Color of the theme | One of the twelve words a document may write for a color, such as `muted` or `blue`, drawn in the color of the theme the player shows. They are in `libraries/themes/colors.json`; another word is `LCL-S014` ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
@@ -100,6 +101,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Color of the theme. |
 | 2026-12-11 | Frame of a group, group and pan ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | Provisional fixture. |
 | 2026-12-11 | Showroom: at the root of the development server and as one offline file. |

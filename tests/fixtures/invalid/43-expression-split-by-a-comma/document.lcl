@@ -1,0 +1,19 @@
+lcl: 1.0
+document:
+  id: split-expression
+  title: An expression that a comma split in two
+  language: en
+
+model:
+  entities:
+    - {id: box, title: Box}
+  signals:
+    - {id: width, value: =200}
+
+views:
+  - id: board
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      # In a list a comma ends an element, so this point reads `=max(width` and `120)`.
+      - {entity: box, shape: rectangle, at: [=max(width, 120), 490], size: [200, 100]}

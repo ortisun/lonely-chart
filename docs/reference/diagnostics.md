@@ -179,13 +179,13 @@ error LCL-P004 at 1:1: Directives are not part of LCL. The version of the langua
 
 ### `LCL-P005` A document marker is refused
 
-`---` or `...` at the start of a line marks the start or the end of a YAML document. A file of LCL holds one document.
+`---` or `...` at the start of a line marks the start or the end of a YAML document. A file of LCL holds one document, and needs no marker.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Stage** | parse |
-| **Fixture** | [fixture 15](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/15-several-documents) |
+| **Fixture** | [fixture 15](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/15-several-documents), and [fixture 41](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/41-marker-before-the-document) for a marker before the document |
 | **Since** | 2026-12-11, [the parser spike](../verification/2026-12-11-the-parser-spike.md) |
 
 **Why.** One file is one document, so a path names one document and a diagnostic names one file ([design 3, decision 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The parser stops at the marker, so the second document adds no other diagnostic.
@@ -202,7 +202,22 @@ lcl: 1.0
 error LCL-P005 at 4:1: A file holds one document. Move the document after `---` into a file of its own.
 ```
 
-**What to do.** Move the text after the marker into a file of its own.
+A marker before the document separates nothing, and the message says so:
+
+```yaml
+---
+lcl: 1.0
+document:
+  id: example
+  title: An example
+```
+
+```text
+error LCL-P005 at 1:1: An LCL file needs no `---` before its document. Remove it.
+  fix: remove it
+```
+
+**What to do.** Move the text after the marker into a file of its own. A marker before the document is removed, as the fix does.
 
 ### `LCL-P006` A complex key is refused
 
@@ -690,7 +705,25 @@ error LCL-S004 at 5:3: `document` has no key `langauge`. Did you mean `language`
   fix: replace it with `language`
 ```
 
-**What to do.** Correct the key, or remove it. When a known key is close, the message names it and the fix writes it.
+A key that was renamed is named by its new name, with a fix, and the new key is not reported as missing as well. An image view named its file `asset` until every view backed by a file took `source`:
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: screen
+    kind: image
+    asset: screen.png
+```
+
+```text
+error LCL-S004 at 8:5: `view` has no key `asset`. The key is now `source`.
+  fix: replace it with `source`
+```
+
+**What to do.** Correct the key, or remove it. When a known key is close, or the key was renamed, the message names it and the fix writes it.
 
 ### `LCL-S005` A required key is missing
 
@@ -719,7 +752,7 @@ model:
 error LCL-S005 at 7:7: `id` is missing, and every entity needs it.
 ```
 
-**What to do.** Add the key. An appearance on a canvas also needs one of `entity`, `relation` or `id`, to say what it shows.
+**What to do.** Add the key. An appearance on a canvas also needs one of `entity`, `relation` or `id`, to say what it shows. A story needs `scenes`, since a story without one plays nothing.
 
 ### `LCL-S006` A value has the wrong type
 
@@ -781,8 +814,10 @@ stories:
 ```
 
 ```text
-error LCL-S007 at 10:19: `wait` takes a duration with its unit, and `800` has none. Write `800ms` or `0.8s`.
+error LCL-S007 at 10:19: `wait` takes a duration with its unit, and `800` has none. Write `800ms` for milliseconds or `800s` for seconds.
 ```
+
+The message offers the two readings of the number, not one value written two ways, because which one the author meant is what is not certain. There is no fix for the same reason.
 
 **What to do.** Add the unit: `ms` or `s` for a duration, `deg` for an angle.
 
@@ -869,6 +904,7 @@ document:
 stories:
   - id: main
     loop: yes
+    scenes: []
 ```
 
 ```text
@@ -979,6 +1015,68 @@ error LCL-S013 at 15:74: The frame of a group is a rectangle, so its `shape` can
 ```
 
 **What to do.** Remove the key, or give it to the members. For the frame, write `shape: rectangle`, as the fix does, or leave `shape` out for a group without a frame.
+
+### `LCL-S014` A color is not a color of the theme
+
+A color field holds a word that is not one of the colors of the theme, such as `grey`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Fixture** | [fixture 42](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/42-color-not-of-the-theme) |
+| **Since** | 2026-12-11 |
+
+**Why.** A color is a quoted hexadecimal or one of twelve words of the theme, which the player draws in the colors of the current theme: `foreground`, `background`, `muted`, `accent`, and the categorical palette `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and `gray` ([`libraries/themes/colors.json`](https://github.com/ortisun/lonely-chart/tree/develop/libraries/themes/colors.json)). Any other word would reach the drawing as written, where the browser draws nothing for it. A hexadecimal color has no second form, such as `rgb(...)`, so a plain word is never a color of CSS by accident ([design 3, question 4](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: box, shape: rectangle, stroke: grey}
+```
+
+```text
+error LCL-S014 at 9:45: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.
+```
+
+**What to do.** Write one of the words, such as `gray`, or a quoted hexadecimal color, such as `"#6B7280"`. There is no fix, because the color meant is not certain.
+
+### `LCL-S015` An expression in a list is split by a comma
+
+An element of a list `[...]` starts with `=` and opens a parenthesis that it does not close, because a comma inside the expression ended the element.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Stage** | schema |
+| **Fixture** | [fixture 43](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/43-expression-split-by-a-comma) |
+| **Since** | 2026-12-11 |
+
+**Why.** In a flow list a comma ends an element, so `[=max(width, 120), 490]` is three elements, `=max(width`, `120)` and `490`. Without this diagnostic the field would only say that it takes two numbers and has three. A quoted expression is still an expression, because the field, not the spelling, decides the type ([design 3, decision 8](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: box, shape: rectangle, at: [=max(400, 120), 490]}
+```
+
+```text
+error LCL-S015 at 9:42: `=max(400` opens a parenthesis that it does not close: in a list, a comma ends an element, so the expression was split. Quote the expression, as `"=max(400, 120)"`.
+```
+
+**What to do.** Quote the expression, as the message writes it: `at: ["=max(400, 120)", 490]`. When the parenthesis is never closed, close it as well.
 
 ## Resolution: `LCL-R`
 
@@ -1142,12 +1240,12 @@ views:
     source: ../../secrets/payment.mmd
   - id: screen
     kind: image
-    asset: /etc/hosts
+    source: /etc/hosts
 ```
 
 ```text
 error LCL-R003 at 8:13: `../../secrets/payment.mmd` leaves the package. A path is relative to the document's folder and stays inside it.
-error LCL-R003 at 11:12: `/etc/hosts` is an absolute path. A path is relative to the document's folder and stays inside it.
+error LCL-R003 at 11:13: `/etc/hosts` is an absolute path. A path is relative to the document's folder and stays inside it.
 ```
 
 **What to do.** Copy the file into the folder of the document, or a folder under it, and write the path from there.
@@ -1630,6 +1728,7 @@ warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transi
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | `LCL-S014` and `LCL-S015` added. `LCL-P005` says to remove a marker before the document, with a fix; `LCL-S007` offers the two readings of a number without its unit; `LCL-S005` covers `scenes`, now required in a story. |
 | 2026-12-11 | Groups and pan: `LCL-S013`, `LCL-R007`, `LCL-V004`, `LCL-V005` and the warning `LCL-L002` ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | `LCL-P017`: a document reports at most 100 diagnostics, and says how many more it has. |
 | 2026-12-11 | `LCL-P012` is given from the size of a file, before it is read. |

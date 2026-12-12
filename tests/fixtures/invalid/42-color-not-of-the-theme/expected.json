@@ -1,0 +1,21 @@
+{
+  "summary": "A color is a quoted hexadecimal or one of the words of the theme. Another word is an error, because the browser would draw nothing for it. There is no fix, because the color meant is not certain.",
+  "diagnostics": [
+    {
+      "code": "LCL-S014",
+      "severity": "error",
+      "message": "`stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `\"#6B7280\"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.",
+      "span": {
+        "start": {
+          "line": 18,
+          "column": 83
+        },
+        "end": {
+          "line": 18,
+          "column": 87
+        },
+        "text": "grey"
+      }
+    }
+  ]
+}

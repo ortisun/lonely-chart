@@ -4,7 +4,7 @@
     {
       "code": "LCL-S007",
       "severity": "error",
-      "message": "`duration` takes a duration with its unit, and `800` has none. Write `800ms` or `0.8s`.",
+      "message": "`duration` takes a duration with its unit, and `800` has none. Write `800ms` for milliseconds or `800s` for seconds.",
       "span": {
         "start": {
           "line": 28,

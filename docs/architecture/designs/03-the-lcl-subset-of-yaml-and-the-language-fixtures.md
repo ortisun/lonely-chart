@@ -368,3 +368,13 @@ fixtures, each on its own branch.
     `as` in an import, `version` in `document`, and a `component` written `alias.identifier`
     ([decision record 12](../decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md),
     proposed).
+*   **2026-12-11.** The answers to the questions of section 6 are built
+    ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
+    Fixture 22's message offers the two readings of `800`, `800ms` and `800s`; fixture 07's
+    comment says which reader of YAML takes what; fixture 24 gains a scene, since `scenes`
+    is required in a story. Fixture 41, `41-marker-before-the-document`, gives `LCL-P005`
+    with a fix that removes the marker; fixture 42, `42-color-not-of-the-theme`, gives the new
+    `LCL-S014` for `grey`; fixture 43, `43-expression-split-by-a-comma`, gives the new
+    `LCL-S015`. A color is a quoted hexadecimal or one of twelve words of the theme, in
+    `libraries/themes/colors.json`, which the renderer resolves. An image view names its file
+    with `source`, and `asset` gets `LCL-S004` with `source` as its fix.

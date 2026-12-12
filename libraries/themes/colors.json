@@ -1,0 +1,15 @@
+{
+  "$description": "The words a document may write for a color, each with the path under `color` of the token it names in the current theme. The compiler accepts exactly these words, and the renderer resolves them. They are the names of the colors of the animation engine.",
+  "foreground": "text.default",
+  "background": "canvas",
+  "muted": "text.muted",
+  "accent": "accent",
+  "blue": "category.blue",
+  "orange": "category.orange",
+  "teal": "category.teal",
+  "vermilion": "category.vermilion",
+  "purple": "category.purple",
+  "sky": "category.sky",
+  "yellow": "category.yellow",
+  "gray": "category.gray"
+}

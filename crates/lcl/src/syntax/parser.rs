@@ -217,11 +217,26 @@ impl<'a> Parser<'a> {
             } else if indent == 0 && is_marker(rest) {
                 self.emit(TokenKind::DocumentMarker, start, start + 3);
                 let marker = &rest[..3];
-                self.report(Diagnostic::error(
-                    "LCL-P005",
-                    Span::new(start, start + 3),
-                    format!("A file holds one document. Move the document after `{marker}` into a file of its own."),
-                ));
+                if self.content_seen {
+                    self.report(Diagnostic::error(
+                        "LCL-P005",
+                        Span::new(start, start + 3),
+                        format!("A file holds one document. Move the document after `{marker}` into a file of its own."),
+                    ));
+                } else {
+                    // Before the document, a marker separates nothing: the file still holds
+                    // one document, and removing the marker is the whole fix.
+                    self.report(
+                        Diagnostic::error(
+                            "LCL-P005",
+                            Span::new(start, start + 3),
+                            format!(
+                                "An LCL file needs no `{marker}` before its document. Remove it."
+                            ),
+                        )
+                        .with_fix(""),
+                    );
+                }
                 if self.content_seen {
                     self.end = line;
                     return None;

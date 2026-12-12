@@ -26,13 +26,11 @@ fn the_schema_does_not_run_after_a_parse_error() {
 
 #[test]
 fn the_same_text_is_a_different_value_in_two_fields() {
-    let source =
-        "lcl: 1.0\ndocument:\n  id: x\n  title: no\nstories:\n  - id: main\n    loop: false\n";
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: no\nstories:\n  - id: main\n    loop: false\n    scenes: []\n";
     assert!(lcl::check(source).is_empty());
     let refused = source.replace("loop: false", "loop: no");
     assert_eq!(lcl::check(&refused)[0].fix.as_deref(), Some("false"));
-    let source =
-        "lcl: 1.0\ndocument:\n  id: x\n  title: no\nstories:\n  - id: main\n    loop: maybe\n";
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: no\nstories:\n  - id: main\n    loop: maybe\n    scenes: []\n";
     let diagnostics = lcl::check(source);
     assert_eq!(diagnostics[0].code, "LCL-S010");
     assert_eq!(diagnostics[0].fix, None);

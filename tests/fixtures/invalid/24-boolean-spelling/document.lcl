@@ -4,7 +4,22 @@ document:
   title: A story that plays in a loop
   language: en
 
+model:
+  entities:
+    - {id: sign, title: Welcome}
+
+views:
+  - id: hall
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: sign, shape: rectangle, at: [860, 490], size: [200, 100]}
+
 stories:
   - id: main
     audience: visitor
     loop: yes
+    scenes:
+      - id: welcome
+        view: hall
+        actions: []

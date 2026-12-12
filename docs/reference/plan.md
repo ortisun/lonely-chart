@@ -90,7 +90,7 @@ view.
 |---|---|---|
 | `id` | string | The identifier of the view |
 | `kind` | string | `canvas`, `mermaid` or `image` |
-| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `source` or `asset`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
+| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
 
 ### An appearance
@@ -115,7 +115,7 @@ LCL.
 | A duration: `1.2s` | A number of milliseconds: `1200` |
 | A point, a size, a region or a range: `[200, 480]` | An array of numbers: `[200, 480]` |
 | An expression: `=height * 2` | A string: `"=height * 2"` |
-| A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"` |
+| A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"`. A color stays as written, `"#E8F1FD"` or a word of the theme such as `"accent"`, which the renderer draws in the color of its theme (`COLOR_WORDS` of `@lonely-chart/visual-runtime`) |
 
 A number without a fraction is written as an integer: `560`, not `560.0`.
 
@@ -203,6 +203,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | An image view names its file with `source`, as every view backed by a file does. A color in `properties` is kept as written, a hexadecimal or a word of the theme, which the player resolves. |
 | 2026-12-11 | Groups and pan: `members` of an appearance, the action `pan`, and a zoom framed where its targets are when it ends ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The properties of a view and of an appearance take the order of the schema, so a document and its formatted text give the same plan; found by the fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | `components` also holds the components of imported libraries that entities name, under their qualified identifier ([the libraries](libraries.md)). |
