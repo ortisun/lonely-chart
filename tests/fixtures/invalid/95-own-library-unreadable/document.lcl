@@ -1,0 +1,36 @@
+lcl: 1.0
+document:
+  id: own-library-unreadable
+  title: A library of the author's own that is not text
+  language: en
+
+# The file of the library holds a byte that is not UTF-8, so it cannot be read.
+imports:
+  - library: acme/billing
+    version: 0.2.0
+
+model:
+  entities:
+    - {id: bill, title: The bill, component: billing.invoice}
+
+views:
+  - id: desk
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: bill, at: [760, 480], size: [400, 120]}
+
+stories:
+  - id: a-bill-is-paid
+    audience: student
+    objectives:
+      - id: see-the-life-of-a-bill
+        statement: See a bill go from its draft to paid.
+    scenes:
+      - id: paid
+        view: desk
+        covers: [see-the-life-of-a-bill]
+        actions:
+          - reveal: bill
+          - set-state: {target: bill, state: sent, duration: 600ms}
+          - set-state: {target: bill, state: paid, duration: 600ms}

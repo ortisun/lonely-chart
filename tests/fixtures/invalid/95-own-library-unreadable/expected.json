@@ -1,0 +1,21 @@
+{
+  "summary": "The file of the library is not UTF-8, so it cannot be read, and the import says why.",
+  "diagnostics": [
+    {
+      "code": "LCL-R043",
+      "severity": "error",
+      "message": "The file `libraries/acme/billing/library.lcl` of the library `acme/billing` cannot be read: it is not UTF-8 from byte 48 on; save it as UTF-8.",
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 14
+        },
+        "end": {
+          "line": 9,
+          "column": 26
+        },
+        "text": "acme/billing"
+      }
+    }
+  ]
+}

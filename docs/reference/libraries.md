@@ -28,7 +28,7 @@ not listed is `LCL-V001`.
 
 | Key | Type | Required | What it is |
 |---|---|---|---|
-| `library` | Text | Yes, for a library | The name of the library, such as `lonely-chart/networking`. A name the compiler does not hold is `LCL-R005` |
+| `library` | Text | Yes, for a library | The name of the library, such as `lonely-chart/networking`, or `acme/billing` for a library of the author's own. A name the compiler does not hold, or a library of the author's own the story's folder does not hold, is `LCL-R005` |
 | `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version the document is written for. The library satisfies it with the same major version, the same minor version while the major is 0, and no older version; otherwise `LCL-R006` |
 | `as` | Identifier | No | The alias the components are named with. Without it, the part of the name after the last `/`. An alias is an identifier of the document, so it cannot also name an entity or a second import (`LCL-R002`) |
 | `theme` | Text | No | The name of a theme. Checked for its shape only; the player follows the system's light or dark appearance whatever a document imports |
@@ -38,6 +38,14 @@ as `networking.packet`. The plan holds the components of a library that entities
 after the document's own components, with the same qualified identifier
 ([the plan](plan.md)). A library is an LCL document with only `document`, whose `version` is
 the library's version, and `components`.
+
+A `library` whose owner, the part before the `/`, is not `lonely-chart` names a library of
+the author's own, such as `acme/billing`: lowercase letters, digits and hyphens in each
+part, at most 64 bytes each. It is read from the story's folder at
+`libraries/<owner>/<name>/library.lcl`, has the same form, and its `document.id` is the part
+after the `/`. It is not listed on this page, which lists the official libraries
+([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md),
+[decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ## `lonely-chart/kubernetes` 0.1.0
 
@@ -126,6 +134,7 @@ sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Libraries of the author's own, named `<owner>/<name>` and read from the story's folder ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `lonely-chart/kubernetes` 0.1.0, with `pod` and `container`, for Kubernetes Internals. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |
 | 2026-12-11 | First written, with `lonely-chart/networking` 0.1.0 and its component `packet`. |

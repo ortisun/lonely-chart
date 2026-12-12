@@ -1,10 +1,13 @@
-//! The official libraries of components, which a document imports by name.
+//! The libraries of components, which a document imports by name.
 //!
 //! A library is an LCL document that holds only `document`, with its version, and
 //! `components`. The official ones live in `libraries/components/` and are compiled into the
 //! compiler, so that an import resolves the same way on the command line and in a browser,
-//! and with no file to read. A document imports one under an alias and names its components
-//! with the alias, as `networking.packet` (design 1, decision 3).
+//! and with no file to read. A library of the author's own is named `<owner>/<name>` with an
+//! owner other than `lonely-chart`, and lives in the story's folder at
+//! `libraries/<owner>/<name>/library.lcl`, read through the package like a Mermaid file
+//! (decision record 31). A document imports either kind under an alias and names its
+//! components with the alias, as `networking.packet` (design 1, decision 3).
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\n\
@@ -19,8 +22,26 @@
 //! assert_eq!(library.version().as_deref(), Some("0.1.0"));
 //! ```
 
+use std::collections::BTreeMap;
+
+use crate::diagnostic::{Diagnostic, Severity};
+use crate::resolution::{Package, Text};
 use crate::span::Span;
 use crate::syntax::{Node, SyntaxTree, parse};
+
+/// The owner of the official libraries. An import of a name with this owner is found only
+/// among the libraries compiled into the compiler.
+pub const OFFICIAL_OWNER: &str = "lonely-chart";
+
+/// The name of the file of a library, in its folder and in its bundle.
+pub const FILE: &str = "library.lcl";
+
+/// The largest text of a library of the author's own, in bytes. The official ones hold a
+/// few kilobytes.
+pub const MAX_BYTES: usize = 1024 * 1024;
+
+/// The longest part of the name of a library, in bytes.
+const MAX_PART: usize = 64;
 
 /// An official library: its name and its source text.
 #[derive(Debug)]
@@ -43,7 +64,12 @@ impl Library {
     /// The identifiers of its components, in the order written.
     #[must_use]
     pub fn components(&self) -> Vec<String> {
-        let tree = parse(self.source);
+        Self::components_of(self.source)
+    }
+
+    /// The identifiers of the components of the library whose text is `source`.
+    pub(crate) fn components_of(source: &str) -> Vec<String> {
+        let tree = parse(source);
         tree.root
             .get("components")
             .and_then(Node::items)
@@ -70,6 +96,262 @@ pub static OFFICIAL: &[Library] = &[
 #[must_use]
 pub fn find(name: &str) -> Option<&'static Library> {
     OFFICIAL.iter().find(|library| library.name == name)
+}
+
+/// True when `name` is the name of a library of the author's own: an owner and a name joined
+/// by `/`, each a lowercase letter followed by lowercase letters, digits and hyphens, of at
+/// most 64 bytes, and an owner other than [`OFFICIAL_OWNER`].
+///
+/// ```
+/// use lcl::library::is_own;
+///
+/// assert!(is_own("acme/billing"));
+/// assert!(is_own("acme/billing-2"));
+/// assert!(!is_own("lonely-chart/billing")); // the owner of the official libraries
+/// assert!(!is_own("Acme/Billing")); // lowercase only
+/// assert!(!is_own("billing")); // no owner
+/// assert!(!is_own("acme/billing/v2")); // three parts
+/// ```
+#[must_use]
+pub fn is_own(name: &str) -> bool {
+    let Some((owner, own)) = name.split_once('/') else {
+        return false;
+    };
+    owner != OFFICIAL_OWNER && is_part(owner) && is_part(own)
+}
+
+fn is_part(part: &str) -> bool {
+    part.len() <= MAX_PART
+        && part
+            .bytes()
+            .next()
+            .is_some_and(|first| first.is_ascii_lowercase())
+        && part
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
+/// The path of a library of the author's own in a story's folder.
+///
+/// ```
+/// assert_eq!(lcl::library::path_of("acme/billing"), "libraries/acme/billing/library.lcl");
+/// ```
+#[must_use]
+pub fn path_of(name: &str) -> String {
+    format!("libraries/{name}/{FILE}")
+}
+
+/// The name of the library of the author's own whose file is at `path`: a path whose last
+/// four parts are `libraries`, an owner, a name and `library.lcl`. Separators of Windows are
+/// read as `/`.
+///
+/// ```
+/// use lcl::library::name_at;
+///
+/// assert_eq!(name_at("story/libraries/acme/billing/library.lcl").as_deref(), Some("acme/billing"));
+/// assert_eq!(name_at("libraries/acme/billing/library.lcl").as_deref(), Some("acme/billing"));
+/// assert_eq!(name_at("libraries/acme/billing/other.lcl"), None);
+/// assert_eq!(name_at("libraries/lonely-chart/networking/library.lcl"), None);
+/// ```
+#[must_use]
+pub fn name_at(path: &str) -> Option<String> {
+    let path = path.replace('\\', "/");
+    let mut parts = path.rsplit('/');
+    let (file, own, owner, folder) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+    let name = format!("{owner}/{own}");
+    (file == FILE && folder == "libraries" && is_own(&name)).then_some(name)
+}
+
+/// Check the text of a library of the author's own named `name`: the diagnostics the
+/// compiler gives for it as a document, then `LCL-R044` for what a library may not be. A
+/// library holds only `lcl`, `document` and `components`, its `document` has a `version`,
+/// and its `document.id` is the part of its name after the `/`. The spans are in `source`.
+///
+/// ```
+/// let library = "lcl: 1.0\ndocument: {id: billing, title: Billing, version: 0.1.0}\n\
+///                components:\n  - {id: invoice, title: Invoice, states: [{name: draft}]}\n";
+/// assert!(lcl::library::check("acme/billing", library).is_empty());
+///
+/// let codes: Vec<&str> = lcl::library::check("acme/payments", library)
+///     .iter()
+///     .map(|diagnostic| diagnostic.code)
+///     .collect();
+/// assert_eq!(codes, ["LCL-R044"]); // the id is not `payments`
+/// ```
+#[must_use]
+pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
+    let tree = parse(source);
+    let mut form = Vec::new();
+    let mut keys = false;
+    for entry in tree.root.entries().unwrap_or_default() {
+        let key = entry.key.name.as_str();
+        let message = match key {
+            "lcl" | "document" | "components" => continue,
+            "imports" => "A library imports no library, and this one holds `imports`. Declare the components it needs in it, or import both libraries in the story.".to_owned(),
+            _ => format!("A library holds only `document` and `components`, and this one holds `{key}`. Move `{key}` into the story that imports the library."),
+        };
+        keys = true;
+        form.push(Diagnostic::error("LCL-R044", entry.key.span, message));
+    }
+    let own = name.rsplit('/').next().unwrap_or(name);
+    if let Some(document) = tree.root.get("document") {
+        if document.get("version").is_none() {
+            form.push(Diagnostic::error(
+                "LCL-R044",
+                document.span,
+                "A library has a `version` in its `document`, which an import asks for. Write `version: 0.1.0` for its first one.".to_owned(),
+            ));
+        }
+        if let Some((id, span)) = document
+            .get("id")
+            .and_then(|id| Some((id.scalar()?.value.as_str(), id.span)))
+            && id != own
+        {
+            form.push(Diagnostic {
+                fix: Some(own.to_owned()),
+                ..Diagnostic::error(
+                    "LCL-R044",
+                    span,
+                    format!("Its id is `{id}`, and a library named `{name}` has the id `{own}`, the part of its name after the `/`."),
+                )
+            });
+        }
+    }
+    // A key a library may not hold is reported alone: compiling an import, a model or a story
+    // of a library would report what it cannot read rather than what it may not hold.
+    let mut diagnostics = if keys {
+        Vec::new()
+    } else {
+        crate::check(source)
+    };
+    diagnostics.extend(form);
+    crate::diagnostic::sort(&mut diagnostics);
+    diagnostics
+}
+
+/// A library of the author's own, read from a story's folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Own {
+    /// The name an import writes, such as `acme/billing`.
+    pub name: String,
+    /// Its text.
+    pub source: String,
+}
+
+impl Own {
+    /// The version of the library, from its `document.version`.
+    #[must_use]
+    pub fn version(&self) -> Option<String> {
+        let tree = parse(&self.source);
+        let version = tree.root.get("document")?.get("version")?.scalar()?;
+        Some(version.value.clone())
+    }
+}
+
+/// What reading a library of the author's own gave.
+#[derive(Clone, Debug)]
+pub(crate) enum Shelved {
+    /// The library, read and checked.
+    Read(Own),
+    /// The story's folder does not hold it: the resolution pass reports `LCL-R005`.
+    Missing,
+    /// It could not be read or has a problem, already reported.
+    Reported,
+}
+
+/// The libraries of the author's own that a document imports, read from its package, by
+/// name.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Shelf {
+    own: BTreeMap<String, Shelved>,
+}
+
+impl Shelf {
+    /// What reading the library of this name gave, or None when it is not one of the
+    /// author's own the document imports.
+    pub fn get(&self, name: &str) -> Option<&Shelved> {
+        self.own.get(name)
+    }
+}
+
+/// Read every library of the author's own that the document imports from `package`, with
+/// `LCL-R043` for one that cannot be read and `LCL-R044` for one that has a problem, at the
+/// import's name, and `LCL-R045` for one this compiler was not given. Without a package, none
+/// can be read.
+pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf, Vec<Diagnostic>) {
+    let mut shelf = Shelf::default();
+    let mut diagnostics = Vec::new();
+    for import in tree
+        .root
+        .get("imports")
+        .and_then(Node::items)
+        .unwrap_or_default()
+    {
+        let Some(written) = import.get("library") else {
+            continue;
+        };
+        let Some(name) = written.scalar().map(|scalar| scalar.value.as_str()) else {
+            continue;
+        };
+        if !is_own(name) || shelf.own.contains_key(name) {
+            continue;
+        }
+        let path = path_of(name);
+        let not_read = |why: String| {
+            Diagnostic::error(
+                "LCL-R043",
+                written.span,
+                format!("The file `{path}` of the library `{name}` cannot be read: {why}."),
+            )
+        };
+        let shelved = match package {
+            None => {
+                diagnostics.push(Diagnostic::error(
+                    "LCL-R045",
+                    written.span,
+                    format!("The library `{name}` was not read: this compiler was given the document without its folder, which holds `{path}`. `lonely-chart validate` reads it."),
+                ));
+                Shelved::Reported
+            }
+            Some(package) if !package.contains(&path) => Shelved::Missing,
+            Some(package) => match package.text(&path, MAX_BYTES) {
+                Text::Refused(why) => {
+                    diagnostics.push(not_read(why));
+                    Shelved::Reported
+                }
+                Text::NotGiven => {
+                    diagnostics.push(Diagnostic::error(
+                        "LCL-R045",
+                        written.span,
+                        format!("The library `{name}` was not read here: this compiler was given the path of `{path}` and not its text. `lonely-chart validate` reads it."),
+                    ));
+                    Shelved::Reported
+                }
+                Text::Read(source) => match check(name, &source)
+                    .into_iter()
+                    .find(|diagnostic| diagnostic.severity == Severity::Error)
+                {
+                    Some(problem) => {
+                        let line = crate::span::LineIndex::new(&source)
+                            .position(&source, problem.span.start)
+                            .line;
+                        diagnostics.push(Diagnostic::error(
+                            "LCL-R044",
+                            written.span,
+                            format!("The library `{name}` has a problem at line {line} of `{path}`, {}: {} Run `lonely-chart validate {path}`.", problem.code, problem.message),
+                        ));
+                        Shelved::Reported
+                    }
+                    None => Shelved::Read(Own {
+                        name: name.to_owned(),
+                        source,
+                    }),
+                },
+            },
+        };
+        shelf.own.insert(name.to_owned(), shelved);
+    }
+    (shelf, diagnostics)
 }
 
 /// True when a library at version `held` gives what an import that asks for `asked` needs:
@@ -108,12 +390,12 @@ fn numbers(version: &str) -> Option<[u64; 3]> {
     parts.next().is_none().then_some(numbers)
 }
 
-/// A library a document imports, found among the official ones.
+/// A library a document imports, found among the official ones or read from its folder.
 pub(crate) struct Imported {
     /// The alias its components are named with: `as`, otherwise the last part of the name.
     pub alias: String,
-    /// The library.
-    pub library: &'static Library,
+    /// The name of the library, such as `lonely-chart/networking`.
+    pub name: String,
     /// The parsed source of the library.
     pub tree: SyntaxTree,
     /// The span of the library's name in the document.
@@ -140,21 +422,27 @@ pub(crate) fn alias<'a>(import: &'a Node, name: &'a str) -> &'a str {
     )
 }
 
-/// The libraries a document imports that are official ones. An import of a library that does
-/// not exist is left out; the resolution pass reports it.
-pub(crate) fn imported(root: &Node) -> Vec<Imported> {
+/// The libraries a document imports: the official ones, and those of the author's own that
+/// `shelf` read. An import of a library that does not exist or was not read is left out; the
+/// resolution pass reports it.
+pub(crate) fn imported(root: &Node, shelf: &Shelf) -> Vec<Imported> {
     root.get("imports")
         .and_then(Node::items)
         .unwrap_or_default()
         .iter()
         .filter_map(|import| {
-            let name = import.get("library")?;
-            let library = find(&name.scalar()?.value)?;
+            let written = import.get("library")?;
+            let name = written.scalar()?.value.as_str();
+            let source = match (find(name), shelf.get(name)) {
+                (Some(library), _) => library.source,
+                (None, Some(Shelved::Read(own))) => own.source.as_str(),
+                _ => return None,
+            };
             Some(Imported {
-                alias: alias(import, &name.scalar()?.value).to_owned(),
-                library,
-                tree: parse(library.source),
-                at: name.span,
+                alias: alias(import, name).to_owned(),
+                name: name.to_owned(),
+                tree: parse(source),
+                at: written.span,
             })
         })
         .collect()

@@ -1325,7 +1325,7 @@ error LCL-R004 at 8:13: The package has no file `diagrams/payment.mmd`. Check th
 
 ### `LCL-R005` An import names a library that does not exist
 
-An import names a library that is not among the official libraries the compiler holds.
+An import names a library that is not among the official libraries the compiler holds, or a library of your own that the story's folder does not hold.
 
 | | |
 |---|---|
@@ -1334,7 +1334,7 @@ An import names a library that is not among the official libraries the compiler 
 | **Fixture** | [fixture 32](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/32-unknown-library) |
 | **Since** | 2026-12-11 |
 
-**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)).
+**Why.** A component of a library that is not there would have no states to show. The official libraries are compiled into the compiler, so the answer is the same on the command line and in a browser, and no file is read to find one ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library of your own, named `<owner>/<name>` with an owner other than `lonely-chart`, is looked for in one place only, the story's folder at `libraries/<owner>/<name>/library.lcl`, so that the story finds the same library on every machine and in its bundle ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ```yaml
 lcl: 1.0
@@ -1354,7 +1354,23 @@ error LCL-R005 at 6:14: There is no library `lonely-chart/netwrking`. Did you me
   fix: replace it with `lonely-chart/networking`
 ```
 
-When no name is close, the message lists the libraries:
+When no name is close, the message lists the official libraries:
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: databases
+    version: 1.0.0
+```
+
+```text
+error LCL-R005 at 6:14: There is no library `databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`.
+```
+
+A library of your own names the file it was looked for in ([fixture 93](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/93-own-library-missing)):
 
 ```yaml
 lcl: 1.0
@@ -1367,14 +1383,14 @@ imports:
 ```
 
 ```text
-error LCL-R005 at 6:14: There is no library `acme/databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`.
+error LCL-R005 at 6:14: There is no library `acme/databases`: the story's folder holds no `libraries/acme/databases/library.lcl`. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.
 ```
 
-**What to do.** Correct the name; the fix writes the closest one. A reference through the alias of a misspelled import is not reported until the import is corrected, because it cannot be bound. A library of your own cannot be imported yet: declare its components under `components` in the document.
+**What to do.** Correct the name; the fix writes the closest official one. For a library of your own, put its file where the message says: `lonely-chart unpack <library>.lcpkg <story folder>` writes it there ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). A reference through the alias of an import that names no library is not reported until the import is corrected, because it cannot be bound.
 
 ### `LCL-R006` The version an import asks for is not available
 
-An import asks for a version that the library the compiler holds does not satisfy.
+An import asks for a version that the library the compiler holds, or the library of your own in the story's folder, does not satisfy.
 
 | | |
 |---|---|
@@ -1399,7 +1415,7 @@ imports:
 error LCL-R006 at 7:14: `lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.0. Ask for `0.1.0`, and check the library's history for what changed.
 ```
 
-**What to do.** Ask for the version the message names, then check the document against the library's history in its README: a component or a state the document uses may differ. There is no fix, because an older version may lack what the document was written for.
+**What to do.** Ask for the version the message names, then check the document against the library's history in its README: a component or a state the document uses may differ. For a library of your own, the message says `the library in the story's folder is at version …`, and you may instead unpack the version the story was written for. There is no fix, because an older version may lack what the document was written for.
 
 ### `LCL-R007` A group holds what its view does not show
 
@@ -1550,7 +1566,7 @@ error[LCL-R024]: The entry `bomb.png` grows from 10203 to 10485760 bytes, more t
 
 ### `LCL-R025` The manifest of a bundle is missing or refused
 
-The first entry is not `manifest.yaml`, or the manifest is not in the LCL subset of YAML, has a key or a version this lonely-chart does not read, or is of a kind other than `presentation`.
+The first entry is not `manifest.yaml`, or the manifest is not in the LCL subset of YAML, has a key or a version this lonely-chart does not read, or is of a kind other than `presentation` and `library`. The manifest of a library names a library of your own with `library`, and its document is `library.lcl`; the manifest of a presentation names none.
 
 | | |
 |---|---|
@@ -1570,7 +1586,7 @@ error[LCL-R025]: The archive does not start with `manifest.yaml`. Write it again
 
 ### `LCL-R026` The manifest of a bundle disagrees with its files
 
-The manifest lists a file the archive does not hold, the archive holds one the manifest does not list, a size or a SHA-256 differs, or the document imports a library the manifest does not lock. When packing, a file the document names was not given.
+The manifest lists a file the archive does not hold, the archive holds one the manifest does not list, a size or a SHA-256 differs, or the document imports a library the manifest does not lock. The lock of a library of your own has the SHA-256 of the file the bundle holds, and the manifest of a library locks none. When packing, a file the document names, or a library of your own it imports, was not given.
 
 | | |
 |---|---|
@@ -1590,7 +1606,7 @@ error[LCL-R026]: The SHA-256 of `diagrams/payment.mmd` is not the one the manife
 
 ### `LCL-R027` A file of a bundle is of a kind or content a bundle refuses
 
-A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg` or a `.png`, or its content is not what its kind says: a PNG whose bytes are not a PNG or that declares more than 40 million pixels, or a text file that is not UTF-8 or holds a NUL.
+A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg`, a `.png`, or a library: `library.lcl`, or `libraries/<owner>/<name>/library.lcl` beside a document, or its content is not what its kind says: a PNG whose bytes are not a PNG or that declares more than 40 million pixels, or a text file that is not UTF-8 or holds a NUL.
 
 | | |
 |---|---|
@@ -1602,7 +1618,7 @@ A file is not `manifest.yaml`, `document.lcl`, a `.mmd`, an `.svg` or a `.png`, 
 **Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
 
 ```text
-error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, and `.mmd`, `.svg` and `.png` files.
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, `document.lcl`, `.mmd`, `.svg` and `.png` files, and libraries at `libraries/<owner>/<name>/library.lcl`.
   --> r027.lcpkg: run.exe
 ```
 
@@ -1630,7 +1646,7 @@ error[LCL-R028]: The SVG `logo.svg` is refused: it holds the element `script`. A
 
 ### `LCL-R029` A bundle holds a file its document does not name
 
-The bundle holds a file that no `source` of the document names.
+The bundle holds a file that no `source` of the document names and that is not a library of your own it imports, or the bundle of a library holds a file beside `library.lcl`.
 
 | | |
 |---|---|
@@ -1710,7 +1726,7 @@ error[LCL-R032]: The file `screens/login.png` cannot be packed: `linked/screens/
 
 ### `LCL-R033` A file a view draws cannot be read
 
-The file a Mermaid view names is in the package but cannot be read as its text: it is larger than 1 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, or a part of its path is a symbolic link.
+The file a Mermaid view names is in the package but cannot be read as its text: it is larger than 1 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it, such as `Diagrams/flow.mmd` for a folder `diagrams`.
 
 | | |
 |---|---|
@@ -1719,7 +1735,7 @@ The file a Mermaid view names is in the package but cannot be read as its text: 
 | **Fixture** | [fixture 84](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/84-mermaid-file-not-text) |
 | **Since** | 2026-12-12 |
 
-**Why.** The compiler reads a foreign file as data before anything else, and reads no more than its limit. It follows no link, so a link planted in a folder from someone else cannot make it read a file outside the folder ([design 23](../architecture/designs/23-mermaid-views.md), decision 15).
+**Why.** The compiler reads a foreign file as data before anything else, and reads no more than its limit. It follows no link, so a link planted in a folder from someone else cannot make it read a file outside the folder ([design 23](../architecture/designs/23-mermaid-views.md), decision 15). It reads each part of the path as the folder writes it, so a story that macOS or Windows read, blind to case, is read the same on Linux.
 
 **What to do.** Save the file as UTF-8, keep it under 1 MiB, and put the file itself in the folder in place of a link. Fixture 84 gives:
 
@@ -2056,6 +2072,83 @@ The compiler was given the path of a Mermaid file and not its text, as a browser
 ```text
 warning[LCL-R042]: The Mermaid file `flow.mmd` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `node` and `edge` are not checked. `lonely-chart validate` reads it.
 ```
+
+### `LCL-R043` The file of a library of the author's own cannot be read
+
+An import names a library of your own whose file is in the story's folder, and the compiler cannot read it: it is not UTF-8, holds a NUL character, passes 1 MiB, is a link, or a folder on its path is written in another case than the name, such as `libraries/Acme/` for `acme/billing`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 95](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/95-own-library-unreadable) |
+| **Since** | 2026-12-12 |
+
+**Why.** A library gives the components, states and transitions the story names. Without its text the compiler cannot check the story or lower its plan, so it is an error. A folder in another case is found by macOS and Windows and not by Linux, so the story would play on one machine and not on the next. The limit of 1 MiB is far above the few kilobytes of a library, and stops a hostile folder from making the compiler read a large file ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+
+```text
+error[LCL-R043]: The file `libraries/acme/billing/library.lcl` of the library `acme/billing` cannot be read: it is not UTF-8 from byte 48 on; save it as UTF-8.
+```
+
+**What to do.** Save the library as UTF-8 text with no NUL, under 1 MiB and as a regular file, in folders named as the library's name is written.
+
+### `LCL-R044` A library of the author's own has a problem
+
+The library of your own that an import names was read, and it is not a library the compiler can use: it holds a key other than `document` and `components`, such as `imports` or `model`, gives an error as a document, has no `document.version`, or its `document.id` is not the part of its name after the `/`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 94](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/94-own-library-with-a-problem) |
+| **Since** | 2026-12-12 |
+
+**Why.** A library of your own has the form of an official one, so that it is imported, named and versioned the same way ([decision record 12](../architecture/decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)). A library that holds a model or stories would hide part of a story in another file, and an id that differs from the name would let two names stand for one library. At the import the message gives the first problem, with its line in the library; `validate` on the library's file gives each of them where it is.
+
+```yaml title="libraries/acme/billing/library.lcl"
+lcl: 1.0
+document:
+  id: bills
+  title: Billing
+  version: 0.1.0
+components:
+  - {id: invoice, title: Invoice, states: [{name: draft}]}
+```
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: acme/billing
+    version: 0.1.0
+```
+
+```text
+error LCL-R044 at 6:14: The library `acme/billing` has a problem at line 3 of `libraries/acme/billing/library.lcl`, LCL-R044: Its id is `bills`, and a library named `acme/billing` has the id `billing`, the part of its name after the `/`. Run `lonely-chart validate libraries/acme/billing/library.lcl`.
+```
+
+**What to do.** Run the command the message gives, and correct each problem in the library: move a `model`, `views` or `stories` into the story, remove its `imports`, add `version: 0.1.0` to its `document`, and give it the id the message names. `unpack` refuses the bundle of such a library before it writes anything.
+
+### `LCL-R045` A library of the author's own was not read here
+
+An import names a library of your own, and this compiler was given the document without its folder, as `lcl::compile` runs, or the library's path without its text, as a browser that listed the files of a folder without reading them.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_library_of_the_authors_own_not_given_to_the_compiler_is_an_error_of_its_own` in [`crates/lcl/tests/resolution.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/resolution.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** The story cannot be checked or lowered without the library, so it is an error, unlike a Mermaid file that was not read (`LCL-R042`), which is drawn as a note. It has its own code because the remedy is the host, not the file: the file may be perfectly sound ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+
+```text
+error[LCL-R045]: The library `acme/billing` was not read: this compiler was given the document without its folder, which holds `libraries/acme/billing/library.lcl`. `lonely-chart validate` reads it.
+```
+
+**What to do.** Compile the document with its folder: `lonely-chart validate` and `serve` read it, and `serve` gives the studio the texts of the libraries a document imports. In the browser, give `compile(source, files, texts)` of `@lonely-chart/compiler` the library's text ([the guide](../guide/language/compile-in-the-browser.md)).
 
 ## Semantic: `LCL-V`
 
@@ -2737,6 +2830,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Libraries of the author's own: `LCL-R043` to `LCL-R045`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `LCL-R040` lists the links of an ambiguous pair even when the file has one link the other way round, where it offered that reverse as the fix. |
 | 2026-12-12 | Mermaid views: the errors `LCL-R033` to `LCL-R037`, `LCL-R040` and `LCL-R041`, and the warnings `LCL-R038`, `LCL-R039` and `LCL-R042`; an example may carry its Mermaid file in an `mmd` block; `LCL-R032` shows an image, since the compiler refuses a Mermaid file that is a link first ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | Bundles: the errors `LCL-R020` to `LCL-R030` and `LCL-R032`, and the warning `LCL-R031`, given by reading and writing a `.lcpkg` ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |

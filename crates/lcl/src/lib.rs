@@ -151,8 +151,11 @@ pub(crate) fn run_tree(
     let mut diagnostics = tree.diagnostics.clone();
     // The Mermaid files of the views, read by the resolution pass once its names hold.
     let mut sources = mermaid::Sources::default();
+    // The libraries of the author's own, read from the package (decision record 31).
+    let (shelf, shelved) = library::shelve(tree, package);
     let mut resolve = || {
-        let mut found = resolution::check(tree, package);
+        let mut found = shelved.clone();
+        found.extend(resolution::check_with(tree, package, &shelf));
         if !diagnostic::has_error(&found) {
             let (read, more) = resolution::mermaid::read(tree, package);
             sources = read;
@@ -163,7 +166,7 @@ pub(crate) fn run_tree(
     let passes: [&mut dyn FnMut() -> Vec<Diagnostic>; 4] = [
         &mut || schema::check(tree),
         &mut resolve,
-        &mut || semantic::check(tree),
+        &mut || semantic::check_with(tree, &shelf),
         &mut || didactic::check(tree),
     ];
     for pass in passes {
@@ -173,7 +176,7 @@ pub(crate) fn run_tree(
         diagnostics.extend(pass());
     }
     let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
-        let (plan, lowered) = lowering::lower_with(tree, &sources);
+        let (plan, lowered) = lowering::lower_in(tree, &sources, &shelf);
         diagnostics.extend(lowered);
         plan
     });

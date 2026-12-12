@@ -1,0 +1,21 @@
+{
+  "summary": "The library in the folder holds a model and has the wrong id: the import reports the first problem, with its line in the library and the command that shows all of them.",
+  "diagnostics": [
+    {
+      "code": "LCL-R044",
+      "severity": "error",
+      "message": "The library `acme/billing` has a problem at line 3 of `libraries/acme/billing/library.lcl`, LCL-R044: Its id is `bills`, and a library named `acme/billing` has the id `billing`, the part of its name after the `/`. Run `lonely-chart validate libraries/acme/billing/library.lcl`.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 14
+        },
+        "end": {
+          "line": 10,
+          "column": 26
+        },
+        "text": "acme/billing"
+      }
+    }
+  ]
+}

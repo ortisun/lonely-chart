@@ -37,6 +37,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 28 | [A frame exports from the renderer's SVG, and the PDF is written by hand](0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md) | Accepted |
 | 29 | [A Mermaid file is read by a subset reader in the compiler](0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md) | Accepted |
 | 30 | [An Excalidraw library is imported by a maintainer tool](0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md) | Accepted |
+| 31 | [A library of the author's own lives in the story's folder](0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 to 35 for milestone 3,
 which are built at the same time, so two branches never take one number.

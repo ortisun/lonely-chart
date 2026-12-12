@@ -104,13 +104,13 @@ fn an_alias_is_an_identifier_of_the_document() {
 fn a_library_with_no_close_name_is_reported_with_the_list_of_libraries() {
     let source = format!(
         "{HEAD}{}",
-        IMPORT.replace("lonely-chart/networking", "acme/databases")
+        IMPORT.replace("lonely-chart/networking", "databases")
     );
     let diagnostic = first(&source);
     assert_eq!(diagnostic.code, "LCL-R005");
     assert_eq!(
         diagnostic.message,
-        "There is no library `acme/databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`."
+        "There is no library `databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`."
     );
     assert_eq!(diagnostic.fix, None);
 }
@@ -195,4 +195,60 @@ fn a_mermaid_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning() {
         .map(|a| a.name.as_str())
         .collect();
     assert_eq!(names, ["~unread", "ask"]);
+}
+
+#[test]
+fn a_library_of_the_authors_own_not_given_to_the_compiler_is_an_error_of_its_own() {
+    let source = "lcl: 1.0\ndocument: {id: own, title: Own, language: en}\nimports:\n  - {library: acme/billing, version: 0.1.0}\nmodel:\n  entities:\n    - {id: bill, title: The bill, component: billing.invoice}\n";
+    // Without a folder, as `lcl::compile` runs.
+    let compilation = lcl::compile(source);
+    let codes: Vec<&str> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(
+        codes,
+        ["LCL-R045"],
+        "the reference to its component is not reported again"
+    );
+    assert!(
+        compilation.diagnostics[0]
+            .message
+            .contains("without its folder")
+    );
+    assert!(compilation.plan.is_none());
+    // With the path of the file and not its text, as a browser that lists a folder.
+    let listed = Listed(&["libraries/acme/billing/library.lcl"]);
+    let compilation = lcl::compile_in(source, &listed);
+    let codes: Vec<&str> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(codes, ["LCL-R045"]);
+    assert!(
+        compilation.diagnostics[0]
+            .message
+            .contains("and not its text")
+    );
+}
+
+#[test]
+fn a_path_written_in_another_case_than_the_folder_is_refused() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-case");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("libraries/Acme/billing")).unwrap();
+    std::fs::write(
+        folder.join("libraries/Acme/billing/library.lcl"),
+        "lcl: 1.0\ndocument: {id: billing, title: Billing, version: 0.1.0}\ncomponents:\n  - {id: invoice, title: Invoice, states: [{name: draft}]}\n",
+    )
+    .unwrap();
+    let source = "lcl: 1.0\ndocument: {id: own, title: Own, language: en}\nimports:\n  - {library: acme/billing, version: 0.1.0}\n";
+    let codes: Vec<&str> = lcl::check_in(source, &Folder(folder.clone()))
+        .iter()
+        .map(|d| d.code)
+        .collect();
+    // A system blind to case finds the file and is told it is written otherwise; one that
+    // tells case apart does not find it at all. Neither takes it.
+    assert!(codes == ["LCL-R043"] || codes == ["LCL-R005"], "{codes:?}");
+    if codes == ["LCL-R043"] {
+        let message = &lcl::check_in(source, &Folder(folder))[0].message;
+        assert!(
+            message.contains("the folder writes `Acme` where the path says `acme`"),
+            "{message}"
+        );
+    }
 }

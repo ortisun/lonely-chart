@@ -474,10 +474,32 @@ fn a_manifest_missing_or_wrong_is_refused() {
     );
     assert_refused(
         &manifest(
-            "bundle: 1\nkind: library\ndocument: document.lcl\nwritten-by: x\nfiles: []\nimports: []\n",
+            "bundle: 1\nkind: handout\ndocument: document.lcl\nwritten-by: x\nfiles: []\nimports: []\n",
         ),
         "LCL-R025",
-        "only `presentation`",
+        "reads `presentation` and `library`",
+    );
+    // The bundle of a library names a library of the author's own, and its file.
+    assert_refused(
+        &manifest(
+            "bundle: 1\nkind: library\ndocument: library.lcl\nwritten-by: x\nfiles: []\nimports: []\n",
+        ),
+        "LCL-R025",
+        "no `library`",
+    );
+    assert_refused(
+        &manifest(
+            "bundle: 1\nkind: library\nlibrary: lonely-chart/networking\ndocument: library.lcl\nwritten-by: x\nfiles: []\nimports: []\n",
+        ),
+        "LCL-R025",
+        "not the name of a library of the author's own",
+    );
+    assert_refused(
+        &manifest(
+            "bundle: 1\nkind: presentation\nlibrary: acme/billing\ndocument: document.lcl\nwritten-by: x\nfiles: []\nimports: []\n",
+        ),
+        "LCL-R025",
+        "names a `library`",
     );
     assert_refused(
         &manifest("bundle: 1\nkind: presentation\nrun: rm\n"),
@@ -663,4 +685,153 @@ fn the_writer_refuses_what_the_reader_would() {
     )
     .expect_err("refused");
     assert_eq!(refused[0].code, "LCL-R028");
+}
+
+/// A story that imports `acme/billing`, a library of the author's own, and the library.
+const OWN_DOCUMENT: &str = "lcl: 1.0\ndocument: {id: own, title: Own, language: en}\nimports:\n  - {library: acme/billing, version: 0.1.0}\nmodel:\n  entities:\n    - {id: bill, title: The bill, component: billing.invoice}\n";
+const OWN_LIBRARY: &str = "lcl: 1.0\ndocument: {id: billing, title: Billing, version: 0.1.0}\ncomponents:\n  - {id: invoice, title: Invoice, states: [{name: draft}]}\n";
+const OWN_PATH: &str = "libraries/acme/billing/library.lcl";
+
+#[test]
+fn a_story_carries_its_own_library_and_another_text_of_it_is_refused() {
+    let bytes = write(
+        OWN_DOCUMENT,
+        &files(&[(OWN_PATH, OWN_LIBRARY.as_bytes())]),
+        "lonely-chart 0.0.0",
+    )
+    .expect("a story packs with its library");
+    let bundle = read(&bytes).bundle.expect("and reads back");
+    let held: Vec<&str> = bundle.files().map(|(path, _)| path).collect();
+    assert_eq!(held, ["document.lcl", OWN_PATH]);
+    assert_eq!(bundle.imports()[0].library, "acme/billing");
+    assert_eq!(bundle.imports()[0].sha256, sha256(OWN_LIBRARY.as_bytes()));
+    // The compiler reads the library from the bundle, as from a folder.
+    let compilation = lcl::compile_in(OWN_DOCUMENT, &bundle);
+    assert!(
+        compilation.diagnostics.is_empty(),
+        "{:?}",
+        compilation.diagnostics
+    );
+    let plan = compilation.plan.expect("a plan");
+    assert_eq!(plan.model.components[0].id, "billing.invoice");
+
+    // The library is not given to the writer.
+    let refused = write(OWN_DOCUMENT, &BTreeMap::new(), "x").expect_err("refused");
+    assert_eq!(refused[0].code, "LCL-R026");
+
+    // A lock written by hand with another text than the bundle holds.
+    let manifest = format!(
+        "bundle: 1\nkind: presentation\ndocument: document.lcl\nwritten-by: x\nfiles:\n  - {{path: document.lcl, size: {}, sha256: {}}}\n  - {{path: {OWN_PATH}, size: {}, sha256: {}}}\nimports:\n  - {{library: acme/billing, version: 0.1.0, resolved: 0.1.0, sha256: {}}}\n",
+        OWN_DOCUMENT.len(),
+        sha256(OWN_DOCUMENT.as_bytes()),
+        OWN_LIBRARY.len(),
+        sha256(OWN_LIBRARY.as_bytes()),
+        "0".repeat(64)
+    );
+    let crafted = craft(
+        &[
+            entry(MANIFEST, manifest.as_bytes()),
+            entry("document.lcl", OWN_DOCUMENT.as_bytes()),
+            entry(OWN_PATH, OWN_LIBRARY.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(&crafted, "LCL-R026", "another text than the bundle holds");
+    // The right text, locked at a version the file does not hold.
+    let crafted = craft(
+        &[
+            entry(
+                MANIFEST,
+                manifest
+                    .replace(&"0".repeat(64), &sha256(OWN_LIBRARY.as_bytes()))
+                    .replace("resolved: 0.1.0", "resolved: 9.9.9")
+                    .as_bytes(),
+            ),
+            entry("document.lcl", OWN_DOCUMENT.as_bytes()),
+            entry(OWN_PATH, OWN_LIBRARY.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(&crafted, "LCL-R026", "at version 9.9.9");
+
+    // A library at a path its document does not import, or of a name that is not one.
+    let codes = |path: &str| -> Vec<&'static str> {
+        write(
+            DOCUMENT,
+            &files(&[
+                ("diagrams/flow.mmd", MERMAID),
+                (path, OWN_LIBRARY.as_bytes()),
+            ]),
+            "x",
+        )
+        .expect_err("refused")
+        .iter()
+        .map(|r| r.code)
+        .collect()
+    };
+    assert_eq!(codes(OWN_PATH), ["LCL-R029"]);
+    assert_eq!(codes("libraries/acme/billing/other.lcl"), ["LCL-R029"]);
+}
+
+#[test]
+fn the_bundle_of_a_library_holds_its_file_alone() {
+    let bytes = lcl_package::write_library("acme/billing", OWN_LIBRARY, "lonely-chart 0.0.0")
+        .expect("a library packs");
+    assert_eq!(
+        lcl_package::write_library("acme/billing", OWN_LIBRARY, "lonely-chart 0.0.0")
+            .expect("packs"),
+        bytes,
+        "the same bytes each time"
+    );
+    let bundle = read(&bytes).bundle.expect("read back");
+    assert_eq!(bundle.library(), Some("acme/billing"));
+    assert!(bundle.imports().is_empty());
+
+    let manifest = |files: &[(&str, &[u8])], imports: &str| {
+        let mut text = String::from(
+            "bundle: 1\nkind: library\nlibrary: acme/billing\ndocument: library.lcl\nwritten-by: x\nfiles:\n",
+        );
+        for (path, bytes) in files {
+            let _ = writeln!(
+                text,
+                "  - {{path: {path}, size: {}, sha256: {}}}",
+                bytes.len(),
+                sha256(bytes)
+            );
+        }
+        text.push_str(imports);
+        text
+    };
+    // A document beside the library.
+    let both: [(&str, &[u8]); 2] = [
+        ("document.lcl", OWN_DOCUMENT.as_bytes()),
+        ("library.lcl", OWN_LIBRARY.as_bytes()),
+    ];
+    let crafted = craft(
+        &[
+            entry(MANIFEST, manifest(&both, "imports: []\n").as_bytes()),
+            entry("document.lcl", OWN_DOCUMENT.as_bytes()),
+            entry("library.lcl", OWN_LIBRARY.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(&crafted, "LCL-R029", "holds `library.lcl` alone");
+    // A lock in the manifest of a library.
+    let alone: [(&str, &[u8]); 1] = [("library.lcl", OWN_LIBRARY.as_bytes())];
+    let lock = format!(
+        "imports:\n  - {{library: lonely-chart/networking, version: 0.1.0, resolved: 0.1.0, sha256: {}}}\n",
+        "0".repeat(64)
+    );
+    let crafted = craft(
+        &[
+            entry(MANIFEST, manifest(&alone, &lock).as_bytes()),
+            entry("library.lcl", OWN_LIBRARY.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(&crafted, "LCL-R026", "a library imports none");
+    // A library file that is not text.
+    let refused =
+        lcl_package::write_library("acme/billing", "lcl: 1.0\0", "x").expect_err("refused");
+    assert_eq!(refused[0].code, "LCL-R027");
 }

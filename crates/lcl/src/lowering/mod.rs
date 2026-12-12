@@ -554,6 +554,16 @@ pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
 /// for its views.
 #[must_use]
 pub fn lower_with(tree: &SyntaxTree, sources: &Sources) -> (Plan, Vec<Diagnostic>) {
+    lower_in(tree, sources, &crate::library::Shelf::default())
+}
+
+/// Lower as [`lower_with`] does, with the libraries of the author's own the resolution pass
+/// read from the story's folder.
+pub(crate) fn lower_in(
+    tree: &SyntaxTree,
+    sources: &Sources,
+    shelf: &crate::library::Shelf,
+) -> (Plan, Vec<Diagnostic>) {
     let mut lowering = Lowering {
         source: &tree.source,
         root: &tree.root,
@@ -570,7 +580,7 @@ pub fn lower_with(tree: &SyntaxTree, sources: &Sources) -> (Plan, Vec<Diagnostic
         .collect();
     let plan = Plan {
         document: document(&tree.root),
-        model: model(&tree.root),
+        model: model(&tree.root, shelf),
         views,
         stories,
     };
@@ -618,7 +628,7 @@ fn document(root: &Node) -> Document {
     }
 }
 
-fn model(root: &Node) -> Model {
+fn model(root: &Node, shelf: &crate::library::Shelf) -> Model {
     let model = root.get("model");
     let part = |key: &str| model.map(|model| list(model, key)).unwrap_or_default();
     Model {
@@ -644,12 +654,12 @@ fn model(root: &Node) -> Model {
                 })
             })
             .collect(),
-        components: components(root, part("entities")),
+        components: components(root, part("entities"), shelf),
     }
 }
 
 /// The components of the document, then those of imported libraries that `entities` use.
-fn components(root: &Node, entities: &[Node]) -> Vec<Component> {
+fn components(root: &Node, entities: &[Node], shelf: &crate::library::Shelf) -> Vec<Component> {
     let used: Vec<&str> = entities
         .iter()
         .filter_map(|entity| text(entity, "component"))
@@ -658,7 +668,7 @@ fn components(root: &Node, entities: &[Node]) -> Vec<Component> {
         .iter()
         .filter_map(|component| component_of(component, String::new()))
         .collect();
-    for import in crate::library::imported(root) {
+    for import in crate::library::imported(root, shelf) {
         let prefix = format!("{}.", import.alias);
         components.extend(
             import
@@ -897,7 +907,7 @@ impl<'a> Lowering<'a> {
             .iter()
             .map(|&i| pair(property(&appearances[i], "size")).unwrap_or(DEFAULT_SIZE))
             .collect();
-        let relations = model(self.root).relations;
+        let relations = model(self.root, &crate::library::Shelf::default()).relations;
         let box_of = |entity: &str| {
             boxes
                 .iter()

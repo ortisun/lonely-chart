@@ -1,5 +1,6 @@
 //! Bundles on the command line: `build --package` writes one, `validate` and `build` read
-//! one, and `unpack` writes the files of one into a new folder (design 21).
+//! one, and `unpack` writes the files of one into a new folder, or a library's into the
+//! folder of a story (design 21, decision record 31).
 //!
 //! The checks themselves are in `lcl-package`, which reads and writes no file. This module
 //! reads the files a document names without following a link, and writes a bundle's files
@@ -88,15 +89,23 @@ pub fn open(file: &Path) -> Result<Reading, ExitCode> {
 }
 
 /// Write the bundle of a document that compiled without an error: the files its views name
-/// are read from its folder, each without passing through a link, then packed.
+/// and the libraries of the author's own it imports are read from its folder, each without
+/// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl` is
+/// a library, and gives the bundle of that library.
 pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
+    if let Some(name) = crate::library_name(file) {
+        return lcl_package::write_library(&name, source, &written_by());
+    }
     let folder = file
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut files = BTreeMap::new();
     let mut refusals = Vec::new();
-    for path in lcl_package::sources(source) {
+    for path in lcl_package::sources(source)
+        .into_iter()
+        .chain(lcl_package::libraries(source))
+    {
         if files.contains_key(&path) {
             continue;
         }
@@ -208,6 +217,25 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
         println!("Checked 1 bundle: {} Unpacked nothing.", found(&counts));
         return ExitCode::FAILURE;
     };
+    if let Some(name) = read.library() {
+        // The library itself is checked before anything is written, so that a library a
+        // story cannot use never enters its folder.
+        let text = String::from_utf8_lossy(read.document());
+        let shown = bundle.join(lcl::library::FILE);
+        let diagnostics = lcl::library::check(name, &text);
+        if !diagnostics.is_empty() {
+            let index = lcl::LineIndex::new(&text);
+            for diagnostic in &diagnostics {
+                print!("{}", report::render(&shown, &text, &index, diagnostic));
+                counts.add(diagnostic.severity);
+            }
+        }
+        if lcl::diagnostic::has_error(&diagnostics) {
+            println!("Checked 1 bundle: {} Unpacked nothing.", found(&counts));
+            return ExitCode::FAILURE;
+        }
+        return unpack_library(name, read.document(), folder, &counts);
+    }
     if let Err(error) = std::fs::create_dir(folder) {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             eprintln!(
@@ -256,6 +284,95 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
             eprintln!(
                 "`{}` cannot be written: {error}. Nothing was left there.",
                 folder.display()
+            );
+            ExitCode::from(UNUSABLE_INPUT)
+        }
+    }
+}
+
+/// Write the library of a library's bundle into the folder of a story, at
+/// `libraries/<owner>/<name>/library.lcl`. The story's folder must exist; `libraries` and
+/// the owner's folder are made when missing and must otherwise be folders, not links; the
+/// library's own folder must not exist, so that `unpack` replaces no library: remove the old
+/// version first. When writing fails, what was made is removed.
+fn unpack_library(name: &str, text: &[u8], story: &Path, counts: &report::Counts) -> ExitCode {
+    let is_folder = |path: &Path| {
+        std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+    };
+    if !is_folder(story) {
+        eprintln!(
+            "`{}` is not the folder of a story. The bundle of a library unpacks into the folder of the story that imports it.",
+            story.display()
+        );
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
+    let (owner, own) = name.split_once('/').unwrap_or((name, name));
+    let mut made: Vec<PathBuf> = Vec::new();
+    let mut target = story.join("libraries");
+    for part in [None, Some(owner)] {
+        if let Some(part) = part {
+            target.push(part);
+        }
+        match std::fs::symlink_metadata(&target) {
+            Ok(metadata) if metadata.file_type().is_dir() => {}
+            Ok(_) => {
+                eprintln!(
+                    "`{}` is not a folder. `unpack` writes a library only into folders it can see are folders.",
+                    target.display()
+                );
+                return ExitCode::from(UNUSABLE_INPUT);
+            }
+            Err(_) => {
+                if let Err(error) = std::fs::create_dir(&target) {
+                    eprintln!("`{}` cannot be made: {error}.", target.display());
+                    return ExitCode::from(UNUSABLE_INPUT);
+                }
+                made.push(target.clone());
+            }
+        }
+    }
+    target.push(own);
+    let remove = |made: &[PathBuf]| {
+        for folder in made.iter().rev() {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    };
+    if let Err(error) = std::fs::create_dir(&target) {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            eprintln!(
+                "`{}` exists: the story holds the library `{name}` already. Remove that folder to put this version in its place.",
+                target.display()
+            );
+        } else {
+            eprintln!("`{}` cannot be made: {error}.", target.display());
+        }
+        remove(&made);
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
+    made.push(target.clone());
+    let file = target.join(lcl::library::FILE);
+    let written = (|| -> std::io::Result<()> {
+        use std::io::Write as _;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&file)?
+            .write_all(text)
+    })();
+    match written {
+        Ok(()) => {
+            println!(
+                "Checked 1 bundle: {} Unpacked the library `{name}` into `{}`. Import it with `library: {name}`.",
+                found(counts),
+                file.display()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            remove(&made);
+            eprintln!(
+                "`{}` cannot be written: {error}. Nothing was left there.",
+                file.display()
             );
             ExitCode::from(UNUSABLE_INPUT)
         }

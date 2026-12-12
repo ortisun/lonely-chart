@@ -10,12 +10,13 @@ summary: "A story moves to another machine as a strict ZIP with a manifest of ch
 
 # Design 21: Bundles
 
-*   **Status:** Drafted and built on 2026-12-12, in Build steps 1 to 4. Build step 5, the
-    bundle of a library, is not built.
+*   **Status:** Drafted and built on 2026-12-12, in Build steps 1 to 5. Build step 5, the
+    bundle of a library, was built the same day under [decision record 31](../decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md).
 *   **What works:** `lonely-chart build --package` writes `<name>.lcpkg`; `validate` and
     `build` take a bundle and check it whole before compiling its document; `unpack`
-    writes its files into a new folder. The hostile bundles of verification 2 are refused,
-    each with its code.
+    writes its files into a new folder. A story's bundle carries the libraries of the
+    author's own it imports, a library has a bundle of its own, and `unpack` writes it into
+    a story's folder. The hostile bundles of verification 2 are refused, each with its code.
 *   **Owner's request:** milestone 3 of [the roadmap](../../project/roadmap.md#milestone-3-diagrams-come-in-packages-go-out):
     "A story exports to a bundle and imports on another machine with nothing missing. A
     library exports and imports the same way. Hostile bundles are refused: a path that
@@ -170,7 +171,11 @@ library, and the content of a Mermaid source, which the Mermaid adapter checks.
 *   **Build step 4.** A table for the CRC-32 and deflate at level 6, after the measurement
     of a large bundle. Built.
 *   **Build step 5.** A bundle of a library, `kind: library`, and an import that resolves
-    to it. Not built: it amends decision record 12 and needs its own record.
+    to it. Built on 2026-12-12 under [decision record 31](../decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md), which amends decision record 12: a library
+    of the author's own lives in the story's folder at `libraries/<owner>/<name>/library.lcl`,
+    a story's bundle carries it, and `unpack` writes a library's bundle into a story's
+    folder, with fixtures 92 to 95 and the tests of `crates/lcl-package/tests/hostile.rs` and
+    `apps/cli/tests/cli.rs`.
 
 ## 5. Verifications
 
@@ -188,7 +193,7 @@ library, and the content of a Mermaid source, which the Mermaid adapter checks.
 ## 6. Open questions
 
 *   **Question 1.** Where a library of the author's own is found, and how a bundle of a
-    library is imported. Answered by a decision record that amends decision record 12.
+    library is imported. Answered on 2026-12-12 by [decision record 31](../decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md).
 *   **Question 2.** Signatures, so that a bundle proves who wrote it. Answered when a story
     is shared through a registry (Phase 4).
 *   **Question 3.** Other kinds of file, such as JPEG and WebP. Answered when a golden

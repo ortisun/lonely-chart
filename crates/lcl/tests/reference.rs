@@ -3,7 +3,8 @@
 //! that follows it. A page whose examples drift from the compiler fails this test. Each
 //! example is compiled as a document alone in an empty folder, so a path names no file,
 //! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
-//! the example names.
+//! the example names. A block written ```` ```yaml title="<path>" ```` before it is the one
+//! file of its folder, at that path, such as a library of the author's own.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -33,6 +34,26 @@ impl Package for Mermaid<'_> {
     fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
         if self.contains(path) {
             lcl::resolution::Text::of(self.0.as_bytes(), limit)
+        } else {
+            lcl::resolution::Text::NotGiven
+        }
+    }
+}
+
+/// The folder of an example that follows a block with a title: it holds that one file.
+struct One<'a> {
+    path: &'a str,
+    text: &'a str,
+}
+
+impl Package for One<'_> {
+    fn contains(&self, path: &str) -> bool {
+        path == self.path
+    }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        if self.contains(path) {
+            lcl::resolution::Text::of(self.text.as_bytes(), limit)
         } else {
             lcl::resolution::Text::NotGiven
         }
@@ -123,13 +144,19 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
         else {
             continue;
         };
-        let mermaid = at
+        let before = at
             .checked_sub(1)
             .and_then(|before| found.get(before))
-            .filter(|(before_code, before_language, _)| {
-                before_code == code && before_language == "mmd"
-            })
+            .filter(|(before_code, _, _)| before_code == code);
+        let mermaid = before
+            .filter(|(_, before_language, _)| before_language == "mmd")
             .map(|(_, _, text)| text.as_str());
+        let one = before.and_then(|(_, before_language, text)| {
+            let path = before_language
+                .strip_prefix("yaml title=\"")?
+                .strip_suffix('"')?;
+            Some(One { path, text })
+        });
         if code.is_empty() || language != "yaml" || next_language != "text" || code != next_code {
             continue;
         }
@@ -137,9 +164,10 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             continue;
         }
         let index = LineIndex::new(source);
-        let diagnostics = match mermaid {
-            Some(text) => lcl::check_in(source, &Mermaid(text)),
-            None => lcl::check_in(source, &Empty),
+        let diagnostics = match (mermaid, &one) {
+            (Some(text), _) => lcl::check_in(source, &Mermaid(text)),
+            (None, Some(one)) => lcl::check_in(source, one),
+            (None, None) => lcl::check_in(source, &Empty),
         };
         let actual: String = diagnostics
             .iter()

@@ -1,0 +1,38 @@
+lcl: 1.0
+document:
+  id: own-library
+  title: A component from a library of the author's own
+  language: en
+
+# The invoice comes from `acme/billing`, a library of the author's own. It lives in this
+# folder at `libraries/acme/billing/library.lcl`, and is imported and named like an
+# official library. Its version, 0.2.1, satisfies the 0.2.0 asked for.
+imports:
+  - library: acme/billing
+    version: 0.2.0
+
+model:
+  entities:
+    - {id: bill, title: The bill, component: billing.invoice}
+
+views:
+  - id: desk
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: bill, at: [760, 480], size: [400, 120]}
+
+stories:
+  - id: a-bill-is-paid
+    audience: student
+    objectives:
+      - id: see-the-life-of-a-bill
+        statement: See a bill go from its draft to paid.
+    scenes:
+      - id: paid
+        view: desk
+        covers: [see-the-life-of-a-bill]
+        actions:
+          - reveal: bill
+          - set-state: {target: bill, state: sent, duration: 600ms}
+          - set-state: {target: bill, state: paid, duration: 600ms}
