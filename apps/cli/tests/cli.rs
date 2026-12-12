@@ -109,7 +109,10 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
 /// The example of `validate` in the reference of commands, byte for byte.
 #[test]
 fn validate_gives_the_output_the_reference_shows() {
-    let output = run(&["validate", "tests/fixtures/valid/80-objectives-and-new-things"]);
+    let output = run(&[
+        "validate",
+        "tests/fixtures/valid/80-objectives-and-new-things",
+    ]);
     assert_eq!(output.status.code(), Some(0));
     let page = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/commands.md"),
