@@ -1,0 +1,14 @@
+{
+  "name": "payment-platform",
+  "private": true,
+  "description": "A small payment platform, the sample repository that lonely-chart's analyzers read.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test"
+  }
+}
