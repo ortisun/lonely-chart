@@ -153,10 +153,29 @@ reader when the second notation arrives.
 
 ### Evidence and the knowledge graph
 
-Planned for Phase 2. An evidence record points at a source: a repository at a commit, a path,
-a symbol and lines; a test; a trace; a captured screenshot with its viewport and time. A claim
-in the model links to evidence and carries one class: observed, source-backed, test-backed,
-documented, inferred, unverified or stale. The knowledge graph is the set of typed relations
+A record of evidence points at a place in a repository declared at one commit: a symbol and
+its lines, an operation of an interface description, a test by its names, or a written page;
+a captured screenshot with its viewport and time comes with `explore`, and a trace later.
+An entity or a relation cites the records it rests on, and each record carries one class:
+source-backed, test-backed, documented, inferred or unverified, with observed to come for
+captures. The class must fit the kind, so no record claims more than it points at. Whether
+a record still holds is a separate key, `stale`, the last revision where it held, written by
+the commands that read the repository; the compiler checks the form of evidence and never
+opens a repository ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md),
+[design 26](designs/26-from-a-repository-to-a-story.md)). Built on 2026-12-12 in the
+language and the plan; the commands that read a repository are planned for Phase 2.
+
+```mermaid
+flowchart LR
+    repo["repository<br/>at a commit"] --> record["record of evidence<br/>kind and class"]
+    record --> claim["entity or relation<br/>that cites it"]
+    reader["discover, explore<br/>(planned)"] -. "write records,<br/>mark them stale" .-> record
+    compiler["compiler"] -. "checks the form,<br/>never opens the repository" .-> record
+```
+
+Solid arrows say what points at what; dotted arrows say who writes or checks a record.
+
+The knowledge graph is the set of typed relations
 between entities (a screen triggers an interface, a use case enforces a rule, a test verifies
 it). It is stored in the document model like any other relation, so no second database is
 needed to draw it.
@@ -299,6 +318,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Evidence and the knowledge graph: records of four kinds, classes that fit their kind, `stale` a key and not a class, built in the language and the plan ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | CodeMirror 6 is adopted in the studio, with `@lezer/highlight` and style-mod ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | An Excalidraw library imports as an asset set with no Excalidraw code ([decision record 30](decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)). |
 | 2026-12-12 | Mermaid is read by the compiler's own subset reader, and the library is not adopted ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |

@@ -16,6 +16,7 @@ check it. They are in the order a writer needs them.
 | [Check a document](check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 | [Format a document](format-a-document.md) | Rewrite a document in the canonical form with `lonely-chart fmt`, and check a folder with `--check` |
 | [Use a component from a library](use-a-library.md) | Import an official library, name its components with the import's alias, and correct a wrong import |
+| [Cite the evidence behind a story](cite-evidence.md) | Declare a repository, write records that point at its code, interface, tests and pages, cite them from the model, and choose the class each claim deserves |
 | [Build a plan](build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build`, and read the JSON it writes |
 | [Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md) | Make a view from a Mermaid flowchart or sequence diagram, bind its nodes and edges to the model, and correct what the compiler reports |
 | [Move a story to another machine](move-a-story-to-another-machine.md) | Pack a document and its files into a bundle with `build --package`, check it on another machine, unpack it with `unpack`, and read what a refused bundle reports |

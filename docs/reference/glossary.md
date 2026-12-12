@@ -30,7 +30,7 @@ synonyms for them. The entries are in alphabetical order.
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
 | Chrome DevTools Protocol | The messages over a WebSocket by which a program drives Google Chrome: opens pages, runs scripts in them and hears what they report. The browser playthrough drives Chrome with it ([the runtime and the player](../architecture/runtime-and-player.md#the-browser-playthrough)). |
-| Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
+| Claim class | How strong a claim a record of evidence backs: `source-backed`, `test-backed`, `documented`, `inferred` or `unverified`, with `observed` to come for captures. Each kind of evidence takes only the classes it can show, and a player says a claim is cited as one, never that it is verified ([Cite the evidence behind a story](../guide/language/cite-evidence.md#choose-the-class-of-each-claim)). |
 | Color of the theme | One of the twelve words a document may write for a color, such as `muted` or `blue`, drawn in the color of the theme the player shows. They are in `libraries/themes/colors.json`; another word is `LCL-S014` ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Conflict of a save | The state of the studio when the file changed on disk while the studio had text it had not saved, or when `serve` refused a write with `412`: "Not saved", and nothing is written until the person keeps their version or takes the file's ([Edit a document in code](../guide/studio/edit-a-document-in-code.md#when-the-file-changes-on-disk)). |
@@ -44,7 +44,7 @@ synonyms for them. The entries are in alphabetical order.
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
 | Drag threshold | How far, 3 pixels on screen, a press on the studio's canvas travels before it is a drag that moves and not a click that selects (`DRAG_THRESHOLD_PIXELS`, [the studio](studio.md#the-move)). |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
-| Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
+| Evidence | A record that points at what supports a claim, in a repository the document declares: a symbol of the source, an operation of an interface description, a test or a written page, of kind `source`, `interface`, `test` or `document`, with a claim class. An entity or a relation cites it by its identifier ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | Excalidraw library | A `.excalidrawlib` file of drawings made in Excalidraw. `tools/import_excalidrawlib.py` turns one into a new asset set, each item drawn clean in the theme's color ([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md)). |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
@@ -96,8 +96,10 @@ synonyms for them. The entries are in alphabetical order.
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
 | Region of the studio | One of the areas of the studio that F6 and Shift F6 move between, such as the top bar, the code and the canvas; each takes the focus itself, so a screen reader names it ([the studio](studio.md#the-keys)). |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
+| Repository | In a document, a repository its evidence points into, declared under `repositories` with an identifier and the full hash of the commit its claims were read at, as `revision`, and optionally its home page and the folder its paths start from ([Cite the evidence behind a story](../guide/language/cite-evidence.md#declare-the-repository)). |
 | Route | The points of a connector between two boxes that automatic layout placed: an orthogonal line from the side of one box to the side of the other, around the boxes between, written into the plan as `route` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
+| Sample repository | A small application in `examples/repositories/` that runs and tests itself, which the analyzers read: the payment platform, with two traps planted on purpose, a canary secret and an instruction to an agent ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | Scene | A unit of a story: a view, a camera position and a list of actions, with an optional title that a viewer reads as its name. |
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
@@ -111,6 +113,7 @@ synonyms for them. The entries are in alphabetical order.
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
 | Spotlight | The action that points at its targets: they take the thick border of `color.spotlight`, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
+| Stale | Said of a record of evidence whose pointer no longer holds at the repository's revision. It keeps its class and gains `stale`, the last revision where it held, written by the commands that read the repository ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | Standard fonts of PDF | The 14 fonts every reader of PDF holds, such as Helvetica and Courier, which a PDF can use without carrying them. The PDF of **Export frame** draws its text with them, so it refuses a character they do not have ([the player](player.md#export-frame)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
 | State of a surface | What a list, a panel or a canvas of the studio shows besides its content: an empty state that names the next action, a loading state shown only after 300 milliseconds, and an error state that says what failed and what to do ([the studio](studio.md#the-states-of-the-canvas)). |
@@ -132,6 +135,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Repository, sample repository and stale; evidence and claim class as decision record 32 defines them, with `stale` a key and not a class. |
 | 2026-12-12 | Handle. |
 | 2026-12-12 | Library of the author's own, and the bundle of a library under Bundle. |
 | 2026-12-12 | Drag threshold and Nudge; Selection holds several paths; the studio moves on the canvas. |
