@@ -3,17 +3,19 @@ title: "The studio"
 type: reference
 area: studio
 date: 2026-12-12
-summary: "Every address, file, policy, state, key and build command of the studio that lonely-chart serve carries, with the limits of each."
+summary: "Every address, file, policy, state, region, save state, key, stored preference and build command of the studio that lonely-chart serve carries, with the limits of each."
 ---
 
 # The studio
 
 This page lists what the studio of lonely-chart is made of and how it answers: the addresses
-it reads, the files the binary carries, the policy its page runs under, the states of its
-canvas, its keys, and the commands that build and check it. The list is complete for what is
-built today, the shell of [design 10](../architecture/designs/10-the-studio.md), build step
-5. [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md) walks
-through it, and [the shell of the studio](../architecture/studio.md) explains how its parts fit.
+it reads and writes, the files the binary carries, the policy its page runs under, the states
+of its canvas, its code, its save states, its keys, what it keeps in the browser, and the
+commands that build and check it. The list is complete for what is built today, the shell
+and the code editor of [design 10](../architecture/designs/10-the-studio.md), build steps 5
+and 6. [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md) and
+[Edit a document in code](../guide/studio/edit-a-document-in-code.md) walk through it, and
+[the shell of the studio](../architecture/studio.md) explains how its parts fit.
 
 ## How to read an entry
 
@@ -29,7 +31,7 @@ opened at, so it needs no other knowledge of the server.
 | Address | What the studio does with it |
 |---|---|
 | `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it. Without `?path=`, the state "No document" |
-| `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts |
+| `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
 | `/<secret>/play/<path>` | Where **Play** goes |
 | `/<secret>/` | Where **All documents** and **Choose a document** go |
 
@@ -44,13 +46,14 @@ five files (`apps/cli/src/studio.rs`):
 | File | What it is | Media type |
 |---|---|---|
 | `index.html` | The page | `text/html; charset=utf-8` |
-| `studio.js` | React, React Aria Components, the editor's core, the runtime and the renderer, in one script, headed by the notices of every package it bundles | `text/javascript; charset=utf-8` |
-| `studio.css` | The tokens of both themes, the controls of the design system and the shell's layout | `text/css; charset=utf-8` |
+| `studio.js` | React, React Aria Components, CodeMirror, the editor's core, the runtime and the renderer, in one script, headed by the notices of every package it bundles | `text/javascript; charset=utf-8` |
+| `studio.css` | The tokens of both themes, the controls of the design system, the shell's layout and the highlighting of the code | `text/css; charset=utf-8` |
 | `worker.js` | The compiler's side of the worker, headed by the product's notice | `text/javascript; charset=utf-8` |
 | `lcl_wasm.wasm` | The compiler, `crates/lcl-wasm`, built with the paths of the machine rewritten, and with the SHA-256 of the sources it was built from in its custom section `lonely-chart-inputs` | `application/wasm` |
 
-They were 1,147,443 bytes in all on 2026-12-12, the module 697,317 of them
-([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). Any other name under
+They were 1,682,526 bytes in all on 2026-12-12 with the code editor, the module 839,008 of
+them and the script 821,842
+([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). Any other name under
 `/<secret>/studio/` answers `404`.
 
 ## The policy of the page
@@ -66,7 +69,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | `script-src 'self' 'wasm-unsafe-eval'` | Its own script, and the compilation of the compiler's module; no `eval`, no inline script |
 | `worker-src 'self'` | Its own worker, which runs the compiler |
 | `connect-src 'self'` | Requests only to the `serve` it came from |
-| `style-src 'self'` | Its own style sheet and nothing inline. React Aria's rule for what can be pressed is in the design system's style sheet, and the page names React Aria's element, `<meta id="react-aria-pressable-style" />`, so React Aria inserts no style ([Design system](design-system.md#run-under-a-strict-policy)) |
+| `style-src 'self'` | Its own style sheet and nothing inline. React Aria's rule for what can be pressed is in the design system's style sheet, and the page names React Aria's element, `<meta id="react-aria-pressable-style" />`, so React Aria inserts no style ([Design system](design-system.md#run-under-a-strict-policy)). CodeMirror's own rules go into a style sheet built from script and adopted by the document, which the policy allows, instead of the `<style>` element it would insert (`apps/studio/src/adopted-styles.ts`) |
 | `img-src 'self' data:` | The page's empty icon, `data:,`, so the browser asks the server for no favicon |
 | `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'` | No site frames it, and nothing changes where its links and forms go |
 
@@ -77,7 +80,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | No document | The address has no `?path=` | "No document is open." and **Choose a document** |
 | Opening | The first read takes more than 300 milliseconds (`LOADING_DELAY_MS`) | "Opening `<path>`…" |
 | Could not be opened | `serve` refuses the read, cannot be reached, or the compiler's module fails | "The document could not be opened.", the reason, and **Choose a document** |
-| Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in your editor; the studio follows the file." |
+| Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in the code; the studio saves it." |
 | No scene | The plan has no story with a scene | "This document has no scene to show yet." |
 | On the canvas | The plan has a scene | The end of the first scene of the first story, drawn by the renderer with the tokens of the theme the system asks for |
 | Last plan kept | The text stopped parsing after a plan was shown | A banner, "The text does not parse at line `<n>`: `<message>` The canvas shows the last plan that compiled." |
@@ -96,16 +99,55 @@ real compiler and a fake `serve`.
 |---|---|---|
 | **All documents** | Always | A link to the list |
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
-| The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column and message |
+| The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
+| The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
+| **Code** | With a document | A toggle, pressed while the code is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
+
+## The code
+
+The region `#studio-code`, named "Code", sits left of the canvas, with a divider named
+"Resize the code" between them (`apps/studio/src/code.ts`, `apps/studio/src/shell.tsx`).
+
+| Item | What it is | Held by |
+|---|---|---|
+| The editor | CodeMirror 6 with the line numbers, the highlighting of YAML, the active line, the gutter of the diagnostics, and long lines wrapped under the first character after their indentation and after the `- ` of an item | `apps/studio/test/code.test.ts` |
+| Its history | None of its own. Each change goes to the editor's core as splices, origin `code`, typing within 500 milliseconds being one entry; a change of another origin, such as an undo or a change from disk, is put in the code by the studio | `apps/studio/test/code.test.ts` |
+| The diagnostics | Each underlined from its index to its end, wavy in the color of danger or warning, a mark in the gutter, and its message and code on hover | `apps/studio/test/code.test.ts` |
+| Its width | 480 pixels at first, from 280 to 960; the divider moves by 8 pixels a press of an arrow, and **Enter** folds the code | `apps/studio/test/shell.test.tsx` |
+
+## The save states
+
+The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
+with Ctrl S (`apps/studio/src/save.ts`, tested by `apps/studio/test/save.test.ts`).
+
+| State | Shown as | When | What follows |
+|---|---|---|---|
+| Saved | "Saved" | The file holds the studio's text | A change on disk is taken in, as one entry of the history, origin `disk` |
+| Pending | "Saving" | An edit waits for its second | The write |
+| Saving | "Saving" | The write runs | A read that comes back meanwhile is read again after it, so the studio's own write is not taken for a change on disk |
+| Failed | "Not saved", **Retry**, and a banner "Not saved:" with the reason | `serve` refused the write or did not answer | Retry, Ctrl S or the next edit writes again |
+| Conflict | "Not saved", and a banner "The file changed on disk since the studio read it. Nothing is written until you choose." | `serve` answered `412`, or a read found the file changed while the studio had text it had not saved | **Keep my version** writes the studio's text over the file; **Take the file's version** puts the file's text in the code as one entry of the history |
+
+While the state is not "Saved", leaving or reloading the page asks the browser to confirm.
+
+## What the studio keeps in the browser
+
+| Key of `localStorage` | Value | What it does |
+|---|---|---|
+| `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | Whether the code is shown and its width, for the next document; when it cannot be read, the code is shown at 480 pixels |
 
 ## The keys
 
 | Keys | Where | What they do |
 |---|---|---|
-| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, then the canvas |
+| F6 | Anywhere | Moves the focus to the next region, wrapping: the top bar, the code, then the canvas, skipping the code while it is folded |
 | Shift F6 | Anywhere | Moves the focus to the region before |
 | Tab, Shift Tab | Anywhere | Move between the controls, as in any page |
+| Ctrl Z, Cmd Z on a Mac | Anywhere | Undoes the last entry of the history, whichever part made it |
+| Ctrl Shift Z, Ctrl Y | Anywhere | Redoes |
+| Ctrl S, Cmd S | Anywhere | Saves at once |
+| The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -119,14 +161,17 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The studio does not edit or save yet; the code editor is build step 6.
+*   The code and the canvas do not select each other yet; that is the rest of build step 6.
 *   The canvas shows one scene, read only.
+*   A change of a file the document reads opens the document again, and the history starts
+    over.
 *   It runs only under `serve`.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The code, the save states, the write through `serve`, the keys of the history and of saving, and the preference kept in the browser ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The studio reads the texts of the files a document reads, draws a Mermaid view from its file, and follows that file ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, and `pnpm studio:check` compares it instead of the module's bytes ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

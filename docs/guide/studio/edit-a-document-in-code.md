@@ -1,0 +1,190 @@
+---
+title: "Edit a document in code"
+type: guide
+area: studio
+date: 2026-12-12
+summary: "Type in the code beside the studio's canvas, read each problem where it is, undo with the keys, let the studio save through serve, and choose when the file changed on disk."
+---
+
+# Edit a document in code
+
+The studio shows the text of the open document beside its canvas. You type LCL there, the
+canvas and the count of problems follow, each problem is underlined where it is, and the
+studio writes the file through `lonely-chart serve` one second after you stop. This page
+edits the OSI Model in the code, breaks it and undoes the break, settles a change made on
+disk at the same time, and lists what can go wrong. It starts where
+[Open a document in the studio](open-a-document-in-the-studio.md) ends: `serve` running and
+a document open.
+
+## What happens when you type
+
+```mermaid
+flowchart LR
+    code["the code<br/>CodeMirror"] -- "each change,<br/>as splices" --> core["the editor's core<br/>one history"]
+    core -- "a transaction" --> worker["the compiler<br/>in a worker"]
+    worker -- "diagnostics, plan" --> core
+    core -- "the plan" --> canvas["the canvas"]
+    core -- "the diagnostics" --> code
+    core -- "the text, 1 s<br/>after the last edit" --> serve["lonely-chart serve"]
+    serve -- "PUT with If-Match:<br/>written, or 412" --> disk[("the file")]
+```
+
+The diagram shows one edit. The code sends each change to [the editor's core](../../architecture/editor.md),
+which keeps the one history of the document and sends the change to the compiler as a
+transaction, even when the text no longer parses. The canvas draws the plan that comes back,
+and the code underlines the diagnostics. One second after the last edit the studio sends the
+text to `serve`, naming the version of the file it last saw, so a file that changed on disk
+in the meantime is never written over.
+
+## Open the code
+
+The studio opens with the code on the left, 480 pixels wide, and the canvas on the right:
+
+![The studio with the OSI Model open: on the left the code, with line numbers, the keys in bold and the comments in italic, a long line wrapped under its content; on the right the canvas with the seven layers; the top bar says Saved and No problems, with the Code button pressed and Play](../../assets/studio/shell-light.jpg)
+
+| Part | What it does |
+|---|---|
+| The save state, in the top bar | "Saved", "Saving" while a write waits or runs, or "Not saved" when a write failed or the file changed on disk |
+| **Code**, in the top bar | Shows or hides the code. Pressed while the code is shown |
+| The code | The text of the document, with the line numbers, a mark in the gutter for each line with a problem, and the problems underlined |
+| The divider between the code and the canvas | Drag it, or give it the focus and press the arrows, to resize the code from 280 to 960 pixels; **Enter** folds the code |
+
+The studio keeps whether the code is shown, and its width, in the browser's storage for the
+page, under `lonely-chart:studio:code`, so the next document opens the same way.
+
+## Type, and see the canvas follow
+
+Click in the code and type. This run, on 2026-12-12, served a folder `studio-run` holding a
+copy of the OSI Model as `osi/document.lcl`, opened it in the studio, and replaced ", and
+what TCP/IP implements" in the title, line 4, by ", edited in the studio". The save state
+said "Saving", then "Saved" one second after the last key, and the top bar named the new
+title. The file on disk had it:
+
+```bash
+sed -n 4p studio-run/osi/document.lcl
+```
+
+```text
+  title: The OSI model, edited in the studio
+```
+
+The studio writes only the text you typed: every other byte of the file, its comments and
+its spaces included, stays as it was.
+
+## Read a problem where it is
+
+Then an opening bracket `[` was typed before the title, and never closed. The text no longer
+parses. The canvas keeps the last plan that compiled, the banner says which line breaks it,
+the count of problems says "1 error", Play is gone, and the code underlines the place with a
+mark in the gutter. Hovering over the underline shows the compiler's message and code:
+
+![The studio with the title broken: the banner says The text does not parse at line 4 and The canvas shows the last plan that compiled; in the code, line 4 has a red mark in the gutter and a wavy underline, with a tooltip This collection continues on the next line, LCL-P010; the count of problems shows 1 error; the canvas still shows the seven layers](../../assets/studio/last-plan-light.jpg)
+
+The studio saves a text that does not parse too, as a text editor would; the file on disk
+said `  title: [The OSI model, edited in the studio` one second later. The message is the one
+`lonely-chart validate` prints for that file:
+
+```text
+error[LCL-P010]: This collection continues on the next line. Close it on its line, or write it as a block with one item a line.
+  --> studio-run/osi/document.lcl:4:10
+  |
+4 |   title: [The OSI model, edited in the studio
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+The count of problems opens the list of problems. Each one has **Show in the code**, which
+shows the code if it was hidden, puts the cursor on the problem and gives the code the focus.
+
+## Undo with the keys
+
+**Ctrl Z** (**Cmd Z** on a Mac) undid the bracket: the count said "No problems" again, Play
+came back, and the file on disk was saved with the title as it was before the bracket.
+**Ctrl Shift Z** or **Ctrl Y** redoes. Typing within half a second is one step of undo, so
+one Ctrl Z takes back a word typed quickly, not one letter.
+
+The code has no history of its own. Its changes enter the one history of the document,
+which later holds the changes of the canvas and the inspector too, so Ctrl Z undoes the last
+change whichever part of the studio made it. While an undo runs, the code takes no typing
+for that instant, so a key pressed then cannot be lost between the two.
+
+**Ctrl S** saves at once instead of after one second.
+
+## When the file changes on disk
+
+The studio reads the file every 1.5 seconds, as it did before it could edit. What it does
+with a change depends on whether the studio has text it has not saved yet:
+
+| The studio's text | The file changed on disk | What the studio does |
+|---|---|---|
+| Saved | Yes | Takes the file's text, as one step of undo, so Ctrl Z gives back the text before it |
+| Not saved yet | Yes | Writes nothing, says "Not saved", and asks you to choose |
+| Being written at that moment | Any | Reads again once its write has ended, so its own write is not taken for someone else's |
+
+In this run a comment was typed at the end of the code, and before the second passed the
+file was changed on disk, its `language: en` made `en-US`. The studio found the change at its
+next read and stopped:
+
+![The studio in a conflict: the save state says Not saved; a banner says The file changed on disk since the studio read it. Nothing is written until you choose, with the buttons Keep my version and Take the file's version; the code and the canvas are unchanged](../../assets/studio/conflict-light.jpg)
+
+*   **Keep my version** writes the studio's text over the file. In this run the comment was
+    written and `en-US` was gone.
+*   **Take the file's version** puts the file's text in the code, as one step of undo. Ctrl Z
+    then gives back your text, and the studio saves it again, so neither choice loses
+    anything for good while the studio is open.
+
+## Fold the code
+
+Give the divider the focus with **Tab** and press the arrows: each moves it by 8 pixels, and
+a screen reader says the width. In this run two presses of the right arrow made the code 496
+pixels wide. **Enter** folds the code; the **Code** button is then not pressed, and pressing
+it shows the code again at 496 pixels. **F6** and **Shift F6** move the focus between the
+top bar, the code and the canvas, skipping the code while it is folded.
+
+## When it goes wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| "Not saved: The studio cannot reach lonely-chart serve. Start it again; the studio saves when it answers." | `serve` stopped. Start it again and open the address it prints; the text you typed is in the page until you leave it. **Retry**, beside the save state, tries again, and so does the next edit |
+| "Not saved: " and a message of `serve` | `serve` refused the write, for example a text past 8 MiB ([Commands, `serve`](../../reference/commands.md#serve)). Retry after correcting what it names |
+| "The file changed on disk since the studio read it. Nothing is written until you choose." | Another program saved the file while the studio had text it had not saved. Choose whose text to keep, as above |
+| The browser asks whether to leave the page | You are closing or reloading the studio while a write waits, runs or failed. Stay, and leave when the save state says "Saved" |
+
+## Limits
+
+*   **The code and the canvas do not select each other yet.** Clicking an object on the
+    canvas does not put the cursor on its text, and the cursor in the code does not outline
+    an object; that is the next build step
+    ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
+*   **A change of a file the document reads opens the document again.** When a Mermaid file
+    of a view changes on disk, the studio waits until its own text is saved, then opens the
+    document again with the new file, and the history of undo starts over.
+*   **No completion, no search and no folding of the text.** The code is a plain editor of
+    YAML with the diagnostics of the compiler.
+*   **Tab does not indent.** It moves the focus, as everywhere on the page, so the keyboard
+    can always leave the code; type spaces to indent.
+*   **One document at a time**, in one tab. Two tabs of the studio on the same file each
+    see the other's writes as a change on disk.
+
+## What was measured
+
+On 2026-12-12, in Google Chrome, under the content security policy of the page and with no
+message in its console: a key changed the count of problems 15.9 milliseconds later
+(median of 20), and the text reached the file on disk 1.04 seconds after the last key
+(median of 5). The studio's script grew by 389,374 bytes, 120,650 with gzip, for CodeMirror
+([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)).
+
+## Related pages
+
+*   [Open a document in the studio](open-a-document-in-the-studio.md): `serve`, the top bar,
+    and the states of the canvas.
+*   [The studio](../../reference/studio.md): the code region, the save states, the keys and
+    the key of the browser's storage.
+*   [The shell of the studio](../../architecture/studio.md): how the code, the editor's core
+    and `serve` keep one text.
+*   [The editor's core](../../architecture/editor.md): the history the code writes into.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

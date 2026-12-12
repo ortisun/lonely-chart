@@ -310,3 +310,23 @@ Each is one branch, with its test or fixture first.
     the session's four methods; and the one style React Aria inserts is carried by the
     design system's style sheet, its element named in the page, so the policy of decision 8
     stays without `'unsafe-inline'`. The showroom shows the shell in its six states.
+*   **2026-12-12.** Step 6 is split in two branches, and its first is built
+    ([Edit a document in code](../../guide/studio/edit-a-document-in-code.md),
+    [the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)): CodeMirror
+    beside the canvas, the diagnostics underlined, the autosave through `serve` and the
+    guide; the selection both ways is the second branch. Decided while building: CodeMirror's
+    history is not loaded, and its changes enter the core as splices of origin `code`, so one
+    Ctrl Z serves every part of the studio; a change of another origin is held while typing
+    waits for the compiler, and an undo or a change from disk waits for the typing, with the
+    code read only for that instant; the autosave writes one second after the last edit, or
+    at once with Ctrl S, takes a change on disk only while nothing waits to be saved, and
+    otherwise holds a conflict that writes nothing until the person keeps their version or
+    takes the file's, each a step of undo; a read that comes back during the studio's own
+    write is read again; a text that does not parse is saved too, as a text editor would;
+    the code opens at 480 pixels, from 280 to 960, and whether it is shown and its width are
+    kept in the browser; Tab is left to move the focus, so the code takes no Tab and F6
+    leaves it; CodeMirror's rules go to a style sheet adopted by the document, because the
+    `<style>` element it inserts is refused by the policy of decision 8; its look is a theme
+    of CodeMirror read from the tokens; a long line wraps under its content; and the showroom
+    shows the code in a read-only view of the same CodeMirror, nine states of the shell in
+    all. The script grew by 120,650 bytes with gzip.

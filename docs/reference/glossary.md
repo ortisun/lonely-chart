@@ -23,6 +23,7 @@ synonyms for them. The entries are in alphabetical order.
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
+| Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document and the files its views name, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). |
@@ -32,6 +33,7 @@ synonyms for them. The entries are in alphabetical order.
 | Claim class | How well a statement is supported: observed, source-backed, test-backed, documented, inferred, unverified or stale. |
 | Color of the theme | One of the twelve words a document may write for a color, such as `muted` or `blue`, drawn in the color of the theme the player shows. They are in `libraries/themes/colors.json`; another word is `LCL-S014` ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
+| Conflict of a save | The state of the studio when the file changed on disk while the studio had text it had not saved, or when `serve` refused a write with `412`: "Not saved", and nothing is written until the person keeps their version or takes the file's ([Edit a document in code](../guide/studio/edit-a-document-in-code.md#when-the-file-changes-on-disk)). |
 | Design system | The controls of the studio, `packages/design-system`: buttons, tools, tooltips, menus, dialogs, fields, the save state, the count of problems, splitters and banners, in React with React Aria Components and read from the tokens ([the design system](../architecture/design-system.md)). |
 | Design token | A named value of a theme, such as `color.accent` or `space.2`, in the format of the W3C Design Tokens Community Group; a control reads its CSS variable, `--lc-color-accent`, never a raw value ([the design system](design-system.md#the-tokens-as-css-variables)). |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
@@ -87,7 +89,7 @@ synonyms for them. The entries are in alphabetical order.
 | Rate function | The function that shapes the progress of an animation, from 0 to 1, such as `smooth`, `linear` or `thereAndBack` ([the animation engine](../architecture/animation-engine.md)). |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
-| Region of the studio | One of the areas of the studio that F6 and Shift F6 move between, such as the top bar and the canvas; each takes the focus itself, so a screen reader names it ([the studio](studio.md#the-keys)). |
+| Region of the studio | One of the areas of the studio that F6 and Shift F6 move between, such as the top bar, the code and the canvas; each takes the focus itself, so a screen reader names it ([the studio](studio.md#the-keys)). |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
 | Route | The points of a connector between two boxes that automatic layout placed: an orthogonal line from the side of one box to the side of the other, around the boxes between, written into the plan as `route` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
@@ -108,7 +110,7 @@ synonyms for them. The entries are in alphabetical order.
 | State of a surface | What a list, a panel or a canvas of the studio shows besides its content: an empty state that names the next action, a loading state shown only after 300 milliseconds, and an error state that says what failed and what to do ([the studio](studio.md#the-states-of-the-canvas)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
-| Studio | The surface where a story is made: a page that `lonely-chart serve` carries inside the binary, at `/<secret>/studio/`. Its shell is built, and opens a document, draws its first scene, counts its problems and follows the file; editing in it is not built yet ([the shell of the studio](../architecture/studio.md)). |
+| Studio | The surface where a story is made: a page that `lonely-chart serve` carries inside the binary, at `/<secret>/studio/`. It opens a document, shows its code beside its first scene, counts its problems, saves what is typed in the code and follows the file; editing on the canvas is not built yet ([the shell of the studio](../architecture/studio.md)). |
 | Syntax tree | What the parse pass produces: the source, the tokens that cover every byte of it, and the nodes of its structure. Writing it back gives the source byte for byte. |
 | Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
 | Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
@@ -124,6 +126,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Autosave and Conflict of a save, with the code editor of the studio. |
 | 2026-12-12 | Excalidraw library, and the importer's fidelity report. |
 | 2026-12-12 | Version of a read, with the texts `serve` gives the studio. |
 | 2026-12-12 | Backdrop, Mermaid view and part address, with Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
