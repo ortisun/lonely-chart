@@ -170,7 +170,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     is written and which path holds a place, and gives each diagnostic its path
     ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
     The studio itself is not built.
-*   Undo and redo cover every edit. Autosave writes the project folder and keeps comments.
+*   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
+    for the code, the canvas, the inspector, the storyboard and the disk, tested by random
+    histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
+    Autosave writes the project folder and keeps comments.
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between

@@ -15,6 +15,7 @@ import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
+import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
@@ -24,6 +25,10 @@ import "./timelines.css";
 import "./showroom.css";
 
 const COMPONENTS = shownComponents(STORIES);
+const DRAGS = STORIES.flatMap((story) => {
+  const drag = dragOfFirstBox(story.plan as Plan);
+  return drag ? [{ title: story.title, drag }] : [];
+});
 
 const root = document.getElementById("app") as HTMLElement;
 const named = themeOfAddress(location.search);
@@ -118,6 +123,7 @@ function build(): void {
         ...[
           ["stories", "Stories"],
           ["layout", "Automatic layout"],
+          ["edits", "Edits"],
           ["timelines", "Timelines"],
           ["capabilities", "Capabilities"],
           ["components", "Components"],
@@ -134,6 +140,12 @@ function build(): void {
     "Automatic layout",
     "Views whose boxes write no position: the compiler places the boxes in layers along their relations and routes each connector around the boxes between, turning only in the gaps. Compiled from fixtures of the language when this page was built.",
     grid(LAYOUTS.map((story) => storyTile(story, "layout", "tests/fixtures/valid"))),
+  );
+  const edits = section(
+    "edits",
+    "Edits",
+    "What an edit in the studio changes on the canvas: a golden presentation at the end of its first scene, before and after the patch of a drag. The patch replaces the one appearance the drag moved, and every other part of the plan stays as it was.",
+    grid(DRAGS.map(({ title, drag }) => dragTile(title, drag))),
   );
   const timelines = section("timelines", "Timelines", "The longer timelines of the gallery, each one a short explanation made with the animation engine.", grid(GALLERY.map((entry) => timelineTile(entry, []))));
   const capabilities = section(
@@ -160,7 +172,7 @@ function build(): void {
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, timelines, capabilities, components, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, edits, timelines, capabilities, components, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -205,6 +217,33 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
     element("p", { class: "sr-muted" }, `Uses ${storyFeatures(plan).join(", ")}.`),
     element("ul", { class: "sr-findings", "aria-label": "What the didactic pass found" }, ...didacticLines(story.findings).map((line) => element("li", {}, line))),
     element("div", { class: "sr-actions" }, open),
+  );
+}
+
+/** A tile of an edit: the same scene before and after the patch of a drag, side by side. */
+function dragTile(title: string, drag: ShownDrag): HTMLElement {
+  const still = (plan: Plan, label: string): HTMLElement => {
+    const svg = canvas(`${title}: ${label}`);
+    const stage = element("div", { class: "sr-canvas" });
+    stage.append(svg);
+    const renderer = createRenderer(svg, rendererTheme(themeName));
+    const index = new PlanIndex(plan);
+    const scene = plan.stories[0]?.scenes[0];
+    const redraw = (): void => {
+      renderer.setViewport(stage.clientWidth || 240, stage.clientHeight || 135);
+      renderer.render(frameAt(index, { story: drag.story, path: [drag.scene], timeMs: scene?.durationMs ?? 0 }));
+    };
+    stills.push({ renderer, redraw });
+    requestAnimationFrame(redraw);
+    return element("figure", { class: "sr-edit-still" }, stage, element("figcaption", { class: "sr-muted" }, label));
+  };
+  return element(
+    "article",
+    { class: "sr-tile", id: `edit-${drag.story}` },
+    element("div", { class: "sr-edit" }, still(drag.before, "Before"), still(drag.after, "After the patch")),
+    element("h3", {}, `A drag in ${title}`),
+    element("p", { class: "sr-muted" }, element("code", {}, drag.operation)),
+    element("p", { class: "sr-muted" }, `The patch replaces one ${drag.patch.map((change) => change.change).join(", ")}: `, element("code", {}, drag.key), "."),
   );
 }
 
