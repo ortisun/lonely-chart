@@ -522,8 +522,10 @@ impl Served {
             "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
         )
         .unwrap();
-        let mut response = String::new();
-        stream.read_to_string(&mut response).unwrap();
+        // Read as bytes: a chunk boundary of a long reply can fall inside a character.
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes).unwrap();
+        let response = String::from_utf8_lossy(&bytes);
         let (head, body) = response.split_once("\r\n\r\n").unwrap();
         (head.lines().next().unwrap().to_owned(), body.to_owned())
     }
@@ -595,7 +597,7 @@ fn serve_lists_and_plays_the_documents_as_they_are_now() {
     );
     let list = served.get("GET", &format!("/{}/", served.token), &host);
     assert!(
-        list.1.contains("<a href=\"play/document.lcl\">document.lcl</a><span>1 error: open it to see where</span>"),
+        list.1.contains("<a href=\"play/document.lcl\">document.lcl</a><span>1 error: open it to see where &middot; <a href=\"studio/?path=document.lcl\">Open in the studio</a></span>"),
         "{}",
         list.1
     );
@@ -778,8 +780,10 @@ impl Served {
         head.push_str("\r\n");
         stream.write_all(head.as_bytes()).unwrap();
         let _ = stream.write_all(body);
-        let mut response = String::new();
-        stream.read_to_string(&mut response).unwrap();
+        // Read as bytes: a chunk boundary of a long reply can fall inside a character.
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes).unwrap();
+        let response = String::from_utf8_lossy(&bytes);
         let (head, body) = response.split_once("\r\n\r\n").unwrap();
         (head.lines().next().unwrap().to_owned(), body.to_owned())
     }
@@ -856,6 +860,35 @@ fn digest_of(served: &Served, path: &str) -> String {
 }
 
 #[test]
+fn serve_serves_the_studio_it_carries() {
+    let served = Served::start(root().join("examples/golden").to_str().unwrap());
+    let studio = format!("/{}/studio/", served.token);
+    let (status, page) = served.send(
+        "GET",
+        &format!("{studio}?path=osi-model/document.lcl"),
+        &[],
+        b"",
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK", "{page}");
+    assert!(
+        page.contains("<title>lonely-chart studio</title>"),
+        "{page}"
+    );
+    assert!(page.contains("src=\"./studio.js\""), "{page}");
+    for file in ["studio.js", "studio.css", "worker.js"] {
+        let (status, body) = served.send("GET", &format!("{studio}{file}"), &[], b"");
+        assert_eq!(status, "HTTP/1.1 200 OK", "{file}");
+        // A large file comes in chunks, so the notice is looked for in the body.
+        assert!(
+            file == "studio.css" || body.contains("/*!\nlonely-chart (MIT)"),
+            "{file}"
+        );
+    }
+    let (status, _) = served.send("GET", &format!("{studio}missing.js"), &[], b"");
+    assert_eq!(status, "HTTP/1.1 404 Not Found");
+}
+
+#[test]
 fn serve_saves_a_document_byte_for_byte() {
     let (folder, fixture) = writable_folder("serve-save");
     let file = folder.join("document.lcl");
@@ -874,6 +907,20 @@ fn serve_saves_a_document_byte_for_byte() {
         fixture.as_slice()
     );
     let digest = read["digest"].as_str().unwrap().to_owned();
+    // The files of the folder the document may name, without the links.
+    let files: Vec<&str> = read["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file.as_str().unwrap())
+        .collect();
+    for file in ["document.lcl", "notes.txt", "outside.txt"] {
+        assert!(files.contains(&file), "{files:?}");
+    }
+    assert!(
+        !files.iter().any(|file| file.starts_with("linked")),
+        "{files:?}"
+    );
 
     // Saved unchanged: the bytes on disk are the bytes of the fixture, comments and all.
     let text = String::from_utf8(fixture.clone()).unwrap();
