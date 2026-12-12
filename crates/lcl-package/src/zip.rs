@@ -373,15 +373,15 @@ pub(crate) fn content(raw: &Raw<'_>) -> Result<Vec<u8>, String> {
 /// when the crate is compiled.
 const CRC_TABLE: [u32; 256] = {
     let mut table = [0u32; 256];
-    let mut byte = 0;
+    let mut byte: u32 = 0;
     while byte < 256 {
-        let mut crc = byte as u32;
+        let mut crc = byte;
         let mut bit = 0;
         while bit < 8 {
             crc = (crc >> 1) ^ (0xedb8_8320 & (crc & 1).wrapping_neg());
             bit += 1;
         }
-        table[byte] = crc;
+        table[byte as usize] = crc;
         byte += 1;
     }
     table
@@ -390,7 +390,7 @@ const CRC_TABLE: [u32; 256] = {
 /// The CRC-32 of ZIP, a byte at a time through [`CRC_TABLE`].
 pub(crate) fn crc32(bytes: &[u8]) -> u32 {
     !bytes.iter().fold(!0u32, |crc, &byte| {
-        CRC_TABLE[usize::from((crc as u8) ^ byte)] ^ (crc >> 8)
+        CRC_TABLE[((crc ^ u32::from(byte)) & 0xff) as usize] ^ (crc >> 8)
     })
 }
 
