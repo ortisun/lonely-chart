@@ -450,6 +450,7 @@ scene.", and holds one button an action:
 |---|---|---|---|
 | Nothing | Wait 1 second | `wait: 1s` | Always |
 | Nothing | Zoom out to the whole view | `zoom: {}` | Always |
+| Nothing | Add a choice | A scene `{id: another-way, title: Another way, next: <way on>, actions: [{wait: 1s}]}` written after the scene, and in the scene `choices: [{label: Continue, scene: <way on>}, {label: Another way, scene: another-way}]`, or one more choice when it has some; a written `next` is removed | Always; refused at the end of the story |
 | One box | Show it | `reveal: <name>` | The box is not seen at the moment shown |
 | One box | Hide it | `hide: <name>` | The box is seen at the moment shown |
 | One box | Put it in the spotlight | `spotlight: <name>` | Always |
@@ -464,6 +465,17 @@ moment chosen, or at the end; the edit is refused, with "Not added:" and the com
 reason, when it would add an error. Once added, the status line says "Added <action>." (for
 Move it, followed by "Drag it to where the move takes it."), the moment shown becomes the
 new action, except for a wait, and the code selects its text.
+
+Add a choice names its scene `another-way`, then `another-way-2` and on, titled Another way,
+Another way 2. The way on is where the main path goes after the scene (see
+[the storyboard](#the-storyboard)). Once added it says "Added the choice <title> to <scene>:
+it leads to the new scene <title>, which returns to <way on>. Change their words in the
+code.", and the scene on screen becomes the new one. At the end of the story it says "<scene>
+ends the story, so a choice would have nowhere to come back to. Add a scene after it first."
+
+A scene of a generated layer, whose steps all have a null `source`, shows only "This scene
+comes from a generated layer; tell the story in a scene of your own." under "In this scene",
+with no button.
 
 Each part shows its [basic keys](glossary.md) first; the others wait under **Advanced**,
 folded. Each key is a field of the kind its type takes:
@@ -630,8 +642,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
     field. It does not name the action that placed a box ("Position set by Move in ..."),
     does not lock a value written as an expression, and its "In this scene" adds actions
-    without removing or changing one, offers nothing for several boxes, and has no "Add a
-    choice" yet (design 10, decisions 15, 20 and 21).
+    without removing or changing one, and offers nothing for several boxes (design 10,
+    decisions 15 and 21).
 *   A lane follows the first `next` of its scenes, so a choice inside a lane has no lane of
     its own; a card of a lane is not moved by the keyboard. A card moves by the keyboard
     only, and the storyboard adds, removes and renames no scene.
@@ -658,6 +670,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard, with the arrows down and up ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown, for the scene or the box selected ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a node a `move` places changes that move's `to`, at the moment shown; the note and "Show the move" in the inspector ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |

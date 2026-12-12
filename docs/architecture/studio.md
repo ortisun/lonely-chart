@@ -201,8 +201,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
     zooms, and a move snaps with guides; the inspector changes the properties of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
-    scene" adds actions; "Add a choice" and the asset drawer are the next build steps of
-    design 10.
+    scene" adds actions and choices; the asset drawer is the next build step of design 10.
 
 ## Related pages
 
@@ -218,6 +217,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Add a choice" ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "In this scene" adds actions ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a box a move places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |

@@ -268,7 +268,8 @@ function addingOf(plan: Plan, place: ScenePlace, selection: readonly string[], m
   const shown = momentsOf(plan, place).find((each) => each.source === moment) ?? null;
   const [only] = selection;
   const offered = selection.length === 0 ? sceneActions() : selection.length === 1 && only ? offeredFor(plan, place, only, shown?.endMs ?? null) : null;
-  return offered ? { where: insertionAt(place, shown?.source ?? null, shown?.label ?? null).where, offered: offered.map((each) => ({ label: each.label, run: () => {} })) } : null;
+  const labels = [...(offered ?? []).map((each) => each.label), ...(selection.length === 0 ? ["Add a choice"] : [])];
+  return offered ? { where: insertionAt(place, shown?.source ?? null, shown?.label ?? null).where, offered: labels.map((label) => ({ label, run: () => {} })) } : null;
 }
 
 /** The action of the state "A moment of the scene": the reveal of Transport, the fifth of the first scene. */

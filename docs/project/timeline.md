@@ -119,6 +119,7 @@ enters it when the tool is run.
 *   **Decided.** [0032: A story cites its evidence in the document](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)
 *   **Decided.** [0033: Discovery reads TypeScript with Tree-sitter, in a crate of its own](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)
 *   **Decided.** [0034: An author's document reads a generated layer and overrides it by identifier](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)
+*   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)
 *   **Measured.** [Align and distribute on the canvas](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)

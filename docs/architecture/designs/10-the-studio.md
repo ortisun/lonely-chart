@@ -580,3 +580,15 @@ Each is one branch, with its test or fixture first.
     keyboard; the choice's words use the accent color, measured at 5.59:1 and 7.63:1, with
     the dashed border so the lane never rests on color alone. "Add a choice" is the next
     step.
+*   **2026-12-12.** "Add a choice" completes decision 21
+    ([the note](../../verification/2026-12-12-adding-a-choice.md)). Decided while building,
+    with the reasons: a choice needs a place to lead, so it adds a new scene, Another way,
+    written right after the scene, that returns to the scene's way on, which keeps the main
+    path whole and shows at once as a lane; a scene with no choice gains Continue beside it,
+    since a single choice would replace the way on rather than add one; the words are fixed,
+    Continue and Another way, and changed in the code, because a form in the inspector for
+    two labels would ask before showing; a written `next` is removed, since choices say
+    where the scene leads; the end of the story refuses, having no way on; a scene of a
+    generated layer, whose steps no text of the file wrote, offers no action and says to
+    tell the story in a scene of the author's own, as the session building layers
+    suggested.

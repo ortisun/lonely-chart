@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Adding a choice](2026-12-12-adding-a-choice.md) | Add a choice on Two hosts writes a new scene and two choices, shows the scene in a lane and chooses it; one undo gives the file back |
 | 2026-12-12 | [The lanes of a choice](2026-12-12-the-lanes-of-a-choice.md) | Kubernetes Internals shows its choice as two lanes under Into a Pod, returning to Every part is a loop; the arrows down and up reach them, and a card of a lane is not moved |
 | 2026-12-12 | [Adding an action](2026-12-12-adding-an-action.md) | "In this scene" adds an action after the moment shown for the scene or the box selected; Move it then a drag writes the new move's `to`, and undo gives the file back |
 | 2026-12-12 | [The drag of a moved box](2026-12-12-the-drag-of-a-moved-box.md) | A drag of a box that a `move` places writes that move's `to` at the moment shown and keeps its appearance; the code selects the move, and two undos give the file back |

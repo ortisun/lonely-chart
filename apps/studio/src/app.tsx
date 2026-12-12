@@ -35,7 +35,7 @@ import { momentsOf, spokenMoment } from "./moments.ts";
 import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
-import { addOperation, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
+import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -802,13 +802,17 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // the scene with nothing selected. The canvas then shows the moment after it.
   const adding = useMemo((): SceneAdding | null => {
     if (!plan || !place || !editor) return null;
+    const shownScene = plan.stories.find((each) => each.id === place.story)?.scenes.find((each) => each.id === place.scene);
+    // A scene of a generated layer has no actions in this file to add to.
+    if (shownScene && generated(shownScene)) return { where: GENERATED, offered: [] };
     const insertion = insertionAt(place, moment?.source ?? null, moment?.label ?? null);
     const [only] = selected;
     const offered = selected.length === 0 ? sceneActions() : selected.length === 1 && only ? offeredFor(plan, place, only, moment?.endMs ?? null) : null;
     if (!offered) return null;
     return {
       where: insertion.where,
-      offered: offered.map((each) => ({
+      offered: [
+        ...offered.map((each) => ({
         label: each.label,
         run: () => {
           void run(() => editor.edit([addOperation(insertion, each)], { origin: "inspector", keepValid: true })).then((outcome) => {
@@ -827,6 +831,38 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
           });
         },
       })),
+      // With nothing selected, a choice: a new scene in a lane under this one.
+      ...(selected.length === 0
+        ? [
+            {
+              label: "Add a choice",
+              run: () => {
+                const path = `stories/${place.story}/scenes/${place.scene}`;
+                void run(async () => {
+                  const written = (await editor.locate(`${path}/next`)).start !== null;
+                  const made = choiceOperations(plan, place, written);
+                  if ("refused" in made) return { made, outcome: null };
+                  return { made, outcome: await editor.edit(made.operations, { origin: "inspector", keepValid: true }) };
+                }).then(({ made, outcome }) => {
+                  if ("refused" in made) {
+                    setSpoken(made.refused);
+                    return;
+                  }
+                  if (!outcome?.applied) {
+                    setSpoken(`Not added: ${outcome?.message ?? ""}`);
+                    return;
+                  }
+                  setSpoken(made.done);
+                  // The canvas and the storyboard go to the new scene, whose text the code shows.
+                  setScene({ story: place.story, scene: made.scene });
+                  setMomentSource(null);
+                  void showPath(`stories/${place.story}/scenes/${made.scene}`);
+                });
+              },
+            },
+          ]
+        : []),
+      ],
     };
   }, [plan, place?.story, place?.scene, editor, moment, selected, run, showPath]);
 
