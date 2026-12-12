@@ -15,7 +15,8 @@ how to read what it prints, and what its exit status means.
 
 ## What it does
 
-The command takes one path: a `.lcl` file, or a folder whose `.lcl` files it checks one by
+The command takes one path: a document, `.lcl.xml` in XML or `.lcl` in YAML
+([Write a document in XML](write-a-document-in-xml.md)), or a folder whose documents it checks one by
 one. For each document it runs the six passes of [the compiler](../../architecture/compiler.md):
 the parse, the schema, the resolution, the semantic checks, the didactic checks of what a
 story teaches, and the lowering. A pass runs
@@ -35,7 +36,7 @@ a fix. [The reference of diagnostics](../../reference/diagnostics.md) explains e
 
 ```mermaid
 flowchart LR
-    path["path<br/>file or folder"] --> find["find the .lcl files"]
+    path["path<br/>file or folder"] --> find["find the .lcl.xml<br/>and .lcl files"]
     find --> compile["compile each one<br/>in its folder"]
     compile --> print["print each diagnostic<br/>where it is"]
     print --> summary["summary line"]
@@ -243,7 +244,7 @@ The exit status says what was found:
 |---|---|
 | `0` | No document has an error. Warnings and information may have been printed |
 | `1` | At least one document has an error |
-| `2` | The command could not run: the path does not exist, holds no `.lcl` file, cannot be read, or the arguments are wrong |
+| `2` | The command could not run: the path does not exist, holds no document, cannot be read, or the arguments are wrong |
 
 The diagnostics and the summary go to the standard output. A message about the path or the
 arguments goes to the standard error.
@@ -286,6 +287,7 @@ pass takes 0.43 milliseconds on a story of 500 entities and 100 scenes, measured
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A document is `.lcl.xml`, in XML, or `.lcl`, in YAML, and both are read ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | "Check what a story teaches", with the didactic pass ([decision record 26](../../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | "Quote an expression that holds a comma", with `LCL-S015`. |

@@ -18,7 +18,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 |---|---|---|
 | 1 | [The documents follow one standard, ordered by learning and by date](0001-the-documents-follow-one-standard.md) | Accepted |
 | 2 | [One compiler, written in Rust, runs natively and in the browser](0002-one-compiler-in-rust-for-native-and-browser.md) | Accepted |
-| 3 | [LCL is a strict subset of YAML, read by the project's own lossless parser](0003-lcl-is-a-strict-subset-of-yaml.md) | Accepted |
+| 3 | [LCL is a strict subset of YAML, read by the project's own lossless parser](0003-lcl-is-a-strict-subset-of-yaml.md) | Amended by 37 |
 | 4 | [The project folder is the first storage, and the server comes with teams](0004-the-project-folder-is-the-first-storage.md) | Accepted |
 | 5 | [The editor is built on the product's own scene graph, not on a canvas kit](0005-the-editor-is-built-on-the-product-scene-graph.md) | Accepted |
 | 6 | [Generated content and human edits live in separate layers](0006-generated-content-and-edits-live-in-separate-layers.md) | Superseded by 34 |
@@ -43,6 +43,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 34 | [An author's document reads a generated layer and overrides it by identifier](0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md) | Accepted |
 | 35 | [A document places an asset of an imported set](0035-a-document-places-an-asset-of-an-imported-set.md) | Accepted |
 | 36 | [A repository's code runs only inside the sandbox of the operating system](0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md) | Accepted |
+| 37 | [XML is the primary syntax of LCL, and its XSD is the normative contract of a document](0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before

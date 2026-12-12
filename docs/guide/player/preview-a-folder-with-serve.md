@@ -30,7 +30,7 @@ nothing, and the player it sends is the one of [the offline file](share-a-story-
 
 ## Start the server
 
-Give it a folder, or one `.lcl` file:
+Give it a folder, or one document, `.lcl.xml` or `.lcl`:
 
 ```bash
 lonely-chart serve examples
@@ -57,7 +57,7 @@ define lists:
 
 | On the list | What opening it shows |
 |---|---|
-| **The OSI model, and what TCP/IP implements** · `golden/osi-model/document.lcl` | The player with the story, as in [Play a story](play-a-story.md) |
+| **The OSI model, and what TCP/IP implements** · `golden/osi-model/document.lcl.xml` | The player with the story, as in [Play a story](play-a-story.md) |
 | **drafts/payment.lcl** · 1 error: open it to see where | "This document cannot be played", the errors as `validate` prints them, and a link back to all documents |
 
 Beside each document, **Open in the studio** opens it in the studio that `serve` carries,
@@ -156,6 +156,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The list shows the golden presentations as `document.lcl.xml`, the documents of XML ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | A folder with no document is served, for the studio's home page. |
 | 2026-12-12 | `serve` prints the address of the studio's home page, and its list links to it. |
 | 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

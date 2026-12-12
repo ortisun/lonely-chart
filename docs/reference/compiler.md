@@ -57,7 +57,8 @@ const compiler = await createCompiler(await (await fetch("/lcl_wasm.wasm")).arra
 compile(source: string, files?: readonly string[], texts?: Readonly<Record<string, string>>): Compilation;
 ```
 
-Runs every pass of the compiler on `source` and gives a `Compilation`: `diagnostics`, an
+Runs every pass of the compiler on `source`, in XML when its first character is `<` and in
+YAML otherwise ([the XML spelling](xml.md)), and gives a `Compilation`: `diagnostics`, an
 array of [diagnostics](#a-diagnostic), and `plan`, the [plan](plan.md) or `null` when a
 diagnostic is an error. `files` lists the paths of the files in the document's folder,
 relative to it, with `/` between folders; a path the document names that is not listed gives
@@ -83,8 +84,9 @@ The test "gives the plan of a document without an error, and none with one" of
 format(source: string): Formatted;
 ```
 
-Gives [the answer of `format`](#the-answer-of-format): the document in the canonical form, or
-the errors of the parse that prevent it.
+Gives [the answer of `format`](#the-answer-of-format): the document in the canonical form of
+its spelling, XML or YAML, told by its first character, or the errors of the parse that
+prevent it.
 
 ```ts
 compiler.format("lcl:   1.0\n"); // { text: "lcl: 1.0\n", diagnostics: [] }
@@ -328,6 +330,7 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 |---|---|---|
 | `start` | [place](#a-place) or null | Where the key or the item starts |
 | `end` | [place](#a-place) or null | Where it ends |
+| `text` | string or null | Its text as the value of a transaction writes it, which a copy pastes: the text between `start` and `end` in a document of YAML, and the same part on one line of YAML in a document of XML; `null` when the path names nothing |
 
 ### The answer of `pathAt`
 
@@ -503,6 +506,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `add` writes an item added to an empty `[]` as a block list, and a pair added inside brackets in braces, where both were refused as a text that does not parse ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `assetSets`, its answer and the export `lcl_asset_sets`; a patch sends the whole plan, with its repositories, evidence and assets, when one of these tables changes ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | `Compiler.describe`, its answer, `lcl_describe`, `Editing::describe` and the basic keys of every part ([design 10](../architecture/designs/10-the-studio.md), step 8). |

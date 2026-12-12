@@ -30,6 +30,55 @@ each rule with its reason.
 | `value      # note` | `value # note` | A comment one space after its value |
 | Three blank lines | One blank line | Your paragraphs stay, at most one blank line |
 
+A document keeps its spelling. A document of XML, `.lcl.xml`, is written in the canonical
+XML of [the mapping](../../reference/xml.md#the-mapping): attributes and elements in the
+order of the schema, two spaces of indentation, double quotes, the root's namespaces and
+`xsi:schemaLocation` one a line, and the comments where they were. Run on a document written
+with four spaces, single quotes and `title` first:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+    <document title='A story' id="a-story"/>
+    <model>
+        <entities>
+            <!-- The one thing. -->
+            <entity title="Box" id="box"><description>A box</description></entity>
+        </entities>
+    </model>
+</lcl>
+```
+
+```bash
+lonely-chart fmt story.lcl.xml
+```
+
+```text
+Formatted `story.lcl.xml`.
+Checked 1 file: formatted 1.
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-story" title="A story"/>
+  <model>
+    <entities>
+      <!-- The one thing. -->
+      <entity id="box" title="Box">
+        <description>A box</description>
+      </entity>
+    </entities>
+  </model>
+</lcl>
+```
+
+A document that named no XSD gets the address of the XSD on GitHub, so an editor can check
+it; one that names its own keeps it.
+
 ## How it works
 
 ```mermaid
@@ -123,7 +172,7 @@ Checked 1 file: every one is in the canonical form.
 
 | File | What happens to it |
 |---|---|
-| Each `.lcl` file under the path that is not in the canonical form | Rewritten in place, unless `--check` is given |
+| Each document under the path, `.lcl.xml` or `.lcl`, that is not in the canonical form of its spelling | Rewritten in place, in its own spelling, unless `--check` is given |
 | A file the parser refuses | Left as it is, and reported on the standard error |
 | Any other file | Not touched |
 
@@ -159,5 +208,6 @@ its end, which are line feeds of its value; the formatter keeps them now
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A document of XML is written in the canonical XML of [the mapping](../../reference/xml.md#the-mapping), and keeps its spelling ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-11 | A block scalar keeps the blank lines at its start and those that `+` keeps at its end; the fuzzer checks the formatter on every run ([the note](../../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | First written, with the command `fmt`. |

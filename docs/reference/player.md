@@ -270,7 +270,7 @@ development server and as one offline file
 
 | Section | What it holds | Where it comes from |
 |---|---|---|
-| Stories | Each golden presentation: the end of its first scene, its views and scenes, what the didactic pass found in it, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
+| Stories | Each golden presentation: the end of its first scene, its views and scenes, what the didactic pass found in it, and **Open the story** | Every `examples/golden/<name>/document.lcl.xml`, or `document.lcl` for one in YAML, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
 | Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, what the didactic pass found, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55, 56, 82, 83 and 89 of `tests/fixtures/valid/`, the last three drawn from Mermaid files, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
 | Edits | Each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
@@ -334,7 +334,7 @@ plans in the module would not be enough: the minifier writes `\u003c` back as `<
 | `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
 | `oneAtATime` | `(turn?: () => Promise<void>) => (job: () => unknown) => void` | The queue that records the tiles one per task, in the order they come near, waiting for a job that waits and going on after one that fails |
 | `goldenStories` | `(repository: string) => Plugin` | The plugin of Vite that serves `virtual:golden-stories`, used by the development server and by `pnpm showroom` |
-| `goldenDocuments` | `(repository: string) => string[]` | The `document.lcl` of each folder of `examples/golden/`, by name. A folder that is a link is skipped; a `document.lcl` that is a link or a special file throws "`<path>` is not a regular file", so a branch cannot make the build copy a file from outside the repository |
+| `goldenDocuments` | `(repository: string) => string[]` | The document of each folder of `examples/golden/`, by name: its `document.lcl.xml`, or its `document.lcl` when it has no document in XML. A folder that is a link is skipped; a document that is a link or a special file throws "`<path>` is not a regular file", so a branch cannot make the build copy a file from outside the repository |
 | `showroomFile` | `(built: { script, style, scriptHash, styleHash }) => string` | The page of the offline showroom, described above |
 | `compileGoldenStories` | `(repository: string) => { id, title, plan, findings }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository, and keeps the didactic findings the command prints. Throws with the diagnostics when a document does not compile. Runs in Node only |
 | `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan, findings: Finding[] }[]` | The compiled golden presentations, as the page receives them; `LAYOUTS`, `DIAGRAMS` and `REPOSITORIES` hold the documents of the sections Automatic layout, Diagram gallery and Repositories in the same form |
@@ -710,6 +710,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The golden presentations are found as `document.lcl.xml`, in XML, and as `document.lcl` ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The slide show: **Present** and **From this scene** (F5, Shift+F5), its keys, toolbar, overlay, screens and words; `present`, `endPresentation`, `presentation`, `advance`, `retreat` and `goToScene` of the player, and the module `presentation.ts` ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Exploring lists the evidence of an entity, with the rules of its links; `evidenceOf`, `sourceLink`, and the section Repositories of the showroom ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |

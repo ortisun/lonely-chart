@@ -32,6 +32,7 @@ nav:
           - guide/language/README.md
           - "Check a document": guide/language/check-a-document.md
           - "Format a document": guide/language/format-a-document.md
+          - "Write a document in XML": guide/language/write-a-document-in-xml.md
           - "Use a component from a library": guide/language/use-a-library.md
           - "Place an asset on a canvas": guide/language/place-an-asset.md
           - "Cite the evidence behind a story": guide/language/cite-evidence.md
@@ -85,6 +86,7 @@ nav:
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
       - "The diagram gallery": reference/diagram-gallery.md
+      - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:

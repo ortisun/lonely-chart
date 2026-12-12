@@ -3,7 +3,7 @@ title: "0003: LCL is a strict subset of YAML, read by the project's own lossless
 type: decision
 area: architecture
 number: 3
-status: accepted
+status: amended
 date: 2026-12-10
 ---
 
@@ -11,7 +11,10 @@ date: 2026-12-10
 
 Status: proposed on 2026-12-10 and accepted on 2026-12-11 with the changes below, by the
 owner's delegation of the pending decisions ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)), on the evidence of
-[the parser spike](../../verification/2026-12-11-the-parser-spike.md).
+[the parser spike](../../verification/2026-12-11-the-parser-spike.md). Amended on 2026-12-12 by
+the owner in [decision record 37](0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md):
+XML is the primary spelling of LCL and this subset of YAML is the second, read into the same
+tree.
 
 **Context.** [The master prompt](../../project/briefs/2026-12-10-the-master-product-and-engineering-prompt.md)
 asks for a YAML syntax, source locations in every diagnostic, comments and formatting

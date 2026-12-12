@@ -64,9 +64,15 @@ the form of this page.
 
 ## Parse: `LCL-P`
 
-The parse pass reads the text into a syntax tree and refuses what the subset of YAML of
-[design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)
-leaves out. It types nothing: every value is text until the schema reads it.
+The parse pass reads the text into a syntax tree. A document of XML, the primary spelling,
+is read by the reader of [the XML spelling](xml.md), which refuses document types, entities
+and processing instructions (`LCL-P018` to `LCL-P025`); a document of YAML is read by the
+parser of the subset of YAML of
+[design 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md),
+which refuses what the subset leaves out (`LCL-P001` to `LCL-P016`). The limits of size,
+depth and count of `LCL-P007` and `LCL-P011` to `LCL-P017` hold for both. The pass types
+nothing: every value is text until the schema reads it, and both spellings give the same
+tree, so every later diagnostic is the same in both.
 
 ### `LCL-P001` An anchor is refused
 
@@ -595,6 +601,304 @@ Checked 1 file: 100 errors, 0 warnings, 1 info.
 
 **What to do.** Correct the problems shown and check the document again. When a whole file
 gives the same problem on every line, an editor's replace often corrects them at once.
+
+### `LCL-P018` The text is not well-formed XML
+
+A document of XML breaks a rule of XML 1.0 itself: an element is not closed, an end tag
+closes another element, a `<` or a `&` stands alone in a text, or the declaration
+`<?xml ...?>` is not the first thing of the file. The reader stops at the first such place,
+since what follows cannot be read with certainty, except for a declaration out of place,
+which it reports and reads past.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 1](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/01-not-well-formed) |
+| **Since** | 2026-12-12 ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)) |
+
+**Why.** A file that is not well-formed is not XML: every reader of XML, an editor, `xmllint`
+or another tool, refuses it, so the compiler refuses it too and says where.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example">
+</lcl>
+```
+
+```text
+error LCL-P018 at 4:1: `</lcl>` does not close `<document>`, which is open since line 3. Close `<document>` first.
+```
+
+**What to do.** Close the element the message names, with `</name>` or by writing it
+`<name .../>`, or write `&lt;` and `&amp;` for the characters `<` and `&` in a text.
+
+### `LCL-P019` A document type is refused
+
+The document holds a document type declaration, `<!DOCTYPE ...>`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 2](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/02-document-type) |
+| **Since** | 2026-12-12 |
+
+**Why.** A document type declares entities, and entities are the two classic attacks on a
+reader of XML: an entity that names ten others, each naming ten more, makes a file of one
+kilobyte expand to gigabytes ("billion laughs"), and an external entity, `SYSTEM "file:..."`,
+reads a file of the machine into the document. The XSD of LCL checks a document, so a
+document type has nothing to add. The reader refuses it before reading any entity it
+declares, and goes on to report the rest of the document.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE lcl [<!ENTITY lol "lol">]>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+</lcl>
+```
+
+```text
+error LCL-P019 at 2:1: A document type declaration is refused, with the entities it declares: they can make a small file expand without bound or read other files. The XSD of LCL checks a document; remove `<!DOCTYPE ...>`.
+```
+
+**What to do.** Remove the line `<!DOCTYPE ...>`. To have an editor check the document, name
+the XSD in `xsi:schemaLocation`, as [Write a document in XML](../guide/language/write-a-document-in-xml.md)
+shows.
+
+### `LCL-P020` An entity other than the five of XML is refused
+
+A text or an attribute holds an entity reference, `&name;`, other than `&lt;`, `&gt;`,
+`&amp;`, `&quot;` and `&apos;`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 3](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/03-entity-reference) |
+| **Since** | 2026-12-12 |
+
+**Why.** Any other entity needs a document type to declare it, and a document of LCL has
+none ([`LCL-P019`](#lcl-p019-a-document-type-is-refused)). A reference such as `&nbsp;`,
+common in HTML, would otherwise leave the reader to guess. Each refused reference is reported
+and the reader goes on, so one document shows all of them. A character reference, `&#8594;`
+or `&#x2192;`, is read: it needs no declaration.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An&nbsp;example"/>
+</lcl>
+```
+
+```text
+error LCL-P020 at 3:35: The entity `&nbsp;` is refused: XML knows five, `&lt;`, `&gt;`, `&amp;`, `&quot;` and `&apos;`, and a document of LCL declares no other. Write the character itself, or `&#...;` with its number.
+```
+
+**What to do.** Write the character itself, since a document is UTF-8, or its number, as
+`&#160;` for a space that does not break.
+
+### `LCL-P021` A processing instruction is refused
+
+The document holds a processing instruction, `<?target ...?>`, other than the declaration
+`<?xml version="1.0" encoding="UTF-8"?>` at its start.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 4](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/04-processing-instruction) |
+| **Since** | 2026-12-12 |
+
+**Why.** A processing instruction asks some program to do something, such as applying a
+style sheet. A document of LCL asks nothing of any program, and an instruction the compiler
+dropped without a word would break the rule that nothing is ignored. The XSD alone cannot
+refuse it, since XSD does not see processing instructions.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="style.xsl"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+</lcl>
+```
+
+```text
+error LCL-P021 at 2:1: The processing instruction `<?xml-stylesheet` is refused: a document of LCL is data, and carries no instruction to a program. Remove it.
+```
+
+**What to do.** Remove the instruction. A comment, `<!-- ... -->`, keeps a note for a person.
+
+### `LCL-P022` An element or an attribute is not in the namespace of LCL
+
+The root element is not `<lcl>` in the namespace of LCL 1.0,
+`https://github.com/ortisun/lonely-chart/lcl/1.0`; or an element inside it is in another
+namespace; or the data of a plugin under `<ext>` is not in the namespace of its plugin.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 5](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/05-no-namespace) and [XML fixture 11](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/11-plugin-outside-its-namespace) |
+| **Since** | 2026-12-12 |
+
+**Why.** The namespace says which language, and which version of it, a file of XML is
+written in, and it is what an editor reads to find the XSD. A root in no namespace could be
+any file of XML. The data of a plugin is in its own namespace,
+`https://github.com/ortisun/lonely-chart/lcl/plugin/<name>`, so that it can never be taken
+for a field of LCL.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl version="1.0">
+  <document id="example" title="An example"/>
+</lcl>
+```
+
+```text
+error LCL-P022 at 2:2: `<lcl>` is in no namespace. A document of LCL 1.0 starts with `<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">`.
+```
+
+**What to do.** Write the namespace on the root element:
+`<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">`. For a plugin,
+declare its namespace on its element, as `<review:acme-review xmlns:review="https://github.com/ortisun/lonely-chart/lcl/plugin/acme-review">`.
+
+### `LCL-P023` A field is written where XML does not place it
+
+A field that the mapping of LCL to XML writes as an attribute is written as an element, a
+field written as an element is written as an attribute, or a list holds an element other
+than its items.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 6](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/06-element-for-an-attribute) and [XML fixture 10](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/10-wrong-item) |
+| **Since** | 2026-12-12 |
+
+**Why.** Each field of LCL has one place in XML, so that a document has one canonical form
+and the XSD can say what each element holds. A short value, an identifier, a number or a
+point, is an attribute; prose and lists are elements
+([the mapping](xml.md#the-mapping)). The message says where the field goes.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document title="An example">
+    <id>example</id>
+  </document>
+</lcl>
+```
+
+```text
+error LCL-P023 at 4:6: `id` is an attribute of `<document>`, not an element. Write `id="..."` in its start tag.
+```
+
+**What to do.** Move the field where the message says, here `<document id="example" .../>`.
+
+### `LCL-P024` Text is written where no text belongs
+
+An element that holds only other elements, such as `<model>` or `<entities>`, holds text
+other than white space.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 7](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/07-text-where-none-belongs) |
+| **Since** | 2026-12-12 |
+
+**Why.** Such a text belongs to no field, so the compiler would drop it, and the YAML of the
+same document could not hold it.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    The things of the story.
+    <entities>
+      <entity id="box" title="Box"/>
+    </entities>
+  </model>
+</lcl>
+```
+
+```text
+error LCL-P024 at 5:5: `<model>` holds elements and attributes, not text, and `The things of the story.` is text. Put it in an attribute or in the element that takes it.
+```
+
+**What to do.** Make the text a comment, `<!-- The things of the story. -->`, or move it into
+a field that holds text, such as `<description>`.
+
+### `LCL-P025` The declaration of XML is not of version 1.0 in UTF-8
+
+The declaration `<?xml ...?>` names a version other than `1.0` or an encoding other than
+`UTF-8`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse |
+| **Fixture** | [XML fixture 8](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/xml/invalid/08-declaration-encoding) |
+| **Since** | 2026-12-12 |
+
+**Why.** The compiler reads UTF-8 only, as for YAML ([`LCL-P015`](#lcl-p015-the-file-is-not-utf-8)),
+and XML 1.1 changes which characters a name may hold. A declaration that says otherwise
+would mislead every other reader of the file.
+
+```xml
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+</lcl>
+```
+
+```text
+error LCL-P025 at 1:1: The compiler reads documents in UTF-8, and the declaration says `ISO-8859-1`. Save the file as UTF-8 and write `encoding="UTF-8"`.
+```
+
+**What to do.** Save the file as UTF-8 and write `<?xml version="1.0" encoding="UTF-8"?>`, or
+remove the declaration: XML is UTF-8 without one.
+
+### `LCL-P026` A conversion would change what the document means
+
+`lonely-chart convert` was asked to write a document in the other spelling, and the result
+would not mean what the document means: it would give other diagnostics or another plan, or
+a value holds a character the other spelling cannot hold.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | parse, given by `convert` and by `lcl::convert`, never by `validate` |
+| **Fixture** | None: the test of the command line and the tests of `lcl::convert` are its tests |
+| **Since** | 2026-12-12 |
+
+**Why.** A conversion that silently changed a story would be worse than none. The converter
+compiles the document and its conversion with the files of the document's folder, and writes
+nothing unless both give the same diagnostics and the same plan.
+
+```bash
+lonely-chart convert --to xml bell.lcl
+```
+
+```text
+error[LCL-P026]: The value of `title` holds the character U+0007, which XML 1.0 cannot hold. Remove it first.
+  --> bell.lcl:1:1
+  |
+1 | lcl: 1.0
+  | ^
+
+`bell.lcl` is not converted: 1 error.
+```
+
+Here `bell.lcl` gives its title as `"A bell \a rings"`, with the escape of YAML for the bell
+character, which XML 1.0 cannot hold in any form.
+
+**What to do.** Do what the message says, usually removing a control character or correcting
+the problem the diagnostics name, and convert again.
 
 ## Schema: `LCL-S`
 
@@ -2995,6 +3299,87 @@ error LCL-V017 at 13:18: The view `cluster` already shows the entity `pod`, and 
 `{id: pod-2, title: Pod}`, and give the appearance `entity: pod-2`. For a relation, declare a
 second relation.
 
+### `LCL-V018` A component names a state twice
+
+Two states of one component have the same `name`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 78](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/78-state-named-twice) |
+| **Since** | 2026-12-12 |
+
+**Why.** An action asks for a state by its name, as `<set-state target="message" state="data"/>`;
+of two states of that name the player could only pick one. The XSD says the same with the
+key `state` of each component, so the compiler and an editor agree. There is no fix, since
+which state to rename is not certain.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <components>
+    <component id="packet" title="Packet" initial="data">
+      <states>
+        <state name="data" text="DATA"/>
+        <state name="data" text="RAW DATA"/>
+      </states>
+    </component>
+  </components>
+</lcl>
+```
+
+```text
+error LCL-V018 at 8:22: The component `packet` already has the state `data`. Give this state another name, or remove it.
+  related at 7:22: The state `data` is here.
+```
+
+**What to do.** Give one of the states another name, and use that name where the transitions
+and the actions mean it.
+
+### `LCL-V019` A component names a state it does not declare
+
+The `initial` of a component, or the `from` or the `to` of one of its transitions, names a
+state the component does not declare in `states`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 79](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/79-state-not-declared) |
+| **Since** | 2026-12-12 |
+
+**Why.** A transition to a state that does not exist could never be played, and a component
+that starts in one has no text to show. The XSD says the same with the key references
+`initial`, `from` and `to` of each component. The fix is the declared state nearest to the
+name written, when one is near.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <components>
+    <component id="packet" title="Packet" initial="data">
+      <states>
+        <state name="data" text="DATA"/>
+        <state name="segment" text="TCP | DATA"/>
+      </states>
+      <transitions>
+        <transition from="data" to="segmnet"/>
+      </transitions>
+    </component>
+  </components>
+</lcl>
+```
+
+```text
+error LCL-V019 at 11:37: `segmnet` is not a state of the component `packet`, whose states are `data`, `segment`. End the transition at one of them.
+  fix: replace it with `segment`
+```
+
+**What to do.** Correct the name to one of the states listed, or declare the state.
+
 ## Didactic: `LCL-D`
 
 The didactic pass checks what a story teaches, without a model: that each objective is
@@ -3449,6 +3834,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 37](../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

@@ -186,7 +186,8 @@ top bar, the code and the canvas, skipping the code while it is folded.
     of a view changes on disk, the studio waits until its own text is saved, then opens the
     document again with the new file, and the history of undo starts over.
 *   **No completion, no search and no folding of the text.** The code is a plain editor of
-    YAML with the diagnostics of the compiler.
+    XML or YAML, highlighted in the spelling of the document, with the diagnostics of the
+    compiler.
 *   **Tab does not indent.** It moves the focus, as everywhere on the page, so the keyboard
     can always leave the code; type spaces to indent.
 *   **One document at a time**, in one tab. Two tabs of the studio on the same file each
@@ -218,6 +219,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 37](../../architecture/decisions/0037-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
