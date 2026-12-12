@@ -29,7 +29,7 @@ flowchart LR
     svg["queue.svg"] --> check["make assets"]
     manifest["manifest.yaml:<br/>id, title, tags, sha256"] --> check
     page["docs/reference/assets.md:<br/>one row per asset"] --> check
-    check -- "they agree" --> pass["Checked 2 asset sets"]
+    check -- "they agree" --> pass["Checked 3 asset sets"]
     check -- "they differ" --> problem["one line per problem,<br/>exit status 1"]
 ```
 
@@ -62,7 +62,7 @@ make assets
 
 ```text
 shapes/queue.svg: the file has no entry in manifest.yaml. Add an entry with its id, title, tags and sha256, or remove the file.
-1 problem in 2 asset sets.
+1 problem in 3 asset sets.
 ```
 
 The file is there, and the manifest does not know it yet.
@@ -105,7 +105,7 @@ The check now finds the reference out of date:
 
 ```text
 assets.md: the sets are ['lonely-chart/annotations 0.1.0', 'lonely-chart/shapes 0.1.0'], while the manifests give ['lonely-chart/annotations 0.1.0', 'lonely-chart/shapes 0.2.0'].
-1 problem in 2 asset sets.
+1 problem in 3 asset sets.
 ```
 
 In `docs/reference/assets.md`, change the heading of the set to
@@ -113,7 +113,7 @@ In `docs/reference/assets.md`, change the heading of the set to
 
 ```text
 assets.md: the set `lonely-chart/shapes` has no row for `queue: Queue: queue, buffer, messaging`.
-1 problem in 2 asset sets.
+1 problem in 3 asset sets.
 ```
 
 Add the row at the same place as the entry in the manifest, the end of the table:
@@ -126,7 +126,7 @@ Then add a line for version 0.2.0 to the history of `libraries/assets/shapes/REA
 row to the history of the reference page. The check passes:
 
 ```text
-Checked 2 asset sets with 21 assets: no problems.
+Checked 3 asset sets with 29 assets: no problems.
 ```
 
 Look at the asset in both themes before you commit, on the canvas color of each
@@ -165,10 +165,13 @@ Every message is listed in
 *   [The monorepo](../../architecture/monorepo.md#the-asset-bank): where the asset bank
     sits and the rules of its content.
 *   [The note on the first asset sets](../../verification/2026-12-11-the-first-asset-sets.md):
-    both sets drawn in both themes.
+    the first two sets drawn in both themes.
+*   [Import an Excalidraw library](import-an-excalidraw-library.md): to make a whole set from
+    drawings made in Excalidraw.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The counts of the check include the imported set `infrastructure`, and the page links to the importer. |
 | 2026-12-11 | First written, with the `shapes` and `annotations` sets and `make assets`. |

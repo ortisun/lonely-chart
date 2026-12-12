@@ -3,7 +3,7 @@ title: "The libraries"
 type: index
 area: libraries
 date: 2026-12-11
-summary: "The content a story is made from, assets first: how to add an asset to a set and keep the content check passing."
+summary: "The content a story is made from, assets first: how to add an asset to a set, import an Excalidraw library, and keep the content check passing."
 ---
 
 # The libraries
@@ -15,6 +15,7 @@ contributor of content needs them.
 | Page | What you learn |
 |---|---|
 | [Add an asset to a set](add-an-asset.md) | Draw an SVG for a set, give it a manifest entry with its checksum, list it in the reference and pass `make assets` |
+| [Import an Excalidraw library](import-an-excalidraw-library.md) | Turn a `.excalidrawlib` file into a new set, read what the import changed, and list the set |
 
 How to use a library of components from a document is a page of the language:
 [Use a component from a library](../language/use-a-library.md).
@@ -23,4 +24,5 @@ How to use a library of components from a document is a page of the language:
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The page on importing an Excalidraw library. |
 | 2026-12-11 | First written, with the page on adding an asset. |

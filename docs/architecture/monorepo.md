@@ -77,7 +77,7 @@ lonely-chart/
     repositories/         runnable sample repositories that the analyzers read
   tests/
     fixtures/             valid and invalid documents with expected diagnostics
-    conformance/          renderer and adapter suites
+    conformance/          renderer and adapter suites; Excalidraw libraries since 2026-12-12
     e2e/                  golden presentations played in a browser
   workers/                isolated processes: export rendering, scientific Python
   deploy/                 container files for the hosted server
@@ -258,6 +258,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `tests/conformance/` holds its first suite, the Excalidraw libraries of the importer ([design 24](designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | The Mermaid reader lives in `crates/lcl`, not in `plugins/diagram-adapters/mermaid` ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | `apps/studio` is created, with the shell of the studio, and `apps/cli/assets/studio/` holds its build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | `packages/design-system` is created, with the controls of the studio ([the design system](design-system.md)). |

@@ -72,7 +72,7 @@ of `crates/lcl-wasm`, write their schema again with
     uv run python tools/check_actions.py
     Checked 2 workflows: no problems.
     uv run python tools/check_docs.py --strict
-    162 pages (11 brief, 10 concept, 20 decision, 14 design, 20 guide, 19 index, 2 plan, 45 record, 12 reference, 1 standard, 8 template)
+    166 pages (11 brief, 10 concept, 21 decision, 15 design, 21 guide, 19 index, 2 plan, 46 record, 12 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -88,7 +88,7 @@ of `crates/lcl-wasm`, write their schema again with
     cargo run -q -p lonely-chart -- fmt --check examples
     Checked 1 file: every one is in the canonical form.
     uv run --with ruamel.yaml==0.19.1 python tools/check_content.py --reference docs/reference/assets.md
-    Checked 2 asset sets with 20 assets: no problems.
+    Checked 3 asset sets with 28 assets: no problems.
     ```
 
 `make help` lists the other commands. `make fuzz` runs the fuzzer of the compiler for

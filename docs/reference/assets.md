@@ -3,7 +3,7 @@ title: "The asset sets"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every asset set under libraries/assets/: the keys of a manifest, what an SVG of a set may hold, every problem the content check reports, and each asset of the shapes and annotations sets."
+summary: "Every asset set under libraries/assets/: the keys of a manifest, what an SVG may hold, the check, the importer of Excalidraw libraries, and each asset."
 ---
 
 # The asset sets
@@ -82,7 +82,7 @@ outside the file or fix its own color. The check refuses, rather than removes, a
 |---|---|
 | The root is `svg` of the SVG namespace, with a `viewBox` | A drawing without a `viewBox` cannot be scaled to the size a scene gives it |
 | The elements are `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `title` and `desc` | A `script`, a `foreignObject`, an `image` or a `use` can run code or load another file |
-| The attributes are those of geometry, `transform`, `fill`, `stroke`, the `stroke-` attributes, `fill-rule`, `opacity` and `vector-effect` | An `on` attribute runs code, and an `href` or a `style` can reach the network |
+| The attributes are those of geometry, `transform`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `fill-rule`, `opacity` and `vector-effect` | An `on` attribute runs code, and an `href` or a `style` can reach the network. `fill-opacity` and `stroke-opacity` are not among them: a pale fill is a shape of its own with `opacity` |
 | `fill` and `stroke` are `currentColor` or `none` | The theme gives the color, so one file serves the light and the dark theme |
 | No document type and no entity | An entity can expand without end when the file is read |
 | At most 16,384 bytes | A file larger than that is an illustration pasted in, not a shape |
@@ -123,14 +123,84 @@ Each line of this table is a test of `tools/test_check_content.py`. A set with n
 gives:
 
 ```text
-Checked 2 asset sets with 20 assets: no problems.
+Checked 3 asset sets with 28 assets: no problems.
 ```
+
+## The importer of Excalidraw libraries
+
+`tools/import_excalidrawlib.py` writes a new set from an Excalidraw library, a
+`.excalidrawlib` file of version 1 or 2: one SVG for each item, the manifest, and a README
+whose table says what the import changed in each item
+([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md),
+[design 24](../architecture/designs/24-excalidraw-libraries.md)). It needs no Excalidraw
+code, and the set it writes passes the check of this page before it is moved into place.
+
+```bash
+uv run --with ruamel.yaml python tools/import_excalidrawlib.py <file> --set <folder> --license <spdx> [options]
+```
+
+| Option | Required | What it gives |
+|---|---|---|
+| `<file>` | Yes | The library: a regular file, not a symbolic link |
+| `--set` | Yes | The new folder under `libraries/assets/`, lowercase words joined by `-`. A folder that exists is refused, so an import never writes into a set |
+| `--license` | Yes | The license of the library, allowed as an asset's license is above |
+| `--source`, `--author` | Unless the license is `CC0-1.0` with no source | Where the library was taken from and who made it, written into every entry |
+| `--attribution` | For `CC-BY-4.0` | The text a story that uses an asset must show |
+| `--tag` | No, repeatable | A word every asset is found by, after the words of its name |
+| `--root` | No | Another folder of sets, for a try outside the repository |
+| `--report` | No | A file for the report as JSON: the library's sha256, and for each item its id, bytes, `viewBox`, elements by type and what changed, or why it was refused |
+| `--strict` | No | Write nothing when one item is refused |
+
+It ends with 0 when it wrote the set and prints the rows this page needs, and with 1 when it
+wrote nothing.
+
+### How an item is drawn
+
+| In the library | In the SVG |
+|---|---|
+| `rectangle`, with `roundness` | A path; rounded corners of a quarter of the shorter side, 32 units at most |
+| `ellipse`, `diamond` | A path of two half ellipses; a path of four corners |
+| `line`, `arrow` | A path through its points; with `roundness`, a smooth curve through them; closed when its last point is its first |
+| An arrowhead `arrow` or `bar` | Two strokes, or one across the line |
+| An arrowhead `triangle`, `dot`, `circle` or `diamond` | A shape filled in `currentColor`; its `_outline` form unfilled |
+| Another arrowhead, such as `crowfoot_many` | Not drawn, and reported |
+| `freedraw` | A path through its points, simplified to within 0.5 units, of one width |
+| `angle` | Turned into the points, so no `transform` is written |
+| `strokeStyle` dashed or dotted | `stroke-dasharray` `8 8` or `0 6` |
+| `strokeColor` | `currentColor`; an item of several colors is reported, since color told its parts apart |
+| `backgroundColor` | Nothing when `transparent`; `currentColor` when the stroke's color with a solid fill; otherwise a pale fill, the same shape in `currentColor` at an opacity of 0.15, under it |
+| `strokeWidth` | The stroke of 2 of every set, with `vector-effect="non-scaling-stroke"`; an item of several widths is reported |
+| `roughness` | Drawn clean, and reported |
+| `opacity` | `opacity`, rounded to 0.05; an element at 0 is left out |
+| `text` | Dropped, its words quoted in the report: words belong to the story, where they are read and translated |
+| `image`, `frame`, `embeddable`, `iframe`, another type | Dropped, and reported; the elements of a frame are kept |
+| `link`, `customData`, `groupIds`, bindings | Never copied; links are counted in the report, never quoted |
+| `isDeleted` | Left out, and counted |
+
+The drawing is scaled so its longer side is 116 units, with 2 units around it, so the longer
+side of the `viewBox` is 120. Coordinates have one decimal. The same library gives the same
+bytes on every run, and nothing from the file is written into an SVG but numbers.
+
+### What it refuses
+
+| Refused | Limit or reason | Example message |
+|---|---|---|
+| The whole file | More than 4 MiB, not UTF-8, not JSON, a `type` other than `excalidrawlib`, a `version` other than 1 or 2, a key twice in one object, `NaN` or `Infinity`, nested deeper than 32, a string of more than 64 KiB, more than 500 items or 20,000 elements, no item, a symbolic link | ``library.excalidrawlib: refused: the key `type` appears twice in one object.`` |
+| One item | More than 1,000 elements, 5,000 points in one element or 20,000 in the item, a coordinate beyond 1,000,000 or not a number, nothing left to draw, an SVG over 16,384 bytes | `every-case.excalidrawlib: item 8 "Picture": refused: nothing is left to draw.` |
+| The command | A folder that exists, a license outside the policy, a library from outside without `--source` and `--author`, a tag that is not lowercase words | ``library.excalidrawlib: not imported: the folder `taken` already exists; import into a new set.`` |
+
+Each line of these tables is a test of `tools/test_import_excalidrawlib.py`, on the libraries
+of `tests/conformance/excalidraw-library/`.
 
 ## The sets
 
-Both sets are drawn for the project and dedicated to the public domain under `CC0-1.0`. The
-pictures of both, in the light and the dark theme, are in
-[the note on the first asset sets](../verification/2026-12-11-the-first-asset-sets.md).
+`shapes` and `annotations` are drawn for the project by hand. `infrastructure` is imported
+from an Excalidraw library drawn for the project,
+`tests/conformance/excalidraw-library/infrastructure.excalidrawlib`, and a test imports it
+again and compares the bytes. All three are dedicated to the public domain under `CC0-1.0`.
+The pictures of the first two, in the light and the dark theme, are in
+[the note on the first asset sets](../verification/2026-12-11-the-first-asset-sets.md), and
+those of the third in [the note on Excalidraw libraries](../verification/2026-12-12-excalidraw-libraries.md).
 
 ### lonely-chart/shapes 0.1.0
 
@@ -167,8 +237,25 @@ drawn with a stroke of 3 and round ends.
 | `check` | Check mark | check, correct, done |
 | `cross` | Cross mark | cross, wrong, refused |
 
+### lonely-chart/infrastructure 0.1.0
+
+The parts of a system a story about computers shows, in `libraries/assets/infrastructure/`,
+imported from an Excalidraw library and drawn clean with a stroke of 2.
+
+| Id | Title | Tags |
+|---|---|---|
+| `server` | Server | server, infrastructure |
+| `computer` | Computer | computer, infrastructure |
+| `cloud` | Cloud | cloud, infrastructure |
+| `user` | User | user, infrastructure |
+| `container` | Container | container, infrastructure |
+| `cable` | Cable | cable, infrastructure |
+| `queue` | Queue | queue, infrastructure |
+| `lock` | Lock | lock, infrastructure |
+
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The importer of Excalidraw libraries and `lonely-chart/infrastructure` 0.1.0, imported with it ([design 24](../architecture/designs/24-excalidraw-libraries.md)). The rule on attributes names the four `stroke-` attributes the check allows, where it said all of them. |
 | 2026-12-11 | First written, with `lonely-chart/shapes` 0.1.0, `lonely-chart/annotations` 0.1.0 and the content check. |

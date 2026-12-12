@@ -24,6 +24,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 21 | [Bundles](21-bundles.md): a story moves to another machine as a strict ZIP with a manifest of checksums, checked whole in memory before it is used, every refusal a code `LCL-R020` to `LCL-R032`; the bundle of a library is not built | Built |
 | 22 | [Scene export](22-scene-export.md): the frame on screen exports from the player as an SVG drawn by the renderer, a PNG drawn from it, and a PDF written by hand from its elements, from a menu button Export frame | Built |
 | 23 | [Mermaid views](23-mermaid-views.md): a view drawn from a Mermaid flowchart or sequence diagram by a strict subset reader in the compiler, with labels as text, limits on every count, and appearances that name its parts by node and edge | Built |
+| 24 | [Excalidraw libraries](24-excalidraw-libraries.md): an Excalidraw library imported as a new asset set by a maintainer tool, each item drawn clean in the theme's color, what an asset cannot hold dropped and reported, with limits on every count. Built |
 
 The numbers 11 to 19 are kept for the designs of the studio and 20 to 29 for milestone 3,
 which are built at the same time, so two branches never take one number.

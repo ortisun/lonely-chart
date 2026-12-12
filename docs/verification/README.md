@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Excalidraw libraries](2026-12-12-excalidraw-libraries.md) | Eight drawings import into a set of 5,573 bytes in 6 ms, a library at the limits of 500 items in 390 ms, and each of 11 hostile files is refused whole |
 | 2026-12-12 | [Mermaid views in the studio](2026-12-12-mermaid-views-in-the-studio.md) | The studio draws the view of fixture 82 from its Mermaid file, where it drew a note with `LCL-R042`, and sees an edit of that file alone at the next read; the read, which now compiles the document, answers an unchanged one in 0.36 to 0.84 ms |
 | 2026-12-12 | [The compiler's module across platforms](2026-12-12-the-module-across-platforms.md) | The same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ, because cargo hashes the compiling platform into the symbols; the studio's check compares the fingerprint of the sources instead |
 | 2026-12-12 | [Mermaid views](2026-12-12-mermaid-views.md) | A flowchart of 500 nodes and 1,000 edges and a sequence of 64 participants and 2,000 messages each build in 16 ms with the process; the Kubernetes scenes play in Chrome 158; the compiler's module 45,504 bytes larger with gzip, and no Mermaid code ships |
