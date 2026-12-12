@@ -430,8 +430,8 @@ kept.
 
 *   **The plan of a folder is one file a document**, beside each. There is no option to
     choose the name or the folder of the plan.
-*   **`--package`**, which writes a bundle, is not built
-    ([design 1, contract 4](../../architecture/designs/01-the-lonely-chart-language.md)).
+*   **`--package` writes a bundle beside the plan**, explained in
+    [Move a story to another machine](move-a-story-to-another-machine.md).
 *   **Imports are not resolved**, so a document that imports a library cannot be built
     whole.
 *   **The frame of a group keeps 20 units from its members**, a number of the player, not a
@@ -469,6 +469,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `--package` is built; its limit is gone ([Move a story to another machine](move-a-story-to-another-machine.md)). |
 | 2026-12-12 | The routes of the connectors of a laid-out view, with the route of the worked example ([the note](../../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | "Let the compiler lay out a view": `layout`, `placed`, and the limits of automatic layout ([decision record 14](../../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The worked example gives its scene a title, and the plan carries it ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |

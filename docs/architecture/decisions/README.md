@@ -33,6 +33,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 15 | [A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md) | Accepted |
 | 16 | [The studio is a React shell over a functional editor core, with CodeMirror, the compiler in a worker and autosave through serve](0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md) | Accepted |
 | 26 | [The compiler checks what a story teaches, in a sixth pass that never refuses a story](0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md) | Accepted |
+| 27 | [A bundle is a strict ZIP, checked whole before it is used](0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 to 35 for milestone 3,
 which are built at the same time, so two branches never take one number.
