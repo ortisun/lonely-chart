@@ -227,9 +227,10 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
     [`discover`](../repository/discover-a-repository.md) writes records from a
     repository, `unverified` or `documented`; marking a record that no longer holds with
     `stale`, the last revision where it did, comes with regeneration, not built yet.
-*   **The player does not show evidence yet.** The plan carries it; showing it to a viewer,
-    with a link to the line, is the next step but one of
-    [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md).
+*   **The player shows the evidence of an entity, not of a relation.** Exploring an entity
+    lists its records with a link to the line on GitHub, GitLab or Codeberg
+    ([Read what a claim rests on](../player/play-a-story.md#read-what-a-claim-rests-on));
+    a relation cannot be selected, so its records stay in the plan.
 *   **No screenshot yet.** The kind `capture` and the class `observed` come with `explore`.
 *   **What a story publishes.** The plan, a bundle and an offline file carry the repository's
     address and its paths. Leave `url` out of a story about a private repository that you
@@ -250,5 +251,6 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The player shows the evidence of an entity; the limit that said it showed none now says it shows no relation's. |
 | 2026-12-12 | `discover` writes records from a repository; the limit that said it was not built is gone. |
 | 2026-12-12 | First written, with repositories, the four kinds of evidence and the classes they take. |

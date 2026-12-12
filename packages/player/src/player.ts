@@ -4,6 +4,7 @@ import {
   type CanvasObject,
   type Direction,
   type EntityDetails,
+  type EvidenceLine,
   type Exploration,
   type Frame,
   type Outline,
@@ -216,8 +217,9 @@ export class Player {
     this.set({ exploring: exploration.entity });
     const details = this.details(exploration);
     const relations = details.relations.length === 1 ? "1 relation" : `${details.relations.length} relations`;
+    const records = details.evidence.length === 1 ? " 1 record of evidence." : details.evidence.length > 1 ? ` ${details.evidence.length} records of evidence.` : "";
     this.announce(
-      `${details.title}, selected, in the view ${viewTitle(this.index, exploration.view ?? "")}. ${relations}. Escape returns to the story.`,
+      `${details.title}, selected, in the view ${viewTitle(this.index, exploration.view ?? "")}. ${relations}.${records} Escape returns to the story.`,
     );
   }
 
@@ -538,7 +540,8 @@ export class Player {
 
   /** The panel of exploring: what the selected entity is, its relations and its views. */
   private panel(): void {
-    const { explore, exploreTitle, exploreWhere, exploreDescription, exploreState: stateLine, exploreRelations, exploreViews, exploreBack } = this.elements;
+    const { explore, exploreTitle, exploreWhere, exploreDescription, exploreState: stateLine, exploreRelations, exploreViews, exploreEvidenceTitle, exploreEvidence, exploreBack } =
+      this.elements;
     const exploration = this.exploration;
     explore.hidden = exploration === null;
     if (!exploration) {
@@ -585,6 +588,11 @@ export class Player {
     exploreViews.replaceChildren(
       ...details.views.map((view) => item(button(view.title, () => this.showIn(view.id), view.id === exploration.view))),
     );
+    // A plan with no evidence has no list of it; in one that has, an entity that cites none says so.
+    const cites = this.index.plan.evidence.length > 0;
+    exploreEvidenceTitle.hidden = !cites;
+    exploreEvidence.hidden = !cites;
+    exploreEvidence.replaceChildren(...(cites ? evidenceItems(details.evidence) : []));
     exploreBack.disabled = this.trail.length === 0;
   }
 
@@ -781,11 +789,54 @@ interface Elements {
   exploreState: HTMLElement;
   exploreRelations: HTMLElement;
   exploreViews: HTMLElement;
+  exploreEvidenceTitle: HTMLElement;
+  exploreEvidence: HTMLElement;
   exploreBack: HTMLButtonElement;
   exploreReturn: HTMLButtonElement;
 }
 
 /** The structure of the player, built with the DOM: every text is set as text. */
+/**
+ * The items of the list of evidence: for each record, the class in words, what it points at,
+ * its place, and a link only when the runtime made one for a host it knows, with the host
+ * shown. Every text of a record goes in as text, never as markup, since a record comes from a
+ * repository the author does not control.
+ */
+function evidenceItems(lines: readonly EvidenceLine[]): HTMLElement[] {
+  if (lines.length === 0) {
+    const none = document.createElement("li");
+    none.textContent = "Cites no evidence.";
+    return [none];
+  }
+  return lines.map((line) => {
+    const item = document.createElement("li");
+    const paragraph = (text: string, className?: string) => {
+      const made = document.createElement("p");
+      made.textContent = text;
+      if (className) made.className = className;
+      item.append(made);
+      return made;
+    };
+    paragraph(line.cited, "lc-evidence-class");
+    paragraph(line.what);
+    const place = paragraph("", "lc-muted");
+    if (line.link) {
+      const link = document.createElement("a");
+      link.href = line.link.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.referrerPolicy = "no-referrer";
+      link.textContent = line.path;
+      place.append(link, ` on ${line.link.host}, at ${line.revision}`);
+    } else {
+      place.textContent = `${line.path} in ${line.repository}, at ${line.revision}`;
+    }
+    if (line.stale) paragraph(line.stale);
+    if (line.note) paragraph(line.note);
+    return item;
+  });
+}
+
 function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const element = <K extends keyof HTMLElementTagNameMap>(
     name: K,
@@ -872,6 +923,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const exploreState = element("p");
   const exploreRelations = element("ul", { class: "lc-explore-list" });
   const exploreViews = element("ul", { class: "lc-explore-list" });
+  const exploreEvidenceTitle = element("h3", {}, "Evidence");
+  const exploreEvidence = element("ul", { class: "lc-evidence" });
   const exploreBack = element("button", { type: "button", "aria-keyshortcuts": "Backspace", title: "Back (Backspace)" }, "Back");
   const exploreReturn = element(
     "button",
@@ -890,6 +943,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     exploreRelations,
     element("h3", {}, "Seen in"),
     exploreViews,
+    exploreEvidenceTitle,
+    exploreEvidence,
     exploreActions,
   );
 
@@ -928,6 +983,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     exploreState,
     exploreRelations,
     exploreViews,
+    exploreEvidenceTitle,
+    exploreEvidence,
     exploreBack,
     exploreReturn,
   };

@@ -5,6 +5,7 @@ document:
 repositories:
   - id: payment-platform
     revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+    url: https://github.com/ortisun/lonely-chart
     root: examples/repositories/payment-platform
 evidence:
   - id: src-config-sign-request

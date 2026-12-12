@@ -18,6 +18,7 @@ const DOCUMENTS: Record<string, string> = {
   "groups-and-pan": "tests/fixtures/valid/35-groups-and-pan/document.lcl",
   "scene-title": "tests/fixtures/valid/44-scene-title/document.lcl",
   "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl",
+  evidence: "tests/fixtures/valid/96-evidence/document.lcl",
 };
 
 declare module "vitest" {

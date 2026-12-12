@@ -11,7 +11,7 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    to 3 are built on 2026-12-12; the later steps are named in order and are specified when
+    to 4 are built on 2026-12-12; the later steps are named in order and are specified when
     they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
@@ -20,6 +20,8 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     (fixtures 96 to 99). `lonely-chart discover` reads the sample into a document of 15
     entities, 18 relations and 35 records, which compiles with no problem and plays
     ([decision record 33](../decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)).
+    Exploring an entity in the player lists its records, with a link to the line on GitHub,
+    GitLab or Codeberg, and the showroom's section Repositories plays both stories.
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -275,3 +277,12 @@ describes and the checkout page.
     cursor for its depth at every node, which walks the cursor's stack, so a deeply nested
     file never finished; the walk counts its own depth, and a test of 200,000 nested
     parentheses keeps it.
+*   **Build step 4.** The player lists the evidence of an entity, not of a relation, since a
+    relation cannot be selected; showing a relation's records waits for a way to select one.
+    The hosts whose form of link the player knows are GitHub, GitLab and Codeberg, the three
+    whose address of a file at a commit is public and stable; any other host gets the path as
+    text. The runtime holds the words and the link (`evidenceOf`, `sourceLink`), so the
+    offline file, `serve` and the showroom show the same panel. The kept document of
+    discovery moved into a folder of its own and names this repository's `url`, so the
+    showroom compiles it and its links lead to the sample on GitHub. The source records of
+    discovery read "Cited as unverified", the class discovery writes, until tests run them.

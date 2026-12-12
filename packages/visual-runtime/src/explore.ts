@@ -1,3 +1,4 @@
+import { type EvidenceLine, evidenceOf } from "./evidence.ts";
 import { compose, type Frame } from "./frame.ts";
 import { nameOf } from "./outline.ts";
 import { type PlanIndex, text } from "./plan.ts";
@@ -44,6 +45,8 @@ export interface EntityDetails {
   readonly relations: readonly RelatedEntity[];
   /** The views that show it, in the order of the document. */
   readonly views: readonly ViewChoice[];
+  /** The records of evidence it cites, in the order it cites them, empty when it cites none. */
+  readonly evidence: readonly EvidenceLine[];
 }
 
 /** How much of its emphasis a neighbor of the selection keeps: present, but not pointed at. */
@@ -157,7 +160,7 @@ export function exploreFrame(index: PlanIndex, position: Position, exploration: 
 
 /**
  * What the player tells about an entity at a position: its title, description, the text of
- * its state, its relations and the views that show it.
+ * its state, its relations, the views that show it and the evidence it cites.
  *
  * @example
  * detailsOf(osi, position, "transport").relations[0]?.sentence; // "TCP/IP transport layer covers Transport"
@@ -191,5 +194,6 @@ export function detailsOf(index: PlanIndex, position: Position, entity: string, 
     state,
     relations,
     views: viewsOf(index, entity),
+    evidence: evidenceOf(index, found.evidence),
   };
 }

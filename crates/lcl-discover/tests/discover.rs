@@ -11,9 +11,13 @@ fn sample() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repositories/payment-platform")
 }
 
+/// The address of this repository, whose `root` the sample is.
+const URL: &str = "https://github.com/ortisun/lonely-chart";
+
 fn options() -> Options {
     Options {
         revision: Some(REVISION.to_owned()),
+        url: Some(URL.to_owned()),
         ..Options::default()
     }
 }
@@ -37,7 +41,7 @@ fn repository(name: &str, files: &[(&str, &str)]) -> PathBuf {
 #[test]
 fn the_sample_gives_the_document_kept_beside_this_test() {
     let found = discover(&sample(), &options(), &Limits::default()).unwrap();
-    let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/payment-platform.lcl");
+    let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/payment-platform/document.lcl");
     if std::env::var_os("LCL_WRITE_DISCOVERY").is_some() {
         std::fs::write(&kept, &found.document).unwrap();
     }

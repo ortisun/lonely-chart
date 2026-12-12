@@ -93,7 +93,7 @@ describe("drilling down and changing the view", () => {
 });
 
 describe("the details of an entity", () => {
-  test("give its title, description, relations and views", () => {
+  test("give its title, description, relations, views and evidence", () => {
     expect(detailsOf(osi, at("down-the-sender"), "transport")).toEqual({
       entity: "transport",
       title: "Transport",
@@ -112,6 +112,7 @@ describe("the details of an entity", () => {
         { id: "hosts", title: "Hosts" },
         { id: "models", title: "Models" },
       ],
+      evidence: [],
     });
   });
 
