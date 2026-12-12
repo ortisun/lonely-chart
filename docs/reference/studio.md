@@ -490,7 +490,7 @@ folded. Each key is a field of the kind its type takes:
 | `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." |
 | `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `set` with `[x, y]`; a value that is not a number is refused: "Y of position takes a number, such as 120." |
 | `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key |
-| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name |
+| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it; an identifier not yet written, such as the `id` of an appearance, is a `set`. Either way the selection, and the scene on screen when it or its story is renamed, follow the new name |
 | A list or a mapping, such as `members` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: changed in the code |
 | Any other type, such as `color`, `angle` or a value written as an expression | A line of text in the monospaced font | `set` with the text as LCL, such as `accent` or `15deg` |
 
@@ -832,6 +832,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The selection and the scene on screen follow an identifier changed in the inspector, also one written for the first time. |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |

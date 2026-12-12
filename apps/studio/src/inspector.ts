@@ -361,3 +361,42 @@ export function shortcutsOf(plan: Plan, part: string): readonly { readonly label
   }
   return found;
 }
+
+/**
+ * The selection after an edit of the inspector, when the edit gives a part a new name, so the
+ * selection stays on the thing edited; undefined when it keeps its name. A `rename` renames
+ * the identifier in every selected path. An identifier written for the first time, such as
+ * the `id` of an appearance, which a view then names it by, renames the part edited.
+ *
+ * @example
+ * followedSelection(["views/canvas/appearances/box"], "views/canvas/appearances/box",
+ *   { kind: "identifier", written: false } as InspectorField,
+ *   [{ op: "set", path: "views/canvas/appearances/box/id", value: { source: "kettle" } }]);
+ * // ["views/canvas/appearances/kettle"]
+ */
+export function followedSelection(selection: readonly string[], part: string, field: InspectorField, operations: readonly Operation[]): readonly string[] | undefined {
+  const rename = operations.find((operation) => operation.op === "rename");
+  if (rename && rename.op === "rename") {
+    return selection.map((path) => path.split("/").map((segment) => (segment === rename.from ? rename.to : segment)).join("/"));
+  }
+  if (field.kind !== "identifier") return undefined;
+  const named = operations.find((operation) => operation.op === "set" && operation.path === `${part}/id`);
+  if (!named || named.op !== "set" || !("source" in named.value)) return undefined;
+  const renamed = `${part.slice(0, part.lastIndexOf("/") + 1)}${named.value.source}`;
+  return selection.map((path) => (path === part ? renamed : path));
+}
+
+/**
+ * The scene on screen after an edit of the inspector: the same scene under its new name when
+ * the edit renames it or its story, so the canvas stays on it; `place` itself otherwise.
+ *
+ * @example
+ * followedPlace({ story: "main", scene: "scene-2" }, [{ op: "rename", from: "scene-2", to: "brew" }]);
+ * // { story: "main", scene: "brew" }
+ */
+export function followedPlace<Place extends { readonly story: string; readonly scene: string }>(place: Place | null, operations: readonly Operation[]): Place | null {
+  const rename = operations.find((operation) => operation.op === "rename");
+  if (!place || !rename || rename.op !== "rename") return place;
+  if (place.story !== rename.from && place.scene !== rename.from) return place;
+  return { ...place, story: place.story === rename.from ? rename.to : place.story, scene: place.scene === rename.from ? rename.to : place.scene };
+}
