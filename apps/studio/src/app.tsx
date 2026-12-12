@@ -5,7 +5,7 @@
 // What is selected is kept by the editor's core as paths: the cursor of the code selects the
 // thing it is in, a click on the canvas selects a node and shows its text in the code, and the
 // canvas outlines whatever is selected (design 2, decision 6).
-import type { Plan, Reported } from "@lonely-chart/contracts";
+import type { Operation, Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, type SaveStatus } from "@lonely-chart/design-system";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from ".
 import { movables, moveOperations, movedPlan } from "./move.ts";
 import { keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
+import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
 import { type EditableText, editableText, spokenText, textOperations } from "./text.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
@@ -437,6 +438,43 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
 
   // Ctrl G groups what is selected; Ctrl Shift G takes the group selected apart, its members
   // named wherever the document named it.
+  // Alt with a letter aligns the boxes selected, Alt Shift spaces them evenly: one move of the
+  // boxes it shifts, each writing its `at` as a drag does.
+  const onArrange = useCallback(
+    (how: Arrangement, boxes: readonly Placed[], view: string | null) => {
+      const plan = editor?.getState().plan;
+      const place = plan ? placeOf(plan) : null;
+      if (!editor || !plan || !place) return;
+      const shifts = arrange(boxes, how);
+      if ("refused" in shifts) {
+        setSpoken(shifts.refused);
+        return;
+      }
+      const titles = boxes.map((box) => titleOf(plan, pathOfKey(plan, view, box.key) ?? box.key));
+      if (shifts.length === 0) {
+        setSpoken(`${spokenArrangement(how, titles).replace(/\.$/, "")}: they already are.`);
+        return;
+      }
+      const operations: Operation[] = [];
+      const written = new Set<string>();
+      for (const shift of shifts) {
+        const nodes = movables(plan, view, place.story, place.scene, [shift.key]);
+        if ("refused" in nodes) {
+          setSpoken(nodes.refused);
+          return;
+        }
+        // A member selected with its group moves once.
+        const fresh = nodes.filter((node) => !written.has(node.path));
+        for (const node of fresh) written.add(node.path);
+        operations.push(...moveOperations(fresh, shift.dx, shift.dy));
+      }
+      void run(() => editor.edit(operations, { origin: "canvas" })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenArrangement(how, titles) : `Not arranged: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
+
   const onGroup = useCallback(
     (ungroup: boolean, keys: readonly string[], view: string | null) => {
       const plan = editor?.getState().plan;
@@ -629,7 +667,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
       />
     </>
   );

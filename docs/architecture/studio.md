@@ -172,7 +172,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
-    deletes, copies, pastes, groups, connects and edits text, and a move snaps with guides; align and distribute and pan and zoom, then the inspector, the storyboard
+    deletes, copies, pastes, groups, connects, aligns, distributes and edits text, and a move snaps with guides; pan and zoom, then the inspector, the storyboard
     and the asset drawer, are the next build steps of design 10.
 
 ## Related pages
@@ -188,6 +188,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The canvas aligns and distributes. |
 | 2026-12-12 | A move snaps with guides. |
 | 2026-12-12 | The rule that what is put on the canvas is seen on the canvas |
 | 2026-12-12 | The rule that the canvas never leaves the document broken, with `keepValid` |

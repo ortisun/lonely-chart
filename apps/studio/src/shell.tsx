@@ -101,6 +101,8 @@ export interface SelectionRegion {
   readonly textEdit?: CanvasProps["textEdit"] | undefined;
   readonly onTextStart?: ((key: string, view: string | null) => void) | undefined;
   readonly onTextEnd?: ((value: string | null) => void) | undefined;
+  /** Align or distribute the boxes selected, or say why not. */
+  readonly onArrange?: CanvasProps["onArrange"] | undefined;
   /** Group or ungroup, or say why not. */
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
@@ -202,6 +204,7 @@ function CanvasSurface({
           {...(selection?.onDelete ? { onDelete: selection.onDelete } : {})}
           {...(selection?.onClipboard ? { onClipboard: selection.onClipboard } : {})}
           {...(selection?.onGroup ? { onGroup: selection.onGroup } : {})}
+          {...(selection?.onArrange ? { onArrange: selection.onArrange } : {})}
           {...(selection?.connectables ? { connectables: selection.connectables } : {})}
           {...(selection?.connectList !== undefined ? { connectList: selection.connectList } : {})}
           {...(selection?.onConnect ? { onConnect: selection.onConnect } : {})}

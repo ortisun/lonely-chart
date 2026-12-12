@@ -417,6 +417,74 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1303, 472], size: [360, 120], text: Receiver}");
   });
 
+  test("Alt with A aligns the left edges of the boxes selected, and Alt Shift H spaces three evenly", async () => {
+    vi.useFakeTimers();
+    const three = [
+      "lcl: 1.0",
+      "document: {id: three, title: Three, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "      - {id: b, shape: rectangle, at: [460, 300], size: [100, 100], text: B}",
+      "      - {id: c, shape: rectangle, at: [1000, 500], size: [200, 100], text: C}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See the three.}",
+      "    scenes:",
+      "      - id: all",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - reveal: [a, b, c]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: three }).fetcher);
+    await settle();
+    // A box with only an id is keyed by its view and its name.
+    await press("v/a", 0, 0);
+    for (const key of ["v/b", "v/c"]) {
+      await act(async () => {
+        const target = host.querySelector(`[data-key='${key}']`);
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100, shiftKey: true };
+        target?.dispatchEvent(new PointerEvent("pointerdown", at));
+        target?.dispatchEvent(new PointerEvent("pointerup", at));
+      });
+    }
+    await settle();
+    const alt = async (code: string, shiftKey = false) =>
+      act(async () => {
+        (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "å", code, altKey: true, shiftKey, bubbles: true, cancelable: true }));
+      });
+    // Across, A runs from 100 to 300 and C from 1000 to 1200; with B's 100, that leaves 600
+    // for two equal gaps of 300, so B goes to 600.
+    await alt("KeyH", true);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: b, shape: rectangle, at: [600, 300], size: [100, 100], text: B}");
+    expect(said()).toBe("Spaced A, B and C evenly across.");
+    await alt("KeyA");
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("{id: b, shape: rectangle, at: [100, 300], size: [100, 100], text: B}");
+    expect(text).toContain("{id: c, shape: rectangle, at: [100, 500], size: [200, 100], text: C}");
+    expect(said()).toBe("Aligned the left edges of A, B and C.");
+    await alt("KeyA");
+    await settle();
+    expect(said()).toBe("Aligned the left edges of A, B and C: they already are.");
+    // Each arrangement is one step of undo.
+    for (const _ of [1, 2]) {
+      await act(async () => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+      });
+      await settle();
+    }
+    expect(codeView().state.doc.toString()).toBe(three);
+  });
+
   test("a press that moves less than the threshold is a click, and moves nothing", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

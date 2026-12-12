@@ -54,6 +54,7 @@ synonyms for them. The entries are in alphabetical order.
 | Frame | What the canvas shows at one position of a story or one time of a timeline: the camera, the background, each visible node with its shape, place, labels and opacity, and the marks of a timeline. The runtime computes it; the renderer draws it ([the runtime and the player](../architecture/runtime-and-player.md)). |
 | Frame of a group | The line a group draws around its members, when it has `shape: rectangle`: their bounds with 20 units around them. It is drawn at the group's place among the appearances, and only while a member shows ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
+| Distribute | To space three boxes or more selected on the studio's canvas evenly, across or down, keeping the two at the ends: Alt Shift with H or V ([the studio](studio.md#the-alignment)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Group | An appearance of a canvas that names other appearances of its view in `members`, so that an action takes them as one. A group has no place or size of its own; it may hold another group, an appearance may belong to several groups, and a group may draw a frame ([Build a plan](../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera)). |
 | Guide | A pink line the studio's canvas draws while a drag snaps: through the edges or centers the moved box shares with other boxes, or across two equal gaps, with a tick at each end ([the studio](studio.md#the-snap)). |
@@ -137,6 +138,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Distribute. |
 | 2026-12-12 | Guide. |
 | 2026-12-12 | Port. |
 | 2026-12-12 | Repository, sample repository and stale; evidence and claim class as decision record 32 defines them, with `stale` a key and not a class. |

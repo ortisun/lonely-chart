@@ -5,12 +5,14 @@
 // the drop, snapping to the edges, centers and gaps of the other boxes or to the grid
 // (design 10, decision 16), Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
 // decision 12), and Delete or Backspace removes what is selected, Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it, and with G, and Shift G, group and ungroup it. With one box selected, its eight handles resize it, Shift keeping its
-// proportions from a corner, and its round handle turns it, Shift snapping the angle.
+// proportions from a corner, and its round handle turns it, Shift snapping the angle. Alt with
+// a letter aligns what is selected, and Alt Shift with H or V spaces it evenly.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
 
+import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -90,6 +92,8 @@ export interface CanvasProps {
   readonly onTextEnd?: (value: string | null) => void;
   /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
   readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
+  /** Asked to align the boxes selected, by Alt with A, H, D, W, V or S, or to space them evenly, by Alt Shift with H or V; with their boxes on screen. */
+  readonly onArrange?: (how: Arrangement, boxes: readonly Placed[], view: string | null) => void;
   /** Asked to copy, cut, paste or duplicate, by Ctrl or Cmd with C, X, V or D while the canvas has the focus. */
   readonly onClipboard?: (verb: ClipboardVerb, keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
@@ -121,13 +125,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange };
   // The box under the pointer that shows its ports, and what the renderer draws of a connection.
   const hovered = useRef<string | null>(null);
   const connecting = (state: Connecting | null) => {
@@ -496,6 +500,20 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
         if (now.length === 0) return;
         event.preventDefault();
         latest.current.onGroup?.(event.shiftKey, now, view());
+        return;
+      }
+      // Alt with a letter aligns, and with Shift too distributes; read from the physical key,
+      // since Option on a Mac changes the character.
+      const how = event.altKey && !event.ctrlKey && !event.metaKey ? (event.shiftKey ? DISTRIBUTE_KEYS : ARRANGE_KEYS)[event.code] : undefined;
+      if (how && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        const now = latest.current.selected;
+        if (now.length === 0) return;
+        event.preventDefault();
+        const boxes = shown.current.frame.nodes
+          .filter((node) => now.includes(node.key) && node.points.length === 0)
+          .map((node) => ({ key: node.key, x: node.x, y: node.y, width: node.width, height: node.height }));
+        latest.current.onArrange?.(how, boxes, view());
         return;
       }
       const verb = CLIPBOARD_KEYS[event.key.toLowerCase()];
