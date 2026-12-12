@@ -21,16 +21,17 @@ first ([what a change shows](../../contributing/development.md#what-a-change-sho
 ```mermaid
 flowchart TB
     page["the showroom"]
-    page --> stories["Stories<br/>1 golden presentation"]
+    page --> stories["Stories<br/>2 golden presentations"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
+    page --> components["Components<br/>3 components with their states"]
     page --> assets["Assets<br/>20 SVG files in 2 sets"]
     page --> themes["Themes<br/>19 color tokens, light and dark"]
 ```
 
-The diagram lists the five sections of the page with what they held when this page was
-written. The counts change by themselves when a golden presentation, an asset or a token is
-added, and the line under the title of the page gives the counts of the day.
+The diagram lists the six sections of the page with what they held when this page was
+written. The counts change by themselves when a golden presentation, a component, an asset
+or a token is added, and the line under the title of the page gives the counts of the day.
 
 ## Open the showroom
 
@@ -60,9 +61,9 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 1 golden presentation, 8 timelines, 66 specimens in 16 areas, 20 assets and both themes, five links to the sections, and the section Stories with a tile of the OSI model showing its seven layers and the button Open the story.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, six links to the sections, and the section Stories with a tile of Kubernetes internals showing the control plane and three nodes, and a tile of the OSI model showing its seven layers, each with the button Open the story.](../../assets/showroom/showroom-light.jpg)
 
-The links under the title go to the five sections. Each section and each area of the engine
+The links under the title go to the six sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
 
@@ -198,6 +199,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Components: each component of the golden presentations with its states, and Kubernetes Internals among the stories. |
 | 2026-12-11 | The tiles are recorded one at a time, and the speed of the offline file is stated. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file, `pnpm showroom`; the story player moved to `/play.html`. |
 | 2026-12-11 | First written, with the showroom ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |

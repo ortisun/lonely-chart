@@ -324,17 +324,25 @@ function focused(state: WorldState, key: string): boolean {
 }
 
 /** The text of an appearance: its component's state, its own text, or its entity's title. */
+/**
+ * The label of a thing of a component in a state: the text its appearance writes, when it
+ * writes one, then the text of the state, so that several things of one component can be
+ * told apart.
+ *
+ * @example
+ * stateLabel("web-2", "Running"); // "web-2: Running"
+ * stateLabel(null, "DATA"); // "DATA"
+ */
+export function stateLabel(written: string | null | undefined, state: string): string {
+  return written ? `${written}: ${state}` : state;
+}
+
 function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): Label[] {
   const entity = appearance.entity;
   const component = entity ? index.component(index.entity(entity)?.component) : undefined;
   const written = text(appearance.properties["text"]);
   if (entity && component) {
-    // An appearance that writes a text names the thing, and its state follows the name, as
-    // "web-2: Running", so that several things of one component can be told apart.
-    const named = (name: string): string => {
-      const shown = index.stateText(entity, name);
-      return written ? `${written}: ${shown}` : shown;
-    };
+    const named = (name: string): string => stateLabel(written, index.stateText(entity, name));
     const change = state.states[entity];
     if (!change) {
       const initial = index.initialState(entity);

@@ -212,7 +212,7 @@ development server and as one offline file
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#timelines`, `#capabilities`, `#area-<area>`, `#assets` or `#themes` |
+| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#assets` or `#themes` |
 | **Default** | No `theme`: the theme the system asks for, followed when it changes |
 | **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server and `pnpm showroom` need Rust and cargo. A `theme` other than `light` or `dark` is ignored. An address with `?plan=` goes on to the player of a story |
 | **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
@@ -222,6 +222,7 @@ development server and as one offline file
 | Stories | Each golden presentation: the end of its first scene, its views and scenes, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
+| Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
 | Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
 | Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
 
@@ -274,6 +275,7 @@ plans in the module would not be enough: the minifier writes `\u003c` back as `<
 | `AreaId`, `Area`, `AREAS` | `{ id, title, description }`, 16 of them | The areas of the engine, in the order of the page: geometry, text, creation, transform, motion, composition, numbers, plots, fields, tex, layout, solids, camera, graphs, indication, files |
 | `SPECIMENS` | `readonly Specimen[]` | Every specimen, area by area. A specimen file is `src/showroom/specimens/<area>.ts` and exports `<area>: readonly Specimen[]` |
 | `ASSETS` | `readonly { set, id, url }[]` | Every SVG file of the asset sets, set by set, read by `import.meta.glob` |
+| `shownComponents` | `(stories: { id, plan }[]) => { id, title, story, example, states: { name, text, label }[] }[]` | The components of the golden presentations, each once, in the order of the presentations; `example` is the `text` the first appearance of one of its entities writes, or null, and each `label` is what `stateLabel` gives for it |
 | `swatches` | `(name: ThemeName) => { token, value, contrast }[]` | Every color token of a theme with its contrast against the canvas |
 | `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
 | `oneAtATime` | `(turn?: () => Promise<void>) => (job: () => unknown) => void` | The queue that records the tiles one per task, in the order they come near, waiting for a job that waits and going on after one that fails |
@@ -325,6 +327,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera |
 | `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it. Its `labels` are its text: for an entity with a component, the text of its state, after the appearance's `text` and a colon when it writes one (`web-2: Running`), and two labels that crossfade while the state changes |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
+| `stateLabel` | `(written: string \| null \| undefined, state: string) => string` | The label of a thing of a component: `stateLabel("web-2", "Running")` is `"web-2: Running"`, and `stateLabel(null, "DATA")` is `"DATA"` |
 | `outlineAt` | `(index, position, options?) => Outline` | `{ scene, shown, changes }`: the text of the outline |
 | `objectsAt` | `(index, position, options?) => CanvasObject[]` | The objects the keyboard can reach, in reading order: `{ key, name, text, focus, x, y, width, height }` |
 | `nearest` | `(objects, fromKey, direction) => CanvasObject \| null` | The object an arrow key moves to, `direction` being `"left"`, `"right"`, `"up"` or `"down"`; null past the edge or from a key that is not among the objects |
@@ -556,6 +559,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The showroom's section Components, with `shownComponents`, and `stateLabel` of the runtime. |
 | 2026-12-12 | The label of an entity with a component names it before its state when its appearance writes `text`, as `web-2: Running`. |
 | 2026-12-11 | A scene is named by its `title`, and by its identifier in words only without one: the outline, the list of scenes and `sceneTitle` ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | A spotlight dims a node's shape and turns its label to the muted color: `NodeFrame.dimmed`, and `SPOTLIGHT_DIM` takes from the shape only. The outline reads a group as its members in the list of its action, each name once ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
