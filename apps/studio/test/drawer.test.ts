@@ -136,6 +136,18 @@ describe("a placement", () => {
     expect(diagnostics.filter((each) => each.severity === "error")).toEqual([]);
   });
 
+  test("places a drawing on the blank template, whose lists are empty", () => {
+    const blank = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
+    const shapes = named(setsFor(blank), "lonely-chart/shapes");
+    const cylinder = shapes.assets.find((each) => each.id === "cylinder");
+    if (!cylinder) throw new Error("no cylinder");
+    const made = placement(compiler.compile(blank).plan as Plan, shapes, cylinder, null, { view: "canvas", scene: { story: "main", scene: "first-scene" }, importsWritten: false });
+    if ("refused" in made) throw new Error(made.refused);
+    const { text, diagnostics } = applied(blank, made.operations);
+    expect(diagnostics).toEqual([]);
+    expect(text).toContain("        actions:\n          - reveal: cylinder\n");
+  });
+
   test("writes the alias the document imports the set under", () => {
     const aliased = BARE.replace("views:", "imports:\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\nviews:");
     const shapes = named(setsFor(aliased), "lonely-chart/shapes");

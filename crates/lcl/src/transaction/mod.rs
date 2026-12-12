@@ -884,7 +884,12 @@ impl<'t> Editor<'t> {
     ) -> Result<Splice, String> {
         match &list.kind {
             NodeKind::Sequence { flow: true, items } => {
-                let text = one_line(value, true)?;
+                if items.is_empty()
+                    && let Some(splice) = self.empty_list_as_block(list, value)
+                {
+                    return Ok(splice);
+                }
+                let text = flow_item(&one_line(value, true)?);
                 let index = position_index(position, items.len())?;
                 Ok(match items.get(index) {
                     Some(next) => {
@@ -923,6 +928,43 @@ impl<'t> Editor<'t> {
                 "`{path}` is not a list, so nothing can be added to it."
             )),
         }
+    }
+
+    /// The splice that writes an empty `[]` as a block list holding `value`, when the `[]` is
+    /// the value of a key written in block style and ends its line, so that `entities: []`
+    /// becomes `entities:` with the item on the line below, two columns in; `None` for a list
+    /// inside a flow mapping or followed by anything but a line break.
+    fn empty_list_as_block(&self, list: &Node, value: &Value) -> Option<Splice> {
+        let source = self.source();
+        let rest = &source[list.span.end..];
+        if !rest
+            .split('\n')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .is_empty()
+        {
+            return None;
+        }
+        let line_start = self.line_start(list.span.start);
+        let before = &source[line_start..list.span.start];
+        let mut key = before.trim_start_matches(' ');
+        let mut column = before.len() - key.len();
+        while let Some(after) = key.strip_prefix("- ") {
+            key = after.trim_start_matches(' ');
+            column = before.len() - key.len();
+        }
+        let name = key.trim_end().strip_suffix(':')?;
+        if !is_name(name) {
+            return None;
+        }
+        let item = column + 2;
+        let start = line_start + before.trim_end_matches(' ').len();
+        Some(Splice::new(
+            start,
+            list.span.end,
+            format!("\n{}{}", " ".repeat(item), after_dash(value, item)),
+        ))
     }
 
     /// The splice that adds a key to a mapping, at its place in the order of the schema.
@@ -1037,6 +1079,16 @@ fn one_line(value: &Value, in_flow: bool) -> Result<String, String> {
         Value::Text(text) => Ok(scalar_text(text, in_flow)),
         Value::Source(source) if !source.trim().contains('\n') => Ok(source.trim().to_owned()),
         Value::Source(_) => Err("A value inside `[ ]` or `{ }` is written on one line.".to_owned()),
+    }
+}
+
+/// An item as it is written inside `[ ]`: a pair such as `reveal: box` in braces, since a
+/// pair alone does not read there; anything else as it is.
+fn flow_item(text: &str) -> String {
+    let opens = text.starts_with(['{', '[', '"', '\'']);
+    match text.split_once(": ") {
+        Some((key, _)) if !opens && is_name(key) => format!("{{{text}}}"),
+        _ => text.to_owned(),
     }
 }
 

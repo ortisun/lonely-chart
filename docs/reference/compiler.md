@@ -275,7 +275,7 @@ as `"[100, 80]"` or `"{id: pod, title: Pod}"`.
 | `op` | Keys | What it does |
 |---|---|---|
 | `set` | `path`, `value` | Sets the value of a key, adding the key when its mapping lacks it |
-| `add` | `path`, `value`, `position` optional | Adds an item to a list, at `position` counted from 1 or at the end |
+| `add` | `path`, `value`, `position` optional | Adds an item to a list, at `position` counted from 1 or at the end. An empty `[]` that ends the line of its key becomes a block list, so `actions: []` takes `- reveal: box` on the line below; in a list in brackets, a pair such as `reveal: box` is written in braces, `{reveal: box}`, the way a pair reads there |
 | `remove` | `path` | Removes a key or an item, with the comments just above it |
 | `move` | `path`, `to`, `position` optional | Moves an item to a list |
 | `rename` | `from`, `to` | Gives a thing another identifier and changes every reference to it |
@@ -503,6 +503,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `add` writes an item added to an empty `[]` as a block list, and a pair added inside brackets in braces, where both were refused as a text that does not parse ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `assetSets`, its answer and the export `lcl_asset_sets`; a patch sends the whole plan, with its repositories, evidence and assets, when one of these tables changes ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | `Compiler.describe`, its answer, `lcl_describe`, `Editing::describe` and the basic keys of every part ([design 10](../architecture/designs/10-the-studio.md), step 8). |
 | 2026-12-12 | The module is the same bytes on one platform only, not on any machine ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
