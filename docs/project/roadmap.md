@@ -171,7 +171,12 @@ the templates of the studio are in XML ([Write a document in XML](../guide/langu
 *   A bundle keeps its document at `document.lcl` in either spelling.
 *   The inspector of the studio shows and takes the value of a field in the short form of
     YAML, such as `[760, 490]`, for a document of either spelling.
-*   No editor was run for the guide; the checks with `xmllint` were.
+*   The address on GitHub that a new document names for its XSD answers 404 until the
+    repository is public and a release puts the XSD on `main`. LemMinX 0.40.1, the server
+    of the Red Hat extension, validates and completes a document that names the XSD by a
+    relative path, or any document once its files are associated with the XSD; Visual
+    Studio Code itself and IntelliJ were not run
+    ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)).
 
 After the release come the five usability sessions, then milestone 2. The parts of milestone
 2 that no person sees may start before the sessions end.
@@ -320,8 +325,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     toolbar and the list of shortcuts, with the whole window when full screen is refused
     ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md),
     [Present a story](../guide/player/present-a-story.md),
-    [the note](../verification/2026-12-12-the-slide-show.md)). A presenter view waits for
-    speaker notes, which a plan does not have.
+    [the note](../verification/2026-12-12-the-slide-show.md)), measured in Chrome, Firefox and
+    WebKit ([the note of Firefox and WebKit](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)).
+    A presenter view waits for speaker notes, which a plan does not have. Safari itself is
+    not tried.
 *   The diagram gallery has its first references. Built on 2026-12-12: `libraries/diagrams/`
     holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
     lays out, each a story an author copies, with a fidelity report a test compares and a
@@ -463,6 +470,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The slide show was measured in Firefox and WebKit, and the editor's checks from the XSD with LemMinX, whose download of the address answers 404 ([the slide show](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md), [the editor](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `badges`, 3,537 products named by their name on their color ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The set `icons`, 1,430 technology icons of Tabler Icons under MIT ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
