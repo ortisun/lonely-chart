@@ -1,0 +1,21 @@
+lcl: 1.0
+document:
+  id: an-entity-twice-in-a-view
+  title: An entity twice in a view
+model:
+  entities:
+    - id: pod
+      title: Pod
+    - id: node
+      title: Node
+  relations:
+    - {id: runs-on, from: pod, to: node}
+views:
+  - id: cluster
+    kind: canvas
+    appearances:
+      - {entity: pod, shape: rectangle, at: [100, 100], size: [200, 80], text: Pod}
+      - {entity: node, shape: rectangle, at: [600, 100], size: [200, 80], text: Node}
+      - {entity: pod, id: pod-2, shape: rectangle, at: [100, 400], size: [200, 80], text: Pod}
+      - {relation: runs-on}
+      - {relation: runs-on, id: runs-on-2}

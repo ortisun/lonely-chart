@@ -78,6 +78,7 @@
   "LCL-V004": {"pass": "semantic", "severity": "error", "title": "A group holds itself"},
   "LCL-V005": {"pass": "semantic", "severity": "error", "title": "A group lists a member twice"},
   "LCL-V016": {"pass": "semantic", "severity": "error", "title": "The class of a claim does not fit the kind of its evidence"},
+  "LCL-V017": {"pass": "semantic", "severity": "error", "title": "A view shows an entity or a relation twice"},
   "LCL-D001": {"pass": "didactic", "severity": "warning", "title": "No scene covers an objective"},
   "LCL-D002": {"pass": "didactic", "severity": "info", "title": "An objective is covered on some paths only"},
   "LCL-D003": {"pass": "didactic", "severity": "info", "title": "A scene covers no objective"},
