@@ -211,6 +211,14 @@ Build step 2 belongs to milestone 1, steps 3 to 10 to milestone 2.
 
 ## 7. What the build changed
 
+*   **2026-12-12.** How build steps 3 to 10 are built is specified in
+    [design 10](10-the-studio.md), decided under the owner's delegation after two expert
+    reviews ([decision record 16](../decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)).
+    It answers question 1, the visual identity, with chrome that steps back and one accent,
+    and question 2, for the first build, with a filmstrip that branches; the usability
+    sessions are run on the built studio and may correct both
+    ([the brief](../../project/briefs/2026-12-12-the-owner-asks-to-build-everything.md)).
+
 *   **2026-12-11.** The compiler's side of decision 7 is built: the lowering stage gives
     every transition a reduced form, a cut for a cut and a crossfade of 200 milliseconds
     that highlights the matched entities otherwise

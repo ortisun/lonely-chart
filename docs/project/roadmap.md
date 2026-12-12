@@ -39,9 +39,12 @@ The owner is the only person on the project and works with agents. Agents can wr
 parallel, and one person reviews, so the owner's attention is the scarce resource and the
 work is arranged around it.
 
-*   **One milestone is open at a time.** Inside it, agents work at the same time on parts
-    whose files do not overlap, each on its own feature branch. The scopes of
-    [the development guide](../contributing/development.md) are those parts.
+*   **One milestone is open at a time,** with one exception the owner made on 2026-12-12:
+    milestones 2 and 3 are open together, one agent on each, so that the whole roadmap is
+    built without stopping ([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md)). Inside a
+    milestone, agents work at the same time on parts whose files do not overlap, each on its
+    own feature branch. The scopes of [the development guide](../contributing/development.md)
+    are those parts.
 *   **A build step starts with its fixture or its test.** The fixture says what done means
     before the code exists. The owner reviews the fixture, and continuous integration judges
     the code against it.
@@ -152,6 +155,10 @@ After the release come the five usability sessions, then milestone 2. The parts 
 ### Milestone 2: a story is edited on the canvas
 
 A person who has not seen LCL makes and changes a story in the studio.
+
+The owner asked on 2026-12-12 to build the studio without waiting for the usability
+sessions; the sessions are run on the built studio, and their findings enter as corrections
+([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md)).
 
 *   The editor does the list of decision 3 of
     [design 2](../architecture/designs/02-the-studio-and-the-player.md).
@@ -277,6 +284,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The owner asks to build everything: milestones 2 and 3 open together, and the studio is built before the usability sessions ([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md), [design 10](../architecture/designs/10-the-studio.md)). |
 | 2026-12-12 | Automatic layout routes the connectors of a laid-out view ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | How a timeline enters a document is decided on paper, inside milestone 2, for milestone 5 ([decision record 15](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)). |
 | 2026-12-12 | Automatic layout of milestone 2: its first part is built, in the compiler ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
