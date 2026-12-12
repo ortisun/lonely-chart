@@ -488,6 +488,68 @@ describe("the player", () => {
     }
   });
 
+  test("resumes a story where an earlier plan of the same document was, at the same moment and speed", () => {
+    const before = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    before.jump("across-the-cable");
+    before.seek(1200);
+    before.setSpeed(1.5);
+    before.setReverse(true);
+    const left = before.current;
+    before.dispose();
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    player.resume(left);
+    expect(player.current).toMatchObject({ path: left.path, timeMs: 1200, speed: 1.5, reverse: true, playing: false });
+    expect(text(".lc-outline h2")).toContain("Across the cable");
+    // Asked to, it plays on from there.
+    player.resume(left, { play: true });
+    expect(player.current.playing).toBe(true);
+  });
+
+  test("resumes at the last scene left that still exists, and inside the bounds of a scene made shorter", () => {
+    const before = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    before.jump("up-the-receiver");
+    before.seek(2000);
+    const left = before.current;
+    before.dispose();
+    // The edit removed the scene the viewer was on: the story resumes at the scene before it, from its start.
+    const removed = plan("osi-model");
+    const story = removed.stories[0];
+    if (!story) throw new Error("no story");
+    story.scenes = story.scenes.filter((scene) => scene.id !== "up-the-receiver");
+    for (const scene of story.scenes) {
+      scene.next = scene.next.map((next) => (next === "up-the-receiver" ? "what-tcp-ip-implements" : next));
+    }
+    player = new Player(root, removed, theme, { reducedMotion: false });
+    player.resume(left);
+    expect(player.current.path.at(-1)).toBe("across-the-cable");
+    expect(player.current.timeMs).toBe(0);
+    player.dispose();
+    // The edit made the scene shorter than the moment left: the story waits at its end.
+    const shorter = plan("osi-model");
+    const scene = shorter.stories[0]?.scenes.find((candidate) => candidate.id === "up-the-receiver");
+    if (!scene) throw new Error("no scene");
+    scene.durationMs = 500;
+    player = new Player(root, shorter, theme, { reducedMotion: false });
+    player.resume(left);
+    expect(player.current).toMatchObject({ path: left.path, timeMs: 500 });
+  });
+
+  test("leaves the keys typed in the code of the editor, or anywhere in its panel, to them", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    const panel = document.createElement("aside");
+    panel.className = "lc-edit";
+    const code = document.createElement("div");
+    code.setAttribute("contenteditable", "true");
+    const close = document.createElement("button");
+    panel.append(code, close);
+    document.body.append(panel);
+    for (const target of [code, close]) {
+      for (const key of [" ", "k", "l", "r", "o", "Home"]) target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    }
+    expect(player.current).toMatchObject({ path: ["seven-layers"], playing: false, reverse: false });
+    panel.remove();
+  });
+
   test("refuses a plan without a story with a sentence", () => {
     const empty = { ...plan("osi-model"), stories: [] };
     expect(() => new Player(root, empty, theme, { reducedMotion: false })).toThrow(

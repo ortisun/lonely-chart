@@ -17,7 +17,7 @@ import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { GALLERY } from "../src/gallery/index.ts";
-import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
+import { AREAS, ASSETS, SPECIMENS, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
 import { assetDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
@@ -140,6 +140,22 @@ describe("the showroom", () => {
     const sets = readdirSync(`${repository}libraries/assets`, { withFileTypes: true }).filter((entry) => entry.isDirectory());
     const files = sets.flatMap((set) => readdirSync(`${repository}libraries/assets/${set.name}`).filter((file) => file.endsWith(".svg")).map((file) => `${set.name}/${file.replace(/\.svg$/, "")}`));
     expect(ASSETS.map((asset) => `${asset.set}/${asset.id}`)).toEqual(files.sort());
+  });
+
+  test("shows a product mark in its owner's color, and a concept in the theme's", () => {
+    const kafka = ASSETS.find((asset) => asset.set === "messaging" && asset.id === "kafka");
+    expect(kafka?.mark).toEqual({ owner: "The Apache Software Foundation", color: "#231F20" });
+    expect(decodeURIComponent(kafka?.url ?? "")).toContain('fill="#231F20"');
+    const topic = ASSETS.find((asset) => asset.set === "messaging" && asset.id === "topic");
+    expect(topic?.mark).toBeUndefined();
+    expect(decodeURIComponent(topic?.url ?? "")).toContain("currentColor");
+  });
+
+  test("refuses a product mark its manifest gives no color for", () => {
+    const entry = "assets:\n  - id: kafka\n    file: kafka.svg\n    trademark: true\n    owner: The ASF\n";
+    expect(() => marksOf(entry)).toThrow(/gives no file, owner or color/);
+    expect(() => marksOf(`${entry}    color: '#231F20'\n`)).toThrow(/gives no file, owner or color/);
+    expect(marksOf(`${entry}    color: "#231F20"\n`.replaceAll("\n", "\r\n")).get("kafka.svg")).toEqual({ owner: "The ASF", color: "#231F20" });
   });
 
   describe.each(SPECIMENS.map((specimen) => [specimen.id] as const))("%s", (id) => {

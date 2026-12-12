@@ -1,13 +1,19 @@
-//! The offline file: one HTML page that holds the player and the plan of one document, and
-//! plays with no network.
+//! The page of the player: the offline file, one HTML page that holds the player and the plan
+//! of one document and plays with no network, and the page `serve` sends for a document.
 //!
 //! The template is the player built by `packages/player/scripts/offline.mjs` (`pnpm offline`),
 //! committed in `apps/cli/assets/offline-player.html`; `pnpm offline:check` fails when it
 //! differs from the player. Its content security policy allows only its own script and style
-//! sheet, so the page makes no request.
+//! sheet; the command line fills in what each kind of page adds ([`Mode`]): the compiler's
+//! WebAssembly where the page edits the document, and requests to the server only in the page
+//! `serve` sends. An offline file makes no request.
 
-/// The built player, with one marker for the title and one for the plan.
+/// The built player, with one marker for each part the command line fills.
 const TEMPLATE: &str = include_str!("../assets/offline-player.html");
+
+/// The marker inside the `script-src` of the page's policy, filled with what the page may do
+/// beyond running its own script: one of [`Mode::policy`].
+const POLICY_MARKER: &str = "<!--lonely-chart:policy-->";
 
 /// The marker of the title, inside `<title>`.
 const TITLE_MARKER: &str = "<!--lonely-chart:title-->";
@@ -15,27 +21,153 @@ const TITLE_MARKER: &str = "<!--lonely-chart:title-->";
 /// The marker of the plan, inside `<script id="lc-plan" type="application/json">`.
 const PLAN_MARKER: &str = "<!--lonely-chart:plan-->";
 
-/// The offline page of a plan: the template with the title and the plan in place.
+/// The marker of what the editor of the page edits, inside `<script id="lc-edit"
+/// type="application/json">`.
+const EDIT_MARKER: &str = "<!--lonely-chart:edit-->";
+
+/// The marker of the compiler, inside `<script id="lc-compiler" type="application/wasm">`,
+/// filled with the module in base 64 in an editable file and left empty otherwise.
+const COMPILER_MARKER: &str = "<!--lonely-chart:compiler-->";
+
+/// What the policy of a page served by `serve` adds: the compiler's WebAssembly, and requests
+/// to the server it came from, which reads and saves the document.
+pub const SERVED_POLICY: &str = " 'wasm-unsafe-eval'; connect-src 'self'";
+
+/// What the policy of an editable offline file adds: the compiler's WebAssembly, and still no
+/// request.
+pub const FILE_POLICY: &str = " 'wasm-unsafe-eval'; connect-src 'none'";
+
+/// What the policy of an offline file written with `--play-only` adds: no request.
+pub const PLAY_ONLY_POLICY: &str = "; connect-src 'none'";
+
+/// How the page lets the document be edited
+/// ([design 28](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/28-edit-a-presentation.md)).
+#[derive(Clone, Copy, Debug)]
+pub enum Mode<'a> {
+    /// The page `serve` sends: the editor reads and saves the document through the server.
+    Served,
+    /// The offline file, carrying the document's text, the files it names and the texts it
+    /// reads, and the compiler, so that it edits itself and saves a new copy.
+    File(&'a Source),
+    /// The offline file of `build --html --play-only`: it carries neither the text nor the
+    /// compiler, and offers no editor.
+    PlayOnly,
+}
+
+/// What an editable offline file carries of its document.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Source {
+    /// The name of the document's file, such as `document.lcl`.
+    pub path: String,
+    /// The text of the document, comments included.
+    pub text: String,
+    /// The files the document names that exist, by their path from its folder.
+    pub files: Vec<String>,
+    /// The texts of the files it reads, such as the Mermaid file of a view, by path.
+    pub texts: std::collections::BTreeMap<String, String>,
+}
+
+impl Mode<'_> {
+    /// What the policy of the page adds after the hash of its script.
+    #[must_use]
+    pub const fn policy(&self) -> &'static str {
+        match self {
+            Self::Served => SERVED_POLICY,
+            Self::File(_) => FILE_POLICY,
+            Self::PlayOnly => PLAY_ONLY_POLICY,
+        }
+    }
+
+    /// What the editor of the page reads, as JSON: `{"mode":"served"}`, the source of an
+    /// editable file with its keys in order, or `null`.
+    fn edit_json(&self) -> String {
+        match self {
+            Self::Served => r#"{"mode":"served"}"#.to_owned(),
+            Self::File(source) => serde_json::json!({
+                "files": source.files,
+                "mode": "file",
+                "path": source.path,
+                "text": source.text,
+                "texts": source.texts,
+            })
+            .to_string(),
+            Self::PlayOnly => "null".to_owned(),
+        }
+    }
+}
+
+/// The offline page of a plan: the template with the title, the plan, the policy, what the
+/// editor reads, and in an editable file the compiler, each in its place.
 ///
-/// The title is escaped as HTML text. In the plan every `<` becomes `\u003c`, which JSON
-/// reads as the same character, so that no text of the document can end the element that
-/// holds the plan, or open a comment in it, and run as part of the page.
-pub fn page(title: &str, plan_json: &str) -> String {
-    let (before_title, after_title) = split_once_exactly(TEMPLATE, TITLE_MARKER);
-    let (before_plan, after_plan) = split_once_exactly(after_title, PLAN_MARKER);
-    let mut page = String::with_capacity(TEMPLATE.len() + title.len() + plan_json.len() * 2);
-    page.push_str(before_title);
+/// The title is escaped as HTML text. In the plan and in the JSON of the editor every `<`
+/// becomes `\u003c`, which JSON reads as the same character, so that no text of the document
+/// can end the element that holds it, or open a comment in it, and run as part of the page.
+/// The compiler is base 64, which holds no `<`.
+pub fn page(title: &str, plan_json: &str, mode: Mode) -> String {
+    let edit = mode.edit_json();
+    let compiler = match mode {
+        Mode::File(_) => base64(crate::studio::COMPILER),
+        Mode::Served | Mode::PlayOnly => String::new(),
+    };
+    let mut page = String::with_capacity(
+        TEMPLATE.len() + title.len() + plan_json.len() + edit.len() + compiler.len(),
+    );
+    let rest = TEMPLATE;
+    let (before, rest) = split_once_exactly(rest, POLICY_MARKER);
+    page.push_str(before);
+    page.push_str(mode.policy());
+    let (before, rest) = split_once_exactly(rest, TITLE_MARKER);
+    page.push_str(before);
     push_escaped_text(&mut page, title);
-    page.push_str(before_plan);
-    for character in plan_json.chars() {
+    let (before, rest) = split_once_exactly(rest, PLAN_MARKER);
+    page.push_str(before);
+    push_json(&mut page, plan_json);
+    let (before, rest) = split_once_exactly(rest, EDIT_MARKER);
+    page.push_str(before);
+    push_json(&mut page, &edit);
+    let (before, rest) = split_once_exactly(rest, COMPILER_MARKER);
+    page.push_str(before);
+    page.push_str(&compiler);
+    page.push_str(rest);
+    page
+}
+
+/// JSON with every `<` written `\u003c`.
+fn push_json(page: &mut String, json: &str) {
+    for character in json.chars() {
         if character == '<' {
             page.push_str("\\u003c");
         } else {
             page.push(character);
         }
     }
-    page.push_str(after_plan);
-    page
+}
+
+/// The bytes in base 64, with padding and no line breaks (RFC 4648, section 4).
+///
+/// ```text
+/// base64(b"lcl") == "bGNs"
+/// base64(b"lc") == "bGM="
+/// ```
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let [a, b, c] = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let joined = (u32::from(a) << 16) | (u32::from(b) << 8) | u32::from(c);
+        for (index, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            if index <= chunk.len() {
+                text.push(char::from(ALPHABET[((joined >> shift) & 63) as usize]));
+            } else {
+                text.push('=');
+            }
+        }
+    }
+    text
 }
 
 /// The text before and after the one place of `marker`. The template is generated with each
@@ -61,47 +193,145 @@ fn push_escaped_text(page: &mut String, text: &str) {
 mod tests {
     use super::*;
 
+    fn source() -> Source {
+        Source {
+            path: "document.lcl".to_owned(),
+            text: "lcl: 1.0\n# </script><script>alert(1)</script><!--\n".to_owned(),
+            files: vec!["diagrams/order.mmd".to_owned()],
+            texts: [(
+                "diagrams/order.mmd".to_owned(),
+                "flowchart TD\n  a --> b\n".to_owned(),
+            )]
+            .into(),
+        }
+    }
+
+    /// The text of the element `<script id="{id}" ...>` of a page.
+    fn element<'a>(page: &'a str, id: &str) -> &'a str {
+        let start = page
+            .find(&format!(r#"<script id="{id}""#))
+            .expect("the element");
+        let open = start + page[start..].find('>').expect("its tag") + 1;
+        let end = open + page[open..].find("</script>").expect("its end");
+        &page[open..end]
+    }
+
+    /// The content security policy the page carries.
+    fn policy(page: &str) -> &str {
+        let prefix = r#"http-equiv="Content-Security-Policy" content=""#;
+        let start = page.find(prefix).expect("the policy") + prefix.len();
+        &page[start..start + page[start..].find('"').expect("its end")]
+    }
+
     #[test]
-    fn the_template_holds_each_marker_once() {
-        assert_eq!(TEMPLATE.matches(TITLE_MARKER).count(), 1);
-        assert_eq!(TEMPLATE.matches(PLAN_MARKER).count(), 1);
-        assert!(TEMPLATE.find(TITLE_MARKER) < TEMPLATE.find(PLAN_MARKER));
+    fn the_template_holds_each_marker_once_in_the_order_they_are_filled() {
+        let mut at = 0;
+        for marker in [
+            POLICY_MARKER,
+            TITLE_MARKER,
+            PLAN_MARKER,
+            EDIT_MARKER,
+            COMPILER_MARKER,
+        ] {
+            assert_eq!(TEMPLATE.matches(marker).count(), 1, "{marker}");
+            let found = TEMPLATE.find(marker).expect("the marker");
+            assert!(found > at, "{marker} comes after the one before");
+            at = found;
+        }
     }
 
     #[test]
     fn the_page_holds_the_title_and_the_plan_and_no_marker() {
-        let page = page("Seven layers", r#"{"plan":0}"#);
+        let page = page("Seven layers", r#"{"plan":0}"#, Mode::Served);
         assert!(page.contains("<title>Seven layers</title>"));
-        assert!(
-            page.contains(r#"<script id="lc-plan" type="application/json">{"plan":0}</script>"#)
-        );
-        assert!(!page.contains(TITLE_MARKER) && !page.contains(PLAN_MARKER));
+        assert_eq!(element(&page, "lc-plan"), r#"{"plan":0}"#);
+        assert!(!page.contains("<!--lonely-chart:"));
     }
 
     #[test]
     fn the_title_is_escaped() {
-        let page = page("<b>A & B</b>", "{}");
+        let page = page("<b>A & B</b>", "{}", Mode::PlayOnly);
         assert!(page.contains("<title>&lt;b&gt;A &amp; B&lt;/b&gt;</title>"));
     }
 
     #[test]
     fn text_of_the_plan_cannot_end_its_element() {
         let plan = r#"{"title":"</script><script>alert(1)</script><!--"}"#;
-        let page = page("x", plan);
-        let start = page.find(r#"type="application/json">"#).unwrap();
-        let element = &page[start..];
-        let end = element.find("</script>").unwrap();
+        let page = page("x", plan, Mode::PlayOnly);
+        assert_eq!(element(&page, "lc-plan"), plan.replace('<', r"\u003c"));
+    }
+
+    #[test]
+    fn an_offline_file_allows_no_request() {
+        for mode in [Mode::File(&source()), Mode::PlayOnly] {
+            let page = page("x", "{}", mode);
+            let policy = policy(&page);
+            assert!(
+                policy.starts_with("default-src 'none'; script-src 'sha256-"),
+                "{policy}"
+            );
+            assert_eq!(policy.matches("connect-src").count(), 1);
+            assert!(policy.contains("connect-src 'none'"));
+            assert!(!policy.contains("'self'"));
+            assert!(!policy.contains("unsafe-inline") && !policy.contains("'unsafe-eval'"));
+        }
+    }
+
+    #[test]
+    fn the_page_of_serve_reaches_its_server_and_runs_the_compiler_but_carries_neither_text_nor_module()
+     {
+        let page = page("x", "{}", Mode::Served);
+        assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'self'"));
+        assert_eq!(element(&page, "lc-edit"), r#"{"mode":"served"}"#);
+        assert_eq!(element(&page, "lc-compiler"), "");
+    }
+
+    #[test]
+    fn a_play_only_file_carries_neither_the_text_nor_the_compiler() {
+        let page = page("x", "{}", Mode::PlayOnly);
+        assert!(!policy(&page).contains("wasm-unsafe-eval"));
+        assert_eq!(element(&page, "lc-edit"), "null");
+        assert_eq!(element(&page, "lc-compiler"), "");
+    }
+
+    #[test]
+    fn an_editable_file_carries_its_text_its_files_and_the_compiler_safely() {
+        let source = source();
+        let page = page("x", "{}", Mode::File(&source));
+        assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'none'"));
+        let edit = element(&page, "lc-edit");
+        assert!(!edit.contains('<'), "every < is escaped");
+        let read: serde_json::Value = serde_json::from_str(edit).expect("JSON");
+        assert_eq!(read["mode"], "file");
+        assert_eq!(read["path"], "document.lcl");
+        assert_eq!(read["text"], source.text.as_str());
+        assert_eq!(read["files"], serde_json::json!(["diagrams/order.mmd"]));
         assert_eq!(
-            &element[r#"type="application/json">"#.len()..end],
-            plan.replace('<', r"\u003c")
+            read["texts"]["diagrams/order.mmd"],
+            "flowchart TD\n  a --> b\n"
+        );
+        // The page has exactly the script elements of the template: none came from the text.
+        assert_eq!(page.matches("<script").count(), 4);
+        assert_eq!(
+            element(&page, "lc-compiler"),
+            base64(crate::studio::COMPILER)
         );
     }
 
     #[test]
-    fn the_page_allows_no_request() {
-        let page = page("x", "{}");
-        assert!(page.contains("default-src 'none'"));
-        assert!(!page.contains("connect-src"));
-        assert!(!page.contains("unsafe-inline"));
+    fn base64_follows_rfc_4648() {
+        // The test vectors of RFC 4648, section 10.
+        for (bytes, text) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foob", "Zm9vYg=="),
+            ("fooba", "Zm9vYmE="),
+            ("foobar", "Zm9vYmFy"),
+        ] {
+            assert_eq!(base64(bytes.as_bytes()), text);
+        }
+        assert_eq!(base64(&[0xff, 0xfe, 0xfd]), "//79");
     }
 }

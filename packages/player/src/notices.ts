@@ -4,6 +4,7 @@
 // product distributes carries the notices of what it bundles." The build scripts read the
 // modules the bundler put in the page, find their packages, and write the notices into an HTML
 // comment of the page. This module runs in Node, at build time, never in a page.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -99,6 +100,64 @@ export function embeddedNotices(repository: string): Notice[] {
   const modified =
     "Modified: only the advance widths of the glyphs of WinAnsiEncoding in Helvetica and Helvetica-Bold are kept, in packages/renderer-svg/src/core-fonts.ts, written by tools/core_font_widths.py.";
   return [{ name: "Adobe Core 14 AFM font metrics", version: "", license: "Adobe AFM notice", text: `${modified}\n\n${JSON.parse(literal) as string}` }];
+}
+
+/** What `cargo metadata` gives of a package and of the graph of the build. */
+interface CargoMetadata {
+  readonly packages: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly version: string;
+    readonly license: string | null;
+    readonly manifest_path: string;
+    readonly targets: ReadonlyArray<{ readonly kind: readonly string[] }>;
+  }>;
+  readonly workspace_members: readonly string[];
+  readonly resolve: { readonly nodes: ReadonlyArray<{ readonly id: string; readonly deps: ReadonlyArray<{ readonly pkg: string; readonly dep_kinds: ReadonlyArray<{ readonly kind: string | null }> }> }> };
+}
+
+/**
+ * The notices of the crates linked into the compiler's WebAssembly module, `crates/lcl-wasm`,
+ * which an editable offline file carries (design 28): every crate it depends on for the
+ * browser, through normal dependencies only, apart from the workspace's own and from the
+ * procedural macros, which run while it is built and are not in it. A crate offered under a
+ * choice that includes MIT gives its MIT text, the license it is used under; another gives
+ * its license file.
+ *
+ * @throws Error when a linked crate has no license file, so that the module never ships
+ *   without the notice of what it holds.
+ */
+export function compilerNotices(repository: string): Notice[] {
+  const metadata = JSON.parse(
+    execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--filter-platform", "wasm32-unknown-unknown"], { cwd: repository, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }),
+  ) as CargoMetadata;
+  const byId = new Map(metadata.packages.map((each) => [each.id, each]));
+  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
+  const root = metadata.packages.find((each) => each.name === "lcl-wasm" && metadata.workspace_members.includes(each.id));
+  if (!root) throw new Error("The workspace has no crate lcl-wasm.");
+  const linked = new Set<string>();
+  const visit = (id: string): void => {
+    for (const dep of nodes.get(id)?.deps ?? []) {
+      const crate = byId.get(dep.pkg);
+      if (!crate || linked.has(dep.pkg) || !dep.dep_kinds.some((kind) => kind.kind === null)) continue;
+      if (crate.targets.some((target) => target.kind.includes("proc-macro"))) continue;
+      linked.add(dep.pkg);
+      visit(dep.pkg);
+    }
+  };
+  visit(root.id);
+  return [...linked]
+    .filter((id) => !metadata.workspace_members.includes(id))
+    .map((id) => byId.get(id) as CargoMetadata["packages"][number])
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((crate) => {
+      const folder = crate.manifest_path.replace(/\/Cargo\.toml$/, "");
+      const license = crate.license ?? "see the text";
+      const mit = /\bMIT\b/.test(license) ? ["LICENSE-MIT", "LICENSE-MIT.md", "LICENSE-MIT.txt"].map((name) => join(folder, name)).find((path) => existsSync(path)) : undefined;
+      const file = mit ?? licenseFile(folder);
+      if (!file) throw new Error(`The crate ${crate.name} ${crate.version} has no license file, so its notice cannot be carried.`);
+      return { name: crate.name, version: crate.version, license, text: readFileSync(file, "utf8").trim() };
+    });
 }
 
 /** The heading of a notice: its name, its version when it has one, and its license. */

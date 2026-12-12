@@ -51,9 +51,13 @@ work is arranged around it.
 *   **The owner decides and looks.** The owner accepts decision records, approves the shape
     of the language, and watches each golden presentation play. An agent does not accept a
     proposed decision record, merge into `main`, or cut a release.
+*   **A change has its own branch and worktree.** Every feature or correction starts on a
+    new branch from `develop`, checked out in a new worktree `../lc-<subject>`, so that
+    agents working at once never share a checkout
+    ([the owner's rule](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)).
 *   **An agent integrates its own feature.** When its work passes `make check`, the agent
-    merges its `feature/*` branch into `develop` with a merge commit and deletes the branch,
-    as Gitflow finishes a feature
+    merges its `feature/*` branch into `develop` with a merge commit, then removes its
+    worktree and deletes the branch, as Gitflow finishes a feature
     ([the owner's instruction](briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
     A pull request is used once the branch is on GitHub.
 *   **A change brings its documents.** A feature or a correction is done when the pages
@@ -218,8 +222,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
     zoom and a process with a choice that returns, and lists the documents of the folder
     ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
-    **Add a box** and **Add a scene** draw a story on a blank canvas; its first steps, a
-    checklist that ticks itself, are next.
+    **Add a box** and **Add a scene** draw a story on a blank canvas, whose first steps, a
+    checklist that ticks itself, say what to do next. The same story made twice, on the
+    canvas and in code, is next.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -242,7 +247,11 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     studio since 2026-12-12, byte for byte and through a refusal for each unsafe request
     ([the note](../verification/2026-12-12-the-write-of-serve.md)), and the studio saves
     what is typed one second after the last key, never over a change on disk it did not see
-    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)).
+    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). Every
+    presentation edits its own source since 2026-12-12: the player of `serve` and the
+    offline file show the text beside the stage, compile it as it is typed, keep the story at
+    its moment, and save it to the folder or to a new copy of the file
+    ([Edit a presentation](../guide/player/edit-a-presentation.md)).
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between
@@ -358,10 +367,13 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     [design 27](../architecture/designs/27-technology-icons-and-brand-marks.md), from the
     [owner's request](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md):
     official sets by domain (`messaging`, `cloud`, `databases`, `ai`, `languages`, `design`,
-    `containers`) with marks from Simple Icons in one color and an optional brand color, a
-    set of the author's own in the story's folder, imported from the drawer by a drop, and
-    drawings under their owner's terms, such as the official AWS icons, kept in their colors
-    in that set only. Nothing of it is built. The public catalog of sets and the kits that
+    `containers`), a set of the author's own in the story's folder, imported from the drawer
+    by a drop, and drawings under their owner's terms, such as the official AWS icons, kept
+    in their colors in that set only. Since 2026-12-12 the set `messaging` holds seven
+    concepts and the official logo of Apache Kafka, which the player draws as its owner draws
+    it, in its color and on a plate where the canvas would hide it
+    ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+    The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -445,6 +457,9 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The set `messaging` and the first product mark, drawn as its owner draws it ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
+| 2026-12-12 | Every change has its own branch and worktree, removed after the merge ([the brief](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
+| 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

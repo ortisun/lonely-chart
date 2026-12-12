@@ -14,6 +14,7 @@ import type { RenderedSpecimen } from "@lonely-chart/design-system/specimens";
 import type { RenderedHomeState, RenderedShellState } from "@lonely-chart/studio/specimens";
 
 import { compileDocuments } from "./golden-stories.ts";
+import { EDITED_DOCUMENT, editorStates } from "./showroom/presentation-edit.ts";
 
 /** The golden presentation the shell of the studio is shown around. */
 export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
@@ -56,7 +57,8 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document }) => RenderedShellState[];
+    boxedBlank: (blank: string) => string;
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
   }>(source, {
@@ -72,8 +74,12 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     if (compiler.source() !== source) compiler.open(source);
     return compiler.describe(path);
   };
+  // The first steps under way: the blank template with the box Add a box puts in it.
+  const boxed = module.boxedBlank(text("libraries/templates/blank/document.lcl.xml"));
+  const blankPlan = compiler.compile(boxed).plan;
+  if (!blankPlan) throw new Error("The blank template with a box did not compile.");
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
@@ -81,6 +87,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
       describe,
       // The drawer of assets shows the sets the compiler carries.
       assetSets: compiler.assetSets().sets,
+      blank: { plan: blankPlan, source: boxed },
     }),
   };
 }
@@ -110,9 +117,19 @@ export async function renderedHome(repository: string): Promise<RenderedHome> {
 }
 
 /**
+ * The editor of a presentation in its two states, an edit that compiles and one with an
+ * error, compiled by the compiler the editor runs (design 28).
+ */
+export async function renderedPresentationEdit(repository: string): Promise<ReturnType<typeof editorStates>> {
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  return editorStates(readFileSync(join(repository, EDITED_DOCUMENT), "utf8"), (text) => compiler.compile(text));
+}
+
+/**
  * The plugin that gives `virtual:studio-controls`, whose `CONTROLS` is every specimen of the
  * design system with the markup of each of its states, whose `SHELL` is every state of the
- * shell of the studio, and whose `HOME` is every state of its home page with its templates.
+ * shell of the studio, whose `HOME` is every state of its home page with its templates, and
+ * whose `PRESENTATION_EDIT` is the editor of a presentation in its two states.
  */
 export function studioControls(repository: string): Plugin {
   const resolved = `\0${STUDIO_MODULE}`;
@@ -124,7 +141,8 @@ export function studioControls(repository: string): Plugin {
       const shell = await renderedShell(repository);
       const home = await renderedHome(repository);
       const templates = home.templates.map((template) => `{ id: ${JSON.stringify(template.id)}, picture: ${JSON.stringify(template.picture)}, plan: ${template.plan} }`);
-      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plans: [${shell.plans.join(", ")}], states: ${JSON.stringify(shell.states)} };\nexport const HOME = { templates: [${templates.join(", ")}], states: ${JSON.stringify(home.states)} };`;
+      const edit = await renderedPresentationEdit(repository);
+      return `export const PRESENTATION_EDIT = ${JSON.stringify(edit)};\nexport const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plans: [${shell.plans.join(", ")}], states: ${JSON.stringify(shell.states)} };\nexport const HOME = { templates: [${templates.join(", ")}], states: ${JSON.stringify(home.states)} };`;
     },
   };
 }

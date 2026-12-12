@@ -478,6 +478,11 @@ export interface OfferedAsset {
    */
   license: string;
   /**
+   * For the mark of a product, its owner and the color a drawer draws it in, or `null`
+   * for a drawing in the theme's color.
+   */
+  mark: OfferedMark | null;
+  /**
    * The words a search finds it by.
    */
   tags: string[];
@@ -525,6 +530,27 @@ export interface OfferedPath {
    * True when the path is stroked with the color of the drawing.
    */
   stroked: boolean;
+}
+/**
+ * The form of [`lcl::assets::Mark`] in the answers of the compiler, under a name of its own
+ * for the reason [`OfferedDrawing`] gives.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedMark".
+ */
+export interface OfferedMark {
+  /**
+   * The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
+   */
+  color: string;
+  /**
+   * The address of the owner's rules for the mark, when it publishes them.
+   */
+  guidelines: string | null;
+  /**
+   * The company or foundation that owns the mark.
+   */
+  owner: string;
 }
 /**
  * The answer of [`Editing::describe`].

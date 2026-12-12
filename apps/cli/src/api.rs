@@ -89,7 +89,7 @@ fn found(file: &Path) -> Found {
             errors: 0,
             readable: true,
         },
-        crate::serve::Compiled::Errors(_, errors) => Found {
+        crate::serve::Compiled::Errors(errors) => Found {
             title: None,
             errors,
             readable: true,
@@ -197,15 +197,31 @@ fn read(session: &Session, request: &Request, wanted: &str) -> Reply {
     )
 }
 
-/// The folder of a document, remembering the texts the compiler reads from it.
-struct Reading {
-    folder: lcl::resolution::Folder,
+/// The folder of a document, remembering the files the compiler finds there and the texts it
+/// reads from it.
+struct Reading<P = lcl::resolution::Folder> {
+    folder: P,
+    found: std::cell::RefCell<std::collections::BTreeSet<String>>,
     read: std::cell::RefCell<BTreeMap<String, String>>,
 }
 
-impl lcl::resolution::Package for Reading {
+impl<P> Reading<P> {
+    fn new(folder: P) -> Self {
+        Self {
+            folder,
+            found: std::cell::RefCell::default(),
+            read: std::cell::RefCell::default(),
+        }
+    }
+}
+
+impl<P: lcl::resolution::Package> lcl::resolution::Package for Reading<P> {
     fn contains(&self, path: &str) -> bool {
-        self.folder.contains(path)
+        let contains = self.folder.contains(path);
+        if contains {
+            self.found.borrow_mut().insert(path.to_owned());
+        }
+        contains
     }
 
     fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
@@ -224,12 +240,28 @@ impl lcl::resolution::Package for Reading {
 /// the document there, read as `validate` reads them. A file the compiler refuses, a link or
 /// one past its limit, is left out, and the studio's compiler then reports it as not read.
 fn texts_of(source: &str, folder: &std::path::Path) -> BTreeMap<String, String> {
-    let reading = Reading {
-        folder: lcl::resolution::Folder(folder.to_path_buf()),
-        read: std::cell::RefCell::default(),
-    };
+    let reading = Reading::new(lcl::resolution::Folder(folder.to_path_buf()));
     let _ = lcl::compile_in(source, &reading);
     reading.read.into_inner()
+}
+
+/// What an editable offline file carries of the document `name`, whose text is `source`, in
+/// `package`, its folder or its bundle: the text, and only the files the compiler finds when
+/// it compiles the document there, with the texts it reads, so that the compiler of the page
+/// gives the same answer and no other name of the author's folder leaves with the file.
+pub fn source_of(
+    name: &str,
+    source: &str,
+    package: impl lcl::resolution::Package,
+) -> crate::offline::Source {
+    let reading = Reading::new(package);
+    let _ = lcl::compile_in(source, &reading);
+    crate::offline::Source {
+        path: name.to_owned(),
+        text: source.to_owned(),
+        files: reading.found.into_inner().into_iter().collect(),
+        texts: reading.read.into_inner(),
+    }
 }
 
 /// The version of a read: the digest of the document when it reads no file, and otherwise

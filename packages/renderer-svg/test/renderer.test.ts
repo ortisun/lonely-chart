@@ -2,7 +2,7 @@
 import { describe, expect, inject, test } from "vitest";
 
 import type { Plan } from "@lonely-chart/contracts";
-import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, PlanIndex, type TextMark, frameAt, mixPaint, pathTo, token } from "@lonely-chart/visual-runtime";
+import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, PlanIndex, type TextMark, documentPaint, frameAt, mixPaint, pathTo, token } from "@lonely-chart/visual-runtime";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
@@ -410,6 +410,66 @@ describe("the SVG renderer", () => {
     const lock = element.querySelector('[data-key="request/lock"] g > path');
     expect(lock?.getAttribute("stroke")).toBe(tokens.color.accent.$value);
     expect(element.querySelector("[style]")).toBeNull();
+  });
+
+  test("draws the mark of a product in its owner's color, on a plate only where the canvas hides it", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["product-mark"] as string) as Plan);
+    const drawn = (tokensOfTheme: typeof tokens) => {
+      const element = svg();
+      const renderer = createRenderer(element, themeFromTokens(tokensOfTheme));
+      renderer.setViewport(960, 400);
+      renderer.render(frameAt(index, { story: "main", path: ["write"], timeMs: 5000 }));
+      return element;
+    };
+    const light = drawn(tokens);
+    const kafka = light.querySelector('[data-key="broker"]');
+    const mark = kafka?.querySelector("g > path");
+    // The black of the Kafka mark, whatever the theme gives a line.
+    expect(mark?.getAttribute("fill")).toBe("#231F20");
+    expect(mark?.getAttribute("stroke")).toBe("none");
+    // It has 15.1:1 against the light canvas, so it stands on no plate.
+    expect(kafka?.querySelector("g > rect")?.getAttribute("display")).toBe("none");
+    // A concept of the same set takes the accent color its appearance writes.
+    expect(light.querySelector('[data-key="orders"] g > path')?.getAttribute("stroke")).toBe(tokens.color.accent.$value);
+
+    const dark = drawn(darkTokens);
+    const darkKafka = dark.querySelector('[data-key="broker"]');
+    expect(darkKafka?.querySelector("g > path")?.getAttribute("fill")).toBe("#231F20");
+    // On the dark canvas the black has 1.1:1, so the mark stands on a plate of the text color.
+    const plate = darkKafka?.querySelector("g > rect");
+    expect(plate?.hasAttribute("display")).toBe(false);
+    expect(plate?.getAttribute("fill")).toBe(darkTokens.color.text.default.$value);
+    // The plate and the mark's clear space stay inside the box of 200 by 100, which selection
+    // and layout read.
+    const [x = 0, y = 0, width = 0, height = 0] = ["x", "y", "width", "height"].map((name) => Number(plate?.getAttribute(name)));
+    expect(width).toBeGreaterThan(0);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(200);
+    expect(y + height).toBeLessThanOrEqual(100);
+    // The mark has the same size in both themes, plate or not.
+    expect(darkKafka?.querySelector("g > path")?.getAttribute("d")).toBe(mark?.getAttribute("d"));
+  });
+
+  test("measures a mark against the background of its view, and rings it in the spotlight", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["product-mark"] as string) as Plan);
+    const frame = frameAt(index, { story: "main", path: ["write"], timeMs: 5000 });
+    const element = svg();
+    const renderer = createRenderer(element, themeFromTokens(tokens));
+    renderer.setViewport(960, 400);
+    // A view of a dark background in the light theme hides the black mark: it takes the plate
+    // of the theme's color farthest from black, the light canvas.
+    renderer.render({ ...frame, background: documentPaint("#1A1A1A") });
+    const plate = element.querySelector('[data-key="broker"] g > rect');
+    expect(plate?.hasAttribute("display")).toBe(false);
+    expect(plate?.getAttribute("fill")).toBe(tokens.color.canvas.$value);
+    // In the spotlight a mark keeps its color, and a ring of the spotlight color shows it.
+    renderer.render({ ...frame, nodes: frame.nodes.map((node) => (node.key === "broker" ? { ...node, focus: true } : node)) });
+    const ring = element.querySelector('[data-key="broker"] g > rect');
+    expect(ring?.hasAttribute("display")).toBe(false);
+    expect(ring?.getAttribute("fill")).toBe("none");
+    expect(ring?.getAttribute("stroke")).toBe(themeFromTokens(tokens).spotlight);
+    expect(element.querySelector('[data-key="broker"] g > path')?.getAttribute("fill")).toBe("#231F20");
   });
 
   test("refuses the drawing of an asset that holds path data the compiler does not write", () => {

@@ -25,12 +25,12 @@ flowchart TB
     page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> diagrams["Diagram gallery<br/>3 references, one for each notation"]
     page --> repositories["Repositories<br/>2 stories whose claims cite evidence"]
-    page --> edits["Edits<br/>2 drags, before and after their patch"]
+    page --> edits["Edits<br/>the editor of a presentation,<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
     page --> studio["Studio controls<br/>the shell, the home page, 11 controls, both themes"]
-    page --> assets["Assets<br/>a canvas drawn with assets,<br/>28 SVG files in 3 sets"]
+    page --> assets["Assets<br/>2 canvases drawn with assets,<br/>36 SVG files in 4 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
@@ -101,7 +101,14 @@ The tile names "evidence" among what the story uses.
 
 ## See what an edit changes
 
-The section Edits shows each golden presentation at the end of its first scene twice: before
+The section Edits opens with the editor of a presentation: the OSI Model at scene 3, 1.5
+seconds in, edited twice in the source beside its stage. The first edit adds ", layer by
+layer" to the title of the scene, and the still shows the story with it. The second misspells
+`message` as `mesage` in a `reveal`; the source underlines it and marks its line, and the
+still shows the last version that compiled. Both were compiled by the compiler in
+WebAssembly when the page was built ([Edit a presentation](edit-a-presentation.md)).
+
+Then it shows each golden presentation at the end of its first scene twice: before
 and after the patch of a drag of its first box of an entity, 160 units to the right. Under
 the two stills, the tile gives the operation a canvas sends for that drag, such as
 `set views/stack/appearances/application/at [920, 100]` for the OSI Model, and the one
@@ -128,7 +135,8 @@ takes an order and the file it names. The showroom draws the picture of each tem
 its card with the renderer and the framing the studio uses. Go to it with `#studio-home`.
 
 The states of the shell with a scene show **Add a box** in the top bar and **Add a scene** at
-the head of the storyboard.
+the head of the storyboard. Two last states show the first steps: "First steps", on a blank story
+with one box, one of three done, and "First steps, all done", on the OSI Model.
 
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
 
@@ -288,6 +296,8 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |
+| 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | The tile The slide show, in six states and both themes ([the note](../../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The states of the shell show **Add a box** and **Add a scene**. |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |

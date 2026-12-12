@@ -4,6 +4,10 @@
 // fonts, no style cascade and no policy: what this file checks only a browser can show
 // (the architecture, "How it is tested": golden presentations played end to end in a
 // browser, forward and backward).
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 
 import { Chrome, type Page, findChrome } from "./chrome.ts";
@@ -279,6 +283,66 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
     );
     expect(refused).toEqual([]);
     await page.close();
+  });
+
+  test("edits its own source, shows the change where the story was, and saves a copy that plays it", async () => {
+    const page = await chrome.page(WIDTH, HEIGHT);
+    // The browser's file picker, replaced so the test reads what the page writes.
+    await page.beforeEveryDocument(`
+      window.__written = [];
+      window.showSaveFilePicker = async (options) => ({
+        name: "copy.html",
+        createWritable: async () => {
+          let blob = null;
+          return { write: async (data) => { blob = data; }, close: async () => { window.__written.push({ suggested: options.suggestedName, text: await blob.text() }); } };
+        },
+      });
+      true
+    `);
+    await page.open(file());
+    await page.until(`document.querySelector("h1")?.textContent !== ""`, 5000);
+    await page.evaluate(PROBES);
+    await page.evaluate(`__probe.endOf(2); window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", bubbles: true })); true`);
+    await page.until(`document.querySelector("#lc-edit .cm-content") !== null`, 20_000);
+    expect(await page.evaluate("document.activeElement.classList.contains('cm-content')")).toBe(true);
+    const before = await page.evaluate<string>("__probe.time().value");
+    // Typed into the code, as CodeMirror receives it.
+    await page.evaluate(`
+      const content = document.querySelector("#lc-edit .cm-content");
+      const view = (content.cmView ?? content.cmTile).view;
+      const text = view.state.doc.toString();
+      const at = text.indexOf('title="Down the sender') + 'title="Down the sender'.length;
+      view.dispatch({ changes: { from: at, insert: ", edited" } });
+      true
+    `);
+    await page.until(`[...document.querySelectorAll("nav.lc-chapters button")].some((b) => b.textContent === "Down the sender, edited")`, 20_000);
+    // The story is where it was: the same scene, the same moment, paused.
+    expect(await page.evaluate("__probe.scene()")).toBe("Scene 3 of 6");
+    expect(await page.evaluate("__probe.time().value")).toBe(before);
+    expect(await page.evaluate("document.querySelector('.lc-edit-state').textContent")).toBe("Not saved");
+    await page.evaluate(`[...document.querySelectorAll("#lc-edit button")].find((b) => b.textContent === "Save a copy…").click(); true`);
+    await page.until("window.__written.length === 1", 20_000);
+    expect(await page.evaluate("document.querySelector('.lc-edit-state').textContent")).toBe("Saved to copy.html.");
+    const written = await page.evaluate<{ suggested: string; text: string }>("window.__written[0]");
+    expect(written.suggested).toBe("document.html");
+    const problems = (events: Page["events"]) =>
+      events.filter(
+        (event) =>
+          event.method === "Runtime.exceptionThrown" ||
+          (event.method === "Log.entryAdded" && ["error", "warning"].includes((event.params.entry as { level: string }).level)),
+      );
+    expect(problems(page.events)).toEqual([]);
+    await page.close();
+
+    // The copy opens under the same policy and plays the edited story.
+    const folder = mkdtempSync(join(tmpdir(), "lonely-chart-copy-"));
+    writeFileSync(join(folder, "copy.html"), written.text);
+    const copy = await chrome.page(WIDTH, HEIGHT);
+    await copy.open(`file://${join(folder, "copy.html")}`);
+    await copy.until(`document.querySelector("h1")?.textContent !== ""`, 5000);
+    expect(await copy.evaluate(`[...document.querySelectorAll("nav.lc-chapters button")].map((b) => b.textContent)[2]`)).toBe("Down the sender, edited");
+    expect(problems(copy.events)).toEqual([]);
+    await copy.close();
   });
 
   test("presents in full screen on F5, letterboxed on black, and ends on Escape", async () => {

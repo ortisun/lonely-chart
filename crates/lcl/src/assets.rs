@@ -61,8 +61,24 @@ pub struct Asset {
     pub license: String,
     /// The text a story that shows it must show, for an asset under CC BY 4.0.
     pub attribution: Option<String>,
+    /// For the mark of a product, who owns it and the color it is drawn in; `None` for a
+    /// drawing that takes the theme's color.
+    pub mark: Option<Mark>,
     /// The drawing.
     pub drawing: Drawing,
+}
+
+/// The mark of a product, a trademark of its owner, which is drawn as its owner draws it: in
+/// the owner's color, never in the theme's (decision record 38).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Mark {
+    /// The company or foundation that owns the mark, such as `The Apache Software Foundation`.
+    pub owner: String,
+    /// The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
+    pub color: String,
+    /// The address of the owner's rules for the mark, when it publishes them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guidelines: Option<String>,
 }
 
 /// A drawing read from an SVG: its frame and its paths.
@@ -137,6 +153,17 @@ impl Set {
                 .map(|(_, text)| *text)
                 .ok_or_else(|| format!("`{id}`: the file `{file}` is not compiled in"))?;
             let drawing = drawing(text).map_err(|reason| format!("`{id}`: {reason}"))?;
+            let mark = if field(entry, "trademark").as_deref() == Some("true") {
+                Some(Mark {
+                    owner: field(entry, "owner")
+                        .ok_or_else(|| format!("the mark `{id}` has no owner"))?,
+                    color: field(entry, "color")
+                        .ok_or_else(|| format!("the mark `{id}` has no color"))?,
+                    guidelines: field(entry, "guidelines"),
+                })
+            } else {
+                None
+            };
             assets.push(Asset {
                 title: field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?,
                 tags: entry
@@ -148,6 +175,7 @@ impl Set {
                     .collect(),
                 license: field(entry, "license").unwrap_or_else(|| license.clone()),
                 attribution: field(entry, "attribution"),
+                mark,
                 drawing,
                 id,
             });
@@ -266,6 +294,44 @@ pub static OFFICIAL: &[Set] = &[
             (
                 "user.svg",
                 include_str!("../../../libraries/assets/infrastructure/user.svg"),
+            ),
+        ],
+    },
+    Set {
+        name: "lonely-chart/messaging",
+        manifest: include_str!("../../../libraries/assets/messaging/manifest.yaml"),
+        files: &[
+            (
+                "consumer.svg",
+                include_str!("../../../libraries/assets/messaging/consumer.svg"),
+            ),
+            (
+                "event.svg",
+                include_str!("../../../libraries/assets/messaging/event.svg"),
+            ),
+            (
+                "kafka.svg",
+                include_str!("../../../libraries/assets/messaging/kafka.svg"),
+            ),
+            (
+                "partition.svg",
+                include_str!("../../../libraries/assets/messaging/partition.svg"),
+            ),
+            (
+                "producer.svg",
+                include_str!("../../../libraries/assets/messaging/producer.svg"),
+            ),
+            (
+                "queue.svg",
+                include_str!("../../../libraries/assets/messaging/queue.svg"),
+            ),
+            (
+                "stream.svg",
+                include_str!("../../../libraries/assets/messaging/stream.svg"),
+            ),
+            (
+                "topic.svg",
+                include_str!("../../../libraries/assets/messaging/topic.svg"),
             ),
         ],
     },
@@ -838,12 +904,33 @@ fn tokens(data: &str) -> Result<Vec<Token>, String> {
     let bytes = data.as_bytes();
     let mut tokens = Vec::new();
     let mut at = 0;
+    // The command the numbers belong to, and how many numbers it has read: the fourth and
+    // fifth of each seven of an arc are flags of one digit, which a minified path writes
+    // without a separator, as in `a1 1 0 011 1`.
+    let mut command = b' ';
+    let mut read = 0;
     while at < bytes.len() {
         let byte = bytes[at];
         if byte.is_ascii_whitespace() || byte == b',' {
             at += 1;
         } else if byte.is_ascii_alphabetic() && byte != b'e' && byte != b'E' {
             tokens.push(Token::Command(byte as char));
+            command = byte;
+            read = 0;
+            at += 1;
+        } else if matches!(command, b'a' | b'A') && matches!(read % 7, 3 | 4) {
+            let flag = match byte {
+                b'0' => 0.0,
+                b'1' => 1.0,
+                _ => {
+                    return Err(format!(
+                        "`{}` in the path data is not a flag of an arc",
+                        byte as char
+                    ));
+                }
+            };
+            tokens.push(Token::Number(flag));
+            read += 1;
             at += 1;
         } else {
             let start = at;
@@ -872,6 +959,7 @@ fn tokens(data: &str) -> Result<Vec<Token>, String> {
                 )
             })?;
             tokens.push(Token::Number(value));
+            read += 1;
         }
     }
     Ok(tokens)
@@ -984,7 +1072,7 @@ mod tests {
     #[test]
     fn every_official_set_reads() {
         check_official().unwrap();
-        assert_eq!(OFFICIAL.len(), 3);
+        assert_eq!(OFFICIAL.len(), 4);
     }
 
     #[test]
@@ -1029,6 +1117,17 @@ mod tests {
             missing.is_empty() && gone.is_empty(),
             "the files of libraries/assets/ and lcl::assets::OFFICIAL differ: add {missing:?} to OFFICIAL in crates/lcl/src/assets.rs, and remove {gone:?}"
         );
+    }
+
+    #[test]
+    fn the_flags_of_an_arc_are_read_without_a_separator() {
+        // As Simple Icons and svgo write them: `0 01-.962-.962` is the flags 0 and 1, then
+        // the end -0.962, -0.962.
+        let compact = flatten("M10 10a.956.956 0 01-.962-.962").unwrap();
+        let spaced = flatten("M10 10a0.956 0.956 0 0 1 -0.962 -0.962").unwrap();
+        assert_eq!(compact, spaced);
+        assert!(compact.ends_with("9.04 9.04"), "{compact}");
+        assert!(flatten("M0 0a1 1 0 21 1").is_err());
     }
 
     #[test]

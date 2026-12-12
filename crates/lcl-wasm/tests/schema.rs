@@ -46,4 +46,8 @@ fn the_offered_drawing_has_the_form_of_the_plans() {
         properties(&plan, "AssetPath"),
         properties(&answers, "OfferedPath")
     );
+    assert_eq!(
+        properties(&plan, "Mark"),
+        properties(&answers, "OfferedMark")
+    );
 }

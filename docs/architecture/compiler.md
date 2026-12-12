@@ -667,7 +667,8 @@ text became and what the plan became, and the canvas replaces only the parts the
 
 The module is 660 kilobytes, 218 kilobytes with gzip; the session added 187 and 56 of them
 ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
-The player never loads it. It starts in 1.2 milliseconds in Chrome 158 and compiles the
+The player loads it only when a person presses **Edit**
+([editing a presentation](runtime-and-player.md#editing-a-presentation)). It starts in 1.2 milliseconds in Chrome 158 and compiles the
 1,000 entities, with the answer written and read, in a median of 8.3 milliseconds, against
 5.2 natively ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)),
 and a drag of one appearance at 1,000 entities through the session takes 4.5 in Node. The
@@ -745,9 +746,11 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
     for its shape only, the names read by
     expressions in appearance fields are not checked, and the fields of an appearance are
     kept as written.
-*   **The studio is the browser build's one user.** The player reads a plan that the
-    command line wrote; the studio compiles the document it opens, in a worker, and each
-    edit of its code ([the shell of the studio](studio.md)). It was measured in Chrome
+*   **The studio and the source of the player are the browser build's users.** The player
+    reads a plan that the command line wrote, and compiles its document only in its source,
+    once **Edit** is pressed ([editing a presentation](runtime-and-player.md#editing-a-presentation));
+    the studio compiles the document it opens, in a worker, and each edit of its code
+    ([the shell of the studio](studio.md)). It was measured in Chrome
     only, not in Firefox, Safari or on a phone.
 *   **Transactions have one client.** The studio's code sends what is typed as transactions
     of splices; no command or agent tool sends one yet, and two people's transactions at
@@ -782,6 +785,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The source of the player compiles its document with the browser build, once **Edit** is pressed ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The resolution pass composes a document with its generated layers and applies its overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | The semantic pass checks the classes of evidence (`LCL-V016`) and that a view shows each entity and relation once (`LCL-V017`). |
 | 2026-12-12 | The resolution pass reads the libraries of the author's own from the story's folder ([decision record 31](decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |

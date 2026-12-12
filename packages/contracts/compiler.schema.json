@@ -284,6 +284,17 @@
           "description": "Its SPDX license.",
           "type": "string"
         },
+        "mark": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OfferedMark"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For the mark of a product, its owner and the color a drawer draws it in, or `null`\nfor a drawing in the theme's color."
+        },
         "tags": {
           "description": "The words a search finds it by.",
           "items": {
@@ -301,6 +312,7 @@
         "drawing",
         "id",
         "license",
+        "mark",
         "tags",
         "title"
       ],
@@ -336,6 +348,32 @@
         "paths",
         "stroke_width",
         "view_box"
+      ],
+      "type": "object"
+    },
+    "OfferedMark": {
+      "description": "The form of [`lcl::assets::Mark`] in the answers of the compiler, under a name of its own\nfor the reason [`OfferedDrawing`] gives.",
+      "properties": {
+        "color": {
+          "description": "The color the mark is drawn in: `#` and six uppercase hexadecimal digits.",
+          "type": "string"
+        },
+        "guidelines": {
+          "description": "The address of the owner's rules for the mark, when it publishes them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "description": "The company or foundation that owns the mark.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "color",
+        "guidelines",
+        "owner"
       ],
       "type": "object"
     },

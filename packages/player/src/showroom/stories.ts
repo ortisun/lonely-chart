@@ -25,7 +25,7 @@ export const LAYOUT_FIXTURES: readonly string[] = [
  * `tests/fixtures/valid/`: a canvas whose boxes are drawn by assets of an imported set
  * (decision record 35), compiled when the page is built.
  */
-export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas"];
+export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas", "100-product-mark"];
 
 /**
  * The folder of the diagram gallery, from the root of the repository: every folder of it that

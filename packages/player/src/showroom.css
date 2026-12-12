@@ -201,10 +201,35 @@ button:focus-visible {
   background: var(--lc-canvas);
 }
 
-.sr-assets img {
+.sr-assets img,
+.sr-concept {
   width: 96px;
   height: 96px;
+}
+
+/* A concept is a mask the theme's text shows through, so it follows the theme. */
+.sr-concept {
+  display: block;
+  background: var(--lc-text);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+/* A mark keeps its clear space, an eighth of its side, with or without a plate. */
+.sr-mark {
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 8px;
   object-fit: contain;
+}
+
+/* The owner of a product mark, under the name a document writes. */
+.sr-mark-owner {
+  display: block;
+  margin-top: 4px;
+  color: var(--lc-muted);
+  font-size: 12px;
 }
 
 /* The name a document writes, `set.asset`, breaks at its dot or hyphen rather than overflow. */
@@ -320,6 +345,38 @@ button:focus-visible {
 
 .sr-edit-still {
   margin: 0;
+}
+
+/* The editor of a presentation: across the grid, each state the code beside the frame. */
+.sr-grid > li:has(> .sr-presentation-edit) {
+  grid-column: 1 / -1;
+}
+
+.sr-presentation-states {
+  display: grid;
+  gap: 16px;
+}
+
+.sr-presentation-state {
+  margin: 0;
+}
+
+.sr-presentation-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.sr-presentation-pair .sr-canvas {
+  width: 100%;
+}
+
+.sr-presentation-code {
+  min-height: 200px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 /* The controls of the studio: one table a control, a row a state, the control in the light

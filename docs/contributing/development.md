@@ -72,7 +72,7 @@ of `crates/lcl-wasm`, write their schema again with
     uv run python tools/check_actions.py
     Checked 2 workflows: no problems.
     uv run python tools/check_docs.py --strict
-    212 pages (11 brief, 10 concept, 27 decision, 17 design, 34 guide, 20 index, 2 plan, 69 record, 13 reference, 1 standard, 8 template)
+    216 pages (12 brief, 10 concept, 27 decision, 18 design, 34 guide, 20 index, 2 plan, 71 record, 13 reference, 1 standard, 8 template)
     0 findings in 0 pages
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
     ...
@@ -146,14 +146,24 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
 
 ### Work on a change
 
-1.  Start from `develop`.
+Every change, a feature or a correction, gets a new branch in a worktree of its own, and the
+worktree and the branch are removed once the branch is merged
+([the owner's rule](../project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)).
+Several agents work on the repository at once; in a worktree of its own, a switch, a merge
+or a build of one cannot change the files another is reading.
+
+1.  Start from `develop`, in a new worktree beside the repository, named `lc-<subject>`
+    after the branch. Work, commit and run the checks there, and leave the main checkout on
+    the branch it is on.
 
     ```bash
-    git switch develop
-    git pull
-    git switch -c feature/<subject>
+    git fetch
+    git worktree add -b feature/<subject> ../lc-<subject> develop
+    cd ../lc-<subject>
     ```
 
+    A `hotfix/<version>` branch gets its worktree the same way, from `main`:
+    `git worktree add -b hotfix/<version> ../lc-hotfix-<version> main`.
 2.  Commit in small steps, each with a message in the form of the next section. When the
     change means a golden presentation to look different at a checkpoint, write the new
     frames and read their difference before committing it:
@@ -171,17 +181,32 @@ A branch name uses lowercase words joined by hyphens: `feature/lossless-parser`,
     commits change no page (`make docs-follow`).
 4.  Show the change in the showroom, in the same branch
     ([what a change shows](#what-a-change-shows)).
-5.  Finish the feature into `develop` with a merge commit, and delete the branch. The owner
-    or the agent that did the work may do it
+5.  Finish the feature into `develop` with a merge commit, then remove its worktree and
+    delete its branch. The owner or the agent that did the work may do it
     ([the owner's instruction](../project/briefs/2026-12-11-the-owner-lets-agents-merge-into-develop.md)).
     Once the branch is on GitHub, the merge goes through a pull request into `develop`.
 
     ```bash
+    # in ../lc-<subject>, with everything committed
     git switch develop
     git merge --no-ff feature/<subject>
     make check
     git branch -d feature/<subject>
+    cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."   # the main checkout
+    git worktree remove ../lc-<subject>
     ```
+
+    The branch is deleted inside the feature's worktree, while it is on `develop`:
+    `git branch -d` deletes only a branch merged into the branch checked out where it runs,
+    so in a checkout on another feature branch it refuses even a merged one. Never reach for
+    `-D` instead. `git worktree remove` refuses a folder with changes not committed, which
+    protects them, and `git worktree prune` forgets a worktree whose folder was deleted by
+    hand.
+
+    Git refuses `git switch develop` when another worktree has `develop` checked out:
+    `git worktree list` names it. Merge in that worktree only when it is on `develop` and
+    `git status` shows nothing to commit, delete the branch there, then remove the feature's
+    worktree.
 
 ### What a change shows
 
@@ -326,6 +351,8 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The branch of a finished feature is deleted in its worktree, on `develop`, before the worktree is removed: elsewhere `git branch -d` refuses it. |
+| 2026-12-12 | Every change gets a new branch in a worktree of its own, and the merge ends by removing the worktree and the branch ([the owner's rule](../project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | `make check` and the job `rust` check that the compiler and its WebAssembly build depend on no crate of discovery (`make boundaries`). |
 | 2026-12-12 | `make check` and the job `typescript` run the tests of the sample repository `examples/repositories/payment-platform/` and check its types (`make repositories`, [design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `make check` and the job `typescript` check that the embedded studio matches its sources (`pnpm studio:check`); after changing the studio or what it bundles, run `pnpm studio`. |

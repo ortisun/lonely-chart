@@ -264,16 +264,22 @@ changes, and filled by the binary each time a document is built. `pnpm offline:c
 `make check`, builds the player again and fails when the committed template differs, so the
 binary always carries the player that the tests run.
 
-The template holds two markers, `<!--lonely-chart:title-->` in `<title>` and
-`<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`, each once.
-The command line replaces them with the title, escaped as HTML, and the plan, with every `<`
-written as `\u003c`. JSON reads that escape as the same character, and no text of a document
+The template holds five markers, each once and in this order: `<!--lonely-chart:policy-->`
+after the hash of the script in the policy, `<!--lonely-chart:title-->` in `<title>`,
+`<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`,
+`<!--lonely-chart:edit-->` in `<script id="lc-edit" type="application/json">` and
+`<!--lonely-chart:compiler-->` in `<script id="lc-compiler" type="application/wasm">`.
+The command line replaces them with the rest of the policy for the kind of page, the title,
+escaped as HTML, the plan and the source, with every `<` written as `\u003c`, and the
+compiler in base64 ([editing a presentation](#editing-a-presentation)). JSON reads that escape as the same character, and no text of a document
 can then close the element or open a comment in it. A browser never runs a script element of
 the type `application/json`, so the plan is data in the page and nothing else.
 
 The page's content security policy names the script and the style sheet by their SHA-256 and
-allows nothing more but images at the `blob:` addresses the page makes itself, which draw the
-PNG of **Export frame**: `default-src 'none'`. The page makes no request, so it plays without a
+allows nothing more but the compilation of the WebAssembly module it carries
+(`'wasm-unsafe-eval'`, left out with `--play-only`) and images at the `blob:` addresses the
+page makes itself, which draw the PNG of **Export frame**: `default-src 'none'` and
+`connect-src 'none'`. The page makes no request, so it plays without a
 network, and a plan's text could not load anything even if it reached the markup. The
 renderer sets no `style` attribute, which is what lets the policy leave out
 `'unsafe-inline'`. In Chrome, playing every scene of the OSI Model raised no violation of the
@@ -545,7 +551,56 @@ sequenceDiagram
 The diagram shows one request: the server checks it, finds the document among those the
 folder holds, compiles it, and answers with the page of [the offline file](#the-offline-file).
 Because the page is made for each request, a reload shows the file as saved, and a document
-with an error gets its diagnostics instead. The rules of the server are in
+with an error gets the player with no plan and its source open on the errors. The policy of
+this page adds `'wasm-unsafe-eval'` and `connect-src 'self'`, so its source reads and saves
+the document through the server and loads the compiler from it, and the page holds neither
+the text nor the secret.
+
+## Editing a presentation
+
+Every page that plays a story edits its source: the player of `serve` and an offline file
+written without `--play-only` ([design 28](designs/28-edit-a-presentation.md)). The panel
+`EditPanel` of `@lonely-chart/player` holds the text in CodeMirror, compiles it with the
+compiler in WebAssembly, gives each plan to a new player at the position of the old one, and
+saves through one of two storages.
+
+```mermaid
+sequenceDiagram
+    participant P as The person
+    participant E as EditPanel
+    participant C as The compiler (WebAssembly)
+    participant Pl as Player
+    participant S as The storage
+    P->>E: types
+    E->>C: open(text, files, texts), 500 ms after the last key
+    C-->>E: the plan, or diagnostics
+    E->>Pl: new Player(plan), then resume(the old position)
+    E->>S: save(text, last plan), 1 s later in serve, or on Save
+    S-->>E: saved, a conflict, cancelled or failed
+```
+
+The diagram shows one edit: the panel compiles, the story moves to the new plan at the same
+moment, and the storage writes. The two storages:
+
+| Storage | Reads | Saves | Compiler |
+|---|---|---|---|
+| `servedStorage` | `GET /<secret>/api/documents/<path>`, the address found from the page's own location | `PUT` with `If-Match`; a `412` is held as a conflict | `/<secret>/studio/lcl_wasm.wasm` |
+| `fileStorage` | The element `lc-edit` | A new page: `ownTemplate` reads the template back from the page's markup, the script and style sheet whose SHA-256 its policy names and the notices, and `fillPage` fills it as `offline::page` does; then `showSaveFilePicker`, or a download | The element `lc-compiler`, decoded from base64 when **Edit** is first pressed |
+
+The rules:
+
+*   **A copy is built from strings, never from the DOM.** The page a story played in has
+    changed; a copy rebuilt from the template is byte for byte what `build --html` writes
+    for the same text, which `packages/player/test/edit.test.ts` checks, so a copy can be
+    edited and saved again without drifting.
+*   **The policy decides what each page can do.** Only the page of `serve` connects, to its
+    own origin; an offline file compiles its module and makes no request. No page allows
+    `'unsafe-eval'` or `'unsafe-inline'`: CodeMirror's rules go to an adopted style sheet,
+    as in the studio.
+*   **The last plan that compiled stays.** A text with errors never stops the story, and a
+    copy of an offline file carries that plan with the text that does not compile yet.
+*   **No secret and no text in the markup of `serve`.** The page reads them through the
+    server, which checks each request as it checks the studio's. The rules of the server are in
 [the commands](../reference/commands.md#serve) and its defenses in
 [the threat model](threat-model.md).
 
@@ -643,8 +698,9 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 *   **Not a theme switcher.** The page follows the system's appearance and has no control of
     its own to choose a theme; a theme a document imports is not applied.
-*   **Not the studio.** The player does not change a document. Editing goes through
-    transactions in the studio of milestone 2.
+*   **Not the studio.** The player edits the text of its document and nothing else: no
+    canvas, inspector or storyboard, and no history shared with them. Those are the
+    studio's ([the shell of the studio](studio.md)).
 *   **Not two engines.** The runtime plays the plans of lonely-chart, whose steps are the
     actions of the language, and records timelines of objects and animations written as
     programs, after Manim. Both give one type of frame, drawn by one renderer and played by
@@ -652,17 +708,18 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
     [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
 *   **Not a renderer of files on a server.** A frame exports in the browser, from the player.
     The command line draws no picture, and a handout of every scene of a story is not built.
-*   **Not the compiler.** The player reads a plan that the command line wrote. The
-    compiler runs in a browser through `@lonely-chart/compiler`
-    ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
-    it: a viewer plays a story, and only the studio compiles one, as it is written
-    ([the shell of the studio](studio.md)).
+*   **Not the compiler.** The player reads a plan that the command line wrote. It loads the
+    compiler, through `@lonely-chart/compiler`
+    ([the compiler](compiler.md#how-it-runs-in-the-browser)), only when the person presses
+    **Edit**: a viewer who only plays never loads it.
 
 ## Related pages
 
 *   [Play a story](../guide/player/play-a-story.md): the player in use.
 *   [Share a story as one file](../guide/player/share-a-story-as-one-file.md): the offline
     file in use.
+*   [Edit a presentation](../guide/player/edit-a-presentation.md): the source beside the
+    stage in use.
 *   [The player](../reference/player.md): every control, key, message and function.
 *   [The plan](../reference/plan.md): what the runtime reads.
 *   [The animation engine](animation-engine.md): the timelines the runtime also records.
@@ -675,6 +732,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The slide show: its layer over the player, its interface, and the rules of its clock, canvas and screen ([the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |

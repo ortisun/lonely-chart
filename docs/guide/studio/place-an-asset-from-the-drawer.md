@@ -47,7 +47,11 @@ transaction of the editor's core, which the compiler checks before it is kept.
 
 Each set stands under its name and version, and each drawing under its name. Pointing at a
 drawing shows the name a document writes for it, such as `infrastructure.server`, and its
-license.
+license. The mark of a product, such as `messaging.kafka`, is drawn in its owner's color
+with its clear space, on a plate of the theme's text color where the drawer's surface would
+hide it, as in the dark theme; pointing at it adds whose mark it is:
+`messaging.kafka, Apache-2.0, a mark of The Apache Software Foundation`
+([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
 
 ## Place a drawing with a press
 
@@ -141,5 +145,6 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The drawer shows the set `messaging`, and a product mark in its owner's color, with its owner in the tooltip. |
 | 2026-12-12 | The image of both placements shows the inspector with **Asset** first and no shape or fill. |
 | 2026-12-12 | Written, with the drawer ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |

@@ -3,16 +3,17 @@ title: "Preview a folder with serve"
 type: guide
 area: player
 date: 2026-12-11
-summary: "Start lonely-chart serve on a folder, open the list of its documents, play one, and see an edit after a reload; what the server refuses and why."
+summary: "Start lonely-chart serve on a folder, open the list of its documents, play one, edit it beside the story or in a text editor, and what the server refuses and why."
 ---
 
 # Preview a folder with serve
 
 `lonely-chart serve` plays the documents of a folder in the browser while you write them.
-It lists the documents of the folder, compiles a document each time its page is opened, and
-shows its errors when it has any, so the loop is: edit in a text editor, save, reload. This
-page starts the server on the examples of the repository, plays the OSI Model, and says what
-the server refuses.
+It lists the documents of the folder and compiles a document each time its page is opened.
+The page plays it and edits its source beside the stage, saving it to the folder, so the
+loop is: press E, type, watch ([Edit a presentation](edit-a-presentation.md)). A text editor
+works too: save, then reload. This page starts the server on the examples of the repository,
+plays the OSI Model, and says what the server refuses.
 
 ## What it does
 
@@ -21,12 +22,14 @@ flowchart LR
     editor["a text editor"] -- "saves" --> folder["the folder<br/>*.lcl"]
     folder -- "read when a page is asked for" --> serve["lonely-chart serve<br/>127.0.0.1 only"]
     serve -- "list of documents" --> browser["the browser"]
-    serve -- "player + plan,<br/>or the errors" --> browser
+    serve -- "player + plan,<br/>or the player and the errors" --> browser
+    browser -- "a save of the source" --> serve
 ```
 
 The diagram shows the loop: the server reads the folder only when the browser asks for a
-page, so what the browser shows is the folder as it is at that moment. The server writes
-nothing, and the player it sends is the one of [the offline file](share-a-story-as-one-file.md).
+page, so what the browser shows is the folder as it is at that moment. The server writes a
+document only when a page of its own saves it, and the player it sends is the one of
+[the offline file](share-a-story-as-one-file.md).
 
 ## Start the server
 
@@ -58,14 +61,16 @@ define lists:
 | On the list | What opening it shows |
 |---|---|
 | **The OSI model, and what TCP/IP implements** · `golden/osi-model/document.lcl.xml` | The player with the story, as in [Play a story](play-a-story.md) |
-| **drafts/payment.lcl** · 1 error: open it to see where | "This document cannot be played", the errors as `validate` prints them, and a link back to all documents |
+| **drafts/payment.lcl** · 1 error: open it to see where | "This document cannot be played", a link back to all documents, and the source open beside it with the error underlined; the story plays as soon as the text compiles |
 
 Beside each document, **Open in the studio** opens it in the studio that `serve` carries,
 which follows the file without a reload
 ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
 
-Edit a document and save it, then reload its page in the browser: the server compiles the
-file again for that request. On the owner's laptop a request for the page of the OSI Model,
+Press **Edit** or E in the player to change the document where it plays: each change shows
+in the story at once and is saved to the file a second later
+([Edit a presentation](edit-a-presentation.md)). Or edit it in a text editor and save it,
+then reload its page in the browser: the server compiles the file again for that request. On the owner's laptop a request for the page of the OSI Model,
 compile included, took a median of 0.68 milliseconds
 ([the note](../../verification/2026-12-11-serve.md)).
 
@@ -83,12 +88,13 @@ not reach it. It answers only:
 | `GET` and `HEAD`, except `PUT` on the address of the documents, under the checks below | `405 Method Not Allowed` |
 
 Every page carries a content security policy: the server's own pages run no script, the
-player runs only its own, and no other site may show a page of the server in a frame.
+player runs only its own, compiles only the compiler of the server and connects only to the
+server, and no other site may show a page of the server in a frame.
 
 ## Read and save a document, as the studio does
 
-The studio reads a document through the address `/<secret>/api/documents/<path>` of the same
-server, and saves it there
+The studio and the source of the player read a document through the address
+`/<secret>/api/documents/<path>` of the same server, and save it there
 ([Edit a document in code](../studio/edit-a-document-in-code.md)). A program can do the same. This run, on
 2026-12-12, served a folder holding `payment.lcl`, read it, saved a longer title, then tried
 to save again with the digest it had read first, then from another origin:
@@ -138,8 +144,9 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 ## Limits
 
-*   **No automatic reload of the player.** The player's page does not follow the file;
-    reload it after saving. The studio follows it by itself
+*   **The player does not follow the file.** An edit made in its source shows at once; a
+    change saved by another editor shows after a reload, and its source sees it at its next
+    save, as a conflict. The studio follows the file by itself
     ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
 *   **One person, one computer.** The server is not for sharing over a network; to give a
     story to someone, send its [offline file](share-a-story-as-one-file.md).
@@ -157,6 +164,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The list shows the golden presentations as `document.lcl.xml`, the documents of XML ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The player edits the document beside the story and saves it, and a document with an error opens in the player with its source ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | A folder with no document is served, for the studio's home page. |
 | 2026-12-12 | `serve` prints the address of the studio's home page, and its list links to it. |
 | 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

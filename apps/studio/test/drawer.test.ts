@@ -44,6 +44,7 @@ describe("the sets of the drawer", () => {
     expect(sets.map((each) => [each.name, each.alias, each.imported, each.assets.length])).toEqual([
       ["lonely-chart/annotations", "annotations", false, 9],
       ["lonely-chart/infrastructure", "infrastructure", false, 8],
+      ["lonely-chart/messaging", "messaging", false, 8],
       ["lonely-chart/shapes", "shapes", false, 11],
     ]);
     expect(named(setsFor(PLACED), "lonely-chart/infrastructure").imported).toBe(true);
@@ -53,11 +54,20 @@ describe("the sets of the drawer", () => {
 
   test("a search finds by the beginning of a word of the title, identifier, tags or set", () => {
     const sets = setsFor(OSI);
-    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(28);
+    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(36);
     expect(searchAssets(sets, "data").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("cylinder");
     expect(searchAssets(sets, "ROUNDED call").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["callout-rounded"]);
     expect(searchAssets(sets, "infra").map((found) => found.set.name)).toEqual(["lonely-chart/infrastructure"]);
     expect(searchAssets(sets, "zebra")).toEqual([]);
+  });
+
+  test("offer the mark of a product with its owner and color, and a concept without", () => {
+    const messaging = named(setsFor(OSI), "lonely-chart/messaging");
+    const kafka = messaging.assets.find((each) => each.id === "kafka");
+    expect(kafka?.mark).toEqual({ owner: "The Apache Software Foundation", color: "#231F20", guidelines: "https://www.apache.org/foundation/marks" });
+    expect(kafka?.license).toBe("Apache-2.0");
+    expect(messaging.assets.find((each) => each.id === "topic")?.mark).toBeNull();
+    expect(searchAssets([messaging], "kafka").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["kafka"]);
   });
 });
 

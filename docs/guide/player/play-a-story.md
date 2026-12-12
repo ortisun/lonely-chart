@@ -122,6 +122,7 @@ The keyboard does the same, from anywhere on the page except a field:
 | Home | Restart |
 | R | Reverse on or off |
 | `<` or `>` | Slower or faster, by one speed of the menu |
+| E | Opens or closes the source of the story beside the stage, in `serve` and in an offline file ([Edit a presentation](edit-a-presentation.md)) |
 
 **Reduce motion** starts checked when the system asks for reduced motion
 (`prefers-reduced-motion`), and the viewer can change it at any time.
@@ -352,6 +353,8 @@ player is 11.1 kilobytes compressed without content
     computed from the plan and the time.
 *   [Build a plan](../language/build-a-plan.md): how the plan is written.
 *   [Share a story as one file](share-a-story-as-one-file.md): the offline file of a story.
+*   [Edit a presentation](edit-a-presentation.md): the source beside the stage, saved and
+    continued.
 *   [Design 2](../../architecture/designs/02-the-studio-and-the-player.md): the player as
     specified.
 
@@ -359,6 +362,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | E opens the source of the story in `serve` and in an offline file ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | **Present** and **From this scene** start a slide show in full screen ([Present a story](present-a-story.md)). |
 | 2026-12-12 | Exploring an entity lists the evidence it cites, with a link to the line on a host the player knows (design 26, Build step 4, [the section](#read-what-a-claim-rests-on)). |
 | 2026-12-11 | The outline and the list of scenes name a scene by its title ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |

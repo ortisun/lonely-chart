@@ -124,8 +124,63 @@ def test_an_unknown_key_fails(tmp_path):
     manifest.write_text(manifest.read_text().replace("    title: Box\n", "    title: Box\n    colour: red\n"))
     assert problems_of(folder) == [
         "shapes/manifest.yaml: asset `box`: the key `colour` is not part of an asset entry. "
-        "The keys are id, file, title, tags, sha256, license, source, author, attribution "
-        "and trademark."
+        "The keys are id, file, title, tags, sha256, license, source, author, attribution, "
+        "trademark, owner, color and guidelines."
+    ]
+
+
+MARK = (
+    "    title: Box\n"
+    "    trademark: true\n"
+    "    owner: The Box Company\n"
+    "    color: \"#231F20\"\n"
+    "    guidelines: https://example.org/marks\n"
+    "    source: https://example.org/logos\n"
+    "    author: The Box Company\n"
+)
+
+
+def with_entry(folder: Path, lines: str) -> Path:
+    manifest = folder / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("    title: Box\n", lines))
+    return folder
+
+
+def test_a_product_mark_with_its_owner_color_and_source_passes(tmp_path):
+    folder = with_entry(write_set(tmp_path / "shapes"), MARK)
+    assert problems_of(folder) == []
+
+
+def test_a_product_mark_records_its_owner_color_and_source(tmp_path):
+    folder = with_entry(write_set(tmp_path / "shapes"), "    title: Box\n    trademark: true\n")
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: a product mark records owner, color and source: "
+        "who owns it, the color it is drawn in, and where it was taken from."
+    ]
+
+
+def test_a_mark_key_without_a_mark_fails(tmp_path):
+    folder = with_entry(write_set(tmp_path / "shapes"), "    title: Box\n    color: \"#231F20\"\n")
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: `color` belongs to a product mark; write "
+        "`trademark: true`, or remove it."
+    ]
+
+
+@pytest.mark.parametrize("color", ["#231f20", "#FFF", "red"])
+def test_a_mark_color_that_is_not_six_uppercase_digits_fails(tmp_path, color):
+    folder = with_entry(write_set(tmp_path / "shapes"), MARK.replace("#231F20", color))
+    assert problems_of(folder) == [
+        f"shapes/manifest.yaml: asset `box`: `color` is `{color}`; it is written as `#` and "
+        "six uppercase hexadecimal digits, such as `#231F20`."
+    ]
+
+
+def test_guidelines_that_are_not_an_https_address_fail(tmp_path):
+    folder = with_entry(write_set(tmp_path / "shapes"), MARK.replace("https://example.org/marks", "example.org"))
+    assert problems_of(folder) == [
+        "shapes/manifest.yaml: asset `box`: `guidelines` is the https address of the owner's "
+        "rules."
     ]
 
 

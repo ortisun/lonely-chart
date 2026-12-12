@@ -88,6 +88,10 @@ pub struct Asset {
     /// The text a story that shows it must show, for an asset under CC BY 4.0.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attribution: Option<String>,
+    /// For the mark of a product, its owner and the color the player draws it in, never the
+    /// theme's (decision record 38); absent for a drawing in the theme's color.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark: Option<crate::assets::Mark>,
     /// Its frame and its paths.
     pub drawing: crate::assets::Drawing,
 }
@@ -746,6 +750,7 @@ fn assets_of(root: &Node, views: &[View]) -> Vec<Asset> {
             title: found.title.clone(),
             license: found.license.clone(),
             attribution: found.attribution.clone(),
+            mark: found.mark.clone(),
             drawing: found.drawing.clone(),
         });
     }

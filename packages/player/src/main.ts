@@ -1,12 +1,18 @@
 // The page of the player: it plays the plan embedded in the page, as in the offline file that
-// `lonely-chart build --html` writes; otherwise it loads one from the address `?plan=<url>` or
-// from a file the viewer opens or drops on the page. Without a plan it says how to make one. It draws with the
-// light theme, or the dark one when the system asks for it, and follows a change at once,
-// unless the address names a theme with `?theme=`.
+// `lonely-chart build --html` writes and the page `serve` sends; otherwise it loads one from the
+// address `?plan=<url>` or from a file the viewer opens or drops on the page. Without a plan it
+// says how to make one. It draws with the light theme, or the dark one when the system asks
+// for it, and follows a change at once, unless the address names a theme with `?theme=`. A page
+// that says what its editor edits offers Edit, which opens the source of the story beside it
+// (design 28).
+import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 
 import { acceptDrops, choosePlan } from "./drop.ts";
-import { EMBEDDED_PLAN } from "./offline.ts";
+import { EditPanel } from "./edit/panel.ts";
+import { type Storage, fileStorage, servedAddress, servedStorage } from "./edit/storage.ts";
+import { saveFile } from "./export-menu.ts";
+import { EMBEDDED_EDIT, EMBEDDED_PLAN, type EditSource } from "./offline.ts";
 import { Player } from "./player.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import "./styles.css";
@@ -29,9 +35,14 @@ matchMedia(DARK_QUERY).addEventListener("change", () => {
 });
 const embedded = document.getElementById(EMBEDDED_PLAN);
 const address = new URLSearchParams(location.search).get("plan");
+const storage = editStorage();
+let editor: EditPanel | null = null;
 if (embedded) {
   try {
-    start(JSON.parse(embedded.textContent ?? "") as Plan);
+    const plan = JSON.parse(embedded.textContent ?? "") as Plan | null;
+    if (storage) editor = editPanel(storage, plan);
+    if (plan) start(plan);
+    else cannotPlay();
   } catch (error) {
     failed(error);
   }
@@ -69,12 +80,100 @@ async function load(url: string): Promise<void> {
 }
 
 function start(plan: Plan): void {
-  player?.dispose();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  player = new Player(root, plan, rendererTheme(themeName), { reducedMotion });
+  // The new player is made before the old one goes, so a plan it refuses leaves the story on screen.
+  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion });
+  player?.dispose();
+  player = next;
   document.title = `${plan.document.title} · lonely-chart`;
+  const header = root.querySelector<HTMLElement>(".lc-header");
+  if (editor && header) editor.attach(header);
   // Exposed for the tests in a browser and for the console; not an interface.
   (window as unknown as { lonelyChart: Player }).lonelyChart = player;
+}
+
+/**
+ * Where the editor of this page reads and saves its document, from what the page says it
+ * edits: the folder of `serve`, at the address the page was opened at, or the offline file
+ * itself. Null for a page that edits nothing: a file of `--play-only`, or a plan opened or
+ * dropped on the page of the repository.
+ */
+function editStorage(): Storage | null {
+  const element = document.getElementById(EMBEDDED_EDIT);
+  if (!element) return null;
+  let source: EditSource;
+  try {
+    source = JSON.parse(element.textContent ?? "") as EditSource;
+  } catch {
+    return null;
+  }
+  if (source?.mode === "served") {
+    const served = servedAddress(location.pathname);
+    return served ? servedStorage(fetch.bind(window), served) : null;
+  }
+  if (source?.mode === "file") {
+    const picker = (window as unknown as { showSaveFilePicker?: Parameters<typeof fileStorage>[1]["pick"] }).showSaveFilePicker;
+    const name = decodeURIComponent(location.pathname.split("/").pop() ?? "") || "story.html";
+    return fileStorage(source, {
+      document,
+      fileName: name.endsWith(".html") ? name : `${name}.html`,
+      ...(picker ? { pick: picker.bind(window) } : {}),
+      download: (blob, file) => saveFile(document, blob, file),
+    });
+  }
+  return null;
+}
+
+/** The editor beside the story, with E to open and close it. */
+function editPanel(storage: Storage, plan: Plan | null): EditPanel {
+  const panel = new EditPanel(document, root, {
+    storage,
+    createCompiler,
+    apply(next) {
+      const left = player?.current;
+      start(next);
+      if (left) player?.resume(left);
+    },
+    playScene() {
+      player?.seek(0);
+      player?.play();
+    },
+    pause: () => player?.pause(),
+    position() {
+      const current = player?.current;
+      const scene = current?.path.at(-1);
+      return current && scene ? { story: current.story, scene } : null;
+    },
+  }, plan);
+  window.addEventListener("keydown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (event.key !== "e" && event.key !== "E") return;
+    if (event.altKey || event.ctrlKey || event.metaKey || target?.closest("input, select, textarea, [contenteditable], .lc-edit")) return;
+    // A slide show takes every key, and its stage alone is on screen.
+    if (player?.presentation) return;
+    event.preventDefault();
+    if (panel.isOpen) panel.close();
+    else void panel.open();
+  });
+  return panel;
+}
+
+/** A page of `serve` whose document has errors: the editor opens beside a message, and the story plays once the text compiles. */
+function cannotPlay(): void {
+  const how = document.createElement("p");
+  how.textContent = editor
+    ? "Correct the errors in the source, beside: the story plays as soon as it compiles."
+    : "Correct the errors, save the file, then reload this page.";
+  const served = servedAddress(location.pathname);
+  const back = document.createElement("p");
+  if (served) {
+    const link = document.createElement("a");
+    link.href = served.root;
+    link.textContent = "All documents";
+    back.append(link);
+  }
+  message("This document cannot be played", "", [how, back]);
+  void editor?.open();
 }
 
 /** The invitation shown while a file is dragged over the page. */
