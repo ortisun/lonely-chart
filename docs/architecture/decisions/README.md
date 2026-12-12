@@ -30,3 +30,4 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 12 | [An import resolves to an official library compiled into the compiler](0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md) | Accepted |
 | 13 | [One engine: the runtime records timelines of objects after Manim, and D3 enters as mathematics only](0013-one-engine-records-timelines-after-manim-in-the-runtime.md) | Accepted |
 | 14 | [Automatic layout runs in the compiler and writes the places into the plan](0014-automatic-layout-runs-in-the-compiler.md) | Accepted |
+| 15 | [A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md) | Accepted |

@@ -183,7 +183,12 @@ imports MathJax, and it is loaded before a recording, because `record` is synchr
 *   **Not part of the language yet.** A timeline is a program in TypeScript. A document of
     LCL cannot hold one, a plan cannot carry one, and the player plays only the timelines
     built into its page. A document contains no code
-    ([rule 4](architecture.md#the-rules)), and a timeline is not a document.
+    ([rule 4](architecture.md#the-rules)), and a timeline is not a document. How one will
+    enter is decided: as LCL compiled into the plan, with objects whose kinds come from
+    official libraries, updaters written as bindings to signals, and the runtime recording
+    the plan with this engine when it loads it. The program stays the engine's own
+    interface and never travels in a story ([design 9](designs/09-timelines-in-a-document.md),
+    built in milestone 5).
 *   **Not a video exporter.** A timeline is played in a browser. It writes no file.
 
 ## Related pages
@@ -202,4 +207,5 @@ imports MathJax, and it is loaded before a recording, because `record` is synchr
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | How a timeline will enter a document is decided ([decision record 15](decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)). |
 | 2026-12-11 | First written, with the engine. |

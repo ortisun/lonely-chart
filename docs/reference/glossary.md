@@ -23,6 +23,7 @@ synonyms for them. The entries are in alphabetical order.
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
+| Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Bundle | A story with its assets, sources and lockfile in one archive, with the extension `.lcpkg`. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -82,7 +83,8 @@ synonyms for them. The entries are in alphabetical order.
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema pass checks a document against it. |
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
-| Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
+| Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
+| Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every component with its states, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
 | Spotlight | The action that points at its targets: they take the focus stroke, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
@@ -94,7 +96,7 @@ synonyms for them. The entries are in alphabetical order.
 | Theme | A file of design tokens in `libraries/themes/`: the colors, type and strokes the player draws with. The light theme is the default; the dark one is used when the system asks for a dark appearance. Both have the same tokens ([the player](player.md#the-theme)). |
 | Timeline | What `record` gives from a program of the animation engine: its steps, sections and words, and the frame at any time, always the same for the same time ([the animation engine](../architecture/animation-engine.md)). Not the timeline of an execution plan. |
 | Transaction | An ordered list of operations on a document, applied whole or not at all, that keeps every byte it does not change and gives its inverse. The only way a document changes ([design 5](../architecture/designs/05-transactions.md)). |
-| Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). |
+| Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). A document writes it as a binding. |
 | Usability session | A person who has not seen the product does set tasks with it while thinking aloud, and a facilitator notes where they hesitate, err or give up, without helping ([Run the usability sessions](../operations/run-the-usability-sessions.md)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
@@ -104,6 +106,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Binding and Signal, with the decision on timelines in a document; the showroom lists components. |
 | 2026-12-12 | Automatic layout. |
 | 2026-12-12 | Drill-down. |
 | 2026-12-11 | A scene has an optional title. |

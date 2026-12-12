@@ -97,5 +97,7 @@ enters it when the tool is run.
 ## 2026-12-12
 
 *   **Specified.** [Design 8: Automatic layout](../architecture/designs/08-automatic-layout.md)
+*   **Specified.** [Design 9: Timelines in a document](../architecture/designs/09-timelines-in-a-document.md) (drafted)
 *   **Decided.** [0014: Automatic layout runs in the compiler and writes the places into the plan](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)
+*   **Decided.** [0015: A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
