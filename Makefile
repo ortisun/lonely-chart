@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content assets repositories boundaries hooks
+.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content xml assets repositories boundaries hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses actions docs rustdoc docs-follow showroom-follow fixtures content assets repositories boundaries ## Run every check of continuous integration
+check: fmt-check lint test licenses actions docs rustdoc docs-follow showroom-follow fixtures content xml assets repositories boundaries ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -85,6 +85,13 @@ content: ## Validate and format-check every document under libraries/ and exampl
 	cargo run -q -p lonely-chart -- fmt --check libraries
 	cargo run -q -p lonely-chart -- validate examples
 	cargo run -q -p lonely-chart -- fmt --check examples
+
+# Decision record 37: the XSD of LCL is the normative contract of a document of XML. Every
+# document of XML of the repository validates against it with xmllint of libxml2 (MIT
+# license), the fixtures that are invalid on purpose apart.
+xml: ## Validate every document of XML of the repository against the XSD of LCL with xmllint
+	git ls-files -z -- '*.lcl.xml' ':!tests/fixtures/xml/invalid/' | \
+		xargs -0 xmllint --noout --nonet --schema packages/contracts/lcl-1.0.xsd
 
 # The sample repositories that the analyzers read run and check: their tests pass and their
 # types check with the workspace's TypeScript (design 26).
