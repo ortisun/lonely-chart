@@ -5,6 +5,7 @@ import { type Plugin, defineConfig } from "vite";
 
 import { goldenStories } from "./src/golden-stories.ts";
 import { planFile } from "./src/plans-route.ts";
+import { studioControls } from "./src/studio-controls.ts";
 
 const repository = resolve(import.meta.dirname, "../..");
 
@@ -33,7 +34,7 @@ function plans(): Plugin {
 
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [plans(), goldenStories(repository)],
+  plugins: [plans(), goldenStories(repository), studioControls(repository)],
   // Only this machine, and no page of another origin: the server serves the files of the
   // repository, and Vite's default would let any page on localhost read them.
   server: { host: "127.0.0.1", port: 5173, strictPort: true, cors: false },

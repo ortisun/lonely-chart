@@ -162,7 +162,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 
 *   The editor does the list of decision 3 of
     [design 2](../architecture/designs/02-the-studio-and-the-player.md).
-*   The inspector, the storyboard, the asset drawer and the command palette work.
+*   The inspector, the storyboard, the asset drawer and the command palette work. The design
+    system they are made of is built on 2026-12-12: eleven controls on React Aria Components,
+    read from the tokens of both themes, each shown in every state in the showroom
+    ([the design system](../architecture/design-system.md)).
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes

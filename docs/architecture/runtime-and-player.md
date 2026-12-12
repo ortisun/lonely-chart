@@ -436,15 +436,18 @@ flowchart LR
     specimens["the specimens,<br/>one file per area"] --> page
     assets["libraries/assets/*/*.svg"] -- "import.meta.glob" --> page
     tokens["libraries/themes/*/tokens.json"] --> page
+    controls["packages/design-system,<br/>its specimens"] -- "rendered to markup,<br/>when the page is built" --> page
     stories --> page
     page -- "Play: frames on its own clock" --> tile["a tile"]
     page -- "Open" --> players["TimelinePlayer or Player,<br/>in a dialog"]
     test["showroom.test.ts"] -. "refuses a name of the engine<br/>no specimen shows" .-> specimens
 ```
 
-The diagram shows where each section comes from. Four of the five sources enter by
-themselves: a golden presentation, an asset or a color token added to its folder appears
-without a change to the page. The specimens are the one part written by hand, and the
+The diagram shows where each section comes from. Five of the six sources enter by
+themselves: a golden presentation, an asset, a color token or a control of the design system
+added to its folder appears without a change to the page. The controls are rendered to
+static markup in Node, so the page shows them and loads no React
+([the design system](design-system.md)). The specimens are the one part written by hand, and the
 dashed arrow is what keeps them complete: the test reads the exports of the engine and
 refuses one that no specimen names, so a new object or animation cannot be added without
 its example.
@@ -534,6 +537,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The showroom shows the controls of the studio, rendered from the design system when it is built ([the design system](design-system.md)). |
 | 2026-12-12 | A connector follows its route while its boxes stay, and its label sits halfway along it ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | A box without `at` stands at the place automatic layout wrote into the plan ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | A spotlight dims the shape and turns the label to the muted color, so every label passes the contrast check, which no longer leaves dimmed labels out; the outline reads a group as its members in the list of its action ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |

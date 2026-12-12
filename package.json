@@ -1,7 +1,7 @@
 {
   "name": "lonely-chart",
   "private": true,
-  "description": "The TypeScript workspace of lonely-chart: the contracts, the runtime, the renderer and the player.",
+  "description": "The TypeScript workspace of lonely-chart: the contracts, the runtime, the renderer, the player, the editor's core and the design system of the studio.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.26.1",
@@ -17,7 +17,9 @@
     "player:build": "vite build packages/player",
     "offline": "node packages/player/scripts/offline.mjs",
     "offline:check": "node packages/player/scripts/offline.mjs --check",
-    "showroom": "node packages/player/scripts/showroom.mjs"
+    "showroom": "node packages/player/scripts/showroom.mjs",
+    "tokens": "node packages/design-system/scripts/tokens.mjs",
+    "tokens:check": "node packages/design-system/scripts/tokens.mjs --check"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

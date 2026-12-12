@@ -56,6 +56,7 @@ nav:
       - "The plan": reference/plan.md
       - "The compiler in the browser": reference/compiler.md
       - "The editor's core": reference/editor.md
+      - "The design system": reference/design-system.md
       - "The player": reference/player.md
       - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
@@ -73,6 +74,7 @@ nav:
       - "The runtime and the player": architecture/runtime-and-player.md
       - "The animation engine": architecture/animation-engine.md
       - "The editor's core": architecture/editor.md
+      - "The design system": architecture/design-system.md
       - "The threat model": architecture/threat-model.md
       - "The monorepo": architecture/monorepo.md
       - Designs: architecture/designs/README.md

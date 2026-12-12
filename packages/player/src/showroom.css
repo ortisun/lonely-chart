@@ -317,3 +317,57 @@ button:focus-visible {
 .sr-edit-still {
   margin: 0;
 }
+
+/* The controls of the studio: one table a control, a row a state, the control in the light
+   and the dark theme. Each cell takes the panel of its theme from the design system's tokens. */
+.sr-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+  gap: 24px;
+}
+
+.sr-controls-wide {
+  grid-column: 1 / -1;
+}
+
+.sr-controls table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sr-controls th {
+  padding: 8px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sr-controls thead th {
+  border-bottom: 1px solid var(--lc-border);
+}
+
+.sr-control {
+  padding: 16px;
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  vertical-align: middle;
+}
+
+.sr-control.lc-dark {
+  border-left: 1px solid var(--lc-border);
+}
+
+/* The two panes around a splitter's specimen. */
+.ds-specimen-split {
+  display: flex;
+  height: 64px;
+  border: 1px solid var(--lc-color-divider);
+}
+
+.ds-specimen-pane {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / 1 var(--lc-font-family-sans);
+}

@@ -1,0 +1,293 @@
+---
+title: "The design system"
+type: reference
+area: reference
+date: 2026-12-12
+summary: "Every control of @lonely-chart/design-system with its props, states and keys, the CSS variables of the tokens, and the commands that write and check them."
+---
+
+# The design system
+
+This page lists everything `@lonely-chart/design-system` gives: each control of the studio,
+what it takes, the states it shows and the keys it answers, the CSS variables the tokens
+become, and the commands that write them. It is complete for 2026-12-12. Why the package is
+built this way is in [the design system](../architecture/design-system.md); the tokens and
+their contrast are in [the themes](../../libraries/themes/README.md); every control is shown
+in each state and in both themes in the section **Studio controls** of
+[the showroom](../guide/player/browse-the-showroom.md#see-the-controls-of-the-studio).
+
+## How to read an entry
+
+A control is a React component. Its props are given in a table; a prop with a default says
+it. "React Aria's props" means the props of the React Aria Components part it is built on,
+apart from `className`, `style` and `children`, which the control sets itself. A state is a
+data attribute on the control's element, set by React Aria Components, and the style sheet
+reads it:
+
+| Attribute | When |
+|---|---|
+| `data-hovered` | A pointer is over the control |
+| `data-pressed` | The control is held down by a pointer or a key |
+| `data-focused` | The control has the focus |
+| `data-focus-visible` | The focus came from the keyboard, so the ring shows |
+| `data-disabled` | The control cannot be used |
+| `data-selected` | A tool is the current one |
+
+Import the style sheet once, with the controls:
+
+```ts
+import { Button, SaveState } from "@lonely-chart/design-system";
+import "@lonely-chart/design-system/styles.css";
+```
+
+## Controls
+
+### `Button`
+
+A button with a word on it.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `variant` | `"primary" \| "secondary" \| "quiet"`, `"secondary"` by default | `primary`, the main action of a region, in the accent; `secondary`, with a border; `quiet`, with none until the pointer is over it |
+| `children` | `ReactNode` | The word |
+| React Aria's props | `ButtonProps` of React Aria Components | `onPress`, `isDisabled`, `type` and the rest |
+
+States: rest, hovered, pressed, focused, disabled. Enter and Space press it.
+
+```tsx
+<Button variant="primary" onPress={play}>Play</Button>
+```
+
+### `IconButton`
+
+A square button of one icon, 32 pixels, with a tooltip.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its accessible name and the text of its tooltip |
+| `icon` | `LucideIcon` | An icon of Lucide, such as `Undo2`, drawn at 16 pixels and hidden from screen readers |
+| `keys` | `readonly string[]`, optional | The keys of its shortcut, shown in the tooltip ([`keyLabel`](#keylabel)) |
+| React Aria's props | `ButtonProps` | Apart from `aria-label`, which `label` gives |
+
+States: rest, hovered, pressed, focused, disabled.
+
+```tsx
+<IconButton label="Undo" icon={Undo2} keys={["Mod", "Z"]} onPress={undo} />
+```
+
+### `ToolButton`
+
+A tool of the rail: a toggle, 40 pixels square, with an icon of 20.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its accessible name and its tooltip |
+| `icon` | `LucideIcon` | Its icon |
+| `keys` | `readonly string[]`, optional | The keys that choose it |
+| React Aria's props | `ToggleButtonProps` | `isSelected`, `onChange`, `isDisabled` and the rest |
+
+States: rest, hovered, selected, focused, disabled. A chosen tool has the background
+`color.selected`, its icon in `color.accent` and a bar of 4 pixels at its side, so it differs
+by shape as well as by color. It sets `aria-pressed`.
+
+```tsx
+<ToolButton label="Select" icon={MousePointer2} keys={["V"]} isSelected={tool === "select"} onChange={() => choose("select")} />
+```
+
+### `Tip`
+
+A tooltip on a focusable control of React Aria, its only child. It opens after 600
+milliseconds under the pointer, at once when the control takes the focus from the keyboard,
+and closes on Escape.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | What it says |
+| `keys` | `readonly string[]`, optional | The keys of the control's shortcut |
+| `children` | `ReactElement` | The control |
+
+`TooltipBody` is the words of a tooltip alone, which the showroom shows. States: with a key,
+label only.
+
+### `MenuButton` and `MenuList`
+
+A button that opens a menu under it, and the list of the menu alone.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | The word on the button and the name of the menu |
+| `items` | `readonly MenuEntry[]` | The commands: `{ id, label, keys?, isDisabled? }` |
+| `onAction` | `(id: string) => void`, optional | What runs a command |
+| `variant` | `ButtonVariant`, `"quiet"` by default | The look of the button, for `MenuButton` |
+
+States: closed, open. The arrows move between commands, Enter runs one, Escape closes the
+menu, and a letter goes to the next command that starts with it. A command that cannot
+apply is disabled in a menu; the palette hides it instead (design 10, decision 13).
+
+```tsx
+<MenuButton label="Scene" items={[{ id: "add", label: "Add scene", keys: ["Mod", "Enter"] }]} onAction={run} />
+```
+
+### `ModalDialog` and `DialogBody`
+
+A modal dialog over a veiled page, and the box of a dialog alone.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `title` | `string` | Its heading, which names the dialog |
+| `children` | `ReactNode` | What it says |
+| `actions` | `ReactNode` | Its buttons, at the end |
+| `isOpen`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Whether it is open, and what closes it, for `ModalDialog` |
+
+The focus stays inside while it is open and goes back to where it was when it closes. Escape
+and a press outside close it through `onOpenChange`.
+
+### `Field`
+
+A field of one line of text with its label above it.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its label |
+| `description` | `string`, optional | Help under it, read with it |
+| `errorMessage` | `string`, optional | The error, shown with an icon in place of the help while `isInvalid` |
+| React Aria's props | `TextFieldProps` | `value`, `defaultValue`, `onChange`, `isInvalid`, `isDisabled` and the rest |
+
+States: rest, focused, invalid, disabled.
+
+### `SaveState`
+
+Where the document stands against the file on disk.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `status` | `"saved" \| "saving" \| "not-saved"` | The words "Saved", "Saving" or "Not saved", each with its icon |
+| `onRetry` | `() => void`, optional | What **Retry** runs; the button shows only when a save failed |
+
+The words are a live region (`role="status"`), so a change is announced when the reader is
+free. The icon of "Saving" turns once a second, and not at all with reduced motion.
+`saveWords(status)` gives the words.
+
+### `ProblemCount`
+
+The errors and the warnings of the document, as a button.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `errors`, `warnings` | `number` | The counts |
+| `onPress` | `() => void`, optional | What pressing it does: the studio opens the list of problems |
+
+It shows each kind by its icon and its number, and "No problems" with a check when there is
+none. Its accessible name and its tooltip say it in full: `problemsLabel(2, 1)` is
+`"2 errors, 1 warning"`. States: none, warnings, errors, hovered.
+
+### `Splitter`
+
+The divider between two regions, a window splitter of the WAI-ARIA Authoring Practices.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its name, such as "Resize the inspector" |
+| `orientation` | `"vertical" \| "horizontal"` | A vertical splitter stands between regions side by side |
+| `pane` | `"start" \| "end"` | Whether the region it resizes comes before it or after it |
+| `value`, `min`, `max` | `number` | The size of that region in pixels, and its limits |
+| `step` | `number`, 8 by default | The pixels of one press of an arrow |
+| `folded` | `boolean`, `false` by default | Whether the region is folded |
+| `controls` | `string`, optional | The identifier of the region, for `aria-controls` |
+| `onChange`, `onFoldChange` | `(value: number) => void`, `(folded: boolean) => void` | What it changes |
+
+| Key | What it does |
+|---|---|
+| An arrow along it | Moves the divider by `step`, which grows or shrinks the region by its side |
+| Shift with an arrow | Moves it by four steps |
+| Home, End | Gives the region its `min`, its `max` |
+| Enter | Folds the region, or unfolds it |
+
+A drag of the pointer moves it too. It is a `separator` with `aria-valuenow`, `aria-valuemin`,
+`aria-valuemax` and `aria-valuetext`, which says "Folded" or "296 pixels". States: rest,
+hovered, focused. `sizeAfterKey(key, shift, props)` gives the size a key gives, or `null`:
+`sizeAfterKey("ArrowLeft", false, { orientation: "vertical", pane: "end", value: 288, min: 240, max: 400 })`
+is `296`.
+
+### `Banner`
+
+A line across a region that says what holds it back.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `tone` | `"info" \| "warning" \| "danger"` | Its icon and its color; a danger is an alert, read at once, and the others a status |
+| `children` | `ReactNode` | The message |
+| `action` | `ReactNode`, optional | One action, such as "Go to line 12" |
+
+### `Keys` and `keyLabel`
+
+The keys of a shortcut, in the names of the person's system. `Mod` is Cmd on a Mac and Ctrl
+elsewhere; the shell gives the system through `PlatformContext`, which is `"other"` by default.
+
+| Call | Gives |
+|---|---|
+| `keyLabel(["Mod", "K"], "other")` | `"Ctrl+K"` |
+| `keyLabel(["Mod", "Shift", "Z"], "mac")` | `"⌘⇧Z"` |
+
+## The tokens as CSS variables
+
+Every token of `libraries/themes/` is a CSS variable named by its path, `--lc-` and the path
+with a dash for each dot. The style sheet of the controls reads only these, and a test refuses
+a raw color, size or duration in it and a variable that no token gives.
+
+| Token | Variable | Light | Dark |
+|---|---|---|---|
+| `color.accent` | `--lc-color-accent` | `#1d5bd1` | `#82aaf5` |
+| `color.selection` | `--lc-color-selection` | `#1d5bd1` | `#82aaf5` |
+| `color.status.danger` | `--lc-color-status-danger` | `#b42318` | `#ff8f85` |
+| `font.size.sm` | `--lc-font-size-sm` | `14px` | `14px` |
+| `space.2` | `--lc-space-2` | `8px` | `8px` |
+| `shadow.floating` | `--lc-shadow-floating` | `0px 4px 16px 0px #1b22302e` | `0px 0px 0px 0px #00000000` |
+| `motion.easing.standard` | `--lc-motion-easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | the same |
+
+The table shows a few of the 71 tokens of each theme; `packages/design-system/src/tokens.css`
+holds all of them. The light theme applies on the root and inside `.lc-light`; the dark one
+inside `.lc-dark`, and on the root when the system asks for a dark appearance and no class
+forces the light one.
+
+| Function | What it gives |
+|---|---|
+| `variableOf(path)` | The variable of a token: `variableOf("color.text.default")` is `"--lc-color-text-default"` |
+| `cssValue(value, type)` | The CSS value of a token by its type. Throws for a value that does not have the shape of its type, such as "A dimension needs a number and a unit, and it has \"14px\"." |
+| `declarations(tokens)` | Every token of a theme as a pair of a variable and a value |
+| `cssOfThemes(light, dark)` | The style sheet of both themes. Throws "The light and dark themes must have the same tokens, in the same order." |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm tokens` | Writes `packages/design-system/src/tokens.css` from the tokens. Run it after changing a token |
+| `pnpm tokens:check` | Fails when `tokens.css` differs from the tokens; `make check` runs it |
+
+```text
+$ pnpm tokens
+Wrote packages/design-system/src/tokens.css.
+```
+
+## The specimens
+
+`@lonely-chart/design-system/specimens` gives `SPECIMENS`, every control in each of its
+states, and `renderSpecimens()`, the same rendered to static markup, which the showroom shows.
+A state that only a pointer or the keyboard brings is shown by the data attribute React Aria
+would set, added by `force(html, forced)`. A test refuses a control the package exports with
+no specimen; `Keys`, `MenuList`, `DialogBody` and `TooltipBody` are shown inside other
+controls.
+
+## Limits
+
+*   The controls of the shell, the palette, the inspector and the storyboard enter with their
+    build steps of [design 10](../architecture/designs/10-the-studio.md#4-build-steps); this
+    package holds the controls they are made of.
+*   Nothing here runs in the player: the player, the runtime, the renderer and the compiler's
+    package neither depend on React nor import this package, and a test refuses it.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-12 | The package, with its eleven controls, the tokens as CSS variables and the specimens of the showroom ([design 10](../architecture/designs/10-the-studio.md), build step 4). |

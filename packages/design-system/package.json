@@ -1,0 +1,26 @@
+{
+  "name": "@lonely-chart/design-system",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "The controls of the studio, in React with React Aria Components, read from the tokens of the themes: buttons, tools, tooltips, menus, dialogs, fields, the save state, the count of problems, splitters and banners.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./specimens": "./src/specimens.tsx"
+  },
+  "dependencies": {
+    "lucide-react": "1.90.0",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

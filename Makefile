@@ -43,6 +43,7 @@ test-typescript:
 	pnpm install --frozen-lockfile --silent
 	pnpm -s contracts:check
 	pnpm -s offline:check
+	pnpm -s tokens:check
 	pnpm -s typecheck
 	pnpm -s test
 	pnpm -s showroom

@@ -8,5 +8,8 @@
     "@lonely-chart/contracts": "workspace:*",
     "@lonely-chart/renderer-svg": "workspace:*",
     "@lonely-chart/visual-runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@lonely-chart/design-system": "workspace:*"
   }
 }

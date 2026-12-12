@@ -9,6 +9,7 @@ import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
 import { LAYOUTS, STORIES } from "virtual:golden-stories";
+import { CONTROLS } from "virtual:studio-controls";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
@@ -17,11 +18,13 @@ import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { didacticLines, storyFeatures } from "./showroom/stories.ts";
+import { studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
 import "./styles.css";
 import "./timelines.css";
+import "@lonely-chart/design-system/styles.css";
 import "./showroom.css";
 
 const COMPONENTS = shownComponents(STORIES);
@@ -112,7 +115,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -127,6 +130,7 @@ function build(): void {
           ["timelines", "Timelines"],
           ["capabilities", "Capabilities"],
           ["components", "Components"],
+          ["studio", "Studio controls"],
           ["assets", "Assets"],
           ["themes", "Themes"],
         ].map(([id, title]) => element("li", {}, element("a", { href: `#${id}` }, title as string))),
@@ -169,10 +173,16 @@ function build(): void {
     "Every component the golden presentations use, from a library or from the document, with its states. A thing whose appearance writes a text shows it before its state.",
     ...COMPONENTS.map(componentTable),
   );
+  const studio = section(
+    "studio",
+    "Studio controls",
+    "Every control of the design system of the studio, in each of its states and in both themes, rendered from packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
+    element("div", { class: "sr-controls-grid" }, ...studioTiles(CONTROLS)),
+  );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, edits, timelines, capabilities, components, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 

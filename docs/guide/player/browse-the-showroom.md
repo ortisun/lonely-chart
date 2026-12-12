@@ -27,11 +27,12 @@ flowchart TB
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
+    page --> studio["Studio controls<br/>11 controls in both themes"]
     page --> assets["Assets<br/>20 SVG files in 2 sets"]
-    page --> themes["Themes<br/>19 color tokens, light and dark"]
+    page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
-The diagram lists the eight sections of the page with what they held when this page was
+The diagram lists the nine sections of the page with what they held when this page was
 written. The counts change by themselves when a golden presentation, a component, an asset
 or a token is added, and the line under the title of the page gives the counts of the day.
 
@@ -63,9 +64,9 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, eight links to the sections, and the section Stories with a tile of Kubernetes internals showing its control plane and the start of what the didactic pass found, and a tile of the OSI model showing its seven layers and the line The didactic pass finds nothing to correct.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 11 controls of the studio, 20 assets and both themes, nine links to the sections, and the section Stories with a tile of Kubernetes internals showing its control plane and the start of what the didactic pass found, and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
 
-The links under the title go to the eight sections. Each section and each area of the engine
+The links under the title go to the nine sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
 
@@ -79,6 +80,26 @@ appearance the patch replaces. Everything else in the plan stays the same object
 how the studio's canvas will know what to draw again
 ([the editor's core](../../architecture/editor.md)).
 
+## See the controls of the studio
+
+The section Studio controls shows each control of the studio's design system, such as the
+main button, a tool of the rail, the menu, the dialog, the save state and the splitter, in
+each of its states. A row is a state, with the control in the light theme on the left and in
+the dark theme on the right, so you compare a state across the themes at a glance. Go to it
+with `#studio`, or to one control with its anchor, such as `#control-save-state`:
+
+```text
+http://127.0.0.1:5173/#control-save-state
+```
+
+![The section Studio controls in the light theme: the tile Main button shows Play at rest, hovered, pressed, focused with its ring and disabled, in a light column and a dark column, and the tile Button does the same for Add scene.](../../assets/showroom/studio-controls-light.jpg)
+
+The controls are rendered from `packages/design-system` when the page is built, so a change
+to a control or a token shows here after the next build. Hovered, pressed and focused cannot
+be held by a pointer on a still page; each is shown by the mark React Aria sets for it, the
+one the style sheet reads. What each control takes and which keys it answers are in
+[the design system](../../reference/design-system.md) reference.
+
 ## Open the offline file
 
 To look at the showroom with no server, or to give it to someone, write it into one file:
@@ -88,7 +109,7 @@ pnpm showroom
 ```
 
 ```text
-Wrote showroom.html: 10.9 MiB. Open it in a browser.
+Wrote showroom.html: 11.0 MiB. Open it in a browser.
 ```
 
 `showroom.html` is at the root of the repository. Open it with a double click: it holds
@@ -215,6 +236,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Studio controls: each control of the design system in each state and in both themes. The screenshot was taken again, and one of the new section added. |
 | 2026-12-12 | The section Edits: a drag of each golden presentation, before and after its patch. The screenshot was taken again. |
 | 2026-12-12 | A story tile lists what the didactic pass found in the story. |
 | 2026-12-12 | The section Automatic layout: fixtures 55 and 56, laid out by the compiler with their connectors routed. The screenshot was taken again. |

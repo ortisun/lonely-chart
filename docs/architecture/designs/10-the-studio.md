@@ -281,3 +281,16 @@ Each is one branch, with its test or fixture first.
     with `If-None-Match` of its digest answers 304, which the polling of every 1.5 seconds
     uses; and the studio's header is asked of every request of the documents, reads
     included.
+*   **2026-12-12.** Step 4 is built ([the design system](../design-system.md)): eleven
+    controls on React Aria Components, the tokens of decision 10 in both themes, and the
+    controls in the showroom. Decided while building: the tokens become CSS variables named
+    by their path, written by `pnpm tokens` and compared by `make check`; tokens the decision
+    did not list were needed so that no control writes a raw value, the accent under
+    the pointer and pressed, the backgrounds of a quiet control under the pointer, pressed
+    and chosen, the floating surface and the veil behind a dialog, and the widths of a menu
+    and a dialog with the time of one turn of the saving icon; `color.selection` and
+    `color.spotlight` keep the value of the accent in both themes, told apart by weight and
+    shape, and the renderer now draws a spotlight in `color.spotlight`; the controls take the
+    class prefix `ds-`, apart from the player's `lc-`; and the showroom shows the controls as
+    markup rendered in Node when it is built, with a hovered, pressed or focused state shown
+    by the attribute React Aria sets, so the showroom loads no React.
