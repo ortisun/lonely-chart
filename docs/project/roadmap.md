@@ -284,6 +284,14 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     [decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md),
     [the note](../verification/2026-12-12-scene-export.md)). A handout of every scene is not
     built.
+*   A story is presented in full screen. Built on 2026-12-12 at the owner's request as the
+    slide show of the player, after PowerPoint's: **Present** (F5) and **From this scene**
+    (Shift+F5), one scene a press of Next, the keys of a pager, black and white screens, a
+    toolbar and the list of shortcuts, with the whole window when full screen is refused
+    ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md),
+    [Present a story](../guide/player/present-a-story.md),
+    [the note](../verification/2026-12-12-the-slide-show.md)). A presenter view waits for
+    speaker notes, which a plan does not have.
 *   The diagram gallery has its first references. Built on 2026-12-12: `libraries/diagrams/`
     holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
     lays out, each a story an author copies, with a fidelity report a test compares and a
@@ -404,6 +412,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A story is presented in full screen as a slide show ([the brief](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md), [the note](../verification/2026-12-12-the-slide-show.md)). |
 | 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

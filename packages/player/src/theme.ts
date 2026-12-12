@@ -25,6 +25,8 @@ export const PAGE_VARIABLES: ReadonlyArray<readonly [string, string]> = [
   ["--lc-on-accent", "color.text.on-accent"],
   ["--lc-accent", "color.accent"],
   ["--lc-focus", "color.focus"],
+  ["--lc-presentation-black", "color.presentation.black"],
+  ["--lc-presentation-white", "color.presentation.white"],
 ];
 
 /**

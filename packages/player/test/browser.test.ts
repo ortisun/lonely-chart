@@ -281,6 +281,41 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
     await page.close();
   });
 
+  test("presents in full screen on F5, letterboxed on black, and ends on Escape", async () => {
+    const page = await opened();
+    // Keys as Chrome receives them from the keyboard, so that full screen is granted.
+    const key = async (name: string, code: number): Promise<void> => {
+      for (const type of ["rawKeyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: name, code: name, windowsVirtualKeyCode: code });
+    };
+    await key("F5", 116);
+    await page.until("lonelyChart.presentation?.screen === 'fullscreen'", 5000);
+    const shown = await page.evaluate<{ fullscreen: boolean; header: string; stage: string; svg: { width: number; height: number; left: number; top: number }; window: { width: number; height: number } }>(`(() => {
+      const box = document.querySelector(".lc-stage svg").getBoundingClientRect();
+      return {
+        fullscreen: document.fullscreenElement === document.getElementById("app"),
+        header: getComputedStyle(document.querySelector(".lc-header")).display,
+        stage: getComputedStyle(document.querySelector(".lc-stage")).backgroundColor,
+        svg: { width: box.width, height: box.height, left: box.left, top: box.top },
+        window: { width: innerWidth, height: innerHeight },
+      };
+    })()`);
+    expect(shown.fullscreen).toBe(true);
+    expect(shown.header).toBe("none");
+    expect(shown.stage).toBe("rgb(0, 0, 0)");
+    // The camera of the OSI model is 16 by 9: as wide as the window, centered between two bands.
+    expect(shown.svg.width).toBe(shown.window.width);
+    expect(Math.abs(shown.svg.height - Math.floor((shown.window.width * 9) / 16))).toBeLessThanOrEqual(1);
+    expect(Math.abs(shown.svg.top * 2 + shown.svg.height - shown.window.height)).toBeLessThanOrEqual(1);
+    await key("b", 66);
+    expect(await page.evaluate("getComputedStyle(document.querySelector('.lc-show-curtain')).backgroundColor")).toBe("rgb(0, 0, 0)");
+    await key("ArrowRight", 39);
+    expect(await page.evaluate("lonelyChart.presentation.curtain")).toBeNull();
+    await key("Escape", 27);
+    await page.until("lonelyChart.presentation === null && document.fullscreenElement === null", 5000);
+    expect(await page.evaluate("getComputedStyle(document.querySelector('.lc-header')).display")).toBe("flex");
+    await page.close();
+  });
+
   for (const scheme of ["light", "dark"] as const) {
     test(`every text reaches its contrast in the ${scheme} theme, at the end of every scene`, async () => {
       const page = await opened(scheme);

@@ -96,6 +96,7 @@ enters it when the tool is run.
 
 ## 2026-12-12
 
+*   **Asked.** [The owner asks for a presentation mode](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md)
 *   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
 *   **Specified.** [Design 8: Automatic layout](../architecture/designs/08-automatic-layout.md)
 *   **Specified.** [Design 9: Timelines in a document](../architecture/designs/09-timelines-in-a-document.md) (drafted)
@@ -152,6 +153,7 @@ enters it when the tool is run.
 *   **Measured.** [The selection in the studio](../verification/2026-12-12-the-selection-in-the-studio.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
 *   **Measured.** [The shell of the studio](../verification/2026-12-12-the-shell-of-the-studio.md)
+*   **Measured.** [The slide show: F5 puts the OSI Model in full screen in Chrome 158, letterboxed between two black bands of 40 pixels, every key of the map answers, and Escape ends the show and full screen together](../verification/2026-12-12-the-slide-show.md)
 *   **Measured.** [The storyboard](../verification/2026-12-12-the-storyboard.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)

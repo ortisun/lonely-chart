@@ -132,6 +132,13 @@ while the story passes backward through the end of a scene; it stops at the star
 story. At 2×, the OSI Model plays backward from its end to its start in 10.8 seconds
 ([the note](../../verification/2026-12-11-speed-and-reverse.md)).
 
+## Present it in full screen
+
+To show the story to a room, press **Present** in the header, or F5: the story fills the
+screen on black and the keys of PowerPoint's Slide Show drive it, one scene a press of Next,
+until Escape. **From this scene**, or Shift+F5, starts from the scene on the page. The keys,
+the toolbar and the black screen are in [Present a story](present-a-story.md).
+
 ## Read the outline
 
 The outline gives in words what the canvas shows, for a viewer who cannot see it or who
@@ -352,6 +359,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | **Present** and **From this scene** start a slide show in full screen ([Present a story](present-a-story.md)). |
 | 2026-12-12 | Exploring an entity lists the evidence it cites, with a link to the line on a host the player knows (design 26, Build step 4, [the section](#read-what-a-claim-rests-on)). |
 | 2026-12-11 | The outline and the list of scenes name a scene by its title ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The player of a story is at `/play.html`; the showroom took `/`, and an old address `/?plan=` goes on to `/play.html` ([Browse the showroom](browse-the-showroom.md)). |
