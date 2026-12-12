@@ -148,5 +148,5 @@ to oneself and a note, and addresses messages between the same two with `#n`.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `block-diagram`, `flowchart` and `sequence`. |

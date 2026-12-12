@@ -9,7 +9,7 @@
 //! the author's own it imports, at `libraries/<owner>/<name>/library.lcl.xml` or
 //! `library.lcl`, and the generated layers it reads, and nothing else. The bundle of a
 //! library holds `library.lcl.xml` or `library.lcl` alone, and its manifest names the
-//! library (decision record 31). A bundle written before decision record 42 keeps a document
+//! library (decision record 31). A bundle written before decision record 43 keeps a document
 //! of either spelling at `document.lcl`, told apart by its first character, and is still read. [`write()`] makes one from a document and its files,
 //! [`write_library`] one from a library; [`read`] checks one
 //! whole, in memory, and refuses a hostile archive with a code `LCL-R020` to `LCL-R031`
@@ -52,10 +52,10 @@ use content::{Kind, refused_content, refused_path};
 /// The name of the manifest, the first entry of every bundle.
 pub const MANIFEST: &str = "manifest.yaml";
 /// The name of a document of YAML in a bundle, whatever its name was in its folder, and the
-/// name of the document of either spelling in a bundle written before decision record 42.
+/// name of the document of either spelling in a bundle written before decision record 43.
 pub const DOCUMENT: &str = "document.lcl";
 /// The names of the document in a bundle, one a spelling, the primary one first: the
-/// document is kept under the name of its spelling (decision record 42).
+/// document is kept under the name of its spelling (decision record 43).
 pub const DOCUMENTS: [&str; 2] = ["document.lcl.xml", "document.lcl"];
 
 /// The name a bundle keeps a document under: `document.lcl.xml` for a text of XML,
@@ -163,7 +163,7 @@ impl Bundle {
     }
 
     /// The spelling of the document: the one its name gives, and for `document.lcl` or
-    /// `library.lcl`, which a bundle written before decision record 42 used for both, the
+    /// `library.lcl`, which a bundle written before decision record 43 used for both, the
     /// one its first character gives.
     ///
     /// ```
@@ -286,7 +286,7 @@ pub fn sources(document: &str) -> Vec<String> {
 /// The paths of the libraries of the author's own that a document imports, in the order
 /// written: the files a bundle of it holds beside its sources (decision record 31). Each
 /// library has two paths, one a spelling, the primary one first, and its folder holds one of
-/// them (decision record 42).
+/// them (decision record 43).
 ///
 /// ```
 /// let document = "imports:\n  - {library: acme/billing, version: 0.1.0}\n\

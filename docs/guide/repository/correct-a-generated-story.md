@@ -200,7 +200,7 @@ Dropped 3 identifiers that no document names.
 ```
 
 A regeneration writes the layer in the spelling its name gives: a layer of YAML,
-`generated/<repository>.lcl`, from a discovery before [decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md), is rewritten in YAML. To
+`generated/<repository>.lcl`, from a discovery before [decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md), is rewritten in YAML. To
 move it to XML, run `lonely-chart convert --to xml generated/<repository>.lcl`, remove the
 YAML file, and regenerate with the new name: a folder that holds both is refused with
 `LCL-R049`.
@@ -281,7 +281,7 @@ not written in your file: the studio does not edit it there.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Discovery writes the layer in XML, `generated/<repository>.lcl.xml`; a layer of YAML is still read and regenerated in YAML, and a folder that holds both is refused ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The runs were made again on 2026-12-12. |
+| 2026-12-12 | Discovery writes the layer in XML, `generated/<repository>.lcl.xml`; a layer of YAML is still read and regenerated in YAML, and a folder that holds both is refused ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The runs were made again on 2026-12-12. |
 | 2026-12-12 | A document is `.lcl.xml`, in XML, or `.lcl`, in YAML, and both are read ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Regenerate after the code changes, with `discover --regenerate`. |
 | 2026-12-12 | First written, with generated layers and overrides. |

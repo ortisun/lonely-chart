@@ -1,13 +1,13 @@
 ---
-title: "0042: Every file of LCL is written in XML and checked by a generated XSD"
+title: "0043: Every file of LCL is written in XML and checked by a generated XSD"
 type: decision
 area: architecture
-number: 42
+number: 43
 status: accepted
 date: 2026-12-12
 ---
 
-# 0042: Every file of LCL is written in XML and checked by a generated XSD
+# 0043: Every file of LCL is written in XML and checked by a generated XSD
 
 Status: accepted on 2026-12-12. Asked by the owner: make XML the primary syntax for the parts
 of LCL that were still YAML only, each with a generated XSD, a test against drift and a check

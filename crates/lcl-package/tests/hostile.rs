@@ -875,7 +875,7 @@ fn the_bundle_of_a_library_holds_its_file_alone() {
     assert_eq!(refused[0].code, "LCL-R027");
 }
 
-/// The flow of [`DOCUMENT`] in XML, the primary spelling (decision record 42).
+/// The flow of [`DOCUMENT`] in XML, the primary spelling (decision record 43).
 fn xml_document() -> String {
     lcl::convert::convert(DOCUMENT, lcl::Syntax::Yaml, lcl::Syntax::Xml).expect("it converts")
 }

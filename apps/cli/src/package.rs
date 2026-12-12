@@ -310,7 +310,7 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
 /// The name the document of a bundle has on disk, where the extension decides the spelling:
 /// the name the bundle keeps it under, `document.lcl.xml` or `document.lcl` (or
 /// `library.lcl.xml` or `library.lcl`), except for a document of XML that a bundle written
-/// before decision record 42 keeps at `document.lcl`, which is `document.lcl.xml` on disk.
+/// before decision record 43 keeps at `document.lcl`, which is `document.lcl.xml` on disk.
 pub fn disk_name(bundle: &lcl_package::Bundle) -> String {
     let name = bundle.document_name();
     if bundle.syntax() == lcl::Syntax::Xml && lcl::Syntax::Yaml.stem(name).is_some() {

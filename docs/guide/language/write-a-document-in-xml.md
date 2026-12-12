@@ -52,7 +52,7 @@ The same XSD checks every file of LCL, not only a story: a library of your own,
 generated layer that `lonely-chart discover` writes, `generated/<repository>.lcl.xml`
 ([Correct a generated story](../repository/correct-a-generated-story.md)). Keep each file in
 one spelling: after `convert`, remove the file you converted from, since a folder that holds
-a library or a layer twice is refused ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+a library or a layer twice is refused ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
 
 ## Write a story
 
@@ -277,5 +277,5 @@ document of XML back as `document.lcl.xml`.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written. |

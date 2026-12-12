@@ -326,7 +326,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A generated layer is written in XML ([decision record 42](decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | A generated layer is written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL: the parser row names both spellings, and `@codemirror/lang-xml` and `xmllint` are adopted, the crates of XML not ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | CodeMirror enters the player for the editor of a presentation; the offline file carries its notices and those of the crates of the compiler ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | Storage: generated layers and overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

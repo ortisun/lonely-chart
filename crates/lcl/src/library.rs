@@ -7,7 +7,7 @@
 //! owner other than `lonely-chart`, and lives in the story's folder at
 //! `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, read through the
 //! package like a Mermaid file (decision record 31). A library is written in XML, the primary
-//! spelling, and YAML stays accepted when read (decision record 42). A document imports
+//! spelling, and YAML stays accepted when read (decision record 43). A document imports
 //! either kind under an alias and names its components with the alias, as
 //! `networking.packet` (design 1, decision 3).
 //!
@@ -40,7 +40,7 @@ pub const OFFICIAL_OWNER: &str = "lonely-chart";
 pub const FILE: &str = "library.lcl.xml";
 
 /// The names of the file of a library in either spelling, the primary one first: a story's
-/// folder holds one of them (decision record 42).
+/// folder holds one of them (decision record 43).
 ///
 /// ```
 /// assert_eq!(lcl::library::FILES, ["library.lcl.xml", "library.lcl"]);

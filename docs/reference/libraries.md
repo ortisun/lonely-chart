@@ -39,7 +39,7 @@ after the document's own components, with the same qualified identifier
 ([the plan](plan.md)). A library is an LCL document with only `document`, whose `version` is
 the library's version, and `components`. It is written in XML, the primary spelling, and
 validated by the XSD of documents, `packages/contracts/lcl-1.0.xsd`, as any document is; a
-library in YAML is also read ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+library in YAML is also read ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
 
 A `library` whose owner, the part before the `/`, is not `lonely-chart` names a library of
 the author's own, such as `acme/billing`: lowercase letters, digits and hyphens in each
@@ -136,7 +136,7 @@ sequence (`FCS`). The bits are an illustration, not an encoding of the frame.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The official libraries are written in XML, at version 0.1.1 with the same components; a library of the author's own is `library.lcl.xml`, or `library.lcl` in YAML ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The official libraries are written in XML, at version 0.1.1 with the same components; a library of the author's own is `library.lcl.xml`, or `library.lcl` in YAML ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Libraries of the author's own, named `<owner>/<name>` and read from the story's folder ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `lonely-chart/kubernetes` 0.1.0, with `pod` and `container`, for Kubernetes Internals. |
 | 2026-12-11 | A `theme` import is still not applied; the player follows the system's light or dark appearance. |

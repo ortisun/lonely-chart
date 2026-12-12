@@ -12,7 +12,7 @@ use crate::UNUSABLE_INPUT;
 /// Read the repository in `folder` and write its document to `out`, making its folder when
 /// missing, or to `<repository>.lcl.xml` in the current folder. An existing file is never
 /// overwritten. The document is written in XML, the primary spelling, unless `out` ends in
-/// `.lcl`, which names a document of YAML (decision record 42).
+/// `.lcl`, which names a document of YAML (decision record 43).
 pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
         Ok(found) => found,
@@ -57,7 +57,7 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
 
 /// Discover the repository in `folder` again over the generated layer at `out`, and write
 /// the new layer in its place in one step (decision record 34), in the spelling its name
-/// gives: XML for `.lcl.xml`, YAML for a layer of `.lcl` written before decision record 42.
+/// gives: XML for `.lcl.xml`, YAML for a layer of `.lcl` written before decision record 43.
 /// The author's documents are the documents, `.lcl.xml` or `.lcl`, beside the layer's folder
 /// `generated` that name its repository under `generated`; what they name is kept while its
 /// code is gone.

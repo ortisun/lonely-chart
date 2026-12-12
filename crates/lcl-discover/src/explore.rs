@@ -743,7 +743,7 @@ fn parse(results: &str, copy: &Path) -> Vec<Ended> {
 
 /// The layer with the claim of each record of `changes` replaced, in the spelling the layer
 /// is written in, by one transaction of the compiler, which keeps every other byte: an XML
-/// layer as discovery writes it, or one of YAML written before decision record 42.
+/// layer as discovery writes it, or one of YAML written before decision record 43.
 fn rewrite(layer: &str, changes: &BTreeMap<&str, &str>) -> Result<String, Refusal> {
     use lcl::transaction::{Operation, Transaction, Value, apply};
     let operations = changes

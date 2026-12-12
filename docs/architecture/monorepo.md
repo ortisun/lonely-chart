@@ -278,7 +278,7 @@ too long.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A library of components and a reference of the gallery are written in XML ([decision record 42](decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | A library of components and a reference of the gallery are written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `icons/`, 1,430 technology icons of Tabler Icons, and the list of sets written by the compiler's build script ([decision record 40](decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

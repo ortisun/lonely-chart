@@ -170,7 +170,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Generated layer, Library, Library of the author's own and Twin of XML name the files of XML ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | Generated layer, Library, Library of the author's own and Twin of XML name the files of XML ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Conversion, Namespace of LCL, Spelling, XSD; LCL, Canonical form and Syntax tree name both spellings. |
 | 2026-12-12 | "Badge" and "Nominative use", with the 3,537 badges of `lonely-chart/badges`. |
 | 2026-12-12 | "Icon", with the 1,430 technology icons of `lonely-chart/icons`. |

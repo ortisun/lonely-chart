@@ -65,7 +65,7 @@ fn the_sample_points_at_its_code_its_interface_and_its_tests() {
         .unwrap()
         .document;
     // Contract 1 of design 26: the lines of `capturePayment`.
-    // The document is written in XML, the primary spelling (decision record 42).
+    // The document is written in XML, the primary spelling (decision record 43).
     assert!(document.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<lcl "));
     assert!(
         document.contains(r#" path="src/payments.ts" symbol="capturePayment" lines="58, 65"/>"#)

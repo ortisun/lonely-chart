@@ -23,7 +23,7 @@ changes when one byte changes, and the version and checksum of each library the 
 imports, and names the document. Then come the document, under the name of its spelling,
 `document.lcl.xml` for XML or `document.lcl` for YAML, and the files its views name with
 `source`, and nothing else: the bundle is made from what the document names, never from what
-lies in its folder ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). A bundle written before, which holds a document of XML
+lies in its folder ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). A bundle written before, which holds a document of XML
 under `document.lcl`, is still read, and `unpack` writes that document as
 `document.lcl.xml`.
 
@@ -186,7 +186,7 @@ advice to unpack it first.
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | A bundle keeps its document, its libraries and its layers under the names of their spelling, and its manifest names the document ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | A bundle keeps its document, its libraries and its layers under the names of their spelling, and its manifest names the document ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | A bundle holds the generated layers its document reads. |
 | 2026-12-12 | A story's bundle carries the libraries of your own it imports, and a library has a bundle of its own. |
 | 2026-12-12 | A Mermaid file that is a link is refused by the compiler, `LCL-R033`, before the bundle is written ([design 23](../../architecture/designs/23-mermaid-views.md)). |

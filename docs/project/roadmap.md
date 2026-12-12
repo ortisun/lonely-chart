@@ -161,7 +161,7 @@ take both; `convert --to xml|yaml` writes one from the other; the golden present
 the templates of the studio are in XML ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
 [the XML spelling](../reference/xml.md)). What remains of it:
 
-The files of LCL beyond the document were moved on 2026-12-12 ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)): the
+The files of LCL beyond the document were moved on 2026-12-12 ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)): the
 official libraries (`library.lcl.xml`, at 0.1.1), a library of the author's own, the
 references of the diagram gallery, the generated layers and what `discover` writes are in
 XML and validated by `make xml`; a bundle keeps each file under the name of its spelling; a
@@ -474,7 +474,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 42](../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `badges`, 3,537 products named by their name on their color ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The set `icons`, 1,430 technology icons of Tabler Icons under MIT ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

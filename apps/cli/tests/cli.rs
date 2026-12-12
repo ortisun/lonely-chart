@@ -1443,7 +1443,7 @@ fn a_document_in_xml_goes_through_a_bundle_and_unpacks_under_its_xml_name() {
     let output = run(&["validate", bundle.to_str().unwrap()]);
     assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
     // The bundle keeps the document under the name of its spelling, and unpacks it as it
-    // was, byte for byte (decision record 42).
+    // was, byte for byte (decision record 43).
     let read = lcl_package::read(&std::fs::read(&bundle).unwrap())
         .bundle
         .expect("a bundle");

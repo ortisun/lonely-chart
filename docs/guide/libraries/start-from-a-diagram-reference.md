@@ -51,7 +51,7 @@ cp -R libraries/diagrams/flowchart checkout
 rm checkout/fidelity.json checkout/README.md
 ```
 
-Each reference is written in XML ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). Change the sixth line of
+Each reference is written in XML ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). Change the sixth line of
 `checkout/document.lcl.xml`, the element `<document>`:
 
 ```xml
@@ -132,5 +132,5 @@ Every code is in [the diagnostics reference](../../reference/diagnostics.md).
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The references are written in XML, and the run was made again ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The references are written in XML, and the run was made again ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `flowchart`, `sequence` and `block-diagram`. |

@@ -20,7 +20,7 @@ The states, their texts and their transitions are listed in
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.1.1 | 2026-12-12 | Written in XML, the primary spelling of LCL, as `library.lcl.xml` ([decision record 42](../../../docs/architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The components, their states and their transitions are the same; an import of `0.1.0` is satisfied by it. |
+| 0.1.1 | 2026-12-12 | Written in XML, the primary spelling of LCL, as `library.lcl.xml` ([decision record 43](../../../docs/architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). The components, their states and their transitions are the same; an import of `0.1.0` is satisfied by it. |
 | 0.1.0 | 2026-12-11 | First version, with `packet`, moved from the OSI Model. |
 
 ## License

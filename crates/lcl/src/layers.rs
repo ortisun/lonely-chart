@@ -4,7 +4,7 @@
 //! The author's document names a generated layer with `generated: [{repository: <id>}]`, and
 //! the compiler reads it from one fixed path of the story's folder, `generated/<id>.lcl.xml`
 //! in XML, the spelling a generator writes, or `generated/<id>.lcl` in YAML, through the
-//! package, as it reads a library of the author's own (decision record 42). The generated layer is a
+//! package, as it reads a library of the author's own (decision record 43). The generated layer is a
 //! complete document that compiles alone. The passes after the schema run on the composed
 //! document: the generated objects first in each list, the author's after them, and each
 //! override applied. A diagnostic whose place is in the generated layer is reported at the

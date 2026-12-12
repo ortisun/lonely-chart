@@ -88,7 +88,7 @@ found, a library of your own is imported, versioned and named like an official o
 ```
 
 The same library may be written in YAML, as `library.lcl`, and is read the same way; keep
-one of the two files, since a folder that holds both is refused with `LCL-R044` ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+one of the two files, since a folder that holds both is refused with `LCL-R044` ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
 
 3.  Check it with `validate`, which checks a file at this place as a library:
 
@@ -238,4 +238,4 @@ Each code is explained in [the reference of diagnostics](../../reference/diagnos
 | Date | What changed |
 |---|---|
 | 2026-12-12 | First written, with libraries of the author's own and their bundles. |
-| 2026-12-12 | The library is written in XML, `library.lcl.xml`, and travels under that name in a bundle; a folder that holds both spellings is refused ([decision record 42](../../architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
+| 2026-12-12 | The library is written in XML, `library.lcl.xml`, and travels under that name in a bundle; a folder that holds both spellings is refused ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |

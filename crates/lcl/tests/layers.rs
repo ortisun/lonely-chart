@@ -35,7 +35,7 @@ const XML_LAYER: &str = include_str!(
 );
 const XML_PATH: &str = "generated/payment-platform.lcl.xml";
 
-/// The same layer in YAML, as discovery wrote it before decision record 42: a story's folder
+/// The same layer in YAML, as discovery wrote it before decision record 43: a story's folder
 /// may still hold one, and the tests below change its text line by line.
 fn layer() -> String {
     lcl::convert::convert(XML_LAYER, lcl::Syntax::Xml, lcl::Syntax::Yaml).expect("it converts")

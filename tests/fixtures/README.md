@@ -20,7 +20,7 @@ and diagnostics. After a change of such a document, write its twin again with
 `lonely-chart convert --to xml` once the old twin is removed. The files a document reads may be
 in either spelling: fixture 46 reads its generated layer in XML, fixture 105 its library in
 XML, and fixtures 106 and 107 refuse a folder that holds a library or a layer in both
-([decision record 42](../../docs/architecture/decisions/0042-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
+([decision record 43](../../docs/architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)).
 
 The rules, the list of fixtures and the questions the owner decides are in
 [design 3](../../docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md).

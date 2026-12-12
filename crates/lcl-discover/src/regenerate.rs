@@ -464,7 +464,7 @@ fn pointer(node: &Node) -> Option<Pointer> {
 fn written(node: &Node, source: &str) -> String {
     match (node.items(), source.trim_start().starts_with('<')) {
         // A layer of XML: its values written as YAML, the text the new layer is made of
-        // before it is written in XML (decision record 42).
+        // before it is written in XML (decision record 43).
         (_, true) => lcl::convert::inline(node),
         (Some(items), false) => format!(
             "[{}]",
