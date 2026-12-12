@@ -35,8 +35,10 @@ const MADE_BY: u16 = 0x031e;
 const DATE: u16 = 0x0021;
 /// The external attributes of every entry: a regular Unix file, `rw-r--r--`.
 const REGULAR: u32 = 0o100_644 << 16;
-/// The level of deflate. One fixed level gives the same bytes for the same files.
-const LEVEL: u8 = 9;
+/// The level of deflate: one fixed level gives the same bytes for the same files. Level 6,
+/// the usual default, writes 8 MB of sources in less than half the time of level 9, for 2
+/// percent more bytes (the note of 2026-12-12 on bundles).
+const LEVEL: u8 = 6;
 
 /// An entry read from an archive, before its content is checked.
 #[derive(Debug)]
@@ -367,18 +369,29 @@ pub(crate) fn content(raw: &Raw<'_>) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// The CRC-32 of ZIP (polynomial 0xEDB88320), bit by bit: a bundle is small, and a table
-/// would only make it faster.
-pub(crate) fn crc32(bytes: &[u8]) -> u32 {
-    let mut crc = !0u32;
-    for &byte in bytes {
-        crc ^= u32::from(byte);
-        for _ in 0..8 {
-            let mask = (crc & 1).wrapping_neg();
-            crc = (crc >> 1) ^ (0xedb8_8320 & mask);
+/// The table of the CRC-32 of ZIP (polynomial 0xEDB88320), one entry for each byte, built
+/// when the crate is compiled.
+const CRC_TABLE: [u32; 256] = {
+    let mut table = [0u32; 256];
+    let mut byte = 0;
+    while byte < 256 {
+        let mut crc = byte as u32;
+        let mut bit = 0;
+        while bit < 8 {
+            crc = (crc >> 1) ^ (0xedb8_8320 & (crc & 1).wrapping_neg());
+            bit += 1;
         }
+        table[byte] = crc;
+        byte += 1;
     }
-    !crc
+    table
+};
+
+/// The CRC-32 of ZIP, a byte at a time through [`CRC_TABLE`].
+pub(crate) fn crc32(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(!0u32, |crc, &byte| {
+        CRC_TABLE[usize::from((crc as u8) ^ byte)] ^ (crc >> 8)
+    })
 }
 
 /// An archive of the files, in the order given, in the strict form: the same files give the
