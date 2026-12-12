@@ -244,7 +244,7 @@ and the license of each package and version is checked when it is added.
 | MathLive, Compute Engine | Math editing, checking | MIT, MIT | Adopt in Phase 3 |
 | Tree-sitter, SCIP indexers | Repository analysis | MIT, Apache-2.0 | Phase 2 |
 | Playwright | Screenshots, traces, export rendering | Apache-2.0 | Phase 2 |
-| Excalidraw | Hosted adapter and library import | MIT | Phase 3 |
+| Excalidraw | Hosted adapter | MIT | Phase 3 for the hosted editor. Its libraries import without any of its code since 2026-12-12: `tools/import_excalidrawlib.py` reads the JSON with Python's own reader ([decision record 30](decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)) |
 | Draw.io | Hosted adapter in a frame | Apache-2.0 for the code; its icon sets and stencils may not be used in Atlassian products; a trademark | Phase 3, in a frame. Its icon sets and stencils do not enter the asset bank |
 | bpmn-js, bpmn-moddle | BPMN import and rendering | bpmn-moddle MIT; bpmn-js a license of its own, with no SPDX identifier, that keeps a visible watermark and restricts modification | Phase 3: import with bpmn-moddle and draw with the product's renderer. bpmn-js is not allowed for bundling |
 | Tiptap or ProseMirror | Rich text in documentation mode | MIT | Phase 3 |
@@ -299,6 +299,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | An Excalidraw library imports as an asset set with no Excalidraw code ([decision record 30](decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)). |
 | 2026-12-12 | Mermaid is read by the compiler's own subset reader, and the library is not adopted ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | The clients: the studio and the player are two pages, and the command line carries both ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Adobe's font metrics of Helvetica enter as data for the PDF of scene export, and jsPDF and pdf-lib are not adopted ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |

@@ -219,7 +219,12 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     wrong checksum, a script inside an SVG. Built on 2026-12-12, with the codes `LCL-R020`
     to `LCL-R032` and more than 70 hostile archives in the tests
     ([the note](../verification/2026-12-12-bundles.md)).
-*   An `.excalidrawlib` file imports as an asset set.
+*   An `.excalidrawlib` file imports as an asset set. Built on 2026-12-12 as a maintainer
+    tool, `tools/import_excalidrawlib.py`, that writes a new set drawn clean in the theme's
+    color, with a README that says what changed in each item; `lonely-chart/infrastructure`
+    is its first set ([design 24](../architecture/designs/24-excalidraw-libraries.md),
+    [decision record 30](../architecture/decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)).
+    The studio imports none until the asset drawer is built.
 *   The didactic linter reports the findings that need no model: an objective no scene
     covers, a scene over a set number of new elements, a symbol used before it is
     introduced, a transition with no reduced-motion form. Built on 2026-12-12 as the sixth
@@ -326,6 +331,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Milestone 3: an Excalidraw library imports as an asset set ([design 24](../architecture/designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | Milestone 3: Mermaid views are built, with their sanitizing ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The shell of the studio, build step 5 of design 10 ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | A scene exports to SVG, PNG and PDF, an item of milestone 3 ([design 22](../architecture/designs/22-scene-export.md), [the note](../verification/2026-12-12-scene-export.md)). |

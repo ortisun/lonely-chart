@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M33.6 23.1A21.1 21.1 0 1 1 75.8 23.1A21.1 21.1 0 1 1 33.6 23.1Z" vector-effect="non-scaling-stroke"/>
+  <path d="M2 118C-15.6 112.7 -1.5 95.9 2 86.4C5.5 76.9 14.3 66.3 23.1 61.1C31.9 55.8 44.2 54.7 54.7 54.7C65.3 54.7 77.6 55.8 86.4 61.1C95.2 66.3 103.9 76.9 107.5 86.4C111 95.9 125 112.7 107.5 118C89.9 123.3 19.6 123.3 2 118Z" vector-effect="non-scaling-stroke"/>
+</svg>
