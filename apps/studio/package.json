@@ -1,0 +1,26 @@
+{
+  "name": "@lonely-chart/studio",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "The studio of lonely-chart: a React shell over the editor's core, the compiler in a worker, and the canvas of the renderer, served by lonely-chart serve.",
+  "exports": {
+    "./specimens": "./src/specimens.tsx",
+    "./shell.css": "./src/shell.css"
+  },
+  "type": "module",
+  "dependencies": {
+    "@lonely-chart/compiler": "workspace:*",
+    "@lonely-chart/contracts": "workspace:*",
+    "@lonely-chart/design-system": "workspace:*",
+    "@lonely-chart/editor": "workspace:*",
+    "@lonely-chart/renderer-svg": "workspace:*",
+    "@lonely-chart/visual-runtime": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

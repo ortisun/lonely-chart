@@ -1,0 +1,106 @@
+/* The layout of the studio's shell, read from the tokens like the controls. The regions are
+   rows: the top bar of 48 pixels, an optional banner, and the canvas filling the rest. The
+   showroom shows the shell with this style sheet alone. */
+.studio-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.studio-top {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-3);
+  min-height: calc(var(--lc-size-control) + var(--lc-space-4));
+  padding: 0 var(--lc-space-3);
+  border-bottom: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  background: var(--lc-color-panel);
+}
+
+.studio-place {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--lc-space-2);
+  min-width: 0;
+}
+
+.studio-crumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-crumb::before {
+  content: "/";
+  margin-right: var(--lc-space-2);
+  color: var(--lc-color-text-muted);
+}
+
+.studio-muted {
+  color: var(--lc-color-text-muted);
+}
+
+.studio-link {
+  color: var(--lc-color-accent);
+  text-underline-offset: var(--lc-space-1);
+}
+
+.studio-link:focus-visible,
+.studio-top:focus-visible,
+.studio-canvas:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: calc(var(--lc-stroke-ring) * -1);
+}
+
+.studio-canvas {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: var(--lc-color-canvas);
+}
+
+.studio-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-message {
+  margin: auto;
+  max-width: var(--lc-size-dialog);
+  padding: var(--lc-space-5);
+  text-align: center;
+  font-size: var(--lc-font-size-md);
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.studio-message-title {
+  margin: 0 0 var(--lc-space-2);
+  font-size: var(--lc-font-size-lg);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-message p {
+  margin: 0 0 var(--lc-space-3);
+}
+
+.studio-problems {
+  display: grid;
+  gap: var(--lc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-problems li {
+  display: grid;
+  gap: var(--lc-space-1);
+}

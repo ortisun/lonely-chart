@@ -18,6 +18,8 @@
     "offline": "node packages/player/scripts/offline.mjs",
     "offline:check": "node packages/player/scripts/offline.mjs --check",
     "showroom": "node packages/player/scripts/showroom.mjs",
+    "studio": "node apps/studio/scripts/studio.mjs",
+    "studio:check": "node apps/studio/scripts/studio.mjs --check",
     "tokens": "node packages/design-system/scripts/tokens.mjs",
     "tokens:check": "node packages/design-system/scripts/tokens.mjs --check"
   },

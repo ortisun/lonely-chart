@@ -1,0 +1,37 @@
+// The page of the studio: it reads its address, starts the compiler's worker, follows the
+// theme the system asks for, and renders the studio.
+import "@lonely-chart/design-system/styles.css";
+import "./page.css";
+import "./shell.css";
+
+import { type Platform, PlatformContext } from "@lonely-chart/design-system";
+import { useSyncExternalStore } from "react";
+import { createRoot } from "react-dom/client";
+
+import dark from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
+import light from "../../../libraries/themes/light/tokens.json" with { type: "json" };
+import { studioAddress } from "./address.ts";
+import { Studio } from "./app.tsx";
+import { workerSession } from "./protocol.ts";
+
+const DARK = matchMedia("(prefers-color-scheme: dark)");
+const platform: Platform = /Mac|iPhone|iPad/.test(navigator.platform) ? "mac" : "other";
+const address = studioAddress(location);
+const session = () => workerSession(new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "compiler" }));
+
+function Page() {
+  const isDark = useSyncExternalStore(
+    (changed) => {
+      DARK.addEventListener("change", changed);
+      return () => DARK.removeEventListener("change", changed);
+    },
+    () => DARK.matches,
+  );
+  return (
+    <PlatformContext.Provider value={platform}>
+      <Studio address={address} fetcher={fetch.bind(globalThis)} session={session} tokens={isDark ? dark : light} />
+    </PlatformContext.Provider>
+  );
+}
+
+createRoot(document.getElementById("studio") as HTMLElement).render(<Page />);

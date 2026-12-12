@@ -1,0 +1,19 @@
+/* The page of the studio: the shell fills the window. The shell's own layout is shell.css. */
+html,
+body,
+#studio {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--lc-color-canvas);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+#studio {
+  display: flex;
+  flex-direction: column;
+}
+
