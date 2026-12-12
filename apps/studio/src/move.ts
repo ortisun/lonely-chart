@@ -4,7 +4,7 @@
 // elsewhere. This module says, with no state, whether a node can be moved, and writes the
 // operations that move it, so the canvas and the keyboard share one rule.
 import type { Operation, Plan } from "@lonely-chart/contracts";
-import { appearanceAt } from "@lonely-chart/visual-runtime";
+import { appearanceAt, keyOf } from "@lonely-chart/visual-runtime";
 
 import { pathOfKey } from "./selection.ts";
 
@@ -43,6 +43,46 @@ export function movable(plan: Plan, view: string | null, story: string, scene: s
   const at = appearanceAt(appearance);
   if (!at) return { key, refused: "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." };
   return { key, path, at: [at[0], at[1]] };
+}
+
+/**
+ * Whether every node of `keys` can be moved, a group standing for its members (design 6), and
+ * from where; the first refusal otherwise. A node named twice, itself and through its group,
+ * moves once.
+ *
+ * @example
+ * movables(plan, "hosts", "main", "two-hosts", ["hosts/sender-stack"]).length; // 7, the layers of the sender
+ */
+export function movables(plan: Plan, view: string | null, story: string, scene: string, keys: readonly string[]): Movable[] | Unmovable {
+  const found: Movable[] = [];
+  const seen = new Set<string>();
+  const visit = (key: string, depth: number): Unmovable | null => {
+    const path = pathOfKey(plan, view, key);
+    const [, viewId, , name] = path?.split("/") ?? [];
+    const shown = plan.views.find((each) => each.id === viewId);
+    const group = shown?.appearances.find((each) => each.name === name)?.members;
+    if (shown && group && depth < 8) {
+      for (const member of group) {
+        const appearance = shown.appearances.find((each) => each.name === member);
+        if (!appearance) continue;
+        const refused = visit(keyOf(shown.id, appearance), depth + 1);
+        if (refused) return refused;
+      }
+      return null;
+    }
+    const one = movable(plan, view, story, scene, key);
+    if ("refused" in one) return one;
+    if (!seen.has(one.path)) {
+      seen.add(one.path);
+      found.push(one);
+    }
+    return null;
+  };
+  for (const key of keys) {
+    const refused = visit(key, 0);
+    if (refused) return refused;
+  }
+  return found;
 }
 
 /**

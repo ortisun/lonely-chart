@@ -99,7 +99,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     that `at`, which a box laid out gains. A drag edits nothing while it goes on: the canvas
     draws, at each frame, a copy of the plan with the moved appearances placed again, which
     costs the runtime and the renderer a fraction of a millisecond, and the release is one
-    transaction, so one step of undo and one save. What a drag cannot honestly change is
+    transaction, so one step of undo and one save. A group has no place of its own, so a
+    drag of its frame moves its members. What a drag cannot honestly change is
     refused with its reason, never moved for show: a connector, which follows its boxes; a
     part of a view drawn from a Mermaid file; a box a `move` of the scene places, whose
     place is that move's `to`; and a place written as an expression
@@ -172,6 +173,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag of the frame of a group moves its members |
 | 2026-12-12 | The rule that a drag edits the value that produced what is seen, with its diagram: the canvas moves what is selected |
 | 2026-12-12 | One selection, kept as paths, shown by the code and the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The code, in CodeMirror without a history of its own, and the autosave through `serve`, with the rules of one history and of nothing written over an unseen change ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

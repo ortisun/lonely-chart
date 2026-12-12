@@ -395,6 +395,48 @@ describe("the move", () => {
     expect(said()).toBe("Moved Sender → network to 321, 490.");
   });
 
+  test("a drag on the frame of a group moves its members, as one step of undo", async () => {
+    vi.useFakeTimers();
+    const grouped = [
+      "lcl: 1.0",
+      "document: {id: grouped, title: Grouped, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: pair, members: [a, b], shape: rectangle}",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "      - {id: b, shape: rectangle, at: [100, 300], size: [200, 100], text: B}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See the pair.}",
+      "    scenes:",
+      "      - id: only",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - reveal: [pair, a, b]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: grouped }).fetcher);
+    await settle();
+    expect(host.querySelector("[data-key='v/pair']")).not.toBeNull();
+    await press("v/pair", 50, 0);
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("{id: a, shape: rectangle, at: [200, 100], size: [200, 100], text: A}");
+    expect(text).toContain("{id: b, shape: rectangle, at: [200, 300], size: [200, 100], text: B}");
+    expect(said()).toBe("Moved A to 200, 100; B to 200, 300.");
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(grouped);
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

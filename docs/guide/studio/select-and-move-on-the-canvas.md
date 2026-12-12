@@ -73,6 +73,10 @@ both, and the code changed both lines:
 A press that moves less than 3 pixels before its release is a click, not a drag: it
 selects, and changes nothing.
 
+A group, such as the stack of a host in the OSI Model, has no place of its own: its frame
+stands around its members. Dragging the frame moves every member, and the code changes the
+`at` of each, in one step of undo.
+
 ## Nudge with the arrows
 
 With the canvas focused and something selected, each arrow moves it by one scene unit, and
@@ -133,4 +137,5 @@ of 10). The console had no message ([the note](../../verification/2026-12-12-the
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Dragging the frame of a group moves its members. |
 | 2026-12-12 | First written, with the select and move tool of the canvas ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)). |

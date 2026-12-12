@@ -149,6 +149,7 @@ that produced what is seen ([design 10](../architecture/designs/10-the-studio.md
 | The release | One transaction of `set` operations, one a node, `views/<view>/appearances/<name>/at` to `[x, y]` rounded to whole scene units; one entry of the history, origin `canvas`; saved as any edit |
 | A release less than 3 pixels from the press | A click: no transaction |
 | The arrows | Each node selected moves by `NUDGE` (1) scene unit, one entry of the history a key |
+| A drag or an arrow on the frame of a group | Each member of the group moves, and the frame follows them, since a group stands around its members ([design 6](../architecture/designs/06-groups-and-pan.md)); a member named twice, itself and through its group, moves once; one member that cannot move refuses the whole move |
 | Shift and an arrow | By `NUDGE_FAR` (10) scene units |
 
 A move is refused, with nothing edited, when one node of it cannot move. The reason is said
@@ -226,6 +227,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag on the frame of a group moves its members |
 | 2026-12-12 | The move: a drag or an arrow moves what is selected, Shift adds to the selection, Tab goes from object to object, and a move that cannot be made says why |
 | 2026-12-12 | A change of the system's theme keeps the document, its history and its selection, where it read the file again and dropped them |
 | 2026-12-12 | The selection: what makes it, what it selects, the outline and what is said; Escape on the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
