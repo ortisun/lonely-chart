@@ -29,7 +29,7 @@ use serde::Serialize;
 /// text of the plan placed as `lonely-chart build` writes it, never parsed again.
 #[derive(JsonSchema)]
 pub struct Compiled {
-    /// Every diagnostic of the stages that ran, in the order of their spans.
+    /// Every diagnostic of the passes that ran, in the order of their spans.
     pub diagnostics: Vec<Reported>,
     /// The plan, as `lonely-chart build` writes it, or `null` when a diagnostic is an error.
     pub plan: Option<serde_json::Value>,

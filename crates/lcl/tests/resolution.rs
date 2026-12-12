@@ -1,4 +1,4 @@
-//! The resolution stage on its own: identifiers, references and the files of a package.
+//! The resolution pass on its own: identifiers, references and the files of a package.
 
 use std::path::Path;
 

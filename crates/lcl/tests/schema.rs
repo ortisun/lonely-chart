@@ -1,4 +1,4 @@
-//! The schema stage on its own: the root, the pipeline's order, and hostile input.
+//! The schema pass on its own: the root, the pipeline's order, and hostile input.
 
 fn codes(source: &str) -> Vec<&'static str> {
     lcl::check(source)

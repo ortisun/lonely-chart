@@ -32,9 +32,9 @@ def error(**changes) -> dict:
 
 
 CODES = {
-    "LCL-P001": {"stage": "parse", "severity": "error", "title": "An anchor is refused"},
-    "LCL-S009": {"stage": "schema", "severity": "error", "title": "A value is not an identifier"},
-    "LCL-S011": {"stage": "schema", "severity": "warning", "title": "No installed plugin declares an extension"},
+    "LCL-P001": {"pass": "parse", "severity": "error", "title": "An anchor is refused"},
+    "LCL-S009": {"pass": "schema", "severity": "error", "title": "A value is not an identifier"},
+    "LCL-S011": {"pass": "schema", "severity": "warning", "title": "No installed plugin declares an extension"},
 }
 
 
@@ -74,7 +74,7 @@ def test_an_invalid_fixture_with_a_correct_span_has_no_problem(tmp_path: Path) -
         (
             "invalid",
             [error(), {"code": "LCL-P001", "severity": "error", "message": "An anchor.", "span": span(4, 3, "title")}],
-            "errors come from one stage",
+            "errors come from one pass",
         ),
         (
             "invalid",

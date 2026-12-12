@@ -1,6 +1,6 @@
-//! The schema stage: the keys, the types and the values of a document (codes `LCL-S...`).
+//! The schema pass: the keys, the types and the values of a document (codes `LCL-S...`).
 //!
-//! The parser keeps every value as text. This stage walks the syntax tree with the schema of
+//! The parser keeps every value as text. This pass walks the syntax tree with the schema of
 //! LCL 1.0, written as data in `schema/definition.rs`, and checks each key against the part
 //! it is in and each value against the type of its field, so `title: no` is text and
 //! `loop: yes` is refused (design 3, contract 3). It runs only on a tree with no parse error.
@@ -28,7 +28,7 @@ use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
 pub const SUPPORTED_VERSIONS: &[&str] = &["1.0"];
 
 /// Check a syntax tree against the schema of LCL 1.0 and return the diagnostics of the
-/// schema stage, in no particular order.
+/// schema pass, in no particular order.
 #[must_use]
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut checker = Checker {

@@ -1,4 +1,4 @@
-//! The lowering stage: the scene description and the execution plan of a checked document.
+//! The lowering pass: the scene description and the execution plan of a checked document.
 
 use std::path::Path;
 

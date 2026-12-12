@@ -135,7 +135,7 @@ pub(crate) fn alias<'a>(import: &'a Node, name: &'a str) -> &'a str {
 }
 
 /// The libraries a document imports that are official ones. An import of a library that does
-/// not exist is left out; the resolution stage reports it.
+/// not exist is left out; the resolution pass reports it.
 pub(crate) fn imported(root: &Node) -> Vec<Imported> {
     root.get("imports")
         .and_then(Node::items)

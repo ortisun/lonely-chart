@@ -1,9 +1,9 @@
 //! The compiler of the Lonely Chart Language (LCL).
 //!
-//! The pipeline of design 1, contract 2, runs in stages, each with its own diagnostics:
+//! The pipeline of design 1, contract 2, runs in passes, each with its own diagnostics:
 //! parse ([`syntax`]), schema validation, resolution, semantic validation and lowering. A
-//! stage runs only when the stages before it reported no error (design 3, decision 2).
-//! Every stage is built. [`compile`] gives the diagnostics and, for a document with no
+//! pass runs only when the passes before it reported no error (design 3, decision 2).
+//! Every pass is built. [`compile`] gives the diagnostics and, for a document with no
 //! error, the plan of [`lowering`].
 //!
 //! ```
@@ -71,18 +71,18 @@ pub fn parse_bytes(bytes: &[u8]) -> SyntaxTree {
 /// ```
 pub const MAX_DIAGNOSTICS: usize = 100;
 
-/// The stages of the pipeline that are built, in order. A fixture test compares only the
-/// diagnostics of these stages.
-pub const STAGES: &[&str] = &["parse", "schema", "resolution", "semantic", "lowering"];
+/// The passes of the pipeline that are built, in order. A fixture test compares only the
+/// diagnostics of these passes.
+pub const PASSES: &[&str] = &["parse", "schema", "resolution", "semantic", "lowering"];
 
-/// Run every built stage on a source text and return its diagnostics, in the order of their
-/// spans. A stage runs only when the stages before it reported no error.
+/// Run every built pass on a source text and return its diagnostics, in the order of their
+/// spans. A pass runs only when the passes before it reported no error.
 #[must_use]
 pub fn check(source: &str) -> Vec<Diagnostic> {
     run(source, None).diagnostics
 }
 
-/// Run every built stage, as [`check`] does, and also check that each path of the document
+/// Run every built pass, as [`check`] does, and also check that each path of the document
 /// names a file of `package` (`LCL-R004`).
 ///
 /// ```no_run
@@ -100,13 +100,13 @@ pub fn check_in(source: &str, package: &dyn resolution::Package) -> Vec<Diagnost
 /// What the compiler gives for one document.
 #[derive(Clone, Debug)]
 pub struct Compilation {
-    /// The diagnostics of every stage that ran, in the order of their spans.
+    /// The diagnostics of every pass that ran, in the order of their spans.
     pub diagnostics: Vec<Diagnostic>,
-    /// The plan, when no stage reported an error.
+    /// The plan, when no pass reported an error.
     pub plan: Option<lowering::Plan>,
 }
 
-/// Run every stage on a source text and return its diagnostics and, when none is an error,
+/// Run every pass on a source text and return its diagnostics and, when none is an error,
 /// its plan.
 ///
 /// ```
@@ -122,7 +122,7 @@ pub fn compile(source: &str) -> Compilation {
     run(source, None)
 }
 
-/// Run every stage, as [`compile`] does, with the files of `package`.
+/// Run every pass, as [`compile`] does, with the files of `package`.
 #[must_use]
 pub fn compile_in(source: &str, package: &dyn resolution::Package) -> Compilation {
     run(source, Some(package))
@@ -132,22 +132,22 @@ fn run(source: &str, package: Option<&dyn resolution::Package>) -> Compilation {
     run_tree(&parse(source), package)
 }
 
-/// Run every stage after the parse on a tree already parsed.
+/// Run every pass after the parse on a tree already parsed.
 pub(crate) fn run_tree(
     tree: &SyntaxTree,
     package: Option<&dyn resolution::Package>,
 ) -> Compilation {
     let mut diagnostics = tree.diagnostics.clone();
-    let stages: [&dyn Fn() -> Vec<Diagnostic>; 3] = [
+    let passes: [&dyn Fn() -> Vec<Diagnostic>; 3] = [
         &|| schema::check(tree),
         &|| resolution::check(tree, package),
         &|| semantic::check(tree),
     ];
-    for stage in stages {
+    for pass in passes {
         if diagnostic::has_error(&diagnostics) {
             break;
         }
-        diagnostics.extend(stage());
+        diagnostics.extend(pass());
     }
     let plan = (!diagnostic::has_error(&diagnostics)).then(|| {
         let (plan, lowered) = lowering::lower(tree);

@@ -1,7 +1,7 @@
 //! The syntax of LCL: the subset of YAML of design 3, read into a tree that keeps every byte.
 //!
 //! [`parse`] returns a [`SyntaxTree`]: the source text, the tokens that cover every byte of
-//! it, a tree of nodes with their spans, and the diagnostics of the parse stage (codes
+//! it, a tree of nodes with their spans, and the diagnostics of the parse pass (codes
 //! `LCL-P...`). Writing the tree back is writing its source, so a round trip loses nothing.
 //! An edit replaces the bytes of a span and parses again ([`SyntaxTree::replace`]), so only
 //! the bytes of the edited value change.
@@ -209,7 +209,7 @@ pub struct SyntaxTree {
     pub tokens: Vec<Token>,
     /// The root value, a mapping in a valid document.
     pub root: Node,
-    /// The diagnostics of the parse stage, in the order of their spans.
+    /// The diagnostics of the parse pass, in the order of their spans.
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -238,7 +238,7 @@ impl SyntaxTree {
     }
 }
 
-/// Read a source text into a syntax tree, with the diagnostics of the parse stage.
+/// Read a source text into a syntax tree, with the diagnostics of the parse pass.
 ///
 /// It never fails and never panics: a construct the subset refuses becomes a diagnostic,
 /// and the parser goes on, so one pass reports every refusal.

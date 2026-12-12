@@ -15,7 +15,7 @@ export type Level = "error" | "warning" | "info";
  */
 export interface Compiled {
   /**
-   * Every diagnostic of the stages that ran, in the order of their spans.
+   * Every diagnostic of the passes that ran, in the order of their spans.
    */
   diagnostics: Reported[];
   /**

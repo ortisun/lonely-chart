@@ -1,4 +1,4 @@
-//! Measures the built stages, the writing of the plan and two transactions on a generated document of 1,000 entities, each with one
+//! Measures the built passes, the writing of the plan and two transactions on a generated document of 1,000 entities, each with one
 //! appearance, for the notes of `docs/verification/` that measure the compiler.
 //!
 //! cargo run --release -p lcl --example `parse_timing`
@@ -48,7 +48,7 @@ fn main() {
     measure("format", &|| {
         usize::from(lcl::format::format(&source).is_err())
     });
-    measure("every stage, plan included", &|| {
+    measure("every pass, plan included", &|| {
         lcl::compile(&source).diagnostics.len()
     });
     let plan = lcl::compile(&source)
