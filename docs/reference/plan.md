@@ -134,6 +134,7 @@ A number without a fraction is written as an integer: `560`, not `560.0`.
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The identifier of the scene, which is also the checkpoint at its end |
+| `title` | string or null | What a viewer reads as the scene's name, as the document writes it; `null` when it writes none, and the player then names the scene after its identifier |
 | `view` | string or null | The view the scene starts in: the one it names, otherwise the one every path into it leaves it in. `null` when the paths disagree, and the player then keeps the view it shows |
 | `durationMs` | integer | The time from the start of the scene to its end |
 | `steps` | array of [steps](#a-step) | The actions, each placed on the timeline of the scene |
@@ -203,6 +204,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The title of a scene enters the plan ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | An image view names its file with `source`, as every view backed by a file does. A color in `properties` is kept as written, a hexadecimal or a word of the theme, which the player resolves. |
 | 2026-12-11 | Groups and pan: `members` of an appearance, the action `pan`, and a zoom framed where its targets are when it ends ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The properties of a view and of an appearance take the order of the schema, so a document and its formatted text give the same plan; found by the fuzzer ([the note](../verification/2026-12-11-the-fuzzer.md)). |

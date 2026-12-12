@@ -59,6 +59,7 @@ stories:
   - id: main
     scenes:
       - id: arrive
+        title: The request arrives
         view: flow
         actions:
           - reveal: request
@@ -88,6 +89,7 @@ from the file the command wrote:
 ```json
 {
   "id": "arrive",
+  "title": "The request arrives",
   "view": "flow",
   "durationMs": 2200,
   "steps": [
@@ -108,6 +110,7 @@ line each to fit the page. Read it this way:
 | In the plan | Where it comes from |
 |---|---|
 | `"plan": 0` at the top | The version of the form. It is 0 while the form may still change |
+| `"title": "The request arrives"` | The scene's title, as written. A scene without one has `null`, and the player names it after its identifier |
 | `"view": "flow"` | The scene names its view |
 | The reveal lasts `500` ms, with `ease-out` | The document names no duration and no easing: 500 ms is the default, and what enters eases out |
 | The move starts at `500` | Actions run one after another: the move starts when the reveal ends |
@@ -319,6 +322,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The worked example gives its scene a title, and the plan carries it ([the brief](../../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | Corrected: a word of the theme, such as `muted`, was drawn as written, which draws nothing. "Color an appearance" gives the twelve words, resolved in the current theme, and `LCL-S014` for another word. |
 | 2026-12-11 | Groups of appearances and the action `pan` ([design 6](../../architecture/designs/06-groups-and-pan.md)). |

@@ -140,7 +140,7 @@ moves the cursor without showing the ring; the ring returns with the next key.
 
 | Part | What it holds |
 |---|---|
-| Title | The title of the scene, announced by a screen reader when it changes (`aria-live="polite"`) |
+| Title | The name of the scene, announced by a screen reader when it changes (`aria-live="polite"`): its `title`, or its identifier in words when it has none |
 | **Shown** | The title of every entity, relation and annotation present on the canvas, dimmed ones included |
 | **In this scene** | One sentence for each step that has started, in the order of the scene |
 
@@ -339,7 +339,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `viewsOf`, `viewTitle`, `storyView` | `(index, entity)`, `(index, view)`, `(index, position, options?)` | The views that show an entity in document order; a view's title; the view the story shows at a position, the one being entered during a change |
 | `pathTo` | `(story, sceneId) => string[] \| undefined` | The shortest path along `next` from the first scene |
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
-| `sceneTitle` | `(scene) => string` | The identifier of a scene in words: `down-the-sender` gives "Down the sender" |
+| `sceneTitle` | `(scene) => string` | The name of a scene: its `title`, such as "What TCP/IP implements", or else its identifier in words, `the-network` giving "The network" |
 | `ease` | `(easing, progress) => number` | The eased progress of a CSS cubic Bézier curve |
 | `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
@@ -556,6 +556,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A scene is named by its `title`, and by its identifier in words only without one: the outline, the list of scenes and `sceneTitle` ([the brief](../project/briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)). |
 | 2026-12-11 | A spotlight dims a node's shape and turns its label to the muted color: `NodeFrame.dimmed`, and `SPOTLIGHT_DIM` takes from the shape only. The outline reads a group as its members in the list of its action, each name once ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
 | 2026-12-11 | Groups and pan: the outline says "Pans to …" and names a group by its members, a frame is not an object, and a story's tile lists what it uses. |
 | 2026-12-11 | The gaps of the threat model closed in the player: `scriptText` and `unsafeInScript`, `goldenDocuments` refusing a link, `server.cors` off, and `base-uri` and `form-action` on the three pages. |

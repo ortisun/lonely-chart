@@ -89,7 +89,7 @@ warning[LCL-L002]: This pan keeps the camera where it is: after a transition the
 31 |           - pan: network
    |                  ^^^^^^^
 
-Checked 15 files: 0 errors, 2 warnings, 1 info.
+Checked 16 files: 0 errors, 2 warnings, 1 info.
 ```
 
 The status is 0: a warning and an information do not fail the command.
@@ -243,6 +243,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The example of `validate` on a folder counts fixture 44, the title of a scene. |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The example of `validate` shows the warning of fixture 40, a pan with no camera. |
 | 2026-12-11 | Corrected: `build` and `fmt` checked a file, then wrote to it, so a link put in its place between the two, or a hard link, was written through. Now they write a file beside it and rename it over it. |
