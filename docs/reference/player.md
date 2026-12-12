@@ -145,10 +145,12 @@ moves the cursor without showing the ring; the ring returns with the next key.
 | **In this scene** | One sentence for each step that has started, in the order of the scene |
 
 Each kind of step has its sentence: "Shows …", "Hides …", "Points at …" for a spotlight,
-"Fades …", "Moves …", "Zooms to …" or "Shows the whole view.", "<entity> becomes <state>.",
+"Fades …", "Moves …", "Zooms to …" or "Shows the whole view.", "Pans to …", "<entity> becomes <state>.",
 "Sets <signal> to <value>." and "Changes to the view <view>." An entity is named by its
 title, a relation as "<source> <label> <target>", such as "TCP/IP transport layer covers
-Transport", and an annotation by its text.
+Transport", and an annotation by its text. A group is named by its text when it has one,
+otherwise by its members' names joined with "and", and its frame is neither in **Shown**
+nor an object of the keyboard cursor, since its members are each in their place.
 
 ### The messages
 
@@ -227,7 +229,7 @@ fifths of the most marks any end has. Its controls:
 |---|---|
 | **Play** / **Pause** (`aria-pressed`) | Plays the timeline in the tile from its start on its own clock, with the words of each step under it; another tile that plays stops. At the end the still comes back. With reduced motion, each step is shown as it ends |
 | **Open** | Opens the timeline in a dialog with `TimelinePlayer`, its controls and its keys |
-| **Open the story** | Opens the story in a dialog with `Player`, its controls, its outline and its keys |
+| **Open the story** | Opens the story in a dialog with `Player`, its controls, its outline and its keys. Above it, the tile says what the story uses of the language: "Uses groups, reveal, spotlight, move, zoom, pan, states of a component, morph, checkpoints." for the OSI Model |
 | **Close**, Escape | Closes the dialog, stops the player and removes it |
 
 A tile is recorded only when it comes within one screen height of the viewport, so the page
@@ -551,6 +553,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups and pan: the outline says "Pans to …" and names a group by its members, a frame is not an object, and a story's tile lists what it uses. |
 | 2026-12-11 | The gaps of the threat model closed in the player: `scriptText` and `unsafeInScript`, `goldenDocuments` refusing a link, `server.cors` off, and `base-uri` and `form-action` on the three pages. |
 | 2026-12-11 | The offline file and the offline showroom carry the license notice of the product and of every bundled package; the offline file had carried `d3-color` with no notice. |
 | 2026-12-11 | The showroom records the tiles that come near one per task, and the speed of the offline file is stated ([the note](../verification/2026-12-11-the-offline-showroom.md)). |

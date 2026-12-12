@@ -83,7 +83,13 @@ warning[LCL-S011]: No installed plugin declares `acme-review`, so its data is ke
 13 |   acme-review:
    |   ^^^^^^^^^^^
 
-Checked 13 files: 0 errors, 1 warning, 1 info.
+warning[LCL-L002]: This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.
+  --> tests/fixtures/valid/40-pan-without-a-camera/document.lcl:31:18
+   |
+31 |           - pan: network
+   |                  ^^^^^^^
+
+Checked 15 files: 0 errors, 2 warnings, 1 info.
 ```
 
 The status is 0: a warning and an information do not fail the command.
@@ -237,6 +243,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The example of `validate` shows the warning of fixture 40, a pan with no camera. |
 | 2026-12-11 | Corrected: `build` and `fmt` checked a file, then wrote to it, so a link put in its place between the two, or a hard link, was written through. Now they write a file beside it and rename it over it. |
 | 2026-12-11 | A long source line is shown as a window around the mark, and a document reports at most 100 diagnostics; the report of a hostile file had taken time that grew with the square of its diagnostics. |
 | 2026-12-11 | Correction: `serve` goes on serving when its output is closed; it used to stop, which made two of its tests fail at random in continuous integration. |

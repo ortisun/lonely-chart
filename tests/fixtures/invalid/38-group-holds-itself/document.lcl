@@ -1,0 +1,19 @@
+lcl: 1.0
+document:
+  id: group-holds-itself
+  title: Two groups that hold each other
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: upper, members: [transport, lower]}
+      - {id: lower, members: [network, upper]}

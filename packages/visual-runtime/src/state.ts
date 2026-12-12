@@ -82,10 +82,42 @@ export function stateAt(index: PlanIndex, position: Position, options: StateOpti
   const scene = index.scene(story, sceneId);
   const state = clone(entryState(index, story, position.path, options));
   enterScene(index, state, scene);
+  const context: SceneContext = { steps: scene.steps, entry: clone(state), options, moves: new Map() };
   for (const step of scene.steps) {
-    apply(index, state, step, position.timeMs, options);
+    apply(index, state, step, position.timeMs, context);
   }
   settle(state);
+  return state;
+}
+
+/**
+ * What a step needs of its scene besides the state at the time asked: where things were
+ * when it started, for a move of a group, and where they are when it ends, for a zoom and a
+ * pan (design 6, section 8).
+ */
+interface SceneContext {
+  readonly steps: readonly Step[];
+  /** The state when the scene starts, before its first step. */
+  readonly entry: WorldState;
+  readonly options: StateOptions;
+  /** The places at a time, already computed, by time. */
+  readonly moves: Map<number, WorldState>;
+}
+
+/**
+ * The state of the moves and the views of a scene at a time, with nothing else applied:
+ * where each thing is at that time. A move of a group reads it at its start, which never
+ * reaches that move again, so the recursion ends.
+ */
+function placesAt(index: PlanIndex, context: SceneContext, timeMs: number): WorldState {
+  const known = context.moves.get(timeMs);
+  if (known) return known;
+  const state = clone(context.entry);
+  for (const step of context.steps) {
+    if (step.action === "move" || step.action === "transition") apply(index, state, step, timeMs, context);
+  }
+  settle(state);
+  context.moves.set(timeMs, state);
   return state;
 }
 
@@ -161,9 +193,9 @@ export function progressOf(step: Pick<Step, "startMs" | "durationMs" | "easing">
 }
 
 /** Apply one step at a time. A step that has not started changes nothing. */
-function apply(index: PlanIndex, state: WorldState, step: Step, timeMs: number, options: StateOptions): void {
+function apply(index: PlanIndex, state: WorldState, step: Step, timeMs: number, context: SceneContext): void {
   if (step.action === "transition") {
-    transition(index, state, step, timeMs, options);
+    transition(index, state, step, timeMs, context.options);
     return;
   }
   const progress = progressOf(step, timeMs);
@@ -192,17 +224,32 @@ function apply(index: PlanIndex, state: WorldState, step: Step, timeMs: number, 
       return;
     }
     case "move":
-      for (const key of keys(index, step.targets, view)) {
+      for (const [key, to] of destinations(index, context, step, view)) {
         const slot = `${view}|${key}`;
-        const from = state.moved[slot] ?? placeOf(index, view, key) ?? step.to;
-        state.moved[slot] = [lerp(from[0], step.to[0], progress), lerp(from[1], step.to[1], progress)];
+        const from = state.moved[slot] ?? placeOf(index, view, key) ?? to;
+        state.moved[slot] = [lerp(from[0], to[0], progress), lerp(from[1], to[1], progress)];
       }
       return;
     case "zoom": {
       const whole = wholeView(index, view);
-      const target = boundsOf(index, state, view, keys(index, step.targets, view)) ?? whole;
+      const atEnd = placesAt(index, context, step.startMs + step.durationMs);
+      const target = boundsOf(index, atEnd, view, keys(index, step.targets, view)) ?? whole;
       const from = state.camera ?? whole;
-      state.camera = lerpRect(from, fit(target, whole), progress);
+      // The frame keeps inside the view, as a pan does, so a pan after it moves only along.
+      const framed = fit(target, whole);
+      const kept = centered(framed, [framed.x + framed.width / 2, framed.y + framed.height / 2], whole);
+      state.camera = lerpRect(from, kept, progress);
+      return;
+    }
+    case "pan": {
+      // With the whole view shown there is no camera to move (LCL-L002 warns of it).
+      if (!state.camera) return;
+      const atEnd = placesAt(index, context, step.startMs + step.durationMs);
+      const target = boundsOf(index, atEnd, view, keys(index, step.targets, view));
+      if (!target) return;
+      const from = state.camera;
+      const middle: Point = [target.x + target.width / 2, target.y + target.height / 2];
+      state.camera = lerpRect(from, centered(from, middle, wholeView(index, view)), progress);
       return;
     }
     case "set-state": {
@@ -258,8 +305,75 @@ function settle(state: WorldState): void {
   }
 }
 
-function keys(index: PlanIndex, targets: readonly string[], view: string | null): string[] {
-  return targets.map((target) => index.resolve(target, view));
+/**
+ * The keys an action on targets acts on: each target, and for a group, the group itself, for
+ * its frame, and its members, through the groups it holds (design 6, decision 2).
+ */
+export function keys(index: PlanIndex, targets: readonly string[], view: string | null): string[] {
+  const found: string[] = [];
+  const add = (key: string): void => {
+    if (found.includes(key)) return;
+    found.push(key);
+    for (const member of index.members(view, key)) add(member);
+  };
+  for (const target of targets) add(index.resolve(target, view));
+  return found;
+}
+
+/**
+ * Where a move takes each key it moves. A target moves to `to`; a group moves as one, so
+ * that the top-left corner of its members' bounds when the move starts goes to `to`, and
+ * each member keeps its place in the group (design 6, section 8, change b).
+ */
+function destinations(
+  index: PlanIndex,
+  context: SceneContext,
+  step: Extract<Step, { action: "move" }>,
+  view: string | null,
+): Map<string, Point> {
+  const found = new Map<string, Point>();
+  for (const target of step.targets) {
+    const key = index.resolve(target, view);
+    if (index.members(view, key).length === 0) {
+      found.set(key, step.to);
+      continue;
+    }
+    // The group, the groups it holds and their members; only what has a place moves.
+    const members = keys(index, [target], view);
+    const atStart = placesAt(index, context, step.startMs);
+    const corner = cornerOf(index, atStart, view, members);
+    if (!corner) continue;
+    for (const member of members) {
+      const at = atStart.moved[`${view}|${member}`] ?? placeOf(index, view, member);
+      if (at) found.set(member, [at[0] + step.to[0] - corner[0], at[1] + step.to[1] - corner[1]]);
+    }
+  }
+  return found;
+}
+
+/** The top-left corner of the places of some keys in a state, or nothing when none has a place. */
+function cornerOf(index: PlanIndex, state: WorldState, view: string | null, wanted: readonly string[]): Point | undefined {
+  let left = Infinity;
+  let top = Infinity;
+  for (const key of wanted) {
+    const at = state.moved[`${view}|${key}`] ?? placeOf(index, view, key);
+    if (!at) continue;
+    left = Math.min(left, at[0]);
+    top = Math.min(top, at[1]);
+  }
+  return Number.isFinite(left) ? [left, top] : undefined;
+}
+
+/** A camera of the same size whose middle is at `middle`, kept inside the view. */
+function centered(camera: Rect, middle: Point, view: Rect): Rect {
+  const along = (start: number, length: number, size: number, at: number): number =>
+    size >= length ? start + (length - size) / 2 : Math.min(Math.max(at - size / 2, start), start + length - size);
+  return {
+    x: along(view.x, view.width, camera.width, middle[0]),
+    y: along(view.y, view.height, camera.height, middle[1]),
+    width: camera.width,
+    height: camera.height,
+  };
 }
 
 /** Where a key is placed in a view, as written. */

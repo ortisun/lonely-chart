@@ -51,10 +51,17 @@ views:
 
   # Two hosts. The sender's stack shows the layers of the model; the receiver's stack has
   # appearances of its own, so that a morph into this view moves each layer to one place.
+  # Each stack is a group, framed, so that a scene reveals it as one thing.
   - id: hosts
     kind: canvas
     size: [1920, 1080]
     appearances:
+      - id: sender-stack
+        members: [application, presentation, session, transport, network, data-link, physical]
+        shape: rectangle
+      - id: receiver-stack
+        members: [receiver-application, receiver-presentation, receiver-session, receiver-transport, receiver-network, receiver-data-link, receiver-physical]
+        shape: rectangle
       - {id: sender-label, shape: text, at: [160, 60], size: [360, 60], text: Sender}
       - {entity: application, shape: rectangle, at: [160, 150], size: [360, 90], text: Application}
       - {entity: presentation, shape: rectangle, at: [160, 260], size: [360, 90], text: Presentation}
@@ -131,10 +138,9 @@ stories:
         actions:
           # Each layer moves from the middle of the stack to the sender's side.
           - transition: {to: hosts, effect: morph, duration: 1.2s}
-          - reveal: sender-label
-          - together:
-              - reveal: [receiver-label, receiver-application, receiver-presentation, receiver-session]
-              - reveal: [receiver-transport, receiver-network, receiver-data-link, receiver-physical]
+          # The sender's layers are already shown, so revealing its stack draws its frame.
+          - reveal: [sender-label, sender-stack]
+          - reveal: [receiver-label, receiver-stack]
           - reveal: cable
 
       - id: down-the-sender
@@ -169,7 +175,13 @@ stories:
         actions:
           - spotlight: [cable, message]
           - move: {target: message, to: [560, 930], duration: 400ms}
-          - move: {target: message, to: [820, 930], duration: 1s, easing: linear}
+          # The camera comes close to the sender's physical layer and the bits, then follows
+          # them, at the same scale, to the receiver's physical layer.
+          - zoom: {target: [physical, message], duration: 600ms}
+          - together:
+              - move: {target: message, to: [820, 930], duration: 1s, easing: linear}
+              - pan: {target: [message, hosts/receiver-physical], duration: 1s, easing: linear}
+          - zoom: {duration: 600ms}
           - move: {target: message, to: [820, 820], duration: 400ms}
 
       - id: up-the-receiver

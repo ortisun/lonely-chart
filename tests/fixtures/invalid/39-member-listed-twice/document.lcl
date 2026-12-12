@@ -1,0 +1,18 @@
+lcl: 1.0
+document:
+  id: member-listed-twice
+  title: A group that lists one member twice
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      - {id: layers, members: [transport, network, transport]}

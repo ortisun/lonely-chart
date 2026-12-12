@@ -3,24 +3,25 @@ title: "Design 6: Groups and pan"
 type: design
 area: architecture
 number: 6
-status: drafted
+status: built
 date: 2026-12-11
-summary: "The two things milestone 1 names that the language lacks, a group of appearances that actions take as one and a pan of the camera at the same scale, approved with changes and not built yet."
+summary: "The two things milestone 1 names that the language lacked, a group of appearances that actions take as one and a pan of the camera at the same scale, approved with changes and built."
 ---
 
 # Design 6: Groups and pan
 
 *   **Status:** Drafted on 2026-12-11 by an agent, as a proposal, and approved the same day
     with the changes of section 8, by the owner's delegation of the pending decisions
-    ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). Not built yet; it is built next, from its fixtures. Where section
-    8 and the sections before it differ, section 8 decides.
-*   **What works:** nothing of this design. Today a `zoom` from one target to another of the
-    same size moves the camera as a pan would, and an action takes a list of targets.
+    ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)), and built the same day
+    (section 7). Where section 8 and the sections before it differ, section 8 decides.
+*   **What works:** all of it, with section 8: `members`, the frame of a group, `pan`,
+    the five diagnostics, a zoom and a pan that go to where their targets are when they end,
+    and the OSI Model using both.
 *   **Owner's request:** [the roadmap, milestone 1](../../project/roadmap.md#milestone-1-a-story-plays-from-text):
     "The player shows native shapes, text, connectors and groups, with reveal, fade, move,
     zoom, pan, spotlight and morph."
-*   **The page for a user:** not written. It would be a section of
-    [Build a plan](../../guide/language/build-a-plan.md).
+*   **The page for a user:** [Build a plan, "Group appearances and follow them with the
+    camera"](../../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera).
 
 ## 1. Goals
 
@@ -141,7 +142,23 @@ host to the other.
 
 ## 7. What the build changed
 
-Nothing is built.
+*   **2026-12-11.** Built with the changes of section 8, from six fixtures: the valid
+    fixture 35 (a group without a frame, a group of groups, a pan with a move) and fixture
+    40 (the warning), and the invalid fixtures 36 to 39
+    ([groups and pan](../../verification/2026-12-11-groups-and-pan.md)). The codes of
+    contract 4 are `LCL-S013`, `LCL-R007` and `LCL-V004`; section 8 adds `LCL-V005` for a
+    member listed twice and the warning `LCL-L002`.
+*   **The warning of change f is given only after a transition.** At the start of a scene
+    the camera may come from the scene before, and differ from one path to another, so
+    the compiler cannot know that it shows the whole view there.
+*   **A zoom keeps its frame inside the view,** as a pan does. Building the OSI Model showed
+    that a zoom to the bits near the bottom of the view framed space below it, so the pan
+    after it moved down as well as along, and the receiver's stack never came into the
+    frame. A test holds that the pan after the zoom moves only along.
+*   **A frame is skipped by the outline and the keyboard cursor,** since its members are
+    read and reached each in its place; the tests of navigation found it.
+*   **The frame's padding is 20 units,** `FRAME_PADDING` of the runtime; question 3 stays
+    open until the themes carry spacing for the canvas.
 
 ## 8. The changes of the approval
 

@@ -1,0 +1,55 @@
+lcl: 1.0
+document:
+  id: groups-and-pan
+  title: Two hosts, each stack one group, and a message the camera follows
+  language: en
+
+model:
+  entities:
+    - {id: sender-transport, title: Transport}
+    - {id: sender-network, title: Network}
+    - {id: receiver-transport, title: Transport}
+    - {id: receiver-network, title: Network}
+    - {id: message, title: The message}
+
+views:
+  - id: hosts
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      # A group with a frame comes before its members, so its frame is drawn under them.
+      - id: sender
+        members: [sender-transport, sender-network]
+        shape: rectangle
+        stroke: muted
+      - {entity: sender-transport, shape: rectangle, at: [160, 300], size: [360, 90]}
+      - {entity: sender-network, shape: rectangle, at: [160, 420], size: [360, 90]}
+      - {entity: receiver-transport, shape: rectangle, at: [1400, 300], size: [360, 90]}
+      - {entity: receiver-network, shape: rectangle, at: [1400, 420], size: [360, 90]}
+      # A group without a shape draws nothing: it is a name for its members.
+      - {id: receiver, members: [receiver-transport, receiver-network]}
+      # A group may hold a group, and an appearance may belong to several groups.
+      - {id: both-hosts, members: [sender, receiver]}
+      - {id: networks, members: [sender-network, receiver-network]}
+      - {entity: message, shape: rectangle, at: [200, 440], size: [280, 50]}
+
+stories:
+  - id: main
+    scenes:
+      - id: the-hosts
+        view: hosts
+        actions:
+          # Revealing a group reveals its members and its frame.
+          - reveal: both-hosts
+          - spotlight: networks
+          - zoom: {target: sender}
+          - reveal: message
+      - id: across
+        actions:
+          # The camera keeps its size and follows the message to the other host.
+          - together:
+              - move: {target: message, to: [1440, 440], duration: 1s, easing: linear}
+              - pan: {target: message, duration: 1s, easing: linear}
+          - zoom: {}
+          # The top-left corner of the group's bounds goes to `to`; each member keeps its place in it.
+          - move: {target: receiver, to: [1400, 600]}

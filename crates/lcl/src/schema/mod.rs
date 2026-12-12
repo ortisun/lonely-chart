@@ -174,7 +174,13 @@ impl Checker<'_> {
                 self.missing(node, entries, required.name, schema.name);
             }
         }
-        if std::ptr::eq(schema, std::ptr::from_ref(&definition::CANVAS_APPEARANCE))
+        let canvas_appearance =
+            std::ptr::eq(schema, std::ptr::from_ref(&definition::CANVAS_APPEARANCE));
+        if canvas_appearance && entries.iter().any(|entry| entry.key.name == "members") {
+            self.group(node, entries);
+            return;
+        }
+        if canvas_appearance
             && !entries
                 .iter()
                 .any(|entry| matches!(entry.key.name.as_str(), "entity" | "relation" | "id"))
@@ -184,6 +190,54 @@ impl Checker<'_> {
                 where_missing(node, entries),
                 "This appearance names nothing it shows. Give it `entity`, `relation`, or its own `id`.".to_owned(),
             );
+        }
+    }
+
+    /// Check the keys of a group: it has an `id`, and only the keys of
+    /// [`definition::GROUP_KEYS`], because its place and its size come from its members and
+    /// its frame is a rectangle (`LCL-S013`).
+    fn group(&mut self, node: &Node, entries: &[Entry]) {
+        if !entries.iter().any(|entry| entry.key.name == "id") {
+            self.missing(node, entries, "id", "group");
+        }
+        for entry in entries {
+            let name = entry.key.name.as_str();
+            // A key no appearance has is already reported as unknown.
+            if definition::CANVAS_APPEARANCE.field(name).is_none() {
+                continue;
+            }
+            if !definition::GROUP_KEYS.contains(&name) {
+                let reason = match name {
+                    "entity" | "relation" => {
+                        "A group shows no entity or relation of its own: it names appearances that do"
+                    }
+                    "at" | "size" | "from" | "to" | "rotate" => {
+                        "A group takes its place and its size from its members"
+                    }
+                    _ => "A group has only a name, its members and the look of its frame",
+                };
+                self.error(
+                    "LCL-S013",
+                    entry.key.span,
+                    format!("{reason}, so it has no `{name}`. Remove the key, or give it to the members."),
+                );
+                continue;
+            }
+            if name == "shape"
+                && let Some(scalar) = entry.value.scalar()
+                && scalar.value != definition::GROUP_SHAPE
+                && definition::SHAPES.contains(&scalar.value.as_str())
+            {
+                let shape = &scalar.value;
+                self.error(
+                    "LCL-S013",
+                    entry.value.span,
+                    format!(
+                        "The frame of a group is a rectangle, so its `shape` cannot be `{shape}`."
+                    ),
+                )
+                .fix = Some(definition::GROUP_SHAPE.to_owned());
+            }
         }
     }
 

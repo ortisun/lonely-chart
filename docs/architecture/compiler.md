@@ -135,6 +135,10 @@ and no other. The stage walks the syntax tree with it:
 *   **A view** is checked by the schema of its `kind`, and **an action** by the schema of its
     name. An action written short, such as `reveal: pod` or `wait: 200ms`, fills the field
     its short form names.
+*   **A group,** an appearance with `members`, keeps only `id`, `members` and the keys of
+    its frame (`shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`). Any
+    other key of an appearance, such as `at`, is `LCL-S013`, because a group takes its place
+    and its size from its members; so is a `shape` other than `rectangle`, with the fix.
 *   **An empty value** that YAML left empty because `#` started a comment, as in
     `fill: #1F6FEB`, is explained by the comment the parser kept (`LCL-S012`).
 *   **Data under `ext:`** is kept unchecked, with the warning `LCL-S011` for each plugin
@@ -177,7 +181,9 @@ The resolution stage works in three passes over the checked tree.
     reference to the wrong kind is `LCL-R001` with both kinds named. A reference written
     `cluster/pod` names the view first, then the thing. The `component` of an entity written
     `networking.packet` names an import's alias, then a component of its library; either
-    part that names nothing is `LCL-R001`.
+    part that names nothing is `LCL-R001`. Each member of a group names an appearance of
+    the group's own view, by its `id`, entity or relation: a name that view does not show,
+    or a `view/name` of another view, is `LCL-R007`.
 3.  **It checks each path** of a view, `source` or `asset`. An absolute path, or one whose
     `..` climb above the document's folder, is `LCL-R003` before any file is read. With a
     package, a path to a file the package does not hold is `LCL-R004`.
@@ -222,6 +228,10 @@ The semantic stage checks what only shows across the whole document.
     lowercase letters, digits and hyphens in it, where a minus sign has spaces around it.
     Signals that read each other in a circle are `LCL-V002`, reported once for the circle.
 *   **Reachable scenes.** A scene that no path from the first scene reaches is `LCL-V003`.
+*   **Groups.** A member written twice in one group is `LCL-V005`, with the first as the
+    related place. A group that holds itself, directly or through the groups it holds, is
+    `LCL-V004`, found by a search from each group and reported once, at the first group of
+    the cycle, with the group that closes it as the related place.
 
 ```mermaid
 stateDiagram-v2
@@ -296,6 +306,12 @@ show. When the views share no entity, nothing can move, so the morph is lowered 
 crossfade with the informational diagnostic `LCL-L001`. A transition that names no effect
 morphs when the views share an entity and crossfades when they do not, without a
 diagnostic, because the author did not ask for a morph.
+
+A group is lowered as an appearance with `members`, as written, so the player expands it.
+A `pan` is a step with `targets`, as a `zoom` is. The lowering follows the camera through a
+scene as far as it can know it: unknown at the start, since it may come from the scene
+before; set after a `zoom`; the whole view after a `transition`. A pan while the camera is
+known to show the whole view does nothing, and gives the warning `LCL-L002`.
 
 Every transition also carries its reduced form, which the player plays when the viewer or
 the system asks for reduced motion
@@ -598,6 +614,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups and pan: the schema of a group (`LCL-S013`), its members (`LCL-R007`), a group that holds itself or lists a member twice (`LCL-V004`, `LCL-V005`), and a pan with no camera (`LCL-L002`) ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | A document reports at most 100 diagnostics (`LCL-P017`). |
 | 2026-12-11 | The slow drags are explained: other work on the machine, not memory or V8 warming; transactions go to a worker ([the note](../verification/2026-12-11-the-slow-drags.md)). |
 | 2026-12-11 | The fuzzer of the whole compiler, and the rule that the same document gives the same bytes: hints break ties by name, and plan properties take the order of the schema ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)). |

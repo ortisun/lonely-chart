@@ -99,8 +99,9 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     let text = stdout(&output);
     assert!(text.contains("info[LCL-L001]"), "{text}");
     assert!(text.contains("warning[LCL-S011]"), "{text}");
+    assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 13 files: 0 errors, 1 warning, 1 info.\n"),
+        text.ends_with("Checked 15 files: 0 errors, 2 warnings, 1 info.\n"),
         "{text}"
     );
 }

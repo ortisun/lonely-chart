@@ -89,12 +89,24 @@ positions.
     ([the plan](../reference/plan.md)). Each step that has started is applied with its eased
     progress, from 0 at its start to 1 at its end; a step that has not started changes
     nothing. A reveal raises the presence of its targets, a move interpolates the place, a
-    zoom interpolates the camera, a state change crossfades the two texts.
-3.  **Transitions between views.** A morph interpolates the place and the size of every key
+    zoom interpolates the camera, a pan moves it at its scale, a state change crossfades the
+    two texts. A target that is a group stands for the group and every member it holds,
+    through the groups it holds. A move of a group takes the top-left corner of its
+    members' bounds, read where the members are when the move starts, to the point, and
+    gives each member the same offset.
+3.  **Where a camera goes.** A zoom and a pan go to where their targets are when they end,
+    so a camera that pans with the same duration and easing as a move follows the moving
+    target at every time, and a seek or a reverse gives the same camera. To know that place,
+    the runtime replays only the moves and transitions of the scene up to the end of the
+    step, from the entry state, and keeps the result by time. The camera stays inside the
+    view: a zoom's frame and a pan's middle are moved in when they would leave it, so a pan
+    after a zoom moves only along. A pan keeps the camera where it is while the camera shows
+    the whole view.
+4.  **Transitions between views.** A morph interpolates the place and the size of every key
     that both views show, and fades what only one of them shows. A crossfade fades the old
     view out and the new one in; a node of the old view that the new one also shows is drawn
     twice for that time, once under the key `<key>~before`, so that keys stay unique.
-4.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
+5.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
     lasts as long as the motion it replaces.
 
@@ -113,6 +125,13 @@ measured:
 *   **A label smaller than 6 pixels on the screen is not drawn,** because drawing labels is
     most of the cost of a frame of many nodes and such a label cannot be read.
 *   **A node wholly outside the camera is not drawn.**
+
+A group of the document draws its frame, when it has one, as a node of the shape `frame`:
+the bounds of its members' nodes with 20 units around them (`FRAME_PADDING`), with the
+rounded corners of the theme and the stroke of a connector, at the group's place in the list
+of appearances. Its opacity is never above the most visible of its members, so it is not
+drawn while every member is hidden. The outline and the keyboard cursor skip a frame, since
+its members are read and reached each in its place.
 
 A node's group is created once and kept while its key is in the frame. Its content is
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
@@ -417,6 +436,12 @@ dashed arrow is what keeps them complete: the test reads the exports of the engi
 refuses one that no specimen names, so a new object or animation cannot be added without
 its example.
 
+A golden presentation shows the capabilities of the language by playing them, so its tile
+also says which ones to look for: under its counts, a line such as "Uses groups, reveal,
+spotlight, move, zoom, pan, states of a component, morph, checkpoints.", read from its plan
+by `storyFeatures` (`packages/player/src/showroom/stories.ts`). A new action or key of the
+language that a golden presentation uses appears in that line.
+
 Three choices keep the page light. A tile records its timeline only when it comes within
 one screen of the viewport, so opening the page does not record every timeline. The browser
 calls back every tile that comes near in one task and recording is synchronous, so the page
@@ -496,6 +521,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Groups and pan: an action on a group acts on its members, a group draws its frame, a zoom and a pan go to where their targets are when they end and keep inside the view, and the showroom lists what each golden presentation uses ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The browser playthrough gives each test 60 seconds, so a busy machine no longer cuts it short. |
 | 2026-12-11 | The showroom records the tiles that come near one per task. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file. |

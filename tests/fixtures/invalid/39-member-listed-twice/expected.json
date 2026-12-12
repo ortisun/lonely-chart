@@ -1,0 +1,37 @@
+{
+  "summary": "A group that lists one member twice is an error that points at the first listing.",
+  "diagnostics": [
+    {
+      "code": "LCL-V005",
+      "severity": "error",
+      "message": "The group `layers` lists `transport` twice. Remove one of them.",
+      "span": {
+        "start": {
+          "line": 18,
+          "column": 52
+        },
+        "end": {
+          "line": 18,
+          "column": 61
+        },
+        "text": "transport"
+      },
+      "related": [
+        {
+          "message": "`transport` is first listed here.",
+          "span": {
+            "start": {
+              "line": 18,
+              "column": 32
+            },
+            "end": {
+              "line": 18,
+              "column": 41
+            },
+            "text": "transport"
+          }
+        }
+      ]
+    }
+  ]
+}

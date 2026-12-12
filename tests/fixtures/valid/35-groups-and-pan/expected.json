@@ -1,0 +1,4 @@
+{
+  "summary": "A group names appearances of its view by reference and acts as one thing: an action on it acts on its members, a group may hold a group, an appearance may belong to several groups, and `pan` moves the camera at its scale.",
+  "diagnostics": []
+}

@@ -25,7 +25,8 @@ export function outlineAt(index: PlanIndex, position: Position, options: StateOp
   for (const node of frame.nodes) {
     // A node a spotlight dims is still shown; one that is still appearing is not yet.
     const present = (state.shown[node.key] ?? 0) * (state.opacity[node.key] ?? 1);
-    if (present < 0.5 || node.shape === "connector") continue;
+    // A frame is not read: its members are, each in its place.
+    if (present < 0.5 || node.shape === "connector" || node.shape === "frame") continue;
     const name = nameOf(index, node.key) ?? node.labels.at(-1)?.text;
     if (name && !shown.includes(name)) shown.push(name);
   }
@@ -47,9 +48,14 @@ export function nameOf(index: PlanIndex, key: string): string | undefined {
   }
   const slash = key.indexOf("/");
   if (slash > 0) {
-    const appearance = index.appearance(key.slice(0, slash), key.slice(slash + 1));
+    const view = key.slice(0, slash);
+    const appearance = index.appearance(view, key.slice(slash + 1));
     const written = appearance?.properties["text"];
-    return typeof written === "string" && written !== "" ? written : undefined;
+    if (typeof written === "string" && written !== "") return written;
+    // A group is read as its members, which is what a viewer sees of it.
+    const members = index.members(view, key).map((member) => nameOf(index, member));
+    if (members.length > 0 && members.every((name) => name !== undefined)) return members.join(" and ");
+    return undefined;
   }
   return undefined;
 }
@@ -73,6 +79,8 @@ function describe(index: PlanIndex, step: Step, view: string | null): string {
       return `Moves ${names(index, step.targets, view)}.`;
     case "zoom":
       return step.targets.length === 0 ? "Shows the whole view." : `Zooms to ${names(index, step.targets, view)}.`;
+    case "pan":
+      return `Pans to ${names(index, step.targets, view)}.`;
     case "set-state": {
       const entity = index.resolve(step.target, view);
       return `${nameOf(index, entity) ?? step.target} becomes ${index.stateText(entity, step.state)}.`;

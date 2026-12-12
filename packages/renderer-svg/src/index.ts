@@ -298,14 +298,17 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     const kind = node.shape === "line" ? "connector" : node.shape;
     if (entry.shapeKind !== kind) {
       entry.shape?.remove();
-      entry.shape = kind === "rectangle" ? make("rect") : kind === "ellipse" ? make("ellipse") : kind === "connector" ? make("polyline") : null;
+      entry.shape = kind === "rectangle" || kind === "frame" ? make("rect") : kind === "ellipse" ? make("ellipse") : kind === "connector" ? make("polyline") : null;
       entry.shapeKind = kind;
       if (entry.shape) group.prepend(entry.shape);
     }
-    const stroke = node.focus ? theme.focus : (node.stroke ?? (connector ? theme.connector : theme.nodeStroke));
+    // The frame of a group draws in the line of a connector, so it reads as a boundary around
+    // nodes and not as a node of its own.
+    const quiet = connector || kind === "frame";
+    const stroke = node.focus ? theme.focus : (node.stroke ?? (quiet ? theme.connector : theme.nodeStroke));
     const strokeWidth = node.focus
       ? theme.focusStrokeWidth
-      : (node.strokeWidth ?? (connector ? theme.connectorStrokeWidth : theme.nodeStrokeWidth));
+      : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth : theme.nodeStrokeWidth));
     const shape = entry.shape;
     if (shape) {
       setAttribute(shape, "stroke", stroke);
@@ -315,6 +318,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "height", String(node.height));
         setAttribute(shape, "rx", String(theme.radius));
         setAttribute(shape, "fill", node.fill ?? theme.nodeFill);
+      } else if (kind === "frame") {
+        setAttribute(shape, "width", String(node.width));
+        setAttribute(shape, "height", String(node.height));
+        setAttribute(shape, "rx", String(theme.radius * 2));
+        // A frame is drawn over the members written before it, so it fills nothing by default.
+        setAttribute(shape, "fill", node.fill ?? "none");
       } else if (kind === "ellipse") {
         setAttribute(shape, "cx", String(node.width / 2));
         setAttribute(shape, "cy", String(node.height / 2));

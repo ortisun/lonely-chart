@@ -216,6 +216,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("entity", Type::Reference),
         optional("relation", Type::Reference),
         optional("id", Type::Identifier),
+        optional("members", Type::List(&Type::Reference)),
         optional("shape", Type::Choice(SHAPES)),
         optional("at", Type::Point),
         optional("size", Type::Size),
@@ -229,6 +230,13 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("connector", Type::Choice(CONNECTORS)),
     ],
 };
+
+/// The keys a group may have (design 6, section 8, change c): its name, its members, and the
+/// look of its frame. Its place and its size come from its members.
+pub const GROUP_KEYS: &[&str] = &["id", "members", "shape", "stroke", "stroke-width", "fill"];
+
+/// The one shape a group's frame takes.
+pub const GROUP_SHAPE: &str = "rectangle";
 
 pub static MERMAID: ObjectSchema = ObjectSchema {
     name: "view",
@@ -384,6 +392,15 @@ pub static ACTIONS: &[ActionSchema] = &[
         None,
         &[
             optional("target", Type::Targets),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "pan",
+        Some("target"),
+        &[
+            required("target", Type::Targets),
             optional("duration", Type::Duration),
             optional("easing", Type::Choice(EASINGS)),
         ],

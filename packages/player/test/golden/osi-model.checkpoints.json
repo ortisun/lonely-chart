@@ -196,6 +196,38 @@
    "background": null,
    "nodes": [
     {
+     "key": "hosts/sender-stack",
+     "shape": "frame",
+     "x": 140,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 1,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
+     "key": "hosts/receiver-stack",
+     "shape": "frame",
+     "x": 1380,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 1,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
      "key": "hosts/sender-label",
      "shape": "text",
      "x": 160,
@@ -563,6 +595,38 @@
    },
    "background": null,
    "nodes": [
+    {
+     "key": "hosts/sender-stack",
+     "shape": "frame",
+     "x": 140,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
+     "key": "hosts/receiver-stack",
+     "shape": "frame",
+     "x": 1380,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
     {
      "key": "hosts/sender-label",
      "shape": "text",
@@ -953,6 +1017,38 @@
    "background": null,
    "nodes": [
     {
+     "key": "hosts/sender-stack",
+     "shape": "frame",
+     "x": 140,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
+     "key": "hosts/receiver-stack",
+     "shape": "frame",
+     "x": 1380,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
      "key": "hosts/sender-label",
      "shape": "text",
      "x": 160,
@@ -1330,7 +1426,7 @@
   }
  },
  {
-  "checkpoint": "across-the-cable at 2300 ms (across-the-cable)",
+  "checkpoint": "across-the-cable at 3500 ms (across-the-cable)",
   "frame": {
    "view": "hosts",
    "camera": {
@@ -1341,6 +1437,38 @@
    },
    "background": null,
    "nodes": [
+    {
+     "key": "hosts/sender-stack",
+     "shape": "frame",
+     "x": 140,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
+     "key": "hosts/receiver-stack",
+     "shape": "frame",
+     "x": 1380,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
     {
      "key": "hosts/sender-label",
      "shape": "text",
@@ -1730,6 +1858,38 @@
    },
    "background": null,
    "nodes": [
+    {
+     "key": "hosts/sender-stack",
+     "shape": "frame",
+     "x": 140,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
+    {
+     "key": "hosts/receiver-stack",
+     "shape": "frame",
+     "x": 1380,
+     "y": 130,
+     "width": 400,
+     "height": 790,
+     "points": [],
+     "rotate": 0,
+     "labels": [],
+     "opacity": 0.5,
+     "focus": false,
+     "fill": null,
+     "stroke": null,
+     "strokeWidth": null
+    },
     {
      "key": "hosts/sender-label",
      "shape": "text",

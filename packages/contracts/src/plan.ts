@@ -76,6 +76,13 @@ export type Step1 =
       targets: string[];
     }
   | {
+      action: "pan";
+      /**
+       * What the camera moves to.
+       */
+      targets: string[];
+    }
+  | {
       action: "transition";
       /**
        * How the change is drawn.
@@ -431,6 +438,11 @@ export interface Appearance {
    * The entity it shows, if any.
    */
   entity?: string | null;
+  /**
+   * For a group, the names of its members in the order written: references to other
+   * appearances of the same view (design 6). Absent for every other appearance.
+   */
+  members?: string[] | null;
   /**
    * The name a reference gives it after the view's identifier and a slash: its own `id`,
    * otherwise its entity, otherwise its relation.

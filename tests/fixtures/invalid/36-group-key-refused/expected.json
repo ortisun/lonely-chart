@@ -1,0 +1,40 @@
+{
+  "summary": "A group takes its place and its size from its members, and its frame is a rectangle, so a key of a shown appearance such as `at`, and a shape other than `rectangle`, are errors.",
+  "diagnostics": [
+    {
+      "code": "LCL-S013",
+      "severity": "error",
+      "message": "A group takes its place and its size from its members, so it has no `at`. Remove the key, or give it to the members.",
+      "span": {
+        "start": {
+          "line": 19,
+          "column": 53
+        },
+        "end": {
+          "line": 19,
+          "column": 55
+        },
+        "text": "at"
+      }
+    },
+    {
+      "code": "LCL-S013",
+      "severity": "error",
+      "message": "The frame of a group is a rectangle, so its `shape` cannot be `ellipse`.",
+      "span": {
+        "start": {
+          "line": 19,
+          "column": 74
+        },
+        "end": {
+          "line": 19,
+          "column": 81
+        },
+        "text": "ellipse"
+      },
+      "fix": {
+        "replacement": "rectangle"
+      }
+    }
+  ]
+}
