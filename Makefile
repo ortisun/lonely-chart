@@ -5,12 +5,12 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm docs rustdoc docs-follow fixtures content assets hooks
+.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content assets hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-check: fmt-check lint test licenses docs rustdoc docs-follow showroom-follow fixtures content assets ## Run every check of continuous integration
+check: fmt-check lint test licenses actions docs rustdoc docs-follow showroom-follow fixtures content assets ## Run every check of continuous integration
 
 fmt: ## Format the Rust code
 	cargo fmt --all
@@ -46,6 +46,9 @@ test-typescript:
 	pnpm -s typecheck
 	pnpm -s test
 	pnpm -s showroom
+
+actions: ## Check that every action of the workflows is pinned by the hash of a commit
+	uv run python tools/check_actions.py
 
 licenses: licenses-npm ## Check the licenses of the Rust and npm dependencies, and the advisories and sources of the Rust ones
 	cargo deny check
