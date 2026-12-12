@@ -222,6 +222,7 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 | `durationMs` | integer | How long it lasts. 500 when the document names no duration |
 | `easing` | string | `linear`, `ease-in`, `ease-out` or `ease-in-out`. When the document names none: `ease-out` for what enters, `ease-in` for what leaves, `ease-in-out` for what moves or changes |
 | `action` | string | The name of the action, which says which other keys the step has |
+| `source` | string, null or absent | The path of the action of the document that wrote the step, as a [transaction](compiler.md#a-transaction) names it: `stories/main/scenes/two-hosts/actions/#2`, or `stories/main/scenes/two-hosts/actions/#3/together/#1` inside a group written as a list, `.../together/actions/#1` inside one written with `actions`. The compiler always writes it; a step that no text wrote, such as one an engine timeline stages, has none. The studio finds with it the action to change |
 
 ### The actions
 
@@ -266,6 +267,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `source` of a step: the path of the action that wrote it. |
 | 2026-12-12 | `repositories` and `evidence` of the file, and `evidence` of an entity and a relation ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | `size` of a view and `part` of an appearance, the drawing of a Mermaid file ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | `route` of an appearance, the points of a connector between two laid-out boxes ([the note](../verification/2026-12-12-connector-routing.md)). |

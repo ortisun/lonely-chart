@@ -146,6 +146,64 @@ fn actions_run_one_after_another_and_together_at_once() {
         ("middle", 1_500)
     );
     assert_eq!(scene.duration_ms, 2_000);
+    // Each step names the action of the text that wrote it, a `wait` writing none.
+    let sources: Vec<&str> = scene
+        .steps
+        .iter()
+        .filter_map(|step| step.source.as_deref())
+        .collect();
+    assert_eq!(
+        sources,
+        [
+            "stories/main/scenes/one/actions/#1",
+            "stories/main/scenes/one/actions/#2/together/#1",
+            "stories/main/scenes/one/actions/#2/together/#2/then/#2",
+            "stories/main/scenes/one/actions/#4",
+        ]
+    );
+}
+
+#[test]
+fn the_source_of_every_step_of_every_valid_fixture_and_golden_presentation_locates_its_action() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let folders = ["tests/fixtures/valid", "examples/golden"]
+        .iter()
+        .flat_map(|root| std::fs::read_dir(repository.join(root)).expect("the folder exists"));
+    let mut steps = 0;
+    for folder in folders {
+        let folder = folder.expect("an entry").path();
+        let Ok(source) = std::fs::read_to_string(folder.join("document.lcl")) else {
+            continue;
+        };
+        let Some(plan) = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone())).plan
+        else {
+            continue;
+        };
+        let session = lcl::transaction::Session::open(&source, None);
+        for scene in plan.stories.iter().flat_map(|story| &story.scenes) {
+            for step in &scene.steps {
+                let path = step
+                    .source
+                    .as_deref()
+                    .expect("the compiler names every source");
+                let span = session
+                    .locate(path)
+                    .unwrap_or_else(|| panic!("{}: {path} locates nothing", folder.display()));
+                let written = &source[span.start..span.end];
+                let name = serde_json::to_value(step).expect("a step is JSON")["action"]
+                    .as_str()
+                    .expect("an action has a name")
+                    .to_owned();
+                assert!(
+                    written.contains(&name) || written.contains("transition"),
+                    "{}: {path} is `{written}`, not a `{name}`",
+                    folder.display()
+                );
+                steps += 1;
+            }
+        }
+    }
+    assert!(steps > 200, "only {steps} steps were checked");
 }
 
 #[test]

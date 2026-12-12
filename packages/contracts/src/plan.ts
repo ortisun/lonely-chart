@@ -17,6 +17,14 @@ export type Step = {
    */
   easing: "linear" | "ease-in" | "ease-out" | "ease-in-out";
   /**
+   * The path of the action of the document that wrote this step, as a transaction names
+   * it: `stories/main/scenes/two-hosts/actions/#2`, or
+   * `stories/main/scenes/two-hosts/actions/#3/together/actions/#1` inside a group. The
+   * compiler always gives it; a step that no text wrote, such as one an engine timeline
+   * stages, has none.
+   */
+  source?: string | null;
+  /**
    * The time the action starts, from the start of the scene, in milliseconds.
    */
   startMs: number;

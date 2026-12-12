@@ -513,3 +513,13 @@ Each is one branch, with its test or fixture first.
     says the view the scene starts in. "In this scene" (decision 21) waits for the plan to say
     which action of the text wrote each step. The studio's script grew by 7,691 bytes, 2,314
     with gzip.
+*   **2026-12-12.** The plan says which action of the text wrote each step: a step's
+    `source` is the path of its action, as a transaction names it, the same path `locate`
+    finds, so the studio needs no second walk of the text. The path follows the way a group
+    is written, `together/#1` for the list alone and `together/actions/#1` with the key, since
+    a transaction must name what the text holds. It is optional in the schema because the
+    animation engine stages steps that no text wrote; the compiler always writes it. A test
+    locates the source of every step of every valid fixture and golden presentation, 232
+    steps, and finds there the action of the step's name. This opens "In this scene"
+    (decision 21) and the second half of decision 14, a drag that changes the `to` of the
+    `move` that placed a box.

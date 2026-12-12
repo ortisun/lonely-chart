@@ -474,6 +474,12 @@ pub struct Step {
     /// `action` for its name.
     #[serde(flatten)]
     pub action: Action,
+    /// The path of the action of the document that wrote this step, as a transaction names
+    /// it: `stories/main/scenes/two-hosts/actions/#2`, or
+    /// `stories/main/scenes/two-hosts/actions/#3/together/actions/#1` inside a group. The
+    /// compiler always gives it; a step that no text wrote, such as one an engine timeline
+    /// stages, has none.
+    pub source: Option<String>,
 }
 
 /// How an action moves through its duration.
@@ -898,6 +904,19 @@ struct Written<'a> {
 
 impl<'a> Written<'a> {
     /// A field of the action. The short form, such as `reveal: pod`, fills one field.
+    /// The path of the list of actions of a group whose own path is `path`: under its key
+    /// `actions` when it is written as a mapping, the group itself when it is written as the
+    /// list alone. An empty `path` stays empty.
+    fn list_path(&self, path: &str) -> String {
+        if path.is_empty() {
+            String::new()
+        } else if matches!(self.value.kind, NodeKind::Mapping { .. }) {
+            format!("{path}/{}/actions", self.name)
+        } else {
+            format!("{path}/{}", self.name)
+        }
+    }
+
     fn field(&self, key: &str) -> Option<&'a Node> {
         if matches!(self.value.kind, NodeKind::Mapping { .. }) {
             self.value.get(key)
@@ -1246,7 +1265,11 @@ impl<'a> Lowering<'a> {
             .iter()
             .enumerate()
             .filter_map(|(at, scene)| {
-                let timeline = self.scene(scene, entry[at], true);
+                let actions = format!(
+                    "stories/{id}/scenes/{}/actions",
+                    crate::transaction::segment_of(scene, at)
+                );
+                let timeline = self.scene(scene, entry[at], true, &actions);
                 // A scene that names its view starts in it; another starts where it is entered.
                 let start = text(scene, "view").map_or(entry[at], Known::View);
                 Some(Scene {
@@ -1288,14 +1311,20 @@ impl<'a> Lowering<'a> {
             Known::Nothing,
             Known::Unknown,
             &Known::Unknown,
-            |at, &entered| self.scene(&scenes[at], entered, false).view,
+            |at, &entered| self.scene(&scenes[at], entered, false, "").view,
             |&a, &b| a.merge(b),
         )
     }
 
-    /// Lay out the actions of a scene from the view it is entered in. With `report`, the
-    /// diagnostics of the pass are kept.
-    fn scene(&mut self, scene: &'a Node, entered: Known<'a>, report: bool) -> Timeline<'a> {
+    /// Lay out the actions of a scene from the view it is entered in, each step naming the
+    /// path of its action under `actions`. With `report`, the diagnostics of the pass are kept.
+    fn scene(
+        &mut self,
+        scene: &'a Node,
+        entered: Known<'a>,
+        report: bool,
+        actions: &str,
+    ) -> Timeline<'a> {
         let view = text(scene, "view").map_or(entered, Known::View);
         let mut timeline = Timeline {
             steps: Vec::new(),
@@ -1304,30 +1333,37 @@ impl<'a> Lowering<'a> {
             end_ms: 0,
             camera: None,
         };
-        timeline.end_ms = self.sequence(list(scene, "actions"), 0, &mut timeline, report);
+        timeline.end_ms = self.sequence(list(scene, "actions"), 0, &mut timeline, report, actions);
         timeline
     }
 
-    /// Lay out actions one after another from `start`, and return the time they end.
+    /// Lay out actions one after another from `start`, and return the time they end. `path`
+    /// is the path of the list that holds them.
     fn sequence(
         &mut self,
         actions: &'a [Node],
         start: u32,
         timeline: &mut Timeline<'a>,
         report: bool,
+        path: &str,
     ) -> u32 {
-        actions.iter().fold(start, |at, action| {
-            self.action(action, at, timeline, report)
-        })
+        actions
+            .iter()
+            .enumerate()
+            .fold(start, |at, (index, action)| {
+                let item = item_path(path, action, index);
+                self.action(action, at, timeline, report, &item)
+            })
     }
 
-    /// Lay out one action at `start`, and return the time it ends.
+    /// Lay out one action at `start`, whose path is `path`, and return the time it ends.
     fn action(
         &mut self,
         action: &'a Node,
         start: u32,
         timeline: &mut Timeline<'a>,
         report: bool,
+        path: &str,
     ) -> u32 {
         let Some(entry) = action.entries().and_then(<[_]>::first) else {
             return start;
@@ -1349,16 +1385,22 @@ impl<'a> Lowering<'a> {
             }
             "together" => {
                 let children = written.field("actions").and_then(Node::items);
+                let list = written.list_path(path);
                 children
                     .unwrap_or_default()
                     .iter()
-                    .map(|child| self.action(child, start, timeline, report))
+                    .enumerate()
+                    .map(|(index, child)| {
+                        let item = item_path(&list, child, index);
+                        self.action(child, start, timeline, report, &item)
+                    })
                     .max()
                     .unwrap_or(start)
             }
             "then" => {
                 let children = written.field("actions").and_then(Node::items);
-                self.sequence(children.unwrap_or_default(), start, timeline, report)
+                let list = written.list_path(path);
+                self.sequence(children.unwrap_or_default(), start, timeline, report, &list)
             }
             _ => {
                 let Some((action, by_direction)) = self.step(&written, timeline, report) else {
@@ -1370,6 +1412,7 @@ impl<'a> Lowering<'a> {
                     duration_ms,
                     easing: written.easing().unwrap_or(by_direction),
                     action,
+                    source: (!path.is_empty()).then(|| path.to_owned()),
                 });
                 start.saturating_add(duration_ms)
             }
@@ -1493,6 +1536,16 @@ impl<'a> Lowering<'a> {
             ));
         }
         transition(from, to, Effect::Crossfade, matched)
+    }
+}
+
+/// The path of an item of the list at `list`, named by the rule of transactions: an empty
+/// `list` stays empty, for a layout whose steps are not kept.
+fn item_path(list: &str, item: &Node, index: usize) -> String {
+    if list.is_empty() {
+        String::new()
+    } else {
+        format!("{list}/{}", crate::transaction::segment_of(item, index))
     }
 }
 
