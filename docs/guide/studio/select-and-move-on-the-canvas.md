@@ -164,6 +164,24 @@ eight things, one more than a viewer takes in at once:
 Ctrl C then copied the copy, the system's clipboard held its line, and Ctrl V added
 `transport-3` 20 units further. Two Ctrl Z gave back the golden file byte for byte.
 
+## Group and ungroup
+
+With two boxes or more selected, press **Ctrl G**, or **Cmd G** on a Mac. A frame is drawn
+around them, and the code gains a group written before its first member and a reveal of it
+at the end of the scene. **Ctrl Shift G** on a group's frame takes it apart: the group goes,
+and every reveal, hide, spotlight, zoom, pan or fade that named it names its members.
+
+In this run, selecting **5 Session**, then **4 Transport** with Shift, and pressing Cmd G
+added line 46, `{id: group, members: [session, transport], shape: rectangle}`, which the code
+showed, and the status line said "Grouped Session and Transport as group." The top bar still
+said **No problems**:
+
+![The studio after Cmd G on 5 Session and 4 Transport: a rounded frame stands around the two layers, selected; line 46 of the code, highlighted, reads id: group, members: [session, transport], shape: rectangle](../../assets/studio/group-light.jpg)
+
+Cmd Shift G took it apart, selecting the two layers, and two Cmd Z gave back the golden file
+byte for byte. A group that a `move` of a scene moves as one block is not taken apart: change
+the move in the code first.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -188,8 +206,8 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No grouping, connecting, snapping or guides yet.** Those, the grid of 20 units and the
-    guides to other boxes arrive with the next branches of the canvas tools
+*   **No connecting, editing text, snapping or guides yet.** Those, the grid of 20 units and
+    the guides to other boxes arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
@@ -224,6 +242,7 @@ turn took 0.20 milliseconds (median of 30)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Group and ungroup, from a run in Chrome |
 | 2026-12-12 | Duplicate, copy and paste, from a run in Chrome |
 | 2026-12-12 | Delete what is selected, from a run in Chrome |
 | 2026-12-12 | Turn with the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |

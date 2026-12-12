@@ -261,6 +261,22 @@ paste is one transaction with `keepValid`, one entry of the history, origin `can
 copies are selected and the code shows the first. The reveal may bring a warning, such as
 [`LCL-D004`](diagnostics.md#lcl-d004-a-scene-shows-too-many-new-things) when the scene then reveals more than seven things.
 
+## The group
+
+While the canvas has the focus, Ctrl or Cmd with **G** groups what is selected, and with
+**Shift G** takes the group selected apart (`apps/studio/src/group.ts`, tested by
+`apps/studio/test/group.test.ts` and `apps/studio/test/shell.test.tsx`).
+
+| Keys | What happens |
+|---|---|
+| Ctrl G, two boxes or more selected | One transaction adds `{id: group, members: [...], shape: rectangle}`, named `group` or the first free `group-<n>`, written before its first member so its frame is drawn under them ([design 6](../architecture/designs/06-groups-and-pan.md)), and a `reveal` of it at the end of the scene on screen, since a frame is drawn only once revealed. The group is selected. "Grouped <titles> as <name>." |
+| Ctrl Shift G, one group selected | The group is removed, and every place that named it names its members instead: a target of `reveal`, `hide`, `spotlight`, `zoom`, `pan` or `fade`, which stand for a group and its members alike, and the `members` of a group around it. A single target becomes a list; a target written with its view keeps it. The members are selected. "Ungrouped <name>: <titles>." |
+
+An ungroup is refused when a `move` names the group, since a move takes it as one block and
+its `to` is the corner of the members' bounds: "A move of a scene takes this group as one
+block. Change that move in the code first." A connector is not grouped. Both edits use
+`keepValid`, and each is one entry of the history, origin `canvas`.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -299,6 +315,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Delete, Backspace | On the canvas, with a selection | Delete it, with the connectors that join a box |
 | Ctrl C, Ctrl X, Ctrl D, Cmd on a Mac | On the canvas, with a selection | Copy it, cut it, duplicate it |
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
+| Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -312,9 +329,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes, turns, deletes, copies, pastes and duplicates;
-    grouping, connecting, snapping, guides and the other tools of design 2, decision 3,
-    arrive with the next branches of build step 7.
+*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates and
+    groups; connecting, editing text, snapping, guides and the other tools of design 2,
+    decision 3, arrive with the next branches of build step 7.
+*   An ungroup keeps the `reveal` that a group added: it then reveals the members again,
+    which changes nothing a viewer sees.
 *   A paste reads only the studio's own copy, not text put on the system's clipboard by
     another program, and copies no connector between the boxes it copies.
 *   Delete removes appearances, never entities: an entity no view shows stays in the model
@@ -331,6 +350,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The group: Ctrl G and Ctrl Shift G |
 | 2026-12-12 | The copy and the paste: Ctrl C, X, V and D on the canvas |
 | 2026-12-12 | The delete: Delete and Backspace remove appearances and the connectors that join them, refused with the compiler's reason when the document would break |
 | 2026-12-12 | The turn: a round handle turns one box selected, Shift snapping to 15 degrees |

@@ -622,6 +622,72 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).not.toContain("{entity: sender, shape");
   });
 
+  test("Ctrl G groups the boxes selected, revealed at the end of the scene; Ctrl Shift G takes the group apart", async () => {
+    vi.useFakeTimers();
+    const pair = [
+      "lcl: 1.0",
+      "document: {id: g, title: G, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "      - {id: b, shape: rectangle, at: [100, 300], size: [200, 100], text: B}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See the pair.}",
+      "    scenes:",
+      "      - id: only",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - reveal: [a, b]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: pair }).fetcher);
+    await settle();
+    const pick = async (key: string, shift: boolean) =>
+      act(async () => {
+        const target = host.querySelector(`[data-key='${key}']`);
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100, shiftKey: shift };
+        target?.dispatchEvent(new PointerEvent("pointerdown", at));
+        target?.dispatchEvent(new PointerEvent("pointerup", at));
+      });
+    await pick("v/a", false);
+    await pick("v/b", true);
+    await settle();
+    await chord("g");
+    await settle();
+    const grouped = codeView().state.doc.toString();
+    expect(grouped).toContain("      - {id: group, members: [a, b], shape: rectangle}\n      - {id: a,");
+    expect(grouped).toContain("          - reveal: group\n");
+    expect(said()).toBe("Grouped A and B as group.");
+    const cursor = codeView().state.selection.main;
+    expect(codeView().state.doc.sliceString(cursor.from, cursor.to)).toBe("{id: group, members: [a, b], shape: rectangle}");
+    expect(host.querySelector("[data-key='v/group']")).not.toBeNull();
+    expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(1);
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "G", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    const apart = codeView().state.doc.toString();
+    expect(apart).not.toContain("members");
+    expect(apart).toContain("          - reveal: [a, b]\n          - reveal: [a, b]\n");
+    expect(said()).toBe("Ungrouped group: A and B.");
+    expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(2);
+    // Two steps of undo give back the first text.
+    for (const _ of [1, 2]) {
+      await act(async () => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+      });
+      await settle();
+    }
+    expect(codeView().state.doc.toString()).toBe(pair);
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
