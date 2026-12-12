@@ -36,7 +36,7 @@ fn every_edit_undone_gives_back_the_first_bytes() {
     );
     for path in documents {
         let source = std::fs::read_to_string(&path).expect("UTF-8 text");
-        let (steps, end) = rehearsal::rehearse(&source, &[]);
+        let (steps, end) = rehearsal::rehearse(&source, &[], &[]);
         assert_eq!(end, source, "{}", path.display());
         assert!(steps.len() >= 8, "{}", path.display());
     }
@@ -48,7 +48,7 @@ fn a_valid_document_takes_every_edit_and_refuses_a_path_while_it_does_not_parse(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/golden/osi-model/document.lcl"),
     )
     .expect("the OSI Model");
-    let (steps, _) = rehearsal::rehearse(&source, &[]);
+    let (steps, _) = rehearsal::rehearse(&source, &[], &[]);
     let answer = |at: usize| -> serde_json::Value {
         serde_json::from_str(steps[at]["answer"].as_str().expect("an answer")).expect("JSON")
     };

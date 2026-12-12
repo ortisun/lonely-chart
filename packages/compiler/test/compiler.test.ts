@@ -15,10 +15,10 @@ beforeAll(async () => {
 describe("the compiler in WebAssembly", () => {
   test("gives the native answer on every fixture and on the OSI Model", () => {
     const documents = inject("documents");
-    // The 49 fixtures and the OSI Model.
-    expect(documents).toHaveLength(50);
+    // The 59 fixtures and the OSI Model.
+    expect(documents).toHaveLength(60);
     for (const document of documents) {
-      const compiled = compiler.compile(document.source, document.files);
+      const compiled = compiler.compile(document.source, document.files, document.texts);
       expect(compiled, document.path).toStrictEqual(JSON.parse(document.native.compile));
       expect(compiler.format(document.source), document.path).toStrictEqual(JSON.parse(document.native.format));
     }
@@ -55,6 +55,18 @@ describe("the compiler in WebAssembly", () => {
     expect(missing.diagnostics.map((diagnostic) => diagnostic.code)).toContain("LCL-R004");
   });
 
+  test("draws a Mermaid view from the text the browser gives, and says when it has none", () => {
+    const fixture = inject("documents").find((document) => document.path.includes("11-mermaid-view"));
+    if (!fixture) throw new Error("no fixture 11");
+    const drawn = compiler.compile(fixture.source, fixture.files, fixture.texts);
+    expect(drawn.diagnostics).toEqual([]);
+    const parts = drawn.plan?.views[0]?.appearances.map((appearance) => appearance.part?.address);
+    expect(parts).toContain("request>validation");
+    const unread = compiler.compile(fixture.source, fixture.files);
+    expect(unread.diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.severity])).toEqual([["LCL-R042", "warning"]]);
+    expect(unread.plan).not.toBeNull();
+  });
+
   test("formats a document, or gives the errors that prevent it", () => {
     expect(compiler.format("lcl:   1.0\n")).toStrictEqual({ text: "lcl: 1.0\n", diagnostics: [] });
     const refused = compiler.format("lcl: 1.0\ndocument:\n\tid: x\n");
@@ -68,7 +80,7 @@ describe("the compiler in WebAssembly", () => {
         const native: unknown = JSON.parse(step.answer);
         const answer =
           step.kind === "open"
-            ? compiler.open(document.source, document.files)
+            ? compiler.open(document.source, document.files, document.texts)
             : step.kind === "apply"
               ? compiler.apply(JSON.parse(step.input) as TransactionInput)
               : step.kind === "locate"

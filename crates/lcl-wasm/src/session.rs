@@ -156,6 +156,7 @@ pub struct PathAt {
 pub struct Editing {
     session: Session,
     files: Vec<String>,
+    texts: Vec<(String, String)>,
 }
 
 impl Editing {
@@ -163,11 +164,45 @@ impl Editing {
     /// answer of [`crate::compile()`] for the document.
     #[must_use]
     pub fn open(source: &str, files: &[&str]) -> (Self, String) {
+        Self::open_with(source, files, &[])
+    }
+
+    /// Open a document as [`Editing::open`] does, with the texts of some of its files, as
+    /// [`crate::compile_with()`] takes them. Every transaction reads the same texts.
+    ///
+    /// ```
+    /// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: flow\n    kind: mermaid\n    source: flow.mmd\n";
+    /// let (_, opened) = lcl_wasm::Editing::open_with(source, &["flow.mmd"], &[("flow.mmd", "flowchart LR\n  a --> b\n")]);
+    /// assert!(opened.starts_with("{\"diagnostics\":[],"));
+    /// ```
+    #[must_use]
+    pub fn open_with(source: &str, files: &[&str], texts: &[(&str, &str)]) -> (Self, String) {
         let files: Vec<String> = files.iter().map(|&file| file.to_owned()).collect();
+        let texts: Vec<(String, String)> = texts
+            .iter()
+            .map(|&(path, text)| (path.to_owned(), text.to_owned()))
+            .collect();
         let listed: Vec<&str> = files.iter().map(String::as_str).collect();
-        let session = Session::open(source, Some(&Files(&listed)));
-        let answer = crate::compile(source, &listed);
-        (Self { session, files }, answer)
+        let given: Vec<(&str, &str)> = texts
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let session = Session::open(
+            source,
+            Some(&Files {
+                paths: &listed,
+                texts: &given,
+            }),
+        );
+        let answer = crate::compile_with(source, &listed, &given);
+        (
+            Self {
+                session,
+                files,
+                texts,
+            },
+            answer,
+        )
     }
 
     /// The text of the document as it is now.
@@ -198,11 +233,20 @@ impl Editing {
             utf16: true,
         };
         let listed: Vec<&str> = self.files.iter().map(String::as_str).collect();
+        let given: Vec<(&str, &str)> = self
+            .texts
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
         let transaction = Transaction::new(input.operations);
-        let applied = match self
-            .session
-            .apply(&transaction, options, Some(&Files(&listed)))
-        {
+        let applied = match self.session.apply(
+            &transaction,
+            options,
+            Some(&Files {
+                paths: &listed,
+                texts: &given,
+            }),
+        ) {
             Ok(applied) => applied,
             Err(refusal) => {
                 return refused(Refused {

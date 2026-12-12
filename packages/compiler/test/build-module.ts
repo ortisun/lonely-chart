@@ -30,6 +30,8 @@ export interface Document {
   path: string;
   source: string;
   files: string[];
+  /** The texts of the files a view draws, the Mermaid files, as a studio gives them. */
+  texts: Record<string, string>;
   native: Native;
 }
 
@@ -73,13 +75,32 @@ export default function setup(project: TestProject): void {
   ) as Record<string, Native>;
   const documents = paths.map((path) => {
     const folder = join(repository, path, "..");
+    const files = filesUnder(folder);
     return {
       path,
       source: readFileSync(join(repository, path), "utf8"),
-      files: filesUnder(folder),
+      files,
+      texts: textsOf(folder, files),
       native: native[path] as Native,
     };
   });
   project.provide("compilerModule", module);
   project.provide("documents", documents);
+}
+
+/**
+ * The texts of the Mermaid files under a folder, as a studio gives them: a file that does not
+ * decode as UTF-8 is left out, since a string cannot hold it, so its view says it was not read.
+ */
+function textsOf(folder: string, files: readonly string[]): Record<string, string> {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const texts: Record<string, string> = {};
+  for (const file of files.filter((name) => name.toLowerCase().endsWith(".mmd"))) {
+    try {
+      texts[file] = decoder.decode(readFileSync(join(folder, file)));
+    } catch {
+      // Not UTF-8: given as a path only.
+    }
+  }
+  return texts;
 }
