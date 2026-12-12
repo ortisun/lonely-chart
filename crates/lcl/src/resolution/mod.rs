@@ -495,10 +495,52 @@ impl<'a> Resolver<'a> {
                     self.bind(relation, &[Kind::Relation], "relation");
                 }
             }
+            self.members(view);
         }
         for story in list(root, "stories") {
             for scene in list(story, "scenes") {
                 self.scene(scene);
+            }
+        }
+    }
+
+    /// Bind the members of each group of a view. A member names an appearance of the same
+    /// view: its own `id`, or the entity or the relation it shows (`LCL-R007` otherwise).
+    fn members(&mut self, view: &Node) {
+        let appearances = list(view, "appearances");
+        let view_id = text(view, "id").map(|(id, _)| id);
+        let shown: Vec<&str> = appearances
+            .iter()
+            .flat_map(|appearance| ["id", "entity", "relation"].map(|key| text(appearance, key)))
+            .flatten()
+            .map(|(name, _)| name)
+            .collect();
+        for appearance in appearances {
+            let Some(group) = text(appearance, "id").map(|(id, _)| id) else {
+                continue;
+            };
+            for member in list(appearance, "members") {
+                self.bind(member, SHOWN, "members");
+                let Some(scalar) = member.scalar() else {
+                    continue;
+                };
+                let reference = scalar.value.as_str();
+                let (other_view, name) = match reference.split_once('/') {
+                    Some((view, name)) => (Some(view), name),
+                    None => (None, reference),
+                };
+                let known = self.names.contains_key(name) && !self.duplicated.contains(&name);
+                let elsewhere = other_view.is_some_and(|other| Some(other) != view_id);
+                if known && (elsewhere || !shown.contains(&name)) {
+                    let view_name = view_id.unwrap_or("this view");
+                    self.diagnostics.push(Diagnostic::error(
+                        "LCL-R007",
+                        member.span,
+                        format!(
+                            "The view `{view_name}` does not show `{name}`, so its group `{group}` cannot hold it. A group holds appearances of its own view."
+                        ),
+                    ));
+                }
             }
         }
     }
@@ -533,7 +575,7 @@ impl<'a> Resolver<'a> {
             let value = &entry.value;
             let full = matches!(value.kind, NodeKind::Mapping { .. });
             match name {
-                "reveal" | "hide" | "spotlight" | "fade" | "move" | "zoom" => {
+                "reveal" | "hide" | "spotlight" | "fade" | "move" | "zoom" | "pan" => {
                     let target = if full {
                         value.get("target")
                     } else {

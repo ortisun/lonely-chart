@@ -1,0 +1,22 @@
+lcl: 1.0
+document:
+  id: member-outside-the-view
+  title: A group that holds what another view shows
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: upper
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+  - id: lower
+    kind: canvas
+    appearances:
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      # The view `lower` does not show the transport layer, so its group cannot hold it.
+      - {id: layers, members: [network, transport]}

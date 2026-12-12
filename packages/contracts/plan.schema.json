@@ -52,6 +52,16 @@
             "null"
           ]
         },
+        "members": {
+          "description": "For a group, the names of its members in the order written: references to other\nappearances of the same view (design 6). Absent for every other appearance.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "name": {
           "description": "The name a reference gives it after the view's identifier and a slash: its own `id`,\notherwise its entity, otherwise its relation.",
           "type": "string"
@@ -600,7 +610,7 @@
           ]
         },
         {
-          "description": "Move the camera to frame the targets, or the whole view when there are none.",
+          "description": "Move the camera to frame the targets, or the whole view when there are none, framing\nthem where they are when the zoom ends.",
           "type": "object",
           "properties": {
             "action": {
@@ -609,6 +619,27 @@
             },
             "targets": {
               "description": "What the camera frames.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action",
+            "targets"
+          ]
+        },
+        {
+          "description": "Move the camera at the scale it has, so that its middle goes to the middle of the\ntargets where they are when the pan ends, kept inside the view (design 6).",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "pan"
+            },
+            "targets": {
+              "description": "What the camera moves to.",
               "type": "array",
               "items": {
                 "type": "string"

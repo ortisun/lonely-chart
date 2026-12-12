@@ -21,8 +21,8 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found.sort();
     assert_eq!(
         found.len(),
-        34,
-        "design 3 lists 30 fixtures, and the imports added four"
+        40,
+        "design 3 lists 30 fixtures, the imports added four, and groups and pan six"
     );
     found
 }

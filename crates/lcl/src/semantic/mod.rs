@@ -1,10 +1,10 @@
 //! The semantic stage: what holds across a document once its references are bound (codes
 //! `LCL-V...`).
 //!
-//! Three things are checked. A `set-state` asks a component only for a transition it
+//! Four things are checked. A `set-state` asks a component only for a transition it
 //! declares, when the state before the action is known when compiling. Derived signals do
 //! not read each other in a circle. Every scene of a story can be reached from its first
-//! scene. The stage runs only on a document with no parse, schema or resolution error.
+//! scene. A group lists each member once and does not hold itself. The stage runs only on a document with no parse, schema or resolution error.
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  signals:\n    - id: width\n      value: =height * 2\n    - id: height\n      value: =width / 2\n";
@@ -25,6 +25,9 @@ use crate::syntax::{Node, NodeKind, SyntaxTree};
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     signals(&tree.root, &mut diagnostics);
+    for view in list(&tree.root, "views") {
+        groups(view, &mut diagnostics);
+    }
     let imported = library::imported(&tree.root);
     let components = components(&tree.root, &imported);
     let entities = entities(&tree.root, &components);
@@ -42,6 +45,106 @@ fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
 
 fn text<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
     Some(node.get(key)?.scalar()?.value.as_str())
+}
+
+// ---------------------------------------------------------------------- groups
+
+/// The groups of a view, in the order written: each one's name, the span of its name, and
+/// its members with their spans, a reference through the view such as `hosts/sender` read as
+/// its name.
+fn groups_of(view: &Node) -> Vec<(&str, Span, Vec<(&str, Span)>)> {
+    list(view, "appearances")
+        .iter()
+        .filter(|appearance| appearance.get("members").is_some())
+        .filter_map(|appearance| {
+            let id = appearance.get("id")?;
+            let members = list(appearance, "members")
+                .iter()
+                .filter_map(|member| {
+                    let name = member.scalar()?.value.as_str();
+                    Some((name.rsplit('/').next().unwrap_or(name), member.span))
+                })
+                .collect();
+            Some((id.scalar()?.value.as_str(), id.span, members))
+        })
+        .collect()
+}
+
+/// A member listed twice in one group (`LCL-V005`), and a group that holds itself, directly
+/// or through other groups (`LCL-V004`), which no action could expand to an end.
+fn groups(view: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    let groups = groups_of(view);
+    for (group, _, members) in &groups {
+        for (at, (name, span)) in members.iter().enumerate() {
+            if let Some((_, first)) = members[..at].iter().find(|(earlier, _)| earlier == name) {
+                diagnostics.push(
+                    Diagnostic::error(
+                        "LCL-V005",
+                        *span,
+                        format!("The group `{group}` lists `{name}` twice. Remove one of them."),
+                    )
+                    .with_related(format!("`{name}` is first listed here."), *first),
+                );
+            }
+        }
+    }
+    let position = |name: &str| groups.iter().position(|(group, _, _)| *group == name);
+    for (start, (group, _, members)) in groups.iter().enumerate() {
+        // The path of groups from this one back to itself, if there is one.
+        let mut stack: Vec<(usize, Vec<usize>)> = members
+            .iter()
+            .filter_map(|(name, _)| position(name))
+            .map(|next| (next, vec![start]))
+            .collect();
+        let mut seen = vec![false; groups.len()];
+        let mut cycle = None;
+        while let Some((at, path)) = stack.pop() {
+            if at == start {
+                cycle = Some(path);
+                break;
+            }
+            if std::mem::replace(&mut seen[at], true) {
+                continue;
+            }
+            for (name, _) in &groups[at].2 {
+                if let Some(next) = position(name) {
+                    let mut longer = path.clone();
+                    longer.push(at);
+                    stack.push((next, longer));
+                }
+            }
+        }
+        // A cycle is reported once, at the first of its groups in the order written.
+        let Some(path) = cycle else { continue };
+        if path.iter().any(|&other| other < start) {
+            continue;
+        }
+        let through: Vec<String> = path[1..].iter().map(|&at| format!("`{}`", groups[at].0)).collect();
+        let next = path.get(1).copied().unwrap_or(start);
+        let span = members
+            .iter()
+            .find(|(name, _)| position(name) == Some(next))
+            .map_or(groups[start].1, |(_, span)| *span);
+        let message = if through.is_empty() {
+            format!("The group `{group}` holds itself. Remove `{group}` from its members.")
+        } else {
+            format!(
+                "The group `{group}` holds itself, through {}. A group cannot hold a group that holds it.",
+                through.join(" and ")
+            )
+        };
+        let mut diagnostic = Diagnostic::error("LCL-V004", span, message);
+        let last = *path.last().unwrap_or(&start);
+        if last != start
+            && let Some((_, back)) = groups[last].2.iter().find(|(name, _)| name == group)
+        {
+            diagnostic = diagnostic.with_related(
+                format!("The group `{}` holds `{group}` here.", groups[last].0),
+                *back,
+            );
+        }
+        diagnostics.push(diagnostic);
+    }
 }
 
 // ---------------------------------------------------------------------- signals

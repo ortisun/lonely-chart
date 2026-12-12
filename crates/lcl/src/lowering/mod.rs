@@ -158,6 +158,10 @@ pub struct Appearance {
     pub entity: Option<String>,
     /// The relation it shows, if any.
     pub relation: Option<String>,
+    /// For a group, the names of its members in the order written: references to other
+    /// appearances of the same view (design 6). Absent for every other appearance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<String>>,
     /// Its other fields, such as `at` or `text`, typed by the schema, in the order of the
     /// schema, then the keys it does not know in the order written: the order of the canonical
     /// form, so formatting a document never changes its plan.
@@ -420,9 +424,16 @@ pub enum Action {
         #[schemars(with = "[f64; 2]")]
         to: [f64; 2],
     },
-    /// Move the camera to frame the targets, or the whole view when there are none.
+    /// Move the camera to frame the targets, or the whole view when there are none, framing
+    /// them where they are when the zoom ends.
     Zoom {
         /// What the camera frames.
+        targets: Vec<String>,
+    },
+    /// Move the camera at the scale it has, so that its middle goes to the middle of the
+    /// targets where they are when the pan ends, kept inside the view (design 6).
+    Pan {
+        /// What the camera moves to.
         targets: Vec<String>,
     },
     /// Change the view.
@@ -675,6 +686,9 @@ struct Timeline<'a> {
     checkpoints: Vec<Checkpoint>,
     view: Known<'a>,
     end_ms: u32,
+    /// Whether the camera frames a part of the view: unknown at the start of a scene, which
+    /// may keep the camera of the scene before, none after a transition, some after a zoom.
+    camera: Option<bool>,
 }
 
 impl<'a> Lowering<'a> {
@@ -697,12 +711,24 @@ impl<'a> Lowering<'a> {
                     .map(str::to_owned)
                     .or_else(|| entity.clone())
                     .or_else(|| relation.clone())?;
-                let properties =
-                    self.properties(appearance, appearance_schema, &["id", "entity", "relation"]);
+                let members = appearance.get("members").map(|members| {
+                    members
+                        .items()
+                        .unwrap_or_default()
+                        .iter()
+                        .filter_map(|member| member.scalar().map(|scalar| scalar.value.clone()))
+                        .collect()
+                });
+                let properties = self.properties(
+                    appearance,
+                    appearance_schema,
+                    &["id", "entity", "relation", "members"],
+                );
                 Some(Appearance {
                     name,
                     entity,
                     relation,
+                    members,
                     properties,
                 })
             })
@@ -887,6 +913,7 @@ impl<'a> Lowering<'a> {
             checkpoints: Vec::new(),
             view,
             end_ms: 0,
+            camera: None,
         };
         timeline.end_ms = self.sequence(list(scene, "actions"), 0, &mut timeline, report);
         timeline
@@ -974,7 +1001,21 @@ impl<'a> Lowering<'a> {
             "reveal" => (Action::Reveal { targets: targets() }, Easing::EaseOut),
             "hide" => (Action::Hide { targets: targets() }, Easing::EaseIn),
             "spotlight" => (Action::Spotlight { targets: targets() }, Easing::EaseInOut),
-            "zoom" => (Action::Zoom { targets: targets() }, Easing::EaseInOut),
+            "zoom" => {
+                timeline.camera = Some(true);
+                (Action::Zoom { targets: targets() }, Easing::EaseInOut)
+            }
+            "pan" => {
+                if report && timeline.camera == Some(false) {
+                    self.diagnostics.push(Diagnostic::new(
+                        "LCL-L002",
+                        Severity::Warning,
+                        value.span,
+                        "This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.".to_owned(),
+                    ));
+                }
+                (Action::Pan { targets: targets() }, Easing::EaseInOut)
+            }
             "fade" => {
                 let to = written.field("to").and_then(number).unwrap_or_default();
                 let targets = targets();
@@ -1024,6 +1065,7 @@ impl<'a> Lowering<'a> {
     ) -> Action {
         let from = timeline.view;
         timeline.view = Known::View(to);
+        timeline.camera = Some(false);
         let written = value.get("effect");
         let from = match from {
             Known::View(before) => Some(before),

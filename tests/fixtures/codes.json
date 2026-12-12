@@ -28,14 +28,19 @@
   "LCL-S010": {"stage": "schema", "severity": "error", "title": "A boolean is not true or false"},
   "LCL-S011": {"stage": "schema", "severity": "warning", "title": "No installed plugin declares an extension"},
   "LCL-S012": {"stage": "schema", "severity": "error", "title": "A color was read as a comment"},
+  "LCL-S013": {"stage": "schema", "severity": "error", "title": "A group has a key that a group may not have"},
   "LCL-R001": {"stage": "resolution", "severity": "error", "title": "A reference names nothing"},
   "LCL-R002": {"stage": "resolution", "severity": "error", "title": "An identifier names two things"},
   "LCL-R003": {"stage": "resolution", "severity": "error", "title": "A path leaves the package"},
   "LCL-R004": {"stage": "resolution", "severity": "error", "title": "A file is not found"},
   "LCL-R005": {"stage": "resolution", "severity": "error", "title": "An import names a library that does not exist"},
   "LCL-R006": {"stage": "resolution", "severity": "error", "title": "The version an import asks for is not available"},
+  "LCL-R007": {"stage": "resolution", "severity": "error", "title": "A group holds what its view does not show"},
   "LCL-V001": {"stage": "semantic", "severity": "error", "title": "A component does not declare a transition"},
   "LCL-V002": {"stage": "semantic", "severity": "error", "title": "Bindings form a cycle"},
   "LCL-V003": {"stage": "semantic", "severity": "error", "title": "A scene cannot be reached"},
-  "LCL-L001": {"stage": "lowering", "severity": "info", "title": "A morph has no correspondence and plays as a crossfade"}
+  "LCL-V004": {"stage": "semantic", "severity": "error", "title": "A group holds itself"},
+  "LCL-V005": {"stage": "semantic", "severity": "error", "title": "A group lists a member twice"},
+  "LCL-L001": {"stage": "lowering", "severity": "info", "title": "A morph has no correspondence and plays as a crossfade"},
+  "LCL-L002": {"stage": "lowering", "severity": "warning", "title": "A pan has no camera to move"}
 }

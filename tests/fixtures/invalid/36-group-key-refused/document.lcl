@@ -1,0 +1,19 @@
+lcl: 1.0
+document:
+  id: group-key-refused
+  title: A group with keys only a shown appearance has
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+      # A group takes its place and its size from its members, and its frame is a rectangle.
+      - {id: layers, members: [transport, network], at: [80, 80], shape: ellipse}

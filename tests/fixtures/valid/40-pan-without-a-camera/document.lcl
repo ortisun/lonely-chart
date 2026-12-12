@@ -1,0 +1,31 @@
+lcl: 1.0
+document:
+  id: pan-without-a-camera
+  title: A pan right after a transition, before any zoom
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: upper
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+  - id: lower
+    kind: canvas
+    appearances:
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+
+stories:
+  - id: main
+    scenes:
+      - id: one
+        view: upper
+        actions:
+          - reveal: transport
+          - transition: {to: lower, effect: crossfade}
+          # The transition shows the whole view, so this pan has no camera to move.
+          - pan: network
