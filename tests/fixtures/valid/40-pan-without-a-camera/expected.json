@@ -2,6 +2,22 @@
   "summary": "A pan right after a transition, before any zoom, can only keep the camera where it is, so it is a warning.",
   "diagnostics": [
     {
+      "code": "LCL-D006",
+      "severity": "warning",
+      "message": "The pan follows `network`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `network` first.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 18
+        },
+        "end": {
+          "line": 31,
+          "column": 25
+        },
+        "text": "network"
+      }
+    },
+    {
       "code": "LCL-L002",
       "severity": "warning",
       "message": "This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.",

@@ -64,32 +64,38 @@ The lines `= related at` and `= fix` appear only when the diagnostic has them; a
 removes the text reads `= fix: remove it`. A source line longer than 120 characters is shown
 as a window of 120 characters that starts 40 before the mark, with `…` where it is cut. A
 document reports at most 100 diagnostics, then `LCL-P017`, which says how many more it has
-([the reference of diagnostics](diagnostics.md)). Run from the root of the repository on the valid fixtures of the language:
+([the reference of diagnostics](diagnostics.md)). Run from the root of the repository on the folder of a fixture whose story teaches badly, which the didactic pass reports with warnings and infos:
 
 ```bash
-lonely-chart validate tests/fixtures/valid
+lonely-chart validate tests/fixtures/valid/80-objectives-and-new-things
 ```
 
 ```text
-info[LCL-L001]: No entity appears in both `tcp-ip` and `closing`, so this morph plays as a crossfade.
-  --> tests/fixtures/valid/05-morph-between-views/document.lcl:69:47
+info[LCL-D002]: A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:42:13
    |
-69 |           - transition: {to: closing, effect: morph, duration: 800ms}
-   |                                               ^^^^^
+42 |       - id: name-the-cache
+   |             ^^^^^^^^^^^^^^
 
-warning[LCL-S011]: No installed plugin declares `acme-review`, so its data is kept and not checked.
-  --> tests/fixtures/valid/12-extension-namespace/document.lcl:13:3
+warning[LCL-D001]: No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:44:13
    |
-13 |   acme-review:
-   |   ^^^^^^^^^^^
+44 |       - id: background-work
+   |             ^^^^^^^^^^^^^^^
 
-warning[LCL-L002]: This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.
-  --> tests/fixtures/valid/40-pan-without-a-camera/document.lcl:31:18
+warning[LCL-D004]: The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:49:13
    |
-31 |           - pan: network
-   |                  ^^^^^^^
+49 |       - id: everything
+   |             ^^^^^^^^^^
 
-Checked 18 files: 0 errors, 2 warnings, 1 info.
+info[LCL-D003]: The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:65:13
+   |
+65 |       - id: the-end
+   |             ^^^^^^^
+
+Checked 1 file: 0 errors, 2 warnings, 2 info.
 ```
 
 The status is 0: a warning and an information do not fail the command.

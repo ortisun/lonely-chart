@@ -101,9 +101,22 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 18 files: 0 errors, 2 warnings, 1 info.\n"),
+        text.ends_with("Checked 20 files: 0 errors, 11 warnings, 6 info.\n"),
         "{text}"
     );
+}
+
+/// The example of `validate` in the reference of commands, byte for byte.
+#[test]
+fn validate_gives_the_output_the_reference_shows() {
+    let output = run(&["validate", "tests/fixtures/valid/80-objectives-and-new-things"]);
+    assert_eq!(output.status.code(), Some(0));
+    let page = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/commands.md"),
+    )
+    .expect("the reference of commands reads");
+    let text = stdout(&output);
+    assert!(page.contains(&format!("```text\n{text}```")), "{text}");
 }
 
 #[test]

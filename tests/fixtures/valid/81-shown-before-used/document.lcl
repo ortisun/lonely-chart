@@ -1,0 +1,55 @@
+lcl: 1.0
+document:
+  id: a-payment
+  title: A payment is captured
+model:
+  entities:
+    - id: shop
+    - id: gateway
+    - id: bank
+    - id: ledger
+  relations:
+    - {id: charges, from: shop, to: gateway}
+    - {id: asks, from: gateway, to: bank}
+    - {id: records, from: gateway, to: ledger}
+views:
+  - id: flow
+    kind: canvas
+    appearances:
+      - {entity: shop, shape: rectangle, at: [40, 40], size: [200, 80]}
+      - {entity: gateway, shape: rectangle, at: [320, 40], size: [200, 80]}
+      - {entity: bank, shape: rectangle, at: [600, 40], size: [200, 80]}
+      - {entity: ledger, shape: rectangle, at: [320, 200], size: [200, 80]}
+      - {relation: charges}
+      - {relation: asks}
+      - {relation: records}
+stories:
+  - id: main
+    scenes:
+      - id: the-shop
+        view: flow
+        actions:
+          - reveal: shop
+          # The gateway is revealed later in this scene, so the spotlight sets the stage.
+          - spotlight: gateway
+          - reveal: gateway
+          # Both ends are shown in the same step as the connector.
+          - together:
+              - reveal: bank
+              - reveal: asks
+          # The connector `charges` is fine; `records` points at the hidden ledger.
+          - reveal: [charges, records]
+          - zoom: {target: ledger}
+        choices:
+          - {label: Show the ledger, scene: the-ledger}
+          - {label: Skip it, scene: the-bank}
+      - id: the-ledger
+        actions:
+          - reveal: ledger
+        next: the-bank
+      # The ledger is shown on one path to this scene and not on the other.
+      - id: the-bank
+        actions:
+          - spotlight: ledger
+          - hide: bank
+          - pan: bank

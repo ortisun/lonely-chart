@@ -1260,7 +1260,30 @@ impl<'a> Lowering<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::milliseconds;
+    use super::{Action, Effect, REDUCED_DURATION_MS, milliseconds};
+
+    /// Every effect the language accepts lowers with a reduced form in which nothing moves, so
+    /// that a new effect cannot enter without one. This test is what the roadmap's "a
+    /// transition with no reduced-motion form" asks of milestone 3: the didactic pass has no
+    /// such finding, because none can happen (design 20, decision 4).
+    #[test]
+    fn every_effect_of_the_language_has_a_reduced_form() {
+        for effect in crate::schema::definition::EFFECTS {
+            let source = format!(
+                "lcl: 1.0\ndocument:\n  id: x\n  title: y\nviews:\n  - id: first\n    kind: canvas\n  - id: second\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: first\n        actions:\n          - transition: {{to: second, effect: {effect}}}\n"
+            );
+            let plan = crate::compile(&source).plan.expect("a plan");
+            let Action::Transition { reduced, .. } = &plan.stories[0].scenes[0].steps[0].action
+            else {
+                panic!("{effect}: not a transition")
+            };
+            assert!(
+                matches!(reduced.effect, Effect::Cut | Effect::Crossfade)
+                    && reduced.duration_ms <= REDUCED_DURATION_MS,
+                "{effect}: {reduced:?}"
+            );
+        }
+    }
 
     #[test]
     fn a_duration_is_read_in_milliseconds() {

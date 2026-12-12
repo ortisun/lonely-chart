@@ -1,0 +1,69 @@
+{
+  "summary": "The didactic pass checks what a story teaches. An objective no scene covers gives a warning, an objective covered only on a branch a viewer may skip gives an info, and so does a scene that covers no objective. A scene that shows more than seven new things gives a warning, counting the connectors of one label once.",
+  "diagnostics": [
+    {
+      "code": "LCL-D002",
+      "severity": "info",
+      "message": "A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.",
+      "span": {
+        "start": {
+          "line": 42,
+          "column": 13
+        },
+        "end": {
+          "line": 42,
+          "column": 27
+        },
+        "text": "name-the-cache"
+      }
+    },
+    {
+      "code": "LCL-D001",
+      "severity": "warning",
+      "message": "No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.",
+      "span": {
+        "start": {
+          "line": 44,
+          "column": 13
+        },
+        "end": {
+          "line": 44,
+          "column": 28
+        },
+        "text": "background-work"
+      }
+    },
+    {
+      "code": "LCL-D004",
+      "severity": "warning",
+      "message": "The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.",
+      "span": {
+        "start": {
+          "line": 49,
+          "column": 13
+        },
+        "end": {
+          "line": 49,
+          "column": 23
+        },
+        "text": "everything"
+      }
+    },
+    {
+      "code": "LCL-D003",
+      "severity": "info",
+      "message": "The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.",
+      "span": {
+        "start": {
+          "line": 65,
+          "column": 13
+        },
+        "end": {
+          "line": 65,
+          "column": 20
+        },
+        "text": "the-end"
+      }
+    }
+  ]
+}

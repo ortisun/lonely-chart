@@ -21,7 +21,7 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found.sort();
     assert_eq!(
         found.len(),
-        47,
+        49,
         "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, and automatic layout three"
     );
     found
@@ -33,6 +33,7 @@ fn pass_of(code: &str) -> &'static str {
         Some(b'S') => "schema",
         Some(b'R') => "resolution",
         Some(b'V') => "semantic",
+        Some(b'D') => "didactic",
         Some(b'L') => "lowering",
         _ => "unknown",
     }

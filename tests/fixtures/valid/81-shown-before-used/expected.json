@@ -1,0 +1,69 @@
+{
+  "summary": "The didactic pass follows every path of a story and checks that the viewer can see what an action uses. A spotlight before a reveal later in the same scene and a connector revealed together with its ends pass. A connector with a hidden end, a zoom or a pan on something hidden, and a spotlight on something shown on one path only give warnings.",
+  "diagnostics": [
+    {
+      "code": "LCL-D007",
+      "severity": "warning",
+      "message": "The connector `records` is revealed while its end `ledger` is hidden, so it points at nothing. Reveal `ledger` first, or in the same step.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 31
+        },
+        "end": {
+          "line": 41,
+          "column": 38
+        },
+        "text": "records"
+      }
+    },
+    {
+      "code": "LCL-D006",
+      "severity": "warning",
+      "message": "The zoom frames `ledger`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `ledger` first.",
+      "span": {
+        "start": {
+          "line": 42,
+          "column": 28
+        },
+        "end": {
+          "line": 42,
+          "column": 34
+        },
+        "text": "ledger"
+      }
+    },
+    {
+      "code": "LCL-D005",
+      "severity": "warning",
+      "message": "The spotlight on `ledger` acts on something not shown on some of the paths that lead here, so the viewer sees nothing change there. Reveal `ledger` before it.",
+      "span": {
+        "start": {
+          "line": 53,
+          "column": 24
+        },
+        "end": {
+          "line": 53,
+          "column": 30
+        },
+        "text": "ledger"
+      }
+    },
+    {
+      "code": "LCL-D006",
+      "severity": "warning",
+      "message": "The pan follows `bank`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `bank` first.",
+      "span": {
+        "start": {
+          "line": 55,
+          "column": 18
+        },
+        "end": {
+          "line": 55,
+          "column": 22
+        },
+        "text": "bank"
+      }
+    }
+  ]
+}

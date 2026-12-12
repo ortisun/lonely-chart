@@ -14,6 +14,7 @@
 //! ```
 
 pub mod diagnostic;
+pub mod didactic;
 pub mod format;
 pub mod layout;
 pub mod library;
@@ -75,7 +76,14 @@ pub const MAX_DIAGNOSTICS: usize = 100;
 
 /// The passes of the pipeline that are built, in order. A fixture test compares only the
 /// diagnostics of these passes.
-pub const PASSES: &[&str] = &["parse", "schema", "resolution", "semantic", "lowering"];
+pub const PASSES: &[&str] = &[
+    "parse",
+    "schema",
+    "resolution",
+    "semantic",
+    "didactic",
+    "lowering",
+];
 
 /// Run every built pass on a source text and return its diagnostics, in the order of their
 /// spans. A pass runs only when the passes before it reported no error.
@@ -140,10 +148,11 @@ pub(crate) fn run_tree(
     package: Option<&dyn resolution::Package>,
 ) -> Compilation {
     let mut diagnostics = tree.diagnostics.clone();
-    let passes: [&dyn Fn() -> Vec<Diagnostic>; 3] = [
+    let passes: [&dyn Fn() -> Vec<Diagnostic>; 4] = [
         &|| schema::check(tree),
         &|| resolution::check(tree, package),
         &|| semantic::check(tree),
+        &|| didactic::check(tree),
     ];
     for pass in passes {
         if diagnostic::has_error(&diagnostics) {

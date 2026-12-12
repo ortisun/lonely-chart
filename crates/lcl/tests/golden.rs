@@ -1,21 +1,31 @@
-//! The golden presentations of `examples/golden/` compile without a diagnostic, and their
-//! plans hold what each story is for.
+//! The golden presentations of `examples/golden/` compile without an error or a warning,
+//! give only the infos each one names, and their plans hold what each story is for.
 
 use std::path::Path;
 
 use lcl::lowering::{Action, Effect, Plan};
 
-fn golden(name: &str) -> Plan {
+/// Compile a golden presentation, which gives no error, no warning, and only the `infos`
+/// named, each with the reason the story accepts it.
+fn golden(name: &str, infos: &[&str]) -> Plan {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples/golden")
         .join(name)
         .join("document.lcl");
     let source = std::fs::read_to_string(&file).expect("the golden presentation reads");
     let compilation = lcl::compile(&source);
+    let codes: Vec<&str> = compilation
+        .diagnostics
+        .iter()
+        .map(|diagnostic| diagnostic.code)
+        .collect();
+    assert_eq!(codes, infos, "{name}: {:?}", compilation.diagnostics);
     assert!(
-        compilation.diagnostics.is_empty(),
-        "{name}: {:?}",
-        compilation.diagnostics
+        compilation
+            .diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.severity == lcl::diagnostic::Severity::Info),
+        "{name}"
     );
     compilation
         .plan
@@ -24,7 +34,7 @@ fn golden(name: &str) -> Plan {
 
 #[test]
 fn the_osi_model_plays_its_three_objectives() {
-    let plan = golden("osi-model");
+    let plan = golden("osi-model", &[]);
     let story = &plan.stories[0];
     let scenes: Vec<&str> = story.scenes.iter().map(|scene| scene.id.as_str()).collect();
     assert_eq!(
@@ -107,7 +117,12 @@ fn the_osi_model_plays_its_three_objectives() {
 
 #[test]
 fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
-    let plan = golden("kubernetes-internals");
+    let plan = golden(
+        "kubernetes-internals",
+        // The objective `recovery` is met on the branches, which a viewer may skip with
+        // "Continue": the story makes failure a choice, and the didactic pass says so.
+        &["LCL-D002"],
+    );
     let story = &plan.stories[0];
     let scenes: Vec<&str> = story.scenes.iter().map(|scene| scene.id.as_str()).collect();
     assert_eq!(

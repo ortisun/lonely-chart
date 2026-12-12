@@ -3,10 +3,13 @@
 const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
 const PACKET: &str = "components:\n  - id: packet\n    initial: data\n    states:\n      - {name: data}\n      - {name: segment}\n      - {name: frame}\n    transitions:\n      - {from: data, to: segment}\n      - {from: segment, to: frame}\nmodel:\n  entities:\n    - {id: message, component: packet}\n";
 
+/// The codes of the semantic pass and those before it. These documents act on entities that
+/// no view shows, which the didactic pass reports and this test does not look at.
 fn codes(source: &str) -> Vec<&'static str> {
     lcl::check(source)
         .iter()
         .map(|diagnostic| diagnostic.code)
+        .filter(|code| !code.starts_with("LCL-D"))
         .collect()
 }
 
@@ -19,7 +22,7 @@ fn a_state_is_carried_from_one_scene_to_the_next() {
     let allowed = story(
         "      - id: one\n        actions:\n          - set-state: {target: message, state: segment}\n      - id: two\n        actions:\n          - set-state: {target: message, state: frame}\n",
     );
-    assert!(lcl::check(&allowed).is_empty());
+    assert!(codes(&allowed).is_empty());
     let skipped = allowed.replace("state: segment}", "state: data}");
     assert_eq!(codes(&skipped), ["LCL-V001"]);
 }
@@ -30,7 +33,7 @@ fn a_state_that_depends_on_a_choice_is_not_checked() {
         "      - id: start\n        choices:\n          - {label: Go on, scene: ahead}\n          - {label: Stay, scene: end}\n      - id: ahead\n        actions:\n          - set-state: {target: message, state: segment}\n        next: end\n      - id: end\n        actions:\n          - set-state: {target: message, state: frame}\n",
     );
     // At `end`, the message is `data` after one choice and `segment` after the other.
-    assert!(lcl::check(&source).is_empty());
+    assert!(codes(&source).is_empty());
 }
 
 #[test]

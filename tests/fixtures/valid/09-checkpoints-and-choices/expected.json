@@ -1,4 +1,37 @@
 {
   "summary": "A checkpoint inside a scene, a choice between two scenes, and a scene that starts from the checkpoint at the end of an earlier scene.",
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "code": "LCL-D002",
+      "severity": "info",
+      "message": "A viewer can finish the story without meeting the objective `see-recovery`: only the scene `failure` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.",
+      "span": {
+        "start": {
+          "line": 33,
+          "column": 13
+        },
+        "end": {
+          "line": 33,
+          "column": 25
+        },
+        "text": "see-recovery"
+      }
+    },
+    {
+      "code": "LCL-D003",
+      "severity": "info",
+      "message": "The scene `summary` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.",
+      "span": {
+        "start": {
+          "line": 57,
+          "column": 13
+        },
+        "end": {
+          "line": 57,
+          "column": 20
+        },
+        "text": "summary"
+      }
+    }
+  ]
 }
