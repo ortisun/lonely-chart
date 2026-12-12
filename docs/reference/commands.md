@@ -263,7 +263,7 @@ start. The addresses under it:
 | `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors, with a link **Open in the studio** |
 | `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
 | `/<secret>/studio/` | The page of [the studio](studio.md), which reads the document named by `?path=<path>`; its files are under the same address, such as `/<secret>/studio/lcl_wasm.wasm`. `/<secret>/studio` answers `308` to it, keeping the query |
-| `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "files"}` of the document, or `304` when `If-None-Match` names its digest. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
+| `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "version", "files", "texts"}` of the document, or `304` when `If-None-Match` names its version. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
 | `/<secret>` | `308`, to `/<secret>/` |
 | Anything else | `404` |
 
@@ -289,7 +289,21 @@ links are not followed, and the list stops at 10,000 files. A read of the OSI Mo
 its folder, on 2026-12-12, with its text cut here:
 
 ```text
-{"digest":"31f0-b7b364132e5cc420","files":["document.lcl"],"path":"osi/document.lcl","text":"lcl: 1.0\ndocument:\n  id: osi-model\n  title: The OSI model, a…"}
+{"digest":"31f0-b7b364132e5cc420","files":["document.lcl"],"path":"osi/document.lcl","text":"lcl: 1.0\ndocument:\n  id: osi-model\n  title: The OSI model, a…","texts":{},"version":"31f0-b7b364132e5cc420"}
+```
+
+`texts` holds the texts of the files the document reads, by path: the Mermaid file of each
+view of kind `mermaid` ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)).
+`serve` finds them by compiling the document in its folder and keeping each text the
+compiler reads, as `validate` reads it: at most 1 MiB, UTF-8 with no NUL character, no link
+on its path. A file the compiler refuses is left out, and the studio's compiler then reports
+the view with `LCL-R042`, where `validate` gives `LCL-R033`. `version` is the digest when
+`texts` is empty, and otherwise the digest, `+`, and the digest of the texts, so a change of a
+Mermaid file alone is a new version, while a save still names the digest of the document's
+own bytes. A read of fixture 82, whose view reads `diagrams/order.mmd`, with the texts cut:
+
+```text
+{"digest":"5f8-1ec5b6879b44f4ad","files":["diagrams/order.mmd","document.lcl"],"path":"document.lcl","text":"lcl: 1.0\ndocument: {id: an-order, title:…","texts":{"diagrams/order.mmd":"---\ntitle: An order\n---\nflowch…"},"version":"5f8-1ec5b6879b44f4ad+11a-f534540d568294ed"}
 ```
 
 The digest is the length of the text and its 64-bit FNV-1a hash in hexadecimal, such as
@@ -330,6 +344,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The read of a document gives `texts`, the texts of the files it reads such as a Mermaid file, and `version`, which changes with them; `If-None-Match` names the version ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `serve` serves the studio it carries at `/<secret>/studio/`, links each document of its list to it, and the read of a document lists the files of its folder ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The command line draws no picture: a scene exports from **Export frame** in the player ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |

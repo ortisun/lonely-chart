@@ -96,7 +96,7 @@ curl -s -H 'X-Lonely-Chart: 1' http://127.0.0.1:4790/<secret>/api/documents/paym
 ```
 
 ```text
-{"digest":"43-13f8d794fd4f608f","files":["payment.lcl"],"path":"payment.lcl","text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves\n"}
+{"digest":"43-13f8d794fd4f608f","files":["payment.lcl"],"path":"payment.lcl","text":"lcl: 1.0\ndocument:\n  id: payment-flow\n  title: How a payment moves\n","texts":{},"version":"43-13f8d794fd4f608f"}
 ```
 
 ```bash
@@ -157,6 +157,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The read of a document gives `texts` and `version` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The list links each document to the studio, and the read of a document gives the files of its folder ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | Read and save a document through the address of the documents, with its refusals ([the note](../../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-11 | Correction: a script that reads only the first line, with `| head -1`, leaves the server running. |

@@ -32,7 +32,8 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
   useEffect(() => {
     if (!path) return undefined;
     let stopped = false;
-    let digest: string | undefined;
+    let version: string | undefined;
+    let texts = "{}";
     let timer: ReturnType<typeof setTimeout> | undefined;
     const editor = createEditor(session());
     const show = () => {
@@ -48,12 +49,17 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
     const unsubscribe = editor.subscribe(show);
     const poll = () => {
       timer = setTimeout(async () => {
-        const read = await readDocument(fetcher, root, path, digest);
+        const read = await readDocument(fetcher, root, path, version);
         if (stopped) return;
         setLost(read.kind === "unreachable");
         if (read.kind === "document") {
-          digest = read.digest;
-          await editor.takeFromDisk(read.text);
+          version = read.version;
+          // A file the document reads changed, such as the Mermaid file of a view: the
+          // compiler takes texts only when it opens, so the document is opened again with them.
+          const now = JSON.stringify(read.texts);
+          if (now === texts) await editor.takeFromDisk(read.text);
+          else await editor.open(read.text, read.files, read.texts);
+          texts = now;
         }
         poll();
       }, POLL_MS);
@@ -66,8 +72,9 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
         fail(read.kind === "unchanged" ? "lonely-chart serve gave no text." : read.message);
         return;
       }
-      digest = read.digest;
-      await editor.open(read.text, read.files);
+      version = read.version;
+      texts = JSON.stringify(read.texts);
+      await editor.open(read.text, read.files, read.texts);
       show();
       poll();
     })().catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));

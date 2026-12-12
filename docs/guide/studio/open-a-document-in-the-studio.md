@@ -21,13 +21,14 @@ studio can be in.
 flowchart LR
     editor["a text editor"] -- "saves" --> folder["the folder<br/>*.lcl"]
     folder -- "read every 1.5 s,<br/>304 when unchanged" --> serve["lonely-chart serve"]
-    serve -- "the text, its digest,<br/>the files of its folder" --> page["the studio's page"]
-    page -- "the text" --> worker["the compiler<br/>in a worker"]
+    serve -- "the text, its version,<br/>the files of its folder,<br/>the texts it reads" --> page["the studio's page"]
+    page -- "the text and<br/>the texts it reads" --> worker["the compiler<br/>in a worker"]
     worker -- "diagnostics, plan" --> page
 ```
 
 The diagram shows the loop. The page asks `serve` for the document every 1.5 seconds, naming
-the digest it last read, so an unchanged file costs an empty answer. A change goes to the
+the version it last read, so an unchanged file costs an empty answer. With the document come
+the texts of the files it reads, such as the Mermaid file of a view. A change goes to the
 compiler, the same code as `lonely-chart validate`, running in a worker of the page, and the
 canvas and the count of problems show its answer. The studio does not write yet: edits are
 made in your text editor.
@@ -90,6 +91,24 @@ error[LCL-P010]: This collection continues on the next line. Close it on its lin
 Saving the corrected file removed the banner and gave back "No problems" and Play at the
 next read.
 
+## Open a document with a Mermaid view
+
+A view of kind `mermaid` draws its parts from a Mermaid file beside the document
+([Draw a view from a Mermaid file](../language/draw-a-view-from-a-mermaid-file.md)). The
+studio draws it as the player does: `serve` reads the file with the document and gives its
+text to the studio, and the studio follows that file too. This run, on 2026-12-12, served a
+folder `order` holding fixture 82, `document.lcl` and `diagrams/order.mmd`, and opened
+`document.lcl` in the studio:
+
+![The studio with How an order is paid open: the top bar names the scene the-steps and says No problems, with Play; the canvas shows the flowchart of diagrams/order.mmd, Cart, the diamond In stock? with yes and no, Take the payment, Back order and Mail](../../assets/studio/mermaid-view-light.jpg)
+
+Then `diagrams/order.mmd` alone was saved as a flowchart of two boxes, `cart` and `pay`,
+which no longer holds the box `check` and the edge `check>pay` that the document binds. At
+the next read the count of problems said "2 errors", the same two errors `lonely-chart
+validate` prints for the folder. Restoring the file gave back "No problems". A change of the
+Mermaid file opens the document again with the new text; the studio has no history to lose
+yet.
+
 ## Move between the regions
 
 The studio's regions are, today, the top bar and the canvas. **F6** moves the focus to the
@@ -126,6 +145,7 @@ address it prints.
 | "There is no document drafts/payment.lcl in the folder that lonely-chart serve serves." | The path of the address is not a document of the folder: it was moved, renamed or misspelled. Choose it again from the list |
 | "The studio cannot reach lonely-chart serve. Start it again, then reload this page." | The server stopped before the studio first read the document. Start it, and open the new address it prints |
 | `There is nothing at this address.` | The address is from an earlier run of `serve`, whose secret is gone. Copy the address again |
+| `LCL-R042` in the studio for a Mermaid view that `validate` draws | The Mermaid file is not one the compiler reads as text: past 1 MiB, not UTF-8, or holding a NUL character. `validate` says which with `LCL-R033` ([Diagnostics](../../reference/diagnostics.md#lcl-r042-the-mermaid-file-of-a-view-was-not-read-here)) |
 | `LCL-R004` in the studio for a file the command line finds | The file is under a folder whose name starts with a dot, or past the first 10,000 files of the document's folder, which the studio is not told of ([Commands, `serve`](../../reference/commands.md#serve)) |
 
 ## Limits
@@ -157,4 +177,5 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio draws a Mermaid view from its file and follows that file, with a run on fixture 82 ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |

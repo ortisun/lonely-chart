@@ -28,7 +28,7 @@ beforeAll(async () => {
 /** A session over the module, answering as a worker would: later. */
 function session(): CompilerSession {
   return {
-    open: async (source, files) => compiler.open(source, files),
+    open: async (source, files, texts) => compiler.open(source, files, texts),
     apply: async (transaction) => compiler.apply(transaction),
     locate: async (path) => compiler.locate(path),
     pathAt: async (index) => compiler.pathAt(index),

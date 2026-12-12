@@ -191,8 +191,9 @@ function build(): void {
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName): void {
-  const plan = SHELL.plan;
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number): void {
+  const plan = SHELL.plans[which];
+  if (!plan) return;
   const story = plan.stories[0];
   const scene = story?.scenes[0];
   if (!story || !scene) return;

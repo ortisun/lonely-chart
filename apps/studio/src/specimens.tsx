@@ -11,10 +11,16 @@ import { Shell, type Surface } from "./shell.tsx";
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
   readonly name: string;
-  /** True when the showroom draws the plan's scene into its `.studio-stage`. */
-  readonly drawn: boolean;
+  /**
+   * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
+   * the states, 1 for the document with a Mermaid view, null when the canvas is empty.
+   */
+  readonly plan: 0 | 1 | null;
   readonly html: string;
 }
+
+/** Where the document with a Mermaid view is shown to be, in the state that draws it. */
+export const MERMAID_PATH = "an-order/document.lcl";
 
 /**
  * The diagnostic of the OSI Model with its title opened by `[` and never closed, as the
@@ -36,13 +42,15 @@ const ROOT = "/0123456789abcdef0123456789abcdef/";
 /**
  * Every state of the shell around `plan`, the document the showroom draws: no document, the
  * opening after 300 milliseconds, a document that could not be opened, one that does not
- * compile, one on the canvas, and one whose text stopped parsing.
+ * compile, one on the canvas, and one whose text stopped parsing. With `mermaid`, the plan of
+ * a document whose view is drawn from a Mermaid file, a last state shows it on the canvas, as
+ * the studio draws it from the text `serve` reads.
  *
  * @example
  * renderShellStates(plan).map((state) => state.name)[0]; // "No document"
  */
-export function renderShellStates(plan: Plan, path = "osi-model/document.lcl"): RenderedShellState[] {
-  const states: Array<{ name: string; path: string | null; surface: Surface; diagnostics?: readonly Reported[] }> = [
+export function renderShellStates(plan: Plan, path = "osi-model/document.lcl", mermaid?: Plan): RenderedShellState[] {
+  const states: Array<{ name: string; path: string | null; surface: Surface; diagnostics?: readonly Reported[]; plan?: 1 }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
     {
@@ -53,10 +61,11 @@ export function renderShellStates(plan: Plan, path = "osi-model/document.lcl"): 
     { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [UNCLOSED_TITLE] },
     { name: "On the canvas", path, surface: { kind: "document", plan, parses: true } },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [UNCLOSED_TITLE] },
+    ...(mermaid ? [{ name: "A Mermaid view", path: MERMAID_PATH, surface: { kind: "document", plan: mermaid, parses: true } as const, plan: 1 as const }] : []),
   ];
   return states.map((state) => ({
     name: state.name,
-    drawn: state.surface.kind === "document" && state.surface.plan !== null,
+    plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}

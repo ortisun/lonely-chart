@@ -29,7 +29,9 @@ holds, as paths relative to the document such as `diagrams/payment.mmd`. A path 
 document names that is not in the list gives `LCL-R004`, as a missing file does on disk.
 A Mermaid view draws its file, so the page also gives the text of each Mermaid file, by its
 path; without it the view is drawn as a note, with the warning `LCL-R042`
-([Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md)).
+([Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md)). The studio gets
+those texts from `serve` with the document
+([Commands, `serve`](../../reference/commands.md#serve)).
 
 ## How it works
 
@@ -294,6 +296,7 @@ step of seven edits and their undo on every fixture.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio gets the texts of Mermaid files from `serve` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `compile` and `open` take the texts of Mermaid files, and a view without its text gives `LCL-R042` ([design 23](../../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The module the studio carries is built with the paths of the machine rewritten, and the studio is its first user ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: open a document, edit it by path and by splice, locate a path, find the path at a place, undo ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |

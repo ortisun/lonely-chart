@@ -967,6 +967,77 @@ fn serve_saves_a_document_byte_for_byte() {
     assert!(left.is_empty(), "no temporary file is left: {left:?}");
 }
 
+/// A document with a Mermaid view, fixture 82, read the way the studio reads it: the read
+/// gives the text of the Mermaid file under `texts`, so the compiler in the browser draws the
+/// view, and its `version` changes when only the Mermaid file changes, so the polling sees it.
+#[test]
+fn serve_gives_the_texts_a_document_reads_and_follows_them() {
+    let fixture = root().join("tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
+    let document = std::fs::read(fixture.join("document.lcl")).unwrap();
+    let mermaid = std::fs::read_to_string(fixture.join("diagrams/order.mmd")).unwrap();
+    let file = scratch("serve-texts", &document);
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    std::fs::create_dir_all(folder.join("diagrams")).unwrap();
+    std::fs::write(folder.join("diagrams/order.mmd"), &mermaid).unwrap();
+    std::fs::write(
+        folder.join("diagrams/unused.mmd"),
+        "flowchart TD\n  a --> b\n",
+    )
+    .unwrap();
+    let served = Served::start(folder.to_str().unwrap());
+    let read = |headers: &[Header]| {
+        let (status, body) = served.send("GET", &served.api("document.lcl"), headers, b"");
+        (status, body)
+    };
+
+    let (status, body) = read(&[("X-Lonely-Chart", "1")]);
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    let first: serde_json::Value = serde_json::from_str(&body).unwrap();
+    // Only the file a view reads, not every Mermaid file of the folder.
+    assert_eq!(
+        first["texts"],
+        serde_json::json!({ "diagrams/order.mmd": mermaid }),
+        "{body}"
+    );
+    let version = first["version"].as_str().unwrap().to_owned();
+    assert_ne!(version, first["digest"].as_str().unwrap());
+    let (status, _) = read(&[("X-Lonely-Chart", "1"), ("If-None-Match", &version)]);
+    assert_eq!(status, "HTTP/1.1 304 Not Modified");
+
+    // A change of the Mermaid file alone is a new version, with the document's digest kept,
+    // so a save still names the digest of the document's own bytes.
+    std::fs::write(
+        folder.join("diagrams/order.mmd"),
+        format!("{mermaid}  %% Changed.\n"),
+    )
+    .unwrap();
+    let (status, body) = read(&[("X-Lonely-Chart", "1"), ("If-None-Match", &version)]);
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    let second: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(second["digest"], first["digest"]);
+    assert_ne!(second["version"], first["version"]);
+    assert!(
+        second["texts"]["diagrams/order.mmd"]
+            .as_str()
+            .unwrap()
+            .ends_with("%% Changed.\n")
+    );
+
+    // A document that reads no file has no texts, and its version is its digest.
+    let (folder, _) = writable_folder("serve-no-texts");
+    let plain = Served::start(folder.to_str().unwrap());
+    let (status, body) = plain.send(
+        "GET",
+        &plain.api("document.lcl"),
+        &[("X-Lonely-Chart", "1")],
+        b"",
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    let read: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(read["texts"], serde_json::json!({}));
+    assert_eq!(read["version"], read["digest"]);
+}
+
 /// A write that `serve` refuses, with the status it answers.
 struct Refusal<'a> {
     what: &'a str,

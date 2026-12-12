@@ -29,7 +29,7 @@ opened at, so it needs no other knowledge of the server.
 | Address | What the studio does with it |
 |---|---|
 | `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it. Without `?path=`, the state "No document" |
-| `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last digest |
+| `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts |
 | `/<secret>/play/<path>` | Where **Play** goes |
 | `/<secret>/` | Where **All documents** and **Choose a document** go |
 
@@ -82,6 +82,10 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | On the canvas | The plan has a scene | The end of the first scene of the first story, drawn by the renderer with the tokens of the theme the system asks for |
 | Last plan kept | The text stopped parsing after a plan was shown | A banner, "The text does not parse at line `<n>`: `<message>` The canvas shows the last plan that compiled." |
 
+A view of kind `mermaid` is drawn from its file in "On the canvas", as the player draws it,
+with the text `serve` gives under `texts`. The showroom shows that seventh case, "A Mermaid
+view", with fixture 82.
+
 While `serve` does not answer a later read, a banner says "lonely-chart serve does not
 answer." until it answers. `apps/studio/test/shell.test.tsx` renders each state with the
 real compiler and a fake `serve`.
@@ -123,5 +127,6 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio reads the texts of the files a document reads, draws a Mermaid view from its file, and follows that file ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, and `pnpm studio:check` compares it instead of the module's bytes ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

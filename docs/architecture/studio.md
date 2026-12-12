@@ -57,7 +57,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; a change on disk enters it as one entry, origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
 | The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into |
-| `serve` | The five files of the studio, under their policy, and the document's text, digest and folder ([Commands, `serve`](../reference/commands.md#serve)) |
+| `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
 
 ## The rules
 
@@ -113,5 +113,6 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` gives the studio the texts of the files a document reads ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, since its bytes differ from one platform to another ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
