@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The showroom shows every control of the studio in each state and in both themes, from the
 // markup the design system renders when the page is built.
+import type { Plan } from "@lonely-chart/contracts";
 import { resolve } from "node:path";
 
 import { describe, expect, test } from "vitest";
@@ -46,10 +47,12 @@ describe("the shell of the studio in the showroom", () => {
     const guided: number[] = [];
     const cameras: number[] = [];
     const times: number[] = [];
+    const scenes: string[] = [];
     const tile = shellTile(shell.states, {
-      scene: (stage, theme, plan, selected, handles, connecting, guides, camera, timeMs) => {
+      scene: (stage, theme, plan, selected, handles, connecting, guides, camera, timeMs, scene) => {
         if (camera) cameras.push(camera.width);
         if (timeMs != null) times.push(timeMs);
+        if (scene != null) scenes.push(scene);
         if (guides) guided.push(guides.lines?.length ?? 0);
         drawn.push(`${theme} ${plan}`);
         if (handles) handled.push(handles);
@@ -63,14 +66,16 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
-    // Every state with a document shows its code, in both themes: fourteen states.
-    expect(coded).toHaveLength(28);
-    // "A moment of the scene" draws the moment after the reveal of Transport, in both themes.
-    expect(times).toEqual([2100, 2100]);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    // Every state with a document shows its code, in both themes: fifteen states.
+    expect(coded).toHaveLength(30);
+    // "A moment of the scene" draws the moment after the reveal of Transport, and "Moved by its
+    // move" the moment after the first move of the message, in Down the sender, in both themes.
+    expect(times).toEqual([2100, 2100, 1500, 1500]);
+    expect(scenes).toEqual(["down-the-sender", "down-the-sender"]);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved.
-    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
+    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "message", "message", "transport", "transport", "transport", "transport", "transport", "transport"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
     // of Transport, whose ports take the place of its handles, joins it to Network.
     expect(handled).toEqual(["transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
@@ -83,20 +88,25 @@ describe("the shell of the studio in the showroom", () => {
     expect(spans).toEqual([
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}"),
-      ...Array(8).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
+      ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
+      ...Array(2).fill("move: {target: message, to: [720, 270], duration: 500ms}"),
+      ...Array(6).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
     ]);
     expect(coded.filter((text) => text.includes("[The OSI model"))).toHaveLength(4);
     for (const row of rows) {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
     }
-    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements"]);
+    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements"]);
+    // The fourth plan has the `to` of the first move of the message changed by the drag, and the appearance as written.
+    const retargeted = JSON.parse(shell.plans[3] ?? "{}") as Plan;
+    expect(retargeted.stories[0]?.scenes.find((scene) => scene.id === "down-the-sender")?.steps.find((step) => step.action === "move")).toMatchObject({ to: [720, 270] });
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(17) .studio-top")?.textContent).toContain("How an order is paid");
-    expect(tile.querySelector("tbody tr:nth-child(15)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
-    expect(tile.querySelector("tbody tr:nth-child(16)")?.textContent).toContain("Keep my version");
+    expect(tile.querySelector("tbody tr:nth-child(18) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(16)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
+    expect(tile.querySelector("tbody tr:nth-child(17)")?.textContent).toContain("Keep my version");
     // The inspector stands beside the canvas in both themes; its own state opens "Advanced".
     expect(tile.querySelector("tbody tr:nth-child(6) td.lc-light .studio-inspector")?.textContent).toContain("In this view");
     expect(tile.querySelector("tbody tr:nth-child(8) td.lc-dark details.studio-inspector-advanced[open]")).not.toBeNull();
@@ -106,6 +116,12 @@ describe("the shell of the studio in the showroom", () => {
     // "In this scene" lists the actions of the scene with nothing selected; its own state chooses the reveal of Transport.
     expect(tile.querySelector("tbody tr:nth-child(5) td.lc-light section[aria-label='In this scene']")?.querySelectorAll(".studio-moment")).toHaveLength(9);
     expect(tile.querySelector("tbody tr:nth-child(10) td.lc-dark .studio-moment[aria-selected='true']")?.textContent).toContain("Reveal Transport");
+    // "In this scene" offers the actions to add: for the scene with nothing selected, for Transport when it is selected.
+    expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view"]);
+    expect([...(tile.querySelector("tbody tr:nth-child(6) td.lc-dark .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Hide it", "Put it in the spotlight", "Move it", "Zoom to it"]);
+    // "Moved by its move" chooses Down the sender in the storyboard, and selects the message.
+    expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("down-the-sender");
+    expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-inspector-title")?.textContent).toBe("The message");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });

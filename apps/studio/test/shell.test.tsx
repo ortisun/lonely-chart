@@ -1067,7 +1067,7 @@ describe("the inspector", () => {
     await settle();
     expect(inspector().querySelector("h2")?.textContent).toBe("Receiver");
     expect(inspector().textContent).toContain("A box of the view wire");
-    expect([...inspector().querySelectorAll(".studio-inspector-body > section > h3")].map((each) => each.textContent)).toEqual(["In this view", "Receiver, in every view"]);
+    expect([...inspector().querySelectorAll(".studio-inspector-body > section > h3")].map((each) => each.textContent)).toEqual(["In this view", "Receiver, in every view", "In this scene"]);
     expect([input("X", "Position").value, input("Y", "Position").value]).toEqual(["1240", "480"]);
     expect([input("Width", "Size").value, input("Height", "Size").value]).toEqual(["360", "120"]);
     expect(input("Text").value).toBe("Receiver");
@@ -1341,7 +1341,41 @@ describe("in this scene", () => {
       target?.dispatchEvent(new PointerEvent("pointerup", at));
     });
     await settle();
-    expect(host.querySelector("#studio-inspector section[aria-label='In this scene']")).toBeNull();
+    // With a box selected, "In this scene" offers the actions for it, not the list of moments.
+    const section = host.querySelector("#studio-inspector section[aria-label='In this scene']");
+    expect(section?.querySelector("[role='listbox']")).toBeNull();
+    expect([...(section?.querySelectorAll("button") ?? [])].map((button) => button.textContent)).toEqual(["Hide it", "Put it in the spotlight", "Move it", "Zoom to it"]);
+    expect(section?.querySelector(".studio-adding p")?.textContent).toBe("New actions go at the end of the scene.");
+  });
+
+  test("adds an action after the moment shown, which becomes the moment; one step of undo takes it back", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>("#studio-inspector .studio-adding button")].find((each) => each.textContent === label);
+    // With nothing selected: a wait and a zoom out, after the moment chosen.
+    await act(async () => {
+      rows()[1]?.click();
+    });
+    await settle();
+    expect(host.querySelector("#studio-inspector .studio-adding p")?.textContent).toBe("New actions go after Reveal Application.");
+    expect([...host.querySelectorAll("#studio-inspector .studio-adding button")].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view"]);
+    await act(async () => {
+      button("Zoom out to the whole view")?.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("- reveal: {target: application, duration: 400ms}\n          - zoom: {}\n          - reveal: {target: presentation, duration: 400ms}");
+    expect(said()).toBe("Added Zoom out to the whole view.");
+    expect(chosen()).toBe("Zoom out to the whole view");
+    expect(canvasLabel()).toBe("The canvas: Seven layers, after Zoom out to the whole view");
+    const { from, to } = codeView().state.selection.main;
+    expect(codeView().state.sliceDoc(from, to)).toBe("zoom: {}");
+    // One step of undo gives back the document.
+    await act(async () => {
+      host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(OSI);
   });
 });
 

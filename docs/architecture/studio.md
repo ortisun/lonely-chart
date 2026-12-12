@@ -70,7 +70,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
-| The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx` and `moments.ts` | The properties of what is selected, or of the scene, as the compiler's `describe` gives them, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
+| The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene, as the compiler's `describe` gives them, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
 | The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
@@ -105,7 +105,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     shows in the code is marked so that it does not come back as a move of the cursor.
 *   **A drag edits the value that produced what is seen** (decision 14). A box on the canvas
     stands at the `at` of its appearance, or where automatic layout put it, so a move writes
-    that `at`, which a box laid out gains. A drag edits nothing while it goes on: the canvas
+    that `at`, which a box laid out gains; when a `move` of the story placed it by the
+    moment shown, the drag writes the `to` of that move instead, found through the step's
+    `source`, and the appearance keeps its `at`. A drag edits nothing while it goes on: the canvas
     draws, at each frame, a copy of the plan with the moved appearances placed again, which
     costs the runtime and the renderer a fraction of a millisecond, and the release is one
     transaction, so one step of undo and one save. A group has no place of its own, so a
@@ -113,9 +115,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     writes `size`, and `at` when the left or the top side moves; the round handle writes
     `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. What a drag
     cannot honestly change is refused with its reason, never moved for show: a connector,
-    which follows its boxes; a part of a view drawn from a Mermaid file; a box a `move` of
-    the scene places, whose place is that move's `to`; and a place written as an expression
-    (`apps/studio/src/move.ts`).
+    which follows its boxes; a part of a view drawn from a Mermaid file; a box in the middle
+    of a `move`, or carried by a move of several targets; and a place written as an
+    expression (`apps/studio/src/move.ts`).
 *   **The inspector asks the compiler, and knows no key by heart** (design 2, decision 4).
     Which keys a part may hold, their types, which are basic and their values come from
     `describe`, which reads the schema that checks the document, so a key added to the
@@ -215,6 +217,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "In this scene" adds actions ([the note](../verification/2026-12-12-adding-an-action.md)). |
+| 2026-12-12 | A drag of a box a move places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | "In this scene" and the moment of a scene ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | The storyboard, and the rule that the scene on screen is the studio's ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | The inspector, and `describe` crossing to the worker ([the note](../verification/2026-12-12-the-inspector.md)). |

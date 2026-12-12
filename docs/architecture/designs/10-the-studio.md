@@ -536,3 +536,31 @@ Each is one branch, with its test or fixture first.
     a box is selected; the list box follows the selection with the focus, as the storyboard
     does. "Add an action", "Add a choice" and the actions offered for a selected box are the
     second half.
+*   **2026-12-12.** The second half of decision 14 is built
+    ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)): a drag of a box
+    that a `move` places changes that move's `to`, found by the step's `source`. Decided
+    while building, with the reasons: the move that counts is the last one that places the
+    box by the moment shown, in the scene on screen among the steps started before it, or
+    in the scenes on the way there, the latest first, because that is the value that
+    produced the place seen; a moment that falls inside a move refuses the drag, since a
+    place in the middle of a motion is no value of the document; a move of several targets
+    or of a group is refused, since changing its `to` would carry the others; the resize of
+    such a box is refused at that moment, since its size is the appearance's but its place
+    is the move's, and a resize from the left or the top writes both; the inspector keeps
+    the appearance's Position and says above the fields where the move puts the box, with a
+    working "Show the move", rather than showing a place it would not write; after the drop
+    the code selects the move that changed.
+*   **2026-12-12.** The actions of decision 21 are added from the inspector
+    ([the note](../../verification/2026-12-12-adding-an-action.md)): with one box selected,
+    "In this scene" offers Show it or Hide it, Put it in the spotlight, Move it, Change its
+    state and Zoom to it; with nothing selected, Wait 1 second and Zoom out to the whole
+    view. Decided while building, with the reasons: a new action goes after the item that
+    holds the moment shown, a group counting as one, so it plays where the person is
+    looking and a group is never split; Show it and Hide it are one button that follows what
+    is seen at that moment, so no button adds what changes nothing; Move it ends where the
+    box stands, so it changes nothing until a drag gives it its `to`, which decision 14 now
+    writes; Change its state goes to the next state of the component, the change people
+    make most, and wraps around; the moment then becomes the new action, so its effect is
+    on screen; the edit keeps the document valid or is refused with the reason. "Add a
+    choice" waits for the lanes of a choice (decision 20), and with several boxes nothing is
+    offered.

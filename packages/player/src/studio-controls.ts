@@ -54,6 +54,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const { module } = await runnerImport<{
     renderShellStates: (options: { document: Document; mermaid: Document; describe: (source: string, path: string) => unknown }) => RenderedShellState[];
     movedDocument: (document: Document) => Document;
+    retargetedDocument: (document: Document) => Document;
   }>(source, {
     configFile: false,
     root: repository,
@@ -68,7 +69,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     return compiler.describe(path);
   };
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan)],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },

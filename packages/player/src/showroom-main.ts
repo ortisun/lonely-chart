@@ -7,7 +7,7 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
+import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, pathTo, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, SHELL } from "virtual:studio-controls";
@@ -207,11 +207,12 @@ function build(): void {
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null, chosen?: string | null): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
-  const scene = story?.scenes[0];
+  // A state with a scene chosen in the storyboard draws that scene, the others the first.
+  const scene = story?.scenes.find((each) => each.id === chosen) ?? story?.scenes[0];
   if (!story || !scene) return;
   const svg = canvas(`The canvas of the studio: ${scene.title ?? scene.id}, ${timeMs == null ? "at the end of the scene" : `at ${timeMs} milliseconds`}`);
   stage.append(svg);
@@ -224,7 +225,7 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   requestAnimationFrame(() => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);
     // A state at a moment of the scene draws that time; the others its end.
-    const frame = frameAt(index, { story: story.id, path: [scene.id], timeMs: timeMs ?? scene.durationMs });
+    const frame = frameAt(index, { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: timeMs ?? scene.durationMs });
     // A state zoomed in shows the part of the scene its view shows.
     renderer.render(camera ? { ...frame, camera } : frame);
   });

@@ -55,6 +55,7 @@ describe("the states of the shell in the showroom", () => {
       ["Inspector, advanced", 0, true],
       ["Moving a scene", 0, true],
       ["A moment of the scene", 0, true],
+      ["Moved by its move", 3, true],
       ["Connecting", 0, true],
       ["Snapping", 0, true],
       ["Zoomed in", 0, true],
@@ -63,7 +64,7 @@ describe("the states of the shell in the showroom", () => {
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(16);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(17);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -94,7 +95,7 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Inspector, advanced", "Connecting", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Inspector, advanced", "Moved by its move", "Connecting", "Snapping", "Zoomed in"]);
     // The inspector shows what the studio shows: the scene with nothing selected, Transport and
     // its entity when it is selected, "Advanced" open in its own state, and why it is empty
     // when the document does not compile or parse.
@@ -118,11 +119,26 @@ describe("the states of the shell in the showroom", () => {
     // "In this scene" stands in the inspector with nothing selected, never with a box; its own
     // state shows the moment after the reveal of Transport, on the canvas and in what is said.
     expect(said("On the canvas")).toContain('aria-label="In this scene"');
-    expect(said("A selection")).not.toContain('aria-label="In this scene"');
+    // With Transport selected, "In this scene" offers the actions for it instead of the list.
+    expect(said("A selection")).not.toContain('aria-label="The actions of this scene"');
+    expect(said("A selection")).toMatch(/aria-label="Add an action".*Hide it.*Put it in the spotlight.*Move it.*Zoom to it/);
+    expect(said("On the canvas")).toMatch(/New actions go at the end of the scene\..*Wait 1 second.*Zoom out to the whole view/);
+    expect(said("A moment of the scene")).toContain("New actions go after Reveal Transport.");
     expect(said("A moment of the scene")).toContain("The canvas shows the moment after Reveal Transport, at 2.1 seconds.");
     expect(said("A moment of the scene")).toMatch(/aria-selected="true"[^>]*data-moment="stories\/main\/scenes\/seven-layers\/actions\/#5"/);
     expect(states.find((state) => state.name === "A moment of the scene")?.timeMs).toBe(2100);
     expect(states.find((state) => state.name === "On the canvas")?.timeMs).toBeNull();
+    // "Moved by its move" stands in Down the sender after the first move of the message, which
+    // its drag changed: the text has the new `to`, selected, and the appearance keeps its `at`.
+    const retargeted = states.find((state) => state.name === "Moved by its move");
+    expect(retargeted?.scene).toBe("down-the-sender");
+    expect(retargeted?.timeMs).toBe(1500);
+    expect(retargeted?.code?.text).toContain("- move: {target: message, to: [720, 270], duration: 500ms}");
+    expect(retargeted?.code?.text).toContain("{entity: message, at: [560, 160], size: [560, 70]}");
+    expect(retargeted?.code?.text.slice(retargeted.selection?.from, retargeted.selection?.to)).toBe("move: {target: message, to: [720, 270], duration: 500ms}");
+    expect(said("Moved by its move")).toContain("Moved The message to 720, 270, the end of its move.");
+    expect(said("Moved by its move")).toContain("At this moment a move of this scene places it at 720, 270, not at its Position. A drag changes where that move takes it.");
+    expect(said("A selection")).not.toContain("Show the move");
     expect(renderShellStates({ document: { plan, source: OSI } })[4]?.html).not.toContain("studio-inspector");
     // The drag of "Connecting" joins two boxes the studio can connect.
     const drag = states.find((state) => state.name === "Connecting")?.selection?.connecting;
