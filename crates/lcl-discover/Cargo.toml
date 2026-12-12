@@ -1,0 +1,24 @@
+[package]
+name = "lcl-discover"
+description = "Discovery of lonely-chart: a repository read into a document whose every claim cites its evidence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Discovery reads TypeScript with Tree-sitter (design 26, Build step 3), which entered for
+# the golden presentation Payment Lifecycle and the sample repository it is generated from
+# (decision record 7): `tree-sitter`, under MIT, parses with its parse stack on the heap and
+# recovers from a broken file; `tree-sitter-typescript`, under MIT, is its grammar. Both
+# compile C with `cc`, so they stay out of the compiler and its WebAssembly build: only
+# the command line depends on this crate.
+[dependencies]
+lcl = { path = "../lcl" }
+serde_json = "1"
+tree-sitter = "0.27"
+tree-sitter-typescript = "0.23"
+
+[lints]
+workspace = true
