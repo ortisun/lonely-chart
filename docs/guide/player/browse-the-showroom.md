@@ -28,7 +28,7 @@ flowchart TB
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
-    page --> studio["Studio controls<br/>the shell in 7 states, 11 controls, both themes"]
+    page --> studio["Studio controls<br/>the shell in 9 states, 11 controls, both themes"]
     page --> assets["Assets<br/>28 SVG files in 3 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
@@ -91,11 +91,13 @@ how the studio's canvas will know what to draw again
 
 ## See the controls of the studio
 
-The section Studio controls opens with the tile The shell: the studio's top bar and canvas
-in each of its seven states, from "No document" and "Opening, after 300 ms" to "On the
-canvas", "Last plan kept" and "A Mermaid view", rendered from `apps/studio` with the OSI
-Model and, for the last, fixture 82, whose view the studio draws from its Mermaid file. The
-showroom draws the first scene of each into the canvas as the studio does. Go to it with `#studio-shell`.
+The section Studio controls opens with the tile The shell: the studio's top bar, code and
+canvas in each of its nine states, from "No document" and "Opening, after 300 ms" to "On the
+canvas", "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
+`apps/studio` with the OSI Model and, for the last, fixture 82, whose view the studio draws
+from its Mermaid file. The showroom draws the first scene of each into the canvas, and the
+text of the document, with its problems underlined, into a read-only code view of the same
+CodeMirror the studio edits with. Go to it with `#studio-shell`.
 
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
 
@@ -256,6 +258,7 @@ a visible scope leave the showroom as it was.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The section Diagram gallery shows the three references of `libraries/diagrams/`; the page has ten sections. The screenshot was taken again. |
+| 2026-12-12 | The tile The shell shows nine states, with the code of the document beside the canvas ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The section Assets shows the imported set `infrastructure`: 28 SVG files in 3 sets. |
 | 2026-12-12 | The tile The shell shows seven states, the last a Mermaid view, with the top of the showroom retaken ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The section Automatic layout shows fixtures 82, 83 and 89, views drawn from a Mermaid flowchart and a sequence diagram, among its 5 views. The screenshot was taken again. |

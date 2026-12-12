@@ -708,11 +708,12 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
     expressions in appearance fields are not checked, and the fields of an appearance are
     kept as written.
 *   **The studio is the browser build's one user.** The player reads a plan that the
-    command line wrote; the shell of the studio compiles the document it opens, in a worker,
-    and does not edit yet ([the shell of the studio](studio.md)). It was measured in Chrome
+    command line wrote; the studio compiles the document it opens, in a worker, and each
+    edit of its code ([the shell of the studio](studio.md)). It was measured in Chrome
     only, not in Firefox, Safari or on a phone.
-*   **Transactions have no client yet.** No command, studio or agent tool sends one, and
-    two people's transactions at once are not merged.
+*   **Transactions have one client.** The studio's code sends what is typed as transactions
+    of splices; no command or agent tool sends one yet, and two people's transactions at
+    once are not merged.
 *   **Four commands run it.** `lonely-chart validate` prints its diagnostics,
     `lonely-chart fmt` writes a document in the canonical form, `lonely-chart build` writes
     its plan, and `lonely-chart serve` compiles each document when it is opened
@@ -738,6 +739,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's code is the first client of transactions ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The module `mermaid`, the text of a file through `Package::text`, the binding of Mermaid views in the resolution and their parts in lowering ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | The studio is the first user of the browser build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | The sixth pass, didactic, with its codes `LCL-D`, and the walk over the paths of a story shared by three passes in the module `story` ([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |

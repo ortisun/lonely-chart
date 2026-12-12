@@ -1,11 +1,12 @@
-// The shell of the studio (design 10, decision 11; design 2, contracts 3 and 4): the top bar
-// and the canvas, the regions that are built. Each surface has its empty state, which names
-// the next action, its loading state after 300 milliseconds, and its error state, which says
-// what failed and what to do. The other regions arrive with their build steps, so no control
-// here does nothing.
+// The shell of the studio (design 10, decision 11; design 2, contracts 3 and 4): the top bar,
+// the code and the canvas, the regions that are built, the code splitting the canvas behind a
+// window splitter. Each surface has its empty state, which names the next action, its loading
+// state after 300 milliseconds, and its error state, which says what failed and what to do.
+// The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
-import { Banner, Button, ModalDialog, ProblemCount } from "@lonely-chart/design-system";
-import { type ReactNode, useRef, useState } from "react";
+import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
+import { Code } from "lucide-react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { Canvas } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
@@ -18,6 +19,38 @@ export type Surface =
   | { readonly kind: "failed"; readonly message: string }
   | { readonly kind: "document"; readonly plan: Plan | null; readonly parses: boolean };
 
+/** The code region: whether it shows, its width, and the code editor mounted in it. */
+export interface CodeRegion {
+  readonly open: boolean;
+  /** Its width in pixels, between {@link CODE_MIN} and {@link CODE_MAX}. */
+  readonly width: number;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onWidthChange: (width: number) => void;
+  /** The code editor, or what stands in its place in the showroom. */
+  readonly panel: ReactNode;
+}
+
+/** Where the saving stands, and what its controls do. */
+export interface SaveRegion {
+  readonly status: SaveStatus;
+  /** Why the last write failed, said in a banner; Retry is then offered beside the save state. */
+  readonly failure?: string | undefined;
+  readonly onRetry: () => void;
+  /** The file changed on disk while the studio had unsaved text. */
+  readonly conflict?:
+    | {
+        readonly message: string;
+        readonly onKeep: () => void;
+        /** Absent until a read gives the file's text. */
+        readonly onTake?: (() => void) | undefined;
+      }
+    | undefined;
+}
+
+/** The narrowest and widest the code region may be, in pixels. */
+export const CODE_MIN = 280;
+export const CODE_MAX = 960;
+
 /** Everything the shell shows. */
 export interface ShellProps {
   readonly path: string | null;
@@ -26,6 +59,11 @@ export interface ShellProps {
   readonly tokens: unknown;
   readonly listHref: string;
   readonly playHref: string | null;
+  /** The code region, once a document is open. */
+  readonly code?: CodeRegion | undefined;
+  readonly save?: SaveRegion | undefined;
+  /** Show a problem where it is written, from the dialog Problems. */
+  readonly onShowProblem?: ((diagnostic: Reported) => void) | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -54,7 +92,8 @@ function Message({ role, title, children }: { readonly role: "status" | "alert";
 }
 
 /** The canvas region in each of its states. */
-function CanvasSurface({ surface, diagnostics, tokens, listHref }: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref">) {
+function CanvasSurface({ surface, diagnostics, tokens, listHref, hasCode }: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref"> & { readonly hasCode: boolean }) {
+  const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
       Choose a document
@@ -83,7 +122,9 @@ function CanvasSurface({ surface, diagnostics, tokens, listHref }: Pick<ShellPro
       if (!surface.plan) {
         return (
           <Message role="alert" title="The document does not compile yet.">
-            <p>{firstError(diagnostics) ?? "It has an error."} Correct it in your editor; the studio follows the file.</p>
+            <p>
+              {firstError(diagnostics) ?? "It has an error."} Correct it {where}; the studio {hasCode ? "saves it" : "follows the file"}.
+            </p>
           </Message>
         );
       }
@@ -91,7 +132,9 @@ function CanvasSurface({ surface, diagnostics, tokens, listHref }: Pick<ShellPro
       if (!place) {
         return (
           <Message role="status" title="This document has no scene to show yet.">
-            <p>Add a story with a scene in your editor; the studio follows the file.</p>
+            <p>
+              Add a story with a scene {where}; the studio {hasCode ? "saves it" : "follows the file"}.
+            </p>
           </Message>
         );
       }
@@ -101,14 +144,21 @@ function CanvasSurface({ surface, diagnostics, tokens, listHref }: Pick<ShellPro
 }
 
 /**
- * The shell: the top bar with the place, the problems and Play, and the canvas. F6 and Shift
- * F6 move between them.
+ * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
+ * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem }: ShellProps) {
   const top = useRef<HTMLElement>(null);
+  const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
-  const [regions] = useState(() => [top, canvas]);
+  const body = useRef<HTMLDivElement>(null);
+  const [regions] = useState(() => [top, codeRegion, canvas]);
   useRegionKeys(regions);
+  // The width goes through a variable set from script, as the page's policy allows no inline
+  // style in its markup.
+  useLayoutEffect(() => {
+    body.current?.style.setProperty("--studio-code-width", `${code?.width ?? CODE_MIN}px`);
+  }, [code?.width]);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan) : null;
@@ -125,7 +175,10 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref }
           {path ? <span className="studio-crumb">{plan?.document.title ?? path}</span> : null}
           {place ? <span className="studio-crumb studio-muted">{place.label}</span> : null}
         </nav>
+        {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
+        {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
+        {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {/* Play opens the file as serve compiles it, so it is offered only when that compiles. */}
         {showsDocument && playHref && plan && errors === 0 ? (
           <Button variant="primary" onPress={() => window.location.assign(playHref)}>
@@ -133,12 +186,48 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref }
           </Button>
         ) : null}
       </header>
+      {save?.conflict ? (
+        <Banner tone="warning">
+          {save.conflict.message} Nothing is written until you choose.{" "}
+          <Button variant="secondary" onPress={save.conflict.onKeep}>
+            Keep my version
+          </Button>{" "}
+          {save.conflict.onTake ? (
+            <Button variant="secondary" onPress={save.conflict.onTake}>
+              Take the file's version
+            </Button>
+          ) : null}
+        </Banner>
+      ) : save?.failure ? (
+        <Banner tone="danger">Not saved: {save.failure} Press Retry in the top bar, or go on editing: the next edit tries again.</Banner>
+      ) : null}
       {surface.kind === "document" && !surface.parses && surface.plan ? (
         <Banner tone="warning">The text does not parse at {firstError(diagnostics) ?? "a line."} The canvas shows the last plan that compiled.</Banner>
       ) : null}
-      <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-        <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} />
-      </main>
+      <div ref={body} className="studio-body">
+        {showsDocument && code ? (
+          <>
+            <section ref={codeRegion} id="studio-code" className="studio-code" tabIndex={-1} aria-label="Code" hidden={!code.open}>
+              {code.panel}
+            </section>
+            <Splitter
+              label="Resize the code"
+              orientation="vertical"
+              pane="start"
+              value={code.width}
+              min={CODE_MIN}
+              max={CODE_MAX}
+              folded={!code.open}
+              controls="studio-code"
+              onChange={code.onWidthChange}
+              onFoldChange={(folded) => code.onOpenChange(!folded)}
+            />
+          </>
+        ) : null}
+        <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} />
+        </main>
+      </div>
       <ModalDialog
         isOpen={problemsOpen}
         onOpenChange={setProblemsOpen}
@@ -159,6 +248,17 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref }
                   {diagnostic.severity} {diagnostic.code}, line {diagnostic.start.line}, column {diagnostic.start.column}
                 </span>
                 <span>{diagnostic.message}</span>
+                {onShowProblem ? (
+                  <Button
+                    variant="quiet"
+                    onPress={() => {
+                      setProblemsOpen(false);
+                      onShowProblem(diagnostic);
+                    }}
+                  >
+                    Show in the code
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>

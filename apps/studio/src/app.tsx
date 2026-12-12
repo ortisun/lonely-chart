@@ -1,18 +1,27 @@
 // The studio's state: the document read through `serve`, opened in the editor's core over the
-// compiler's worker, and followed on disk every 1.5 seconds (design 10, decisions 4 and 7).
-// Editing and saving arrive with the code editor of build step 6; until then the studio shows
-// the document as the file holds it, and changes when the file changes.
+// compiler's worker, edited in the code editor, written back 1 second after the last edit, and
+// followed on disk every 1.5 seconds (design 10, decisions 4, 5 and 7). A change on disk is
+// taken in while nothing is unsaved; when both changed, the person chooses whose text to keep.
 import type { Reported } from "@lonely-chart/contracts";
-import { type CompilerSession, createEditor } from "@lonely-chart/editor";
-import { Banner } from "@lonely-chart/design-system";
-import { useEffect, useState } from "react";
+import { Banner, type SaveStatus } from "@lonely-chart/design-system";
+import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type StudioAddress, listAddress, playAddress } from "./address.ts";
-import { POLL_MS, readDocument } from "./disk.ts";
-import { Shell, type Surface } from "./shell.tsx";
+import type { CodeController } from "./code.ts";
+import { CodePanel } from "./code-panel.tsx";
+import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
+import { type Saver, type SaveState, createSaver } from "./save.ts";
+import { CODE_MAX, CODE_MIN, Shell, type Surface } from "./shell.tsx";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
+
+/** Where the studio keeps the code region's place between visits, in the browser's storage. */
+export const CODE_PREFERENCE = "lonely-chart:studio:code";
+
+/** The code region's place when nothing is kept: open, 480 pixels wide. */
+const CODE_DEFAULT = { open: true, width: 480 };
 
 /** What the studio needs from outside: the address, the network and the compiler. */
 export interface StudioProps {
@@ -20,14 +29,49 @@ export interface StudioProps {
   readonly fetcher: typeof fetch;
   readonly session: () => CompilerSession;
   readonly tokens: unknown;
+  /** Where the code region's place is kept; the browser's local storage by default. */
+  readonly storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }
 
-/** The studio: the shell over a document followed on disk. */
-export function Studio({ address, fetcher, session, tokens }: StudioProps) {
+/** The code region's place, as kept, or the default when nothing valid is kept. */
+function keptCode(storage: StudioProps["storage"]): { open: boolean; width: number } {
+  try {
+    const kept = JSON.parse(storage?.getItem(CODE_PREFERENCE) ?? "null") as { open?: unknown; width?: unknown } | null;
+    if (kept && typeof kept.open === "boolean" && typeof kept.width === "number") {
+      return { open: kept.open, width: Math.min(CODE_MAX, Math.max(CODE_MIN, kept.width)) };
+    }
+  } catch {
+    // A value written by hand or by another version: the default.
+  }
+  return CODE_DEFAULT;
+}
+
+/** The status of the top bar for a state of the saving. */
+function statusOf(state: SaveState): SaveStatus {
+  if (state.kind === "saved") return "saved";
+  if (state.kind === "pending" || state.kind === "saving") return "saving";
+  return "not-saved";
+}
+
+/** The studio: the shell over a document, edited in code and followed on disk. */
+export function Studio({ address, fetcher, session, tokens, storage = globalThis.localStorage ?? null }: StudioProps) {
   const { root, path } = address;
   const [surface, setSurface] = useState<Surface>(path ? { kind: "waiting" } : { kind: "no-document" });
   const [diagnostics, setDiagnostics] = useState<readonly Reported[]>([]);
   const [lost, setLost] = useState(false);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [saver, setSaver] = useState<Saver | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>({ kind: "saved" });
+  const [code, setCode] = useState(() => keptCode(storage));
+  const controller = useRef<CodeController | null>(null);
+
+  useEffect(() => {
+    try {
+      storage?.setItem(CODE_PREFERENCE, JSON.stringify(code));
+    } catch {
+      // A browser that keeps nothing: the place lasts for this visit.
+    }
+  }, [code, storage]);
 
   useEffect(() => {
     if (!path) return undefined;
@@ -35,31 +79,38 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
     let version: string | undefined;
     let texts = "{}";
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let autosave: Saver | null = null;
     const editor = createEditor(session());
     const show = () => {
       if (stopped) return;
       const state = editor.getState();
       setSurface({ kind: "document", plan: state.plan, parses: state.parses });
       setDiagnostics(state.diagnostics);
+      autosave?.edited(state.source);
     };
     const fail = (message: string) => {
       if (!stopped) setSurface({ kind: "failed", message });
     };
     const slow = setTimeout(() => setSurface((now) => (now.kind === "waiting" ? { kind: "loading", path } : now)), LOADING_DELAY_MS);
     const unsubscribe = editor.subscribe(show);
+    const take = (text: string) => (controller.current ? controller.current.run(() => editor.takeFromDisk(text)) : editor.takeFromDisk(text));
     const poll = () => {
       timer = setTimeout(async () => {
         const read = await readDocument(fetcher, root, path, version);
         if (stopped) return;
         setLost(read.kind === "unreachable");
-        if (read.kind === "document") {
-          version = read.version;
-          // A file the document reads changed, such as the Mermaid file of a view: the
-          // compiler takes texts only when it opens, so the document is opened again with them.
+        if (read.kind === "document" && autosave) {
           const now = JSON.stringify(read.texts);
-          if (now === texts) await editor.takeFromDisk(read.text);
-          else await editor.open(read.text, read.files, read.texts);
-          texts = now;
+          const answer = autosave.disk({ text: read.text, digest: read.digest });
+          // A read during a write is read again after it; the others are done with.
+          if (answer !== "later") version = read.version;
+          if (answer === "take" || (answer === "same" && now !== texts && autosave.clean())) {
+            // A file the document reads changed, such as the Mermaid file of a view: the
+            // compiler takes texts only when it opens, so the document is opened again with them.
+            if (now === texts) await take(read.text);
+            else await editor.open(read.text, read.files, read.texts);
+            texts = now;
+          }
         }
         poll();
       }, POLL_MS);
@@ -75,6 +126,12 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
       version = read.version;
       texts = JSON.stringify(read.texts);
       await editor.open(read.text, read.files, read.texts);
+      autosave = createSaver({ save: (text, digest) => saveDocument(fetcher, root, path, text, digest), text: read.text, digest: read.digest });
+      autosave.subscribe(() => {
+        if (!stopped && autosave) setSaveState(autosave.getState());
+      });
+      setSaver(autosave);
+      setEditor(editor);
       show();
       poll();
     })().catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));
@@ -83,13 +140,109 @@ export function Studio({ address, fetcher, session, tokens }: StudioProps) {
       clearTimeout(slow);
       clearTimeout(timer);
       unsubscribe();
+      setEditor(null);
+      setSaver(null);
     };
   }, [root, path, fetcher, session]);
+
+  /** Run a command of the editor's core through the code editor, which holds its keys meanwhile. */
+  const run = useCallback(<T,>(command: () => Promise<T>) => (controller.current ? controller.current.run(command) : command()), []);
+  const keys = useMemo(
+    () => ({
+      undo: () => {
+        if (editor) void run(() => editor.undo());
+      },
+      redo: () => {
+        if (editor) void run(() => editor.redo());
+      },
+      save: () => {
+        void saver?.saveNow();
+      },
+    }),
+    [editor, saver, run],
+  );
+
+  // Undo, redo and save answer everywhere (design 10, decision 12); inside the code, the code
+  // editor answers them first.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const command = key === "z" ? (event.shiftKey ? keys.redo : keys.undo) : key === "y" ? keys.redo : key === "s" ? keys.save : null;
+      if (!command) return;
+      event.preventDefault();
+      command();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [keys]);
+
+  // Leaving with text not yet on disk asks the browser to confirm.
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (saver && !saver.clean()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [saver]);
+
+  const onMount = useCallback((mounted: CodeController | null) => {
+    controller.current = mounted;
+  }, []);
+
+  const showProblem = useCallback((diagnostic: Reported) => {
+    setCode((now) => ({ ...now, open: true }));
+    // The region shows on the next render; the code takes the selection after it.
+    setTimeout(() => controller.current?.reveal(diagnostic.start.index, diagnostic.end.index), 0);
+  }, []);
+
+  const conflict =
+    saveState.kind === "conflict" && saver && editor
+      ? {
+          message: saveState.message,
+          onKeep: () => void saver.keepMine(),
+          onTake: saveState.disk
+            ? () => {
+                const text = saver.takeFile();
+                if (text !== null) void run(() => editor.takeFromDisk(text));
+              }
+            : undefined,
+        }
+      : undefined;
 
   return (
     <>
       {lost ? <Banner tone="danger">lonely-chart serve does not answer. Start it again; the studio reads the file as soon as it answers.</Banner> : null}
-      <Shell path={path} diagnostics={diagnostics} surface={surface} tokens={tokens} listHref={listAddress(root)} playHref={path ? playAddress(root, path) : null} />
+      <Shell
+        path={path}
+        diagnostics={diagnostics}
+        surface={surface}
+        tokens={tokens}
+        listHref={listAddress(root)}
+        playHref={path ? playAddress(root, path) : null}
+        code={
+          editor
+            ? {
+                open: code.open,
+                width: code.width,
+                onOpenChange: (open) => setCode((now) => ({ ...now, open })),
+                onWidthChange: (width) => setCode((now) => ({ ...now, width })),
+                panel: <CodePanel editor={editor} keys={keys} onMount={onMount} />,
+              }
+            : undefined
+        }
+        save={
+          saver
+            ? {
+                status: statusOf(saveState),
+                failure: saveState.kind === "failed" ? saveState.message : undefined,
+                onRetry: keys.save,
+                conflict,
+              }
+            : undefined
+        }
+        onShowProblem={editor ? showProblem : undefined}
+      />
     </>
   );
 }

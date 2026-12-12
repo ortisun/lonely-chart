@@ -175,14 +175,18 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     The shell of the studio is built on 2026-12-12: `serve` carries it, and it opens a
     document, draws its first scene, counts its problems and follows the file
     ([Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md)). The
-    studio does not edit yet.
+    code editor is built on 2026-12-12: the studio shows the code beside the canvas, the
+    diagnostics underlined where they are, and the code writes into the one history
+    ([Edit a document in code](../guide/studio/edit-a-document-in-code.md)); the code and
+    the canvas do not select each other yet.
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
     histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
     Autosave writes the project folder and keeps comments. `serve` saves a document for the
     studio since 2026-12-12, byte for byte and through a refusal for each unsafe request
-    ([the note](../verification/2026-12-12-the-write-of-serve.md)); the autosave of the
-    studio is not built.
+    ([the note](../verification/2026-12-12-the-write-of-serve.md)), and the studio saves
+    what is typed one second after the last key, never over a change on disk it did not see
+    ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)).
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between
@@ -337,6 +341,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Milestone 3: the diagram gallery has its first three references ([design 25](../architecture/designs/25-the-diagram-gallery.md)). |
+| 2026-12-12 | The code editor of the studio and its autosave are built ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | Milestone 3: an Excalidraw library imports as an asset set ([design 24](../architecture/designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | Milestone 3: Mermaid views are built, with their sanitizing ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The shell of the studio, build step 5 of design 10 ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

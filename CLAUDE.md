@@ -14,7 +14,7 @@ the controls of the studio in `packages/design-system`, the official component l
 `examples/golden/`. `build --html` writes the offline file, whose template of the player is
 generated into `apps/cli/assets/` by `pnpm offline`. The shell of the studio is in
 `apps/studio`, built by `pnpm studio` into `apps/cli/assets/studio/` and served by `serve`;
-editing in it is not built yet. Start with
+it edits a document in code and saves it, and editing on the canvas is not built yet. Start with
 `docs/README.md`.
 
 Run `make check` before a commit: it runs what continuous integration runs. Install the

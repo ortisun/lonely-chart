@@ -1,6 +1,6 @@
 // The regions of the studio and the keys that move between them (design 10, decision 12): F6
 // goes to the next region and Shift F6 to the one before, in the order of the page, as the
-// regions of a browser's window do. A region takes the focus itself, so a screen reader names
+// regions of a browser's window do, skipping a folded one. A region takes the focus itself, so a screen reader names
 // it, and Tab goes on inside it.
 import { type RefObject, useEffect } from "react";
 
@@ -25,7 +25,10 @@ export function useRegionKeys(regions: ReadonlyArray<RefObject<HTMLElement | nul
     const target = document;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "F6" || event.ctrlKey || event.metaKey || event.altKey) return;
-      const present = regions.map((region) => region.current).filter((region): region is HTMLElement => region !== null);
+      // A folded region, such as the code, is in the page but hidden: it cannot take the focus.
+      const present = regions
+        .map((region) => region.current)
+        .filter((region): region is HTMLElement => region !== null && region.closest("[hidden]") === null);
       const active = target.activeElement;
       const current = present.findIndex((region) => active !== null && region.contains(active));
       const next = present[nextRegion(present.length, current, event.shiftKey)];

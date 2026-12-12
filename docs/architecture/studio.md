@@ -3,7 +3,7 @@ title: "The shell of the studio"
 type: concept
 area: architecture
 date: 2026-12-12
-summary: "How the studio is put together: a React page over the editor's core, the compiler in a worker, the canvas drawn by the renderer, all carried in the binary and served by serve."
+summary: "How the studio is put together: a React page over the editor's core, the code in CodeMirror, the compiler in a worker, the canvas, and the autosave through serve, all carried in the binary."
 ---
 
 # The shell of the studio
@@ -12,16 +12,17 @@ The studio is a page that `lonely-chart serve` carries inside the binary. Its sh
 frame every later part of the studio goes into: the regions, the keys between them, the
 states of each surface, and the way a document reaches the page and comes back. This page
 explains its parts, the rules they keep and why, as they are after
-[design 10](designs/10-the-studio.md), build step 5.
+[design 10](designs/10-the-studio.md), build step 6, the code editor.
 
 ## The idea
 
 One document is open at a time. The page reads it from `serve`, gives it to the compiler in a
 worker, and shows the answer: the plan on the canvas, the diagnostics in the count of
 problems. The editor's core keeps the text, the last plan and the history between them, so
-the interface only shows its state. The text changes on disk today, saved by a text editor;
-the page follows it by reading it again every 1.5 seconds. When the code editor and the canvas
-tools arrive, they will change the same state through the same core.
+the interface only shows its state. The text changes in two places: in the studio's code,
+whose changes go to the core and are written through `serve` a second later, and on disk,
+saved by another editor, which the page reads again every 1.5 seconds. When the canvas tools
+arrive, they will change the same state through the same core.
 
 ## The parts
 
@@ -33,14 +34,18 @@ flowchart LR
     end
     subgraph page["the studio's page"]
         shell["React shell<br/>apps/studio"]
+        code["the code<br/>CodeMirror"]
         core["the editor's core<br/>packages/editor"]
         canvas["the canvas<br/>runtime + renderer"]
     end
     worker["the worker<br/>crates/lcl-wasm"]
     disk[("the folder")]
     files -- "served under the secret" --> page
-    api -- "text, digest, files" --> core
-    disk <-- "read, and later saved" --> api
+    api -- "text, version, files, texts" --> core
+    shell -- "PUT the text, If-Match" --> api
+    disk <-- "read and written" --> api
+    code -- "splices, origin code" --> core
+    core -- "splices of other origins,<br/>diagnostics" --> code
     core -- "open, apply, locate, pathAt" --> worker
     worker -- "diagnostics, plan, splices" --> core
     core -- "state" --> shell
@@ -54,7 +59,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | Part | What it is responsible for |
 |---|---|
 | The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, and the controls, all from [the design system](design-system.md) |
-| [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; a change on disk enters it as one entry, origin `disk` |
+| The code, `apps/studio/src/code.ts` | CodeMirror 6 with no history of its own: it sends what is typed to the core and shows what the core says, the text and the diagnostics |
+| The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
+| [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
 | The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
@@ -70,15 +77,29 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     (decision 4). A request names `open`, `apply`, `locate` or `pathAt`; any other name is
     answered with an error, so a message cannot reach the rest of the module. The page never
     waits on a compilation.
+*   **One text, one history** (design 10, contract 2). The core holds the text; the code
+    holds a copy that it keeps equal. CodeMirror's own history is not loaded, so Ctrl Z
+    always undoes the last change of the document, made in the code, on disk or, later, on
+    the canvas. Each change of the code goes to the core as splices; each change of another
+    origin comes back as splices and is put in the code, marked so that it is not sent back.
+    While typing waits for the compiler, a change that comes back is held, and the code is
+    brought equal to the core when the typing has drained; an undo or a change from disk
+    waits for the typing too, and the code takes no key meanwhile.
+*   **Nothing is written over a change it did not see** (contract 3). Every write names the
+    digest the studio last read, and `serve` answers `412` when the file has another. A
+    change on disk is taken in only while the studio has nothing unsaved; otherwise the
+    person chooses whose text to keep, and nothing is written until they do. A read that
+    comes back during the studio's own write is read again, so its own write is not taken
+    for someone else's.
 *   **A change on disk is read, not pushed** (decision 7). The page asks every 1.5 seconds,
     naming the last digest, and `serve` answers `304` when nothing changed. Server-sent
     events would hold the single loop of `serve`.
 *   **Every surface says what to do.** An empty state names the next action, a loading state
     appears only after 300 milliseconds so a quick open does not flash, and an error state
     says what failed and how to go on (design 2, contract 4).
-*   **No control that does nothing.** Only the regions that work are shown, the top bar and
-    the canvas; Play is shown only while the file compiles, because the player compiles the
-    same file.
+*   **No control that does nothing.** Only the regions that work are shown, the top bar, the
+    code and the canvas; Play is shown only while the file compiles, because the player
+    compiles the same file, and Retry only after a failed write.
 *   **The studio is built from its sources alone** (decision 8). `pnpm studio` builds it with
     fixed file names and the compiler's module with the paths of the machine rewritten, so no
     folder or user name of the machine that built it is inside it, and
@@ -90,20 +111,26 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     ([the note](../verification/2026-12-12-the-module-across-platforms.md)).
 *   **Nothing inline.** The page's policy allows no inline script or style. React Aria's
     one inserted style is carried by the design system's style sheet instead
-    ([Design system](../reference/design-system.md#run-under-a-strict-policy)).
+    ([Design system](../reference/design-system.md#run-under-a-strict-policy)). CodeMirror
+    writes its rules through style-mod, which would insert a `<style>` element; the studio
+    makes style-mod put the same rules, in the same order, into a style sheet built from
+    script and adopted by the document, which the policy allows. Its look is a theme of
+    CodeMirror read from the tokens, so one theme serves light and dark.
 
 ## What it is not
 
 *   **Not the player.** The player plays a story from its plan, with no compiler; the studio
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
-    and will save it; the offline file is one page that needs nothing.
-*   **Not an editor yet.** The code editor, the canvas tools, the inspector, the storyboard
-    and the asset drawer are the next build steps of design 10.
+    and saves it; the offline file is one page that needs nothing.
+*   **Not yet an editor of the canvas.** The code and the canvas do not select each other
+    yet, and the canvas tools, the inspector, the storyboard and the asset drawer are the
+    next build steps of design 10.
 
 ## Related pages
 
-*   [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md)
+*   [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md) and
+    [Edit a document in code](../guide/studio/edit-a-document-in-code.md)
 *   [The studio](../reference/studio.md), the reference of its addresses, files, policy,
     states and keys
 *   [The editor's core](editor.md) and [the design system](design-system.md)
@@ -113,6 +140,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The code, in CodeMirror without a history of its own, and the autosave through `serve`, with the rules of one history and of nothing written over an unseen change ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | `serve` gives the studio the texts of the files a document reads ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The module carries the fingerprint of its sources, since its bytes differ from one platform to another ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

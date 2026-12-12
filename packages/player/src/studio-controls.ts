@@ -3,6 +3,7 @@
 // markup in Node when the pages are built, so the showroom page carries the markup and the
 // style sheets and no React. It runs in the configuration of Vite and in the build of the
 // showroom, never in the page.
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Plugin } from "vite";
@@ -44,8 +45,19 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const [compiled, mermaid] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT), join(repository, SHELL_MERMAID_DOCUMENT)]);
   if (!compiled || !mermaid) throw new Error(`${SHELL_DOCUMENT} or ${SHELL_MERMAID_DOCUMENT} did not compile.`);
   const source = join(repository, "apps/studio/src/specimens.tsx");
-  const { module } = await runnerImport<{ renderShellStates: (plan: unknown, path: string | undefined, mermaid: unknown) => RenderedShellState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
-  return { plans: [compiled.plan, mermaid.plan], states: module.renderShellStates(JSON.parse(compiled.plan), undefined, JSON.parse(mermaid.plan)) };
+  const { module } = await runnerImport<{ renderShellStates: (options: { document: { plan: unknown; source: string }; mermaid: { plan: unknown; source: string } }) => RenderedShellState[] }>(source, {
+    configFile: false,
+    root: repository,
+    logLevel: "silent",
+  });
+  const text = (file: string) => readFileSync(join(repository, file), "utf8");
+  return {
+    plans: [compiled.plan, mermaid.plan],
+    states: module.renderShellStates({
+      document: { plan: JSON.parse(compiled.plan), source: text(SHELL_DOCUMENT) },
+      mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
+    }),
+  };
 }
 
 /**

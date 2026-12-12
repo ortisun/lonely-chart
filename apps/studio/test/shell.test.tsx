@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { EditorView } from "@codemirror/view";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import type { CompilerSession } from "@lonely-chart/editor";
 import { act } from "react";
@@ -13,8 +14,9 @@ import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest";
 
 import light from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { LOADING_DELAY_MS, Studio } from "../src/app.tsx";
+import { CODE_PREFERENCE, LOADING_DELAY_MS, Studio } from "../src/app.tsx";
 import { POLL_MS } from "../src/disk.ts";
+import { SAVE_DELAY_MS } from "../src/save.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -42,12 +44,17 @@ function fakeServe(document: { text: string; texts?: Record<string, string> } | 
     const texts = Object.entries(document?.texts ?? {});
     return texts.length === 0 ? digest() : `${digest()}+${hash(JSON.stringify(texts))}`;
   };
-  const calls: Array<{ url: string; ifNoneMatch?: string | undefined }> = [];
+  const calls: Array<{ url: string; method: string; ifNoneMatch?: string | undefined }> = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
-    calls.push({ url, ifNoneMatch: headers["If-None-Match"] });
+    calls.push({ url, method: init?.method ?? "GET", ifNoneMatch: headers["If-None-Match"] });
     if (headers["X-Lonely-Chart"] !== "1") return new Response("no marker", { status: 403 });
     if (!document) return new Response("There is nothing at this address.", { status });
+    if (init?.method === "PUT") {
+      if (headers["If-Match"] !== digest()) return Response.json({ message: "The file changed on disk since the studio read it. Read it again before saving.", digest: digest() }, { status: 412 });
+      document.text = (JSON.parse(String(init.body)) as { text: string }).text;
+      return Response.json({ path: "document.lcl", digest: digest() });
+    }
     if (headers["If-None-Match"] === version()) return new Response(null, { status: 304 });
     const texts = document.texts ?? {};
     return Response.json({ path: "document.lcl", text: document.text, digest: digest(), version: version(), files: Object.keys(texts), texts });
@@ -73,8 +80,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const render = (path: string | null, fetcher: typeof fetch) =>
-  act(() => root.render(<Studio address={{ root: ROOT, path }} fetcher={fetcher} session={session} tokens={light} />));
+/** A storage of the browser's kind, kept in memory. */
+function memoryStorage(): Pick<Storage, "getItem" | "setItem"> & { readonly items: Map<string, string> } {
+  const items = new Map<string, string>();
+  return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
+}
+
+const render = (path: string | null, fetcher: typeof fetch, storage = memoryStorage()) =>
+  act(() => root.render(<Studio address={{ root: ROOT, path }} fetcher={fetcher} session={session} tokens={light} storage={storage} />));
+/** The code editor of the page. */
+const codeView = () => EditorView.findFromDOM(host.querySelector(".cm-editor") as HTMLElement) as EditorView;
 /** Let the promises of reading and compiling settle. */
 const settle = async (ms = 0) => {
   await act(async () => {
@@ -138,7 +153,7 @@ describe("the error state", () => {
     await settle();
     const alert = host.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("The document does not compile yet.");
-    expect(alert?.textContent).toMatch(/line \d+: .+ Correct it in your editor; the studio follows the file\./);
+    expect(alert?.textContent).toMatch(/line \d+: .+ Correct it in the code; the studio saves it\./);
     expect(host.querySelector("header button")?.getAttribute("aria-label")).toMatch(/1 error/);
   });
 });
@@ -209,12 +224,141 @@ describe("the document", () => {
   });
 });
 
+describe("the code", () => {
+  test("shows the document's text, and saves what is typed one second after the last key", async () => {
+    vi.useFakeTimers();
+    const document = { text: FIXTURE };
+    const serve = fakeServe(document);
+    await render("document.lcl", serve.fetcher);
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+    await act(async () => {
+      codeView().dispatch({ changes: { from: FIXTURE.length, insert: "# Edited in the studio.\n" }, userEvent: "input.type" });
+    });
+    await settle();
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saving");
+    expect(serve.calls.some((call) => call.method === "PUT")).toBe(false);
+    await settle(SAVE_DELAY_MS);
+    expect(document.text).toBe(`${FIXTURE}# Edited in the studio.\n`);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+    // The studio's own write, read back at the next poll, changes nothing.
+    await settle(POLL_MS);
+    expect(codeView().state.doc.toString()).toBe(document.text);
+  });
+
+  test("undoes with Ctrl Z from anywhere, and the undone text is saved too", async () => {
+    vi.useFakeTimers();
+    const document = { text: FIXTURE };
+    await render("document.lcl", fakeServe(document).fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: 0, insert: "# A first line.\n" }, userEvent: "input.type" });
+    });
+    await settle(SAVE_DELAY_MS);
+    expect(document.text.startsWith("# A first line.")).toBe(true);
+    await act(async () => {
+      globalThis.document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle(SAVE_DELAY_MS);
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(document.text).toBe(FIXTURE);
+  });
+
+  test("on a change on disk while text is unsaved, writes nothing until the person chooses", async () => {
+    vi.useFakeTimers();
+    const document = { text: FIXTURE };
+    await render("document.lcl", fakeServe(document).fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: 0, insert: "# Mine.\n" }, userEvent: "input.type" });
+    });
+    document.text = `# Theirs.\n${FIXTURE}`;
+    await settle(POLL_MS);
+    expect(text()).toContain("The file changed on disk since the studio read it. Nothing is written until you choose.");
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Not saved");
+    await settle(SAVE_DELAY_MS);
+    expect(document.text).toBe(`# Theirs.\n${FIXTURE}`);
+    const take = [...host.querySelectorAll("button")].find((button) => button.textContent === "Take the file's version") as HTMLButtonElement;
+    await act(async () => {
+      take.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(document.text);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+    expect(text()).not.toContain("Nothing is written until you choose.");
+  });
+
+  test("keeps the person's version over the file when asked", async () => {
+    vi.useFakeTimers();
+    const document = { text: FIXTURE };
+    await render("document.lcl", fakeServe(document).fetcher);
+    await settle();
+    await act(async () => {
+      codeView().dispatch({ changes: { from: 0, insert: "# Mine.\n" }, userEvent: "input.type" });
+    });
+    document.text = `# Theirs.\n${FIXTURE}`;
+    await settle(POLL_MS);
+    const keep = [...host.querySelectorAll("button")].find((button) => button.textContent === "Keep my version") as HTMLButtonElement;
+    await act(async () => {
+      keep.click();
+    });
+    await settle();
+    expect(document.text).toBe(`# Mine.\n${FIXTURE}`);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+  });
+
+  test("shows a problem of the list in the code, selected", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: BROKEN }).fetcher);
+    await settle();
+    await act(async () => {
+      (host.querySelector(".ds-problems") as HTMLButtonElement).click();
+    });
+    const show = [...globalThis.document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent === "Show in the code") as HTMLButtonElement;
+    await act(async () => {
+      show.click();
+    });
+    await settle();
+    const error = compiler.compile(BROKEN).diagnostics[0];
+    expect(codeView().state.selection.main.from).toBe(error?.start.index);
+    expect(codeView().hasFocus).toBe(true);
+  });
+
+  test("folds with its button and its divider, and keeps its place for the next visit", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher, storage);
+    await settle();
+    const region = host.querySelector("#studio-code") as HTMLElement;
+    const divider = host.querySelector('[role="separator"]') as HTMLElement;
+    expect(region.hidden).toBe(false);
+    expect(divider.getAttribute("aria-valuenow")).toBe("480");
+    await act(async () => {
+      divider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(divider.getAttribute("aria-valuenow")).toBe("488");
+    await act(async () => {
+      divider.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(region.hidden).toBe(true);
+    expect(JSON.parse(storage.items.get(CODE_PREFERENCE) ?? "null")).toEqual({ open: false, width: 488 });
+    const button = [...host.querySelectorAll("header button")].find((element) => element.getAttribute("aria-label") === "Code") as HTMLButtonElement;
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => {
+      button.click();
+    });
+    expect(region.hidden).toBe(false);
+  });
+});
+
 describe("the keys between regions", () => {
-  test("F6 goes from the top bar to the canvas and back, Shift F6 the other way", async () => {
+  test("F6 goes from the top bar to the code and the canvas and back, Shift F6 the other way, skipping folded code", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     const top = host.querySelector("header") as HTMLElement;
+    const code = host.querySelector("#studio-code") as HTMLElement;
     const canvas = host.querySelector("main") as HTMLElement;
     const press = (shiftKey = false) =>
       act(() => {
@@ -223,13 +367,27 @@ describe("the keys between regions", () => {
     await press();
     expect(document.activeElement).toBe(top);
     await press();
+    expect(document.activeElement).toBe(code);
+    await press();
     expect(document.activeElement).toBe(canvas);
     await press();
     expect(document.activeElement).toBe(top);
     await press(true);
     expect(document.activeElement).toBe(canvas);
     expect(top.getAttribute("aria-label")).toBe("Top bar");
+    expect(code.getAttribute("aria-label")).toBe("Code");
     expect(canvas.getAttribute("aria-label")).toBe("Canvas");
+    // Folded, the code is skipped: the focus goes from the top bar to the canvas.
+    const toggle = host.querySelector("header [aria-label='Code']") as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
+    expect(code.hidden).toBe(true);
+    top.focus();
+    await press();
+    expect(document.activeElement).toBe(canvas);
+    await press(true);
+    expect(document.activeElement).toBe(top);
   });
 
   test("opens the problems from the count, each with its code and its line", async () => {

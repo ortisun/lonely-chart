@@ -3,6 +3,7 @@
 import "@lonely-chart/design-system/styles.css";
 import "./page.css";
 import "./shell.css";
+import "./code.css";
 
 import { type Platform, PlatformContext } from "@lonely-chart/design-system";
 import { useSyncExternalStore } from "react";

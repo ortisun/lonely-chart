@@ -59,8 +59,15 @@
   outline-offset: calc(var(--lc-stroke-ring) * -1);
 }
 
+.studio-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .studio-canvas {
   position: relative;
+  min-width: 0;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -108,4 +115,5 @@
 .studio-problems li {
   display: grid;
   gap: var(--lc-space-1);
+  justify-items: start;
 }

@@ -1,0 +1,39 @@
+/* The code region of the studio. CodeMirror's own look is a theme in code.ts, read from the same
+   tokens, since a theme of CodeMirror takes precedence over its base rules where a page's style
+   sheet does not. Here: the region, and the highlighting, where keys stand out by weight and
+   comments by the muted color, so it needs no hue of its own and the one accent stays for the
+   selection and the focus (design 10, decision 9). */
+.studio-code {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  /* Set from script in the studio; half the width in markup rendered without it, as the showroom shows. */
+  width: var(--studio-code-width, 50%);
+  min-width: 0;
+  background: var(--lc-color-panel);
+}
+
+.studio-code[hidden] {
+  display: none;
+}
+
+.studio-code:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: calc(var(--lc-stroke-ring) * -1);
+}
+
+.studio-code-mount {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.studio-code .tok-propertyName,
+.studio-code .tok-definition {
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-code .tok-comment {
+  color: var(--lc-color-text-muted);
+  font-style: italic;
+}
