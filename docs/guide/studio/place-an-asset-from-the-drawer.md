@@ -96,7 +96,7 @@ it go. The cylinder, let go in the upper right of the stack view:
 Placed Cylinder as cylinder at 1390, 254, and imported lonely-chart/shapes.
 ```
 
-![The studio after both placements: the drawer still open with the search cyl and the Cylinder, the server drawn in the line color left of the column of layers, the cylinder drawn and selected with its handles in the upper right, and the inspector showing cylinder with its position 1390, 254 and size 100 by 120](../../assets/studio/drawer-placed-light.jpg)
+![The studio after both placements: the drawer still open with the search cyl and the Cylinder, the server drawn in the line color left of the column of layers, the cylinder drawn and selected with its handles in the upper right, and the inspector showing cylinder with Asset shapes.cylinder first, its position 1390, 254, its size 100 by 120 and its stroke, and no shape or fill](../../assets/studio/drawer-placed-light.jpg)
 
 Each placement is one step of undo: Cmd Z or Ctrl Z on the canvas takes the box, its reveal
 and the import it added back together, and the file is again what it was.
@@ -141,4 +141,5 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The image of both placements shows the inspector with **Asset** first and no shape or fill. |
 | 2026-12-12 | Written, with the drawer ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
