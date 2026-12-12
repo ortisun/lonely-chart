@@ -237,6 +237,50 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
     await page.close();
   });
 
+  test("exports the frame on screen as SVG, PNG and PDF under the policy of the offline file", async () => {
+    const page = await opened();
+    await page.evaluate("__probe.endOf(5)");
+    // The link the player clicks is caught, so the test reads the file the browser would save.
+    // The policy of the page forbids fetching even a blob: address, so the Blob itself is kept.
+    await page.evaluate(`
+      window.__saved = [];
+      const address = URL.createObjectURL;
+      let last = null;
+      URL.createObjectURL = (blob) => { last = blob; return address(blob); };
+      HTMLAnchorElement.prototype.click = function () {
+        const blob = last;
+        window.__saved.push(blob.arrayBuffer().then((buffer) => ({ name: this.download, bytes: [...new Uint8Array(buffer)] })));
+      };
+      true
+    `);
+    const files: Record<string, { name: string; head: string; width?: number; height?: number; size: number }> = {};
+    for (const format of ["svg", "png", "pdf"]) {
+      const name = await page.evaluate<string | null>(`lonelyChart.exportFrame("${format}")`);
+      expect(name).toBe(`the-osi-model-and-what-tcp-ip-implements-what-tcp-ip-implements.${format}`);
+      const file = await page.evaluate<{ name: string; bytes: number[] }>("window.__saved.at(-1)");
+      const view = new DataView(Uint8Array.from(file.bytes).buffer);
+      files[format] = {
+        name: file.name,
+        head: String.fromCharCode(...file.bytes.slice(0, 8)),
+        size: file.bytes.length,
+        ...(format === "png" ? { width: view.getUint32(16), height: view.getUint32(20) } : {}),
+      };
+    }
+    expect(files["svg"]?.head).toBe("<?xml ve");
+    expect(files["png"]?.head).toBe("\x89PNG\r\n\x1a\n");
+    // The camera of the OSI model is 1920 by 1080 units, drawn at two pixels a unit.
+    expect([files["png"]?.width, files["png"]?.height]).toEqual([3840, 2160]);
+    expect(files["pdf"]?.head).toBe("%PDF-1.7");
+    expect(await page.evaluate("document.querySelector('.lc-export-status').textContent")).toBe(
+      "Made the-osi-model-and-what-tcp-ip-implements-what-tcp-ip-implements.pdf. Your browser saves it.",
+    );
+    const refused = page.events.filter(
+      (event) => event.method === "Log.entryAdded" && ["error", "warning"].includes((event.params.entry as { level: string }).level),
+    );
+    expect(refused).toEqual([]);
+    await page.close();
+  });
+
   for (const scheme of ["light", "dark"] as const) {
     test(`every text reaches its contrast in the ${scheme} theme, at the end of every scene`, async () => {
       const page = await opened(scheme);

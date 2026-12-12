@@ -218,7 +218,13 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     the third finding until formulas enter; the fourth is a test of lowering, because every
     effect has a reduced form ([design 20](../architecture/designs/20-the-didactic-pass.md),
     [decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)).
-*   A scene exports to SVG, PNG and PDF.
+*   A scene exports to SVG, PNG and PDF. Built on 2026-12-12 as **Export frame** in the
+    player: the frame on screen as an SVG the renderer draws, a PNG drawn from it, and a
+    vector PDF written by hand from its elements in the light theme
+    ([design 22](../architecture/designs/22-scene-export.md),
+    [decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md),
+    [the note](../verification/2026-12-12-scene-export.md)). A handout of every scene is not
+    built.
 *   The diagram gallery has its first references.
 
 ## Phase 2: from a repository to a story
@@ -310,6 +316,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A scene exports to SVG, PNG and PDF, an item of milestone 3 ([design 22](../architecture/designs/22-scene-export.md), [the note](../verification/2026-12-12-scene-export.md)). |
 | 2026-12-12 | Bundles of a story are built, with the refusal of hostile bundles, items of milestone 3 ([design 21](../architecture/designs/21-bundles.md), [the note](../verification/2026-12-12-bundles.md)). |
 | 2026-12-12 | The didactic pass is built, the first item of milestone 3 ([design 20](../architecture/designs/20-the-didactic-pass.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |
 | 2026-12-12 | The owner asks to build everything: milestones 2 and 3 open together, and the studio is built before the usability sessions ([the brief](briefs/2026-12-12-the-owner-asks-to-build-everything.md), [design 10](../architecture/designs/10-the-studio.md)). |

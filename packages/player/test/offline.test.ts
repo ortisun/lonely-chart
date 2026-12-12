@@ -17,10 +17,10 @@ describe("the template of the offline file", () => {
     expect(page.indexOf(PLAN_MARKER)).toBeLessThan(page.indexOf("<script type=\"module\">run()</script>"));
   });
 
-  test("allows only its own script and style sheet, and no request", () => {
+  test("allows only its own script and style sheet, the images it makes itself, and no request", () => {
     const page = offlineTemplate(built);
     expect(page).toContain(
-      "default-src 'none'; script-src 'sha256-SCRIPT='; style-src 'sha256-STYLE='; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'sha256-SCRIPT='; style-src 'sha256-STYLE='; img-src blob:; base-uri 'none'; form-action 'none'",
     );
     expect(page).not.toContain("unsafe-inline");
     expect(page).not.toContain("connect-src");

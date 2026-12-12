@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
+import { ADOBE_NOTICE } from "../../renderer-svg/src/core-fonts.ts";
 import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -61,5 +62,8 @@ describe("the notices of what a built page bundles", () => {
     expect(template).toContain("lonely-chart (MIT)\n\nMIT License");
     expect(template).toContain("d3-color 3.1.1 (ISC)");
     expect(template).toContain("Copyright 2010-2026 Mike Bostock");
+    // The widths of Helvetica that center the labels of a PDF, with Adobe's paragraph unmodified.
+    expect(template).toContain("Adobe Core 14 AFM font metrics (Adobe AFM notice)");
+    expect(template).toContain(ADOBE_NOTICE);
   });
 });

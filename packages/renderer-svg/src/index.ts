@@ -513,3 +513,6 @@ export function themeFromTokens(tokens: unknown): Theme {
     radius: dimension("radius.node"),
   };
 }
+
+export { type ExportText, MAX_PNG_PIXELS, PNG_SCALE, exportSvg, pngOf, svgFile } from "./export.ts";
+export { POINTS_PER_UNIT, type PdfOptions, PdfRefusal, pdfFromSvg } from "./pdf.ts";

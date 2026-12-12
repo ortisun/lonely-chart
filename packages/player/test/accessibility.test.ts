@@ -86,6 +86,17 @@ function audit(root: ParentNode): string[] {
       say("4.1.2 Name, Role, Value", element, "is hidden from screen readers but holds something focusable");
     }
   }
+  for (const element of root.querySelectorAll("[aria-haspopup='menu']")) {
+    const menu = element.ownerDocument.getElementById(element.getAttribute("aria-controls") ?? "");
+    if (element.tagName !== "BUTTON") say("4.1.2 Name, Role, Value", element, "opens a menu but is not a button");
+    if (menu?.getAttribute("role") !== "menu") say("4.1.2 Name, Role, Value", element, "opens a menu it does not point at with aria-controls");
+    const expanded = element.getAttribute("aria-expanded");
+    if (menu && expanded !== String(!hidden(menu))) say("4.1.2 Name, Role, Value", element, `says aria-expanded="${expanded}" of a menu that is ${hidden(menu) ? "closed" : "open"}`);
+  }
+  for (const menu of root.querySelectorAll("[role='menu']")) {
+    if ([...menu.children].some((item) => item.getAttribute("role") !== "menuitem")) say("1.3.1 Info and Relationships", menu, "holds something that is not a menu item");
+    if (nameOf(menu) === "") say("4.1.2 Name, Role, Value", menu, "is a menu without a name");
+  }
   const ids = new Map<string, number>();
   for (const element of root.querySelectorAll("[id]")) ids.set(element.id, (ids.get(element.id) ?? 0) + 1);
   for (const [id, count] of ids) {
@@ -145,12 +156,15 @@ describe("the accessibility checks", () => {
       <span aria-pressed="true">Not a button</span>
       <div aria-hidden="true"><button>Hidden yet focusable</button></div>
       <p id="twice"></p><p id="twice"></p>
-      <nav></nav>`;
+      <nav></nav>
+      <button aria-haspopup="menu" aria-expanded="false">Menu</button><ul role="menu"><li>Not an item</li></ul>`;
     expect(audit(root())).toEqual([
       "4.1.2 Name, Role, Value: <button> has no accessible name",
       "2.4.3 Focus Order: <button> has tabindex 2, which changes the order of the page",
       "4.1.2 Name, Role, Value: <span> has aria-pressed but is not a button",
       "4.1.2 Name, Role, Value: <div> is hidden from screen readers but holds something focusable",
+      "4.1.2 Name, Role, Value: <button> opens a menu it does not point at with aria-controls",
+      "1.3.1 Info and Relationships: <ul> holds something that is not a menu item",
       '4.1.2 Name, Role, Value: the id "twice" is used 2 times, so a label or a reference finds the wrong one',
       "1.3.1 Info and Relationships: the page has 0 first-level headings, not one",
       "1.3.1 Info and Relationships: <h2> skips from level 0 to level 2",
@@ -162,6 +176,9 @@ describe("the accessibility checks", () => {
   test("pass on the player in each of its states", () => {
     player = new Player(root(), plan("osi-model"), theme, { reducedMotion: false });
     expect(audit(document), "at the start").toEqual([]);
+    root().querySelector<HTMLButtonElement>("[aria-haspopup='menu']")?.click();
+    expect(audit(document), "with the export menu open").toEqual([]);
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     player.jump("down-the-sender");
     player.seek(99_999);
     expect(audit(document), "at the end of a scene").toEqual([]);

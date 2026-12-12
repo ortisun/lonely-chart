@@ -522,7 +522,8 @@ impl Served {
             "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
         )
         .unwrap();
-        // Read as bytes: a chunk boundary of a long reply can fall inside a character.
+        // A long page comes in chunks, whose framing may fall inside a character of UTF-8, so
+        // the reply is read as bytes; the tests look only for ASCII text in it.
         let mut bytes = Vec::new();
         stream.read_to_end(&mut bytes).unwrap();
         let response = String::from_utf8_lossy(&bytes);
