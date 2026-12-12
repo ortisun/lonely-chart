@@ -213,6 +213,27 @@ A turned box's outline and handles turn with it, and it has no square handles: b
 or to resize it, change `rotate` and `size` in the code. The status line says "Turned
 <title> to <angle> degrees.", or "Not turned:" and the compiler's refusal.
 
+## The delete
+
+**Delete** or **Backspace**, while the canvas has the focus and something is selected,
+removes it (`apps/studio/src/delete.ts`, tested by `apps/studio/test/delete.test.ts` and
+`apps/studio/test/shell.test.tsx`).
+
+| What is selected | What goes |
+|---|---|
+| A box | Its appearance, and every connector of the same view whose relation joins its entity, which would otherwise join nothing |
+| A connector | Its appearance |
+| A group's frame | Its appearance; its members stay |
+
+The entities and relations of the model stay, since another view or an action may name them:
+a `reveal` of a removed box still names its entity, and the document stays valid. The removal
+is one transaction with `keepValid`, one entry of the history, origin `canvas`, and the
+selection empties. When it would give the document an error, such as a group whose `members`
+still name the box, nothing changes and the status line says "Not deleted:" and the
+compiler's message. Otherwise it says "Deleted <titles>." with "and its connector" or "and
+<n> connectors" when connectors went too. A part of a Mermaid view is refused, since its
+source draws it.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -248,6 +269,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
 | The arrows, Shift and the arrows | On the canvas, with a selection | Move it by 1 scene unit, or by 10 |
 | Escape | On the canvas | Lets go of what is selected; with nothing selected, lets the next Tab leave the canvas |
+| Delete, Backspace | On the canvas, with a selection | Delete it, with the connectors that join a box |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -261,8 +283,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes and turns; deleting, duplicating, snapping, guides and
-    the other tools of design 2, decision 3, arrive with the next branches of build step 7.
+*   The canvas selects, moves, resizes, turns and deletes; duplicating, copy and paste,
+    snapping, guides and the other tools of design 2, decision 3, arrive with the next
+    branches of build step 7.
+*   Delete removes appearances, never entities: an entity no view shows stays in the model
+    until it is removed in the code.
 *   A turned box is not resized from the canvas.
 *   The cursor of the code selects one thing; Shift on the canvas selects more.
 *   The canvas shows the end of one scene. A node a `move` of that scene places is not
@@ -275,6 +300,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The delete: Delete and Backspace remove appearances and the connectors that join them, refused with the compiler's reason when the document would break |
 | 2026-12-12 | The turn: a round handle turns one box selected, Shift snapping to 15 degrees |
 | 2026-12-12 | The resize: eight handles on one box selected, Shift keeping its proportions |
 | 2026-12-12 | A drag on the canvas no longer selects the text of the labels it passes over |

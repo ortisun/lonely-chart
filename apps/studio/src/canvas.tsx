@@ -3,7 +3,7 @@
 // outlines what is selected, and is the select and move tool of design 2, decision 3: a click
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
 // the drop, Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
-// decision 12). With one box selected, its eight handles resize it, Shift keeping its
+// decision 12), and Delete or Backspace removes what is selected. With one box selected, its eight handles resize it, Shift keeping its
 // proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Handle, type HandleKinds, HANDLES, type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
@@ -63,6 +63,8 @@ export interface CanvasProps {
   readonly handleKinds?: HandleKinds;
   /** Asked to turn the box `key`; null when it cannot be turned, which the studio says. */
   readonly onRotateStart?: (key: string, view: string | null) => RotateSession | null;
+  /** Asked to delete these nodes, by Delete or Backspace while the canvas has the focus. */
+  readonly onDelete?: (keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
   readonly onResizeStart?: (key: string, handle: Handle, view: string | null) => ResizeSession | null;
 }
@@ -87,13 +89,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete };
 
   const size = () => {
     const host = stage.current;
@@ -290,7 +292,12 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !shown.current) return;
       // Only the canvas itself: a button of a banner in the region keeps its own keys.
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
-      const { selected: now, onPick: pick, onMoveStart: start } = latest.current;
+      const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
+      if ((event.key === "Delete" || event.key === "Backspace") && now.length > 0) {
+        event.preventDefault();
+        remove?.(now, view());
+        return;
+      }
       if (event.key === "Tab") {
         if (leaving) return;
         const objects = objectsAt(shown.current.index, shown.current.position).map((object) => object.key);

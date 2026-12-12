@@ -390,3 +390,11 @@ Each is one branch, with its test or fixture first.
     with the box; a turned box gets no square handles, a resize along turned axes waiting
     for a story that needs it; a box a scene moves can be turned, since its angle is its own;
     and the round handle has no key, like the square ones.
+*   **2026-12-12.** The fourth branch of step 7 is built, delete: Delete or Backspace on the
+    canvas removes the appearances selected and the connectors of their view that join a
+    box removed. Decided while building, with the reasons: the model's entities and
+    relations stay, since another view or an action may name them and a delete on a canvas
+    removes a drawing, not a fact; the studio does not guess which references would break,
+    it applies the removal with the editor's new `keepValid` and gives the compiler's own
+    message when it would add an error, so one rule, the compiler's, says what is whole; and
+    the selection empties after it.

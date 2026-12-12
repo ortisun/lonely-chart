@@ -1,16 +1,17 @@
 ---
-title: "Select, move, resize and turn on the canvas"
+title: "Select, move, resize, turn and delete on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize or turn one with its handles, see the code follow, undo, and read why a move is refused."
+summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize or turn one with its handles, delete them, see the code follow, undo, and read why a change is refused."
 ---
 
-# Select, move, resize and turn on the canvas
+# Select, move, resize, turn and delete on the canvas
 
 The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
-resize them and turn them, and the code beside it changes to say where they now stand, how
-large they are and at what angle. This page moves, resizes and turns layers of the OSI Model with the pointer and with the
+resize them, turn them and delete them, and the code beside it changes to say where they now
+stand, how large they are, at what angle, and which are gone. This page moves, resizes,
+turns and deletes layers of the OSI Model with the pointer and with the
 keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
 open, with its code shown.
@@ -124,6 +125,21 @@ turned box is resized in the code:
 Turning it back to 0 with Shift removed `rotate` from the line, so the line read as it did
 before, and the square handles came back.
 
+## Delete what is selected
+
+Press **Delete** or **Backspace** while the canvas has the focus. What is selected leaves
+the view, with the connectors that join a box, and the code loses their lines. The model
+keeps its entities and relations, since another view or an action of a story may name them.
+
+In this run, selecting **4 Transport** and pressing Delete removed its line from the view
+`stack` and from the file, kept `- {id: transport, title: Transport, ...}` in the model, and
+the status line said "Deleted Transport." The top bar still said **No problems**. Ctrl Z
+brought the line and the box back.
+
+When removing would break the document, nothing goes, and the status line gives the
+compiler's reason after "Not deleted:". A box that a group lists in its `members` is the
+usual case: remove it from `members` in the code first, or delete the group's frame.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -148,8 +164,8 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No deleting, duplicating, snapping or guides yet.** Those, the grid of 20 units and
-    the guides to other boxes arrive with the next branches of the canvas tools
+*   **No duplicating, copy and paste, snapping or guides yet.** Those, the grid of 20 units
+    and the guides to other boxes arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
@@ -184,6 +200,7 @@ turn took 0.20 milliseconds (median of 30)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Delete what is selected, from a run in Chrome |
 | 2026-12-12 | Turn with the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | Resize with the handles; the page is titled Select, move and resize on the canvas ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | Dragging the frame of a group moves its members. |

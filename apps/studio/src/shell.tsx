@@ -90,6 +90,8 @@ export interface SelectionRegion {
   readonly handleKinds?: HandleKinds | undefined;
   /** Start turning a box from its round handle, or say why it cannot be turned and give null. */
   readonly onRotateStart?: ((key: string, view: string | null) => RotateSession | null) | undefined;
+  /** Delete these nodes, or say why they cannot be deleted. */
+  readonly onDelete?: ((keys: readonly string[], view: string | null) => void) | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -184,6 +186,7 @@ function CanvasSurface({
           {...(selection?.onResizeStart ? { onResizeStart: selection.onResizeStart } : {})}
           {...(selection?.handleKinds ? { handleKinds: selection.handleKinds } : {})}
           {...(selection?.onRotateStart ? { onRotateStart: selection.onRotateStart } : {})}
+          {...(selection?.onDelete ? { onDelete: selection.onDelete } : {})}
         />
       );
     }
