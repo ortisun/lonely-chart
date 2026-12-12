@@ -540,7 +540,7 @@ views: - id: board
 error LCL-P016 at 1:8: A sequence starts on the line after its key, with each item on its own line.
 ```
 
-**What to do.** Follow the message. A text that holds `: ` or ` #` is quoted; a quoted text closes on its line; a backslash in double quotes is written `\\`.
+**What to do.** Follow the message. A text that holds `: ` or ` #` is quoted; a quoted text closes on its line; a backslash in double quotes is written `\\`. An escape `\x`, `\u` or `\U` takes two, four or eight hexadecimal digits; when a letter or another character comes before they are complete, the escape is refused and shown up to that character.
 
 ### `LCL-P017` More problems than the compiler shows
 
@@ -1729,6 +1729,7 @@ warning LCL-L002 at 26:18: This pan keeps the camera where it is: after a transi
 | Date | What changed |
 |---|---|
 | 2026-12-11 | `LCL-S014` and `LCL-S015` added. `LCL-P005` says to remove a marker before the document, with a fix; `LCL-S007` offers the two readings of a number without its unit; `LCL-S005` covers `scenes`, now required in a story. |
+| 2026-12-11 | `LCL-P016` refuses an escape cut by a character of several bytes, where the parser panicked. |
 | 2026-12-11 | Groups and pan: `LCL-S013`, `LCL-R007`, `LCL-V004`, `LCL-V005` and the warning `LCL-L002` ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | `LCL-P017`: a document reports at most 100 diagnostics, and says how many more it has. |
 | 2026-12-11 | `LCL-P012` is given from the size of a file, before it is read. |

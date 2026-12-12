@@ -533,10 +533,16 @@ answer on every fixture and the OSI Model, 31 documents when it was measured
     flipped, a line deleted, duplicated, swapped or moved, a token the subset refuses, two
     documents spliced, a block repeated, a nesting or a scalar past a limit. Each mutant goes
     through the compiler twice and through the formatter, which must keep its plan and its
-    diagnostics, within 2 seconds. `make check` runs 1,500 mutants from a fixed seed in 3.7
+    diagnostics, within 2 seconds. Past the limit of 100 diagnostics, the ones shown are the
+    first in the order of the text, errors first, so a key the formatter moves may show
+    another of them: there the formatted text must keep the same severities and the same
+    count of hidden ones in `LCL-P017`. `make check` runs 1,500 mutants from a fixed seed in 3.7
     seconds; `make fuzz` runs 200,000 from the clock's seed in 53 seconds, and a failure
     writes the mutant to a file with its seed. Its first runs found three faults, and the
     test of one found a fourth, each corrected with a test ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)).
+    A later run found an escape whose digits ended inside a character of several bytes,
+    which made the parser panic; it is `LCL-P016` now
+    ([the escape on a character boundary](../verification/2026-12-11-the-escape-on-a-character-boundary.md)).
 *   **The same document gives the same bytes.** Nothing that reaches a diagnostic or a plan
     depends on the order of a hash map: the hint "Did you mean" takes, of two names as close,
     the first in alphabetical order, and the properties of the plan take the order of the
@@ -615,6 +621,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The schema checks a color against the twelve words of the theme (`LCL-S014`) and reports an expression split by a comma (`LCL-S015`); every view backed by a file names it with `source`. |
+| 2026-12-11 | An escape cut by a character of several bytes is `LCL-P016`, not a panic, and the fuzzer compares a text past the limit of diagnostics by its severities and its count ([the note](../verification/2026-12-11-the-escape-on-a-character-boundary.md)). |
 | 2026-12-11 | Groups and pan: the schema of a group (`LCL-S013`), its members (`LCL-R007`), a group that holds itself or lists a member twice (`LCL-V004`, `LCL-V005`), and a pan with no camera (`LCL-L002`) ([design 6](designs/06-groups-and-pan.md)). |
 | 2026-12-11 | A document reports at most 100 diagnostics (`LCL-P017`). |
 | 2026-12-11 | The slow drags are explained: other work on the machine, not memory or V8 warming; transactions go to a worker ([the note](../verification/2026-12-11-the-slow-drags.md)). |
