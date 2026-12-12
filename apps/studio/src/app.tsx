@@ -14,8 +14,11 @@ import { type StudioAddress, listAddress, playAddress } from "./address.ts";
 import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
-import type { MoveSession } from "./canvas.tsx";
+import type { Handle } from "@lonely-chart/renderer-svg";
+
+import type { MoveSession, ResizeSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan } from "./move.ts";
+import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, Shell, type Surface, placeOf } from "./shell.tsx";
@@ -279,8 +282,43 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run],
   );
 
+  // A handle resizes the one box selected: its size, and its place when the left or the top side moves.
+  const onResizeStart = useCallback(
+    (key: string, handle: Handle, view: string | null): ResizeSession | null => {
+      const plan = editor?.getState().plan;
+      const place = plan ? placeOf(plan) : null;
+      if (!editor || !plan || !place) return null;
+      const node = resizable(plan, view, place.story, place.scene, key);
+      if ("refused" in node) {
+        setSpoken(node.refused);
+        return null;
+      }
+      const wrote = writesAt(plan, node.path);
+      return {
+        preview: (dx, dy, keep) => resizedPlan(plan, node, resized(node, handle, dx, dy, keep)),
+        commit: (dx, dy, keep) => {
+          const box = resized(node, handle, dx, dy, keep);
+          if (box.size[0] === node.size[0] && box.size[1] === node.size[1] && box.at[0] === node.at[0] && box.at[1] === node.at[1]) return;
+          void run(() => editor.edit(resizeOperations(node, box, wrote), { origin: "canvas" })).then((outcome) => {
+            setSpoken(outcome.applied ? `Resized ${titleOf(plan, node.path)} to ${box.size[0]} by ${box.size[1]}.` : `Not resized: ${outcome.message}`);
+          });
+        },
+      };
+    },
+    [editor, run],
+  );
+
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
   const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
+  // The handles show on one box selected, and only when a handle can resize it: a control
+  // that would refuse is not drawn.
+  const handles = useMemo(() => {
+    const place = plan ? placeOf(plan) : null;
+    const [key] = outlined;
+    if (!plan || !place || outlined.length !== 1 || key === undefined) return null;
+    const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
+    return "refused" in resizable(plan, view, place.story, place.scene, key) ? null : key;
+  }, [plan, outlined]);
 
   const conflict =
     saveState.kind === "conflict" && saver && editor
@@ -328,7 +366,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart } : undefined}
       />
     </>
   );

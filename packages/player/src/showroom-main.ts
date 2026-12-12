@@ -200,7 +200,7 @@ function build(): void {
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[]): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
@@ -210,6 +210,7 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(theme));
   renderer.setSelection(selected);
+  renderer.setHandles(handles);
   const index = new PlanIndex(plan);
   requestAnimationFrame(() => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);

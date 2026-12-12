@@ -41,9 +41,11 @@ describe("the shell of the studio in the showroom", () => {
     const coded: string[] = [];
     const outlined: string[] = [];
     const spans: string[] = [];
+    const handled: string[] = [];
     const tile = shellTile(shell.states, {
-      scene: (stage, theme, plan, selected) => {
+      scene: (stage, theme, plan, selected, handles) => {
         drawn.push(`${theme} ${plan}`);
+        if (handles) handled.push(handles);
         outlined.push(...selected);
         stage.dataset.drawn = theme;
       },
@@ -59,6 +61,8 @@ describe("the shell of the studio in the showroom", () => {
     expect(coded).toHaveLength(16);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved.
     expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session"]);
+    // One box selected shows its handles; two moved together show none.
+    expect(handled).toEqual(["transport", "transport"]);
     expect(spans).toEqual([
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"),
       ...Array(2).fill("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}"),

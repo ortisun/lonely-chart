@@ -36,6 +36,7 @@ export function movable(plan: Plan, view: string | null, story: string, scene: s
   if (!shown || !appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
   if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} places its parts from its source. Change the source to move them.` };
   if (appearance.relation) return { key, refused: "A connector follows the boxes it joins. Move one of them." };
+  if (appearance.members) return { key, refused: "A group stands around its members. Move the members." };
   const steps = plan.stories.find((each) => each.id === story)?.scenes.find((each) => each.id === scene)?.steps ?? [];
   if (steps.some((step) => step.action === "move" && step.targets.includes(key))) {
     return { key, refused: "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." };

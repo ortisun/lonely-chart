@@ -6,9 +6,10 @@
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
 import { Code } from "lucide-react";
+import type { Handle } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { Canvas, type MoveSession } from "./canvas.tsx";
+import { Canvas, type MoveSession, type ResizeSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
 
 /** What the canvas region shows. */
@@ -81,6 +82,10 @@ export interface SelectionRegion {
   readonly onPick: (key: string | null, view: string | null, additive: boolean) => void;
   /** Start moving these nodes, or say why they cannot move and give null. */
   readonly onMoveStart?: ((keys: readonly string[], view: string | null) => MoveSession | null) | undefined;
+  /** The key of the box whose handles are drawn, or null for none. */
+  readonly handles?: string | null | undefined;
+  /** Start resizing a box from a handle, or say why it cannot be resized and give null. */
+  readonly onResizeStart?: ((key: string, handle: Handle, view: string | null) => ResizeSession | null) | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -171,6 +176,8 @@ function CanvasSurface({
           label={`The canvas: ${place.label}, at the end of the scene`}
           {...(selection ? { selected: selection.keys, onPick: selection.onPick } : {})}
           {...(selection?.onMoveStart ? { onMoveStart: selection.onMoveStart } : {})}
+          {...(selection?.handles ? { handles: selection.handles } : {})}
+          {...(selection?.onResizeStart ? { onResizeStart: selection.onResizeStart } : {})}
         />
       );
     }

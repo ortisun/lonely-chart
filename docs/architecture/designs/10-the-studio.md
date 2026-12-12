@@ -365,3 +365,18 @@ Each is one branch, with its test or fixture first.
     showroom shows the state "Moved", eleven states of the shell in all. The run found that a
     change of the system's theme opened the document again and lost its history, and the
     branch corrects it.
+*   **2026-12-12.** The second branch of step 7 is built, resize
+    ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)): one box
+    selected carries the eight handles of decision 10, a handle drags its side or corner
+    with the opposite one fixed, Shift on a corner keeps the proportions, and the release
+    writes `size`, with `at` when the left or the top side moved. Decided while building: a
+    handle is a square of 8 pixels answering the pointer in 24 (WCAG 2.5.8), filled with the
+    canvas and stroked in `color.selection`, with the cursor of its direction; the handles
+    are drawn only where a handle can resize, so never on several boxes, a group, a line, a
+    connector or a turned box, which keeps "no control that does nothing"; a side stops 10
+    units from the other; a box automatic layout placed gets its `at` with its `size`, so it
+    stays where it stood; the handles have no key, the code and then the inspector of step 8
+    being the keyboard's way to a size; and rotation, which the language has (`rotate`),
+    waits for its own branch, since its handle and a turned outline are a design of their
+    own. The run found that a drag selected the text of the labels, and the branch corrects
+    it.

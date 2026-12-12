@@ -116,7 +116,7 @@ rounded ring, so the three never look alike, even to someone who does not see th
 | The cursor in an entity or a relation of `model` | That entity or relation: each box that shows it is outlined |
 | The cursor anywhere else, such as `document` or a scene | Nothing |
 | A click on a box or a connector of the canvas | The appearance that draws it, in the view on screen; its text is selected in the code |
-| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Select and move on the canvas](select-and-move-on-the-canvas.md) |
+| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Select, move and resize on the canvas](select-and-move-on-the-canvas.md) |
 | A click on the empty canvas, or **Escape** while the canvas has the focus | Nothing |
 
 After a click, a screen reader says what was selected, such as "Transport is selected.", or
@@ -181,7 +181,7 @@ top bar, the code and the canvas, skipping the code while it is folded.
 ## Limits
 
 *   **The cursor of the code selects one thing.** The canvas selects several, with Shift,
-    and moves them ([Select and move on the canvas](select-and-move-on-the-canvas.md)).
+    and moves them ([Select, move and resize on the canvas](select-and-move-on-the-canvas.md)).
 *   **A change of a file the document reads opens the document again.** When a Mermaid file
     of a view changes on disk, the studio waits until its own text is saved, then opens the
     document again with the new file, and the history of undo starts over.
@@ -206,7 +206,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 *   [Open a document in the studio](open-a-document-in-the-studio.md): `serve`, the top bar,
     and the states of the canvas.
-*   [Select and move on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
+*   [Select, move and resize on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
     and the code that follows it.
 *   [The studio](../../reference/studio.md): the code region, the save states, the keys and
     the key of the browser's storage.
@@ -218,6 +218,6 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select and move on the canvas](select-and-move-on-the-canvas.md)). |
+| 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select, move and resize on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

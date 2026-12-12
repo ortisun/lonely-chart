@@ -1,17 +1,17 @@
 ---
-title: "Select and move on the canvas"
+title: "Select, move and resize on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select one or more boxes on the studio's canvas with the pointer or with Tab, drag them or nudge them with the arrows, see the code follow, undo, and read why a move is refused."
+summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize one with its handles, see the code follow, undo, and read why a move is refused."
 ---
 
-# Select and move on the canvas
+# Select, move and resize on the canvas
 
-The studio's canvas is a tool, not only a picture: you select boxes on it and move them,
-and the code beside it changes to say where they now stand. This page moves layers of the
-OSI Model with the pointer and with the keyboard, undoes a move, and lists the moves the
-studio refuses and why. It starts where
+The studio's canvas is a tool, not only a picture: you select boxes on it, move them and
+resize them, and the code beside it changes to say where they now stand and how large they
+are. This page moves and resizes layers of the OSI Model with the pointer and with the
+keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
 open, with its code shown.
 
@@ -84,6 +84,30 @@ with **Shift** by ten. In this run, **Shift Right** with Transport and Session s
 moved both from 760 to 770, and the status line said "Moved Transport to 770, 490; Session
 to 770, 360." Each key press is one step of undo.
 
+## Resize with the handles
+
+Select one box: eight small squares appear on its outline, one at each corner and one in the
+middle of each side. Drag one, and that side or corner follows the pointer while the
+opposite one stays where it is. Hold **Shift** on a corner to keep the box's proportions.
+On release, the code changes the `size` of the box, and its `at` too when the left or the
+top side moved.
+
+In this run, dragging the bottom right corner of **4 Transport** 40 pixels right and 20 down
+made line 47 say `size: [497, 148]`, and the status line said "Resized Transport to 497 by
+148." After an undo, dragging the top left corner with Shift held kept the proportions of 4
+to 1:
+
+```yaml
+- {entity: transport, shape: rectangle, at: [663, 466], size: [497, 124], text: 4 Transport}
+```
+
+![The studio after a resize: 4 Transport is wider and taller than the other layers, its outline carries eight square handles; in the code, line 47 says at: [663, 466], size: [497, 124]](../../assets/studio/resize-light.jpg)
+
+The handles show only when they can resize the box: none on two boxes, a connector, a
+group, a part of a Mermaid view, a box a scene moves, a turned box, or a box whose place or
+size is an expression. A side stops 10 units from the other. The handles have no key of
+their own: by keyboard, change `size` in the code.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -108,7 +132,7 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No handles, snapping or guides yet.** Resizing, rotating, the grid of 20 units and the
+*   **No rotating, snapping or guides yet.** Turning a box, the grid of 20 units and the
     guides to other boxes arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
@@ -123,6 +147,9 @@ On 2026-12-12, in Google Chrome, at 1280 by 800 pixels: the work of each frame o
 composing the moved plan and drawing it, took 0.10 milliseconds (median of 189 frames; the
 slowest 2.4), and the code showed the new place 16.2 milliseconds after the release (median
 of 10). The console had no message ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)).
+A frame of a resize took 0.20 milliseconds of work (median of 40), and a handle answered the
+pointer in a square of 24 pixels around its square of 8
+([the handles](../../verification/2026-12-12-the-handles-on-the-canvas.md)).
 
 ## Related pages
 
@@ -137,5 +164,6 @@ of 10). The console had no message ([the note](../../verification/2026-12-12-the
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Resize with the handles; the page is titled Select, move and resize on the canvas ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | Dragging the frame of a group moves its members. |
 | 2026-12-12 | First written, with the select and move tool of the canvas ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)). |
