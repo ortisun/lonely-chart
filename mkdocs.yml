@@ -54,6 +54,7 @@ nav:
           - "Coming from Manim": guide/engine/coming-from-manim.md
       - Libraries:
           - guide/libraries/README.md
+          - "Start from a reference of the diagram gallery": guide/libraries/start-from-a-diagram-reference.md
           - "Add an asset to a set": guide/libraries/add-an-asset.md
           - "Import an Excalidraw library": guide/libraries/import-an-excalidraw-library.md
   - Reference:
@@ -68,6 +69,7 @@ nav:
       - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
+      - "The diagram gallery": reference/diagram-gallery.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
   - Operations:

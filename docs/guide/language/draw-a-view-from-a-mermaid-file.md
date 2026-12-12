@@ -197,6 +197,8 @@ of 500 nodes with 1,000 edges and of 64 participants with 2,000 messages.
 
 ## Related pages
 
+*   [Start from a reference of the diagram gallery](../libraries/start-from-a-diagram-reference.md):
+    a flowchart and a sequence diagram that use every construct the reader draws, to copy.
 *   [Diagnostics](../../reference/diagnostics.md): `LCL-R033` to `LCL-R042`.
 *   [The plan](../../reference/plan.md#a-part-of-a-diagram): what a part of a diagram holds.
 *   [Build a plan](build-a-plan.md): automatic layout, which places a flowchart.
@@ -209,5 +211,6 @@ of 500 nodes with 1,000 edges and of 64 participants with 2,000 messages.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Links the references of the diagram gallery. |
 | 2026-12-12 | The studio draws a Mermaid view from its file; `LCL-R042` there means a file the compiler refuses ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | First written, with Mermaid views ([design 23](../../architecture/designs/23-mermaid-views.md)). |
