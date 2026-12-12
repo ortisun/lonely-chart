@@ -133,11 +133,12 @@ branch from its fixture or test:
     for a lone leading `---`, an expression split by a comma and an unknown color token,
     `scenes` required in a story, and one key `source` for every view backed by a file.
 3.  The compiler's "stage" renamed "pass".
-4.  The gaps of [the threat model](../architecture/threat-model.md): the renderer's check of
-    an image address, actions pinned by the hash of a commit, a `document.lcl` link refused
-    by the plugin of the player, `<` escaped in the plans of the showroom, atomic writes in
-    `build` and `fmt`, `server.cors` off in the development server, `base-uri` and
-    `form-action` on the pages of the player, and MathJax's `html` package dropped.
+4.  The gaps of [the threat model](../architecture/threat-model.md). Done on 2026-12-11:
+    every new image address is checked by the engine and the renderer, TeX refuses `\href`,
+    `\style` and `\cssId`, the scripts of both offline files escape `<!--` and `<script`,
+    a `document.lcl` link is refused, `build` and `fmt` write by rename, the development
+    server answers no other origin, the pages set `base-uri` and `form-action`, and actions
+    are pinned by commit, checked by `make actions`.
 
 After the release come the five usability sessions, then milestone 2. The parts of milestone
 2 that no person sees may start before the sessions end.
@@ -260,6 +261,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The gaps of the threat model are closed, the fourth item before release 0.1.0. |
 | 2026-12-11 | The owner delegated the pending decisions: decision records 2 and 3 accepted with the others, design 6 approved with changes, the fixtures, the license review and the threat model reviewed; Phase 0 waits only for the usability sessions, after release 0.1.0 and before milestone 2 ([the brief](briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The state of Phase 0 lists what is run and what waits for the owner. |
 | 2026-12-11 | The showroom shows every example and capability, and every creation or correction of what a person sees updates it ([the brief](briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
