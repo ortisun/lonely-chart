@@ -194,6 +194,27 @@ describe("the accessibility checks", () => {
     expect(audit(document), "offering choices").toEqual([]);
   });
 
+  test("pass on the slide show in each of its states", () => {
+    player = new Player(root(), plan("osi-model"), theme, { reducedMotion: false });
+    const key = (name: string) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    key("F5");
+    expect(player.presentation).not.toBeNull();
+    expect(audit(document), "presenting").toEqual([]);
+    key("F1");
+    expect(audit(document), "with the shortcuts open").toEqual([]);
+    key("F1");
+    key("b");
+    expect(audit(document), "on a black screen").toEqual([]);
+    key("b");
+    key("End");
+    key("Enter");
+    key("Enter");
+    expect(player.presentation?.curtain).toBe("end");
+    expect(audit(document), "at the end of the show").toEqual([]);
+    key("Escape");
+    expect(audit(document), "after the show").toEqual([]);
+  });
+
   test("pass on the page without a plan, with a message, and under the invitation to drop", async () => {
     await import("../src/main.ts");
     expect(audit(document), "the empty state").toEqual([]);

@@ -14,6 +14,10 @@ use crate::serve::Reply;
 /// compilation of WebAssembly, and nothing from anywhere else.
 pub const POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+/// The compiler's WebAssembly module, which the studio runs, the page of `serve` loads from
+/// the studio's address, and an editable offline file carries in base 64.
+pub const COMPILER: &[u8] = include_bytes!("../assets/studio/lcl_wasm.wasm");
+
 /// The files of the studio: the name each is served at, its media type and its bytes.
 const FILES: [(&str, &str, &[u8]); 5] = [
     (
@@ -36,11 +40,7 @@ const FILES: [(&str, &str, &[u8]); 5] = [
         "text/javascript; charset=utf-8",
         include_bytes!("../assets/studio/worker.js"),
     ),
-    (
-        "lcl_wasm.wasm",
-        "application/wasm",
-        include_bytes!("../assets/studio/lcl_wasm.wasm"),
-    ),
+    ("lcl_wasm.wasm", "application/wasm", COMPILER),
 ];
 
 /// The reply for the file `name` of the studio, the page for the empty name, or `None` for a

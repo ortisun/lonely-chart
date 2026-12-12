@@ -148,13 +148,13 @@ with `--html` the offline file of each, a page that plays the story with no netw
 
 | | |
 |---|---|
-| **Syntax** | `lonely-chart build [--html] [--package] <path>` |
+| **Syntax** | `lonely-chart build [--html [--play-only]] [--package] <path>` |
 | **Arguments** | `<path>`: a `.lcl` file, a folder, searched as `validate` searches it, or a bundle `.lcpkg`, checked as `validate` checks it |
-| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document, the files its views name, the libraries of the author's own it imports and the generated layers it reads; for a file at `libraries/<owner>/<name>/library.lcl`, wherever the command runs, the bundle of that library, and no plan, since a library holds no story ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). Refused with the status 2 when `<path>` is a bundle, and the bundle of a library, which holds no story, is refused with the status 2 without `--package` too |
-| **Output** | Each refusal and diagnostic as `validate` prints it, `Wrote <file>.` for each plan, offline file and bundle written, then the line `Checked <n> files: ... Built <n> plans.`, or with `--package` `Built <n> plans and <n> bundles.`, to the standard output. A problem with the path or with a file to write, to the standard error |
+| **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network; it also holds the text of the document, comments included, the texts it reads and the compiler, so that it can be edited and saved as a new copy ([decision record 37](../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)). `--play-only`, with `--html` only: write the offline file without the text and the compiler, for an audience; without `--html` it is refused with the status 2. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document, the files its views name, the libraries of the author's own it imports and the generated layers it reads; for a file at `libraries/<owner>/<name>/library.lcl`, wherever the command runs, the bundle of that library, and no plan, since a library holds no story ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). Refused with the status 2 when `<path>` is a bundle, and the bundle of a library, which holds no story, is refused with the status 2 without `--package` too |
+| **Output** | Each refusal and diagnostic as `validate` prints it, `Wrote <file>.` for each plan, offline file and bundle written, after an editable offline file the line ``Each offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`.``, then the line `Checked <n> files: ... Built <n> plans.`, or with `--package` `Built <n> plans and <n> bundles.`, to the standard output. A problem with the path or with a file to write, to the standard error |
 | **Exit status** | `0` when every document has a plan, and with `--package` a bundle; `1` when a document has an error, and so no plan, or a file it names cannot be packed; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a file cannot be written |
 | **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither, and a generated layer, a `.lcl` file in a folder named `generated`, gets neither and no bundle, since it is played through the document that reads it ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). With `--package`, each file a view names is read from the document's folder only when every part of its path is a folder or, last, a regular file, and none is a symbolic link (`LCL-R032`); the bundle is written as the plan is. The plan of a bundle is written beside the bundle, as `<name>.plan.json` |
-| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md); `--package` and bundles as the path on 2026-12-12, by [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
+| **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), editable and with `--play-only` since 2026-12-12 ([design 28](../architecture/designs/28-edit-a-presentation.md)); `--package` and bundles as the path on 2026-12-12, by [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
 
 The plan holds every view, every step of every scene with its start and duration in
 milliseconds, and the defaults the document leaves out; [the plan](plan.md) lists every
@@ -183,14 +183,18 @@ lonely-chart build --html examples/golden/osi-model
 ```text
 Wrote `examples/golden/osi-model/document.plan.json`.
 Wrote `examples/golden/osi-model/document.html`.
+Each offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`.
 Checked 1 file: no problems. Built 1 plan.
 ```
 
 The offline file is the player of this version of lonely-chart with the plan inside it: the
 title of the document, escaped as HTML, in its `<title>`, and the plan, with every `<` written
-as `\u003c`, in a `<script type="application/json">` element. Its content security policy
-allows its own script and style sheet and nothing else. The same document gives the same
-bytes. [The player](player.md#the-offline-file) describes the page, and
+as `\u003c`, in a `<script type="application/json">` element. The text of the document and
+the texts it reads sit in a second such element, and the compiler, in base64, in a
+`<script type="application/wasm">` element; `--play-only` leaves both empty and prints no
+reminder. Its content security policy allows its own script and style sheet, the
+compilation of WebAssembly for an editable file, and no request. The same document gives the
+same bytes. [The player](player.md#the-offline-file) describes the page, and
 [Share a story as one file](../guide/player/share-a-story-as-one-file.md) shows it used.
 
 With `--package`, each plan is followed by its bundle. Run on a copy of fixture 11 in a
@@ -329,7 +333,7 @@ each document when its page is asked for, and serves the studio it carries.
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path that cannot be served or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist, or is a file that is not a document, or the port cannot be used. Otherwise the server runs until Control-C stops it |
-| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name |
+| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server, the studio or the source of the player, saves it through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio since 2026-12-12 ([design 10](../architecture/designs/10-the-studio.md), decision 8) |
 
 `<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
@@ -338,7 +342,7 @@ start. The addresses under it:
 | Address | Answer |
 |---|---|
 | `/<secret>/` | The list of the documents: a link **Open the studio** to the home page, then each document by its title and its path, or by its path and its number of errors, with a link **Open in the studio** |
-| `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
+| `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file), whose source reads and saves the document through `/<secret>/api/documents/<path>` ([Edit a presentation](../guide/player/edit-a-presentation.md)). With an error, `422` and the same page with no plan, titled by the path, its source open on the errors |
 | `/<secret>/studio/` | The page of [the studio](studio.md), which reads the document named by `?path=<path>`, or shows its [home page](studio.md#the-home-page) without it; its files are under the same address, such as `/<secret>/studio/lcl_wasm.wasm`. `/<secret>/studio` answers `308` to it, keeping the query |
 | `/<secret>/api/documents/` | With `GET`, the list of the home page: `{"folder", "creates", "total", "documents"}`, `creates` true when the path is a folder, `total` the number of documents, and `documents` at most 500 of them, the most recently changed first, each `{"path", "title", "errors", "readable", "modified"}`: the title of one that compiles or `null`, its number of errors, false when it cannot be read, and the time its file changed in milliseconds since 1970. A document is compiled again only when its size or its time of change differs from the last list |
 | `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "version", "files", "texts"}` of the document, or `304` when `If-None-Match` names its version. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
@@ -422,6 +426,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `build --html` writes an editable offline file, with the text of its document and the compiler, and `--play-only` one without them; `serve` answers a document with errors with the player and its source ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | `serve` serves a folder with no document yet, which it refused, so that the studio's home page starts the first story in it ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` prints the address of the studio's home page, lists the documents for it at `/<secret>/api/documents/`, links its list to it, and makes a new document only where no file appeared meanwhile ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system and marks `test-backed` the records whose test passed ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

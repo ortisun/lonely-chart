@@ -4,26 +4,69 @@ import { resolve } from "node:path";
 
 import { beforeEach, describe, expect, inject, test, vi } from "vitest";
 
-import { EMBEDDED_PLAN, PLAN_MARKER, TITLE_MARKER, offlineTemplate, scriptText } from "../src/offline.ts";
+import {
+  COMPILER_MARKER,
+  EDIT_MARKER,
+  EMBEDDED_COMPILER,
+  EMBEDDED_EDIT,
+  EMBEDDED_PLAN,
+  type FileSource,
+  PLAN_MARKER,
+  POLICIES,
+  POLICY_MARKER,
+  TITLE_MARKER,
+  fillPage,
+  offlineTemplate,
+  scriptText,
+  sourceJson,
+} from "../src/offline.ts";
 
 const built = { script: "run()", style: "p{color:red}", scriptHash: "SCRIPT=", styleHash: "STYLE=" };
 
 describe("the template of the offline file", () => {
-  test("holds each marker once, the plan before the script", () => {
+  test("holds each marker once, in the order the command line fills them, the data before the script", () => {
     const page = offlineTemplate(built);
-    expect(page.split(TITLE_MARKER)).toHaveLength(2);
-    expect(page.split(PLAN_MARKER)).toHaveLength(2);
+    let at = -1;
+    for (const marker of [POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, COMPILER_MARKER]) {
+      expect(page.split(marker)).toHaveLength(2);
+      expect(page.indexOf(marker)).toBeGreaterThan(at);
+      at = page.indexOf(marker);
+    }
     expect(page).toContain(`<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`);
-    expect(page.indexOf(PLAN_MARKER)).toBeLessThan(page.indexOf("<script type=\"module\">run()</script>"));
+    expect(page).toContain(`<script id="${EMBEDDED_EDIT}" type="application/json">${EDIT_MARKER}</script>`);
+    expect(page).toContain(`<script id="${EMBEDDED_COMPILER}" type="application/wasm">${COMPILER_MARKER}</script>`);
+    expect(page.indexOf(COMPILER_MARKER)).toBeLessThan(page.indexOf("<script type=\"module\">run()</script>"));
   });
 
-  test("allows only its own script and style sheet, the images it makes itself, and no request", () => {
+  test("allows only its own script and style sheet, the images it makes itself, and what the command line adds", () => {
     const page = offlineTemplate(built);
     expect(page).toContain(
-      "default-src 'none'; script-src 'sha256-SCRIPT='; style-src 'sha256-STYLE='; img-src blob:; base-uri 'none'; form-action 'none'",
+      `default-src 'none'; script-src 'sha256-SCRIPT='${POLICY_MARKER}; style-src 'sha256-STYLE='; img-src blob:; base-uri 'none'; form-action 'none'`,
     );
     expect(page).not.toContain("unsafe-inline");
     expect(page).not.toContain("connect-src");
+  });
+
+  test("names what each kind of page adds as the command line does", () => {
+    const rust = readFileSync(resolve(import.meta.dirname, "../../../apps/cli/src/offline.rs"), "utf8");
+    const constant = (name: string) => new RegExp(`pub const ${name}: &str = "([^"]*)";`).exec(rust)?.[1];
+    expect(POLICIES).toEqual({ served: constant("SERVED_POLICY"), file: constant("FILE_POLICY"), playOnly: constant("PLAY_ONLY_POLICY") });
+    expect(POLICIES.file).not.toContain("'self'");
+    expect(POLICIES.playOnly).not.toContain("wasm");
+  });
+
+  test("is filled as the command line fills an editable file, with every < of the data escaped", () => {
+    const source: FileSource = { mode: "file", path: "a.lcl", text: "lcl: 1.0\n# </script><!--\n", files: ["b.mmd"], texts: { "z.mmd": "z", "b.mmd": "flowchart TD\n" } };
+    const page = fillPage(offlineTemplate(built), { title: '<A & "B">', plan: '{"t":"</script>"}', source, compiler: "AGFzbQ==" });
+    expect(page).toContain(`script-src 'sha256-SCRIPT='${POLICIES.file}; style-src`);
+    expect(page).toContain("<title>&lt;A &amp; &quot;B&quot;&gt;</title>");
+    expect(page).toContain(`<script id="${EMBEDDED_PLAN}" type="application/json">{"t":"\\u003c/script>"}</script>`);
+    expect(page).toContain(`<script id="${EMBEDDED_COMPILER}" type="application/wasm">AGFzbQ==</script>`);
+    expect(page).not.toContain("<!--lonely-chart:");
+    // The keys in the order serde_json writes them, the texts sorted by path.
+    expect(sourceJson(source)).toBe('{"files":["b.mmd"],"mode":"file","path":"a.lcl","text":"lcl: 1.0\\n# </script><!--\\n","texts":{"b.mmd":"flowchart TD\\n","z.mmd":"z"}}');
+    expect(page.match(/<script/g)).toHaveLength(4);
+    expect(() => fillPage("<html></html>", { title: "", plan: "{}", source, compiler: "" })).toThrow("must hold");
   });
 
   test("refuses a script or a style sheet that would end its element early", () => {
@@ -45,8 +88,7 @@ describe("the template of the offline file", () => {
 
   test("is committed for the command line, with its markers", () => {
     const committed = readFileSync(resolve(import.meta.dirname, "../../../apps/cli/assets/offline-player.html"), "utf8");
-    expect(committed.split(TITLE_MARKER)).toHaveLength(2);
-    expect(committed.split(PLAN_MARKER)).toHaveLength(2);
+    for (const marker of [POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, COMPILER_MARKER]) expect(committed.split(marker)).toHaveLength(2);
   });
 });
 

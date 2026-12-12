@@ -33,6 +33,13 @@ the guide of alignment; the three status colors, kept for diagnostics and the sa
 and the type scale, spacing, radii, sizes, the focus ring and motion. `pnpm tokens` writes
 every token as a CSS variable, and `make check` compares them.
 
+The tokens `color.presentation.black` and `color.presentation.white` are the screens of a
+slide show and have the same value in both themes, as a projector shows them: the black and
+white screens of the keys B and W, the end of the show, and the black around a canvas that
+does not have the shape of the screen. The toolbar of the show stands on that black by its
+border, since the dark panel is close to black
+([Present a story](../../docs/guide/player/present-a-story.md)).
+
 The player chooses between them by the media query `prefers-color-scheme` and follows a
 change at once, keeping its place in the story
 ([Play a story](../../docs/guide/player/play-a-story.md)).
@@ -85,6 +92,9 @@ figure differs or falls under what the pair needs.
 | `color.status.warning` on `color.panel` | 6.16:1 | 4.5:1 |
 | `color.status.success` on `color.panel` | 5.39:1 | 4.5:1 |
 | `color.status.danger` on `color.floating` | 6.57:1 | 4.5:1 |
+| `color.presentation.white` on `color.presentation.black` | 21.00:1 | 4.5:1 |
+| `color.focus` on `color.presentation.black` | 3.47:1 | 3:1 |
+| `color.border` on `color.presentation.black` | 6.70:1 | 3:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#888c91` on `#fafaf9`, each channel the mean of the two rounded down | 3.24:1 | 3:1 for large text |
 
 ### Dark
@@ -129,12 +139,16 @@ figure differs or falls under what the pair needs.
 | `color.status.warning` on `color.panel` | 9.66:1 | 4.5:1 |
 | `color.status.success` on `color.panel` | 8.45:1 | 4.5:1 |
 | `color.status.danger` on `color.floating` | 6.09:1 | 4.5:1 |
+| `color.presentation.white` on `color.presentation.black` | 21.00:1 | 4.5:1 |
+| `color.focus` on `color.presentation.black` | 9.02:1 | 3:1 |
+| `color.border` on `color.presentation.black` | 4.93:1 | 3:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#7e8086` on `#1d2129`, each channel the mean of the two rounded down | 4.09:1 | 3:1 for large text |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The screens of a slide show, `color.presentation.black` and `color.presentation.white`, the same in both themes; three pairs added to each table: the words of the end of the show, the focus ring and the toolbar's border on black. |
 | 2026-12-12 | The tokens of the studio ([design 10](../../docs/architecture/designs/10-the-studio.md), decision 10): the accent under the pointer and pressed, the divider, the backgrounds of a quiet control, the floating surface and its shadow, `color.selection` apart from `color.spotlight`, the guide, the three status colors, the type scale, spacing, radii, sizes, the focus ring and motion; 18 pairs added to each table. |
 | 2026-12-11 | The categorical palette `color.category`, eight colors after Okabe and Ito for the objects of a timeline, each with its contrast on the canvas in both tables. |
 | 2026-12-11 | The dark theme, chosen by `prefers-color-scheme`; the contrast tables are checked by a test, and three pairs are added to the light one: text, focus and accent on the panel. The dimmed text of the light theme is written `#888c91`, each channel rounded down as the test computes it; its ratio stays 3.24:1. |

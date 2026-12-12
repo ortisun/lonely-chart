@@ -347,6 +347,38 @@ button:focus-visible {
   margin: 0;
 }
 
+/* The editor of a presentation: across the grid, each state the code beside the frame. */
+.sr-grid > li:has(> .sr-presentation-edit) {
+  grid-column: 1 / -1;
+}
+
+.sr-presentation-states {
+  display: grid;
+  gap: 16px;
+}
+
+.sr-presentation-state {
+  margin: 0;
+}
+
+.sr-presentation-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.sr-presentation-pair .sr-canvas {
+  width: 100%;
+}
+
+.sr-presentation-code {
+  min-height: 200px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
 /* The controls of the studio: one table a control, a row a state, the control in the light
    and the dark theme. Each cell takes the panel of its theme from the design system's tokens. */
 .sr-controls-grid {
@@ -434,4 +466,45 @@ button:focus-visible {
   position: relative;
   height: 420px;
   contain: paint;
+}
+
+/* A state of the slide show: a screen of 1280 by 720 shown at less than half its size, so the
+   toolbar, the overlay and the words keep the proportions a presenter sees. */
+.sr-show-frame.lc-presenting {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  zoom: 0.44;
+}
+
+.sr-show-frame .lc-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The page's own headings and tables keep out of the overlay. */
+.sr-show-frame .lc-show-help h2 {
+  padding-top: 0;
+  border-top: 0;
+  font-size: 20px;
+}
+
+.sr-show-frame .lc-show-help th {
+  padding: 6px 8px;
+  white-space: normal;
+}
+
+/* The page keeps its pointer over a frame whose show would hide it. */
+.sr-show-frame.lc-show-no-pointer,
+.sr-show-frame.lc-show-no-pointer * {
+  cursor: auto;
+}
+
+/* A white screen is told from the white of the page by the frame's edge. */
+.sr-show-frame.lc-presenting {
+  outline: 2px solid var(--lc-border);
 }

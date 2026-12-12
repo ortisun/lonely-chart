@@ -28,6 +28,7 @@ synonyms for them. The entries are in alphabetical order.
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
 | Binding | A property or a signal whose value is an expression, written after `=`, that reads signals and is worked out at the time of the frame. In a document, it is what an updater of the animation engine becomes ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
+| Black screen | The screen of a slide show that covers the story with `color.presentation.black` while the presenter talks, brought by B or `.` and lifted by any key; the white screen does the same with W or `,` ([Present a story](../guide/player/present-a-story.md#black-out-the-screen)). |
 | Bundle | A story in one file, `<name>.lcpkg`, that `lonely-chart build --package` writes to move it to another machine: a ZIP of one strict form holding the manifest, the document, the files its views name and the libraries of the author's own it imports, checked whole before it is used ([Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)). The bundle of a library holds the manifest and `library.lcl` alone. |
 | Canonical form | The one way a document of LCL is written: keys in the order of the schema, two spaces of indentation, quotes only where needed. `lonely-chart fmt` writes it ([design 4](../architecture/designs/04-the-canonical-form.md)). |
 | Checkpoint | A point of a story whose full state the player can restore exactly. Every scene ends at one. |
@@ -81,6 +82,7 @@ synonyms for them. The entries are in alphabetical order.
 | Key | The name of a node of the canvas across frames and views: the identifier of its entity, otherwise of its relation, otherwise `<view>/<name>` for an annotation of one view. A morph matches nodes by key. A mark of a timeline has a key too: the `name` of its object, otherwise one given in the order objects come to the stage, with the place of an inner object added, as `axes/0/3`. |
 | Keyboard cursor | The object of the canvas the keyboard is on, ringed with a dashed line while the canvas has the focus. The arrow keys move it to the nearest object; a screen reader says each one ([the player](player.md#the-canvas)). |
 | Layer | A file that contributes to a document. A generated layer is one; the author's document reads it and corrects it with overrides ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
+| Letterbox | The black bands a slide show leaves around a canvas whose shape differs from the screen's, so the canvas is as large as the screen holds and never cropped ([Present a story](../guide/player/present-a-story.md)). |
 | LCL | Lonely Chart Language, the text form of a document. |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl`, with only `document` and `components`; a set of assets has a manifest. |
 | Library of the author's own | A library of components named `<owner>/<name>` with an owner other than `lonely-chart`, such as `acme/billing`, that lives in the folder of a story at `libraries/<owner>/<name>/library.lcl` and is imported like an official one; its bundle, `library.lcpkg`, unpacks into another story's folder ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). |
@@ -94,7 +96,7 @@ synonyms for them. The entries are in alphabetical order.
 | Nudge | A move of what is selected on the studio's canvas by an arrow key: 1 scene unit, or 10 with Shift, each one step of undo ([the studio](studio.md#the-move)). |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
 | Official library | A library of components under `libraries/components/` that the compiler holds, compiled in, so that a document imports it with no file to read ([the libraries](libraries.md)). |
-| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network. Not the bundle of `--package`, which carries sources between tools. |
+| Offline file | The page that `lonely-chart build --html` writes beside a plan, `<name>.html`: the player and that plan in one HTML file, which plays in a browser with no server and no network, and, unless written with `--play-only`, the text of its document and the compiler, so its source can be edited and saved as a new copy ([Edit a presentation](../guide/player/edit-a-presentation.md)). Not the bundle of `--package`, which carries sources between tools. |
 | Outline | The text the player gives beside the canvas: the title of the scene, what is shown, and one sentence for each step that has started. A screen reader reads it. |
 | Override | An item under `overrides` of an author's document that changes a generated object, named by its identifier, with only the keys it changes: an entity's `title` and `description`, a relation's `label`, a record's `note`, and an appearance's `text` and `hidden`. It wins over the generated value and deletes nothing. |
 | Port | One of the four dots that a box of the studio's canvas shows under the pointer, or with the key A, outside the middles of its sides: a drag from one, dropped on another box, connects the two with a relation and its connector ([the studio](studio.md#the-connection)). |
@@ -107,7 +109,8 @@ synonyms for them. The entries are in alphabetical order.
 | Path | In a transaction, the keys and identifiers that lead to a value, joined by `/`, such as `model/entities/pod/title`. Not to be confused with the path of a file a document uses, or with the scenes taken in a position. |
 | Place | In an answer of the compiler in the browser, a point of the source counted three ways: `offset` in bytes, `index` in units of UTF-16 as a JavaScript string counts, and `line` and `column` as a person reads them ([the compiler in the browser](compiler.md#a-place)). |
 | Plate | The rounded rectangle of the theme's text or canvas color that a product mark stands on where its owner's color has less than 3:1 against what is behind it, as Kafka's black on the dark canvas. The mark keeps its color; only what is behind it changes ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
-| Player | The surface where a story is watched and explored. |
+| Play-only file | An offline file written with `build --html --play-only`: the player and the plan, without the text of the document and the compiler, for an audience ([Share a story as one file](../guide/player/share-a-story-as-one-file.md)). |
+| Player | The surface where a story is watched and explored, and, in `serve` and in an offline file, where its source is edited beside the stage ([Edit a presentation](../guide/player/edit-a-presentation.md)). |
 | Position | A place in a story: the story, the scenes taken from its first scene, and the time in the last of them, in milliseconds. The same position always gives the same frame. |
 | Product mark | The logo of a product or a company in an asset set, such as `messaging.kafka`: a trademark of its owner, given `trademark: true`, `owner` and `color` in its manifest, and drawn as its owner publishes it, in the owner's color, never the theme's. It takes no `stroke` (`LCL-R061`). Not a mark of the animation engine ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | Project folder | The folder that holds the files of one or more documents. It is the storage of the product until Phase 4. |
@@ -131,6 +134,7 @@ synonyms for them. The entries are in alphabetical order.
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
 | Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every component with its states, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
+| Slide show | The player presenting a story in full screen, or in the whole window when the browser refuses it, driven by the keys of PowerPoint's Slide Show, one scene a press of Next; started by **Present** (F5) or **From this scene** (Shift+F5) ([Present a story](../guide/player/present-a-story.md)). |
 | Splice | The operation of a transaction that replaces a range of the text with other text, as a code editor sends what its author typed. Every inverse is made of splices. |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
@@ -151,6 +155,7 @@ synonyms for them. The entries are in alphabetical order.
 | Version of a read | What `serve` gives with a document for the studio's next read: the document's digest when it reads no file, and otherwise the digest, `+`, and the digest of the texts it reads, such as a Mermaid file, so a change of that file alone is seen ([commands, `serve`](commands.md#serve)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
+| Worktree | A folder with a checkout of one branch, made by `git worktree add` and sharing the history of the repository. Every change is made in one of its own, `../lc-<subject>`, removed with its branch after the merge ([the development guide](../contributing/development.md#work-on-a-change)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
 
 ## History
@@ -158,7 +163,9 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | "Product mark", "Plate" and "Clear space" ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
-| 2026-12-12 | First steps. |
+| 2026-12-12 | Worktree. |
+| 2026-12-12 | Play-only file; the offline file and the player edit their source. |
+| 2026-12-12 | Black screen, Letterbox, Slide show. |
 | 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |

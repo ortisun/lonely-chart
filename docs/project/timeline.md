@@ -96,8 +96,11 @@ enters it when the tool is run.
 
 ## 2026-12-12
 
+*   **Asked.** [The owner asks for a presentation mode](briefs/2026-12-12-the-owner-asks-for-a-presentation-mode.md)
+*   **Asked.** [The owner asks for a worktree per branch](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)
 *   **Asked.** [The owner asks for technology icons and logos](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md)
 *   **Asked.** [The owner asks to build everything](briefs/2026-12-12-the-owner-asks-to-build-everything.md)
+*   **Asked.** [The owner asks to edit every presentation](briefs/2026-12-12-the-owner-asks-to-edit-every-presentation.md)
 *   **Specified.** [Design 8: Automatic layout](../architecture/designs/08-automatic-layout.md)
 *   **Specified.** [Design 9: Timelines in a document](../architecture/designs/09-timelines-in-a-document.md) (drafted)
 *   **Specified.** [Design 10: The studio](../architecture/designs/10-the-studio.md) (drafted)
@@ -109,6 +112,7 @@ enters it when the tool is run.
 *   **Specified.** [Design 25: The diagram gallery](../architecture/designs/25-the-diagram-gallery.md)
 *   **Specified.** [Design 26: From a repository to a story](../architecture/designs/26-from-a-repository-to-a-story.md)
 *   **Specified.** [Design 27: Technology icons and brand marks](../architecture/designs/27-technology-icons-and-brand-marks.md)
+*   **Specified.** [Design 28: Edit a presentation](../architecture/designs/28-edit-a-presentation.md)
 *   **Decided.** [0014: Automatic layout runs in the compiler and writes the places into the plan](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)
 *   **Decided.** [0015: A timeline enters a document as LCL compiled into the plan, and no code from a document or a package runs in the player](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)
 *   **Decided.** [0016: The studio is a React shell over a functional editor core, with CodeMirror, the compiler in a worker and autosave through serve](../architecture/decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)
@@ -123,6 +127,7 @@ enters it when the tool is run.
 *   **Decided.** [0034: An author's document reads a generated layer and overrides it by identifier](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)
 *   **Decided.** [0035: A document places an asset of an imported set](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)
 *   **Decided.** [0036: A repository's code runs only inside the sandbox of the operating system](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)
+*   **Decided.** [0037: An offline file carries its source and the compiler](../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)
 *   **Decided.** [0038: A product mark is drawn as its owner draws it](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)
 *   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
@@ -132,6 +137,7 @@ enters it when the tool is run.
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
 *   **Measured.** [Bundles: the golden presentations pack into about 3 to 4 KB, a bundle of 8 MB of sources is checked in 39 ms, and every hostile archive of the tests is refused](../verification/2026-12-12-bundles.md)
 *   **Measured.** [Connector routing: 50 boxes laid out and routed in 0.18 ms natively and 0.45 ms in WebAssembly, every route clear of every box, and 7.6 kilobytes more of compiler](../verification/2026-12-12-connector-routing.md)
+*   **Measured.** [Editing a presentation](../verification/2026-12-12-editing-a-presentation.md)
 *   **Measured.** [Editing text on the canvas](../verification/2026-12-12-editing-text-on-the-canvas.md)
 *   **Measured.** [Excalidraw libraries: eight drawings import into a set of 5,573 bytes in 6 ms, a library at the limits of 500 items and 20,000 elements in 390 ms, and every hostile file is refused](../verification/2026-12-12-excalidraw-libraries.md)
 *   **Measured.** [Mermaid views in the studio](../verification/2026-12-12-mermaid-views-in-the-studio.md)
@@ -158,6 +164,7 @@ enters it when the tool is run.
 *   **Measured.** [The selection in the studio](../verification/2026-12-12-the-selection-in-the-studio.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
 *   **Measured.** [The shell of the studio](../verification/2026-12-12-the-shell-of-the-studio.md)
+*   **Measured.** [The slide show: F5 puts the OSI Model in full screen in Chrome 158, letterboxed between two black bands of 40 pixels, every key of the map answers, and Escape ends the show and full screen together](../verification/2026-12-12-the-slide-show.md)
 *   **Measured.** [The sources of technology marks and icons, read at their sources](../verification/2026-12-12-the-sources-of-technology-marks.md)
 *   **Measured.** [The storyboard](../verification/2026-12-12-the-storyboard.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)

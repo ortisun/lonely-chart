@@ -440,7 +440,7 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert_eq!(
         stdout(&output),
         format!(
-            "Wrote `{}`.\nWrote `{}`.\nChecked 1 file: no problems. Built 1 plan.\n",
+            "Wrote `{}`.\nWrote `{}`.\nEach offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`.\nChecked 1 file: no problems. Built 1 plan.\n",
             plan.display(),
             page.display()
         )
@@ -451,9 +451,35 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert!(html.contains(r#"<script id="lc-plan" type="application/json">{"#));
     assert!(html.contains("default-src 'none'"));
     assert!(!html.contains("<!--lonely-chart:"));
+    // It carries the document's text and the compiler, to edit itself.
+    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl","text":"#));
+    assert!(html.contains(r#"<script id="lc-compiler" type="application/wasm">AGFzbQ"#));
+    assert!(html.contains("'wasm-unsafe-eval'; connect-src 'none'"));
     // Building again gives the same bytes.
     assert!(run(&["build", "--html", &file]).status.success());
     assert_eq!(std::fs::read_to_string(&page).unwrap(), html);
+}
+
+#[test]
+fn build_html_play_only_writes_a_file_without_the_text_or_the_compiler() {
+    let file = scratch(
+        "build-html-play-only",
+        b"lcl: 1.0\n# A note for the author only.\ndocument:\n  id: x\n  title: y\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions: []\n",
+    );
+    let page = Path::new(&file).with_extension("html");
+    let output = run(&["build", "--html", "--play-only", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        !stdout(&output).contains("carries the text"),
+        "{}",
+        stdout(&output)
+    );
+    let html = std::fs::read_to_string(&page).expect("the page is written");
+    assert!(!html.contains("A note for the author only"));
+    assert!(html.contains(r#"<script id="lc-edit" type="application/json">null</script>"#));
+    assert!(html.contains(r#"<script id="lc-compiler" type="application/wasm"></script>"#));
+    // The option belongs to the offline file.
+    assert_eq!(run(&["build", "--play-only", &file]).status.code(), Some(2));
 }
 
 #[test]
@@ -594,22 +620,28 @@ fn serve_lists_and_plays_the_documents_as_they_are_now() {
         "lcl: 1.0\ndocument:\n  id: x\n  title: <b>\n  tittle: y\n",
     )
     .unwrap();
+    // A document with an error opens in the player, whose editor shows the errors and saves
+    // the correction; the page carries no plan, and never the secret.
     let broken = served.get("GET", &play, &host);
     assert_eq!(broken.0, "HTTP/1.1 422 Unprocessable Entity");
     assert!(
-        broken.1.contains("This document cannot be played"),
+        broken.1.contains("<title>document.lcl</title>"),
         "{}",
         broken.1
     );
-    assert!(broken.1.contains("error[LCL-"), "{}", broken.1);
-    assert!(!broken.1.contains("<b>"), "{}", broken.1);
     assert!(
         broken
             .1
-            .contains(&format!("<a href=\"/{}/\">All documents</a>", served.token)),
-        "{}",
-        broken.1
+            .contains(r#"<script id="lc-plan" type="application/json">null</script>"#)
     );
+    assert!(
+        broken
+            .1
+            .contains(r#"<script id="lc-edit" type="application/json">{"mode":"served"}</script>"#)
+    );
+    assert!(broken.1.contains("'wasm-unsafe-eval'; connect-src 'self'"));
+    assert!(!broken.1.contains(&served.token));
+    assert!(!broken.1.contains("<b>"), "{}", broken.1);
     let list = served.get("GET", &format!("/{}/", served.token), &host);
     assert!(
         list.1.contains("<a href=\"play/document.lcl\">document.lcl</a><span>1 error: open it to see where &middot; <a href=\"studio/?path=document.lcl\">Open in the studio</a></span>"),

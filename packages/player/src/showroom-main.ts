@@ -10,15 +10,18 @@ import { type Connecting, type Guides, type Renderer, type Theme, createRenderer
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
-import { CONTROLS, HOME, SHELL } from "virtual:studio-controls";
+import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
 import { pictured } from "@lonely-chart/studio/picture";
 
+import { mountCode } from "./edit/code.ts";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
+import { EDITED_SCENE, type EditorState } from "./showroom/presentation-edit.ts";
+import { slideShowTile } from "./showroom/presentation.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { type ShellState, homeTile, shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
@@ -167,7 +170,13 @@ function build(): void {
     ),
   );
 
-  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF.", grid(STORIES.map((story) => storyTile(story))));
+  const stories = section(
+    "stories",
+    "Stories",
+    "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF, and its Present plays the story as a slide show, in full screen, shown in its states after the stories.",
+    grid(STORIES.map((story) => storyTile(story))),
+    element("div", { class: "sr-controls-grid" }, slideShowTile(drawShowStill)),
+  );
   const layout = section(
     "layout",
     "Automatic layout",
@@ -189,8 +198,8 @@ function build(): void {
   const edits = section(
     "edits",
     "Edits",
-    "What an edit in the studio changes on the canvas: a golden presentation at the end of its first scene, before and after the patch of a drag. The patch replaces the one appearance the drag moved, and every other part of the plan stays as it was.",
-    grid(DRAGS.map(({ title, drag }) => dragTile(title, drag))),
+    "What an edit changes. First the editor every presentation carries: Edit, or the key E, opens the source of the story beside the stage, in the page lonely-chart serve sends and in the offline file, and an edit shows in the story where it was. Then what an edit in the studio changes on the canvas: a golden presentation at the end of its first scene, before and after the patch of a drag. The patch replaces the one appearance the drag moved, and every other part of the plan stays as it was.",
+    grid([presentationEditTile(), ...DRAGS.map(({ title, drag }) => dragTile(title, drag))]),
   );
   const timelines = section("timelines", "Timelines", "The longer timelines of the gallery, each one a short explanation made with the animation engine.", grid(GALLERY.map((entry) => timelineTile(entry, []))));
   const capabilities = section(
@@ -280,6 +289,33 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   });
 }
 
+/**
+ * Draw a still of a golden presentation into the stage of a frame of the slide show, as the
+ * player draws it during a show: the end of its third scene, letterboxed on black.
+ */
+function drawShowStill(stage: HTMLElement, theme: ThemeName): void {
+  const story = STORIES.find((each) => each.id === "osi-model") ?? STORIES[0];
+  const plan = story?.plan as Plan | undefined;
+  const first = plan?.stories[0];
+  const scene = first?.scenes[2] ?? first?.scenes[0];
+  if (!plan || !first || !scene) return;
+  const svg = canvas(`${story?.title ?? ""}, presented: the end of ${scene.title ?? scene.id}`);
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(theme));
+  const frame = frameAt(new PlanIndex(plan), { story: first.id, path: pathTo(first, scene.id) ?? [scene.id], timeMs: scene.durationMs });
+  requestAnimationFrame(() => {
+    // The frame is a screen of 1280 by 720, shown smaller by the page.
+    const width = 1280;
+    const height = 720;
+    const scale = Math.min(width / frame.camera.width, height / frame.camera.height);
+    const fitted = [Math.max(1, Math.floor(frame.camera.width * scale)), Math.max(1, Math.floor(frame.camera.height * scale))] as const;
+    svg.style.width = `${fitted[0]}px`;
+    svg.style.height = `${fitted[1]}px`;
+    renderer.setViewport(fitted[0], fitted[1]);
+    renderer.render(frame);
+  });
+}
+
 /** Draw the text of a state of the shell into its code region, read only, with its selection. */
 function drawShellCode(mount: HTMLElement, code: NonNullable<ShellState["code"]>, selection: ShellState["selection"]): void {
   const view = drawCode(mount, code.text, code.diagnostics);
@@ -354,6 +390,56 @@ function dragTile(title: string, drag: ShownDrag): HTMLElement {
     element("h3", {}, `A drag in ${title}`),
     element("p", { class: "sr-muted" }, element("code", {}, drag.operation)),
     element("p", { class: "sr-muted" }, `The patch replaces one ${drag.patch.map((change) => change.change).join(", ")}: `, element("code", {}, drag.key), "."),
+  );
+}
+
+/**
+ * The editor of a presentation (design 28) in its two states, each the source around the
+ * scene that changed, drawn by the editor's own code view, beside the frame the story shows:
+ * an edit that compiles, shown at once at the moment the story was at, and an edit with an
+ * error, underlined, while the story keeps the last version that compiled.
+ */
+function presentationEditTile(): HTMLElement {
+  const state = (shown: EditorState, label: string, caption: string): HTMLElement => {
+    const code = element("div", { class: "lc-edit-code sr-presentation-code" });
+    mountCode(code, { text: shown.code, label: `The source of the OSI model, ${label}`, firstLine: shown.firstLine, readOnly: true, onChange: () => {}, save: () => {}, playScene: () => {} }).setDiagnostics(shown.diagnostics);
+    const svg = canvas(`The OSI model, ${label}`);
+    const stage = element("div", { class: "sr-canvas" });
+    stage.append(svg);
+    const renderer = createRenderer(svg, rendererTheme(themeName));
+    const index = new PlanIndex(shown.plan);
+    const story = shown.plan.stories.find((each) => each.id === EDITED_SCENE.story);
+    const path = story ? pathTo(story, EDITED_SCENE.scene) : undefined;
+    const redraw = (): void => {
+      renderer.setViewport(stage.clientWidth || 240, stage.clientHeight || 135);
+      if (path) renderer.render(frameAt(index, { story: EDITED_SCENE.story, path, timeMs: EDITED_SCENE.timeMs }));
+    };
+    stills.push({ renderer, redraw });
+    requestAnimationFrame(redraw);
+    const scene = story?.scenes.find((each) => each.id === EDITED_SCENE.scene);
+    return element(
+      "figure",
+      { class: "sr-presentation-state" },
+      element("div", { class: "sr-presentation-pair" }, code, stage),
+      element("figcaption", {}, element("strong", {}, label), ` ${caption} The scene list reads “${scene?.title ?? EDITED_SCENE.scene}”.`),
+    );
+  };
+  const errors = PRESENTATION_EDIT.failing.diagnostics.length;
+  return element(
+    "article",
+    { class: "sr-tile sr-presentation-edit", id: "edit-presentation" },
+    element("h3", {}, "The editor of a presentation"),
+    element(
+      "p",
+      { class: "sr-muted" },
+      "Each change compiles in the page 500 ms after the typing stops, by the same compiler as the command line. Save writes the text into the folder of serve, by itself a second later, or saves a copy of the offline file. Both states were compiled when this page was built, at scene 3 of the OSI model, 1.5 s in.",
+    ),
+    element(
+      "div",
+      { class: "sr-presentation-states" },
+      state(PRESENTATION_EDIT.compiling, "An edit that compiles:", "the story shows it at once, at the same scene and moment."),
+      state(PRESENTATION_EDIT.failing, `An edit with ${errors === 1 ? "an error" : `${errors} errors`}:`, "underlined where it is, while the story shows the last version that worked."),
+    ),
   );
 }
 
