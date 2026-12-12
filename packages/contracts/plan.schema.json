@@ -66,6 +66,17 @@
           "description": "The name a reference gives it after the view's identifier and a slash: its own `id`,\notherwise its entity, otherwise its relation.",
           "type": "string"
         },
+        "placed": {
+          "description": "Where automatic layout put it, for a box of a canvas view that writes no `at`\n(design 8). Absent for every other appearance, so `properties` keeps only what the\ndocument wrote.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Placed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "properties": {
           "description": "Its other fields, such as `at` or `text`, typed by the schema, in the order of the\nschema, then the keys it does not know in the order written: the order of the canonical\nform, so formatting a document never changes its plan.",
           "type": "object",
@@ -318,6 +329,36 @@
         "entities",
         "relations",
         "components"
+      ]
+    },
+    "Placed": {
+      "description": "The place and the size automatic layout gave a box (design 8), in scene units.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Its top-left corner.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "size": {
+          "description": "Its width and height: its own `size`, or the default of 200 by 80.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        }
+      },
+      "required": [
+        "at",
+        "size"
       ]
     },
     "PropertyValue": {

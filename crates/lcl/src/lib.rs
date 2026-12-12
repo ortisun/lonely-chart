@@ -15,6 +15,7 @@
 
 pub mod diagnostic;
 pub mod format;
+pub mod layout;
 pub mod library;
 pub mod lowering;
 pub mod resolution;

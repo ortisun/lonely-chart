@@ -103,6 +103,8 @@ pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
 pub const CONNECTORS: &[&str] = &["straight", "elbow"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
+/// The ways the relations of a laid-out canvas view may point (design 8).
+pub const LAYOUT_DIRECTIONS: &[&str] = &["down", "right", "up", "left"];
 
 /// The keys of the root, in the order of the canonical form.
 pub static ROOT: ObjectSchema = ObjectSchema {
@@ -206,6 +208,7 @@ pub static CANVAS: ObjectSchema = ObjectSchema {
         required("kind", Type::Choice(VIEW_KINDS)),
         optional("size", Type::Size),
         optional("background", Type::Color),
+        optional("layout", Type::Choice(LAYOUT_DIRECTIONS)),
         optional("appearances", Type::List(&Type::Object(&CANVAS_APPEARANCE))),
     ],
 };

@@ -1,0 +1,41 @@
+lcl: 1.0
+document:
+  id: layout-to-the-right
+  title: A pipeline laid out to the right, beside a box the author placed
+  language: en
+
+model:
+  entities:
+    - {id: source, title: Source}
+    - {id: build, title: Build}
+    - {id: test, title: Test}
+    - {id: release, title: Release}
+    - {id: note, title: Note}
+  relations:
+    - {id: builds, from: source, to: build}
+    - {id: tests, from: build, to: test}
+    - {id: releases, from: test, to: release}
+
+views:
+  - id: pipeline
+    kind: canvas
+    size: [1920, 1080]
+    layout: right
+    appearances:
+      - {entity: source, shape: rectangle}
+      - {entity: build, shape: rectangle}
+      - {entity: test, shape: rectangle}
+      - {entity: release, shape: rectangle}
+      # This box keeps its place and moves none of the others.
+      - {entity: note, shape: text, at: [80, 900], size: [400, 60]}
+      - {relation: builds}
+      - {relation: tests}
+      - {relation: releases}
+
+stories:
+  - id: main
+    scenes:
+      - id: the-pipeline
+        view: pipeline
+        actions:
+          - reveal: [source, build, test, release, note]

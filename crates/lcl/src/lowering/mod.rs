@@ -168,7 +168,26 @@ pub struct Appearance {
     #[serde(serialize_with = "write_properties")]
     #[schemars(with = "std::collections::BTreeMap<String, PropertyValue>")]
     pub properties: Vec<(String, PropertyValue)>,
+    /// Where automatic layout put it, for a box of a canvas view that writes no `at`
+    /// (design 8). Absent for every other appearance, so `properties` keeps only what the
+    /// document wrote.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub placed: Option<Placed>,
 }
+
+/// The place and the size automatic layout gave a box (design 8), in scene units.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Placed {
+    /// Its top-left corner.
+    pub at: [i64; 2],
+    /// Its width and height: its own `size`, or the default of 200 by 80.
+    pub size: [i64; 2],
+}
+
+/// The size of a box that writes none, in scene units: the same default the player draws.
+pub const DEFAULT_SIZE: [i64; 2] = [200, 80];
+/// The margin automatic layout keeps from the edges of a view too small for its drawing.
+pub const LAYOUT_MARGIN: i64 = 40;
 
 /// The value of a property of a view or an appearance, typed by the schema of LCL.
 ///
@@ -493,6 +512,32 @@ pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
     (plan, lowering.diagnostics)
 }
 
+/// A property an appearance writes.
+fn property<'p>(appearance: &'p Appearance, key: &str) -> Option<&'p PropertyValue> {
+    appearance
+        .properties
+        .iter()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value)
+}
+
+/// Two numbers, such as a size, as whole scene units; `None` when either is an expression.
+fn pair(value: Option<&PropertyValue>) -> Option<[i64; 2]> {
+    let PropertyValue::List(items) = value? else {
+        return None;
+    };
+    let whole = |item: &PropertyValue| match item {
+        // A size of a document is far below the range of an i64.
+        #[allow(clippy::cast_possible_truncation)]
+        PropertyValue::Number(number) if number.is_finite() => Some(number.round() as i64),
+        _ => None,
+    };
+    match items.as_slice() {
+        [a, b] => Some([whole(a)?, whole(b)?]),
+        _ => None,
+    }
+}
+
 fn owned(node: &Node, key: &str) -> Option<String> {
     text(node, key).map(str::to_owned)
 }
@@ -695,7 +740,7 @@ struct Timeline<'a> {
 }
 
 impl<'a> Lowering<'a> {
-    fn view(&self, view: &Node) -> Option<View> {
+    fn view(&mut self, view: &Node) -> Option<View> {
         let id = text(view, "id")?.to_owned();
         let kind = text(view, "kind")?.to_owned();
         let schema = view_schema(&kind);
@@ -705,7 +750,7 @@ impl<'a> Lowering<'a> {
                 Type::List(Type::Object(object)) => Some(*object),
                 _ => None,
             });
-        let appearances = list(view, "appearances")
+        let mut appearances: Vec<Appearance> = list(view, "appearances")
             .iter()
             .filter_map(|appearance| {
                 let entity = text(appearance, "entity").map(str::to_owned);
@@ -733,16 +778,115 @@ impl<'a> Lowering<'a> {
                     relation,
                     members,
                     properties,
+                    placed: None,
                 })
             })
             .collect();
         let properties = self.properties(view, schema, &["id", "kind", "appearances"]);
+        if kind == "canvas" {
+            self.lay_out(view, &properties, &mut appearances);
+        }
         Some(View {
             id,
             kind,
             properties,
             appearances,
         })
+    }
+
+    /// Places the boxes of a canvas view that write no `at` (design 8): every box takes part
+    /// in the layout, linked by the relations the view shows, and only those without `at`
+    /// take its place, so a box the author placed moves nothing else.
+    fn lay_out(
+        &mut self,
+        view: &Node,
+        properties: &[(String, PropertyValue)],
+        appearances: &mut [Appearance],
+    ) {
+        let is_box = |appearance: &Appearance| {
+            appearance.members.is_none()
+                && appearance.relation.is_none()
+                && (appearance.entity.is_some()
+                    || property(appearance, "shape")
+                        != Some(&PropertyValue::Text("line".to_owned())))
+        };
+        let boxes: Vec<usize> = (0..appearances.len())
+            .filter(|&i| is_box(&appearances[i]))
+            .collect();
+        if !boxes
+            .iter()
+            .any(|&i| property(&appearances[i], "at").is_none())
+        {
+            return;
+        }
+        let sizes: Vec<[i64; 2]> = boxes
+            .iter()
+            .map(|&i| pair(property(&appearances[i], "size")).unwrap_or(DEFAULT_SIZE))
+            .collect();
+        let relations = model(self.root).relations;
+        let box_of = |entity: &str| {
+            boxes
+                .iter()
+                .position(|&i| appearances[i].entity.as_deref() == Some(entity))
+        };
+        let edges: Vec<(usize, usize)> = appearances
+            .iter()
+            .filter_map(|appearance| {
+                let relation = relations
+                    .iter()
+                    .find(|r| Some(&r.id) == appearance.relation.as_ref())?;
+                Some((box_of(&relation.from)?, box_of(&relation.to)?))
+            })
+            .collect();
+        let direction = properties
+            .iter()
+            .find(|(key, _)| key == "layout")
+            .and_then(|(_, value)| match value {
+                PropertyValue::Text(word) => crate::layout::Direction::parse(word),
+                _ => None,
+            })
+            .unwrap_or(crate::layout::Direction::Down);
+        if boxes.len() > crate::layout::MOST_BOXES {
+            let span = view
+                .get("appearances")
+                .map_or(view.span, |appearances| appearances.span);
+            self.diagnostics.push(Diagnostic::new(
+                "LCL-L004",
+                Severity::Warning,
+                span,
+                format!(
+                    "This view has {} boxes to lay out, more than the {} that automatic layout arranges as a graph, so they are placed on a grid in the order written. Give some of them `at`, or split the view.",
+                    boxes.len(),
+                    crate::layout::MOST_BOXES
+                ),
+            ));
+        }
+        let places = crate::layout::arrange(&sizes, &edges, direction);
+        let view_size = properties
+            .iter()
+            .find(|(key, _)| key == "size")
+            .and_then(|(_, value)| pair(Some(value)))
+            .unwrap_or([1920, 1080]);
+        // Centered in the view when it fits, otherwise from the margin.
+        let start = |room: i64, extent: i64| {
+            if extent + 2 * LAYOUT_MARGIN <= room {
+                (room - extent) / 2
+            } else {
+                LAYOUT_MARGIN
+            }
+        };
+        let origin = [
+            start(view_size[0], places.extent[0]),
+            start(view_size[1], places.extent[1]),
+        ];
+        for (k, &i) in boxes.iter().enumerate() {
+            if property(&appearances[i], "at").is_none() {
+                appearances[i].placed = Some(Placed {
+                    at: [origin[0] + places.at[k][0], origin[1] + places.at[k][1]],
+                    size: sizes[k],
+                });
+            }
+        }
     }
 
     /// The fields of a mapping other than `skip`, each typed by its schema, in the order of
