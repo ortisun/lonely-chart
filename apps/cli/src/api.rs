@@ -2,15 +2,17 @@
 //! ([design 10](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/10-the-studio.md),
 //! decision 7 and contract 3).
 //!
-//! `GET /<token>/api/documents/<path>` gives `{"path", "text", "digest", "files"}`, `files`
-//! being the files of the document's folder that it may name, or 304 when `If-None-Match`
-//! names the digest the file has. `PUT` with `{"text"}` writes the file by a
+//! `GET /<token>/api/documents/<path>` gives `{"path", "text", "digest", "version", "files",
+//! "texts"}`, `files` being the files of the document's folder that it may name and `texts`
+//! the texts of the files it reads, such as the Mermaid file of a view, or 304 when
+//! `If-None-Match` names the version the document and those files have. `PUT` with `{"text"}` writes the file by a
 //! new file and a rename, when `If-Match` names the digest it has, or makes a new document of
 //! the folder with `If-None-Match: *`. Each defense refuses with its own status and a message:
 //! 403 without the studio's header, from another origin or with a body that is not JSON; 404
 //! for a path that is not a document of the folder or a new `.lcl` name inside it, a link
 //! included; 412 for a stale digest; 413 past 8 MiB.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use crate::serve::{Body, Reply, Request, Session, base, documents, not_found, text};
@@ -73,12 +75,6 @@ fn read(session: &Session, request: &Request, wanted: &str) -> Reply {
         Err(error) => return text(500, &format!("The document cannot be read: {error}.")),
     };
     let digest = digest(&bytes);
-    if request.if_none_match.map(unquoted) == Some(digest.as_str()) {
-        return Reply {
-            status: 304,
-            ..text(304, "")
-        };
-    }
     let Ok(source) = String::from_utf8(bytes) else {
         return text(
             422,
@@ -86,10 +82,82 @@ fn read(session: &Session, request: &Request, wanted: &str) -> Reply {
         );
     };
     let folder = file.parent().unwrap_or(std::path::Path::new("."));
+    let texts = texts_of(&source, folder);
+    let version = version(&digest, &texts);
+    if request.if_none_match.map(unquoted) == Some(version.as_str()) {
+        return Reply {
+            status: 304,
+            ..text(304, "")
+        };
+    }
     json(
         200,
-        &serde_json::json!({ "path": wanted, "text": source, "digest": digest, "files": files_of(folder) }),
+        &serde_json::json!({
+            "path": wanted,
+            "text": source,
+            "digest": digest,
+            "version": version,
+            "files": files_of(folder),
+            "texts": texts,
+        }),
     )
+}
+
+/// The folder of a document, remembering the texts the compiler reads from it.
+struct Reading {
+    folder: lcl::resolution::Folder,
+    read: std::cell::RefCell<BTreeMap<String, String>>,
+}
+
+impl lcl::resolution::Package for Reading {
+    fn contains(&self, path: &str) -> bool {
+        self.folder.contains(path)
+    }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        let text = self.folder.text(path, limit);
+        if let lcl::resolution::Text::Read(content) = &text {
+            self.read
+                .borrow_mut()
+                .insert(path.to_owned(), content.clone());
+        }
+        text
+    }
+}
+
+/// The texts of the files the document at `source` reads, such as the Mermaid file of a view
+/// (design 23), by their path from `folder`: the files the compiler asks for when it compiles
+/// the document there, read as `validate` reads them. A file the compiler refuses, a link or
+/// one past its limit, is left out, and the studio's compiler then reports it as not read.
+fn texts_of(source: &str, folder: &std::path::Path) -> BTreeMap<String, String> {
+    let reading = Reading {
+        folder: lcl::resolution::Folder(folder.to_path_buf()),
+        read: std::cell::RefCell::default(),
+    };
+    let _ = lcl::compile_in(source, &reading);
+    reading.read.into_inner()
+}
+
+/// The version of a read: the digest of the document when it reads no file, and otherwise
+/// the digest followed by `+` and the digest of the texts it reads, so a change of a Mermaid
+/// file alone is a new version while a save still names the document's own digest.
+///
+/// ```text
+/// version("9-…", {}) == "9-…"
+/// version("9-…", {"diagrams/order.mmd": "flowchart TD\n"}) == "9-…+1f-…"
+/// ```
+fn version(digest: &str, texts: &BTreeMap<String, String>) -> String {
+    if texts.is_empty() {
+        return digest.to_owned();
+    }
+    let mut joined = Vec::new();
+    for (path, text) in texts {
+        joined.extend_from_slice(path.as_bytes());
+        joined.push(0);
+        joined.extend_from_slice(text.as_bytes());
+        joined.push(0);
+    }
+    format!("{digest}+{}", self::digest(&joined))
 }
 
 /// The most files of a document's folder that a read lists.
