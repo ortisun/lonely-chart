@@ -1,6 +1,7 @@
 //! The `lonely-chart` command line.
 
 mod api;
+mod discover;
 mod offline;
 mod package;
 mod report;
@@ -77,6 +78,31 @@ enum Command {
         #[arg(long, default_value_t = serve::DEFAULT_PORT)]
         port: u16,
     },
+    /// Read a repository of TypeScript and write a document whose every entity and relation
+    /// cites its evidence.
+    ///
+    /// Each exported function and class becomes an entity, each direct call between them a
+    /// relation, and records of evidence point at their source, at the operations of
+    /// `openapi.json` and at the tests that call them. Nothing of the repository is run, and
+    /// its comments are never read. Every text is scanned for secrets first: one stops the
+    /// command, and nothing is written. The document is written to `<repository>.lcl` in
+    /// the current folder, never over a file that exists.
+    Discover {
+        /// The folder of the repository, or a folder inside one.
+        folder: PathBuf,
+        /// The file to write; by default `<repository>.lcl` in the current folder.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// The identifier of the repository; by default made from its folder's name.
+        #[arg(long)]
+        id: Option<String>,
+        /// The full hash of the commit the files are at; by default read from Git's `HEAD`.
+        #[arg(long)]
+        revision: Option<String>,
+        /// The `https` address of the repository's home page.
+        #[arg(long)]
+        url: Option<String>,
+    },
     /// Check a bundle whole, then write its document and files into a new folder.
     ///
     /// Nothing is written when the bundle has an error. The folder must not exist: the
@@ -108,6 +134,17 @@ fn main() -> ExitCode {
             serve::serve(&path, port)
         }
         Command::Unpack { bundle, folder } => package::unpack(&bundle, &folder),
+        Command::Discover {
+            folder,
+            out,
+            id,
+            revision,
+            url,
+        } => discover::discover(
+            &folder,
+            out.as_deref(),
+            &lcl_discover::Options { id, revision, url },
+        ),
     }
 }
 

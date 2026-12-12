@@ -1645,3 +1645,54 @@ fn unpack_checks_a_library_before_it_writes_it() {
     assert!(stdout(&output).ends_with("Unpacked nothing.\n"));
     assert!(!story.join("libraries").exists(), "nothing was written");
 }
+
+#[test]
+fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discovered.lcl");
+    let _ = std::fs::remove_file(&out);
+    let out_text = out.to_string_lossy().into_owned();
+    let arguments = [
+        "discover",
+        "examples/repositories/payment-platform",
+        "--revision",
+        "076d833c88aebe2da6ed245dddd7b36daf2badcd",
+        "--out",
+        &out_text,
+    ];
+    let output = run(&arguments);
+    assert!(output.status.success(), "{}", stdout(&output));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Read 11 files of `payment-platform` at 076d833. Wrote `{out_text}`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.\n"
+        )
+    );
+    let written = std::fs::read_to_string(&out).unwrap();
+    let kept =
+        std::fs::read_to_string(root().join("crates/lcl-discover/tests/payment-platform.lcl"))
+            .unwrap();
+    assert_eq!(written, kept);
+    let again = run(&arguments);
+    assert_eq!(again.status.code(), Some(2));
+    assert_eq!(
+        stderr(&again),
+        format!(
+            "error: `{out_text}` exists, and discovery never overwrites a file. Remove it, or give another with `--out`.\n"
+        )
+    );
+}
+
+#[test]
+fn discover_refuses_a_revision_that_is_not_a_full_hash() {
+    let output = run(&[
+        "discover",
+        "examples/repositories/payment-platform",
+        "--revision",
+        "main",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        stderr(&output),
+        "error: `--revision` takes the full hash of a commit, and `main` is not the full hash of a commit.\n"
+    );
+}

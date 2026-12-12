@@ -117,6 +117,7 @@ enters it when the tool is run.
 *   **Decided.** [0030: An Excalidraw library is imported by a maintainer tool](../architecture/decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)
 *   **Decided.** [0031: A library of the author's own lives in the story's folder](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)
 *   **Decided.** [0032: A story cites its evidence in the document](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)
+*   **Decided.** [0033: Discovery reads TypeScript with Tree-sitter, in a crate of its own](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)
 *   **Measured.** [Align and distribute on the canvas](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)
 *   **Measured.** [Automatic layout: 50 boxes in 0.15 ms natively and 0.34 ms in WebAssembly, the same places on every run, and 18.8 kilobytes more of compiler](../verification/2026-12-12-automatic-layout.md)
 *   **Measured.** [Bundles: the golden presentations pack into about 3 to 4 KB, a bundle of 8 MB of sources is checked in 39 ms, and every hostile archive of the tests is refused](../verification/2026-12-12-bundles.md)

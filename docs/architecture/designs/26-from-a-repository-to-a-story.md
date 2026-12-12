@@ -11,13 +11,15 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    and 2 are built on 2026-12-12; the later steps are named in order and are specified when
+    to 3 are built on 2026-12-12; the later steps are named in order and are specified when
     they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
     `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, and the plan carries them
-    (fixtures 96 to 99).
+    (fixtures 96 to 99). `lonely-chart discover` reads the sample into a document of 15
+    entities, 18 relations and 35 records, which compiles with no problem and plays
+    ([decision record 33](../decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -259,3 +261,17 @@ describes and the checkout page.
     every form. `LCL-V016` offers no fix: which weaker class is right is the author's to
     choose. The plan's `Compiled` result of `serve` holds the plan in a box, since the plan
     grew past the size clippy allows beside a short variant.
+*   **Build step 3.** Tree-sitter reads TypeScript, in `crates/lcl-discover`, which only the
+    command line depends on ([decision record 33](../decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). Routes are not read from `server.ts`, which
+    splits the path and switches on its parts: operations come from `openapi.json` and join
+    the function whose name is their `operationId`, and one with no such function, `GET
+    /payments/{id}`, gets an entity of its own. A test is cited by every exported function it
+    calls, through the helpers of its file, so the functions that only prepare a test are
+    cited too; a test that calls none, as the six of `http.test.ts`, which reach the server
+    through `fetch`, is left out and counted, since an uncited record would be `LCL-R046`.
+    The story reveals at most seven new things a scene, since one scene of everything was
+    `LCL-D004`. The revision is read from the files of Git, not from `git`, and `--revision`
+    gives it when the folder is in no checkout. The first build's walk asked Tree-sitter's
+    cursor for its depth at every node, which walks the cursor's stack, so a deeply nested
+    file never finished; the walk counts its own depth, and a test of 200,000 nested
+    parentheses keeps it.

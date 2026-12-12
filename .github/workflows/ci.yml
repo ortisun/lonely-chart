@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: rustup toolchain install  # the version and the targets of rust-toolchain.toml
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: make fmt-check lint test-rust rustdoc content
+      - run: make fmt-check lint test-rust rustdoc content boundaries
 
   typescript:
     runs-on: ubuntu-latest

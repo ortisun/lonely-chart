@@ -40,6 +40,7 @@ synonyms for them. The entries are in alphabetical order.
 | Diagram gallery | The folder `libraries/diagrams/`: one small, correct story for each notation the compiler reads, with its native file and its fidelity report, for an author to copy ([the diagram gallery](diagram-gallery.md)). |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Didactic pass | The sixth pass of the compiler, which checks what a story teaches without a model: objectives covered, at most seven new things a scene, and nothing used before the viewer can see it. Its codes are `LCL-D`, and its findings are warnings and infos, never errors ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
+| Discovery | What `lonely-chart discover` does: a repository of TypeScript read, without running it or reading its comments, into a document with an entity for each exported function and class, a relation for each direct call, and records of evidence for the source, the operations and the tests, each `unverified` or `documented` ([Discover a repository](../guide/repository/discover-a-repository.md)). |
 | Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
@@ -143,6 +144,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Storyboard. |
+| 2026-12-12 | Discovery. |
 | 2026-12-12 | Inspector. |
 | 2026-12-12 | Basic key. |
 | 2026-12-12 | Zoom of the canvas. |

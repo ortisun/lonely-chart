@@ -29,6 +29,8 @@ its first page in the milestone of [the roadmap](../project/roadmap.md) that bui
 | [The animation engine](engine/README.md) | Animating shapes, plots, formulas and solids from a program, after Manim |
 | [Animate with a timeline](engine/animate-with-a-timeline.md) | Write a timeline, read what it gives, make one object follow another, and add it to the gallery |
 | [Coming from Manim](engine/coming-from-manim.md) | What each name of Manim became here, and what is not built |
+| [The repository](repository/README.md) | Generating a story from a repository and keeping it true |
+| [Discover a repository](repository/discover-a-repository.md) | Run `lonely-chart discover` on a repository of TypeScript, read the document it writes, and correct what it refuses |
 | [The libraries](libraries/README.md) | The content stories are made from |
 | [Add an asset to a set](libraries/add-an-asset.md) | Draw an SVG for a set, give it a manifest entry with its checksum, and pass `make assets` |
 
@@ -42,6 +44,6 @@ The areas, in the order they are learned:
 | `studio` | Seeing and, from milestone 2, making a story in the studio | [Open a document in the studio](studio/open-a-document-in-the-studio.md) |
 | `libraries` | Assets, components, themes, templates and packages | [Add an asset to a set](libraries/add-an-asset.md) |
 | `diagrams` | Bringing diagrams from other tools into a story | Milestone 3 |
-| `repository` | Generating a story from a repository and keeping it true | Milestone 4 |
+| `repository` | Generating a story from a repository and keeping it true | [Discover a repository](repository/discover-a-repository.md) |
 | `mathematics` | Equations, derivations and graphs | Milestone 5 |
 | `markets` | Datasets, replay and hypothetical trades | Milestone 6 |
