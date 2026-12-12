@@ -220,7 +220,12 @@ The animation engine gives this milestone its objects and animations: axes, plot
 and secants, TeX as outlines whose parts can be matched, and the camera
 ([the animation engine](../architecture/animation-engine.md)). What it does not give is
 written below: equations as trees of the document, checked steps, and a story of LCL that
-uses them.
+uses them. How a timeline enters a document is decided on 2026-12-12: as LCL compiled into
+the plan, with the kinds of a library `lonely-chart/math`, updaters written as bindings to
+signals, and no code run in the player
+([design 9](../architecture/designs/09-timelines-in-a-document.md)). The first scene of
+Essence of Derivatives is the gallery's `derivative` written that way, and the gallery
+program is the oracle its frames are compared with.
 
 *   An equation is a tree whose terms have identifiers, and a derivation step animates the
     terms that persist.
@@ -271,6 +276,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | How a timeline enters a document is decided on paper, inside milestone 2, for milestone 5 ([decision record 15](../architecture/decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)). |
 | 2026-12-12 | Automatic layout of milestone 2: its first part is built, in the compiler ([decision record 14](../architecture/decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-12 | Kubernetes Internals is written in text, the first part of milestone 2 that no person sees. |
 | 2026-12-11 | The corrections of the language are built, the second item before release 0.1.0. |

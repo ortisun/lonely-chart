@@ -244,6 +244,10 @@ which replace their fields.
 *   **A program, not a document.** A timeline is written in TypeScript and built into a page.
     LCL cannot hold one yet, and a plan cannot carry one
     ([decision record 13](../../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
+    When milestone 5 builds it, a document will write a timeline in LCL, not as this
+    program: a `ValueTracker` becomes a signal, an updater a binding, and each object an
+    entity or an appearance with its identifier
+    ([design 9](../../architecture/designs/09-timelines-in-a-document.md)).
 *   **One line of text a `Text`.** Text is drawn by the browser in the font of the theme. A
     text cannot morph letter by letter into another; TeX can, through its outlines.
 *   **Measured by the page.** The width of a text is measured with the measure the page
@@ -266,5 +270,6 @@ which replace their fields.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The limit says how a timeline will enter a document. |
 | 2026-12-11 | Typeset a formula with MathJax; the points are read only; a text is measured again by `setText`. |
 | 2026-12-11 | First written, with the engine ([the note](../../verification/2026-12-11-the-animation-engine.md)). |

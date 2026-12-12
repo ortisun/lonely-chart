@@ -134,7 +134,10 @@ The figures are in [the note](../../verification/2026-12-11-the-animation-engine
 
 *   **Question 1.** How a timeline enters a document: a vocabulary of LCL for objects and
     animations, compiled into a plan, or a timeline kept as a program in a package with a
-    declared interface (rule 4). The owner answers, before milestone 5.
+    declared interface (rule 4). Answered on 2026-12-12 by
+    [design 9](09-timelines-in-a-document.md) under the owner's delegation: as LCL compiled
+    into the plan, with kinds from official libraries and no code run in the player
+    ([decision record 15](../decisions/0015-a-timeline-enters-a-document-as-lcl-and-runs-no-code.md)).
 *   **Question 2.** Whether the gallery is the fixture that brings in MathJax and the D3
     modules ([decision record 7](../decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)),
     or whether a golden presentation of Essence of Derivatives must exist first. The owner
