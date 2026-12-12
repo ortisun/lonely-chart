@@ -294,3 +294,19 @@ Each is one branch, with its test or fixture first.
     class prefix `ds-`, apart from the player's `lc-`; and the showroom shows the controls as
     markup rendered in Node when it is built, with a hovered, pressed or focused state shown
     by the attribute React Aria sets, so the showroom loads no React.
+*   **2026-12-12.** Step 5 is built ([the shell of the studio](../studio.md),
+    [the note](../../verification/2026-12-12-the-shell-of-the-studio.md)): `apps/studio`,
+    served by `serve` at `/<secret>/studio/` from the binary, with the top bar and the
+    canvas, F6 and Shift F6 between them, and the states of contract 4. Decided while
+    building: only the regions that work are shown, so the tool rail, the inspector and the
+    storyboard wait for their steps and their splitters with them; the studio follows the
+    file and does not write until the code editor of step 6; Play is offered only while the
+    file compiles, because the player of `serve` compiles the same file; the read of a
+    document gives the files of its folder, at most 10,000, so the compiler in the page
+    reports a missing file as the command line does; the compiler's module is built with the
+    paths of the machine rewritten, the same bytes from any folder, and is committed with the
+    rest of the studio, 697,317 of its 1,147,443 bytes, so a change of the compiler is
+    committed with its rebuilt studio, which `make check` asks for; a worker answers only
+    the session's four methods; and the one style React Aria inserts is carried by the
+    design system's style sheet, its element named in the page, so the policy of decision 8
+    stays without `'unsafe-inline'`. The showroom shows the shell in its six states.

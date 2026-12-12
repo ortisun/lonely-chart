@@ -44,6 +44,9 @@ nav:
           - "Export a frame": guide/player/export-a-frame.md
           - "Play a timeline": guide/player/play-a-timeline.md
           - "Browse the showroom": guide/player/browse-the-showroom.md
+      - Studio:
+          - guide/studio/README.md
+          - "Open a document in the studio": guide/studio/open-a-document-in-the-studio.md
       - Animation engine:
           - guide/engine/README.md
           - "Animate with a timeline": guide/engine/animate-with-a-timeline.md
@@ -58,6 +61,7 @@ nav:
       - "The compiler in the browser": reference/compiler.md
       - "The editor's core": reference/editor.md
       - "The design system": reference/design-system.md
+      - "The studio": reference/studio.md
       - "The player": reference/player.md
       - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
@@ -76,6 +80,7 @@ nav:
       - "The animation engine": architecture/animation-engine.md
       - "The editor's core": architecture/editor.md
       - "The design system": architecture/design-system.md
+      - "The shell of the studio": architecture/studio.md
       - "The threat model": architecture/threat-model.md
       - "The monorepo": architecture/monorepo.md
       - Designs: architecture/designs/README.md

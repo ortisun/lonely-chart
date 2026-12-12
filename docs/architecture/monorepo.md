@@ -19,8 +19,8 @@ rules that keep the content honest: every file compiles, and every asset has a l
 > `crates/lcl/`, the compiler, and `crates/lcl-wasm/`, its browser build,
 > `tests/fixtures/`, the language fixtures, `examples/golden/osi-model/`, the first
 > golden presentation, the packages of the player and of the contracts under `packages/`,
-> the light and dark themes in `libraries/themes/`, and the `networking` library in
-> `libraries/components/`, today. A folder is created when its first real content arrives,
+> the light and dark themes in `libraries/themes/`, the `networking` library in
+> `libraries/components/`, and the shell of the studio in `apps/studio/`, today. A folder is created when its first real content arrives,
 > not before.
 
 ## The idea
@@ -37,7 +37,7 @@ a change to the language that breaks a library fails the build the same day.
 lonely-chart/
   apps/
     cli/                  the `lonely-chart` binary; `serve` hosts the studio locally
-    studio/               the web application: home, studio, player
+    studio/               the studio, served by `serve`: its shell today; later its home
     mcp-server/           typed tools for agents
     api/                  the hosted server
   crates/
@@ -90,7 +90,7 @@ lonely-chart/
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
-| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor` and `packages/design-system` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md)) |
+| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system` and `apps/studio` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)) |
 | `crates/knowledge`, `crates/repository`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
@@ -230,6 +230,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | Rust code | One Cargo workspace at the root |
 | TypeScript code | One pnpm workspace at the root (`pnpm-workspace.yaml`, `package.json`, `tsconfig.json`), created on 2026-12-11. TypeScript checks the types, Vitest runs the tests, Vite serves and builds the player |
 | The player inside the command line | `pnpm offline` builds the player into `apps/cli/assets/offline-player.html`, the template of the offline file, and `pnpm offline:check`, run by `make check`, fails when the committed template differs from the player ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)) |
+| The studio inside the command line | `pnpm studio` builds the studio and the compiler's module into `apps/cli/assets/studio/`, which the binary embeds, and `pnpm studio:check`, run by `make check`, fails when the committed files differ ([the shell of the studio](studio.md)) |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
@@ -257,6 +258,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `apps/studio` is created, with the shell of the studio, and `apps/cli/assets/studio/` holds its build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | `packages/design-system` is created, with the controls of the studio ([the design system](design-system.md)). |
 | 2026-12-12 | `packages/editor` is created, with the editor's core ([the editor's core](editor.md)). |
 | 2026-12-12 | `crates/lcl-package` is created, for bundles. |

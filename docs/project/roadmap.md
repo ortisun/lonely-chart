@@ -172,7 +172,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     transactions in units of UTF-16, accepts typing that does not parse, answers where a path
     is written and which path holds a place, and gives each diagnostic its path
     ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
-    The studio itself is not built.
+    The shell of the studio is built on 2026-12-12: `serve` carries it, and it opens a
+    document, draws its first scene, counts its problems and follows the file
+    ([Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md)). The
+    studio does not edit yet.
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
     histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
@@ -316,6 +319,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The shell of the studio, build step 5 of design 10 ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | A scene exports to SVG, PNG and PDF, an item of milestone 3 ([design 22](../architecture/designs/22-scene-export.md), [the note](../verification/2026-12-12-scene-export.md)). |
 | 2026-12-12 | Bundles of a story are built, with the refusal of hostile bundles, items of milestone 3 ([design 21](../architecture/designs/21-bundles.md), [the note](../verification/2026-12-12-bundles.md)). |
 | 2026-12-12 | The didactic pass is built, the first item of milestone 3 ([design 20](../architecture/designs/20-the-didactic-pass.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |

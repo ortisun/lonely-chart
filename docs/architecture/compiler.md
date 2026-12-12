@@ -684,10 +684,10 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
     be imported, a `theme` import is checked for its shape only, the names read by
     expressions in appearance fields are not checked, and the fields of an appearance are
     kept as written.
-*   **The browser build has no user yet.** The player reads a plan that the command line
-    wrote, and the studio, which will compile as an author types, is not built. Transactions
-    are not exported to the module, and it was measured in Chrome only, not in Firefox,
-    Safari or on a phone.
+*   **The studio is the browser build's one user.** The player reads a plan that the
+    command line wrote; the shell of the studio compiles the document it opens, in a worker,
+    and does not edit yet ([the shell of the studio](studio.md)). It was measured in Chrome
+    only, not in Firefox, Safari or on a phone.
 *   **Transactions have no client yet.** No command, studio or agent tool sends one, and
     two people's transactions at once are not merged.
 *   **Four commands run it.** `lonely-chart validate` prints its diagnostics,
@@ -715,6 +715,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio is the first user of the browser build ([the shell of the studio](studio.md)). |
 | 2026-12-12 | The sixth pass, didactic, with its codes `LCL-D`, and the walk over the paths of a story shared by three passes in the module `story` ([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |
 | 2026-12-12 | The module keeps a document open as a session that takes transactions in units of UTF-16, accepts typing that does not parse, and patches against the last plan ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-12 | The layout routes the connectors between the boxes it places, and lowering writes `route` ([the note](../verification/2026-12-12-connector-routing.md)). |

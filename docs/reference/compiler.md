@@ -301,11 +301,21 @@ cargo build -p lcl-wasm --target wasm32-unknown-unknown --profile wasm
 | | |
 |---|---|
 | **Writes** | `target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm` |
-| **Size** | 660,264 bytes; 218,183 with gzip at level 9; 174,999 with Brotli at level 11 ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)) |
+| **Size** | 698,117 bytes on 2026-12-12, with the didactic pass ([the shell of the studio](../verification/2026-12-12-the-shell-of-the-studio.md)); 660,264 when first measured, 218,183 of them with gzip at level 9 and 174,999 with Brotli at level 11 ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)) |
 | **Profile** | `wasm` in the root `Cargo.toml`: the release profile with `opt-level = "s"`, `lto`, one code generation unit, `panic = "abort"` and symbols stripped |
 | **Imports** | None |
 
-The tests of `@lonely-chart/compiler` build the module before they run.
+### The build the studio carries
+
+```bash
+node --input-type=module -e "import { buildWasm } from './packages/compiler/scripts/wasm.mjs'; console.log(buildWasm())"
+```
+
+| | |
+|---|---|
+| **Writes** | `target/lcl-wasm/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, apart from the other builds, so its flags never make cargo build those again |
+| **Differs from the build above** | The folders of the toolchain, the cargo registry and the repository are rewritten to `/rust`, `/cargo` and `/lonely-chart` in the messages the module carries, so the same sources give the same bytes on any machine and no folder of the machine is inside; 697,317 bytes on 2026-12-12 |
+| **Run by** | `pnpm studio`, `pnpm studio:check` and the tests of `@lonely-chart/compiler`, which build the module before they run |
 
 ### The exports
 
@@ -366,6 +376,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The build the studio carries, with the paths of the machine rewritten, and the size of the module today ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: `open`, `apply`, `locate`, `pathAt` and `source`, their answers and exports, the `path` of a diagnostic, and the module's new size ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | First written, with `crates/lcl-wasm` and `@lonely-chart/compiler` ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |

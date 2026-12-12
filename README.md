@@ -39,8 +39,11 @@ page says so where it describes something that is not.
 | See every example and capability at once, and play any of them | The showroom of the player | [Browse the showroom](docs/guide/player/browse-the-showroom.md) |
 | Add a shape or an annotation to the asset bank | An asset set of `libraries/assets/` | [Add an asset to a set](docs/guide/libraries/add-an-asset.md) |
 
-The studio, where a story is made on a canvas without writing text, is not built yet. It is
-milestone 2.
+The studio, where a story is made on a canvas without writing text, is milestone 2. Its
+shell is built: `lonely-chart serve` carries it, and it opens a document of the folder, draws
+its first scene, counts its problems and follows the file as you save
+([Open a document in the studio](docs/guide/studio/open-a-document-in-the-studio.md)). Editing
+in it is not built yet.
 
 ## Try it
 

@@ -72,6 +72,11 @@ studio, and their specimens into the showroom.
 *   **One control React Aria lacks is written here.** The splitter follows the window splitter
     of the WAI-ARIA Authoring Practices: a `separator` with its value, the arrows, Home, End
     and Enter, and a drag.
+*   **It runs under a policy with no inline style.** React Aria would insert one `<style>`
+    element, for what can be pressed; the style sheet carries its rule, and a page such as
+    the studio's names its element so React Aria inserts nothing. A test checks the rule and
+    the name against React Aria, so an update that changes them fails
+    ([Design system](../reference/design-system.md#run-under-a-strict-policy)).
 *   **The player never loads it.** The player, the runtime, the renderer and the compiler's
     package neither depend on React nor import the design system, and a test refuses it
     ([decision record 16](decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)).
@@ -112,4 +117,5 @@ such as `--lc-accent`, which it sets from the same tokens.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | It runs under a policy with no inline style: React Aria's rule for what can be pressed is in the style sheet ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The design system is built: tokens as CSS variables, eleven controls on React Aria Components, and their specimens in the showroom. |

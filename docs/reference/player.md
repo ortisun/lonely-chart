@@ -243,7 +243,7 @@ development server and as one offline file
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
-| Studio controls | Each control of the design system of the studio, in each of its states, the light theme and the dark one side by side; a state a pointer or the keyboard brings shown by the attribute React Aria sets | `renderSpecimens` of `@lonely-chart/design-system/specimens`, rendered to static markup in Node by the plugin `lonely-chart-studio-controls` into `virtual:studio-controls`, with the style sheet of the design system ([the design system](design-system.md#the-specimens)) |
+| Studio controls | The tile The shell, `#studio-shell`: the studio's shell in its six states, rendered by `renderShellStates` of `@lonely-chart/studio/specimens` with the OSI Model, whose first scene the page draws into the canvas of the states that have one. Then each control of the design system of the studio, in each of its states, the light theme and the dark one side by side; a state a pointer or the keyboard brings shown by the attribute React Aria sets | `renderSpecimens` of `@lonely-chart/design-system/specimens`, rendered to static markup in Node by the plugin `lonely-chart-studio-controls` into `virtual:studio-controls`, with the style sheet of the design system ([the design system](design-system.md#the-specimens)) |
 | Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
 | Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
 
@@ -620,6 +620,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Studio controls opens with the tile The shell, the studio's shell in its six states. |
 | 2026-12-12 | **Export frame** saves the frame on screen as SVG, PNG or PDF; `exportSvg`, `pngOf` and `pdfFromSvg` of the renderer; the policies allow `img-src blob:` ([decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)). |
 | 2026-12-12 | The section Studio controls of the showroom. A spotlight draws its border in its own token, `color.spotlight`, which has the value of `color.focus` in both themes. |
 | 2026-12-12 | `applyPatch` of the runtime, for the editor's core, and the section Edits of the showroom. |

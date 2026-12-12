@@ -24,6 +24,8 @@ its first page in the milestone of [the roadmap](../project/roadmap.md) that bui
 | [Preview a folder with serve](player/preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve` |
 | [Share a story as one file](player/share-a-story-as-one-file.md) | Write the offline file of a story with `build --html` and send it to someone who has only a browser |
 | [Play a timeline](player/play-a-timeline.md) | Open the page of timelines, choose one of the gallery, follow it and take a picture of it in a chosen theme |
+| [The studio](studio/README.md) | Seeing a story in the studio while it is written |
+| [Open a document in the studio](studio/open-a-document-in-the-studio.md) | Open a document in the studio that `serve` carries, watch it follow the file, read its problems and its states |
 | [The animation engine](engine/README.md) | Animating shapes, plots, formulas and solids from a program, after Manim |
 | [Animate with a timeline](engine/animate-with-a-timeline.md) | Write a timeline, read what it gives, make one object follow another, and add it to the gallery |
 | [Coming from Manim](engine/coming-from-manim.md) | What each name of Manim became here, and what is not built |
@@ -37,7 +39,7 @@ The areas, in the order they are learned:
 | `language` | Writing a document in LCL, validating and formatting it | [Check a document](language/check-a-document.md) |
 | `player` | Playing, exploring and exporting a story, and playing a timeline | [Play a story](player/play-a-story.md), [Preview a folder with serve](player/preview-a-folder-with-serve.md), [Share a story as one file](player/share-a-story-as-one-file.md), [Play a timeline](player/play-a-timeline.md) |
 | `engine` | Animating shapes, plots, formulas and solids from a program | [Animate with a timeline](engine/animate-with-a-timeline.md) |
-| `studio` | Making a story on the canvas | Milestone 2 |
+| `studio` | Seeing and, from milestone 2, making a story in the studio | [Open a document in the studio](studio/open-a-document-in-the-studio.md) |
 | `libraries` | Assets, components, themes, templates and packages | [Add an asset to a set](libraries/add-an-asset.md) |
 | `diagrams` | Bringing diagrams from other tools into a story | Milestone 3 |
 | `repository` | Generating a story from a repository and keeping it true | Milestone 4 |

@@ -27,7 +27,7 @@ flowchart TB
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
-    page --> studio["Studio controls<br/>11 controls in both themes"]
+    page --> studio["Studio controls<br/>the shell in 6 states, 11 controls, both themes"]
     page --> assets["Assets<br/>20 SVG files in 2 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
@@ -64,7 +64,7 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 11 controls of the studio, 20 assets and both themes, nine links to the sections, and the section Stories with a tile of Kubernetes internals showing its control plane and the start of what the didactic pass found, and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 6 states and 11 controls of the studio, 20 assets and both themes, nine links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
 
 The links under the title go to the nine sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
@@ -82,7 +82,14 @@ how the studio's canvas will know what to draw again
 
 ## See the controls of the studio
 
-The section Studio controls shows each control of the studio's design system, such as the
+The section Studio controls opens with the tile The shell: the studio's top bar and canvas
+in each of its six states, from "No document" and "Opening, after 300 ms" to "On the canvas"
+and "Last plan kept", rendered from `apps/studio` with the OSI Model, whose first scene the
+showroom draws into the canvas as the studio does. Go to it with `#studio-shell`.
+
+![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
+
+The tiles after it show each control of the studio's design system, such as the
 main button, a tool of the rail, the menu, the dialog, the save state and the splitter, in
 each of its states. A row is a state, with the control in the light theme on the left and in
 the dark theme on the right, so you compare a state across the themes at a glance. Go to it
@@ -94,8 +101,9 @@ http://127.0.0.1:5173/#control-save-state
 
 ![The section Studio controls in the light theme: the tile Main button shows Play at rest, hovered, pressed, focused with its ring and disabled, in a light column and a dark column, and the tile Button does the same for Add scene.](../../assets/showroom/studio-controls-light.jpg)
 
-The controls are rendered from `packages/design-system` when the page is built, so a change
-to a control or a token shows here after the next build. Hovered, pressed and focused cannot
+The shell and the controls are rendered from `apps/studio` and `packages/design-system` when
+the page is built, so a change to the shell, a control or a token shows here after the next
+build. Hovered, pressed and focused cannot
 be held by a pointer on a still page; each is shown by the mark React Aria sets for it, the
 one the style sheet reads. What each control takes and which keys it answers are in
 [the design system](../../reference/design-system.md) reference.
@@ -109,7 +117,7 @@ pnpm showroom
 ```
 
 ```text
-Wrote showroom.html: 11.0 MiB. Open it in a browser.
+Wrote showroom.html: 11.1 MiB. Open it in a browser.
 ```
 
 `showroom.html` is at the root of the repository. Open it with a double click: it holds
@@ -218,8 +226,9 @@ a visible scope leave the showroom as it was.
 *   A still is drawn once; on a narrow screen, the small text of a still is hard to read.
     **Open** shows the timeline at its full size.
 *   The search for a name is the find of the browser; the page has no search of its own.
-*   The showroom shows the player and the engine. The studio is not built, so it has no
-    section.
+*   The showroom shows the studio's shell and controls as markup rendered when the page is
+    built, not a studio that runs: the studio runs under `serve`
+    ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
 
 ## Related pages
 
@@ -236,6 +245,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The tile The shell opens the section Studio controls: the studio's shell in its six states, in both themes, with a screenshot. |
 | 2026-12-12 | The section Studio controls: each control of the design system in each state and in both themes. The screenshot was taken again, and one of the new section added. |
 | 2026-12-12 | The section Edits: a drag of each golden presentation, before and after its patch. The screenshot was taken again. |
 | 2026-12-12 | A story tile lists what the didactic pass found in the story. |

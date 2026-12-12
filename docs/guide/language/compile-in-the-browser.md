@@ -13,7 +13,7 @@ code as `lonely-chart validate` and `build`, built into WebAssembly. This page b
 module, loads it, compiles a draft with a mistake, reads the diagnostic and its place, gets
 the plan once the mistake is fixed, then keeps a document open and edits it as a studio
 does. It is for someone who writes a page or a tool that checks or edits LCL as a person
-types; the studio will be the first.
+types; the studio is the first ([Open a document in the studio](../studio/open-a-document-in-the-studio.md)).
 
 ## What it does
 
@@ -57,6 +57,12 @@ The module is `target/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, 660,264 bytes,
 218,183 with gzip. The profile `wasm` optimizes for size. The target comes with the
 toolchain of `rust-toolchain.toml`; if `cargo` says the target is not installed, run
 `rustup target add wasm32-unknown-unknown`.
+
+The module the studio carries is built by `packages/compiler/scripts/wasm.mjs`, which `pnpm
+studio` and the tests of the compiler run: the same build into `target/lcl-wasm/`, with the
+folders of the toolchain, the registry and the repository rewritten in the messages the module
+carries, so the same sources give the same bytes on any machine and no folder of the machine
+that built it is inside ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)).
 
 ## Compile a document
 
@@ -224,8 +230,9 @@ these answers.
 
 ## Limits
 
-*   **Nothing in the product uses it yet.** The player plays a plan that the command line
-    wrote, and the studio is not built ([the roadmap](../../project/roadmap.md)).
+*   **The studio is its one user.** The player plays a plan that the command line wrote;
+    the studio compiles the document it opens with this module, in a worker
+    ([the shell of the studio](../../architecture/studio.md)).
 *   **One module holds one open document.** `open` replaces the one before; a page that
     edits two documents loads two modules.
 *   **Each call runs to its end on the thread that calls it.** The 1,000 entities take
@@ -262,5 +269,6 @@ step of seven edits and their undo on every fixture.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module the studio carries is built with the paths of the machine rewritten, and the studio is its first user ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: open a document, edit it by path and by splice, locate a path, find the path at a place, undo ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-11 | First written, with the compiler built for the browser ([the compiler in the browser](../../verification/2026-12-11-the-compiler-in-the-browser.md)). |
