@@ -86,14 +86,14 @@ pub fn refused_path(path: &str) -> Option<String> {
 pub enum Kind {
     /// The manifest, `manifest.yaml`.
     Manifest,
-    /// The document, `document.lcl`.
+    /// The document, `document.lcl.xml` in XML or `document.lcl` in YAML.
     Document,
-    /// A library of the author's own: `library.lcl` in the bundle of a library, or
-    /// `libraries/<owner>/<name>/library.lcl` beside the document of a story (decision
-    /// record 31).
+    /// A library of the author's own: `library.lcl.xml` or `library.lcl` in the bundle of a
+    /// library, or `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl` beside the
+    /// document of a story (decision record 31).
     Library,
-    /// A generated layer, `generated/<repository>.lcl` beside the document of a story
-    /// (decision record 34).
+    /// A generated layer, `generated/<repository>.lcl.xml` or `.lcl` beside the document of a
+    /// story (decision record 34).
     Layer,
     /// A Mermaid source, `.mmd`.
     Mermaid,
@@ -107,23 +107,36 @@ impl Kind {
     /// The kind of a path, or None when a bundle does not hold such a file.
     #[must_use]
     pub fn of(path: &str) -> Option<Self> {
-        match path {
-            crate::MANIFEST => return Some(Self::Manifest),
-            crate::DOCUMENT => return Some(Self::Document),
-            lcl::library::FILE => return Some(Self::Library),
-            _ => {}
+        if path == crate::MANIFEST {
+            return Some(Self::Manifest);
         }
-        if lcl::library::name_at(path).is_some_and(|name| lcl::library::path_of(&name) == path) {
+        if crate::DOCUMENTS.contains(&path) {
+            return Some(Self::Document);
+        }
+        if lcl::library::FILES.contains(&path) {
             return Some(Self::Library);
         }
-        if path
+        if lcl::library::name_at(path).is_some_and(|name| {
+            lcl::library::paths_of(&name)
+                .iter()
+                .any(|known| known == path)
+        }) {
+            return Some(Self::Library);
+        }
+        let layer = path
             .strip_prefix(lcl::layers::FOLDER)
             .and_then(|rest| rest.strip_prefix('/'))
-            .and_then(|file| file.strip_suffix(".lcl"))
-            .is_some_and(|repository| {
-                lcl::layers::path_of(repository) == path && !repository.contains('/')
-            })
-        {
+            .and_then(|file| {
+                lcl::Syntax::ALL
+                    .into_iter()
+                    .find_map(|syntax| syntax.stem(file))
+            });
+        if layer.is_some_and(|repository| {
+            !repository.contains('/')
+                && lcl::layers::paths_of(repository)
+                    .iter()
+                    .any(|known| known == path)
+        }) {
             return Some(Self::Layer);
         }
         match path.rsplit_once('.').map(|(_, end)| end) {

@@ -91,8 +91,9 @@ pub fn open(file: &Path) -> Result<Reading, ExitCode> {
 /// Write the bundle of a document that compiled without an error: the files its views name,
 /// the libraries of the author's own it imports and the generated layers it reads are read
 /// from its folder, each without
-/// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl` is
-/// a library, and gives the bundle of that library.
+/// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl.xml`
+/// or `library.lcl` is a library, and gives the bundle of that library. A library or a layer
+/// is packed in the spelling the folder holds it in, the XML one when it holds both.
 pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
     if let Some(name) = crate::library_name(file) {
         return lcl_package::write_library(&name, source, &written_by());
@@ -103,10 +104,17 @@ pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
         .unwrap_or(Path::new("."));
     let mut files = BTreeMap::new();
     let mut refusals = Vec::new();
+    let spelled = |[xml, yaml]: [String; 2]| {
+        if folder.join(&yaml).exists() && !folder.join(&xml).exists() {
+            yaml
+        } else {
+            xml
+        }
+    };
     for path in lcl_package::sources(source)
         .into_iter()
-        .chain(lcl_package::libraries(source))
-        .chain(lcl_package::layers(source))
+        .chain(lcl_package::libraries(source).into_iter().map(spelled))
+        .chain(lcl_package::layers(source).into_iter().map(spelled))
     {
         if files.contains_key(&path) {
             continue;
@@ -223,8 +231,9 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
         // The library itself is checked before anything is written, so that a library a
         // story cannot use never enters its folder.
         let text = String::from_utf8_lossy(read.document());
-        let shown = bundle.join(lcl::library::FILE);
-        let diagnostics = lcl::library::check(name, &text);
+        let file_name = disk_name(&read);
+        let shown = bundle.join(&file_name);
+        let diagnostics = lcl::library::check_as(name, &text, read.syntax());
         if !diagnostics.is_empty() {
             let index = lcl::LineIndex::new(&text);
             for diagnostic in &diagnostics {
@@ -236,7 +245,7 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
             println!("Checked 1 bundle: {} Unpacked nothing.", found(&counts));
             return ExitCode::FAILURE;
         }
-        return unpack_library(name, read.document(), folder, &counts);
+        return unpack_library(name, &file_name, read.document(), folder, &counts);
     }
     if let Err(error) = std::fs::create_dir(folder) {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
@@ -252,9 +261,14 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
     let written = (|| -> std::io::Result<usize> {
         use std::io::Write as _;
         let mut count = 0;
+        let main = disk_name(&read);
         for (path, bytes) in read.files() {
             let mut target = PathBuf::from(folder);
-            let path = unpacked_name(path, bytes);
+            let path = if path == read.document_name() {
+                main.as_str()
+            } else {
+                path
+            };
             let parts: Vec<&str> = path.split('/').collect();
             for part in &parts[..parts.len() - 1] {
                 target.push(part);
@@ -293,25 +307,32 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
     }
 }
 
-/// The name a file of a bundle is unpacked as. A bundle keeps its document at
-/// `document.lcl` in either spelling, told apart by its first character; on disk the
-/// extension decides the spelling, so a document in XML is unpacked as `document.lcl.xml`.
-fn unpacked_name<'a>(path: &'a str, bytes: &[u8]) -> std::borrow::Cow<'a, str> {
-    let xml =
-        std::str::from_utf8(bytes).is_ok_and(|text| lcl::Syntax::of_text(text) == lcl::Syntax::Xml);
-    if path == lcl_package::DOCUMENT && xml {
-        std::borrow::Cow::Owned(format!("{path}.xml"))
+/// The name the document of a bundle has on disk, where the extension decides the spelling:
+/// the name the bundle keeps it under, `document.lcl.xml` or `document.lcl` (or
+/// `library.lcl.xml` or `library.lcl`), except for a document of XML that a bundle written
+/// before decision record 42 keeps at `document.lcl`, which is `document.lcl.xml` on disk.
+pub fn disk_name(bundle: &lcl_package::Bundle) -> String {
+    let name = bundle.document_name();
+    if bundle.syntax() == lcl::Syntax::Xml && lcl::Syntax::Yaml.stem(name).is_some() {
+        format!("{name}.xml")
     } else {
-        std::borrow::Cow::Borrowed(path)
+        name.to_owned()
     }
 }
 
 /// Write the library of a library's bundle into the folder of a story, at
-/// `libraries/<owner>/<name>/library.lcl`. The story's folder must exist; `libraries` and
+/// `libraries/<owner>/<name>/<file>`, `<file>` being `library.lcl.xml` or `library.lcl`. The
+/// story's folder must exist; `libraries` and
 /// the owner's folder are made when missing and must otherwise be folders, not links; the
 /// library's own folder must not exist, so that `unpack` replaces no library: remove the old
 /// version first. When writing fails, what was made is removed.
-fn unpack_library(name: &str, text: &[u8], story: &Path, counts: &report::Counts) -> ExitCode {
+fn unpack_library(
+    name: &str,
+    file_name: &str,
+    text: &[u8],
+    story: &Path,
+    counts: &report::Counts,
+) -> ExitCode {
     let is_folder = |path: &Path| {
         std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
     };
@@ -366,7 +387,7 @@ fn unpack_library(name: &str, text: &[u8], story: &Path, counts: &report::Counts
         return ExitCode::from(UNUSABLE_INPUT);
     }
     made.push(target.clone());
-    let file = target.join(lcl::library::FILE);
+    let file = target.join(file_name);
     let written = (|| -> std::io::Result<()> {
         use std::io::Write as _;
         std::fs::OpenOptions::new()

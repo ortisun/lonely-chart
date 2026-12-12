@@ -4,10 +4,13 @@
 //! A bundle, `<name>.lcpkg`, is a ZIP of one strict form. Its first entry is
 //! `manifest.yaml`, written in the LCL subset of YAML, which lists every other file with its
 //! size and SHA-256, and locks each imported library to the version and the text it was
-//! written with. Then come `document.lcl`, the files its views name with `source`, and the
-//! libraries of the author's own it imports, at `libraries/<owner>/<name>/library.lcl`, and
-//! nothing else. The bundle of a library holds `library.lcl` alone, and its manifest names
-//! the library (decision record 31). [`write()`] makes one from a document and its files,
+//! written with. Then come the document, under the name of its spelling, `document.lcl.xml`
+//! in XML or `document.lcl` in YAML, the files its views name with `source`, the libraries of
+//! the author's own it imports, at `libraries/<owner>/<name>/library.lcl.xml` or
+//! `library.lcl`, and the generated layers it reads, and nothing else. The bundle of a
+//! library holds `library.lcl.xml` or `library.lcl` alone, and its manifest names the
+//! library (decision record 31). A bundle written before decision record 42 keeps a document
+//! of either spelling at `document.lcl`, told apart by its first character, and is still read. [`write()`] makes one from a document and its files,
 //! [`write_library`] one from a library; [`read`] checks one
 //! whole, in memory, and refuses a hostile archive with a code `LCL-R020` to `LCL-R031`
 //! before anything is compiled or written. A [`Bundle`] that was read is a
@@ -24,6 +27,7 @@
 //! let reading = lcl_package::read(&bytes);
 //! let bundle = reading.bundle.expect("what the writer gives, the reader takes");
 //! assert_eq!(bundle.document(), document.as_bytes());
+//! assert_eq!(bundle.document_name(), "document.lcl"); // the name of its spelling, YAML
 //! assert!(reading.refusals.is_empty());
 //!
 //! // One byte changed in the archive, and the bundle is refused.
@@ -47,8 +51,36 @@ use content::{Kind, refused_content, refused_path};
 
 /// The name of the manifest, the first entry of every bundle.
 pub const MANIFEST: &str = "manifest.yaml";
-/// The name of the document in a bundle, whatever its name was in its folder.
+/// The name of a document of YAML in a bundle, whatever its name was in its folder, and the
+/// name of the document of either spelling in a bundle written before decision record 42.
 pub const DOCUMENT: &str = "document.lcl";
+/// The names of the document in a bundle, one a spelling, the primary one first: the
+/// document is kept under the name of its spelling (decision record 42).
+pub const DOCUMENTS: [&str; 2] = ["document.lcl.xml", "document.lcl"];
+
+/// The name a bundle keeps a document under: `document.lcl.xml` for a text of XML,
+/// `document.lcl` for one of YAML, by its first character.
+///
+/// ```
+/// assert_eq!(lcl_package::document_name("<lcl/>"), "document.lcl.xml");
+/// assert_eq!(lcl_package::document_name("lcl: 1.0\n"), "document.lcl");
+/// ```
+#[must_use]
+pub fn document_name(document: &str) -> &'static str {
+    spelled(DOCUMENTS, document)
+}
+
+/// The name of the file of a library in a library's bundle, by the spelling of its text.
+fn library_name(source: &str) -> &'static str {
+    spelled(lcl::library::FILES, source)
+}
+
+fn spelled(names: [&'static str; 2], text: &str) -> &'static str {
+    match lcl::Syntax::of_text(text) {
+        lcl::Syntax::Xml => names[0],
+        lcl::Syntax::Yaml => names[1],
+    }
+}
 /// The version of the bundle format that this crate writes and reads. A reader refuses a
 /// higher one.
 pub const FORMAT: &str = "1";
@@ -112,13 +144,43 @@ pub struct Bundle {
     imports: Vec<Lock>,
     written_by: String,
     library: Option<String>,
+    /// The name of its main file, as its manifest gives it.
+    main: String,
 }
 
 impl Bundle {
-    /// The bytes of `document.lcl`, or of `library.lcl` in the bundle of a library.
+    /// The bytes of the document, or of the library in the bundle of a library.
     #[must_use]
     pub fn document(&self) -> &[u8] {
         self.files.get(self.main()).map_or(&[], Vec::as_slice)
+    }
+
+    /// The name of the document in the bundle: `document.lcl.xml` or `document.lcl`, or
+    /// `library.lcl.xml` or `library.lcl` in the bundle of a library.
+    #[must_use]
+    pub fn document_name(&self) -> &str {
+        self.main()
+    }
+
+    /// The spelling of the document: the one its name gives, and for `document.lcl` or
+    /// `library.lcl`, which a bundle written before decision record 42 used for both, the
+    /// one its first character gives.
+    ///
+    /// ```
+    /// let document = "lcl: 1.0\ndocument:\n  id: a\n  title: A\n";
+    /// let files = std::collections::BTreeMap::new();
+    /// let bytes = lcl_package::write(document, &files, "lonely-chart 0.0.0").unwrap();
+    /// let bundle = lcl_package::read(&bytes).bundle.unwrap();
+    /// assert_eq!(bundle.document_name(), "document.lcl");
+    /// assert_eq!(bundle.syntax(), lcl::Syntax::Yaml);
+    /// ```
+    #[must_use]
+    pub fn syntax(&self) -> lcl::Syntax {
+        let text = std::str::from_utf8(self.document()).unwrap_or_default();
+        match lcl::Syntax::of_path(std::path::Path::new(self.main())) {
+            Some(lcl::Syntax::Xml) => lcl::Syntax::Xml,
+            _ => lcl::Syntax::of_text(text),
+        }
     }
 
     /// The name of the library, such as `acme/billing`, when this is the bundle of a
@@ -128,13 +190,9 @@ impl Bundle {
         self.library.as_deref()
     }
 
-    /// The path of its main file: `document.lcl`, or `library.lcl` for a library.
-    fn main(&self) -> &'static str {
-        if self.library.is_some() {
-            lcl::library::FILE
-        } else {
-            DOCUMENT
-        }
+    /// The path of its main file: the document, or the library of a library's bundle.
+    fn main(&self) -> &str {
+        &self.main
     }
 
     /// Every file but the manifest, the document included, by path, in the order of their
@@ -226,22 +284,27 @@ pub fn sources(document: &str) -> Vec<String> {
 }
 
 /// The paths of the libraries of the author's own that a document imports, in the order
-/// written: the files a bundle of it holds beside its sources (decision record 31).
+/// written: the files a bundle of it holds beside its sources (decision record 31). Each
+/// library has two paths, one a spelling, the primary one first, and its folder holds one of
+/// them (decision record 42).
 ///
 /// ```
 /// let document = "imports:\n  - {library: acme/billing, version: 0.1.0}\n\
 ///                 \x20 - {library: lonely-chart/networking, version: 0.1.0}\n";
-/// assert_eq!(lcl_package::libraries(document), ["libraries/acme/billing/library.lcl"]);
+/// assert_eq!(
+///     lcl_package::libraries(document),
+///     [["libraries/acme/billing/library.lcl.xml", "libraries/acme/billing/library.lcl"]]
+/// );
 /// ```
 #[must_use]
-pub fn libraries(document: &str) -> Vec<String> {
+pub fn libraries(document: &str) -> Vec<[String; 2]> {
     let tree = lcl::parse(document);
-    let mut paths: Vec<String> = Vec::new();
+    let mut paths: Vec<[String; 2]> = Vec::new();
     for import in list(&tree.root, "imports") {
         if let Some(name) = text(import, "library").filter(|name| lcl::library::is_own(name)) {
-            let path = lcl::library::path_of(name);
-            if !paths.contains(&path) {
-                paths.push(path);
+            let both = lcl::library::paths_of(name);
+            if !paths.contains(&both) {
+                paths.push(both);
             }
         }
     }
@@ -249,35 +312,60 @@ pub fn libraries(document: &str) -> Vec<String> {
 }
 
 /// The paths of the generated layers a document reads, in the order written: the files a
-/// bundle of it holds beside its sources (decision record 34).
+/// bundle of it holds beside its sources (decision record 34). Each layer has two paths, one
+/// a spelling, the primary one first, and its folder holds one of them.
 ///
 /// ```
 /// let document = "generated:\n  - repository: payment-platform\n";
-/// assert_eq!(lcl_package::layers(document), ["generated/payment-platform.lcl"]);
+/// assert_eq!(
+///     lcl_package::layers(document),
+///     [["generated/payment-platform.lcl.xml", "generated/payment-platform.lcl"]]
+/// );
 /// ```
 #[must_use]
-pub fn layers(document: &str) -> Vec<String> {
+pub fn layers(document: &str) -> Vec<[String; 2]> {
     let tree = lcl::parse(document);
-    let mut paths: Vec<String> = Vec::new();
+    let mut paths: Vec<[String; 2]> = Vec::new();
     for item in list(&tree.root, "generated") {
         if let Some(repository) = text(item, "repository") {
-            let path = lcl::layers::path_of(repository);
-            if !paths.contains(&path) {
-                paths.push(path);
+            let both = lcl::layers::paths_of(repository);
+            if !paths.contains(&both) {
+                paths.push(both);
             }
         }
     }
     paths
 }
 
-/// The files a document names: its sources, its libraries of the author's own and its
-/// generated layers.
-fn named(document: &str) -> BTreeSet<String> {
-    sources(document)
+/// The files a document names: its sources, each with one path, and its libraries of the
+/// author's own and its generated layers, each with the paths of its two spellings, of which
+/// a bundle holds one.
+fn named(document: &str) -> Vec<Vec<String>> {
+    let mut named: Vec<Vec<String>> = Vec::new();
+    for group in sources(document)
         .into_iter()
-        .chain(libraries(document))
-        .chain(layers(document))
-        .collect()
+        .map(|path| vec![path])
+        .chain(libraries(document).into_iter().map(Vec::from))
+        .chain(layers(document).into_iter().map(Vec::from))
+    {
+        if !named.contains(&group) {
+            named.push(group);
+        }
+    }
+    named
+}
+
+/// True when `path` is one of the files `named` gives.
+fn is_named(named: &[Vec<String>], path: &str) -> bool {
+    named.iter().flatten().any(|known| known == path)
+}
+
+/// The path of the library of the author's own `name` among `files`, in whichever spelling
+/// they hold it.
+fn own_library<'a>(files: &'a BTreeMap<String, Vec<u8>>, name: &str) -> Option<(String, &'a [u8])> {
+    lcl::library::paths_of(name)
+        .into_iter()
+        .find_map(|path| files.get(&path).map(|bytes| (path, bytes.as_slice())))
 }
 
 fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
@@ -305,7 +393,7 @@ fn locks(document: &str, files: &BTreeMap<String, Vec<u8>>) -> Vec<Lock> {
                     sha256(library.source.as_bytes()),
                 )
             } else {
-                let bytes = files.get(&lcl::library::path_of(name))?;
+                let (_, bytes) = own_library(files, name)?;
                 let own = lcl::library::Own {
                     name: name.to_owned(),
                     source: String::from_utf8_lossy(bytes).into_owned(),
@@ -338,7 +426,7 @@ fn check_file(path: &str, bytes: &[u8], refusals: &mut Vec<Refusal>) {
             "LCL-R027",
             Some(path),
             format!(
-                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`."
+                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."
             ),
         ));
         return;
@@ -385,19 +473,35 @@ pub fn write(
 ) -> Result<Vec<u8>, Vec<Refusal>> {
     let mut refusals = Vec::new();
     let named = named(document);
-    for path in &named {
-        if !files.contains_key(path) {
-            refusals.push(Refusal::error(
+    for group in &named {
+        let given: Vec<&String> = group
+            .iter()
+            .filter(|path| files.contains_key(*path))
+            .collect();
+        match given.as_slice() {
+            [] => refusals.push(Refusal::error(
                 "LCL-R026",
-                Some(path),
-                format!("The document names `{path}`, and it was not given to the bundle."),
-            ));
+                Some(&group[0]),
+                format!(
+                    "The document names `{}`, and it was not given to the bundle.",
+                    group[0]
+                ),
+            )),
+            [_] => {}
+            [first, second, ..] => refusals.push(Refusal::error(
+                "LCL-R023",
+                Some(second),
+                format!(
+                    "`{first}` and `{second}` are one file in two spellings. A bundle holds it once: give the one the story's folder reads."
+                ),
+            )),
         }
     }
+    let name = document_name(document);
     for (path, bytes) in files {
-        if !named.contains(path) {
+        if !is_named(&named, path) {
             refusals.push(not_named(path));
-        } else if path == DOCUMENT || path == MANIFEST {
+        } else if DOCUMENTS.contains(&path.as_str()) || path == MANIFEST {
             refusals.push(Refusal::error(
                 "LCL-R023",
                 Some(path),
@@ -407,13 +511,13 @@ pub fn write(
             check_file(path, bytes, &mut refusals);
         }
     }
-    check_file(DOCUMENT, document.as_bytes(), &mut refusals);
+    check_file(name, document.as_bytes(), &mut refusals);
     if !refusals.is_empty() {
         return Err(refusals);
     }
     let mut all: BTreeMap<String, Vec<u8>> = files.clone();
-    all.insert(DOCUMENT.to_owned(), document.as_bytes().to_vec());
-    let manifest = manifest(&all, &locks(document, files), written_by, None);
+    all.insert(name.to_owned(), document.as_bytes().to_vec());
+    let manifest = manifest(&all, &locks(document, files), written_by, name, None);
     let mut entries: Vec<(&str, &[u8])> = vec![(MANIFEST, manifest.as_bytes())];
     entries.extend(
         all.iter()
@@ -428,8 +532,9 @@ pub fn write(
 }
 
 /// Write the bundle of a library of the author's own named `name`, such as `acme/billing`,
-/// whose text is `source`: the manifest, which names the library, and `library.lcl`. A
-/// story's folder takes it with `lonely-chart unpack`.
+/// whose text is `source`: the manifest, which names the library, and the library, as
+/// `library.lcl.xml` in XML or `library.lcl` in YAML. A story's folder takes it with
+/// `lonely-chart unpack`.
 ///
 /// ```
 /// let library = "lcl: 1.0\ndocument: {id: billing, title: Billing, version: 0.1.0}\n\
@@ -439,6 +544,7 @@ pub fn write(
 /// let bundle = lcl_package::read(&bytes).bundle.expect("and reads back");
 /// assert_eq!(bundle.library(), Some("acme/billing"));
 /// assert_eq!(bundle.document(), library.as_bytes());
+/// assert_eq!(bundle.document_name(), "library.lcl"); // a library of YAML
 ///
 /// // A name that is not one of a library of the author's own is refused.
 /// assert!(lcl_package::write_library("lonely-chart/billing", library, "x").is_err());
@@ -459,15 +565,16 @@ pub fn write_library(name: &str, source: &str, written_by: &str) -> Result<Vec<u
         )]);
     }
     let mut refusals = Vec::new();
-    check_file(lcl::library::FILE, source.as_bytes(), &mut refusals);
+    let file = library_name(source);
+    check_file(file, source.as_bytes(), &mut refusals);
     if !refusals.is_empty() {
         return Err(refusals);
     }
     let mut all = BTreeMap::new();
-    all.insert(lcl::library::FILE.to_owned(), source.as_bytes().to_vec());
-    let manifest = manifest(&all, &[], written_by, Some(name));
+    all.insert(file.to_owned(), source.as_bytes().to_vec());
+    let manifest = manifest(&all, &[], written_by, file, Some(name));
     let mut entries: Vec<(&str, &[u8])> = vec![(MANIFEST, manifest.as_bytes())];
-    entries.push((lcl::library::FILE, source.as_bytes()));
+    entries.push((file, source.as_bytes()));
     let bytes = zip::archive(&entries);
     let reading = read(&bytes);
     if reading.bundle.is_none() {
@@ -486,12 +593,13 @@ fn not_named(path: &str) -> Refusal {
     )
 }
 
-/// The text of a manifest, in the canonical form of LCL. `library` names the library of a
-/// library's bundle.
+/// The text of a manifest, in the canonical form of LCL. `document` is the name of the main
+/// file, and `library` names the library of a library's bundle.
 fn manifest(
     files: &BTreeMap<String, Vec<u8>>,
     imports: &[Lock],
     written_by: &str,
+    document: &str,
     library: Option<&str>,
 ) -> String {
     let mut text = String::from(
@@ -501,11 +609,10 @@ fn manifest(
     if let Some(library) = library {
         text.push_str("kind: library\n");
         let _ = writeln!(text, "library: {library}");
-        let _ = writeln!(text, "document: {}", lcl::library::FILE);
     } else {
         text.push_str("kind: presentation\n");
-        let _ = writeln!(text, "document: {DOCUMENT}");
     }
+    let _ = writeln!(text, "document: {document}");
     let _ = writeln!(text, "written-by: {written_by}");
     text.push_str("files:\n");
     for (path, bytes) in files {
@@ -580,7 +687,7 @@ pub fn read(bytes: &[u8]) -> Reading {
         )]);
     };
     let manifest = String::from_utf8_lossy(manifest).into_owned();
-    let (listed, imports, written_by, library) = match read_manifest(&manifest) {
+    let (listed, imports, written_by, library, main) = match read_manifest(&manifest) {
         Ok(read) => read,
         Err(problem) => {
             return Reading::refused(vec![Refusal::error(
@@ -595,8 +702,8 @@ pub fn read(bytes: &[u8]) -> Reading {
     let mut refusals = agree(&listed, &files);
     if refusals.is_empty() {
         refusals = match &library {
-            Some(_) => against_library(&files, &imports),
-            None => against_document(&files, &imports, &written_by),
+            Some(_) => against_library(&files, &imports, &main),
+            None => against_document(&files, &imports, &written_by, &main),
         };
     }
     let bundle = refusals
@@ -607,6 +714,7 @@ pub fn read(bytes: &[u8]) -> Reading {
             imports,
             written_by,
             library,
+            main,
         });
     Reading { bundle, refusals }
 }
@@ -656,7 +764,7 @@ fn names<'a>(raws: &[zip::Raw<'a>]) -> Result<Vec<&'a str>, Vec<Refusal>> {
             refusals.push(Refusal::error(
                 "LCL-R027",
                 Some(name),
-                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, `{DOCUMENT}`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl`, and generated layers at `generated/<repository>.lcl`."),
+                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."),
             ));
             continue;
         };
@@ -746,9 +854,9 @@ struct Listed {
     sha256: String,
 }
 
-/// What a manifest names: its files, the libraries locked, the writer, and the library of
-/// a library's bundle.
-type Manifest = (Vec<Listed>, Vec<Lock>, String, Option<String>);
+/// What a manifest names: its files, the libraries locked, the writer, the library of a
+/// library's bundle, and the name of the main file.
+type Manifest = (Vec<Listed>, Vec<Lock>, String, Option<String>, String);
 
 /// The files, the libraries and the writer a manifest names, and the library of a library's
 /// bundle, or why it is refused.
@@ -794,8 +902,11 @@ fn read_manifest(source: &str) -> Result<Manifest, String> {
             if tree.root.get("library").is_some() {
                 return Err("it names a `library`, and is of the kind `presentation`".to_owned());
             }
-            if field("document")? != DOCUMENT {
-                return Err(format!("its document is not `{DOCUMENT}`"));
+            if !DOCUMENTS.contains(&field("document")?) {
+                return Err(format!(
+                    "its document is not `{}` or `{}`",
+                    DOCUMENTS[0], DOCUMENTS[1]
+                ));
             }
             None
         }
@@ -806,8 +917,12 @@ fn read_manifest(source: &str) -> Result<Manifest, String> {
                     "its library `{name}` is not the name of a library of the author's own"
                 ));
             }
-            if field("document")? != lcl::library::FILE {
-                return Err(format!("its document is not `{}`", lcl::library::FILE));
+            if !lcl::library::FILES.contains(&field("document")?) {
+                return Err(format!(
+                    "its document is not `{}` or `{}`",
+                    lcl::library::FILES[0],
+                    lcl::library::FILES[1]
+                ));
             }
             Some(name.to_owned())
         }
@@ -818,9 +933,10 @@ fn read_manifest(source: &str) -> Result<Manifest, String> {
         }
     };
     let written_by = field("written-by")?.to_owned();
+    let main = field("document")?.to_owned();
     let listed = listed_files(&tree.root)?;
     let imports = locked_imports(&tree.root)?;
-    Ok((listed, imports, written_by, library))
+    Ok((listed, imports, written_by, library, main))
 }
 
 /// True for 64 lowercase hexadecimal digits, the form of a SHA-256 in a manifest.
@@ -953,20 +1069,33 @@ fn against_document(
     files: &BTreeMap<String, Vec<u8>>,
     imports: &[Lock],
     written_by: &str,
+    main: &str,
 ) -> Vec<Refusal> {
     let mut refusals = Vec::new();
-    let Some(document) = files.get(DOCUMENT) else {
+    let Some(document) = files.get(main) else {
         return vec![Refusal::error(
             "LCL-R026",
-            Some(DOCUMENT),
-            format!("The archive does not hold `{DOCUMENT}`."),
+            Some(main),
+            format!("The archive does not hold `{main}`, the document its manifest names."),
         )];
     };
     let document = String::from_utf8_lossy(document);
     let named = named(&document);
     for path in files.keys() {
-        if path != DOCUMENT && !named.contains(path) {
+        if path != main && !is_named(&named, path) {
             refusals.push(not_named(path));
+        }
+    }
+    for group in named.iter().filter(|group| group.len() == 2) {
+        if group.iter().all(|path| files.contains_key(path)) {
+            refusals.push(Refusal::error(
+                "LCL-R023",
+                Some(&group[1]),
+                format!(
+                    "The archive holds `{}` and `{}`, one file in two spellings. A bundle holds it once.",
+                    group[0], group[1]
+                ),
+            ));
         }
     }
     let asked: BTreeSet<String> = list(&lcl::parse(&document).root, "imports")
@@ -990,7 +1119,7 @@ fn against_document(
         let Some(library) = lcl::library::find(&lock.library) else {
             // A library of the author's own travels in the bundle: the lock is its text, and
             // the version that text holds.
-            if let Some(bytes) = files.get(&lcl::library::path_of(&lock.library)) {
+            if let Some((path, bytes)) = own_library(files, &lock.library) {
                 let held = lcl::library::Own {
                     name: lock.library.clone(),
                     source: String::from_utf8_lossy(bytes).into_owned(),
@@ -1002,9 +1131,8 @@ fn against_document(
                         "LCL-R026",
                         Some(MANIFEST),
                         format!(
-                            "The manifest locks the library `{}` to another text than the bundle holds at `{}`.",
+                            "The manifest locks the library `{}` to another text than the bundle holds at `{path}`.",
                             lock.library,
-                            lcl::library::path_of(&lock.library)
                         ),
                     ));
                 } else if held != lock.resolved {
@@ -1046,26 +1174,27 @@ fn against_document(
     refusals
 }
 
-/// The bundle of a library holds `library.lcl` alone, and locks no library: a library
-/// imports none.
-fn against_library(files: &BTreeMap<String, Vec<u8>>, imports: &[Lock]) -> Vec<Refusal> {
+/// The bundle of a library holds its library alone, `library.lcl.xml` or `library.lcl` as
+/// its manifest names it, and locks no library: a library imports none.
+fn against_library(
+    files: &BTreeMap<String, Vec<u8>>,
+    imports: &[Lock],
+    main: &str,
+) -> Vec<Refusal> {
     let mut refusals = Vec::new();
-    if !files.contains_key(lcl::library::FILE) {
+    if !files.contains_key(main) {
         refusals.push(Refusal::error(
             "LCL-R026",
-            Some(lcl::library::FILE),
-            format!("The archive does not hold `{}`.", lcl::library::FILE),
+            Some(main),
+            format!("The archive does not hold `{main}`, the library its manifest names."),
         ));
     }
     for path in files.keys() {
-        if path != lcl::library::FILE {
+        if path != main {
             refusals.push(Refusal::error(
                 "LCL-R029",
                 Some(path),
-                format!(
-                    "The bundle of a library holds `{path}`. It holds `{}` alone.",
-                    lcl::library::FILE
-                ),
+                format!("The bundle of a library holds `{path}`. It holds `{main}` alone."),
             ));
         }
     }
