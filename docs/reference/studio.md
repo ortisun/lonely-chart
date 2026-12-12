@@ -579,7 +579,7 @@ step 11). Each is one transaction of the editor's core, so one step of undo.
 
 | Command | Where | What it writes | What it says |
 |---|---|---|---|
-| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `{entity: box, shape: rectangle, at: [x, y], size: [320, 200], text: Box}`, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `reveal: box` at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}`, which writes no `text` so that it says the title of its thing, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `reveal: box` at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
 | **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
 
 | Refusal | Why |
@@ -832,6 +832,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | **Add a box** writes no `text`, so the words written on the box name its thing; the canvas takes the focus after it. |
 | 2026-12-12 | The selection and the scene on screen follow an identifier changed in the inspector, also one written for the first time. |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

@@ -46,7 +46,7 @@ describe("Add a box", () => {
     const { text, diagnostics, plan } = applied(BLANK, made.operations);
     expect(diagnostics).toEqual([]);
     expect(text).toContain("entities:\n    - {id: box, title: Box}");
-    expect(text).toContain("- {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}");
+    expect(text).toContain("- {entity: box, shape: rectangle, at: [800, 440], size: [320, 200]}");
     expect(text).toContain("actions:\n          - reveal: box");
     expect(plan.views[0]?.appearances).toHaveLength(1);
   });

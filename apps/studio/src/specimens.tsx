@@ -206,7 +206,7 @@ export function boxedBlank(blank: string): string {
     .replace("  id: blank\n  title: Blank", "  id: how-tea-is-made\n  title: How tea is made")
     .replace("    title: Blank", "    title: How tea is made")
     .replace("  entities: []", "  entities:\n    - {id: box, title: Box}")
-    .replace("    appearances: []", "    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}")
+    .replace("    appearances: []", "    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200]}")
     .replace("        actions: []", "        actions:\n          - reveal: box");
 }
 /** The scene the state "Lanes of a choice" shows: the one that offers the choice. */
