@@ -62,7 +62,7 @@ stories:
         title: The request arrives
         view: flow
         actions:
-          - reveal: request
+          - reveal: [request, validation]
           - move: {target: request, to: [700, 480], duration: 1.2s}
           - spotlight: validation
 ```
@@ -93,9 +93,9 @@ from the file the command wrote:
   "view": "flow",
   "durationMs": 2200,
   "steps": [
-    {"startMs": 0, "durationMs": 500, "easing": "ease-out", "action": "reveal", "targets": ["request"]},
-    {"startMs": 500, "durationMs": 1200, "easing": "ease-in-out", "action": "move", "targets": ["request"], "to": [700, 480]},
-    {"startMs": 1700, "durationMs": 500, "easing": "ease-in-out", "action": "spotlight", "targets": ["validation"]}
+    {"startMs": 0, "durationMs": 500, "easing": "ease-out", "action": "reveal", "targets": ["request", "validation"], "source": "stories/main/scenes/arrive/actions/#1"},
+    {"startMs": 500, "durationMs": 1200, "easing": "ease-in-out", "action": "move", "targets": ["request"], "to": [700, 480], "source": "stories/main/scenes/arrive/actions/#2"},
+    {"startMs": 1700, "durationMs": 500, "easing": "ease-in-out", "action": "spotlight", "targets": ["validation"], "source": "stories/main/scenes/arrive/actions/#3"}
   ],
   "checkpoints": [],
   "next": [],
@@ -116,6 +116,7 @@ line each to fit the page. Read it this way:
 | The move starts at `500` | Actions run one after another: the move starts when the reveal ends |
 | The move lasts `1200` ms | `duration: 1.2s`, in milliseconds |
 | `"durationMs": 2200` for the scene | The end of its last step |
+| `"source": "stories/main/scenes/arrive/actions/#2"` | The action of the text that wrote the step, as a transaction names it: the second item of the scene's `actions`. The studio uses it to find what to change |
 | `"at": [200, 480]` in the appearance | The point as numbers, not as the text `[200, 480]` |
 
 [The plan](../../reference/plan.md) lists every key of the file.
@@ -194,8 +195,8 @@ together:
 
 ```json
 {"name": "checks", "entity": null, "relation": null, "members": ["validation", "fraud"], "properties": {"shape": "rectangle"}}
-{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "move", "targets": ["request"], "to": [700, 480]}
-{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "pan", "targets": ["request"]}
+{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "move", "targets": ["request"], "to": [700, 480], "source": "stories/main/scenes/arrive/actions/#3/together/#1"}
+{"startMs": 1000, "durationMs": 1200, "easing": "linear", "action": "pan", "targets": ["request"], "source": "stories/main/scenes/arrive/actions/#3/together/#2"}
 ```
 
 What the compiler refuses, and what it warns about:
@@ -261,6 +262,9 @@ stories:
         actions:
           - reveal: request
           - reveal: [validates, screens, validation, fraud]
+      - id: settle
+        title: The payment is recorded
+        actions:
           - reveal: [records, clears, ledger]
 ```
 
@@ -491,6 +495,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |
 | 2026-12-12 | "A view shows each thing once": a second appearance of one entity or relation in a view is `LCL-V017`. |
 | 2026-12-12 | `--package` is built; its limit is gone ([Move a story to another machine](move-a-story-to-another-machine.md)). |
 | 2026-12-12 | The routes of the connectors of a laid-out view, with the route of the worked example ([the note](../../verification/2026-12-12-connector-routing.md)). |

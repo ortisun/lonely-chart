@@ -27,6 +27,7 @@ mod patch;
 mod session;
 
 pub use patch::{Change, Patch, diff};
+pub(crate) use session::segment_of;
 pub use session::{Session, path_at};
 
 use crate::diagnostic::{self, Diagnostic, Severity};
