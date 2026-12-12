@@ -35,7 +35,7 @@ document as `lonely-chart convert --to yaml` writes it.
 | **Root** | `<lcl version="1.0">` in the namespace of LCL 1.0. `version` is the version of the language, as `lcl: 1.0` is in YAML |
 | **Namespace** | `https://github.com/ortisun/lonely-chart/lcl/1.0`. The last part is the version of the language: a document of LCL 2.0 would have another namespace, so an editor never checks it against the wrong XSD |
 | **Plugins** | The data of a plugin, under `<ext>`, is in `https://github.com/ortisun/lonely-chart/lcl/plugin/<name>` |
-| **XSD** | `packages/contracts/lcl-1.0.xsd`, named by `xsi:schemaLocation`. A new document names `https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`; a document of the repository names the file by its relative path. The writer keeps the location a document already names |
+| **XSD** | `packages/contracts/lcl-1.0.xsd`, named by `xsi:schemaLocation`. A new document names `https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`; a document of the repository names the file by its relative path. The writer keeps the location a document already names. The address answers 404 until the repository is public and a release puts the XSD on `main`, so an editor finds the XSD of a new document only through a setting, such as `xml.fileAssociations` of the Red Hat extension ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md), [Write a document in XML](../guide/language/write-a-document-in-xml.md#have-an-editor-check-it-as-you-type)) |
 | **Limits** | Those of YAML: at most 8,388,608 bytes (`LCL-P012`), 64 levels of elements (`LCL-P011`), and 100 diagnostics (`LCL-P017`) |
 | **Since** | 2026-12-12 |
 
@@ -185,4 +185,5 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The row XSD: the address answers 404 today, and an editor needs a setting for a new document ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | First written, with the XML spelling, the XSD and the command `convert` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

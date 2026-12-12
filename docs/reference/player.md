@@ -168,6 +168,7 @@ menu; a timeline of the gallery does not.
 | **Focus** | The layer of the show (`section.lc-show`, named "Slide show", `tabindex="-1"`) has the focus while the show runs, without a ring; Space or Enter on a focused button presses the button, and a key typed in a field belongs to the field |
 | **Motion** | The toolbar fades in 200 milliseconds, and appears at once under `prefers-reduced-motion`. The story plays its reduced form when **Reduce motion** is checked, as outside a show |
 | **Limits** | No presenter view, since a plan has no speaker notes; no overview of the scenes, zoom, pen or laser pointer; no timings; the wheel does not move the story |
+| **Browsers** | Measured in Chrome 158, Firefox 162 and WebKit 27.2, headless: real full screen in each, every key, the toolbar, the end and the fallback in a frame without full screen. Firefox's full screen is 1,366 by 768 pixels, so the canvas is 1,365 by 768 with half a pixel at each side. Safari itself, an iPhone and a pager are not tried ([the note](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)) |
 | **Since** | 2026-12-12 ([Present a story](../guide/player/present-a-story.md), [the note](../verification/2026-12-12-the-slide-show.md)) |
 
 The page, the pages of `serve`, the offline file and a story opened in the showroom present;
@@ -609,7 +610,9 @@ slideShowCommand({ key: "PageDown", shiftKey: false, ctrlKey: false, metaKey: fa
 
 `packages/player/test/presentation.test.ts` runs the key map, entering and leaving with and
 without the Fullscreen API, every key, the toolbar, the overlay and the pointer;
-`packages/player/test/browser.test.ts` presents the offline file in full screen in Chrome.
+`packages/player/test/browser.test.ts` presents the offline file in full screen in Chrome; the
+script of [the note of Firefox and WebKit](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)
+runs every key of the show in the three browsers, outside the tests.
 
 The module `export-menu.ts` of the same package makes the menu **Export frame**:
 
@@ -734,6 +737,7 @@ from an embedded plan.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `commandLine`: the golden presentations and the other documents of the showroom are compiled by one `cargo build` and the program it names, not by `cargo run` for each document ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
+| 2026-12-12 | The slide show: the row Browsers, after the measure in Firefox 162 and WebKit 27.2 ([the note](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). |
 | 2026-12-12 | The golden presentations are found as `document.lcl.xml`, in XML, and as `document.lcl`. The editor of a presentation highlights the source in its spelling, and its specimen edits the OSI Model in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The editor of the source, **Edit** and E, the elements `lc-edit` and `lc-compiler` of the offline file, its policy for each kind of page, the message of a document with errors in `serve`, and `resume` ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The slide show: **Present** and **From this scene** (F5, Shift+F5), its keys, toolbar, overlay, screens and words; `present`, `endPresentation`, `presentation`, `advance`, `retreat` and `goToScene` of the player, and the module `presentation.ts` ([the note](../verification/2026-12-12-the-slide-show.md)). |

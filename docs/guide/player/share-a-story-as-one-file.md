@@ -132,8 +132,13 @@ when the viewer clicks it, opens in a new tab and sends no referrer
 
 ## Limits
 
-*   **Tried in Chrome only.** Firefox, Safari and phones have not been tried with the file
+*   **Tried in Chrome, and its slide show in Firefox and WebKit.** The file plays without a
+    network in Chrome
     ([the note](../../verification/2026-12-11-the-offline-file-plays-without-a-network.md)).
+    On 2026-12-12 the file of the OSI Model was presented as a slide show in Firefox 162 and
+    WebKit 27.2, the engine of Safari, and every key of the show answered
+    ([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)); its
+    policy without a network, Safari itself and phones have not been tried.
 *   **One document, one file.** A file holds one plan and the text of its document, with
     the texts of the files it reads, but not the libraries it imports. To move the sources
     and their files with their checksums, make a bundle with `build --package`
@@ -160,6 +165,7 @@ when the viewer clicks it, opens in a new tab and sends no referrer
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The limit "Tried in Chrome only": the slide show of the file ran in Firefox and WebKit ([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). |
 | 2026-12-12 | The file carries the text of its document and the compiler, to edit it and save a copy; `--play-only` leaves them out ([decision record 37](../../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)). |
 | 2026-12-12 | A story that cites evidence carries and shows its repository's address and paths; its links open only on a click, with no referrer. |
 | 2026-12-12 | The policy allows the `blob:` images of **Export frame**, and a bundle carries the sources between machines. |
