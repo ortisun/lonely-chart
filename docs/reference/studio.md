@@ -101,6 +101,7 @@ real compiler and a fake `serve`.
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
+| **Assets** | With a document | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search |
 | **Code** | With a document | A toggle, pressed while the code is shown |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown |
 | **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
@@ -565,6 +566,53 @@ With no story, the storyboard says "This document has no story yet. Add one in t
 see its scenes here." It is 136 pixels high at first, from 112 to 320; the divider moves by 8
 pixels a press of an arrow, and **Enter** folds it.
 
+## The asset drawer
+
+The panel `#studio-drawer`, named "Assets", stands over the left of the canvas while
+**Assets** is pressed, 300 pixels wide (the token `size.drawer`), and scrolls on its own
+(`apps/studio/src/asset-drawer.tsx`, `apps/studio/src/drawer.ts`, tested by
+`apps/studio/test/drawer.test.ts` and `apps/studio/test/shell.test.tsx`; design 10, build
+step 10). It reads the sets from the compiler's `assetSets`, again after each change of the
+document while it is open.
+
+| Part | What it shows or does |
+|---|---|
+| **Assets** and **Close the assets** | The title, and a button that closes the drawer |
+| **Search** | Keeps the drawings that have a word of their title, identifier, tags or set beginning with each word typed, case aside; a screen reader hears how many match |
+| The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description |
+| A set | Its name and version, then its drawings in the order of its manifest |
+| A drawing | A button with the drawing in the text color and its title under it; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
+| "Reading the asset sets…" | Until the compiler answers |
+| "No asset matches “…”. Try a shorter word." | When nothing is found |
+
+A placement is one transaction with the origin `canvas`, kept only when the document stays
+valid, and one step of undo:
+
+| Write | When | Example |
+|---|---|---|
+| `add imports`, or `set imports` when the document writes no list `imports` | The document does not import the set yet | `{assets: lonely-chart/shapes, version: 0.1.0}` |
+| `add views/<view>/appearances` | Always | `{id: cylinder, asset: shapes.cylinder, at: [1390, 254], size: [100, 120]}` |
+| `add stories/<story>/scenes/<scene>/actions` | When a scene is on screen | `reveal: cylinder` |
+
+*   **The view** is the one the canvas shows at the end of the scene chosen; a press in a
+    Mermaid view is refused with "A view of kind mermaid draws its parts from its source.
+    Place the asset in a canvas view."
+*   **The place** of a press is the free place nearest the middle of the view: rings of 40
+    units around the middle, nearest first, until the box and a gap of 40 cover no other box
+    and stay inside the view; the middle when 24 rings find none. A drop puts the middle of
+    the box where it was let go, in scene units.
+*   **The name** is the asset's identifier, or the first free one of `<id>-2`, `<id>-3`.
+*   **The size** keeps the proportions of the drawing's `viewBox`, its longer side 120.
+*   **The alias** is the one the document imports the set under, otherwise the last part of
+    the set's name.
+*   **What is said:** "Placed `<title>` as `<name>` at `<x>`, `<y>`, and imported `<set>`.",
+    without the last part when the set was imported; "Not placed:" and the compiler's
+    message when the transaction would add an error. The new box is selected, and the canvas
+    shows the end of the scene, where it is revealed.
+
+The inspector shows a box drawn by an asset with **Asset** first among its basic fields and
+no **Shape** or **Fill**, which its drawing decides.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -623,6 +671,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Space held with a drag, the middle button | On the canvas | Pan |
 | The wheel; with Ctrl, or a pinch | On the canvas | Pan; zoom under the pointer |
 | Escape | In the dialog **Problems** | Closes it |
+| Escape | In the asset drawer | Closes it and gives the focus back to **Assets** |
+| Enter, Space | On a drawing of the asset drawer | Place it at the free place nearest the middle of the view |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
 
@@ -648,6 +698,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     its own; a card of a lane is not moved by the keyboard. A card moves by the keyboard
     only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
+*   The asset drawer offers the official sets only, covers the left of the canvas while it
+    is open, places one drawing at a time, and puts its reveal at the end of the scene.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
 *   The field edits one line; a label of several lines is written in the code.
@@ -670,6 +722,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset drawer: **Assets** in the top bar, the panel, what a placement writes and says, its keys, and the inspector of a box drawn by an asset ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard, with the arrows down and up ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown, for the scene or the box selected ([the note](../verification/2026-12-12-adding-an-action.md)). |

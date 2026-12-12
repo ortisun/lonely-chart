@@ -42,6 +42,7 @@ const session = (): CompilerSession => ({
   locate: async (path) => compiler.locate(path),
   pathAt: async (index) => compiler.pathAt(index),
   describe: async (path) => compiler.describe(path),
+  assetSets: async () => compiler.assetSets(),
 });
 
 /** A fake `serve` holding one document and the texts it reads, which a test may change. */
@@ -1523,6 +1524,94 @@ describe("in this scene", () => {
     await settle();
     expect(where()).toBe("This scene comes from a generated layer; tell the story in a scene of your own.");
     expect(host.querySelectorAll("#studio-inspector .studio-adding button")).toHaveLength(0);
+  });
+});
+
+describe("the asset drawer", () => {
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const toggle = () => [...host.querySelectorAll<HTMLButtonElement>("header button")].find((element) => element.getAttribute("aria-label") === "Assets");
+  const drawer = () => host.querySelector<HTMLElement>("#studio-drawer");
+  const tiles = () => [...host.querySelectorAll<HTMLButtonElement>("#studio-drawer .studio-drawer-tile")];
+  const undo = async () =>
+    act(async () => {
+      host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+
+  test("opens from the top bar, finds by a word, places a drawing in the middle of the view, and one undo takes it back", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    expect(drawer()).toBeNull();
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/infrastructure", "lonely-chart/shapes"]);
+    expect(tiles()).toHaveLength(28);
+    // The search field has the focus; a word keeps the drawings it begins a word of.
+    const search = document.activeElement as HTMLInputElement;
+    expect(search.tagName).toBe("INPUT");
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(search, "datab");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(tiles().map((each) => each.textContent)).toEqual(["Cylinder"]);
+    expect(tiles()[0]?.querySelectorAll("path").length).toBeGreaterThan(0);
+    await act(async () => {
+      tiles()[0]?.click();
+    });
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("  - {assets: lonely-chart/shapes, version: 0.1.0}");
+    expect(text).toMatch(/- \{id: cylinder, asset: shapes\.cylinder, at: \[\d+, \d+\], size: \[\d+, \d+\]\}/);
+    expect(said()).toMatch(/^Placed Cylinder as cylinder at \d+, \d+, and imported lonely-chart\/shapes\.$/);
+    // The new box is selected, so the inspector shows it.
+    expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("cylinder");
+    await undo();
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(OSI);
+    // Escape closes the drawer and gives the focus back to its button.
+    await act(async () => {
+      tiles()[0]?.focus();
+      tiles()[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(drawer()).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  test("places a drawing dragged onto the canvas where it is let go", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    const data = new Map<string, string>();
+    const transfer = { types: [] as string[], setData: (type: string, value: string) => { data.set(type, value); transfer.types.push(type); }, getData: (type: string) => data.get(type) ?? "", effectAllowed: "", dropEffect: "" };
+    const server = tiles().find((each) => each.textContent === "Server");
+    const drag = (type: string, target: Element | null | undefined) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { dataTransfer: { value: transfer }, clientX: { value: 0 }, clientY: { value: 0 } });
+      target?.dispatchEvent(event);
+      return event;
+    };
+    await act(async () => {
+      drag("dragstart", server);
+    });
+    expect(transfer.types).toEqual(["application/x-lonely-chart-asset"]);
+    const stage = host.querySelector(".studio-stage");
+    expect(drag("dragover", stage).defaultPrevented).toBe(true);
+    await act(async () => {
+      drag("drop", stage);
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toMatch(/- \{id: server, asset: infrastructure\.server, at: \[-?\d+, -?\d+\], size: \[101, 120\]\}/);
+    expect(codeView().state.doc.toString()).toContain("          - reveal: server\n");
   });
 });
 

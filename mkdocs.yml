@@ -54,6 +54,7 @@ nav:
           - "Select, move, resize, turn, delete, copy and type on the canvas": guide/studio/select-and-move-on-the-canvas.md
           - "Change properties in the inspector": guide/studio/change-properties-in-the-inspector.md
           - "Tell the story in the storyboard": guide/studio/tell-the-story-in-the-storyboard.md
+          - "Place an asset from the drawer": guide/studio/place-an-asset-from-the-drawer.md
       - Animation engine:
           - guide/engine/README.md
           - "Animate with a timeline": guide/engine/animate-with-a-timeline.md

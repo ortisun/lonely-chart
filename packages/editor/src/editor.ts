@@ -2,16 +2,7 @@
 // compiler's session, the last plan that compiled kept with its patches, the diagnostics, the
 // selection by path, and one history for every edit, whatever made it (contract 2). It knows
 // nothing of React, of the canvas or of CodeMirror, so it is tested without a browser.
-import type {
-  ApplyAnswer,
-  Described,
-  Located,
-  Operation,
-  PathAt,
-  Plan,
-  Reported,
-  TransactionInput,
-} from "@lonely-chart/contracts";
+import type { ApplyAnswer, AssetSets, Described, Located, Operation, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
 import { applyPatch } from "@lonely-chart/visual-runtime";
 
 /** What made an edit: a surface of the studio, or a change of the file on disk. */
@@ -38,6 +29,8 @@ export interface CompilerSession {
   locate(path: string): Promise<Located>;
   pathAt(index: number): Promise<PathAt>;
   describe(path: string): Promise<Described>;
+  /** Every official asset set, and what the open document imports of them. */
+  assetSets(): Promise<AssetSets>;
 }
 
 /** One entry of the history (contract 2). Undo applies `inverse`; what it returns is the redo. */
@@ -116,6 +109,8 @@ export interface Editor {
   pathAt(index: number): Promise<PathAt>;
   /** What the part at a path may hold, its keys and their values, as the session answers it. */
   describe(path: string): Promise<Described>;
+  /** The asset sets the drawer offers, with what the document imports, as the session answers it. */
+  assetSets(): Promise<AssetSets>;
   /** The state, the same object until something changes: fit for `useSyncExternalStore`. */
   getState(): EditorState;
   /** Be called after every change of the state. Gives the function that stops it. */
@@ -303,6 +298,7 @@ export function createEditor(session: CompilerSession, options: { readonly now?:
     locate: (path) => serially(() => session.locate(path)),
     pathAt: (index) => serially(() => session.pathAt(index)),
     describe: (path) => serially(() => session.describe(path)),
+    assetSets: () => serially(() => session.assetSets()),
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);

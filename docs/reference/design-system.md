@@ -294,7 +294,7 @@ a raw color, size or duration in it and a variable that no token gives.
 | `shadow.floating` | `--lc-shadow-floating` | `0px 4px 16px 0px #1b22302e` | `0px 0px 0px 0px #00000000` |
 | `motion.easing.standard` | `--lc-motion-easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | the same |
 
-The table shows a few of the 71 tokens of each theme; `packages/design-system/src/tokens.css`
+The table shows a few of the 72 tokens of each theme, `size.drawer` the latest, the width of the asset drawer; `packages/design-system/src/tokens.css`
 holds all of them. The light theme applies on the root and inside `.lc-light`; the dark one
 inside `.lc-dark`, and on the root when the system asks for a dark appearance and no class
 forces the light one.
@@ -338,6 +338,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | 72 tokens: `size.drawer`, 300 pixels, the width of the asset drawer. |
 | 2026-12-12 | `ChoiceField`, and the `placeholder` of `Field`, for the inspector ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | `autoFocus` of `MenuList`, for the list of A. |
 | 2026-12-12 | The link to the themes goes to the repository, since the themes are outside the documents. |

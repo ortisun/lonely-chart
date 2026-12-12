@@ -9,14 +9,14 @@ summary: "Draw an SVG that takes its color from the theme, add it to a set with 
 # Add an asset to a set
 
 An asset is a small drawing, such as a cylinder for a database or a callout for a note,
-that the studio's asset drawer will offer to authors. Assets live in sets under
+that the studio's asset drawer offers to authors. Assets live in sets under
 `libraries/assets/`, and every file of a set has an entry in its manifest with its license
 and checksum. This page adds a `queue` shape to the `shapes` set, step by step, and shows
 what `make assets` reports at each step until it passes.
 
 A document places an asset of a set after importing the set
 ([Place an asset on a canvas](../language/place-an-asset.md)), and the studio's asset drawer
-will offer them ([the asset sets](../../reference/assets.md)).
+offers it once the compiler carries it ([Place an asset from the drawer](../studio/place-an-asset-from-the-drawer.md)).
 
 ## What it does
 
@@ -196,6 +196,7 @@ Every message is listed in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's asset drawer offers a new asset once the compiler carries it. |
 | 2026-12-12 | A document places an asset, and a new file is compiled into the compiler ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | The counts of the check include the imported set `infrastructure`, and the page links to the importer. |
 | 2026-12-11 | First written, with the `shapes` and `annotations` sets and `make assets`. |

@@ -102,9 +102,9 @@ how the studio's canvas will know what to draw again
 ## See the controls of the studio
 
 The section Studio controls opens with the tile The shell: the studio's top bar, code and
-canvas, with the inspector beside it and the storyboard under it, in each of its nineteen states, from "No document" and "Opening, after 300 ms" to "On the
+canvas, with the inspector beside it and the storyboard under it, in each of its twenty states, from "No document" and "Opening, after 300 ms" to "On the
 canvas", "A selection", whose box carries its eight square handles and its round one, "Moved", where Transport and Session were dragged together and the
-code holds their new `at`, and the inspector says that two things are selected, "Inspector, advanced", where the inspector of Transport shows its keys under "Advanced", "Moving a scene", where the card of What TCP/IP implements is held two places to the left in the storyboard, "A moment of the scene", where "In this scene" chooses the reveal of Transport and the canvas shows the layers revealed by then, "Moved by its move", where a drag of the message in Down the sender changed the `to` of its first move, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Zoomed in", where Shift 2 on Transport shows it at 400% with the readout in the corner, "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view" and "Lanes of a choice", rendered from
+code holds their new `at`, and the inspector says that two things are selected, "Inspector, advanced", where the inspector of Transport shows its keys under "Advanced", "Moving a scene", where the card of What TCP/IP implements is held two places to the left in the storyboard, "A moment of the scene", where "In this scene" chooses the reveal of Transport and the canvas shows the layers revealed by then, "Moved by its move", where a drag of the message in Down the sender changed the `to` of its first move, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Zoomed in", where Shift 2 on Transport shows it at 400% with the readout in the corner, "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice" and "Asset drawer", where the drawer stands open over the left of the canvas with every drawing of the three sets, rendered from
 `apps/studio` with the OSI Model, fixture 82 for "A Mermaid view", whose view the studio draws
 from its Mermaid file, and Kubernetes Internals for the last, whose storyboard, made tall,
 shows the two lanes of the choice of Into a Pod. The showroom draws the first scene of each into the canvas, and the
@@ -269,6 +269,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |
 | 2026-12-12 | "In this scene" offers Add a choice with nothing selected. |
 | 2026-12-12 | The shell shows "Lanes of a choice", Kubernetes Internals with its lanes, in nineteen states. |

@@ -110,7 +110,7 @@ the project: `shapes/` with 11 shapes, `annotations/` with 9 marks and `infrastr
 8 drawings, each at 0.1.0 ([the asset sets](../reference/assets.md)). They are compiled into
 the compiler, and a document places one after importing its set, as `asset:
 infrastructure.server` ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)); the asset drawer of the
-studio will search them.
+studio shows them and places them.
 
 | Folder | Holds | First source |
 |---|---|---|
@@ -142,8 +142,8 @@ An asset from outside also records `license`, `source`, `author`, `attribution` 
 4.0 and, for a product mark, `trademark: true`. A file of a set is an SVG that holds only
 shapes, with no script, link, style or color of its own, so the theme colors it and the
 studio can show it without sanitizing it again. `make assets` checks every set
-([rule 2](#the-rules)). The studio's asset drawer will search the index built from these
-manifests.
+([rule 2](#the-rules)). The studio's asset drawer reads these manifests through the compiler,
+which carries the sets.
 
 ### Smart component libraries
 
@@ -262,6 +262,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's asset drawer shows the sets. |
 | 2026-12-12 | The asset bank: three sets, compiled into the compiler and placed by a document ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `crates/lcl-discover` is created, for discovery, in place of the planned `crates/repository`; `examples/repositories` holds the sample payment platform. |
 | 2026-12-12 | `libraries/diagrams/` holds its first three references ([design 25](designs/25-the-diagram-gallery.md)). |

@@ -5,7 +5,7 @@
 // renderer the studio uses.
 import type { Connecting, Guides } from "@lonely-chart/renderer-svg";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
-import type { Described, Plan, Reported } from "@lonely-chart/contracts";
+import type { Described, OfferedSet, Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { type Movable, movable, moveOperations, movedPlan, placedByMove } from "./move.ts";
@@ -19,6 +19,7 @@ import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
+import { AssetDrawer } from "./asset-drawer.tsx";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -338,6 +339,8 @@ export function renderShellStates(options: {
   readonly choices?: ShellDocument;
   /** The compiler's `describe`, for the inspector of each state with a document; without it the states have no inspector. */
   readonly describe?: DescribeIn;
+  /** The compiler's asset sets, for the button Assets of each state with a document and a state with the drawer open. */
+  readonly assetSets?: readonly OfferedSet[];
 }): RenderedShellState[] {
   const { plan, source } = options.document;
   const moved = movedDocument(options.document);
@@ -367,6 +370,8 @@ export function renderShellStates(options: {
     scene?: string;
     /** How tall the storyboard stands, in pixels; its default when absent. */
     storyboardHeight?: number;
+    /** Whether the asset drawer is open over the canvas. */
+    drawer?: boolean;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -500,6 +505,19 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    ...(options.assetSets
+      ? [
+          {
+            name: "Asset drawer",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            drawer: true,
+            spoken: "Placed Cylinder as cylinder at 900, 492, and imported lonely-chart/shapes.",
+          },
+        ]
+      : []),
   ];
   return states.map((state) => ({
     name: state.name,
@@ -534,6 +552,7 @@ export function renderShellStates(options: {
         }
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
+        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code

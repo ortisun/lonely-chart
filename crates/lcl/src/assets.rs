@@ -327,6 +327,56 @@ pub fn find(name: &str) -> Option<&'static Set> {
     OFFICIAL.iter().find(|set| set.name == name)
 }
 
+/// An asset set a document imports: the set's name, the alias its assets are written after,
+/// and the version the document asks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Imported {
+    /// The name of the set, such as `lonely-chart/shapes`.
+    pub name: String,
+    /// The alias: the import's `as`, otherwise the part of the name after the last `/`.
+    pub alias: String,
+    /// The version written in the import, if any.
+    pub version: Option<String>,
+}
+
+/// The asset sets a document imports, in the order written, whether the compiler holds them or
+/// not; nothing when the text has no list `imports`. A studio reads it to write an asset under
+/// the alias the document already uses, and to add an import only for a set not imported yet.
+///
+/// ```
+/// let source = "lcl: 1.0\nimports:\n  - {library: lonely-chart/networking, version: 0.1.0}\n\
+///               \x20 - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\n";
+/// let imported = lcl::assets::imported(source);
+/// assert_eq!(imported.len(), 1);
+/// assert_eq!(imported[0].name, "lonely-chart/shapes");
+/// assert_eq!(imported[0].alias, "forms");
+/// assert_eq!(imported[0].version.as_deref(), Some("0.1.0"));
+/// ```
+#[must_use]
+pub fn imported(source: &str) -> Vec<Imported> {
+    let tree = parse(source);
+    tree.root
+        .get("imports")
+        .and_then(Node::items)
+        .unwrap_or_default()
+        .iter()
+        .filter(|import| import.get("library").is_none())
+        .filter_map(|import| {
+            let name = import.get("assets")?.scalar()?.value.clone();
+            let alias = crate::library::alias(import, &name).to_owned();
+            let version = import
+                .get("version")
+                .and_then(Node::scalar)
+                .map(|version| version.value.clone());
+            Some(Imported {
+                name,
+                alias,
+                version,
+            })
+        })
+        .collect()
+}
+
 // ------------------------------------------------------------------ reading a drawing
 
 /// Read the SVG of an asset into a drawing. The files of a set hold only shapes, checked by
