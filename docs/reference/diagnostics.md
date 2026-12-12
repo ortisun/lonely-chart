@@ -1964,8 +1964,8 @@ error LCL-R040 at 13:33: `diagrams/flow.mmd` has no node `requets`. Write `reque
   fix: replace it with `request`
 ```
 
-An edge written the other way round is certain to mean the link the file has, so it has a
-fix:
+An edge written the other way round is certain to mean the link the file has, when the file
+has one link that way and none the way written, so it has a fix:
 
 ```mmd
 flowchart LR
@@ -1989,6 +1989,10 @@ views:
 error LCL-R040 at 10:30: `diagrams/flow.mmd` has no link `validation>request`: its link goes from `request` to `validation`. Write `request>validation`.
   fix: replace it with `request>validation`
 ```
+
+When the pair written has several links, the message lists their addresses and offers no
+fix, even when the file also has one link the other way round: the author chooses among the
+links written, and the reverse is not one of them.
 
 **What to do.** Write the name as the file writes it, or `a>b#n` for the n-th of several links between the same two, counted in the order of the file.
 
@@ -2733,6 +2737,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-R040` lists the links of an ambiguous pair even when the file has one link the other way round, where it offered that reverse as the fix. |
 | 2026-12-12 | Mermaid views: the errors `LCL-R033` to `LCL-R037`, `LCL-R040` and `LCL-R041`, and the warnings `LCL-R038`, `LCL-R039` and `LCL-R042`; an example may carry its Mermaid file in an `mmd` block; `LCL-R032` shows an image, since the compiler refuses a Mermaid file that is a link first ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | Bundles: the errors `LCL-R020` to `LCL-R030` and `LCL-R032`, and the warning `LCL-R031`, given by reading and writing a `.lcpkg` ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |
 | 2026-12-12 | The didactic pass: the warnings `LCL-D001`, `LCL-D004` to `LCL-D007` and the infos `LCL-D002` and `LCL-D003`; the example of `LCL-L002` reveals what it pans to ([decision record 26](../architecture/decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |

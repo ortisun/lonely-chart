@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 import config from "../vite.config.ts";
-import { goldenDocuments } from "../src/golden-stories.ts";
+import { diagramDocuments, goldenDocuments } from "../src/golden-stories.ts";
 
 const player = resolve(import.meta.dirname, "..");
 
@@ -43,5 +43,25 @@ describe("the golden documents the pages compile", () => {
     mkdirSync(join(golden, "linked"));
     symlinkSync(join(outside, "secret.lcl"), join(golden, "linked", "document.lcl"));
     expect(() => goldenDocuments(repository)).toThrow(/linked[/\\]document\.lcl is not a regular file/);
+  });
+
+  test("the references of the diagram gallery follow the same rule", () => {
+    const outside = mkdtempSync(join(tmpdir(), "lonely-chart-outside-"));
+    writeFileSync(join(outside, "secret.lcl"), "lcl: 1.0\n");
+    const repository = mkdtempSync(join(tmpdir(), "lonely-chart-repository-"));
+    const gallery = join(repository, "libraries", "diagrams");
+    mkdirSync(join(gallery, "flowchart"), { recursive: true });
+    writeFileSync(join(gallery, "flowchart", "document.lcl"), "lcl: 1.0\n");
+    mkdirSync(join(gallery, "notes"));
+    symlinkSync(outside, join(gallery, "folder-link"));
+    expect(diagramDocuments(repository)).toEqual([join(gallery, "flowchart", "document.lcl")]);
+    mkdirSync(join(gallery, "linked"));
+    symlinkSync(join(outside, "secret.lcl"), join(gallery, "linked", "document.lcl"));
+    expect(() => diagramDocuments(repository)).toThrow(/linked[/\\]document\.lcl is not a regular file/);
+  });
+
+  test("the gallery of the repository holds its three references", () => {
+    const repository = resolve(player, "../..");
+    expect(diagramDocuments(repository).map((document) => document.split(/[\\/]/).at(-2))).toEqual(["block-diagram", "flowchart", "sequence"]);
   });
 });

@@ -1,0 +1,23 @@
+sequenceDiagram
+  title A payment by card
+  accDescr: A card payment at a shop, from the tap to the receipt, with the settlement at the end of the day.
+  autonumber
+  %% Every participant, tip and note the reader draws.
+  actor customer as Customer
+  participant terminal as Card terminal
+  participant processor as Payment processor
+  participant issuer as Card issuer
+  customer->>terminal: Tap the card
+  terminal->>processor: Authorize 42.00
+  processor->>issuer: Is the card good for 42.00?
+  issuer->>issuer: Check the balance and the fraud rules
+  Note over processor,issuer: The shop never stores the card number
+  issuer-->>processor: Approved
+  processor-->>terminal: Approved, with a code
+  terminal-)customer: Approved
+  terminal->>processor: Settle the day
+  processor--)issuer: The day's batch
+  terminal-xprocessor: The same code again
+  processor--xterminal: Refused
+  terminal->customer: The receipt
+  customer-->terminal: Takes the receipt

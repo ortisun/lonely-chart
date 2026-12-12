@@ -1,5 +1,5 @@
 {
-  "summary": "An appearance names a node the file does not have, with the near name as a fix, and an edge that two links of the file could be, with no fix because the choice is the author's.",
+  "summary": "An appearance names a node the file does not have, with the near name as a fix, and an edge that two links of the file could be, with no fix because the choice is the author's, even though the file has one link the other way round.",
   "diagnostics": [
     {
       "code": "LCL-R040",

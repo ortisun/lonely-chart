@@ -244,7 +244,12 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     [decision record 28](../architecture/decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md),
     [the note](../verification/2026-12-12-scene-export.md)). A handout of every scene is not
     built.
-*   The diagram gallery has its first references.
+*   The diagram gallery has its first references. Built on 2026-12-12: `libraries/diagrams/`
+    holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
+    lays out, each a story an author copies, with a fidelity report a test compares and a
+    tile in the showroom ([design 25](../architecture/designs/25-the-diagram-gallery.md),
+    [the reference](../reference/diagram-gallery.md)). C4, state machines and BPMN wait for
+    their readers.
 
 ## Phase 2: from a repository to a story
 
@@ -335,6 +340,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Milestone 3: the diagram gallery has its first three references ([design 25](../architecture/designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | The code editor of the studio and its autosave are built ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | Milestone 3: an Excalidraw library imports as an asset set ([design 24](../architecture/designs/24-excalidraw-libraries.md)). |
 | 2026-12-12 | Milestone 3: Mermaid views are built, with their sanitizing ([design 23](../architecture/designs/23-mermaid-views.md)). |

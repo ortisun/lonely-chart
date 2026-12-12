@@ -1,0 +1,52 @@
+lcl: 1.0
+document: {id: flowchart, title: A request to a web service, language: en}
+
+model:
+  entities:
+    - {id: user, title: User}
+    - {id: balancer, title: Load balancer}
+    - {id: web-1, title: Web server 1}
+    - {id: web-2, title: Web server 2}
+    - {id: database, title: Database}
+  relations:
+    - {id: requests, from: user, to: balancer}
+    - {id: spreads-1, from: balancer, to: web-1}
+    - {id: spreads-2, from: balancer, to: web-2}
+
+views:
+  # A flowchart drawn from its Mermaid file. Each appearance binds a part of the file, by
+  # its name or its address, to an entity, a relation or a name of its own.
+  - id: request
+    kind: mermaid
+    source: diagrams/request.mmd
+    appearances:
+      - {entity: user, node: user}
+      - {entity: balancer, node: balancer}
+      - {entity: web-1, node: web1}
+      - {entity: web-2, node: web2}
+      - {entity: database, node: store}
+      - {relation: requests, edge: user>balancer}
+      - {relation: spreads-1, edge: balancer>web1}
+      - {relation: spreads-2, edge: balancer>web2}
+      - {id: cache-check, node: cache}
+      - {id: miss, edge: cache>store}
+
+stories:
+  - id: main
+    audience: developer
+    objectives:
+      - id: follow-a-request
+        statement: Say where a request goes before a page is sent.
+    scenes:
+      - id: the-way-in
+        view: request
+        covers: [follow-a-request]
+        actions:
+          - reveal: [user, requests, balancer]
+          - reveal: [spreads-1, web-1, spreads-2, web-2]
+      - id: the-cache
+        covers: [follow-a-request]
+        actions:
+          - reveal: cache-check
+          - spotlight: cache-check
+          - reveal: [miss, database]

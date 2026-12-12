@@ -1,0 +1,53 @@
+lcl: 1.0
+document: {id: sequence, title: A payment by card, language: en}
+
+model:
+  entities:
+    - {id: customer, title: Customer}
+    - {id: terminal, title: Card terminal}
+    - {id: processor, title: Payment processor}
+    - {id: issuer, title: Card issuer}
+  relations:
+    - {id: authorizes, from: terminal, to: processor}
+    - {id: asks-the-issuer, from: processor, to: issuer}
+
+views:
+  # A sequence diagram drawn from its Mermaid file. A message is addressed by its two
+  # participants, and by `#n` when the same two exchange several, in the order of the file.
+  - id: payment
+    kind: mermaid
+    source: diagrams/payment.mmd
+    appearances:
+      - {entity: customer, node: customer}
+      - {entity: terminal, node: terminal}
+      - {entity: processor, node: processor}
+      - {entity: issuer, node: issuer}
+      - {id: tap, edge: customer>terminal#1}
+      - {relation: authorizes, edge: terminal>processor#1}
+      - {relation: asks-the-issuer, edge: processor>issuer#1}
+      - {id: check, edge: issuer>issuer}
+      - {id: approved, edge: issuer>processor}
+      - {id: settle, edge: terminal>processor#2}
+      - {id: refused, edge: processor>terminal#2}
+
+stories:
+  - id: main
+    audience: developer
+    objectives:
+      - id: who-approves
+        statement: Say who approves a payment by card, and when the money moves.
+    scenes:
+      - id: the-approval
+        view: payment
+        covers: [who-approves]
+        actions:
+          - reveal: [customer, terminal, tap]
+          - reveal: [processor, authorizes]
+          - reveal: [issuer, asks-the-issuer, check, approved]
+          - spotlight: issuer
+      - id: the-settlement
+        covers: [who-approves]
+        actions:
+          - reveal: settle
+          - reveal: refused
+          - spotlight: refused

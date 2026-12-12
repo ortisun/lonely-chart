@@ -1,0 +1,211 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "entity customer",
+          "name": "customer",
+          "part": {
+            "address": "customer",
+            "kind": "participant",
+            "shape": "ellipse",
+            "text": "Customer"
+          }
+        },
+        {
+          "draws": "entity terminal",
+          "name": "terminal",
+          "part": {
+            "address": "terminal",
+            "kind": "participant",
+            "shape": "rectangle",
+            "text": "Card terminal"
+          }
+        },
+        {
+          "draws": "entity processor",
+          "name": "processor",
+          "part": {
+            "address": "processor",
+            "kind": "participant",
+            "shape": "rectangle",
+            "text": "Payment processor"
+          }
+        },
+        {
+          "draws": "entity issuer",
+          "name": "issuer",
+          "part": {
+            "address": "issuer",
+            "kind": "participant",
+            "shape": "rectangle",
+            "text": "Card issuer"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~note-1",
+          "part": {
+            "address": "note-1",
+            "backdrop": true,
+            "kind": "note",
+            "shape": "note",
+            "text": "The shop never stores the card number"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "tap",
+          "part": {
+            "address": "customer>terminal#1",
+            "head": "arrow",
+            "kind": "message",
+            "line": "solid",
+            "text": "1. Tap the card"
+          }
+        },
+        {
+          "draws": "relation authorizes",
+          "name": "authorizes",
+          "part": {
+            "address": "terminal>processor#1",
+            "head": "arrow",
+            "kind": "message",
+            "line": "solid",
+            "text": "2. Authorize 42.00"
+          }
+        },
+        {
+          "draws": "relation asks-the-issuer",
+          "name": "asks-the-issuer",
+          "part": {
+            "address": "processor>issuer#1",
+            "head": "arrow",
+            "kind": "message",
+            "line": "solid",
+            "text": "3. Is the card good for 42.00?"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "check",
+          "part": {
+            "address": "issuer>issuer",
+            "head": "arrow",
+            "kind": "message",
+            "line": "solid",
+            "text": "4. Check the balance and the fraud rules"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "approved",
+          "part": {
+            "address": "issuer>processor",
+            "head": "arrow",
+            "kind": "message",
+            "line": "dashed",
+            "text": "5. Approved"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~processor>terminal#1",
+          "part": {
+            "address": "processor>terminal#1",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "message",
+            "line": "dashed",
+            "text": "6. Approved, with a code"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~terminal>customer#1",
+          "part": {
+            "address": "terminal>customer#1",
+            "backdrop": true,
+            "head": "open",
+            "kind": "message",
+            "line": "solid",
+            "text": "7. Approved"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "settle",
+          "part": {
+            "address": "terminal>processor#2",
+            "head": "arrow",
+            "kind": "message",
+            "line": "solid",
+            "text": "8. Settle the day"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~processor>issuer#2",
+          "part": {
+            "address": "processor>issuer#2",
+            "backdrop": true,
+            "head": "open",
+            "kind": "message",
+            "line": "dashed",
+            "text": "9. The day's batch"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~terminal>processor#3",
+          "part": {
+            "address": "terminal>processor#3",
+            "backdrop": true,
+            "head": "cross",
+            "kind": "message",
+            "line": "solid",
+            "text": "10. The same code again"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "refused",
+          "part": {
+            "address": "processor>terminal#2",
+            "head": "cross",
+            "kind": "message",
+            "line": "dashed",
+            "text": "11. Refused"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~terminal>customer#2",
+          "part": {
+            "address": "terminal>customer#2",
+            "backdrop": true,
+            "head": "none",
+            "kind": "message",
+            "line": "solid",
+            "text": "12. The receipt"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~customer>terminal#2",
+          "part": {
+            "address": "customer>terminal#2",
+            "backdrop": true,
+            "head": "none",
+            "kind": "message",
+            "line": "dashed",
+            "text": "13. Takes the receipt"
+          }
+        }
+      ],
+      "id": "payment",
+      "kind": "mermaid",
+      "source": "diagrams/payment.mmd"
+    }
+  ]
+}

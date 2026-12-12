@@ -1,0 +1,203 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "entity user",
+          "name": "user",
+          "part": {
+            "address": "user",
+            "kind": "node",
+            "shape": "ellipse",
+            "text": "User"
+          }
+        },
+        {
+          "draws": "entity balancer",
+          "name": "balancer",
+          "part": {
+            "address": "balancer",
+            "kind": "node",
+            "shape": "rounded",
+            "text": "Load balancer"
+          }
+        },
+        {
+          "draws": "entity web-1",
+          "name": "web-1",
+          "part": {
+            "address": "web1",
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Web server 1"
+          }
+        },
+        {
+          "draws": "entity web-2",
+          "name": "web-2",
+          "part": {
+            "address": "web2",
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Web server 2"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "cache-check",
+          "part": {
+            "address": "cache",
+            "kind": "node",
+            "shape": "diamond",
+            "text": "In the cache?"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~reply",
+          "part": {
+            "address": "reply",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rounded",
+            "text": "Send the page"
+          }
+        },
+        {
+          "draws": "entity database",
+          "name": "database",
+          "part": {
+            "address": "store",
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Read the database"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~log",
+          "part": {
+            "address": "log",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Write the access log"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~audit",
+          "part": {
+            "address": "audit",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Audit trail"
+          }
+        },
+        {
+          "draws": "relation requests",
+          "name": "requests",
+          "part": {
+            "address": "user>balancer",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid",
+            "text": "GET /page"
+          }
+        },
+        {
+          "draws": "relation spreads-1",
+          "name": "spreads-1",
+          "part": {
+            "address": "balancer>web1",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation spreads-2",
+          "name": "spreads-2",
+          "part": {
+            "address": "balancer>web2",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~web1>cache",
+          "part": {
+            "address": "web1>cache",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~web2>cache",
+          "part": {
+            "address": "web2>cache",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~cache>reply",
+          "part": {
+            "address": "cache>reply",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid",
+            "text": "yes"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "miss",
+          "part": {
+            "address": "cache>store",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "thick",
+            "text": "no"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~balancer>log",
+          "part": {
+            "address": "balancer>log",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "dashed",
+            "text": "every request"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~log>audit",
+          "part": {
+            "address": "log>audit",
+            "backdrop": true,
+            "head": "none",
+            "kind": "edge",
+            "line": "solid"
+          }
+        }
+      ],
+      "id": "request",
+      "kind": "mermaid",
+      "source": "diagrams/request.mmd"
+    }
+  ]
+}
