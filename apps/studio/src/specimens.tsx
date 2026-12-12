@@ -3,12 +3,14 @@
 // markup in Node when the showroom is built, so the showroom page carries no React; the
 // showroom draws the scene of the document states into the empty canvas with the same
 // renderer the studio uses.
-import type { Connecting } from "@lonely-chart/renderer-svg";
+import type { Connecting, Guides } from "@lonely-chart/renderer-svg";
+import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
+import { GRID, snapMove } from "./snap.ts";
 import { CODE_MIN, type CodeRegion, type SaveRegion, Shell, type Surface } from "./shell.tsx";
 
 /** A state of the shell, rendered: its name and its markup. */
@@ -40,8 +42,32 @@ export interface ShellSelection {
   readonly handles: string | null;
   /** What the canvas draws of a connection under way: the ports of a box, the line of the drag and the box to drop on. */
   readonly connecting?: Connecting | null;
+  /** What the canvas draws while a box moves: the grid and the guides of its snap. */
+  readonly guides?: Guides | null;
   readonly from: number;
   readonly to: number;
+}
+
+/** The drag of the state "Snapping", in scene units: Transport held 7 units right of its column, 6 pixels at half size being 12 units. */
+export const SNAPPED_BY = [7, 0] as const;
+
+/**
+ * The grid and the guides the canvas draws while Transport is dragged by `SNAPPED_BY` over its
+ * column, at half size: it snaps back onto the edges and center of the other layers, and onto
+ * the equal gaps above and below it.
+ *
+ * @example
+ * snappingGuides(plan).lines?.length; // 7: three lines of alignment and the gaps either side of it
+ */
+export function snappingGuides(plan: Plan): Guides {
+  const story = plan.stories[0];
+  const scene = story?.scenes[0];
+  if (!story || !scene) return { grid: GRID, lines: [] };
+  const nodes = frameAt(new PlanIndex(plan), { story: story.id, path: [scene.id], timeMs: scene.durationMs }).nodes.filter((node) => node.points.length === 0);
+  const moving = nodes.find((node) => node.key === "transport");
+  if (!moving) return { grid: GRID, lines: [] };
+  const snapped = snapMove(moving, nodes.filter((node) => node !== moving), SNAPPED_BY[0], SNAPPED_BY[1], 12, false);
+  return { grid: GRID, lines: snapped.guides };
 }
 
 /** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
@@ -193,6 +219,14 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       code: { text: source, diagnostics: [] },
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", connecting: CONNECTING, ...itemOf(source, "transport") },
+    },
+    {
+      name: "Snapping",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: null, guides: snappingGuides(plan), ...itemOf(source, "transport") },
     },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
     {

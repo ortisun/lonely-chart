@@ -6,7 +6,7 @@
 // typesets TeX does. The
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan } from "@lonely-chart/contracts";
-import { type Connecting, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
@@ -200,7 +200,7 @@ function build(): void {
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
@@ -212,6 +212,7 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   renderer.setSelection(selected);
   renderer.setHandles(handles);
   renderer.setConnecting(connecting);
+  renderer.setGuides(guides);
   const index = new PlanIndex(plan);
   requestAnimationFrame(() => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);

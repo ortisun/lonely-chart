@@ -301,6 +301,38 @@ describe("the SVG renderer", () => {
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
   });
 
+  test("draws the grid of a drag behind the nodes and its guides over them, in the guide color", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 540);
+    renderer.setGuides({
+      grid: 20,
+      lines: [
+        { kind: "line", x1: 600, y1: 0, x2: 600, y2: 400 },
+        { kind: "gap", x1: 1000, y1: 150, x2: 1200, y2: 150 },
+      ],
+    });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    const grid = element.querySelector<SVGRectElement>("[data-grid]");
+    expect([grid?.getAttribute("display"), grid?.getAttribute("fill"), grid?.getAttribute("width")]).toEqual(["inline", "url(#lc-grid)", "1920"]);
+    expect(element.querySelector("#lc-grid")?.getAttribute("width")).toBe("20");
+    // Two units a pixel: a dot of 1.5 pixels has a radius of 1.5 units.
+    expect(element.querySelector("#lc-grid circle")?.getAttribute("r")).toBe("1.5");
+    // The grid is behind the nodes, the guides over them.
+    const order = [...element.children].map((child) => (child as SVGElement).dataset["grid"] !== undefined ? "grid" : (child as SVGElement).dataset["guides"] !== undefined ? "guides" : child.querySelector("[data-key]") ? "nodes" : "");
+    expect(order.indexOf("grid")).toBeLessThan(order.indexOf("nodes"));
+    expect(order.indexOf("guides")).toBeGreaterThan(order.indexOf("nodes"));
+    const lines = [...element.querySelectorAll<SVGLineElement>("[data-guides] line")];
+    expect(lines.map((line) => line.dataset["guide"])).toEqual(["line", "gap", "tick", "tick"]);
+    expect(lines.every((line) => line.getAttribute("stroke") === theme.guide)).toBe(true);
+    // A tick of 4 pixels each side, 8 units at two units a pixel, across each end of the gap.
+    expect([lines[2]?.getAttribute("y1"), lines[2]?.getAttribute("y2")]).toEqual(["142", "158"]);
+    renderer.setGuides(null);
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    expect(element.querySelector("[data-grid]")?.getAttribute("display")).toBe("none");
+    expect(element.querySelectorAll("[data-guides] *")).toHaveLength(0);
+  });
+
   test("removes what the frame no longer has and keeps the order of the frame", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);

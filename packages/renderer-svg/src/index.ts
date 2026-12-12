@@ -20,6 +20,8 @@ export interface Theme {
   readonly spotlight: string;
   /** The thin outline of what is selected in the studio, the token `color.selection`. */
   readonly selection: string;
+  /** The guides of alignment and equal gaps while something moves in the studio, the token `color.guide`. */
+  readonly guide: string;
   readonly fontFamily: string;
   /** The monospaced family, for text a timeline draws as code. */
   readonly monoFamily: string;
@@ -96,6 +98,29 @@ export interface Connecting {
   readonly to?: readonly [number, number] | null;
   readonly target?: string | null;
 }
+
+/**
+ * A guide while something moves in the studio, in scene units: a `line` of alignment through
+ * edges or centers that coincide, or a `gap`, a segment with a tick at each end, one of two
+ * equal gaps.
+ */
+export interface Guide {
+  readonly kind: "line" | "gap";
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
+/** What {@link Renderer.setGuides} draws: the dots of a grid every `grid` scene units, and guides. */
+export interface Guides {
+  readonly grid?: number | null;
+  readonly lines?: readonly Guide[];
+}
+
+/** The size of a dot of the grid, and the half length of the tick at each end of a gap, in pixels. */
+export const GRID_DOT_PIXELS = 1.5;
+export const GAP_TICK_PIXELS = 4;
 
 /** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns. */
 export interface HandleKinds {
@@ -174,6 +199,17 @@ export interface Renderer {
    * renderer.render(frame); // the ports of Sender, a line from its right to the point, Receiver outlined
    */
   setConnecting(state: Connecting | null): void;
+  /**
+   * Draw, from the next frame on, the grid of a drag behind the nodes, a dot of
+   * {@link GRID_DOT_PIXELS} every `grid` scene units across the camera, and the guides over
+   * them in `color.guide`, lines one pixel wide and gaps with a tick of
+   * {@link GAP_TICK_PIXELS} at each end; nothing with null. The guides take no pointer.
+   *
+   * @example
+   * renderer.setGuides({ grid: 20, lines: [{ kind: "line", x1: 760, y1: 100, x2: 760, y2: 980 }] });
+   * renderer.render(frame); // dots every 20 units behind the boxes, a guide down their left edges
+   */
+  setGuides(state: Guides | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -240,6 +276,18 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   background.setAttribute("y", "-100000");
   background.setAttribute("width", "200000");
   background.setAttribute("height", "200000");
+  // The grid of a drag, behind the nodes: a pattern of dots in a rectangle over the camera.
+  const gridPattern = make("pattern");
+  gridPattern.setAttribute("id", "lc-grid");
+  gridPattern.setAttribute("patternUnits", "userSpaceOnUse");
+  const gridDot = make("circle");
+  gridPattern.append(gridDot);
+  defs.append(gridPattern);
+  const gridLayer = make("rect");
+  gridLayer.dataset["grid"] = "";
+  gridLayer.setAttribute("pointer-events", "none");
+  gridLayer.setAttribute("fill", "url(#lc-grid)");
+  gridLayer.setAttribute("display", "none");
   const layer = make("g");
   // The marks of a timeline are drawn over the nodes of a story.
   const markLayer = make("g");
@@ -261,7 +309,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   // The ports and the line of a connection, over the handles: they take the pointer too.
   const connectLayer = make("g");
   connectLayer.dataset["connect"] = "";
-  svg.append(defs, background, layer, markLayer, selectionLayer, ring, handleLayer, connectLayer);
+  // The guides of a drag, over the outline of what moves.
+  const guideLayer = make("g");
+  guideLayer.dataset["guides"] = "";
+  guideLayer.setAttribute("pointer-events", "none");
+  svg.append(defs, background, gridLayer, layer, markLayer, selectionLayer, guideLayer, ring, handleLayer, connectLayer);
+  let guides: Guides | null = null;
   let connecting: Connecting | null = null;
   let cursor: string | null = null;
   let selected: readonly string[] = [];
@@ -311,7 +364,58 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
     renderMarks(frame.marks);
     placeSelection(frame, scale);
+    placeGuides(frame, scale);
     placeRing(frame);
+  }
+
+  function placeGuides(frame: Frame, scale: number): void {
+    const unit = 1 / (scale > 0 ? scale : 1);
+    const grid = guides?.grid ?? null;
+    if (grid && grid > 0) {
+      const camera = frame.camera;
+      setAttribute(gridPattern, "width", String(grid));
+      setAttribute(gridPattern, "height", String(grid));
+      setAttribute(gridDot, "cx", "0");
+      setAttribute(gridDot, "cy", "0");
+      setAttribute(gridDot, "r", String(round((GRID_DOT_PIXELS / 2) * unit)));
+      setAttribute(gridDot, "fill", theme.muted);
+      setAttribute(gridLayer, "x", String(round(camera.x)));
+      setAttribute(gridLayer, "y", String(round(camera.y)));
+      setAttribute(gridLayer, "width", String(round(camera.width)));
+      setAttribute(gridLayer, "height", String(round(camera.height)));
+      setAttribute(gridLayer, "opacity", "0.5");
+      setAttribute(gridLayer, "display", "inline");
+    } else {
+      setAttribute(gridLayer, "display", "none");
+    }
+    const lines = guides?.lines ?? [];
+    const tick = GAP_TICK_PIXELS * unit;
+    const parts: [number, number, number, number, string][] = [];
+    for (const guide of lines) {
+      parts.push([guide.x1, guide.y1, guide.x2, guide.y2, guide.kind]);
+      if (guide.kind === "gap") {
+        // A tick across each end of the gap.
+        const upright = guide.x1 === guide.x2;
+        for (const [x, y] of [
+          [guide.x1, guide.y1],
+          [guide.x2, guide.y2],
+        ] as const) {
+          parts.push(upright ? [x - tick, y, x + tick, y, "tick"] : [x, y - tick, x, y + tick, "tick"]);
+        }
+      }
+    }
+    parts.forEach(([x1, y1, x2, y2, kind], at) => {
+      const line = (guideLayer.children[at] as SVGLineElement | undefined) ?? guideLayer.appendChild(make("line"));
+      setAttribute(line, "x1", String(round(x1)));
+      setAttribute(line, "y1", String(round(y1)));
+      setAttribute(line, "x2", String(round(x2)));
+      setAttribute(line, "y2", String(round(y2)));
+      setAttribute(line, "stroke", theme.guide);
+      setAttribute(line, "stroke-width", "1");
+      setAttribute(line, "vector-effect", "non-scaling-stroke");
+      line.dataset["guide"] = kind;
+    });
+    while (guideLayer.children.length > parts.length) guideLayer.lastElementChild?.remove();
   }
 
   function placeSelection(frame: Frame, scale: number): void {
@@ -823,13 +927,18 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     setConnecting(state: Connecting | null): void {
       connecting = state;
     },
+    setGuides(state: Guides | null): void {
+      guides = state;
+    },
     get drawn(): number {
       return count;
     },
     dispose(): void {
       defs.remove();
       background.remove();
+      gridLayer.remove();
       layer.remove();
+      guideLayer.remove();
       markLayer.remove();
       selectionLayer.remove();
       ring.remove();
@@ -989,6 +1098,7 @@ export function themeFromTokens(tokens: unknown): Theme {
     focus: color("color.focus"),
     spotlight: color("color.spotlight"),
     selection: color("color.selection"),
+    guide: color("color.guide"),
     fontFamily: family,
     monoFamily: families("font.family.mono"),
     colors,

@@ -437,3 +437,13 @@ Each is one branch, with its test or fixture first.
     the document; the words of a connector are its relation's label; and a double click
     finds the box under its point, since the press captured the pointer. The inspector's
     "This view says it differently" waits for the inspector of step 8.
+*   **2026-12-12.** The ninth branch of step 7 is built, snapping and guides
+    ([the note](../../verification/2026-12-12-snapping-on-the-canvas.md)). Decided while
+    building, with the reasons: each axis snaps on its own, so a box can align across and
+    keep the grid down; the nearest of all edges, centers and equal gaps wins, and the
+    guides then show every edge and center the box shares, joined into one line across the
+    boxes on it, since several coincidences at once are what a stack is; a gap counts only
+    between neighbors, after a run in Chrome drew a guide for every pair of a stack of seven
+    layers; the grid is dots, light behind the boxes, since lines every 8 pixels compete with
+    the content; Ctrl or Cmd hides grid and guides with the snap; the ports of the box under
+    the pointer hide during a move. A resize does not snap yet.

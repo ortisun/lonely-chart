@@ -2,13 +2,16 @@
 // renders into (design 10, decision 2). It shows the end of the first scene of the first story,
 // outlines what is selected, and is the select and move tool of design 2, decision 3: a click
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
-// the drop, Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
+// the drop, snapping to the edges, centers and gaps of the other boxes or to the grid
+// (design 10, decision 16), Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
 // decision 12), and Delete or Backspace removes what is selected, Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it, and with G, and Shift G, group and ungroup it. With one box selected, its eight handles resize it, Shift keeping its
 // proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
+
+import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
@@ -112,6 +115,8 @@ interface Press {
   readonly scale: number;
   readonly keys: readonly string[];
   moving: MoveSession | null;
+  /** For a move: the box around what moves and the other boxes it snaps to, in scene units. */
+  snapping: { readonly moving: Box; readonly others: readonly Box[] } | null;
   dragged: boolean;
 }
 
@@ -133,6 +138,23 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
   const size = () => {
     const host = stage.current;
     return { width: host?.clientWidth || 960, height: host?.clientHeight || 540 };
+  };
+  // The boxes a move snaps to: what the move shifts, found by a probe of one unit, and the
+  // other boxes of the frame on screen, apart from connectors.
+  const snapBoxes = (moving: MoveSession): Press["snapping"] => {
+    const now = shown.current;
+    if (!now) return null;
+    const probe = frameAt(new PlanIndex(moving.preview(1, 1)), now.position);
+    const shifted = new Set(probe.nodes.filter((node) => node.points.length === 0 && now.frame.nodes.some((before) => before.key === node.key && before.x !== node.x)).map((node) => node.key));
+    const boxes = now.frame.nodes.filter((node) => node.points.length === 0 && node.width > 0 && node.height > 0);
+    const bounds = boundsOf(boxes.filter((node) => shifted.has(node.key)));
+    if (!bounds) return null;
+    return { moving: bounds, others: boxes.filter((node) => !shifted.has(node.key)) };
+  };
+  const snapped = (done: Press, dx: number, dy: number, free: boolean): Snapped =>
+    done.snapping ? snapMove(done.snapping.moving, done.snapping.others, dx, dy, SNAP_PIXELS * done.scale, free) : { dx, dy, guides: [], grid: false };
+  const guiding = (state: Snapped | null, free = false) => {
+    drawing.current?.renderer.setGuides(state && !free ? { grid: GRID, lines: state.guides } : null);
   };
   const paint = (frame: Frame) => {
     if (!drawing.current) return;
@@ -268,7 +290,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     // Under the pointer, a box that can be connected shows its ports, and keeps them while the
     // pointer goes out to one of them.
     const hover = (event: PointerEvent) => {
-      if (!shown.current || latest.current.connectList) return;
+      if (!shown.current || latest.current.connectList || press?.dragged) return;
       // On a port, the ports stay, even where the port stands over another box.
       if ((event.target as Element).closest?.("[data-port]")) return;
       const point = toScene(event.clientX, event.clientY);
@@ -292,7 +314,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       const from = latest.current.connectList?.from ?? hovered.current;
       const side = PORTS.find((each) => each === port) ?? null;
       if (side && from) {
-        press = { pointer: event.pointerId, handle: "port", port: side, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, dragged: false };
+        press = { pointer: event.pointerId, handle: "port", port: side, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, snapping: null, dragged: false };
         host.setPointerCapture?.(event.pointerId);
         return;
       }
@@ -315,6 +337,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
           scale: scaleOf(),
           keys: [key],
           moving: null,
+          snapping: null,
           dragged: false,
         };
         host.setPointerCapture?.(event.pointerId);
@@ -327,7 +350,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
         pick?.(key, view(), event.shiftKey);
         keys = event.shiftKey ? [...now, key] : [key];
       }
-      press = { pointer: event.pointerId, handle: null, resizing: null, rotating: null, center: null, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys, moving: null, dragged: false };
+      press = { pointer: event.pointerId, handle: null, resizing: null, rotating: null, center: null, key, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys, moving: null, snapping: null, dragged: false };
       host.setPointerCapture?.(event.pointerId);
     };
     const move = (event: PointerEvent) => {
@@ -356,7 +379,13 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
         press.dragged = true;
         if (press.handle === "rotate") press.rotating = latest.current.onRotateStart?.(press.key, view()) ?? null;
         else if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
-        else press.moving = latest.current.onMoveStart?.(press.keys, view()) ?? null;
+        else {
+          press.moving = latest.current.onMoveStart?.(press.keys, view()) ?? null;
+          press.snapping = press.moving ? snapBoxes(press.moving) : null;
+          // The ports of the box under the pointer give way to the move.
+          hovered.current = null;
+          connecting(null);
+        }
       }
       const { moving, resizing, rotating } = press;
       if ((!moving && !resizing && !rotating) || !shown.current) return;
@@ -364,10 +393,19 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       const dx = (event.clientX - press.x) * press.scale;
       const dy = (event.clientY - press.y) * press.scale;
       const keep = event.shiftKey;
+      const free = event.ctrlKey || event.metaKey;
       const position = shown.current.position;
+      const done = press;
       cancelAnimationFrame(frameRequest);
       frameRequest = requestAnimationFrame(() => {
-        const next = rotating ? rotating.preview(delta, keep) : resizing ? resizing.preview(dx, dy, keep) : moving?.preview(dx, dy);
+        let next: Plan | undefined;
+        if (rotating) next = rotating.preview(delta, keep);
+        else if (resizing) next = resizing.preview(dx, dy, keep);
+        else if (moving) {
+          const place = snapped(done, dx, dy, free);
+          guiding(place, free);
+          next = moving.preview(place.dx, place.dy);
+        }
         if (next) paint(frameAt(new PlanIndex(next), position));
       });
     };
@@ -387,8 +425,13 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
         const dy = (event.clientY - done.y) * done.scale;
         if (done.rotating) done.rotating.commit(deltaOf(done, event.clientX, event.clientY), event.shiftKey);
         else if (done.resizing) done.resizing.commit(dx, dy, event.shiftKey);
-        else if (done.moving) done.moving.commit(dx, dy);
-        else if (shown.current) paint(shown.current.frame);
+        else if (done.moving) {
+          guiding(null);
+          const place = snapped(done, dx, dy, event.ctrlKey || event.metaKey);
+          done.moving.commit(place.dx, place.dy);
+          // A move that changes nothing redraws without its guides.
+          if (shown.current) paint(shown.current.frame);
+        } else if (shown.current) paint(shown.current.frame);
         return;
       }
       // A click on a handle changes nothing.
@@ -406,6 +449,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       press = null;
       cancelAnimationFrame(frameRequest);
       connecting(null);
+      guiding(null);
       if (shown.current) paint(shown.current.frame);
     };
     const leave = () => {

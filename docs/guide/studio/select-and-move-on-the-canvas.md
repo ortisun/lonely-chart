@@ -53,20 +53,33 @@ it said "Transport and Session are selected."
 ## Drag
 
 1.  Press on a box and move the pointer. The box follows it, with the others selected, and
-    the code does not change yet.
+    the code does not change yet. Dots every 20 units show the grid, and the box snaps:
+    to the edges and centers of the other boxes within 6 pixels, with a pink guide through
+    them, and to a gap equal to one between two other boxes, with a guide across each gap;
+    otherwise its corner snaps to the grid.
 2.  Release. The code changes the `at` of each box moved, the save state says "Saving",
     and one second later "Saved".
 
+Hold **Ctrl** (or **Cmd**) while dragging to place the box exactly where the pointer says,
+without snapping.
+
 In this run, at 1280 by 800 pixels, the canvas drew the scene at one pixel for 2.42 scene
-units. Dragging **4 Transport** 80 pixels to the right moved it 194 units, and line 47 of
-the code became:
+units. Dragging **4 Transport** 84 pixels to the right and 2 down put its left edge at 963, 3 units
+from the center of the title above, and its top at 494: the box snapped to 960 across and
+back to 490 down, the place that keeps the gaps of 30 units between the layers. The guides showed
+why, a line down the center of the title, a line down the right edges of the layers, and
+the equal gaps:
+
+![The canvas while 4 Transport is dragged: dots of the grid behind the layers, a pink line down the middle of the title and the left of Transport, a pink line down the right edges of the layers with ticks across the equal gaps between them](../../assets/studio/snap-light.jpg)
+
+At the release, line 47 of the code became:
 
 ```yaml
-- {entity: transport, shape: rectangle, at: [954, 490], size: [400, 100], text: 4 Transport}
+- {entity: transport, shape: rectangle, at: [960, 490], size: [400, 100], text: 4 Transport}
 ```
 
-and the status line said "Moved Transport to 954, 490." The file on disk held the same line
-when it was read 1.4 seconds after the release. With **Transport** and **Session** selected, one drag moved
+and the status line said "Moved Transport to 960, 490." The same drag with Ctrl held wrote
+`at: [777, 497]`, where the pointer went, and drew no guide. With **Transport** and **Session** selected, one drag moved
 both, and the code changed both lines:
 
 ![The studio after a drag of two boxes: on the canvas, 5 Session and 4 Transport stand to the right of the other layers, each outlined; in the code, line 46 says at: [920, 360] and line 47 at: [920, 490]; the save state says Saved](../../assets/studio/move-light.jpg)
@@ -248,8 +261,8 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No snapping or guides yet.** The grid of 20 units and the guides to other boxes
-    arrive with the next branches of the canvas tools
+*   **A move snaps, a resize does not yet.** The handles and the arrows place a box where
+    they say; align and distribute arrive with the next branch
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
@@ -273,7 +286,9 @@ turn took 0.20 milliseconds (median of 30)
 a port took 0.10 milliseconds (median of 32)
 ([the connection](../../verification/2026-12-12-the-connection-on-the-canvas.md)). Enter in the
 field put the new words in the code 16.8 milliseconds after the key
-([editing text](../../verification/2026-12-12-editing-text-on-the-canvas.md)).
+([editing text](../../verification/2026-12-12-editing-text-on-the-canvas.md)). A frame of a
+drag that snaps, with its guides, took 0.30 milliseconds of work (median of 43)
+([snapping](../../verification/2026-12-12-snapping-on-the-canvas.md)).
 
 ## Related pages
 
@@ -288,6 +303,7 @@ field put the new words in the code 16.8 milliseconds after the key
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag snaps, with guides; the example of a drag is from a new run ([the note](../../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | Type the words of a box, from a run in Chrome ([the note](../../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | Connect two boxes, from a run in Chrome ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | Group and ungroup, from a run in Chrome |

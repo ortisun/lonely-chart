@@ -49,12 +49,13 @@ describe("the states of the shell in the showroom", () => {
       ["A selection", 0, true],
       ["Moved", 2, true],
       ["Connecting", 0, true],
+      ["Snapping", 0, true],
       ["Last plan kept", 0, true],
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(11);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(12);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -85,11 +86,18 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Connecting"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Connecting", "Snapping"]);
     // The drag of "Connecting" joins two boxes the studio can connect.
     const drag = states.find((state) => state.name === "Connecting")?.selection?.connecting;
     expect(drag).toEqual(CONNECTING);
     expect(connection(plan, "stack", CONNECTING.from, CONNECTING.target ?? "")).not.toHaveProperty("refused");
+    // "Snapping" holds Transport 7 units right of its column: it snaps back, with the guides of
+    // the left edges, centers and right edges of the layers, and the equal gaps either side.
+    const guides = states.find((state) => state.name === "Snapping")?.selection?.guides;
+    expect(guides?.grid).toBe(20);
+    expect(guides?.lines?.filter((line) => line.kind === "line").map((line) => line.x1).sort((a, b) => a - b)).toEqual([760, 960, 1160]);
+    expect(guides?.lines?.filter((line) => line.kind === "gap").map((line) => [line.y1, line.y2])).toContainEqual([460, 490]);
+    expect(guides?.lines?.filter((line) => line.kind === "gap").map((line) => [line.y1, line.y2])).toContainEqual([590, 620]);
   });
 
   test("show a move whose text compiles to the places its canvas draws", async () => {

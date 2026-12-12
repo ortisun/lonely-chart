@@ -146,11 +146,28 @@ that produced what is seen ([design 10](../architecture/designs/10-the-studio.md
 | Made by | What happens |
 |---|---|
 | A press on a node, then a move of `DRAG_THRESHOLD_PIXELS` (3) pixels or more | The press selects the node if it is not selected; the drag moves every node selected. While it goes on the canvas draws the moved plan at each frame, and nothing is edited |
-| The release | One transaction of `set` operations, one a node, `views/<view>/appearances/<name>/at` to `[x, y]` rounded to whole scene units; one entry of the history, origin `canvas`; saved as any edit |
+| The release | One transaction of `set` operations, one a node, `views/<view>/appearances/<name>/at` to `[x, y]` where the snap put it, rounded to whole scene units; one entry of the history, origin `canvas`; saved as any edit |
 | A release less than 3 pixels from the press | A click: no transaction |
 | The arrows | Each node selected moves by `NUDGE` (1) scene unit, one entry of the history a key |
 | A drag or an arrow on the frame of a group | Each member of the group moves, and the frame follows them, since a group stands around its members ([design 6](../architecture/designs/06-groups-and-pan.md)); a member named twice, itself and through its group, moves once; one member that cannot move refuses the whole move |
 | Shift and an arrow | By `NUDGE_FAR` (10) scene units |
+
+### The snap
+
+While a drag moves boxes, the box around them snaps, each axis on its own
+(`apps/studio/src/snap.ts`, tested by `apps/studio/test/snap.test.ts` and
+`apps/studio/test/shell.test.tsx`; [design 10, decision 16](../architecture/designs/10-the-studio.md)):
+
+| Snaps to | When | Guide, in `color.guide` |
+|---|---|---|
+| An edge or the center of another box, left, middle or right, top, middle or bottom | It comes within `SNAP_PIXELS` (6) pixels on screen; the nearest wins | A line through every edge and center the box then shares, one line across all the boxes on it |
+| A gap equal to one between two neighboring boxes of its row or column | Within 6 pixels: after them, before them, or in the middle between them | A segment across each equal gap, with a tick at each end |
+| The grid of `GRID` (20) scene units | Nothing is near | None |
+
+The grid shows as dots every 20 units behind the boxes while the drag goes on. **Ctrl** or
+**Cmd** held drags without snapping, and shows neither grid nor guides. The other boxes are
+those of the frame on screen, apart from connectors; a gap counts only between neighbors,
+with no other box standing in it. The arrows, a resize and a turn do not snap.
 
 The canvas takes no selection of text and no gesture of the browser (`user-select: none`
 and `touch-action: none` on its SVG element), so a drag never selects the words of a label
@@ -376,9 +393,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates, groups,
-    connects and edits text; snapping, guides, align and distribute, and pan and zoom
+*   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
+    duplicates, groups, connects and edits text; align and distribute, and pan and zoom
     arrive with the next branches of build step 7.
+*   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
 *   The field edits one line; a label of several lines is written in the code.
 *   An ungroup keeps the `reveal` that a group added: it then reveals the members again,
@@ -399,6 +417,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The snap: a drag snaps to edges, centers, equal gaps and the grid, with guides ([the note](../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | The text: Enter or a double click edits the words of a box in place ([the note](../verification/2026-12-12-editing-text-on-the-canvas.md)). |
 | 2026-12-12 | The connection: ports, the drag that connects and the list of A ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | The group: Ctrl G and Ctrl Shift G |
