@@ -2,7 +2,7 @@
 // with the other ways of a choice in lanes under it, one list box. A click or the arrows choose the scene the canvas shows, Home and End
 // the first and the last; Space picks the card up, the arrows move it and Space puts it down,
 // as one move of the scene; Escape cancels. Each step is said in the status line.
-import { ChoiceField } from "@lonely-chart/design-system";
+import { Button, ChoiceField } from "@lonely-chart/design-system";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { type SceneCard, type Storyboard, cardDetails, cardLabel, reordered, spokenReorder } from "./storyboard.ts";
@@ -18,6 +18,8 @@ export interface StoryboardProps {
   readonly onChooseStory: (story: string) => void;
   /** Say a step of a move in the status line. */
   readonly onSay: (words: string) => void;
+  /** Add a scene after the scene on screen. */
+  readonly onAddScene?: (() => void) | undefined;
   /** The card held by the keyboard, at first; only the showroom gives one. */
   readonly initialPicked?: { readonly scene: string; readonly at: number } | null;
 }
@@ -95,7 +97,7 @@ function writtenPlace(cards: readonly SceneCard[], main: readonly SceneCard[], m
  * @example
  * <StoryboardPanel board={storyboardOf(plan, null, diagnostics)} current="seven-layers" onChoose={show} onReorder={move} onChooseStory={pick} onSay={say} />
  */
-export function StoryboardPanel({ board, current, onChoose, onReorder, onChooseStory, onSay, initialPicked = null }: StoryboardProps) {
+export function StoryboardPanel({ board, current, onChoose, onReorder, onChooseStory, onSay, onAddScene, initialPicked = null }: StoryboardProps) {
   const [picked, setPicked] = useState<{ scene: string; at: number } | null>(initialPicked);
   const list = useRef<HTMLOListElement>(null);
   const cards = board?.cards ?? [];
@@ -199,6 +201,11 @@ export function StoryboardPanel({ board, current, onChoose, onReorder, onChooseS
         <p className="studio-muted" id="studio-storyboard-hint">
           {board.lanes.length > 0 ? "The arrows choose a scene, down and up into the lanes of a choice; Space picks a scene of the main row up to move it." : "The arrows choose a scene; Space picks it up to move it."}
         </p>
+        {onAddScene ? (
+          <Button variant="secondary" onPress={onAddScene}>
+            Add a scene
+          </Button>
+        ) : null}
       </header>
       <ol
         ref={list}
