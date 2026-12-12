@@ -21,6 +21,7 @@ use definition::{ObjectSchema, Type};
 use std::collections::HashMap;
 
 use crate::diagnostic::{Diagnostic, Severity};
+use crate::evidence;
 use crate::span::Span;
 use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
 
@@ -258,6 +259,8 @@ impl Checker<'_> {
         }
         let owner = if schema.name == "the file" {
             "The file".to_owned()
+        } else if schema.name.starts_with("evidence of") {
+            format!("E{}", &schema.name[1..])
         } else {
             format!("`{}`", schema.name)
         };
@@ -287,7 +290,14 @@ impl Checker<'_> {
             if part == "the file" {
                 format!("`{key}` is missing, and the file needs it.")
             } else {
-                format!("`{key}` is missing, and every {part} needs it.")
+                format!(
+                    "`{key}` is missing, and {} {part} needs it.",
+                    if part.starts_with("evidence of") {
+                        "all"
+                    } else {
+                        "every"
+                    }
+                )
             },
         );
     }
@@ -394,6 +404,164 @@ impl Checker<'_> {
             Type::View => self.view(node, field),
             Type::Action => self.action(node, field),
             Type::Extensions => self.extensions(node, field),
+            Type::Evidence => self.evidence(node, field),
+            Type::RepositoryPath => self.repository_path(node, field),
+            Type::Revision => self.revision(node, field),
+            Type::Lines => self.lines(node, field),
+            Type::Operation => self.operation(node, field),
+            Type::Url => self.url(node, field),
+            Type::Symbol => self.symbol(node, field),
+            Type::TestNames => {
+                let names = node.items().filter(|items| !items.is_empty());
+                if !names.is_some_and(|items| items.iter().all(|item| item.scalar().is_some())) {
+                    self.wrong_type(
+                        node,
+                        field,
+                        "the names of a test, from the outermost group to the test, as a list such as `[payments, a captured payment cannot be captured again]`",
+                    );
+                }
+            }
+        }
+    }
+
+    /// A record of evidence, checked by the schema of its kind (decision record 32).
+    fn evidence(&mut self, node: &Node, field: Field<'_>) {
+        let Some(entries) = node.entries() else {
+            self.wrong_type(node, field, "a mapping of the keys of a record of evidence");
+            return;
+        };
+        let kind = node.get("kind");
+        match kind
+            .and_then(Node::scalar)
+            .and_then(|scalar| definition::evidence_schema(&scalar.value))
+        {
+            Some(schema) => self.object(node, schema, field),
+            None => match kind {
+                Some(kind) => self.choice(kind, Field { name: "kind" }, definition::EVIDENCE_KINDS),
+                None => self.missing(node, entries, "kind", "record of evidence"),
+            },
+        }
+    }
+
+    /// The text of a scalar for a message, with hidden characters removed.
+    fn shown(node: &Node) -> Option<String> {
+        node.scalar()
+            .map(|scalar| crate::mermaid::label::shown(&scalar.value))
+    }
+
+    fn repository_path(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "a path inside the repository");
+            return;
+        };
+        if let Some(problem) = evidence::path_problem(&scalar.value) {
+            let name = field.name;
+            let text = Self::shown(node).unwrap_or_default();
+            self.error(
+                "LCL-S030",
+                node.span,
+                format!("`{name}` takes a path inside the repository, relative to its root, and `{text}` {problem}."),
+            )
+            .fix = evidence::path_fix(&scalar.value);
+        }
+    }
+
+    fn revision(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "the full hash of a commit");
+            return;
+        };
+        if let Some(problem) = evidence::revision_problem(&scalar.value) {
+            let name = field.name;
+            let text = Self::shown(node).unwrap_or_default();
+            let fix = (problem == "has capitals").then(|| scalar.value.to_ascii_lowercase());
+            self.error(
+                "LCL-S031",
+                node.span,
+                format!("`{name}` takes the full hash of a commit, 40 or 64 lowercase hexadecimal characters, and `{text}` {problem}. A branch moves and a short hash can come to name another commit, so a reviewer could open other code."),
+            )
+            .fix = fix;
+        }
+    }
+
+    fn lines(&mut self, node: &Node, field: Field<'_>) {
+        let pair = node
+            .items()
+            .filter(|items| items.len() == 2)
+            .and_then(|items| {
+                Some((
+                    items[0].scalar()?.value.as_str(),
+                    items[1].scalar()?.value.as_str(),
+                ))
+            });
+        let problem = match pair {
+            Some((first, last)) => evidence::lines_problem(first, last),
+            None => Some("this is not a list of two".to_owned()),
+        };
+        if let Some(problem) = problem {
+            let name = field.name;
+            let fix = pair
+                .filter(|(first, last)| {
+                    evidence::lines_problem(first, last).is_some()
+                        && evidence::lines_problem(last, first).is_none()
+                })
+                .map(|(first, last)| format!("[{last}, {first}]"));
+            self.error(
+                "LCL-S032",
+                node.span,
+                format!("`{name}` takes `[first, last]`, whole numbers of lines from 1 with the first not after the last, and {problem}."),
+            )
+            .fix = fix;
+        }
+    }
+
+    fn operation(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "an operation such as `POST /payments`");
+            return;
+        };
+        if !evidence::is_operation(&scalar.value) {
+            let name = field.name;
+            let text = Self::shown(node).unwrap_or_default();
+            let methods = evidence::METHODS.join("`, `");
+            self.error(
+                "LCL-S033",
+                node.span,
+                format!("`{name}` takes a method in capitals, one space and a path from `/`, such as `POST /payments`, and `{text}` is not one. The methods are `{methods}`."),
+            )
+            .fix = evidence::operation_fix(&scalar.value);
+        }
+    }
+
+    fn url(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "an `https` address");
+            return;
+        };
+        if let Some(problem) = evidence::url_problem(&scalar.value) {
+            let name = field.name;
+            let text = Self::shown(node).unwrap_or_default();
+            self.error(
+                "LCL-S034",
+                node.span,
+                format!("`{name}` takes the `https` address of the repository's home page, and `{text}` {problem}."),
+            );
+        }
+    }
+
+    fn symbol(&mut self, node: &Node, field: Field<'_>) {
+        let Some(scalar) = node.scalar() else {
+            self.wrong_type(node, field, "names joined by `.`");
+            return;
+        };
+        if !evidence::is_symbol(&scalar.value) {
+            let name = field.name;
+            let text = Self::shown(node).unwrap_or_default();
+            self.error(
+                "LCL-S035",
+                node.span,
+                format!("`{name}` takes names joined by `.`, such as `PaymentStore.save`, each a letter, `_`, `$` or `#` followed by letters, digits, `_` or `$`, and `{text}` is not one."),
+            );
         }
     }
 

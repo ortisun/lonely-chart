@@ -8,6 +8,13 @@
       "description": "What the document is.",
       "$ref": "#/$defs/Document"
     },
+    "evidence": {
+      "description": "The records of evidence that entities and relations cite, in the order written.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      }
+    },
     "model": {
       "description": "The entities, relations and components that the views show.",
       "$ref": "#/$defs/Model"
@@ -17,6 +24,13 @@
       "type": "integer",
       "format": "uint32",
       "minimum": 0
+    },
+    "repositories": {
+      "description": "The repositories the evidence points into, in the order written.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Repository"
+      }
     },
     "stories": {
       "description": "The stories of the document, in the order written.",
@@ -36,6 +50,8 @@
   "required": [
     "plan",
     "document",
+    "repositories",
+    "evidence",
     "model",
     "views",
     "stories"
@@ -160,6 +176,36 @@
       "required": [
         "label",
         "scene"
+      ]
+    },
+    "Claim": {
+      "description": "How strong a claim is. The player says that a claim is cited as such, never that it is\nverified: the compiler checks the form of evidence, not its truth.",
+      "oneOf": [
+        {
+          "description": "Backed by a symbol of the source.",
+          "type": "string",
+          "const": "source-backed"
+        },
+        {
+          "description": "Backed by a test that asserts it and passed in a recorded run.",
+          "type": "string",
+          "const": "test-backed"
+        },
+        {
+          "description": "Stated by a written page, a comment or an interface description.",
+          "type": "string",
+          "const": "documented"
+        },
+        {
+          "description": "Inferred from what the evidence points at, by a person or a program.",
+          "type": "string",
+          "const": "inferred"
+        },
+        {
+          "description": "Pointed at, and not checked.",
+          "type": "string",
+          "const": "unverified"
+        }
       ]
     },
     "Component": {
@@ -381,6 +427,13 @@
             "null"
           ]
         },
+        "evidence": {
+          "description": "The identifiers of the records of evidence it rests on, empty when it cites none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "id": {
           "description": "The identifier of the entity.",
           "type": "string"
@@ -394,7 +447,125 @@
         }
       },
       "required": [
-        "id"
+        "id",
+        "evidence"
+      ]
+    },
+    "Evidence": {
+      "description": "A record of evidence: what it points at, in which repository, and how strong a claim it\nbacks.",
+      "type": "object",
+      "properties": {
+        "claim": {
+          "description": "How strong a claim it backs.",
+          "$ref": "#/$defs/Claim"
+        },
+        "id": {
+          "description": "The identifier of the record.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it points at.",
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "lines": {
+          "description": "The first and the last line, from 1.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "note": {
+          "description": "A note for the reader.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operation": {
+          "description": "The operation of an interface, such as `POST /payments`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "The path of the file, relative to the repository's root.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "The identifier of the repository it points into.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The revision it was read at, when it is not the repository's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stale": {
+          "description": "The last revision where it held, when it no longer does.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "symbol": {
+          "description": "The symbol of a source, such as `PaymentStore.save`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "test": {
+          "description": "The names of a test, from the outermost group to the test.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "claim",
+        "repository",
+        "path"
+      ]
+    },
+    "EvidenceKind": {
+      "description": "What a record of evidence points at.",
+      "oneOf": [
+        {
+          "description": "A symbol of the source, and perhaps its lines.",
+          "type": "string",
+          "const": "source"
+        },
+        {
+          "description": "An operation of an interface description.",
+          "type": "string",
+          "const": "interface"
+        },
+        {
+          "description": "A test, by its names.",
+          "type": "string",
+          "const": "test"
+        },
+        {
+          "description": "A written page of the repository.",
+          "type": "string",
+          "const": "document"
+        }
       ]
     },
     "Model": {
@@ -512,6 +683,13 @@
       "description": "A relation between two entities.",
       "type": "object",
       "properties": {
+        "evidence": {
+          "description": "The identifiers of the records of evidence it rests on, empty when it cites none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "from": {
           "description": "The entity it starts from.",
           "type": "string"
@@ -535,7 +713,47 @@
       "required": [
         "id",
         "from",
-        "to"
+        "to",
+        "evidence"
+      ]
+    },
+    "Repository": {
+      "description": "A repository the evidence points into, at the revision its claims were read at.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The identifier of the repository.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The full hash of the commit its claims were read at.",
+          "type": "string"
+        },
+        "root": {
+          "description": "The folder of the repository that the paths of its evidence start from.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "Its title.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "The `https` address of its home page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "revision"
       ]
     },
     "Scene": {

@@ -116,7 +116,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 25 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 26 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }

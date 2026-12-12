@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) mod mermaid;
 
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Severity};
 use crate::library;
 use crate::schema::nearest;
 use crate::span::Span;
@@ -165,6 +165,8 @@ fn written_otherwise(folder: &Path, part: &str) -> Option<String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Import,
+    Repository,
+    Evidence,
     Component,
     Entity,
     Relation,
@@ -181,6 +183,8 @@ impl Kind {
     const fn noun(self) -> &'static str {
         match self {
             Self::Import => "import",
+            Self::Repository => "repository",
+            Self::Evidence => "record of evidence",
             Self::Component => "component",
             Self::Entity => "entity",
             Self::Relation => "relation",
@@ -362,6 +366,12 @@ impl<'a> Resolver<'a> {
     fn collect(&mut self, root: &'a Node) {
         for import in list(root, "imports") {
             self.import(import);
+        }
+        for repository in list(root, "repositories") {
+            self.define(repository, Kind::Repository);
+        }
+        for record in list(root, "evidence") {
+            self.define(record, Kind::Evidence);
         }
         for component in list(root, "components") {
             self.define(component, Kind::Component);
@@ -645,11 +655,18 @@ impl<'a> Resolver<'a> {
     }
 
     fn references(&mut self, root: &Node) {
+        for record in list(root, "evidence") {
+            if let Some(repository) = record.get("repository") {
+                self.bind(repository, &[Kind::Repository], "repository");
+            }
+        }
+        let mut cited: Vec<&str> = Vec::new();
         if let Some(model) = root.get("model") {
             for entity in list(model, "entities") {
                 if let Some(component) = entity.get("component") {
                     self.bind_component(component);
                 }
+                self.cite(entity, &mut cited);
             }
             for relation in list(model, "relations") {
                 for end in ["from", "to"] {
@@ -657,8 +674,10 @@ impl<'a> Resolver<'a> {
                         self.bind(node, &[Kind::Entity], end);
                     }
                 }
+                self.cite(relation, &mut cited);
             }
         }
+        self.uncited(root, &cited);
         for view in list(root, "views") {
             for appearance in list(view, "appearances") {
                 if let Some(entity) = appearance.get("entity") {
@@ -674,6 +693,36 @@ impl<'a> Resolver<'a> {
             for scene in list(story, "scenes") {
                 self.scene(scene);
             }
+        }
+    }
+
+    /// Bind the records of evidence an entity or a relation cites, and note them as cited.
+    fn cite<'n>(&mut self, node: &'n Node, cited: &mut Vec<&'n str>) {
+        for record in list(node, "evidence") {
+            self.bind(record, &[Kind::Evidence], "evidence");
+            if let Some(scalar) = record.scalar() {
+                cited.push(scalar.value.as_str());
+            }
+        }
+    }
+
+    /// Warn of each record of evidence that no entity and no relation cites (`LCL-R046`).
+    fn uncited(&mut self, root: &Node, cited: &[&str]) {
+        for record in list(root, "evidence") {
+            let Some((id, span)) = text(record, "id") else {
+                continue;
+            };
+            if cited.contains(&id) || self.duplicated.contains(&id) {
+                continue;
+            }
+            self.diagnostics.push(Diagnostic::new(
+                "LCL-R046",
+                Severity::Warning,
+                span,
+                format!(
+                    "No entity and no relation cites the evidence `{id}`. Name it in the `evidence` of what it backs, or remove it."
+                ),
+            ));
         }
     }
 

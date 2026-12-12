@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use crate::diagnostic::Diagnostic;
 use crate::library::{self, Imported};
+use crate::schema::definition::CLAIMS;
 use crate::schema::nearest;
 use crate::span::Span;
 use crate::story::{successors, walk};
@@ -32,6 +33,7 @@ pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
 /// Check as [`check`] does, with the libraries of the author's own already read.
 pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
+    claims(&tree.root, &mut diagnostics);
     signals(&tree.root, &mut diagnostics);
     for view in list(&tree.root, "views") {
         groups(view, &mut diagnostics);
@@ -45,6 +47,39 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
         states(scenes, &entities, &mut diagnostics);
     }
     diagnostics
+}
+
+/// Report each record of evidence whose class claims more than its kind can show
+/// (`LCL-V016`, decision record 32).
+fn claims(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    for record in list(root, "evidence") {
+        let (Some(kind), Some(claim)) = (text(record, "kind"), text(record, "claim")) else {
+            continue;
+        };
+        let classes = crate::evidence::classes(kind);
+        if classes.is_empty() || classes.contains(&claim) || !CLAIMS.contains(&claim) {
+            continue;
+        }
+        let Some(node) = record.get("claim") else {
+            continue;
+        };
+        let why = match (kind, claim) {
+            ("interface", "source-backed") => {
+                " An interface description is written by hand and states what is intended, not what the code does."
+            }
+            (_, "test-backed") => {
+                " Only a test that asserts the claim and passed in a recorded run backs it."
+            }
+            (_, "source-backed") => " Only a symbol of the source backs a claim as source-backed.",
+            _ => " Only a written page of the repository documents a claim.",
+        };
+        let list = classes.join("`, `");
+        diagnostics.push(Diagnostic::error(
+            "LCL-V016",
+            node.span,
+            format!("Evidence of the kind `{kind}` cannot be `{claim}`.{why} It takes `{list}`."),
+        ));
+    }
 }
 
 fn list<'a>(node: &'a Node, key: &str) -> &'a [Node] {
