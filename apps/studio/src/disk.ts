@@ -2,6 +2,7 @@
 // names the version the studio last saw, so the polling of every 1.5 seconds costs nothing when
 // neither the file nor a file it reads, such as the Mermaid file of a view, has changed.
 import { documentAddress } from "./address.ts";
+import type { SaveResult } from "./save.ts";
 
 /** What a read of the document gives. */
 export type Read =
@@ -48,4 +49,32 @@ export async function readDocument(fetcher: typeof fetch, root: string, path: st
   }
   const read = (await response.json()) as { text: string; digest: string; version?: string; files?: string[]; texts?: Record<string, string> };
   return { kind: "document", text: read.text, digest: read.digest, version: read.version ?? read.digest, files: read.files ?? [], texts: read.texts ?? {} };
+}
+
+/**
+ * Write the document at `path` through `serve`, naming the digest the studio last read or
+ * wrote, as design 10, decision 7 asks: a `PUT` of `{"text"}` with the studio's header.
+ *
+ * @example
+ * await saveDocument(fetch, "/abc/", "payment.lcl", "lcl: 1.0\n…", "43-…"); // { kind: "saved", digest: "44-…" }
+ */
+export async function saveDocument(fetcher: typeof fetch, root: string, path: string, text: string, digest: string): Promise<SaveResult> {
+  let response: Response;
+  try {
+    response = await fetcher(documentAddress(root, path), {
+      method: "PUT",
+      headers: { "X-Lonely-Chart": "1", "Content-Type": "application/json", "If-Match": digest },
+      body: JSON.stringify({ text }),
+      cache: "no-store",
+    });
+  } catch {
+    return { kind: "failed", message: "The studio cannot reach lonely-chart serve. Start it again; the studio saves when it answers." };
+  }
+  if (response.ok) return { kind: "saved", digest: ((await response.json()) as { digest: string }).digest };
+  const said = (await response.text()).trim();
+  if (response.status === 412) {
+    const stale = JSON.parse(said) as { message: string; digest: string };
+    return { kind: "conflict", digest: stale.digest, message: stale.message };
+  }
+  return { kind: "failed", message: said || `lonely-chart serve answered ${response.status}.` };
 }
