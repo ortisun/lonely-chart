@@ -1,0 +1,5 @@
+flowchart LR
+  api-server[API server]
+  api --> etcd
+  Etcd --> store[Store]
+  store --> аpi

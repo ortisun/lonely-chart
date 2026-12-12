@@ -1,7 +1,9 @@
 //! The examples of `docs/reference/diagnostics.md` are run: under each code of a built pass,
 //! every `yaml` block is compiled, and what the compiler reports must equal the `text` block
 //! that follows it. A page whose examples drift from the compiler fails this test. Each
-//! example is compiled as a document alone in an empty folder, so a path names no file.
+//! example is compiled as a document alone in an empty folder, so a path names no file,
+//! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
+//! the example names.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -15,6 +17,25 @@ struct Empty;
 impl Package for Empty {
     fn contains(&self, _path: &str) -> bool {
         false
+    }
+}
+
+/// The folder of an example that follows an `mmd` block: every `.mmd` path is that text.
+struct Mermaid<'a>(&'a str);
+
+impl Package for Mermaid<'_> {
+    fn contains(&self, path: &str) -> bool {
+        Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("mmd"))
+    }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        if self.contains(path) {
+            lcl::resolution::Text::of(self.0.as_bytes(), limit)
+        } else {
+            lcl::resolution::Text::NotGiven
+        }
     }
 }
 
@@ -94,7 +115,7 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
     let found = blocks(&page);
     let mut checked = 0;
     let mut failures = String::new();
-    for pair in found.windows(2) {
+    for (at, pair) in found.windows(2).enumerate() {
         let [
             (code, language, source),
             (next_code, next_language, expected),
@@ -102,6 +123,13 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
         else {
             continue;
         };
+        let mermaid = at
+            .checked_sub(1)
+            .and_then(|before| found.get(before))
+            .filter(|(before_code, before_language, _)| {
+                before_code == code && before_language == "mmd"
+            })
+            .map(|(_, _, text)| text.as_str());
         if code.is_empty() || language != "yaml" || next_language != "text" || code != next_code {
             continue;
         }
@@ -109,7 +137,10 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             continue;
         }
         let index = LineIndex::new(source);
-        let diagnostics = lcl::check_in(source, &Empty);
+        let diagnostics = match mermaid {
+            Some(text) => lcl::check_in(source, &Mermaid(text)),
+            None => lcl::check_in(source, &Empty),
+        };
         let actual: String = diagnostics
             .iter()
             .map(|d| show(source, &index, d))

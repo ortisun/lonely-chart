@@ -163,3 +163,36 @@ fn renaming_an_alias_changes_the_import_and_every_component_named_with_it() {
     assert!(applied.source.contains("component: wire.packet}"));
     assert!(applied.diagnostics.is_empty(), "{:?}", applied.diagnostics);
 }
+
+/// A package that knows its paths and gives no text, as a browser that listed the files of a
+/// folder without reading them.
+struct Listed(&'static [&'static str]);
+
+impl lcl::resolution::Package for Listed {
+    fn contains(&self, path: &str) -> bool {
+        self.0.contains(&path)
+    }
+}
+
+#[test]
+fn a_mermaid_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning() {
+    let source = "lcl: 1.0\ndocument: {id: x, title: y}\nmodel:\n  entities:\n    - {id: ask, title: Ask}\nviews:\n  - id: flow\n    kind: mermaid\n    source: flow.mmd\n    appearances:\n      - {entity: ask, node: ask}\nstories:\n  - id: main\n    scenes:\n      - id: one\n        view: flow\n        actions:\n          - reveal: ask\n";
+    let compilation = lcl::compile_in(source, &Listed(&["flow.mmd"]));
+    let found: Vec<(&str, lcl::diagnostic::Severity)> = compilation
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.severity))
+        .collect();
+    assert_eq!(found, [("LCL-R042", lcl::diagnostic::Severity::Warning)]);
+    assert_eq!(
+        compilation.diagnostics[0].message,
+        "The Mermaid file `flow.mmd` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `node` and `edge` are not checked. `lonely-chart validate` reads it."
+    );
+    let plan = compilation.plan.expect("a warning leaves the plan");
+    let names: Vec<&str> = plan.views[0]
+        .appearances
+        .iter()
+        .map(|a| a.name.as_str())
+        .collect();
+    assert_eq!(names, ["~unread", "ask"]);
+}

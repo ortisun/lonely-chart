@@ -130,6 +130,25 @@ pub struct Places {
 /// ```
 #[must_use]
 pub fn arrange(sizes: &[[i64; 2]], edges: &[(usize, usize)], direction: Direction) -> Places {
+    arrange_spaced(sizes, edges, direction, LAYER_GAP)
+}
+
+/// Lays out boxes as [`arrange`] does, with `gap` scene units between two layers in place of
+/// [`LAYER_GAP`]: a Mermaid flowchart whose edges carry labels needs room for them between the
+/// layers (design 23).
+///
+/// ```
+/// use lcl::layout::{arrange_spaced, Direction};
+/// let places = arrange_spaced(&[[200, 80], [200, 80]], &[(0, 1)], Direction::Right, 160);
+/// assert_eq!(places.at, vec![[0, 0], [360, 0]]);
+/// ```
+#[must_use]
+pub fn arrange_spaced(
+    sizes: &[[i64; 2]],
+    edges: &[(usize, usize)],
+    direction: Direction,
+    gap: i64,
+) -> Places {
     let n = sizes.len();
     let given = edges.len();
     // The edges kept, each with its index among those given.
@@ -166,7 +185,7 @@ pub fn arrange(sizes: &[[i64; 2]], edges: &[(usize, usize)], direction: Directio
             .map(|&(e, (from, to))| (e, (local[from], local[to])))
             .unzip();
         let part_sizes: Vec<[i64; 2]> = part.iter().map(|&v| flowed[v]).collect();
-        let (places, part_routes, [along, depth]) = layered(&part_sizes, &part_edges);
+        let (places, part_routes, [along, depth]) = layered(&part_sizes, &part_edges, gap);
         let start = if along_end == 0 {
             0
         } else {
@@ -272,7 +291,7 @@ type Part = (Vec<[i64; 2]>, Vec<Vec<[i64; 2]>>, [i64; 2]);
 
 /// The layered layout of one part: the places of its boxes on the flow's axes, the route of
 /// each of its edges on the same axes, and its extent.
-fn layered(sizes: &[[i64; 2]], given: &[(usize, usize)]) -> Part {
+fn layered(sizes: &[[i64; 2]], given: &[(usize, usize)], gap: i64) -> Part {
     let n = sizes.len();
     let edges = acyclic(n, given);
     let layer = layers(n, &edges);
@@ -323,7 +342,7 @@ fn layered(sizes: &[[i64; 2]], given: &[(usize, usize)]) -> Part {
     }
     let mut top = vec![0; depth_of_layers];
     for l in 1..depth_of_layers {
-        top[l] = top[l - 1] + band[l - 1] + LAYER_GAP;
+        top[l] = top[l - 1] + band[l - 1] + gap;
     }
     let depth = top.last().copied().unwrap_or(0) + band.last().copied().unwrap_or(0);
 

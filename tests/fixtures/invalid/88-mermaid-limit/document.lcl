@@ -1,0 +1,8 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+views:
+  # A label of more than 500 characters.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd

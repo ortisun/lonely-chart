@@ -102,7 +102,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 20 files: 0 errors, 11 warnings, 6 info.\n"),
+        text.ends_with("Checked 23 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -1344,6 +1344,38 @@ fn build_package_refuses_a_source_that_is_a_symbolic_link() {
     let source = folder.join("diagrams/payment.mmd");
     std::fs::remove_file(&source).unwrap();
     std::os::unix::fs::symlink(&outside, &source).unwrap();
+    // The compiler reads the Mermaid file before the bundle is packed, and follows no link.
+    let output = run(&["build", "--package", document.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).contains("error[LCL-R033]"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(
+        stdout(&output).contains("is a symbolic link"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!folder.join("document.lcpkg").exists());
+}
+
+#[test]
+fn build_package_refuses_an_image_that_is_a_symbolic_link() {
+    // The compiler does not read an image, so the writer of the bundle is the one that
+    // refuses its link.
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bundle-image-link");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("screens")).unwrap();
+    let outside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bundle-image-secret.png");
+    std::fs::write(&outside, b"not an image").unwrap();
+    std::os::unix::fs::symlink(&outside, folder.join("screens/login.png")).unwrap();
+    let document = folder.join("document.lcl");
+    std::fs::write(
+        &document,
+        "lcl: 1.0\ndocument: {id: screens, title: Screens, language: en}\n\nviews:\n  - id: login\n    kind: image\n    source: screens/login.png\n",
+    )
+    .unwrap();
     let output = run(&["build", "--package", document.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
     assert!(

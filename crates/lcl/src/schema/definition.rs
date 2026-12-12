@@ -254,12 +254,17 @@ pub static MERMAID: ObjectSchema = ObjectSchema {
     ],
 };
 
+/// An appearance of a Mermaid view binds one part of its file (design 23): `node` names a
+/// node of a flowchart or a participant of a sequence diagram, `edge` an edge or a message by
+/// its address `from>to` or `from>to#n`. `id` names a part that shows no entity or relation.
 pub static MERMAID_APPEARANCE: ObjectSchema = ObjectSchema {
     name: "appearance",
     fields: &[
         optional("entity", Type::Reference),
         optional("relation", Type::Reference),
+        optional("id", Type::Identifier),
         optional("node", Type::Text),
+        optional("edge", Type::Text),
     ],
 };
 

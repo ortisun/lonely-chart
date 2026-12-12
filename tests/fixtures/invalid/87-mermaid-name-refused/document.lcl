@@ -1,0 +1,9 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+views:
+  # A name with a hyphen, two names that differ only in case, and one that starts with a
+  # Cyrillic letter that looks like a Latin a.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd

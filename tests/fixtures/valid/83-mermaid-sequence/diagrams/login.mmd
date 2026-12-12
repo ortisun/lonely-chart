@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  actor you as You
+  participant app as App
+  participant auth as Sign-in service
+  you->>app: Open the app
+  app->>auth: Check the session
+  auth-->>app: No session
+  app->>app: Show the sign-in page
+  Note over app,auth: The password never reaches the app's server.
+  you->>auth: Sign in
+  auth-->>app: A session
+  app-)you: Welcome
+  auth-xapp: The old session ends

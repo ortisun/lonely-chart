@@ -1,0 +1,8 @@
+lcl: 1.0
+document: {id: a-flow, title: A flow, language: en}
+
+views:
+  # The bracket of the first node is never closed.
+  - id: flow
+    kind: mermaid
+    source: diagrams/flow.mmd

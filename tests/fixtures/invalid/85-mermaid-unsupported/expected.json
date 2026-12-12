@@ -1,0 +1,53 @@
+{
+  "summary": "A subgraph, an invisible link and a Gantt chart are outside what a Mermaid view draws: each is an error with its line, never a silent omission.",
+  "diagnostics": [
+    {
+      "code": "LCL-R034",
+      "severity": "error",
+      "message": "Line 2 of `diagrams/flow.mmd` uses a subgraph: the player does not lay out the groups of a Mermaid file yet; draw the nodes without it.",
+      "span": {
+        "start": {
+          "line": 8,
+          "column": 13
+        },
+        "end": {
+          "line": 8,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    },
+    {
+      "code": "LCL-R034",
+      "severity": "error",
+      "message": "Line 5 of `diagrams/flow.mmd` uses an invisible link `~~~`.",
+      "span": {
+        "start": {
+          "line": 8,
+          "column": 13
+        },
+        "end": {
+          "line": 8,
+          "column": 30
+        },
+        "text": "diagrams/flow.mmd"
+      }
+    },
+    {
+      "code": "LCL-R034",
+      "severity": "error",
+      "message": "Line 1 of `diagrams/plan.mmd` uses a `gantt` diagram: the reader draws flowcharts and sequence diagrams.",
+      "span": {
+        "start": {
+          "line": 11,
+          "column": 13
+        },
+        "end": {
+          "line": 11,
+          "column": 30
+        },
+        "text": "diagrams/plan.mmd"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+lcl: 1.0
+document: {id: signing-in, title: How you sign in, language: en}
+
+model:
+  entities:
+    - {id: you, title: You}
+    - {id: app, title: App}
+    - {id: sign-in, title: Sign-in service}
+  relations:
+    - {id: asks, from: app, to: sign-in}
+    - {id: grants, from: sign-in, to: app}
+
+views:
+  # The parts named here start hidden. The note and the messages not named are the backdrop:
+  # a message is drawn once both its participants are.
+  - id: login
+    kind: mermaid
+    source: diagrams/login.mmd
+    appearances:
+      - {entity: you, node: you}
+      - {entity: app, node: app}
+      - {entity: sign-in, node: auth}
+      - {id: opens, edge: "you>app"}
+      - {relation: asks, edge: "app>auth"}
+      - {id: no-session, edge: "auth>app#1"}
+      - {id: shows-the-page, edge: "app>app"}
+  - id: answer
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: the-answer, shape: text, at: [460, 490], size: [1000, 100], text: "The sign-in service checks it, never the app"}
+
+stories:
+  - id: main
+    audience: user
+    objectives:
+      - id: who-checks
+        statement: Say which service checks the password.
+    scenes:
+      - id: the-messages
+        view: login
+        covers: [who-checks]
+        actions:
+          - reveal: [you, app, sign-in]
+          - reveal: opens
+          - reveal: [asks, no-session, shows-the-page]
+          - spotlight: sign-in
+      - id: who-checks-it
+        covers: [who-checks]
+        actions:
+          - transition: {to: answer, effect: crossfade, duration: 800ms}
+          - reveal: the-answer

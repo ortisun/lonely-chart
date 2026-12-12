@@ -1,0 +1,49 @@
+lcl: 1.0
+document: {id: an-order, title: How an order is paid, language: en}
+
+model:
+  entities:
+    - {id: cart, title: Cart}
+    - {id: payment, title: Payment}
+  relations:
+    - {id: pays, from: cart, to: payment}
+
+views:
+  # The Mermaid file draws the order; the document names the parts it tells.
+  - id: order
+    kind: mermaid
+    source: diagrams/order.mmd
+    appearances:
+      - {entity: cart, node: cart}
+      - {entity: payment, node: pay}
+      - {id: stock-check, node: check}
+      - {id: paid, edge: "check>pay"}
+  # The same two entities on a canvas: a morph carries them from the flowchart and back.
+  - id: summary
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: cart, shape: rectangle, at: [460, 490], size: [400, 100], text: Cart}
+      - {entity: payment, shape: rectangle, at: [1060, 490], size: [400, 100], text: Payment}
+      - {relation: pays, connector: straight}
+
+stories:
+  - id: main
+    audience: shopper
+    objectives:
+      - id: follow-the-order
+        statement: Say what happens between the cart and the payment.
+    scenes:
+      - id: the-steps
+        view: order
+        covers: [follow-the-order]
+        actions:
+          - reveal: [cart, stock-check]
+          - reveal: [paid, payment]
+          - spotlight: stock-check
+      - id: in-short
+        covers: [follow-the-order]
+        actions:
+          - transition: {to: summary, effect: morph, duration: 1s}
+          - reveal: pays
+          - transition: {to: order, effect: morph, duration: 1s}

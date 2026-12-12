@@ -1,0 +1,4 @@
+{
+  "summary": "A Mermaid sequence diagram draws a view: participants are entities, a message may draw a relation, `a>b#1` names the first of two messages between the same participants, and a backdrop message is drawn once both its participants are.",
+  "diagnostics": []
+}

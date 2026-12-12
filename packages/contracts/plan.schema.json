@@ -66,6 +66,17 @@
           "description": "The name a reference gives it after the view's identifier and a slash: its own `id`,\notherwise its entity, otherwise its relation.",
           "type": "string"
         },
+        "part": {
+          "description": "The part of a Mermaid file it draws (design 23). Absent for every appearance of a\ncanvas or an image view.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagramPart"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "placed": {
           "description": "Where automatic layout put it, for a box of a canvas view that writes no `at`\n(design 8). Absent for every other appearance, so `properties` keeps only what the\ndocument wrote.",
           "anyOf": [
@@ -204,6 +215,77 @@
       },
       "required": [
         "name"
+      ]
+    },
+    "DiagramPart": {
+      "description": "The part of a Mermaid file an appearance draws (design 23): what it is, its address in\nthe file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in\n[`Appearance::route`] for a link.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "Its address in the file: the name of a node or a participant, `from>to` or\n`from>to#n` for an edge or a message, `note-n` for the n-th note.",
+          "type": "string"
+        },
+        "backdrop": {
+          "description": "True for a part no appearance of the document names: it is drawn from the first frame\nof its view, and no action reaches it. A part the document names starts hidden, as\nany appearance does, until a scene reveals it.",
+          "type": "boolean"
+        },
+        "head": {
+          "description": "For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "joins": {
+          "description": "For a link, the names of the two appearances of this view it joins, from and to.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "kind": {
+          "description": "`node`, `edge`, `participant`, `message` or `note`.",
+          "type": "string"
+        },
+        "lifeline": {
+          "description": "For a participant, the length of its lifeline under its box, in scene units.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "line": {
+          "description": "For a link, how its line is drawn: `solid`, `dashed` or `thick`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shape": {
+          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The text it shows: its label in the file, cleaned, otherwise its name. Absent for a\nlink with no label.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "address",
+        "backdrop"
       ]
     },
     "Document": {
@@ -844,7 +926,7 @@
       "type": "object",
       "properties": {
         "appearances": {
-          "description": "The appearances of the view, in the order written, which is the order they are drawn.",
+          "description": "The appearances of the view, in the order written, which is the order they are drawn.\nA Mermaid view lists the parts of its file instead (design 23): its boxes, then its\nlinks, each either an appearance the document wrote or a part of the backdrop.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Appearance"
@@ -864,6 +946,19 @@
           "additionalProperties": {
             "$ref": "#/$defs/PropertyValue"
           }
+        },
+        "size": {
+          "description": "The size a Mermaid view takes when its diagram needs more room than 1920 by 1080, in\nscene units, sixteen by nine. Absent for every other view, which is 1920 by 1080 or the\n`size` it writes.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxItems": 2,
+          "minItems": 2
         }
       },
       "required": [
