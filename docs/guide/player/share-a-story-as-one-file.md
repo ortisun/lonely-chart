@@ -66,6 +66,25 @@ titles, labels and notes, so send it only where that text may go.
 The file keeps playing after lonely-chart changes, because it carries its own player. To
 give someone a later version of the story, build again and send the new file.
 
+The file also carries, in a comment at its end, the license notice of lonely-chart and of the
+third-party code inside its player, today the color module of D3, `d3-color`, under the ISC
+license. Those licenses ask that every copy keep the notice, so send the file whole. A person
+who opens the source of the page reads it:
+
+```text
+lonely-chart (MIT)
+
+MIT License
+...
+
+Third-party software in this file, with its license:
+
+d3-color 3.1.1 (ISC)
+
+Copyright 2010-2026 Mike Bostock
+...
+```
+
 ## What the page may do
 
 The page carries a content security policy that allows its own script and its own style
@@ -109,6 +128,7 @@ the page as data that the browser never runs, with every `<` written as `\u003c`
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The file carries the license notices of the product and of `d3-color`, which it had carried with no notice. |
 | 2026-12-11 | The file explores entities, as the player does. |
 | 2026-12-11 | The file takes no dropped plan; the page of `pnpm player` does. |
 | 2026-12-11 | The file carries the keyboard cursor of the canvas, as the player does. |

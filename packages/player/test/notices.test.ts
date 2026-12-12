@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { describe, expect, test } from "vitest";
+
+import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+
+const repository = resolve(import.meta.dirname, "../../..");
+
+describe("the notices of what a built page bundles", () => {
+  test("finds the package of each bundled module, scoped or not, inside the store of pnpm", () => {
+    const ids = [
+      "/r/node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color/src/color.js",
+      "/r/node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color/src/math.js",
+      "/r/node_modules/.pnpm/@mathjax+src@4.1.3/node_modules/@mathjax/src/mjs/core/Tree.js",
+      "/r/packages/visual-runtime/src/index.ts",
+      "\0virtual:golden-stories",
+    ];
+    expect(bundledPackages(ids)).toEqual([
+      "/r/node_modules/.pnpm/@mathjax+src@4.1.3/node_modules/@mathjax/src",
+      "/r/node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color",
+    ]);
+  });
+
+  test("reads the name, version, license and license text of a package", () => {
+    const notice = readNotice(resolve(repository, "node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color"));
+    expect(notice).toMatchObject({ name: "d3-color", version: "3.1.1", license: "ISC" });
+    expect(notice.text).toContain("Copyright");
+  });
+
+  test("refuses a package that gives no license file, so that nothing ships without its notice", () => {
+    expect(() => readNotice(resolve(repository, "packages/player/test"))).toThrow("has no license file");
+  });
+
+  test("gives a recorded package without a license file the text of the package it names", () => {
+    const store = resolve(repository, "node_modules/.pnpm");
+    const font = resolve(store, "@mathjax+mathjax-newcm-font@4.1.3/node_modules/@mathjax/mathjax-newcm-font");
+    const mathjax = resolve(store, "@mathjax+src@4.1.3/node_modules/@mathjax/src");
+    const notice = readNotice(font, [font, mathjax]);
+    expect(notice).toMatchObject({ name: "@mathjax/mathjax-newcm-font", license: "Apache-2.0" });
+    expect(notice.text).toContain("carries no license file");
+    expect(notice.text).toContain("Apache License");
+    expect(() => readNotice(font, [font])).toThrow("has no license file");
+  });
+
+  test("writes one notice for each package, the product first, as the body of an HTML comment", () => {
+    const product = { name: "lonely-chart", version: "", license: "MIT", text: "MIT License, Copyright P" };
+    const comment = noticesComment(product, [
+      { name: "z-lib", version: "1.0.0", license: "MIT", text: "Copyright Z" },
+      { name: "a-lib", version: "2.0.0", license: "ISC", text: "Copyright A" },
+    ]);
+    expect(comment.startsWith("lonely-chart (MIT)\n\nMIT License, Copyright P")).toBe(true);
+    expect(comment.indexOf("a-lib 2.0.0 (ISC)")).toBeLessThan(comment.indexOf("z-lib 1.0.0 (MIT)"));
+    expect(comment).toContain("Copyright A");
+    expect(noticesComment(product, [])).toBe("lonely-chart (MIT)\n\nMIT License, Copyright P");
+    expect(() => noticesComment(product, [{ name: "x", version: "1", license: "MIT", text: "a --> b" }])).toThrow("would end the comment");
+  });
+
+  test("are in the offline file that build --html writes, for the product and for every bundled package", () => {
+    const template = readFileSync(resolve(repository, "apps/cli/assets/offline-player.html"), "utf8");
+    expect(template).toContain("lonely-chart (MIT)\n\nMIT License");
+    expect(template).toContain("d3-color 3.1.1 (ISC)");
+    expect(template).toContain("Copyright 2010-2026 Mike Bostock");
+  });
+});

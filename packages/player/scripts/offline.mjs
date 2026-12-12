@@ -7,6 +7,8 @@ import { resolve } from "node:path";
 
 import { build } from "vite";
 
+import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+
 import { offlineTemplate } from "../src/offline.ts";
 
 const player = resolve(import.meta.dirname, "..");
@@ -35,7 +37,11 @@ if (scripts.length !== 1 || styles.length !== 1 || others.length !== 0) {
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
 const script = scripts[0].code.trimEnd();
 const style = String(styles[0].source).trimEnd();
-const template = offlineTemplate({ script, style, scriptHash: sha256(script), styleHash: sha256(style) });
+// The notices of the product and of every package the player bundles (decision record 9).
+const repository = resolve(player, "../..");
+const folders = bundledPackages(scripts[0].moduleIds);
+const notices = noticesComment(readNotice(repository), folders.map((folder) => readNotice(folder, folders)));
+const template = offlineTemplate({ script, style, scriptHash: sha256(script), styleHash: sha256(style), notices });
 
 if (process.argv.includes("--check")) {
   const committed = await readFile(target, "utf8").catch(() => "");

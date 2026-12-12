@@ -9,6 +9,8 @@ export interface BuiltShowroom {
   readonly style: string;
   readonly scriptHash: string;
   readonly styleHash: string;
+  /** The notices of the product and of what the showroom bundles, carried in an HTML comment. */
+  readonly notices?: string;
 }
 
 /**
@@ -50,6 +52,7 @@ export function showroomFile(built: BuiltShowroom): string {
     '<div id="app" class="sr-page"></div>',
     `<script type="module">${built.script}</script>`,
     "</body>",
+    ...(built.notices ? [`<!--\n${built.notices}\n-->`] : []),
     "</html>",
     "",
   ].join("\n");

@@ -56,7 +56,7 @@ repository. Any other path answers 404.
 | | |
 |---|---|
 | **What it is** | `<name>.html`, written by [`lonely-chart build --html`](commands.md#build): the player and one plan in one page |
-| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">` |
+| **Holds** | The title of the document in `<title>`; the plan in `<script id="lc-plan" type="application/json">`, with every `<` written as `\u003c`; the player's style sheet in `<style>` and its script in `<script type="module">`; after the body, an HTML comment with the license notice of lonely-chart and of every third-party package whose code the player bundles, today `d3-color` under ISC ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)) |
 | **Policy** | `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; base-uri 'none'; form-action 'none'`: the page's own script and style sheet, by their hash, and nothing else |
 | **Default** | Plays the plan it holds; `?plan=` is ignored, **Open a plan** is not offered, and a file dropped on it is left to the browser |
 | **Limits** | Makes no request. Tried in Chrome 158 only |
@@ -244,7 +244,7 @@ repository (ignored by git), which opens from the disk with no server and no net
 |---|---|
 | **Command** | `pnpm showroom`, which runs `packages/player/scripts/showroom.mjs`; `make check` runs it too |
 | **Writes** | `showroom.html` at the root of the repository, about 11 MiB, most of it MathJax and its fonts |
-| **Holds** | One script, with MathJax and every font of it, one style sheet, every asset as a data address, and the golden presentations compiled when it was written |
+| **Holds** | One script, with MathJax and every font of it, one style sheet, every asset as a data address, the golden presentations compiled when it was written, and an HTML comment with the license notice of lonely-chart and of the 14 third-party packages it bundles: MathJax and its font under Apache-2.0, `d3-ease` under BSD-3-Clause, and eleven D3 modules under ISC |
 | **Policy** | `default-src 'none'`; the script and the style element only by their SHA-256 hashes; style attributes, for the swatches of the themes; pictures only as `data:` addresses. The page fetches nothing |
 | **Speed** | In Chrome on an Apple M3 Max, served alone: the first content painted in 152 to 192 ms and the page loaded in 269 to 394 ms over five loads; a recorded tile plays at the rate of the screen, a 95th percentile of 9.2 ms between frames at 120 Hz ([the note](../verification/2026-12-11-the-offline-showroom.md)) |
 | **Limits** | It shows the product as it was when it was written: run the command again after a change. **Open the story** plays the story inside the file; it has no address `?plan=` |
@@ -512,7 +512,22 @@ The module `offline.ts` of the same package gives the form of the offline file:
 |---|---|---|
 | `EMBEDDED_PLAN` | `"lc-plan"` | The id of the element that holds the plan |
 | `TITLE_MARKER`, `PLAN_MARKER` | `string` | The two markers of the template, `<!--lonely-chart:title-->` and `<!--lonely-chart:plan-->`, each replaced once by the command line |
-| `offlineTemplate` | `(player: BuiltPlayer) => string` | The template around a built script and style sheet and their SHA-256 in base 64. Throws when either would end its element early or holds a marker |
+| `offlineTemplate` | `(player: BuiltPlayer) => string` | The template around a built script and style sheet and their SHA-256 in base 64, with the notices of `player.notices` in an HTML comment after the body. Throws when either would end its element early or holds a marker |
+
+The module `notices.ts` gives the notices that both offline files carry. The build scripts
+call it with the modules the bundler put in the page:
+
+| Item | Signature | What it does |
+|---|---|---|
+| `bundledPackages` | `(moduleIds: readonly string[]) => string[]` | The folders of the packages the bundled modules come from, scoped or not, inside the store of pnpm; the workspace's own modules belong to none |
+| `readNotice` | `(folder: string, others?: readonly string[]) => Notice` | The name, version and license of `package.json` and the text of the license file. Throws when a package has no license file, so that no bundled code ships without its notice |
+| `RECORDED` | `Record<string, { textFrom, note }>` | A package that declares a license but carries no file, and the package of the same page whose license file gives the text: today `@mathjax/mathjax-newcm-font`, given the Apache-2.0 text of `@mathjax/src` with a note that its glyphs come from the New Computer Modern fonts under the GUST Font License |
+| `noticesComment` | `(product: Notice, parts: readonly Notice[]) => string` | The body of the comment: the product's notice first, then each package sorted by name. Throws when a text holds `-->` |
+
+`packages/player/test/notices.test.ts` checks these and reads the notices in the committed
+offline template. `pnpm offline:check` in `make check` refuses a template whose notices no
+longer match what the player bundles, and `pnpm showroom` fails on a bundled package without a
+license file.
 
 ```ts
 const page = offlineTemplate({ script: "run()", style: "p{}", scriptHash: "SCRIPT=", styleHash: "STYLE=" });
@@ -526,6 +541,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The offline file and the offline showroom carry the license notice of the product and of every bundled package; the offline file had carried `d3-color` with no notice. |
 | 2026-12-11 | The showroom records the tiles that come near one per task, and the speed of the offline file is stated ([the note](../verification/2026-12-11-the-offline-showroom.md)). |
 | 2026-12-11 | The showroom is at `/` and is also one offline file, `pnpm showroom`; the player of a story moved to `/play.html`, and `/?plan=` goes on to it. |
 | 2026-12-11 | The showroom: its address, sections, controls, parts and the tests that keep it complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
