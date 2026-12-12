@@ -113,6 +113,12 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     the removal with the editor's `keepValid`, which undoes an edit that adds an error and
     gives the compiler's message, so the canvas and the compiler can never disagree on what
     is whole (`apps/studio/src/delete.ts`).
+*   **What is put on the canvas is seen on the canvas.** A view draws one node for one
+    entity, because the runtime keys a node by its entity so that a morph can follow it; a
+    copy that would be a second node of the same entity in one view is a new entity instead.
+    A scene shows only what it reveals, so a paste ends the scene on screen with a `reveal`
+    of the copies; the storyboard is where the moment of an entrance is chosen
+    (`apps/studio/src/clipboard.ts`).
 
     ```mermaid
     flowchart LR
@@ -165,8 +171,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
-*   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns and
-    deletes; duplicating, snapping and guides, connecting and the other tools, then the inspector, the storyboard
+*   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
+    deletes, copies and pastes; grouping, snapping and guides, connecting and the other tools, then the inspector, the storyboard
     and the asset drawer, are the next build steps of design 10.
 
 ## Related pages
@@ -182,6 +188,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The rule that what is put on the canvas is seen on the canvas |
 | 2026-12-12 | The rule that the canvas never leaves the document broken, with `keepValid` |
 | 2026-12-12 | The round handle writes `rotate`, and removes it at 0 degrees |
 | 2026-12-12 | A handle writes the size by the same rule as a drag, and is drawn only where it can resize |

@@ -564,6 +564,64 @@ describe("the move", () => {
     expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
   });
 
+  const chord = async (key: string) =>
+    act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+
+  test("Ctrl D duplicates the box selected, moved by 20 units, and selects the copy", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    await chord("d");
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver-2, shape: rectangle, at: [1260, 500], size: [360, 120], text: Receiver}");
+    expect(said()).toBe("Duplicated Receiver as receiver-2.");
+    expect(codeView().state.doc.toString()).toContain("          - reveal: receiver-2\n");
+    const cursor = codeView().state.selection.main;
+    expect(codeView().state.doc.sliceString(cursor.from, cursor.to)).toBe("{entity: receiver-2, shape: rectangle, at: [1260, 500], size: [360, 120], text: Receiver}");
+    expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(1);
+    expect(host.querySelector("[data-key='receiver-2']")).not.toBeNull();
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("Ctrl C then Ctrl V pastes a copy, each paste 20 units further; Ctrl X cuts", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await chord("v");
+    await settle();
+    expect(said()).toBe("Nothing is copied yet. Select boxes on the canvas and press Ctrl C.");
+    await press("receiver", 0, 0);
+    await settle();
+    await chord("c");
+    await settle();
+    expect(said()).toBe("Copied Receiver.");
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    await chord("v");
+    await settle();
+    await chord("v");
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("{entity: receiver-2, shape: rectangle, at: [1260, 500], size: [360, 120], text: Receiver}");
+    expect(text).toContain("{entity: receiver-3, shape: rectangle, at: [1280, 520], size: [360, 120], text: Receiver}");
+    expect(text).toContain("    - id: receiver-3\n");
+    expect(said()).toBe("Pasted Receiver as receiver-3.");
+    // A cut copies, then removes the box and its connector.
+    await press("sender", 0, 0);
+    await settle();
+    await chord("x");
+    await settle();
+    expect(said()).toBe("Cut Sender → network and its connector.");
+    expect(codeView().state.doc.toString()).not.toContain("{entity: sender, shape");
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

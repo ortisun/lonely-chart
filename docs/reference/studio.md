@@ -234,6 +234,33 @@ compiler's message. Otherwise it says "Deleted <titles>." with "and its connecto
 <n> connectors" when connectors went too. A part of a Mermaid view is refused, since its
 source draws it.
 
+## The copy and the paste
+
+While the canvas has the focus, Ctrl or Cmd with **C**, **X**, **V** and **D** copy, cut,
+paste and duplicate (`apps/studio/src/clipboard.ts`, tested by
+`apps/studio/test/clipboard.test.ts` and `apps/studio/test/shell.test.tsx`). A copy takes
+boxes, never a connector or a group alone, and holds the text of each appearance as the
+document writes it and of the entity it shows; the text of the appearances also goes to the
+system's clipboard, for the code or another program.
+
+| Keys | What happens |
+|---|---|
+| Ctrl C | Copies what is selected. "Copied <titles>." |
+| Ctrl X | Copies it, then deletes it as Delete does. "Cut <titles>." |
+| Ctrl V | Pastes the last copy into the view on screen, each paste `PASTE_OFFSET` (20) units further right and down than the one before. "Pasted <titles> as <names>." |
+| Ctrl D | Pastes a copy of what is selected 20 units away at once, without changing the copy held. "Duplicated <titles> as <names>." |
+
+A view draws one node for one entity, so a pasted box shows the same entity when the view
+on screen does not show it yet, which carries a box to another view with a cut and a paste.
+Otherwise, and always for a duplicate, it shows a new entity: the entity's item is copied to
+the end of `model/entities` with a fresh id, the smallest free `<id>-2`, `<id>-3`, and the
+same title. A box with only an `id` takes a fresh `id`. The copies are added at the end of
+the view, so they are drawn over the rest, and one `reveal` of them ends the scene on
+screen, because a scene shows only what it reveals and the canvas shows its end. The whole
+paste is one transaction with `keepValid`, one entry of the history, origin `canvas`; the
+copies are selected and the code shows the first. The reveal may bring a warning, such as
+[`LCL-D004`](diagnostics.md#lcl-d004-a-scene-shows-too-many-new-things) when the scene then reveals more than seven things.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -270,6 +297,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | The arrows, Shift and the arrows | On the canvas, with a selection | Move it by 1 scene unit, or by 10 |
 | Escape | On the canvas | Lets go of what is selected; with nothing selected, lets the next Tab leave the canvas |
 | Delete, Backspace | On the canvas, with a selection | Delete it, with the connectors that join a box |
+| Ctrl C, Ctrl X, Ctrl D, Cmd on a Mac | On the canvas, with a selection | Copy it, cut it, duplicate it |
+| Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -283,9 +312,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes, turns and deletes; duplicating, copy and paste,
-    snapping, guides and the other tools of design 2, decision 3, arrive with the next
-    branches of build step 7.
+*   The canvas selects, moves, resizes, turns, deletes, copies, pastes and duplicates;
+    grouping, connecting, snapping, guides and the other tools of design 2, decision 3,
+    arrive with the next branches of build step 7.
+*   A paste reads only the studio's own copy, not text put on the system's clipboard by
+    another program, and copies no connector between the boxes it copies.
 *   Delete removes appearances, never entities: an entity no view shows stays in the model
     until it is removed in the code.
 *   A turned box is not resized from the canvas.
@@ -300,6 +331,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The copy and the paste: Ctrl C, X, V and D on the canvas |
 | 2026-12-12 | The delete: Delete and Backspace remove appearances and the connectors that join them, refused with the compiler's reason when the document would break |
 | 2026-12-12 | The turn: a round handle turns one box selected, Shift snapping to 15 degrees |
 | 2026-12-12 | The resize: eight handles on one box selected, Shift keeping its proportions |

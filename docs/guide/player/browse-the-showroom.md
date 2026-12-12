@@ -258,6 +258,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The guide of the canvas is renamed for copy and paste. |
 | 2026-12-12 | The state A selection shows the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | The state A selection shows the eight handles of the box ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | The tile The shell shows eleven states, with Moved ([the note](../../verification/2026-12-12-the-move-on-the-canvas.md)). |

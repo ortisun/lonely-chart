@@ -58,9 +58,10 @@ export function deletion(plan: Plan, view: string | null, keys: readonly string[
  *
  * @example
  * spokenDeletion({ operations, names: ["Receiver"], connectors: 1 }); // "Deleted Receiver and its connector."
+ * spokenDeletion({ operations, names: ["Receiver"], connectors: 0 }, "Cut"); // "Cut Receiver."
  */
-export function spokenDeletion(done: Deletion): string {
+export function spokenDeletion(done: Deletion, verb = "Deleted"): string {
   const list = done.names.length === 1 ? (done.names[0] ?? "") : `${done.names.slice(0, -1).join(", ")} and ${done.names.at(-1)}`;
   const joined = done.connectors === 0 ? "" : done.connectors === 1 ? " and its connector" : ` and ${done.connectors} connectors`;
-  return `Deleted ${list}${joined}.`;
+  return `${verb} ${list}${joined}.`;
 }

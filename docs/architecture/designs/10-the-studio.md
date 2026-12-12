@@ -398,3 +398,13 @@ Each is one branch, with its test or fixture first.
     it applies the removal with the editor's new `keepValid` and gives the compiler's own
     message when it would add an error, so one rule, the compiler's, says what is whole; and
     the selection empties after it.
+*   **2026-12-12.** The fifth branch of step 7 is built, duplicate, copy and paste: Ctrl or
+    Cmd with D, C, X and V on the canvas. Decided while building, with the reasons: the
+    runtime keys a node by its entity, so a view shows one node for one entity, and a second
+    appearance of the same entity would never be drawn; a duplicate therefore copies the
+    entity with a fresh id, as IcePanel and Structurizr make a new model element, while a
+    paste into a view that does not show the entity yet shows the same one, so cut and paste
+    carries a box between views; a scene starts empty and shows what it reveals, so a paste
+    ends the scene on screen with one `reveal` of the copies, the storyboard of step 9 being
+    where the moment is chosen; a copy holds the text the document writes, comments of the
+    item aside, so the copy keeps every key; and connectors and groups are not copied alone.
