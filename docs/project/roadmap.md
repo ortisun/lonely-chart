@@ -105,7 +105,7 @@ a verification note, and a spike's code is thrown away or promoted on purpose.
 | Math spike | Can the terms of an equation be addressed and moved? | One derivation step animates with matched terms from a tree to MathJax output. Run on 2026-12-11 with MathJax 4.1.3 in Chrome ([the note](../verification/2026-12-11-the-math-spike.md)): the tree names each term with `\cssId`, MathJax keeps the name on the term, and both terms of d/dx (x² + 3x) = 2x + 3 land exactly on their matches, with no network |
 | License review | Which dependencies and asset sources may the product use? | Every row of the dependency table has its license read at the source and judged by the policy of [decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md). Drafted on 2026-12-11 by an agent ([the draft](../verification/2026-12-11-the-license-review-draft.md)): 44 license files read, two corrections to the table and four sets of terms written into the plan. Read again at the sources on 2026-12-11 by the owner's delegation and accepted with nine corrections, and decision record 9 gained a rule for fonts ([the brief](briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). No asset from outside is used yet |
 | Threat model | What can a hostile document, package, diagram, repository or prompt do? | A page that lists the assets, the entry points and the defense of each. Written on 2026-12-11 ([the threat model](../architecture/threat-model.md)): twelve entry points, five with a defense built today, three of those in part. Writing it found three defects of the command line, corrected with tests. Accepted with changes on 2026-12-11 by the owner's delegation, after a security review found four entry points to add and the gaps to fix ([the brief](briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)) |
-| Prototype and sessions | Do people understand the studio and the player? | A clickable prototype tested with five people, and the findings recorded. The prototype is built on 2026-12-11 and its tasks walked through by an agent ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)); the sessions are the owner's, by [Run the usability sessions](../operations/run-the-usability-sessions.md) |
+| Prototype and sessions | Do people understand the studio and the player? | A clickable prototype tested with five people, and the findings recorded. The prototype is built on 2026-12-11 and its tasks walked through by an agent ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)); the sessions are the owner's, on the built studio since 2026-12-12, by [Run the usability sessions](../operations/run-the-usability-sessions.md) |
 
 ## Phase 1: the language, the player, the studio
 
@@ -199,8 +199,7 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     zoom and a process with a choice that returns, and lists the documents of the folder
     ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
     **Add a box** and **Add a scene** draw a story on a blank canvas, whose first steps, a
-    checklist that ticks itself, say what to do next. The same story made twice, on the
-    canvas and in code, is next.
+    checklist that ticks itself, say what to do next.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -234,7 +233,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     scheduling, a Pod that fails and recovers, with a branch for the failure and a return to
     the checkpoint.
 *   The same story was built once on the canvas and once in text, and both compile to the
-    same plan.
+    same plan. Done on 2026-12-12 with How tea is made, by a test in continuous integration
+    and by `lonely-chart build` on the two files, whose plans are equal byte for byte
+    ([the note](../verification/2026-12-12-the-same-story-twice.md)).
 *   The usability sessions of [design 2](../architecture/designs/02-the-studio-and-the-player.md)
     are run and recorded.
 
@@ -417,6 +418,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The same story twice, which ends the build steps of design 10; the usability sessions are rewritten for the built studio ([the note](../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-12 | The first steps of a blank canvas, which close build step 11 ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | **Add a box** and **Add a scene** in the studio ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

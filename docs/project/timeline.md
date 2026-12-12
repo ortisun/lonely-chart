@@ -152,6 +152,7 @@ enters it when the tool is run.
 *   **Measured.** [The compiler's module across platforms: the same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ too, so the studio's check compares the fingerprint of the sources](../verification/2026-12-12-the-module-across-platforms.md)
 *   **Measured.** [The moments of a scene](../verification/2026-12-12-the-moments-of-a-scene.md)
 *   **Measured.** [The move on the canvas](../verification/2026-12-12-the-move-on-the-canvas.md)
+*   **Measured.** [The same story twice](../verification/2026-12-12-the-same-story-twice.md)
 *   **Measured.** [The sandbox of explore](../verification/2026-12-12-the-sandbox-of-explore.md)
 *   **Measured.** [The selection in the studio](../verification/2026-12-12-the-selection-in-the-studio.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)

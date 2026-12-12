@@ -1,0 +1,48 @@
+lcl: 1.0
+document:
+  id: how-tea-is-made
+  title: How tea is made
+  language: en
+
+# How tea is made, written in the code editor: the same story the test makes on the canvas.
+model:
+  entities:
+    - {id: kettle, title: Kettle}
+    - {id: teapot, title: Teapot}
+    - {id: cup, title: Cup}
+  relations:
+    - {id: kettle-to-teapot, from: kettle, to: teapot}
+    - {id: teapot-to-cup, from: teapot, to: cup}
+
+views:
+  - id: canvas
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {entity: kettle, shape: rectangle, at: [200, 440], size: [320, 200]}
+      - {entity: teapot, shape: rectangle, at: [800, 440], size: [320, 200]}
+      - {relation: kettle-to-teapot, connector: straight}
+      - {entity: cup, shape: rectangle, at: [1400, 440], size: [320, 200]}
+      - {relation: teapot-to-cup, connector: straight}
+
+stories:
+  - id: main
+    title: How tea is made
+    scenes:
+      - id: boil
+        title: Boil the water
+        view: canvas
+        actions:
+          - reveal: kettle
+      - id: brew
+        title: Brew the tea
+        view: canvas
+        actions:
+          - reveal: teapot
+          - reveal: kettle-to-teapot
+      - id: pour
+        title: Pour a cup
+        view: canvas
+        actions:
+          - reveal: cup
+          - reveal: teapot-to-cup
