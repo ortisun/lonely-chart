@@ -5,7 +5,7 @@
 // What is selected is kept by the editor's core as paths: the cursor of the code selects the
 // thing it is in, a click on the canvas selects a node and shows its text in the code, and the
 // canvas outlines whatever is selected (design 2, decision 6).
-import type { Described, Operation, Plan, Reported } from "@lonely-chart/contracts";
+import type { Described, OfferedAsset, OfferedSet, Operation, Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, type SaveStatus } from "@lonely-chart/design-system";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -36,6 +36,8 @@ import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts"
 import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
+import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
+import { placement, viewOfScene } from "./drawer.ts";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -747,6 +749,61 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     }));
   }, [plan, editor, inspected, described, run, momentSource, showPath, scene]);
 
+  // The asset drawer: the sets the compiler holds, read again after each change of the
+  // document while the drawer is open, so each set says whether it is imported. A press places
+  // an asset in the middle of the view on screen; a drop, where it is let go.
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [assetSets, setAssetSets] = useState<readonly OfferedSet[] | null>(null);
+  useEffect(() => {
+    if (!editor || !drawerOpen) return undefined;
+    let current = true;
+    void editor.assetSets().then((answer) => {
+      if (current) setAssetSets(answer.sets);
+    });
+    return () => {
+      current = false;
+    };
+  }, [editor, drawerOpen, plan]);
+  const placeAsset = useCallback(
+    (set: OfferedSet, asset: OfferedAsset, center: readonly [number, number] | null, viewGiven: string | null) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return;
+      const shown = placeOf(now, chosen.current);
+      const view = viewGiven ?? (shown ? viewOfScene(now, shown.story, shown.scene) : null);
+      if (!view) {
+        setSpoken("There is no view on screen to place the asset in. Add a scene that shows a canvas view first.");
+        return;
+      }
+      void run(async () => {
+        const importsWritten = (await editor.locate("imports")).start !== null;
+        const made = placement(now, set, asset, center, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, importsWritten });
+        if ("refused" in made) return { made, outcome: null };
+        return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
+      }).then(async ({ made, outcome }) => {
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        if (!outcome?.applied) {
+          setSpoken(`Not placed: ${outcome?.message ?? ""}`);
+          return;
+        }
+        setSpoken(made.done);
+        // The box is revealed at the end of the scene, which the canvas then shows.
+        setMomentSource(null);
+        await showPath(made.path);
+      });
+    },
+    [editor, run, showPath],
+  );
+  const onDropAsset = useCallback(
+    (text: string, at: readonly [number, number], view: string | null) => {
+      const dragged = assetSets ? draggedAsset(assetSets, text) : null;
+      if (dragged) placeAsset(dragged.set, dragged.asset, at, view);
+    },
+    [assetSets, placeAsset],
+  );
+
   // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
   // card moved by the keyboard is one move of the scene, as one step of undo.
   const place = plan ? placeOf(plan, scene) : null;
@@ -943,9 +1000,18 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               }
             : undefined
         }
+        drawer={
+          editor
+            ? {
+                open: drawerOpen,
+                onOpenChange: setDrawerOpen,
+                panel: <AssetDrawer sets={assetSets} onPlace={(set, asset) => placeAsset(set, asset, null, null)} onClose={() => setDrawerOpen(false)} />,
+              }
+            : undefined
+        }
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset } : undefined}
       />
     </>
   );

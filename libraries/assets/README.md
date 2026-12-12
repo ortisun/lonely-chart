@@ -1,6 +1,6 @@
 # Asset sets
 
-The asset bank: drawings an author will drag onto a canvas from the studio's asset drawer.
+The asset bank: drawings an author drags onto a canvas from the studio's asset drawer.
 Each folder is a set with a `manifest.yaml` that lists every file with its title, tags,
 license and checksum, a `README.md` with its history, and the files themselves
 ([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)).

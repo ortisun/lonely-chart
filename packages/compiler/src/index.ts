@@ -2,7 +2,7 @@
 // crate `lcl` unchanged. It gives the same diagnostics and the same plan as
 // `lonely-chart build`, because it is the same code, and keeps one document open for editing
 // with transactions (design 10, contract 1).
-import type { ApplyAnswer, Described, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
+import type { ApplyAnswer, AssetSets, Described, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
 
 /** The diagnostics of a document and its plan, which a document with an error does not have. */
 export interface Compilation {
@@ -43,6 +43,11 @@ export interface Compiler {
    * names no part, such as a single value.
    */
   describe(path: string): Described;
+  /**
+   * Every official asset set, with its drawings as paths, and what the open document imports:
+   * each set's alias and whether it is imported. The drawer of a studio reads it.
+   */
+  assetSets(): AssetSets;
   /** The text of the open document. */
   source(): string;
 }
@@ -59,6 +64,7 @@ interface Exports {
   lcl_locate(length: number): number;
   lcl_path_at(index: number): number;
   lcl_describe(length: number): number;
+  lcl_asset_sets(): number;
   lcl_source(): number;
 }
 
@@ -129,6 +135,9 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
     describe(path) {
       const [length = 0] = write(path);
       return JSON.parse(read(exports.lcl_describe(length))) as Described;
+    },
+    assetSets() {
+      return JSON.parse(read(exports.lcl_asset_sets())) as AssetSets;
     },
     source() {
       return read(exports.lcl_source());

@@ -191,8 +191,11 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     the box selected. A story with a choice shows each other way of it as a lane under the
     scene that offers it, and "Add a choice" adds a scene in a new lane. A document places
     a drawing of an imported asset set with `asset` ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md));
-    the asset drawer that searches them follows
-    ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)).
+    the asset drawer, opened from the top bar, finds them by a word and places one with a
+    press or a drag, writing the import, the box and its reveal in one step of undo
+    ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md),
+    [Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
+    The home page with its templates is the next build step.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -262,7 +265,7 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     is its first set ([design 24](../architecture/designs/24-excalidraw-libraries.md),
     [decision record 30](../architecture/decisions/0030-an-excalidraw-library-is-imported-by-a-maintainer-tool.md)).
     A document places its drawings with `asset` since 2026-12-12 ([Place an asset on a
-    canvas](../guide/language/place-an-asset.md)); the studio's asset drawer will offer them.
+    canvas](../guide/language/place-an-asset.md)); the studio's asset drawer offers them ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
 *   The didactic linter reports the findings that need no model: an objective no scene
     covers, a scene over a set number of new elements, a symbol used before it is
     introduced, a transition with no reduced-motion form. Built on 2026-12-12 as the sixth
@@ -399,6 +402,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
+| 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | A document places an asset of an imported set ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer and keeps every correction ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "Add a choice" in "In this scene" ([the note](../verification/2026-12-12-adding-a-choice.md)). |

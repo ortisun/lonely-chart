@@ -72,6 +72,22 @@
       ],
       "type": "object"
     },
+    "AssetSets": {
+      "description": "The answer of [`asset_sets`]: every official asset set, for the drawer of a studio.",
+      "properties": {
+        "sets": {
+          "description": "The sets, in the order the compiler holds them.",
+          "items": {
+            "$ref": "#/$defs/OfferedSet"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sets"
+      ],
+      "type": "object"
+    },
     "Described": {
       "description": "The answer of [`Editing::describe`].",
       "properties": {
@@ -235,6 +251,142 @@
       "required": [
         "end",
         "start"
+      ],
+      "type": "object"
+    },
+    "OfferedAsset": {
+      "description": "An asset as a drawer offers it: what it shows, its license, and its drawing as paths.",
+      "properties": {
+        "attribution": {
+          "description": "The text a story that shows it must show, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drawing": {
+          "$ref": "#/$defs/OfferedDrawing",
+          "description": "Its drawing, the same as a plan carries."
+        },
+        "id": {
+          "description": "Its identifier in the set; a document writes `<alias>.<id>`.",
+          "type": "string"
+        },
+        "license": {
+          "description": "Its SPDX license.",
+          "type": "string"
+        },
+        "tags": {
+          "description": "The words a search finds it by.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "What it shows, in words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribution",
+        "drawing",
+        "id",
+        "license",
+        "tags",
+        "title"
+      ],
+      "type": "object"
+    },
+    "OfferedDrawing": {
+      "description": "The form of [`lcl::assets::Drawing`] in the answers of the compiler, under a name of its own\nso that the TypeScript types of the plan and of the answers, exported together, do not\nboth declare `Drawing`. A test compares the two forms.",
+      "properties": {
+        "paths": {
+          "description": "Its paths, in the order of the file.",
+          "items": {
+            "$ref": "#/$defs/OfferedPath"
+          },
+          "type": "array"
+        },
+        "stroke_width": {
+          "description": "The width of its strokes in the file.",
+          "format": "double",
+          "type": "number"
+        },
+        "view_box": {
+          "description": "The `viewBox` of its file: x, y, width, height.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "paths",
+        "stroke_width",
+        "view_box"
+      ],
+      "type": "object"
+    },
+    "OfferedPath": {
+      "description": "The form of [`lcl::assets::AssetPath`] in the answers of the compiler.",
+      "properties": {
+        "d": {
+          "description": "Path data of the absolute commands `M`, `L`, `C` and `Z` only.",
+          "type": "string"
+        },
+        "filled": {
+          "description": "True when the path is filled with the color of the drawing.",
+          "type": "boolean"
+        },
+        "stroked": {
+          "description": "True when the path is stroked with the color of the drawing.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "d",
+        "filled",
+        "stroked"
+      ],
+      "type": "object"
+    },
+    "OfferedSet": {
+      "description": "An asset set as a drawer offers it.",
+      "properties": {
+        "alias": {
+          "description": "The alias its assets are written after: the one the document imports it under, otherwise\nthe part of the name after the last `/`.",
+          "type": "string"
+        },
+        "assets": {
+          "description": "Its assets, in the order of its manifest.",
+          "items": {
+            "$ref": "#/$defs/OfferedAsset"
+          },
+          "type": "array"
+        },
+        "imported": {
+          "description": "True when the document already imports it, so placing an asset adds no import.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Its name, as an import writes it, such as `lonely-chart/shapes`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version the compiler holds, which a new import asks for.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "assets",
+        "imported",
+        "name",
+        "version"
       ],
       "type": "object"
     },

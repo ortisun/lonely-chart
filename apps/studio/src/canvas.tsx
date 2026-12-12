@@ -17,6 +17,7 @@ import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, POR
 import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
+import { ASSET_DRAG_TYPE } from "./drawer.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -109,6 +110,8 @@ export interface CanvasProps {
   readonly onClipboard?: (verb: ClipboardVerb, keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
   readonly onResizeStart?: (key: string, handle: Handle, view: string | null) => ResizeSession | null;
+  /** Given an asset dragged from the drawer and let go on the canvas: the text the drag carries and the point, in scene units. */
+  readonly onDropAsset?: (text: string, at: readonly [number, number], view: string | null) => void;
 }
 
 interface Press {
@@ -136,13 +139,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -538,9 +541,25 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (key) latest.current.onTextStart?.(key, view());
     };
     host.addEventListener("dblclick", twice);
+    // An asset dragged from the drawer: the canvas takes only the drawer's own drag, as a copy.
+    const carriesAsset = (event: DragEvent) => Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
+    const over = (event: DragEvent) => {
+      if (!carriesAsset(event) || !event.dataTransfer) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    };
+    const dropped = (event: DragEvent) => {
+      if (!carriesAsset(event) || !event.dataTransfer) return;
+      event.preventDefault();
+      latest.current.onDropAsset?.(event.dataTransfer.getData(ASSET_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
+    };
+    host.addEventListener("dragover", over);
+    host.addEventListener("drop", dropped);
     return () => {
       host.removeEventListener("wheel", wheel);
       host.removeEventListener("dblclick", twice);
+      host.removeEventListener("dragover", over);
+      host.removeEventListener("drop", dropped);
       host.removeEventListener("pointerleave", leave);
       host.removeEventListener("pointerdown", down);
       host.removeEventListener("pointermove", move);

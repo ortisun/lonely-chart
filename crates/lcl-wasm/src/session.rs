@@ -109,14 +109,18 @@ pub enum PatchChange<'a> {
     },
 }
 
-/// A whole plan in a patch, written as `lonely-chart build` writes it.
+/// A whole plan in a patch, written as `lonely-chart build` writes it, every table included.
 #[derive(Serialize)]
 pub struct WholePlan<'a> {
     plan: u32,
     document: &'a lowering::Document,
+    repositories: &'a [lowering::Repository],
+    evidence: &'a [lowering::Evidence],
     model: &'a lowering::Model,
     views: &'a [lowering::View],
     stories: &'a [lowering::Story],
+    #[serde(skip_serializing_if = "<[lowering::Asset]>::is_empty")]
+    assets: &'a [lowering::Asset],
 }
 
 /// The answer of [`Editing::locate`]: where a path is written, or `null` fields when it
@@ -141,6 +145,124 @@ pub struct PathAt {
 pub struct Described {
     /// What the part may hold, or `null` when the path names no part.
     pub description: Option<lcl::schema::Description>,
+}
+
+/// The answer of [`asset_sets`]: every official asset set, for the drawer of a studio.
+#[derive(Serialize, JsonSchema)]
+pub struct AssetSets {
+    /// The sets, in the order the compiler holds them.
+    pub sets: Vec<OfferedSet>,
+}
+
+/// An asset set as a drawer offers it.
+#[derive(Serialize, JsonSchema)]
+pub struct OfferedSet {
+    /// Its name, as an import writes it, such as `lonely-chart/shapes`.
+    pub name: String,
+    /// The version the compiler holds, which a new import asks for.
+    pub version: String,
+    /// The alias its assets are written after: the one the document imports it under, otherwise
+    /// the part of the name after the last `/`.
+    pub alias: String,
+    /// True when the document already imports it, so placing an asset adds no import.
+    pub imported: bool,
+    /// Its assets, in the order of its manifest.
+    pub assets: Vec<OfferedAsset>,
+}
+
+/// An asset as a drawer offers it: what it shows, its license, and its drawing as paths.
+#[derive(Serialize, JsonSchema)]
+pub struct OfferedAsset {
+    /// Its identifier in the set; a document writes `<alias>.<id>`.
+    pub id: String,
+    /// What it shows, in words.
+    pub title: String,
+    /// The words a search finds it by.
+    pub tags: Vec<String>,
+    /// Its SPDX license.
+    pub license: String,
+    /// The text a story that shows it must show, or `null`.
+    pub attribution: Option<String>,
+    /// Its drawing, the same as a plan carries.
+    #[schemars(with = "OfferedDrawing")]
+    pub drawing: lcl::assets::Drawing,
+}
+
+/// The form of [`lcl::assets::Drawing`] in the answers of the compiler, under a name of its own
+/// so that the TypeScript types of the plan and of the answers, exported together, do not
+/// both declare `Drawing`. A test compares the two forms.
+#[derive(JsonSchema)]
+#[allow(dead_code)]
+pub struct OfferedDrawing {
+    /// The `viewBox` of its file: x, y, width, height.
+    pub view_box: [f64; 4],
+    /// The width of its strokes in the file.
+    pub stroke_width: f64,
+    /// Its paths, in the order of the file.
+    pub paths: Vec<OfferedPath>,
+}
+
+/// The form of [`lcl::assets::AssetPath`] in the answers of the compiler.
+#[derive(JsonSchema)]
+#[allow(dead_code)]
+pub struct OfferedPath {
+    /// Path data of the absolute commands `M`, `L`, `C` and `Z` only.
+    pub d: String,
+    /// True when the path is filled with the color of the drawing.
+    pub filled: bool,
+    /// True when the path is stroked with the color of the drawing.
+    pub stroked: bool,
+}
+
+/// Every official asset set, as JSON [`AssetSets`], with what the document `source` imports:
+/// each set's alias and whether it is imported. The drawer of a studio reads it to show the
+/// drawings and to write an asset under the alias the document already uses.
+///
+/// # Panics
+///
+/// Never in practice: the answer is always written as JSON.
+///
+/// ```
+/// let source = "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\n";
+/// let answer: serde_json::Value = serde_json::from_str(&lcl_wasm::asset_sets(source))?;
+/// let shapes = answer["sets"].as_array().unwrap().iter().find(|set| set["name"] == "lonely-chart/shapes").unwrap();
+/// assert_eq!(shapes["alias"], "forms");
+/// assert_eq!(shapes["imported"], true);
+/// assert_eq!(shapes["assets"][0]["id"], "rectangle");
+/// assert!(shapes["assets"][0]["drawing"]["paths"][0]["d"].as_str().unwrap().starts_with('M'));
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn asset_sets(source: &str) -> String {
+    let imported = lcl::assets::imported(source);
+    let sets = lcl::assets::OFFICIAL
+        .iter()
+        .map(|set| {
+            let import = imported.iter().find(|each| each.name == set.name);
+            OfferedSet {
+                name: set.name.to_owned(),
+                version: set.version(),
+                alias: import.map_or_else(
+                    || set.name.rsplit('/').next().unwrap_or(set.name).to_owned(),
+                    |import| import.alias.clone(),
+                ),
+                imported: import.is_some(),
+                assets: set
+                    .assets()
+                    .iter()
+                    .map(|asset| OfferedAsset {
+                        id: asset.id.clone(),
+                        title: asset.title.clone(),
+                        tags: asset.tags.clone(),
+                        license: asset.license.clone(),
+                        attribution: asset.attribution.clone(),
+                        drawing: asset.drawing.clone(),
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    serde_json::to_string(&AssetSets { sets }).expect("the answer is plain JSON")
 }
 
 /// A document open in a studio, with the files of its folder.
@@ -328,6 +450,12 @@ impl Editing {
         .expect("the answer is plain JSON")
     }
 
+    /// Every official asset set, as [`asset_sets`] gives it for the open document.
+    #[must_use]
+    pub fn asset_sets(&self) -> String {
+        asset_sets(self.session.source())
+    }
+
     /// The path that holds the place at `index`, counted in units of UTF-16, as a [`PathAt`]
     /// in JSON.
     ///
@@ -357,9 +485,12 @@ fn change(change: &Change) -> PatchChange<'_> {
             plan: WholePlan {
                 plan: lowering::PLAN_VERSION,
                 document: &plan.document,
+                repositories: &plan.repositories,
+                evidence: &plan.evidence,
                 model: &plan.model,
                 views: &plan.views,
                 stories: &plan.stories,
+                assets: &plan.assets,
             },
         },
         Change::Document(document) => PatchChange::Document { document },

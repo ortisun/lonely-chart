@@ -103,6 +103,20 @@ describe("the fields of a part", () => {
     expect(field(advanced, "members").kind).toBe("structure");
   });
 
+  test("a box drawn by an asset shows its asset first, and no shape or fill", () => {
+    const placed = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"), "utf8");
+    const { basic, advanced } = fields(placed, "views/request/appearances/lock");
+    expect(basic.map((each) => [each.key, each.value])).toEqual([
+      ["asset", "infrastructure.lock"],
+      ["at", "[450, 40]"],
+      ["size", "[60, 70]"],
+      ["text", ""],
+      ["stroke", "accent"],
+    ]);
+    expect(field(basic, "asset").help).toContain("such as shapes.cylinder");
+    expect([...basic, ...advanced].some((each) => each.key === "shape" || each.key === "fill")).toBe(false);
+  });
+
   test("quoted words are shown without their quotes", () => {
     expect(wordsOf('"4 Transport: end to end"')).toBe("4 Transport: end to end");
     expect(wordsOf("'It''s'")).toBe("It's");

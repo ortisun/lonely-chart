@@ -21,6 +21,7 @@ synonyms for them. The entries are in alphabetical order.
 | Annotation | A mark that points at, groups or judges what a scene shows: a callout, a brace, a ring, a check. The set `lonely-chart/annotations` holds the first ones ([the asset sets](assets.md)). |
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum. A document places a drawing of an imported set with `asset: <alias>.<id>` on an appearance of a canvas view ([the asset sets](assets.md), [Place an asset on a canvas](../guide/language/place-an-asset.md)). |
+| Asset drawer | The panel of the studio, opened by **Assets** in the top bar, that shows the drawings of the official asset sets, finds them by a word, and places one on the canvas with a press or a drag, writing the import, the box and its reveal in one step of undo ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
@@ -151,6 +152,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Exploration, Sandbox. |
+| 2026-12-12 | Asset drawer. |
 | 2026-12-12 | Asset and Import: a document places a drawing of an imported asset set. |
 | 2026-12-12 | Regeneration; Stale says who writes it. |
 | 2026-12-12 | Lane of a choice. |

@@ -20,8 +20,8 @@ infrastructure.server` on an appearance of a canvas view
 ([Place an asset on a canvas](../guide/language/place-an-asset.md), [decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
 The official sets are compiled into the compiler, so the name a document writes is the last
 part of the set's name, a dot and the asset's `id` from the tables below. The studio's
-asset drawer will search them ([design 10](../architecture/designs/10-the-studio.md), build
-step 10).
+asset drawer shows every drawing of these sets and writes the import and the appearance for
+the author ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
 
 ## How a document places an asset
 
@@ -276,6 +276,7 @@ imported from an Excalidraw library and drawn clean with a stroke of 2.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's asset drawer offers the sets. |
 | 2026-12-12 | How a document places an asset, and the name a document writes ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | The importer of Excalidraw libraries and `lonely-chart/infrastructure` 0.1.0, imported with it ([design 24](../architecture/designs/24-excalidraw-libraries.md)). The rule on attributes names the four `stroke-` attributes the check allows, where it said all of them. |
 | 2026-12-11 | First written, with `lonely-chart/shapes` 0.1.0, `lonely-chart/annotations` 0.1.0 and the content check. |

@@ -200,6 +200,26 @@ The keys that are basic:
 
 Every other part has no basic key, and its keys show in the order of the canonical form.
 
+### `Compiler.assetSets`
+
+```ts
+assetSets(): AssetSets;
+```
+
+Gives [every official asset set](#the-answer-of-assetsets), each with its drawings as paths,
+and what the open document imports of them: the alias its assets are written after and
+whether it is imported. With no document open, nothing is imported. The asset drawer of the
+studio reads it to show the drawings and to write an asset under the alias the document
+already uses ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
+
+```ts
+compiler.open("lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\n");
+compiler.assetSets().sets.map((set) => [set.name, set.alias, set.imported, set.assets.length]);
+// [["lonely-chart/annotations", "annotations", false, 9],
+//  ["lonely-chart/infrastructure", "infrastructure", false, 8],
+//  ["lonely-chart/shapes", "forms", true, 11]]
+```
+
 ### `Compiler.source`
 
 ```ts
@@ -294,7 +314,7 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 
 | `change` | Other keys | Replaces |
 |---|---|---|
-| `plan` | `plan` | The whole plan, with its version |
+| `plan` | `plan` | The whole plan, with its version and every table: sent when there was no plan, when a view or a story was added, removed or moved, or when the repositories, the evidence or the `assets` changed, as when a drawing is placed for the first time |
 | `document` | `document` | The document's own part |
 | `model` | `model` | The model |
 | `view` | `view` | The view with the same `id` |
@@ -320,6 +340,33 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 | Key | Type | Meaning |
 |---|---|---|
 | `description` | [a description](#a-description) or null | What the part may hold, or `null` when the path names no part |
+
+### The answer of `assetSets`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `sets` | list of [an offered set](#an-offered-set) | Every official set, in the order the compiler holds them |
+
+### An offered set
+
+| Key | Type | Meaning |
+|---|---|---|
+| `name` | string | The name an import writes, such as `lonely-chart/shapes` |
+| `version` | string | The version the compiler holds, which a new import asks for |
+| `alias` | string | The name the document imports it under, otherwise the last part of `name` |
+| `imported` | boolean | True when the open document imports it |
+| `assets` | list of [an offered asset](#an-offered-asset) | Its drawings, in the order of its manifest |
+
+### An offered asset
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | Its identifier; a document writes `<alias>.<id>` |
+| `title` | string | What it shows |
+| `tags` | list of strings | The words a search finds it by |
+| `license` | string | Its SPDX license |
+| `attribution` | string or null | The text a story that shows it must show |
+| `drawing` | object | `view_box`, `stroke_width` and `paths`, each `d`, `filled` and `stroked`: the form of [an asset of the plan](plan.md#an-asset), named `OfferedDrawing` and `OfferedPath` in the types so that they do not clash with the plan's |
 
 ### A description
 
@@ -403,6 +450,7 @@ these exports; a page calls them only to load the module without the package.
 | `lcl_locate` | `(length) → length` | Answers where the path in the first `length` bytes of the input is written |
 | `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
 | `lcl_describe` | `(length) → length` | Answers what the part at the path in the first `length` bytes of the input may hold |
+| `lcl_asset_sets` | `() → length` | Answers every official asset set, with what the open document imports, or with nothing imported when no document is open |
 | `lcl_source` | `() → length` | Writes the text of the open document as the answer |
 | `lcl_output` | `() → address` | Where the answer of the last call starts: JSON in UTF-8 of the given length |
 
@@ -427,6 +475,8 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | `Editing::locate(&self, path: &str) -> String` | The answer of `locate` |
 | `Editing::path_at(&self, index: usize) -> String` | The answer of `pathAt` |
 | `Editing::describe(&self, path: &str) -> String` | The answer of `describe` |
+| `Editing::asset_sets(&self) -> String` | The answer of `assetSets` for the open document |
+| `lcl_wasm::asset_sets(source: &str) -> String` | The answer of `assetSets` for a document's text, which may be empty |
 | `Editing::source(&self) -> &str` | The text of the open document |
 
 `describe` rests on `lcl::schema::describe`, which reads the schema of the language, the
@@ -453,6 +503,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `assetSets`, its answer and the export `lcl_asset_sets`; a patch sends the whole plan, with its repositories, evidence and assets, when one of these tables changes ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | `Compiler.describe`, its answer, `lcl_describe`, `Editing::describe` and the basic keys of every part ([design 10](../architecture/designs/10-the-studio.md), step 8). |
 | 2026-12-12 | The module is the same bytes on one platform only, not on any machine ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | `texts` of `compile` and `open`, the third length of `lcl_compile` and `lcl_open`, `compile_with` and `Editing::open_with`, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |

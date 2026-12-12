@@ -135,6 +135,7 @@ enters it when the tool is run.
 *   **Measured.** [Pan and zoom on the canvas](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)
 *   **Measured.** [Scene export: the last scene of the OSI Model exports as an SVG of 8 KB in under 1 ms, a PNG of 3,840 by 2,160 pixels in 132 ms and a PDF of 10 KB in 2 ms, and Poppler and Ghostscript read the PDF](../verification/2026-12-12-scene-export.md)
 *   **Measured.** [Snapping on the canvas](../verification/2026-12-12-snapping-on-the-canvas.md)
+*   **Measured.** [The asset drawer](../verification/2026-12-12-the-asset-drawer.md)
 *   **Measured.** [The code editor of the studio](../verification/2026-12-12-the-code-editor-of-the-studio.md)
 *   **Measured.** [The connection on the canvas](../verification/2026-12-12-the-connection-on-the-canvas.md)
 *   **Measured.** [The diagram gallery: three references compile with no diagnostic, give their fidelity reports, and play to their last scene in the showroom](../verification/2026-12-12-the-diagram-gallery.md)

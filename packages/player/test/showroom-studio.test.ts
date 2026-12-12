@@ -66,10 +66,10 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4"]);
-    // Every state with a document shows its code, in both themes: sixteen states.
-    expect(coded).toHaveLength(32);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice", "Asset drawer"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0"]);
+    // Every state with a document shows its code, in both themes: seventeen states.
+    expect(coded).toHaveLength(34);
     // "A moment of the scene" draws the moment after the reveal of Transport, and "Moved by its
     // move" the moment after the first move of the message, in Down the sender, in both themes.
     expect(times).toEqual([2100, 2100, 1500, 1500]);
@@ -129,5 +129,12 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("down-the-sender");
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-inspector-title")?.textContent).toBe("The message");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
+    // "Asset drawer" opens the drawer over the left of the canvas, with every drawing of the three sets, in both themes.
+    for (const theme of ["lc-light", "lc-dark"]) {
+      const drawer = tile.querySelector(`tbody tr:nth-child(20) td.${theme} #studio-drawer`);
+      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(28);
+      expect(drawer?.querySelector(".studio-drawer-tile path")).not.toBeNull();
+    }
+    expect(tile.querySelector("tbody tr:nth-child(19) #studio-drawer")).toBeNull();
   });
 });

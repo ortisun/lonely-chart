@@ -33,6 +33,7 @@ function session(): CompilerSession {
     locate: async (path) => compiler.locate(path),
     pathAt: async (index) => compiler.pathAt(index),
     describe: async (path) => compiler.describe(path),
+    assetSets: async () => compiler.assetSets(),
   };
 }
 

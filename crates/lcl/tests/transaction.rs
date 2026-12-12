@@ -438,3 +438,26 @@ fn the_patch_sends_the_document_the_model_a_view_or_a_story_when_only_its_own_fi
         matches!(&changes("title: The story", "title: Another")[..], [Change::Story(story)] if story.id == "main")
     );
 }
+
+#[test]
+fn the_patch_sends_the_whole_plan_when_a_table_changes() {
+    use lcl::transaction::Change;
+
+    let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {id: a, asset: shapes.diamond, at: [10, 10]}\n";
+    let before = lcl::compile(source).plan.expect("a plan");
+    // A drawing placed for the first time changes the plan's `assets`, which has no smaller
+    // part to send.
+    let after = lcl::compile(&source.replace("shapes.diamond", "shapes.cylinder"))
+        .plan
+        .expect("a plan");
+    let changes = lcl::transaction::diff(Some(&before), &after).changes;
+    assert!(matches!(&changes[..], [Change::Plan(plan)] if plan.assets[0].id == "shapes.cylinder"));
+    // A move keeps the same drawing, so the appearance alone is sent.
+    let moved = lcl::compile(&source.replace("[10, 10]", "[40, 10]"))
+        .plan
+        .expect("a plan");
+    assert!(matches!(
+        &lcl::transaction::diff(Some(&before), &moved).changes[..],
+        [Change::Appearance { .. }]
+    ));
+}
