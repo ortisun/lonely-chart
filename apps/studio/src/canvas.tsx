@@ -3,7 +3,7 @@
 // outlines what is selected, and is the select and move tool of design 2, decision 3: a click
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
 // the drop, Tab goes from object to object, the arrows nudge, and Escape lets go (design 10,
-// decision 12), and Delete or Backspace removes what is selected, and Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it. With one box selected, its eight handles resize it, Shift keeping its
+// decision 12), and Delete or Backspace removes what is selected, Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it, and with G, and Shift G, group and ungroup it. With one box selected, its eight handles resize it, Shift keeping its
 // proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Handle, type HandleKinds, HANDLES, type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
@@ -70,6 +70,8 @@ export interface CanvasProps {
   readonly onRotateStart?: (key: string, view: string | null) => RotateSession | null;
   /** Asked to delete these nodes, by Delete or Backspace while the canvas has the focus. */
   readonly onDelete?: (keys: readonly string[], view: string | null) => void;
+  /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
+  readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
   /** Asked to copy, cut, paste or duplicate, by Ctrl or Cmd with C, X, V or D while the canvas has the focus. */
   readonly onClipboard?: (verb: ClipboardVerb, keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
@@ -96,13 +98,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup };
 
   const size = () => {
     const host = stage.current;
@@ -296,6 +298,14 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     let leaving = false;
     const view = () => shown.current?.frame.view ?? null;
     const keydown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "g" && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        const now = latest.current.selected;
+        if (now.length === 0) return;
+        event.preventDefault();
+        latest.current.onGroup?.(event.shiftKey, now, view());
+        return;
+      }
       const verb = CLIPBOARD_KEYS[event.key.toLowerCase()];
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && verb && !event.defaultPrevented && shown.current) {
         if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
