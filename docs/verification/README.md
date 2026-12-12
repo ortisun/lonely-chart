@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Pan and zoom on the canvas](2026-12-12-pan-and-zoom-on-the-canvas.md) | A pinch zooms under the pointer within a pixel, Space or the middle button pans, plus, minus, Shift 1 and Shift 2 zoom; nothing reaches the document |
 | 2026-12-12 | [Align and distribute on the canvas](2026-12-12-align-and-distribute-on-the-canvas.md) | Alt with a letter aligns the boxes selected and Alt Shift H spaces them evenly, with Option on a Mac; each is one step of undo |
 | 2026-12-12 | [Snapping on the canvas](2026-12-12-snapping-on-the-canvas.md) | A drag snaps to the edges, centers and equal gaps of the other boxes or to the grid, with guides; Ctrl drags freely; a frame takes 0.30 ms |
 | 2026-12-12 | [Editing text on the canvas](2026-12-12-editing-text-on-the-canvas.md) | The spike of risk 18: an HTML field over the box edits its words with an input method that composes and gives a screen reader a named textbox; the field is the tool |

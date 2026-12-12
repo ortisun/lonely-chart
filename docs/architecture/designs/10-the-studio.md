@@ -456,3 +456,15 @@ Each is one branch, with its test or fixture first.
     has the focus. Alignment is on the box around the selection, the default of those
     tools; distribution keeps the two boxes at the ends and equalizes the gaps. The command
     palette and the inspector show these commands when they are built.
+*   **2026-12-12.** The eleventh branch of step 7 is built, pan and zoom, and with it step
+    7 ([the note](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). Decided
+    while building, with the reasons: the zoom and the pan are the studio's, never the
+    document's or the history's, since they change what a person sees and not the story;
+    100% is the whole camera of the scene, as the player shows it, so the number reads the
+    same on every screen; plus and minus and Shift 1 and Shift 2 are the keys Figma and
+    Penpot give these, and decision 12 leaves plus and minus free without Ctrl; the wheel
+    pans and Ctrl or a pinch zooms under the pointer, as a trackpad expects; Space held or
+    the middle button drags the view; the zoom stays between 25% and 1600%; a readout shows
+    only while the scene is zoomed or moved, with the key that takes it back, and the
+    status line speaks only the keys, not every step of a wheel. H and V as tools wait for
+    the tool rail.

@@ -237,6 +237,24 @@ the middle of the box around them, and the code held `at: [700, 360]`, `[700, 49
 Pressed again, Alt H changed nothing and said "Aligned the centers of Session, Transport
 and Network across: they already are." Each arrangement is one step of undo.
 
+## Zoom and pan
+
+Press **plus** to zoom in on the middle of the canvas and **minus** to zoom out, or pinch on a
+trackpad, or turn the wheel with **Ctrl** held, to zoom under the pointer. Scroll, or hold
+**Space** and drag, or drag with the middle button, to pan. **Shift 2** zooms to what is
+selected, and **Shift 1** shows the whole scene again. The document does not change, and
+undo does not see it.
+
+In this run, ten small steps of a pinch over 4 Transport zoomed to 272%, and Transport
+stayed under the pointer, within a pixel. The corner of the canvas said the zoom:
+
+![The canvas zoomed in on 5 Session, 4 Transport and 3 Network, with large letters; in the lower right corner a readout says 272% Shift 1 shows the whole scene](../../assets/studio/zoom-light.jpg)
+
+Then Space and a drag of 200 by 100 pixels moved the view 178 units across, with Network
+selected Shift 2 said "Zoom 400%, on what is selected.", minus said "Zoom 200%." and Shift 1
+said "Zoom 100%, the whole scene." and took the readout away. The file was the golden one
+throughout.
+
 ## Type the words of a box
 
 Select a box and press **Enter**, or double click it. A field takes the place of its words,
@@ -306,7 +324,9 @@ a port took 0.10 milliseconds (median of 32)
 field put the new words in the code 16.8 milliseconds after the key
 ([editing text](../../verification/2026-12-12-editing-text-on-the-canvas.md)). A frame of a
 drag that snaps, with its guides, took 0.30 milliseconds of work (median of 43)
-([snapping](../../verification/2026-12-12-snapping-on-the-canvas.md)).
+([snapping](../../verification/2026-12-12-snapping-on-the-canvas.md)). A step of a pinch,
+zooming and drawing, took 0.60 milliseconds (median of 10)
+([pan and zoom](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)).
 
 ## Related pages
 
@@ -321,6 +341,7 @@ drag that snaps, with its guides, took 0.30 milliseconds of work (median of 43)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Zoom and pan, from a run in Chrome ([the note](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | Align and distribute, from a run in Chrome ([the note](../../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
 | 2026-12-12 | A drag snaps, with guides; the example of a drag is from a new run ([the note](../../verification/2026-12-12-snapping-on-the-canvas.md)). |
 | 2026-12-12 | Type the words of a box, from a run in Chrome ([the note](../../verification/2026-12-12-editing-text-on-the-canvas.md)). |
