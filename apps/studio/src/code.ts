@@ -8,8 +8,18 @@ import { defaultKeymap } from "@codemirror/commands";
 import { yaml } from "@codemirror/lang-yaml";
 import { syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
-import { Annotation, ChangeSet, Compartment, EditorState } from "@codemirror/state";
-import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
+import { Annotation, ChangeSet, Compartment, EditorState, RangeSetBuilder } from "@codemirror/state";
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  drawSelection,
+  highlightActiveLine,
+  keymap,
+  lineNumbers,
+} from "@codemirror/view";
 import type { Reported } from "@lonely-chart/contracts";
 import { type Editor, type Splice, difference } from "@lonely-chart/editor";
 import { classHighlighter } from "@lezer/highlight";
@@ -107,6 +117,60 @@ const studioTheme = EditorView.theme({
   },
 });
 
+/** The deepest hanging indent, in characters; a deeper line wraps under this column. */
+export const HANG_MAX = 40;
+
+/**
+ * The column where the wrapped part of a line goes: under the first character after the
+ * indentation, and after `- ` when the line is an item of a block, so a wrapped line of YAML
+ * keeps its place in the tree.
+ *
+ * @example
+ * hangOf("    - {id: application, title: Application}"); // 6
+ */
+export function hangOf(line: string): number {
+  const match = /^( *)(- )?/.exec(line);
+  return Math.min(HANG_MAX, (match?.[1]?.length ?? 0) + (match?.[2] ? 2 : 0));
+}
+
+/** A class a line, `cm-hang-<n>`, for the lines on screen; the theme gives each its indent. */
+const hanging = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) this.decorations = this.build(update.view);
+    }
+    build(view: EditorView): DecorationSet {
+      const builder = new RangeSetBuilder<Decoration>();
+      for (const { from, to } of view.visibleRanges) {
+        for (let at = from; at <= to; ) {
+          const line = view.state.doc.lineAt(at);
+          const hang = hangOf(line.text);
+          if (hang > 0) builder.add(line.from, line.from, Decoration.line({ class: `cm-hang-${hang}` }));
+          at = line.to + 1;
+        }
+      }
+      return builder.finish();
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
+
+// The indent of each class: the line moves right by its hang and its first row moves back, so
+// only the rows after the first are indented. Classes, not inline styles, which the policy of
+// the page refuses.
+const hangingTheme = EditorView.theme(
+  Object.fromEntries(
+    Array.from({ length: HANG_MAX }, (_, index) => [
+      `.cm-line.cm-hang-${index + 1}`,
+      { paddingLeft: `calc(${index + 1}ch + 6px)`, textIndent: `-${index + 1}ch` },
+    ]),
+  ),
+);
+
 /** What the code editor and the code view share: the theme, the gutter, the highlighting and the marks. */
 function looks(label: string) {
   return [
@@ -119,6 +183,8 @@ function looks(label: string) {
     lintGutter(),
     // The code shares the width with the canvas, so a long line wraps rather than scrolls.
     EditorView.lineWrapping,
+    hanging,
+    hangingTheme,
     EditorView.contentAttributes.of({ "aria-label": label }),
   ];
 }

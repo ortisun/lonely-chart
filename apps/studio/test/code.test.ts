@@ -14,7 +14,7 @@ import { afterEach, beforeAll, describe, expect, inject, test } from "vitest";
 import { StyleModule } from "style-mod";
 
 import { mountAdopted } from "../src/adopted-styles.ts";
-import { type CodeController, changesOf, lintOf, mountCode, splicesOf } from "../src/code.ts";
+import { type CodeController, HANG_MAX, changesOf, hangOf, lintOf, mountCode, splicesOf } from "../src/code.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const FIXTURE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
@@ -71,6 +71,16 @@ describe("the diagnostics in the code", () => {
   });
 });
 
+describe("the hanging indent", () => {
+  test("puts the wrapped part of a line under its content, after the dash of an item", () => {
+    expect(hangOf("lcl: 1.0")).toBe(0);
+    expect(hangOf("  title: The OSI model")).toBe(2);
+    expect(hangOf("    - {id: application, title: Application}")).toBe(6);
+    expect(hangOf("-not an item")).toBe(0);
+    expect(hangOf(`${" ".repeat(60)}deep`)).toBe(HANG_MAX);
+  });
+});
+
 describe("the adopted style sheet", () => {
   test("keeps the order of style-mod: a module that must come after another moves", () => {
     const root = document;
@@ -123,6 +133,9 @@ describe("the code editor", () => {
     await mount();
     expect(doc()).toBe(FIXTURE);
     expect(parent.querySelector("[role='textbox']")?.getAttribute("aria-label")).toBe("Code");
+    // Each indented line on screen carries the class of its hanging indent.
+    const titled = [...parent.querySelectorAll(".cm-line")].find((line) => line.textContent?.startsWith("    title:"));
+    expect(titled?.classList.contains("cm-hang-4")).toBe(true);
   });
 
   test("puts what is typed in the editor's history, even when it stops parsing, and undoes it", async () => {
