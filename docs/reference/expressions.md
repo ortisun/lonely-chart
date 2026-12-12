@@ -103,6 +103,7 @@ where the author did not write it.
 | Limit | Value | Why |
 |---|---|---|
 | Nesting, in parentheses, calls and operators | 32 levels | Reading and evaluating stay within a small stack, on every machine |
+| Length | 1,000 numbers, names and signs | An expression longer than this costs more than 500 operations anyway; refusing it while reading keeps every pass that walks its tree within a small stack |
 | Cost, with the derived signals it reads | 500 operations | The player evaluates each binding at every frame: one operation for each number, name, operator and call, and the cost of each derived signal read, each time it is read |
 | Signals defined by each other | Refused | A cycle has no value to start from ([`LCL-V002`](diagnostics.md#lcl-v002)) |
 
@@ -113,7 +114,7 @@ infinity, or a value that is not a number for `0 / 0`.
 
 | Pass | Code | What it refuses |
 |---|---|---|
-| Schema | [`LCL-S040`](diagnostics.md#lcl-s040) | An expression that cannot be read: a parenthesis left open, an operator with no value after it, two values with no operator between them, a chained comparison, too deep a nesting, or the property of a part, such as `origin.x`, which an expression cannot read in this version |
+| Schema | [`LCL-S040`](diagnostics.md#lcl-s040) | An expression that cannot be read: a parenthesis left open, an operator with no value after it, two values with no operator between them, a chained comparison, too deep a nesting, more than 1,000 parts, or the property of a part, such as `origin.x`, which an expression cannot read in this version |
 | Resolution | [`LCL-R070`](diagnostics.md#lcl-r070) | A name that is not a signal of the document |
 | Resolution | [`LCL-R071`](diagnostics.md#lcl-r071) | A call of a function that is not in the table above |
 | Semantic | [`LCL-V020`](diagnostics.md#lcl-v020) | A function given fewer or more values than it takes |
@@ -136,9 +137,28 @@ its tree, so the runtime evaluates the tree and never reads LCL:
 | A signal | `signal` | Gives the value of the signal at the time of the frame |
 | An operator or a function | `op`, `args` | Applies `op` to the values of `args`: an operator as written, `neg` for a minus sign before a value, or the name of a function |
 
-`lcl::expression::evaluate` is the evaluation in Rust, which gives 1 for a comparison that
-holds and 0 for one that does not. The player does not evaluate a binding yet: a part
-whose place is an expression is not drawn, as before the compiler checked it.
+## In the player
+
+The runtime evaluates every binding of a view at the time of each frame, from the value each
+signal has then (`evaluate`, `signalReader` and `bound` of
+[`@lonely-chart/visual-runtime`](player.md#lonely-chartvisual-runtime)):
+
+| Rule | What it means |
+|---|---|
+| An input signal | Takes its `initial` value, 0 when it writes none, until a `set` moves it |
+| A `set` | Moves the signal from the value it has to the value of `to`, with the easing of the step, over its duration. A `to` that is an expression reads the signals as the steps before it in the scene leave them |
+| A derived signal | Is its expression of the others, worked out once a frame |
+| A value that is not a finite number | Is left out of the frame, as if the part did not write it: a division by zero does not throw a part to infinity |
+| A tree deeper than 1,024 levels, an operator the runtime does not know, or a call given the wrong number of values | Gives a value that is not a number. The compiler writes none of them; the bound is for a plan that reaches the player without it, through `?plan=` |
+
+The runtime writes each tree once as a flat program for a stack and keeps it for the next
+frame. 200 bindings take a median of 0.02 milliseconds a frame for the bindings of a story
+such as fixture 10, and 0.44 milliseconds when each costs 479 operations, under the budget
+of 2 milliseconds, in Node 26 on an Apple M3 Max
+([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)). `lcl::expression::evaluate` is the evaluation in
+Rust; `packages/visual-runtime/test/expressions.json`, which a test of the compiler writes,
+holds the cases on which the runtime must give the same value, every operator and function
+among them.
 
 ## Related pages
 
@@ -152,4 +172,5 @@ whose place is an expression is not drawn, as before the compiler checked it.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The player evaluates bindings at every frame; an expression has at most 1,000 parts ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | First written, with the expressions the compiler reads, checks and writes into the plan. |

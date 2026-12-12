@@ -113,7 +113,13 @@ positions.
     that both views show, and fades what only one of them shows. A crossfade fades the old
     view out and the new one in; a node of the old view that the new one also shows is drawn
     twice for that time, once under the key `<key>~before`, so that keys stay unique.
-5.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
+5.  **Signals and bindings.** A `set` moves a signal with the eased progress of its step,
+    from the value it has to the value of its `to`. A value of an appearance that is a
+    binding is worked out when the frame is composed, from the signals of the state, so a
+    part bound to `h` follows `h` at every time and a seek gives the same place. A value that
+    is not a finite number is left out, as if the part did not write it
+    ([the expressions](../reference/expressions.md#in-the-player)).
+6.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
     lasts as long as the motion it replaces.
 
@@ -633,6 +639,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Signals and bindings: a `set` moves a signal and a bound value follows it at every frame. |
 | 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | Only the studio compiles a document in the browser ([the shell of the studio](studio.md)). |

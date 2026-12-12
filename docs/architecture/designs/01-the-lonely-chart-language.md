@@ -388,5 +388,8 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     ([the expressions](../../reference/expressions.md)). Decided by an agent under the
     owner's instruction: the functions are the sixteen of the reference, in radians, with
     no named constants and no reading of a part's properties, which wait for a golden
-    presentation that needs them; `round` rounds a half up, as the browser does.
+    presentation that needs them; `round` rounds a half up, as the browser does. The same day the
+    runtime evaluates the trees at every frame, at a median of 0.44 ms for 200 bindings at
+    the cost limit, and an expression has at most 1,000 parts
+    ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)).
 *   Nothing else is built.

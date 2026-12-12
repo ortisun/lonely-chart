@@ -30,7 +30,7 @@ Key: a box is a signal or a value bound to signals, and an arrow says what reads
 An input signal has an initial value that an action `set` changes; a derived signal is an
 expression of others; a value of a part bound to them follows them at every frame. The
 compiler checks every expression before the plan is written, and writes each as a tree the
-player evaluates without reading LCL.
+player evaluates at every frame without reading LCL.
 
 ## Declare the signals
 
@@ -109,6 +109,30 @@ and the first number of the `at` of `end-point` is the binding
 `{"expression": "=secant-end-x - 10", "tree": {"op": "-", "args": [{"signal": "secant-end-x"}, {"number": 10}]}}`.
 The `to` of the `set` is the number `0.05`.
 
+## Play it
+
+Write the offline file and open it:
+
+```bash
+lonely-chart build --html secant.lcl
+```
+
+```text
+Wrote `secant.plan.json`.
+Wrote `secant.html`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+Press **Play**. The line and its two ends appear in the first second, then `h` moves from 1
+to 0.05 over three seconds, and the end bound to `secant-end-x` and `secant-end-y` slides
+down the line toward the start, so the secant turns toward the tangent. The player works out
+every binding at the time of each frame, so a seek, a reverse or a pause shows the same
+picture at the same time.
+
+![The secant line at 1.3 seconds: a long line from the start point at the middle of the canvas up and to the right to its end, with the label h shrinks toward 0, and the outline listing the three steps](../../assets/language/secant-line-start-light.jpg)
+
+![The same scene at its end, 4.0 seconds: the end has come down next to the start point, so the line is nearly a point](../../assets/language/secant-line-end-light.jpg)
+
 ## Correct a name the compiler does not know
 
 Fixture 111 writes `=secant-end-x-10` without the spaces of a minus sign, and misspells
@@ -156,9 +180,12 @@ and the document checks with no problems.
 
 ## Limits
 
-*   The player does not evaluate a binding yet: a part whose place is an expression is not
-    drawn, and a `set` changes nothing on screen. The compiler checks and writes every
-    expression already, so a document written now plays when the player evaluates them.
+*   A value that is not a finite number, as a division by zero gives, leaves its part out of
+    that frame rather than drawing it at infinity.
+*   The studio does not move a part whose place is an expression: a drag says "Its place is
+    an expression, which the studio does not solve from a drag yet. Change it in the code."
+*   A zoom or a pan does not frame a part whose place is an expression by where its signals
+    put it.
 *   An expression reads numbers and signals, not the properties of a part such as
     `origin.x`, and there are no named constants.
 *   A text field takes no expression.
@@ -176,4 +203,5 @@ and the document checks with no problems.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Play it": the player evaluates the bindings, and the limit that said it did not is gone ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | First written, with the expressions the compiler checks and writes into the plan. |

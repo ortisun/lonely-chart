@@ -232,7 +232,7 @@ development server and as one offline file
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#edits`, `#edit-<story>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#studio`, `#control-<name>` such as `#control-save-state`, `#assets` or `#themes` |
+| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#bindings`, `#binding-<fixture>`, `#edits`, `#edit-<story>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#studio`, `#control-<name>` such as `#control-save-state`, `#assets` or `#themes` |
 | **Default** | No `theme`: the theme the system asks for, followed when it changes |
 | **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server and `pnpm showroom` need Rust and cargo. A `theme` other than `light` or `dark` is ignored. An address with `?plan=` goes on to the player of a story |
 | **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
@@ -246,6 +246,7 @@ development server and as one offline file
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
 | Studio controls | The tile The shell, `#studio-shell`: the studio's shell in its seven states, rendered by `renderShellStates` of `@lonely-chart/studio/specimens` with the OSI Model and, for "A Mermaid view", fixture 82 compiled with its Mermaid file; the page draws the first scene of the state's plan into the canvas of the states that have one. Then each control of the design system of the studio, in each of its states, the light theme and the dark one side by side; a state a pointer or the keyboard brings shown by the attribute React Aria sets | `renderSpecimens` of `@lonely-chart/design-system/specimens`, rendered to static markup in Node by the plugin `lonely-chart-studio-controls` into `virtual:studio-controls`, with the style sheet of the design system ([the design system](design-system.md#the-specimens)) |
+| Signals and bindings | Each canvas whose places are expressions of signals, as a story tile at the moment its first `set` starts: the secant line of x² at x = 1, whose end follows two derived signals of `h` while the `set` moves it | The fixtures named by `BINDING_FIXTURES` of `packages/player/src/showroom/stories.ts`, fixture 10 of `tests/fixtures/valid/`, compiled with the stories into `BOUND` of `virtual:golden-stories` |
 | Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
 | Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
 
@@ -350,7 +351,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `PLAN_VERSION` | `0` | The form of plan this runtime reads |
 | `PlanVersionError` | `class extends Error` | The error of a plan of another form, with `version` |
 | `Position` | `{ story: string; path: readonly string[]; timeMs: number }` | A place in a story: the scenes taken from the first, and the time in the last |
-| `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera |
+| `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera, and the value of each signal a `set` moved |
 | `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it. Its `labels` are its text: for an entity with a component, the text of its state, after the appearance's `text` and a colon when it writes one (`web-2: Running`), and two labels that crossfade while the state changes |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
 | `stateLabel` | `(written: string \| null \| undefined, state: string) => string` | The label of a thing of a component: `stateLabel("web-2", "Running")` is `"web-2: Running"`, and `stateLabel(null, "DATA")` is `"DATA"` |
@@ -373,6 +374,11 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
 | `sceneTitle` | `(scene) => string` | The name of a scene: its `title`, such as "What TCP/IP implements", or else its identifier in words, `the-network` giving "The network" |
 | `ease` | `(easing, progress) => number` | The eased progress of a CSS cubic Bézier curve |
+| `evaluate` | `(tree: Expression, read: (signal: string) => number) => number` | The value of the tree of an expression, as `lcl::expression::evaluate` gives it: `evaluate({ op: "round", args: [{ number: -2.5 }] }, () => 0)` is -2. A comparison gives 1 or 0; an unknown operator, a call given the wrong count, or a tree deeper than `MAX_TREE_DEPTH` gives `NaN`. The tree is written once as a program for a stack and kept ([the expressions](expressions.md#in-the-player)) |
+| `MAX_TREE_DEPTH` | `1024` | How deep a tree may nest before `evaluate` gives `NaN`; the compiler writes none deeper |
+| `signalReader` | `(signals: readonly Signal[], set: Record<string, number>) => (signal: string) => number` | The value of every signal at a moment: what a `set` gave it, its `initial` value, 0, or its expression of the others worked out once; `NaN` for a signal the plan does not declare or one that reads itself |
+| `bound` | `(value: PropertyValue \| undefined, read) => PropertyValue \| undefined` | A value of the plan with each binding worked out: `bound([{ expression: "=h", tree: { signal: "h" } }, 540], () => 960)` is `[960, 540]`; `undefined` when a binding is not a finite number |
+| `isBinding`, `holdsBinding` | `(value: PropertyValue \| undefined) => boolean` | Whether a value is a binding; whether it holds one, itself or in a list |
 | `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none, unless the plan gives `View.size` for a Mermaid view that does not fit it |
@@ -654,6 +660,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `evaluate`, `signalReader`, `bound`, `isBinding`, `holdsBinding` and `MAX_TREE_DEPTH` of the runtime; the showroom's section Signals and bindings ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | Exploring lists the evidence of an entity, with the rules of its links; `evidenceOf`, `sourceLink`, and the section Repositories of the showroom ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
 | 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |
 | 2026-12-12 | `labelSize`, the size of a node's label, shared with the studio's field of text. |
