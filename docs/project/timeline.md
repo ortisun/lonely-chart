@@ -142,6 +142,7 @@ enters it when the tool is run.
 *   **Measured.** [The didactic pass: 0.43 ms natively and about 0.6 ms in WebAssembly for a story of 500 entities and 100 scenes, after a first version that took 31 ms](../verification/2026-12-12-the-didactic-pass.md)
 *   **Measured.** [The drag of a moved box](../verification/2026-12-12-the-drag-of-a-moved-box.md)
 *   **Measured.** [The handles on the canvas](../verification/2026-12-12-the-handles-on-the-canvas.md)
+*   **Measured.** [The home page](../verification/2026-12-12-the-home-page.md)
 *   **Measured.** [The inspector](../verification/2026-12-12-the-inspector.md)
 *   **Measured.** [The lanes of a choice](../verification/2026-12-12-the-lanes-of-a-choice.md)
 *   **Measured.** [The compiler's module across platforms: the same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ too, so the studio's check compares the fingerprint of the sources](../verification/2026-12-12-the-module-across-platforms.md)

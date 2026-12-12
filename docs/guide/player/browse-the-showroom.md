@@ -29,7 +29,7 @@ flowchart TB
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
-    page --> studio["Studio controls<br/>the shell in 11 states, 11 controls, both themes"]
+    page --> studio["Studio controls<br/>the shell, the home page, 11 controls, both themes"]
     page --> assets["Assets<br/>a canvas drawn with assets,<br/>28 SVG files in 3 sets"]
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
@@ -110,6 +110,12 @@ from its Mermaid file, and Kubernetes Internals for the last, whose storyboard, 
 shows the two lanes of the choice of Into a Pod. The showroom draws the first scene of each into the canvas, and the
 text of the document, with its problems underlined, into a read-only code view of the same
 CodeMirror the studio edits with. Go to it with `#studio-shell`.
+
+The tile The home page follows: the studio without a document, in six states, "Templates and
+documents", "No document yet", "Reading the list, after 300 ms", "The list failed", "One file
+served" and "Start from a template", where the dialog stands open with the title How a café
+takes an order and the file it names. The showroom draws the picture of each template into
+its card with the renderer and the framing the studio uses. Go to it with `#studio-home`.
 
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
 
@@ -269,6 +275,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |
 | 2026-12-12 | "In this scene" offers Add a choice with nothing selected. |

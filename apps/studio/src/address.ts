@@ -46,5 +46,5 @@ export const documentAddress = (root: string, path: string): string => `${root}a
 /** The address of the player of a document. */
 export const playAddress = (root: string, path: string): string => `${root}play/${encodePath(path)}`;
 
-/** The address of the list of documents. */
-export const listAddress = (root: string): string => root;
+/** The address of the home page, which lists the documents and starts a story. */
+export const listAddress = (root: string): string => `${root}studio/`;

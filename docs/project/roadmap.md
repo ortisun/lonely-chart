@@ -195,7 +195,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     press or a drag, writing the import, the box and its reveal in one step of undo
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md),
     [Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
-    The home page with its templates is the next build step.
+    The home page starts a story from four templates, a blank canvas, a flow, layers with a
+    zoom and a process with a choice that returns, and lists the documents of the folder
+    ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
+    a command that adds a box and the first steps of a blank canvas are next.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -401,6 +404,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | A document places an asset of an imported set ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

@@ -8,8 +8,8 @@ import { describe, expect, test } from "vitest";
 
 import { renderSpecimens } from "@lonely-chart/design-system/specimens";
 
-import { shellTile, studioTiles } from "../src/showroom/studio.ts";
-import { renderedControls, renderedShell } from "../src/studio-controls.ts";
+import { homeTile, shellTile, studioTiles } from "../src/showroom/studio.ts";
+import { renderedControls, renderedHome, renderedShell } from "../src/studio-controls.ts";
 
 describe("the controls of the studio in the showroom", () => {
   test("have a tile each, a row a state, the light and the dark theme side by side", () => {
@@ -136,5 +136,27 @@ describe("the shell of the studio in the showroom", () => {
       expect(drawer?.querySelector(".studio-drawer-tile path")).not.toBeNull();
     }
     expect(tile.querySelector("tbody tr:nth-child(19) #studio-drawer")).toBeNull();
+  });
+});
+
+describe("the home page of the studio in the showroom", () => {
+  test("shows every state in both themes, with the picture of each template drawn in its card", async () => {
+    const home = await renderedHome(resolve(import.meta.dirname, "../../.."));
+    expect(home.templates.map((template) => template.id)).toEqual(["blank", "an-order-on-the-web", "parts-of-a-whole", "a-process-with-a-decision"]);
+    expect(home.templates.every((template) => (JSON.parse(template.plan) as Plan).stories[0]?.scenes.some((scene) => scene.id === template.picture))).toBe(true);
+    const pictures: string[] = [];
+    const tile = homeTile(home.states, (frame, theme, which) => pictures.push(`${theme} ${which} ${frame.className}`));
+    const rows = [...tile.querySelectorAll("tbody tr")];
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["Templates and documents", "No document yet", "Reading the list, after 300 ms", "The list failed", "One file served", "Start from a template"]);
+    // Five states offer the four templates, in each theme; one file served offers none.
+    expect(pictures).toHaveLength(5 * 4 * 2);
+    expect(pictures[0]).toBe("light 0 studio-home-picture");
+    expect(rows[0]?.querySelectorAll("td.lc-dark .studio-home-document")).toHaveLength(2);
+    expect(rows[0]?.querySelector("td.lc-light .studio-home-document")?.textContent).toContain("changed 5 minutes ago");
+    expect(rows[1]?.textContent).toContain("No document in stories yet. Start from a template above.");
+    expect(rows[2]?.textContent).toContain("Reading the documents of the folder…");
+    expect(rows[3]?.querySelector("td.lc-light [role='alert']")?.textContent).toContain("Try again");
+    expect(rows[4]?.querySelectorAll(".studio-template")).toHaveLength(0);
+    expect(rows[5]?.querySelector("td.lc-light .ds-dialog")?.textContent).toContain("Saved as how-a-cafe-takes-an-order.lcl in stories.");
   });
 });

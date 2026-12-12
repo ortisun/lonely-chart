@@ -29,6 +29,6 @@ describe("a path in an address", () => {
   test("makes the addresses of the documents, the player and the list under the root", () => {
     expect(documentAddress("/abc/", "a b.lcl")).toBe("/abc/api/documents/a%20b.lcl");
     expect(playAddress("/abc/", "a b.lcl")).toBe("/abc/play/a%20b.lcl");
-    expect(listAddress("/abc/")).toBe("/abc/");
+    expect(listAddress("/abc/")).toBe("/abc/studio/");
   });
 });

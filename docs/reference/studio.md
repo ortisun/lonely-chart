@@ -30,10 +30,12 @@ opened at, so it needs no other knowledge of the server.
 
 | Address | What the studio does with it |
 |---|---|
-| `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it. Without `?path=`, the state "No document" |
+| `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it |
+| `/<secret>/studio/` | [The home page](#the-home-page), where **All documents** and **Choose a document** go |
+| `/<secret>/api/documents/` | The list of the home page, read with the header `X-Lonely-Chart: 1`: `{"folder", "creates", "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}` |
 | `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
-| `/<secret>/play/<path>` | Where **Play** goes |
-| `/<secret>/` | Where **All documents** and **Choose a document** go |
+| `/<secret>/play/<path>` | Where **Play** goes, and **Play** of a document on the home page |
+| `/<secret>/` | The list of `serve`, which plays the documents without the studio and links to the home page |
 
 A path in an address is percent-encoded byte by byte except letters, digits and `-._~/`, as
 `serve` writes its links (`encodePath`, tested by `apps/studio/test/address.test.ts`).
@@ -77,7 +79,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 
 | State | Shown when | What it says |
 |---|---|---|
-| No document | The address has no `?path=` | "No document is open." and **Choose a document** |
+| No document | The studio is given no document, which the page never does: without `?path=` it shows [the home page](#the-home-page) | "No document is open.", "Choose one on the home page, or start a story there." and **Choose a document** |
 | Opening | The first read takes more than 300 milliseconds (`LOADING_DELAY_MS`) | "Opening `<path>`…" |
 | Could not be opened | `serve` refuses the read, cannot be reached, or the compiler's module fails | "The document could not be opened.", the reason, and **Choose a document** |
 | Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in the code; the studio saves it." |
@@ -97,7 +99,7 @@ real compiler and a fake `serve`.
 
 | Control | Shown | What it does |
 |---|---|---|
-| **All documents** | Always | A link to the list |
+| **All documents** | Always | A link to [the home page](#the-home-page) |
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
@@ -613,6 +615,62 @@ valid, and one step of undo:
 The inspector shows a box drawn by an asset with **Asset** first among its basic fields and
 no **Shape** or **Fill**, which its drawing decides.
 
+## The home page
+
+The studio's page without `?path=` (`apps/studio/src/home.tsx`, `apps/studio/src/home.ts`,
+`apps/studio/src/templates.ts`, tested by `apps/studio/test/home.test.tsx` and
+`apps/studio/test/templates.test.ts`; design 10, build step 11). Its top bar names the
+product and the folder `serve` serves.
+
+| Part | What it shows or does |
+|---|---|
+| **Start a story** | A card a template, in the order of `libraries/templates/templates.json`: the end of the scene its manifest names, framed on what that scene draws at 16 by 9 and drawn by the renderer in the theme of the page, then its title, its pattern and number of scenes, and what it shows, which a screen reader hears as the card's description |
+| The dialog **Start from `<template>`** | Opened by a card. **Title**, focused, holds the template's title, or nothing for Blank; under it "Saved as `<file>` in `<folder>`." **Create**, or Enter, makes the story; **Cancel** or Escape closes the dialog and gives the focus back to the card. Create waits while the title is empty, and a field that was typed in says why |
+| **Your documents** | The documents of the folder, the most recently changed first, at most 500: the title, or the path of one that does not compile, as a link to the studio over it; the path, when it changed in words such as "changed 5 minutes ago" inside a `<time>` with the exact time, said again every minute, and its count of errors or "cannot be read"; **Play** when it compiles |
+
+| State | Shown when | What it says |
+|---|---|---|
+| Reading the list | The list takes more than 300 milliseconds | "Reading the documents of the folder…" |
+| The list failed | `serve` answers with an error or cannot be reached | "The documents could not be listed.", the reason, and **Try again** |
+| No document yet | The folder holds no `.lcl` file | "No document in `<folder>` yet. Start from a template above." |
+| One file served | `serve` was given a file, not a folder | No card, and "lonely-chart serve was given one file, so the studio makes no new document here. Serve a folder to start a story in it." |
+
+The list is read again when the page comes back into view.
+
+**Create** makes the story in three steps:
+
+1.  The compiler opens the template and sets `document/title` to the title, `document/id`
+    to its name, and the `title` of each story that has one to the title, so the text stays
+    in the canonical form and the template's comments are kept. A title the compiler
+    refuses is said in the dialog.
+2.  The studio writes the text with `PUT /<secret>/api/documents/<file>` and
+    `If-None-Match: *`. `serve` writes a new document only where no file, folder or link is,
+    so a `412` means a file appeared there since the list was read: the studio tries
+    `<name>-2.lcl`, `<name>-3.lcl`, up to 20 names. Any other refusal is said in the dialog,
+    which stays open.
+3.  The page opens `/<secret>/studio/?path=<file>`.
+
+The name of the file is the title's letters without their accents and its digits, in
+lowercase, joined by hyphens, cut at a hyphen to at most 60 characters, with `story-` before
+a name that does not start with a letter and `story` for a title with neither; then the first
+of `<name>.lcl`, `<name>-2.lcl` that no document of the folder has. A title has at most 120
+characters.
+
+## The templates
+
+The library `lonely-chart/templates` 0.1.0, in `libraries/templates/` under CC0 1.0
+(decision 22 of design 10). The studio carries the text of each; `make content` validates
+them, and `apps/studio/test/templates.test.ts` checks each against its entry of
+`templates.json`: no diagnostic at all, its title, its number of scenes and the scene of its
+picture.
+
+| Template | Pattern | Scenes | Picture | What it shows |
+|---|---|---|---|---|
+| `blank` | An empty canvas | 1 | `first-scene` | One canvas view, one story and one scene, with nothing in them |
+| `an-order-on-the-web` | A flow | 3 | `how-they-talk` | A customer, a web shop and an orders database drawn by `shapes.cylinder`; how they talk; an order that travels to the database |
+| `parts-of-a-whole` | Layers and a zoom | 3 | `three-layers` | A computer in three layers; a zoom into the hardware and a morph into a view of its parts |
+| `a-process-with-a-decision` | A choice that returns | 4 | `to-an-expert` | A request to a help desk, a choice between two ways, each with `next` to the same last scene |
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -698,6 +756,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     its own; a card of a lane is not moved by the keyboard. A card moves by the keyboard
     only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
+*   The home page makes a story in the folder `serve` serves, never in a folder under it, and
+    neither renames, moves nor deletes a document. It starts a story from a template or a
+    blank canvas; a prompt and a package, the two other ways of design 2, contract 1, are not
+    built.
 *   The asset drawer offers the official sets only, covers the left of the canvas while it
     is open, places one drawing at a time, and puts its reveal at the end of the scene.
 *   A resize does not snap to other boxes or to the grid.
@@ -722,6 +784,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The asset drawer: **Assets** in the top bar, the panel, what a placement writes and says, its keys, and the inspector of a box drawn by an asset ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard, with the arrows down and up ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |

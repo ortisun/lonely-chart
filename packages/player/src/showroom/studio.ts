@@ -45,6 +45,45 @@ export function studioTiles(controls: readonly RenderedSpecimen[]): HTMLElement[
   });
 }
 
+/** A state of the home page of the studio, as the showroom receives it. */
+export interface HomeState {
+  readonly name: string;
+  readonly html: string;
+}
+
+/**
+ * The tile of the home page of the studio: one row a state, in the light theme and in the
+ * dark one. `picture` draws the picture of each template into its empty frame, by the place
+ * of its card, in the theme of the frame.
+ *
+ * @example
+ * homeTile(HOME.states, drawPicture).querySelectorAll("tbody tr").length; // 6
+ */
+export function homeTile(states: readonly HomeState[], picture: (frame: HTMLElement, theme: "light" | "dark", which: number) => void): HTMLElement {
+  const rows = states.map((state) => {
+    const shown = (theme: "light" | "dark") => {
+      const frame = make("div", { class: "sr-shell-frame sr-home-frame" });
+      // Markup rendered from the studio's own source when the page was built.
+      frame.innerHTML = state.html;
+      frame.querySelectorAll<HTMLElement>(".studio-home-picture").forEach((each, which) => picture(each, theme, which));
+      return make("td", { class: `sr-control sr-shell lc-${theme}` }, frame);
+    };
+    return make("tr", {}, make("th", { scope: "row" }, state.name), shown("light"), shown("dark"));
+  });
+  return make(
+    "article",
+    { class: "sr-tile sr-controls sr-controls-wide", id: "studio-home" },
+    make("h3", {}, "The home page"),
+    make(
+      "p",
+      { class: "sr-muted" },
+      "The studio without a document: it starts a story from a template, the blank one first, each card with the end of one of its scenes drawn by the studio's renderer, its pattern and its number of scenes, and lists the documents of the folder, the most recently changed first, with when each changed, its errors and Play. The list says it is being read only after 300 milliseconds, says what failed and offers Try again, names the next action in a folder with no document, and offers no template when serve serves one file. Pressing a card opens a dialog with the title and the file it names. ",
+      make("code", {}, "apps/studio/src/home.tsx"),
+    ),
+    make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),
+  );
+}
+
 /** A state of the shell of the studio, as the showroom receives it. */
 export interface ShellState {
   readonly name: string;

@@ -1,0 +1,39 @@
+{
+  "name": "lonely-chart/templates",
+  "version": "0.1.0",
+  "license": "CC0-1.0",
+  "templates": [
+    {
+      "id": "blank",
+      "title": "Blank",
+      "pattern": "An empty canvas",
+      "description": "One view, one story and one scene, with nothing in them yet.",
+      "scenes": 1,
+      "picture": "first-scene"
+    },
+    {
+      "id": "an-order-on-the-web",
+      "title": "An order on the web",
+      "pattern": "A flow",
+      "description": "Three parts from left to right, how they talk, and an order that travels through them.",
+      "scenes": 3,
+      "picture": "how-they-talk"
+    },
+    {
+      "id": "parts-of-a-whole",
+      "title": "Parts of a whole",
+      "pattern": "Layers and a zoom",
+      "description": "Three layers, then the camera zooms into one and shows its parts.",
+      "scenes": 3,
+      "picture": "three-layers"
+    },
+    {
+      "id": "a-process-with-a-decision",
+      "title": "A process with a decision",
+      "pattern": "A choice that returns",
+      "description": "A process asks the viewer to choose a way, and both ways come back to the same end.",
+      "scenes": 4,
+      "picture": "to-an-expert"
+    }
+  ]
+}

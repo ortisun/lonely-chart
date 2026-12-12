@@ -47,11 +47,13 @@ lonely-chart serve follow --port 4790
 
 ```text
 Serving `follow` at http://127.0.0.1:4790/e7a7b9e0a68881ac4871ff0a37e5d8b4/
-Open that address in a browser: it works for this session only. Press Control-C to stop.
+Open http://127.0.0.1:4790/e7a7b9e0a68881ac4871ff0a37e5d8b4/studio/ to start a story or edit one in the studio, or the first address to play the documents. Both work for this session only. Press Control-C to stop.
 ```
 
-Open the address. Each document of the list has a link **Open in the studio** beside the
-link that plays it:
+Open the first address. Each document of the list has a link **Open in the studio** beside
+the link that plays it; the second address, which ends with `studio/`, opens the studio's
+home page, which lists the same documents and starts a new story from a template
+([Start a story from the home page](start-a-story-from-the-home-page.md)):
 
 ```text
 The OSI model, and what TCP/IP implements    osi/document.lcl · Open in the studio
@@ -172,8 +174,8 @@ address it prints.
     storyboard chooses and orders the scenes
     ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)), and adds actions
     and choices; the asset drawer places drawings
-    ([Place an asset from the drawer](place-an-asset-from-the-drawer.md)); the home page and the templates are the next
-    build steps ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
+    ([Place an asset from the drawer](place-an-asset-from-the-drawer.md)); the home page
+    starts a story from a template ([Start a story from the home page](start-a-story-from-the-home-page.md)).
 *   **One scene at a time.** The canvas shows the end of the scene chosen in the storyboard.
     Play shows the whole story.
 *   **Served only.** The studio works under `serve`, which gives it the document; it is not
@@ -200,6 +202,7 @@ break of its text within one read, and moved the focus with F6
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` prints the address of the home page, and the home page starts a story from a template. |
 | 2026-12-12 | The asset drawer is built; the home page and the templates are next. |
 | 2026-12-12 | The storyboard chooses the scene the canvas shows, and F6 reaches the inspector and the storyboard ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)). |
 | 2026-12-12 | The inspector changes properties ([Change properties in the inspector](change-properties-in-the-inspector.md)). |

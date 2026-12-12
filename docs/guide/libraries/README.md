@@ -9,8 +9,10 @@ summary: "The content a story is made from: start from a reference of the galler
 # The libraries
 
 These pages explain the content of `libraries/` that stories are made from: the asset sets
-first, with the components, themes and templates to come. They are in the order a
-contributor of content needs them.
+first, with the components and themes to come. The templates a story starts from on the
+studio's home page are in `libraries/templates/`, listed in
+[the studio's reference](../../reference/studio.md#the-templates). The pages are in the order
+a contributor of content needs them.
 
 | Page | What you learn |
 |---|---|
@@ -26,6 +28,7 @@ How to use a library of components from a document is a page of the language:
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The templates of the home page are built, in `libraries/templates/`. |
 | 2026-12-12 | The page on making and sharing a library of your own. |
 | 2026-12-12 | The page on starting from a reference of the diagram gallery. |
 | 2026-12-12 | The page on importing an Excalidraw library. |

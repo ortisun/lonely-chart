@@ -617,3 +617,19 @@ Each is one branch, with its test or fixture first.
     or fill. Building it showed that a patch did not carry the plan's tables, so a drawing
     placed for the first time was drawn as a plain box: a change of the repositories, the
     evidence or the assets now sends the whole plan.
+*   **2026-12-12.** The first part of build step 11: the home page and the templates
+    ([Start a story from the home page](../../guide/studio/start-a-story-from-the-home-page.md),
+    [the note](../../verification/2026-12-12-the-home-page.md)). Decided by an agent under the
+    owner's instruction, after an independent review that compared Figma, Miro, Keynote,
+    tldraw and Excalidraw, each a two-way door: the home page is the studio's page without
+    `?path=`, not the list of `serve`, so creating needs no second page in Rust; `serve`
+    prints its address and its list links to it. Creation keeps a dialog with one field,
+    the title, focused, the file it names shown under it and Enter to create, because the
+    studio renames no file, so the title is the only moment to choose the name. A card shows
+    the end of a scene its manifest names, drawn by the canvas's renderer and framed on what
+    it draws, so a newcomer recognizes a template by its picture. The four templates are
+    `libraries/templates/`, the blank one first, retitled by the compiler; `serve` makes a new
+    document by a hard link so that a file that appeared at the name is kept, and the page
+    tries the next name. Left for the second part, with the review's reasons: a general
+    command that adds a box, which the blank canvas needs before the first steps of decision
+    22 can be ticked, and the checklist itself; import of a package and a prompt stay out.

@@ -11,7 +11,7 @@ import type { Plugin } from "vite";
 import { runnerImport } from "vite";
 
 import type { RenderedSpecimen } from "@lonely-chart/design-system/specimens";
-import type { RenderedShellState } from "@lonely-chart/studio/specimens";
+import type { RenderedHomeState, RenderedShellState } from "@lonely-chart/studio/specimens";
 
 import { compileDocuments } from "./golden-stories.ts";
 
@@ -85,10 +85,34 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   };
 }
 
+/** The home page of the studio as the showroom shows it: its states, and each template's plan. */
+export interface RenderedHome {
+  /** Each template, in the order of the home page, with its plan as JSON and the scene its picture shows. */
+  readonly templates: ReadonlyArray<{ readonly id: string; readonly picture: string; readonly plan: string }>;
+  readonly states: readonly RenderedHomeState[];
+}
+
+/**
+ * Render every state of the home page of the studio, and compile each template of
+ * `libraries/templates/` with the compiler the studio carries, for the pictures of its cards.
+ */
+export async function renderedHome(repository: string): Promise<RenderedHome> {
+  const source = join(repository, "apps/studio/src/specimens.tsx");
+  const { module } = await runnerImport<{ renderHomeStates: () => RenderedHomeState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
+  const manifest = JSON.parse(readFileSync(join(repository, "libraries/templates/templates.json"), "utf8")) as { templates: Array<{ id: string; picture: string }> };
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  const templates = manifest.templates.map((template) => {
+    const { plan } = compiler.compile(readFileSync(join(repository, "libraries/templates", template.id, "document.lcl"), "utf8"));
+    if (!plan) throw new Error(`The template ${template.id} did not compile.`);
+    return { id: template.id, picture: template.picture, plan: JSON.stringify(plan) };
+  });
+  return { templates, states: module.renderHomeStates() };
+}
+
 /**
  * The plugin that gives `virtual:studio-controls`, whose `CONTROLS` is every specimen of the
- * design system with the markup of each of its states, and whose `SHELL` is every state of
- * the shell of the studio.
+ * design system with the markup of each of its states, whose `SHELL` is every state of the
+ * shell of the studio, and whose `HOME` is every state of its home page with its templates.
  */
 export function studioControls(repository: string): Plugin {
   const resolved = `\0${STUDIO_MODULE}`;
@@ -98,7 +122,9 @@ export function studioControls(repository: string): Plugin {
     async load(id) {
       if (id !== resolved) return undefined;
       const shell = await renderedShell(repository);
-      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plans: [${shell.plans.join(", ")}], states: ${JSON.stringify(shell.states)} };`;
+      const home = await renderedHome(repository);
+      const templates = home.templates.map((template) => `{ id: ${JSON.stringify(template.id)}, picture: ${JSON.stringify(template.picture)}, plan: ${template.plan} }`);
+      return `export const CONTROLS = ${JSON.stringify(await renderedControls(repository))};\nexport const SHELL = { plans: [${shell.plans.join(", ")}], states: ${JSON.stringify(shell.states)} };\nexport const HOME = { templates: [${templates.join(", ")}], states: ${JSON.stringify(home.states)} };`;
     },
   };
 }
