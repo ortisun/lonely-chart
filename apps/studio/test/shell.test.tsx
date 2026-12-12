@@ -372,6 +372,51 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
+  test("a drag snaps to the edges of another box with a guide, to the grid otherwise, and not with Ctrl", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const target = () => host.querySelector("[data-key='receiver']");
+    const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+    // 4 pixels up is 8 units: the top of Receiver, at 472, is 8 units from Sender's, within 6 pixels.
+    await act(async () => {
+      target()?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target()?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 131, clientY: 96 }));
+    });
+    // The preview is drawn at the next frame.
+    await settle(20);
+    const lines = [...host.querySelectorAll<SVGLineElement>("[data-guides] line")];
+    expect(lines.map((line) => [line.dataset["guide"], line.getAttribute("y1"), line.getAttribute("x1"), line.getAttribute("x2")])).toEqual([
+      ["line", "480", "320", "1660"],
+      ["line", "540", "320", "1660"],
+      ["line", "600", "320", "1660"],
+    ]);
+    expect(host.querySelector("[data-grid]")?.getAttribute("display")).toBe("inline");
+    // The ports of the box under the pointer give way to the move.
+    expect(host.querySelectorAll("[data-connect] [data-port]")).toHaveLength(0);
+    await act(async () => {
+      target()?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 131, clientY: 96 }));
+    });
+    await settle();
+    // Across, nothing is near: the left goes from 1302 to the grid, at 1300.
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1300, 480], size: [360, 120], text: Receiver}");
+    expect(host.querySelectorAll("[data-guides] line")).toHaveLength(0);
+    expect(host.querySelector("[data-grid]")?.getAttribute("display")).toBe("none");
+    // With Ctrl, the box goes where the pointer says, and no guide shows.
+    await act(async () => {
+      target()?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target()?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 101.5, clientY: 96, ctrlKey: true }));
+    });
+    await settle(20);
+    expect(host.querySelectorAll("[data-guides] line")).toHaveLength(0);
+    expect(host.querySelector("[data-grid]")?.getAttribute("display")).toBe("none");
+    await act(async () => {
+      target()?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 101.5, clientY: 96, ctrlKey: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1303, 472], size: [360, 120], text: Receiver}");
+  });
+
   test("a press that moves less than the threshold is a click, and moves nothing", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

@@ -427,6 +427,9 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `ROTATE_HANDLE_PIXELS` | `24` | How far the round handle stands above the middle of the outline, in pixels on screen |
 | `Renderer.setConnecting` | `(state: Connecting \| null) => void` | Draws, on the next `render`, the four ports of the box `state.from`, `PORT_OFFSET_PIXELS` outside the middles of its outline, each a dot with `data-port` set to its side (`n`, `e`, `s`, `w`), cursor `crosshair`, answering the pointer in a circle of `PORT_TARGET_PIXELS`; with `port` and `to`, a dashed line from that port to the point, `data-connect-line`; with `target`, an outline 3 pixels thick around that box, `data-drop-target`. The box's handles are not drawn while it shows its ports. Turned with a turned box. Nothing with `null` |
 | `Connecting` | `{ from: string; port?: Port \| null; to?: [number, number] \| null; target?: string \| null }` | What `setConnecting` draws |
+| `Renderer.setGuides` | `(state: Guides \| null) => void` | Draws, on the next `render`, with `grid`, a rectangle `data-grid` over the camera, behind the nodes, filled with the pattern `lc-grid`: a dot of `GRID_DOT_PIXELS` every `grid` scene units in `color.text.muted` at half opacity; and over the nodes, in `data-guides`, each guide as a line one pixel wide in `color.guide` (`Theme.guide`), `data-guide` set to `line` or `gap`, a gap with a line `tick` of `GAP_TICK_PIXELS` either side across each end. Nothing with `null`. The guides take no pointer |
+| `Guides`, `Guide` | `{ grid?: number \| null; lines?: Guide[] }`, `{ kind: "line" \| "gap"; x1; y1; x2; y2 }` | What `setGuides` draws, in scene units |
+| `GRID_DOT_PIXELS`, `GAP_TICK_PIXELS` | `1.5`, `4` | The width of a dot of the grid, and the half length of the tick across each end of a gap, in pixels on screen |
 | `PORTS`, `Port` | `["n", "e", "s", "w"]` | The sides a port stands on |
 | `PORT_PIXELS`, `PORT_TARGET_PIXELS`, `PORT_OFFSET_PIXELS` | `10`, `20`, `14` | The width of a port, of the circle that answers the pointer, and its distance outside the outline, in pixels on screen |
 | `HANDLE_PIXELS` | `8` | The side of a visible handle, in pixels on screen |
@@ -646,6 +649,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `setGuides`, `Guides`, `Guide`, the sizes of the grid and of a gap, and `Theme.guide`. |
 | 2026-12-12 | `labelSize`, the size of a node's label, shared with the studio's field of text. |
 | 2026-12-12 | `setConnecting`, `Connecting`, `PORTS` and the sizes of a port ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | `setHandles` takes `HandleKinds`, with the round handle and `ROTATE_HANDLE_PIXELS`, and the outline turns with a turned node ([the note](../verification/2026-12-12-the-turn-on-the-canvas.md)). |

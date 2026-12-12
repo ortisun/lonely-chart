@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Snapping on the canvas](2026-12-12-snapping-on-the-canvas.md) | A drag snaps to the edges, centers and equal gaps of the other boxes or to the grid, with guides; Ctrl drags freely; a frame takes 0.30 ms |
 | 2026-12-12 | [Editing text on the canvas](2026-12-12-editing-text-on-the-canvas.md) | The spike of risk 18: an HTML field over the box edits its words with an input method that composes and gives a screen reader a named textbox; the field is the tool |
 | 2026-12-12 | [The connection on the canvas](2026-12-12-the-connection-on-the-canvas.md) | Four ports on a box connect it to another by a drag or by the list of A; a frame of the drag costs 0.10 ms of work |
 | 2026-12-12 | [The turn on the canvas](2026-12-12-the-turn-on-the-canvas.md) | A round handle turns one box around its center; a frame of a turn costs 0.20 ms of work, Shift snaps to 15 degrees, and 0 degrees removes `rotate` |
