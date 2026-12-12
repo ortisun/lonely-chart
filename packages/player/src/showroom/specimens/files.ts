@@ -51,6 +51,7 @@ import {
   arrowTriangleTip,
   create,
   fadeIn,
+  fadeOut,
   growArrow,
   growFromCenter,
   laggedStart,
@@ -270,7 +271,8 @@ const image: Specimen = {
   id: "files-image",
   area: "files",
   title: "A picture in the scene",
-  description: "A picture carried in a data address fades in, framed, then is scaled and turned like any other object while it keeps the words a screen reader reads.",
+  description:
+    "A picture carried in a data address fades in, framed, then is scaled and turned like any other object while it keeps the words a screen reader reads. A new address given to it is checked as the first one was, so one from another host is refused.",
   shows: ["ImageMobject"],
   construct(stage) {
     const picture = new ImageMobject(PICTURE, { alt: "A sun over two hills", width: 4, height: 3 });
@@ -286,6 +288,17 @@ const image: Specimen = {
     stage.nextSection("Move");
     stage.play(framed.animate.scale(0.7).rotate(PI / 12).shift([-3, 0, 0]), { runTime: 1.4, caption: "It is scaled, turned and moved like any other object." });
     stage.play(framed.animate.scale(1 / 0.7).rotate(-PI / 12).shift([3, 0, 0]), { runTime: 1.2, caption: "And it comes back to its place." });
+
+    // The address is checked on every assignment, not only when the picture is made.
+    let answer = "accepted";
+    try {
+      picture.href = "https://example.com/sun.png";
+    } catch {
+      answer = "refused: nothing is fetched from another host";
+    }
+    const check = new Text(`href = "https://example.com/sun.png" → ${answer}`, { fontSize: 28, color: MUTED }).moveTo([0, -3.1, 0]);
+    stage.nextSection("Address");
+    stage.play(fadeOut(alt), fadeIn(check), { runTime: 0.8, caption: "A new address is checked as the first one was." });
     stage.wait(0.6);
   },
 };

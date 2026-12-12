@@ -91,6 +91,15 @@ describe("the MathJax adapter", () => {
     expect(() => tex.render("\\text{中}", true)).toThrow('the character "中"');
   });
 
+  test("refuses the commands of TeX that would put a link or a style in the drawing", () => {
+    for (const command of ["\\href{javascript:alert(1)}{x}", "\\style{color:red}{x}", "\\cssId{a}{x}", "a + \\href {https://example.com}{b}"]) {
+      expect(() => tex.render(command, true), command).toThrow("a link, a style or an id");
+    }
+    // \hrefx is another command, and \class marks the parts of a formula.
+    expect(() => tex.render("\\hrefx", true)).toThrow("Undefined control sequence");
+    expect(tex.render("\\class{part}{x}", true).glyphs.length).toBeGreaterThan(0);
+  });
+
   test("names a file of glyphs that was not loaded", async () => {
     const small = await createMathJaxRenderer({ fontFiles: [] });
     expect(() => small.render("\\text{Ж}", true)).toThrow(/needs the glyphs of "cyrillic", which were not loaded/);
