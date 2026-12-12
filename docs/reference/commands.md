@@ -16,6 +16,7 @@ example, [Build a plan](../guide/language/build-a-plan.md) explains `build`,
 [Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)
 explains `build --package` and `unpack`,
 [Discover a repository](../guide/repository/discover-a-repository.md) explains `discover`,
+[Explore a repository](../guide/repository/explore-a-repository.md) explains `explore`,
 and [Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains
 `serve`.
 
@@ -261,7 +262,7 @@ Reads a repository of TypeScript and writes a document whose every entity and re
 |---|---|
 | **Syntax** | `lonely-chart discover <folder> [--out <file>] [--id <identifier>] [--revision <hash>] [--url <address>] [--regenerate]` |
 | **Arguments** | `<folder>`: the folder of the repository, or a folder inside one. `--out`: the file to write, by default `<repository>.lcl` in the current folder; its folder is made when missing, such as `generated` for a generated layer. `--id`: the identifier of the repository, by default made from the folder's name, or with `--regenerate` taken from the layer replaced. `--revision`: the full hash of the commit the files are at, by default read from `.git/HEAD` without running `git`. `--url`: the `https` address of the repository's home page. `--regenerate`: replace the generated layer `--out` names, which must be a file discovery wrote: a record keeps its identifier while it points at the same symbol, operation or test, an entity while its first record does, a relation while it joins the same entities, and no old identifier is given to anything new; an entity or a relation that the author's documents name, the `.lcl` files beside the folder `generated` that name the repository, is kept while its code is gone, and a record they name or that such an entity cites is kept with `revision` and `stale` set to the revision where it last held ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)) |
-| **Output** | A note for each file skipped or read in part, then `Read <n> files of <repository> at <short hash>. Wrote <file>: <n> entities, <n> relations and <n> records of evidence, each unverified or documented until a person or a test checks it.`, with the number of tests left out, to the standard output. A refusal for a secret or a limit to the standard output; a refusal of the input to the standard error With `--regenerate`, `Rewrote` in place of `Wrote`, then what was kept, a note for each likely rename and each generated value that changed under an override, a warning for each override that names an object the new layer lacks, and the number of identifiers dropped |
+| **Output** | A note for each file skipped or read in part, then `Read <n> files of <repository> at <short hash>. Wrote <file>: <n> entities, <n> relations and <n> records of evidence, each unverified or documented until a person or a test checks it.`, with the number of tests left out, to the standard output. A refusal for a secret or a limit to the standard output; a refusal of the input to the standard error. With `--regenerate`, `Rewrote` in place of `Wrote`, then what was kept, a note for each likely rename and each generated value that changed under an override, a warning for each override that names an object the new layer lacks, and the number of identifiers dropped |
 | **Exit status** | `0` when the document is written; `1` when a text looks like a secret, a limit is passed, or the document would have a problem, and nothing is written; `2` when the folder cannot be read, an option is not of its form, no revision is known, or the file exists or cannot be written; with `--regenerate`, `2` also when `--out` is missing or is not a layer that discovery wrote, or `--id` names another repository than the layer's |
 | **Files** | Reads the files ending in `.ts`, `.mts` and `.cts` under the folder, not `.d.ts`, never through a link, never in a hidden folder or in `node_modules`, `dist`, `build`, `coverage`, `out` or `target`, at most 1 MiB a file, 64 MiB in all, 5,000 files and 32 folders deep; and `openapi.json` at the folder's root. Reads `.git/HEAD`, the references and `packed-refs` above the folder. Writes one file, never over a file that exists, making its folder when missing, and nothing into the repository. With `--regenerate`, reads the layer and the author's documents beside its folder `generated`, regular files of at most 8 MiB, and writes the new layer beside the old one, then renames it over it in one step |
 | **Since** | 2026-12-12, [decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
@@ -281,6 +282,38 @@ Discovering again prints
 to the standard error and ends with the status 2.
 [Discover a repository](../guide/repository/discover-a-repository.md) reads the document
 it writes.
+
+### `explore`
+
+Runs a repository's own tests inside the sandbox of the operating system, and marks `test-backed` each record of the generated layer whose test passed.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart explore <folder> --out <layer> [--revision <hash>] [--dry-run]` |
+| **Arguments** | `<folder>`: the folder of the repository, or a folder inside one, whose `package.json` has `scripts.test` written `node --test`, followed only by paths of its own files. `--out`: the generated layer whose claims are rewritten, `generated/<repository>.lcl`, read at the commit the folder is at. `--revision`: the full hash of the commit the files are at, by default read from `.git/HEAD` without running `git`. `--dry-run`: say what would run and run nothing |
+| **Output** | `Ran the tests of <repository> at <short hash> in <sandbox>, with no network and nothing outside a copy of the folder: <n> passed and <n> failed.`, then `Raised <n> records of evidence to test-backed, each by a test that passed. Rewrote <layer>.`, or that the layer is unchanged; a note for each record that stays `unverified`, naming its test and whether it failed, was skipped or did not run; a warning for each record that was `test-backed` and is `unverified` again; and the number of tests that no record cites, to the standard output. With `--dry-run`, the folder a run would make, the command, the variables the code sees, and the profile of Seatbelt or the arguments of bubblewrap. A refusal to the standard error |
+| **Exit status** | `0` when the tests ran and the layer says what they did, whatever they did, or after `--dry-run`; `1` when the probe of the sandbox reached what it must not, or the tests gave no result or ran past five minutes, and nothing is written; `2` when `--out` is missing or is not a layer that discovery wrote, the layer was read at another commit, `package.json` runs its tests otherwise, Node.js or the sandbox is missing, or the sandbox cannot start |
+| **Files** | Copies the folder, without `.git` and links, at most 50,000 files, 1 GiB and 64 folders deep, into a new folder of the system's temporary folder, removed after the run. Runs `node --test` there under Seatbelt on macOS or bubblewrap on Linux: the code reads the system's folders, Node.js and the copy, writes only the copy, reaches no address but `localhost` (on Linux, the sandbox's own), and sees only `PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ` and `NO_COLOR`. A probe checks the sandbox first. Writes the layer beside the old one, then renames it over it in one step, only when a claim changed |
+| **Since** | 2026-12-12, [decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md) |
+
+The sample repository, with the layer that `discover --out generated/payment-platform.lcl`
+wrote at the same commit:
+
+```bash
+lonely-chart explore examples/repositories/payment-platform --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd --out generated/payment-platform.lcl
+```
+
+```text
+Ran the tests of `payment-platform` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 19 passed and 0 failed.
+Raised 13 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl`.
+6 tests that ran are cited by no record of the layer, and change nothing.
+```
+
+Given another commit than the layer's, it prints
+`` error: The layer was read at `076d833`, and the folder is at `2222222`: a test that passes at one commit says nothing of the other. Regenerate the layer with `discover --regenerate` first. ``
+to the standard error and ends with the status 2.
+[Explore a repository](../guide/repository/explore-a-repository.md) shows the dry run and
+what the sandbox refuses. Capturing screens is not built yet.
 
 ## Playing
 
@@ -388,6 +421,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system and marks `test-backed` the records whose test passed ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer, keeping its identifiers and what the author's documents name ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | Generated layers: `validate` checks a document composed with its layers, `build` writes no plan for a layer and packs the layers with the document, `unpack` writes them back, and `discover` makes the folder of `--out` ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `discover`, which reads a repository of TypeScript into a document whose claims cite their evidence ([decision record 33](../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |

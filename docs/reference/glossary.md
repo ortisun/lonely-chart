@@ -50,6 +50,7 @@ synonyms for them. The entries are in alphabetical order.
 | Evidence | A record that points at what supports a claim, in a repository the document declares: a symbol of the source, an operation of an interface description, a test or a written page, of kind `source`, `interface`, `test` or `document`, with a claim class. An entity or a relation cites it by its identifier ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | Excalidraw library | A `.excalidrawlib` file of drawings made in Excalidraw. `tools/import_excalidrawlib.py` turns one into a new asset set, each item drawn clean in the theme's color ([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md)). |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
+| Exploration | `lonely-chart explore`: a repository's own tests run inside the sandbox of the operating system, and each record of the generated layer whose test passed becomes `test-backed`. Capturing screens is not built yet ([Explore a repository](../guide/repository/explore-a-repository.md)). |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations, its views and the evidence it cites. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter or an importer states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. The importer of Excalidraw libraries writes one into the README of the set, a row for each item, and each reference of the diagram gallery keeps one as `fidelity.json`. |
@@ -60,6 +61,7 @@ synonyms for them. The entries are in alphabetical order.
 | Distribute | To space three boxes or more selected on the studio's canvas evenly, across or down, keeping the two at the ends: Alt Shift with H or V ([the studio](studio.md#the-alignment)). |
 | Lane of a choice | In the storyboard, a row of cards under the scene that offers a choice: the scenes one way of the choice leads to, apart from the main path, ending with the scene it returns to ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#follow-the-lanes-of-a-choice)). |
 | Moment of a scene | The time after one action of a scene, chosen in the inspector's "In this scene", which the studio's canvas draws; the studio's own, never written to the document ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)). |
+| Sandbox | The confinement of the operating system in which a repository's code runs, Seatbelt on macOS or bubblewrap on Linux: it reads the system, the runtime and a copy of the repository, writes only the copy, and reaches no network but `localhost`. Without one, nothing runs ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | Storyboard | The region under the studio's canvas that shows the scenes of a story as cards, in order, each with its view, steps, length and problems; a card chosen is the scene the canvas shows, and Space, the arrows and Space move a scene ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
 | Generated layer | A document a generator writes, such as `lonely-chart discover`, at `generated/<repository>.lcl` beside an author's document that names it under `generated`. The compiler composes the two into one document; the author never edits the layer ([Correct a generated story](../guide/repository/correct-a-generated-story.md)). |
@@ -149,6 +151,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |
 | 2026-12-12 | Asset and Import: a document places a drawing of an imported asset set. |
 | 2026-12-12 | Regeneration; Stale says who writes it. |

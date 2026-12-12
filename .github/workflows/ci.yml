@@ -32,6 +32,29 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - run: make test-typescript licenses-npm repositories
 
+  # A repository's code runs only inside the sandbox (decision record 36): these tests run the
+  # sample's tests and a hostile repository in bubblewrap, and fail rather than skip.
+  explore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      - name: Install bubblewrap, and let it make user namespaces
+        # Ubuntu 24.04 lets a program make user namespaces only when an AppArmor profile
+        # allows it, the way Ubuntu documents for such programs.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+      - run: cargo test -p lcl-discover --test explore && cargo test -p lonely-chart --test cli explore
+        env:
+          LONELY_CHART_SANDBOX_REQUIRED: "1"
+
   licenses:
     runs-on: ubuntu-latest
     steps:

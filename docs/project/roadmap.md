@@ -313,7 +313,12 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     the player knows, since 2026-12-12
     ([Read what a claim rests on](../guide/player/play-a-story.md#read-what-a-claim-rests-on)).
 *   `explore` runs the application's own end-to-end tests in a sandbox and captures
-    screenshots with the selector, route and request behind each region.
+    screenshots with the selector, route and request behind each region. Its tests run
+    since 2026-12-12: `lonely-chart explore` runs `node --test` inside Seatbelt or
+    bubblewrap and marks `test-backed` each record whose test passed
+    ([Explore a repository](../guide/repository/explore-a-repository.md),
+    [decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)); the capture of screens is
+    not built.
 *   The story shows one model as a C4 container view, a sequence diagram, a flowchart and
     screenshots, and navigates between them by entity. BPMN waits for milestone 7.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -396,6 +401,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | A document places an asset of an imported set ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer and keeps every correction ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

@@ -11,8 +11,8 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    to 4 are built on 2026-12-12, and Build step 5, the layers, their overrides and regeneration; the later steps are named
-    in order and are specified when they are built.
+    to 5 are built on 2026-12-12, and the first part of Build step 6, the tests run in the
+    sandbox; the later steps are named in order and are specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
@@ -26,6 +26,9 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     corrects it by identifier under `overrides`, with `LCL-R047` to `LCL-R051` (fixtures 46
     to 50, [decision record 34](../decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)), and `discover --regenerate`
     replaces the layer, keeping its identifiers and what the author names.
+    `lonely-chart explore` runs the sample's tests inside the sandbox of the operating
+    system and marks its 13 records of tests `test-backed`
+    ([decision record 36](../decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -308,3 +311,14 @@ describes and the checkout page.
     than leaving a record nothing cites (`LCL-R046`). No value of the sample's layer changes
     under an override today, since discovery writes no description or note and a title is
     the symbol it points at; the report of such a change is tested on its own.
+*   **Build step 6, the tests.** The step is split in two: the tests first, since running
+    the repository's code is the risky part, then the capture of screens with `capture` and
+    `observed`. The tests run as `node --test` with a reporter of lonely-chart, never
+    through a package manager, inside Seatbelt or bubblewrap, and nowhere else
+    ([decision record 36](../decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). The permission model of Node.js was
+    measured first: without `--allow-net` it refuses listening on `127.0.0.1`, which the
+    sample's tests of its interface need, so it cannot be the boundary. `explore` lives in
+    `crates/lcl-discover`, beside the layer it rewrites, rather than in a crate of its own,
+    since it shares the reading of the layer and of Git. A `test-backed` claim holds at the
+    commit its tests ran at: a regeneration at the same commit keeps it, and at another
+    writes `unverified`.

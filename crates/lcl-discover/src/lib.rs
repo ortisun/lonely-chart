@@ -11,6 +11,8 @@
 //! with an error. Nothing of the repository is run, and its comments are never read.
 //! [`regenerate()`] runs it again over the generated layer it replaces, keeping that layer's
 //! identifiers and what the author's documents name ([`regenerate::Previous`]).
+//! [`explore`] runs the repository's own tests inside the operating system's [`sandbox`] and
+//! marks `test-backed` each record whose test passed: the one place a repository's code runs.
 //!
 //! [decision record 32]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md
 //!
@@ -22,9 +24,11 @@
 //! # Ok::<(), lcl_discover::Refusal>(())
 //! ```
 
+pub mod explore;
 pub mod git;
 pub mod names;
 pub mod regenerate;
+pub mod sandbox;
 pub mod secrets;
 pub mod typescript;
 
@@ -941,9 +945,16 @@ fn write(
                             72,
                         ))
                     });
+                // A test that passed in a sandboxed run (`explore`) stays `test-backed`
+                // while the layer is read again at the same commit, and no longer.
+                let claim = previous
+                    .filter(|p| p.revision() == about.revision)
+                    .and_then(|p| p.claim(&pointer))
+                    .filter(|claim| *claim == "test-backed")
+                    .unwrap_or("unverified");
                 let mut lines = vec![
                     "kind: test".to_owned(),
-                    "claim: unverified".to_owned(),
+                    format!("claim: {claim}"),
                     format!("repository: {}", about.repository),
                     format!("path: {}", quoted(path)),
                     "test:".to_owned(),
