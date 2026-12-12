@@ -191,18 +191,22 @@ or a build of one cannot change the files another is reading.
     git switch develop
     git merge --no-ff feature/<subject>
     make check
+    git branch -d feature/<subject>
     cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."   # the main checkout
     git worktree remove ../lc-<subject>
-    git branch -d feature/<subject>
     ```
+
+    The branch is deleted inside the feature's worktree, while it is on `develop`:
+    `git branch -d` deletes only a branch merged into the branch checked out where it runs,
+    so in a checkout on another feature branch it refuses even a merged one. Never reach for
+    `-D` instead. `git worktree remove` refuses a folder with changes not committed, which
+    protects them, and `git worktree prune` forgets a worktree whose folder was deleted by
+    hand.
 
     Git refuses `git switch develop` when another worktree has `develop` checked out:
     `git worktree list` names it. Merge in that worktree only when it is on `develop` and
-    `git status` shows nothing to commit, then remove the feature's worktree and branch the
-    same way. The worktree goes before the branch, since Git does not delete a branch that a
-    worktree holds, and `git worktree remove` refuses a folder with changes not committed,
-    which protects them. `git worktree prune` forgets a worktree whose folder was deleted by
-    hand.
+    `git status` shows nothing to commit, delete the branch there, then remove the feature's
+    worktree.
 
 ### What a change shows
 
@@ -347,6 +351,7 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The branch of a finished feature is deleted in its worktree, on `develop`, before the worktree is removed: elsewhere `git branch -d` refuses it. |
 | 2026-12-12 | Every change gets a new branch in a worktree of its own, and the merge ends by removing the worktree and the branch ([the owner's rule](../project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | `make check` and the job `rust` check that the compiler and its WebAssembly build depend on no crate of discovery (`make boundaries`). |
 | 2026-12-12 | `make check` and the job `typescript` run the tests of the sample repository `examples/repositories/payment-platform/` and check its types (`make repositories`, [design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |

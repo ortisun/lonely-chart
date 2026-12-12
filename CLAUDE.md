@@ -34,8 +34,9 @@ The rules in full are in [the development guide](docs/contributing/development.m
 *   **A branch and a worktree for every change.** Every feature or fix opens a new branch
     in a new worktree beside the repository,
     `git worktree add -b feature/<subject> ../lc-<subject> develop`, and is worked on only
-    there; the main checkout is not switched. After the merge into `develop`, close both:
-    `git worktree remove ../lc-<subject>`, then `git branch -d feature/<subject>`. The owner
+    there; the main checkout is not switched. After the merge into `develop`, close both: in the
+    worktree, now on `develop`, `git branch -d feature/<subject>`; then, from the main
+    checkout, `git worktree remove ../lc-<subject>`. The owner
     decided it on 2026-12-12
     ([the brief](docs/project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)).
 *   **Conventional Commits.** `<type>(<scope>): <summary>`, with the types and scopes of the
