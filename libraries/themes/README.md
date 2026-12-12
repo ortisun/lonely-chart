@@ -57,6 +57,24 @@ figure differs or falls under what the pair needs.
 | `color.category.sky` on `color.canvas` | 3.89:1 | 3:1 |
 | `color.category.yellow` on `color.canvas` | 4.24:1 | 3:1 |
 | `color.category.gray` on `color.canvas` | 4.47:1 | 3:1 |
+| `color.text.default` on `color.floating` | 15.93:1 | 4.5:1 |
+| `color.text.muted` on `color.floating` | 6.55:1 | 4.5:1 |
+| `color.focus` on `color.floating` | 6.05:1 | 3:1 |
+| `color.border` on `color.floating` | 3.13:1 | 3:1 |
+| `color.text.default` on `color.hover` | 13.95:1 | 4.5:1 |
+| `color.text.muted` on `color.hover` | 5.73:1 | 4.5:1 |
+| `color.text.default` on `color.pressed` | 12.27:1 | 4.5:1 |
+| `color.text.default` on `color.selected` | 13.32:1 | 4.5:1 |
+| `color.accent` on `color.selected` | 5.06:1 | 3:1 |
+| `color.text.on-accent` on `color.accent-hover` | 7.63:1 | 4.5:1 |
+| `color.text.on-accent` on `color.accent-pressed` | 9.68:1 | 4.5:1 |
+| `color.selection` on `color.canvas` | 5.59:1 | 3:1 |
+| `color.spotlight` on `color.canvas` | 5.59:1 | 3:1 |
+| `color.guide` on `color.canvas` | 5.45:1 | 3:1 |
+| `color.status.danger` on `color.panel` | 6.57:1 | 4.5:1 |
+| `color.status.warning` on `color.panel` | 6.16:1 | 4.5:1 |
+| `color.status.success` on `color.panel` | 5.39:1 | 4.5:1 |
+| `color.status.danger` on `color.floating` | 6.57:1 | 4.5:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#888c91` on `#fafaf9`, each channel the mean of the two rounded down | 3.24:1 | 3:1 for large text |
 
 ### Dark
@@ -83,12 +101,31 @@ figure differs or falls under what the pair needs.
 | `color.category.sky` on `color.canvas` | 10.27:1 | 3:1 |
 | `color.category.yellow` on `color.canvas` | 13.44:1 | 3:1 |
 | `color.category.gray` on `color.canvas` | 7.00:1 | 3:1 |
+| `color.text.default` on `color.floating` | 11.07:1 | 4.5:1 |
+| `color.text.muted` on `color.floating` | 6.03:1 | 4.5:1 |
+| `color.focus` on `color.floating` | 5.77:1 | 3:1 |
+| `color.border` on `color.floating` | 3.16:1 | 3:1 |
+| `color.text.default` on `color.hover` | 11.05:1 | 4.5:1 |
+| `color.text.muted` on `color.hover` | 6.02:1 | 4.5:1 |
+| `color.text.default` on `color.pressed` | 9.26:1 | 4.5:1 |
+| `color.text.default` on `color.selected` | 10.39:1 | 4.5:1 |
+| `color.accent` on `color.selected` | 5.42:1 | 3:1 |
+| `color.text.on-accent` on `color.accent-hover` | 9.91:1 | 4.5:1 |
+| `color.text.on-accent` on `color.accent-pressed` | 12.06:1 | 4.5:1 |
+| `color.selection` on `color.canvas` | 7.63:1 | 3:1 |
+| `color.spotlight` on `color.canvas` | 7.63:1 | 3:1 |
+| `color.guide` on `color.canvas` | 7.07:1 | 3:1 |
+| `color.status.danger` on `color.panel` | 7.23:1 | 4.5:1 |
+| `color.status.warning` on `color.panel` | 9.66:1 | 4.5:1 |
+| `color.status.success` on `color.panel` | 8.45:1 | 4.5:1 |
+| `color.status.danger` on `color.floating` | 6.09:1 | 4.5:1 |
 | A label a spotlight dims: the node at half opacity over `color.canvas`, so the text is `#7e8086` on `#1d2129`, each channel the mean of the two rounded down | 4.09:1 | 3:1 for large text |
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The tokens of the studio ([design 10](../../docs/architecture/designs/10-the-studio.md), decision 10): the accent under the pointer and pressed, the divider, the backgrounds of a quiet control, the floating surface and its shadow, `color.selection` apart from `color.spotlight`, the guide, the three status colors, the type scale, spacing, radii, sizes, the focus ring and motion; 18 pairs added to each table. |
 | 2026-12-11 | The categorical palette `color.category`, eight colors after Okabe and Ito for the objects of a timeline, each with its contrast on the canvas in both tables. |
 | 2026-12-11 | The dark theme, chosen by `prefers-color-scheme`; the contrast tables are checked by a test, and three pairs are added to the light one: text, focus and accent on the panel. The dimmed text of the light theme is written `#888c91`, each channel rounded down as the test computes it; its ratio stays 3.24:1. |
 | 2026-12-11 | The light theme, with the player. |
