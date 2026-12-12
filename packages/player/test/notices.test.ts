@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { ADOBE_NOTICE } from "../../renderer-svg/src/core-fonts.ts";
-import { bundledPackages, compilerNotices, noticesComment, readNotice } from "../src/notices.ts";
+import { assetNotices, bundledPackages, compilerNotices, noticesComment, readNotice } from "../src/notices.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 
@@ -65,6 +65,19 @@ describe("the notices of what a built page bundles", () => {
     // The widths of Helvetica that center the labels of a PDF, with Adobe's paragraph unmodified.
     expect(template).toContain("Adobe Core 14 AFM font metrics (Adobe AFM notice)");
     expect(template).toContain(ADOBE_NOTICE);
+  });
+
+  test("carry the license of every asset set that asks for its text, in the offline file and the studio", () => {
+    const notices = assetNotices(repository);
+    expect(notices.map((notice) => `${notice.name} ${notice.version} (${notice.license})`)).toEqual([
+      "lonely-chart/icons 0.1.0 (MIT)",
+      "lonely-chart/messaging 0.1.0 (Apache-2.0)",
+    ]);
+    expect(notices[0]?.text).toMatch(/^MIT License\n\nCopyright \(c\) 2020-2026 Paweł Kuna/);
+    for (const file of ["apps/cli/assets/offline-player.html", "apps/cli/assets/studio/worker.js"]) {
+      const text = readFileSync(resolve(repository, file), "utf8");
+      for (const notice of notices) expect(text, file).toContain(`${notice.name} ${notice.version} (${notice.license})\n\n${notice.text}`);
+    }
   });
 
   test("gives the notice of each crate linked into the compiler's module, not of the macros that build it", () => {

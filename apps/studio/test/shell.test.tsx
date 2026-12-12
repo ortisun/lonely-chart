@@ -1548,8 +1548,8 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/infrastructure", "lonely-chart/messaging", "lonely-chart/shapes"]);
-    expect(tiles()).toHaveLength(36);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    expect(tiles()).toHaveLength(1466);
     // The mark of a product is drawn in its owner's color, and says whose mark it is.
     const kafka = tiles().find((each) => each.textContent === "Apache Kafka");
     expect(kafka?.querySelector("path")?.getAttribute("fill")).toBe("#231F20");
@@ -1559,7 +1559,7 @@ describe("the asset drawer", () => {
     expect(search.tagName).toBe("INPUT");
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(search, "datab");
+      setter?.call(search, "cylind");
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(tiles().map((each) => each.textContent)).toEqual(["Cylinder"]);
@@ -1597,7 +1597,7 @@ describe("the asset drawer", () => {
     await settle();
     const data = new Map<string, string>();
     const transfer = { types: [] as string[], setData: (type: string, value: string) => { data.set(type, value); transfer.types.push(type); }, getData: (type: string) => data.get(type) ?? "", effectAllowed: "", dropEffect: "" };
-    const server = tiles().find((each) => each.textContent === "Server");
+    const server = tiles().find((each) => each.getAttribute("title")?.startsWith("infrastructure.server,"));
     const drag = (type: string, target: Element | null | undefined) => {
       const event = new Event(type, { bubbles: true, cancelable: true });
       Object.defineProperties(event, { dataTransfer: { value: transfer }, clientX: { value: 0 }, clientY: { value: 0 } });

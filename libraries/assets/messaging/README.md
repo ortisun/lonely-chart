@@ -38,9 +38,10 @@ with nothing changed, and its page of 90 by 45 points kept as the drawing's fram
 licenses its logos under the Apache License 2.0, and asks that a logo shown to refer to its
 project be "the unmodified ASF product logo", so the set holds no symbol cut from the word
 and the player never recolors it. Apache Kafka, Kafka and the Kafka logo are trademarks of
-The Apache Software Foundation. The text of the license is at
-[apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0); a story that
-shows the logo is not endorsed by the ASF.
+The Apache Software Foundation. The text of the license is in [`LICENSE`](LICENSE), as
+[apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) serves it, and a
+page the product builds carries it with its notices; a story that shows the logo is not
+endorsed by the ASF.
 
 Marks left out on 2026-12-12, each read at its owner's page
 ([the note](../../../docs/verification/2026-12-12-the-sources-of-technology-marks.md)):

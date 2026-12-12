@@ -1,16 +1,20 @@
 """Check the asset sets of ``libraries/assets/`` against rule 2 of the monorepo.
 
-Each folder of ``libraries/assets/`` is a set: a ``manifest.yaml``, a ``README.md`` and
-the files the manifest lists. The check fails for a file without an entry, an entry without a
-file, a checksum that differs, a license outside the policy of decision record 9, a key it
-does not know, and an SVG that could run code, reach the network or ignore the theme. With
-``--reference`` it also compares the sets with the tables of ``docs/reference/assets.md``.
+Each folder of ``libraries/assets/`` is a set: a ``manifest.yaml``, a ``README.md``, the files
+the manifest lists, and a ``LICENSE`` when an asset's license asks for its text to travel with
+it. The check fails for a file without an entry, an entry without a file, a checksum that
+differs, a license outside the policy of decision record 9, a set under MIT, Apache 2.0 or
+another such license without its ``LICENSE``, a key it does not know, and an SVG that could run
+code, reach the network or ignore the theme. With ``--reference``, given once for each page, it
+also compares the sets with the tables of ``docs/reference/assets.md`` and
+``docs/reference/icon-catalog.md``, where every set has its section.
 
 It needs ruamel.yaml, which ``make content`` provides, and ends with 1 when a set breaks a
 rule.
 
     uv run --with ruamel.yaml python tools/check_content.py
-    uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md
+    uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md \\
+        --reference docs/reference/icon-catalog.md
 """
 
 from __future__ import annotations
@@ -55,7 +59,10 @@ IDENTIFIER = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 SEMANTIC = re.compile(r"^\d+\.\d+\.\d+$")
 TAG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SUM = re.compile(r"^[0-9a-f]{64}$")
-KNOWN_FILES = ("manifest.yaml", "README.md")
+KNOWN_FILES = ("manifest.yaml", "README.md", "LICENSE")
+# The licenses whose text a set need not carry: CC0 asks for none, and CC BY 4.0 asks for the
+# attribution each asset records. Any other license travels with its text, in `LICENSE`.
+NO_TEXT_LICENSES = ("CC0-1.0", "CC-BY-4.0")
 
 
 def allowed_licenses(deny: Path) -> set[str]:
@@ -277,6 +284,13 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
             seen.add(name)
         if isinstance(item, dict) and isinstance(item.get("file"), str):
             listed.add(item["file"])
+    licenses = {set_license} | {item["license"] for item in assets if isinstance(item, dict) and "license" in item}
+    needing = sorted(str(name) for name in licenses if name in allowed and name not in NO_TEXT_LICENSES)
+    if needing and not (folder / "LICENSE").is_file():
+        problems.append(
+            f"{folder.name}: assets under {words(tuple(needing))} need the text of the license beside them. "
+            "Add it to LICENSE, which a page the product builds carries."
+        )
     for path in sorted(folder.iterdir()):
         if path.name in KNOWN_FILES or path.name in listed:
             continue
@@ -297,25 +311,35 @@ def manifests(root: Path) -> dict[str, dict]:
     return found
 
 
-def check_reference(page: Path, root: Path) -> list[str]:
-    """Compare the headings and rows of the reference page with the manifests."""
+def check_reference(pages: Path | list[Path], root: Path) -> list[str]:
+    """Compare the headings and rows of the reference pages with the manifests.
+
+    The pages are read together: each set has its section in one of them, so a set of a
+    thousand icons can have a page of its own, `docs/reference/icon-catalog.md`, beside the
+    sets of `docs/reference/assets.md`.
+    """
+    pages = [pages] if isinstance(pages, Path) else pages
+    page = pages[0] if len(pages) == 1 else Path(" and ".join(each.name for each in pages))
     sections: dict[str, list[str]] = {}
-    current = None
-    for line in page.read_text(encoding="utf-8").splitlines():
-        heading = re.match(r"^### (lonely-chart/\S+ \S+)$", line)
-        if heading:
-            current = heading.group(1)
-            sections[current] = []
-            continue
-        row = re.match(r"^\| `([a-z0-9-]+)` \| (.+?) \| (.+?) \|$", line)
-        if row and current:
-            sections[current].append(f"{row.group(1)}: {row.group(2)}: {row.group(3)}")
+    problems = []
+    for each in pages:
+        current = None
+        for line in each.read_text(encoding="utf-8").splitlines():
+            heading = re.match(r"^### (lonely-chart/\S+ \S+)$", line)
+            if heading:
+                current = heading.group(1)
+                if current in sections:
+                    problems.append(f"{each.name}: the set `{current}` has a second section.")
+                sections[current] = []
+                continue
+            row = re.match(r"^\| `([a-z0-9-]+)` \| (.+?) \| (.+?) \|$", line)
+            if row and current:
+                sections[current].append(f"{row.group(1)}: {row.group(2)}: {row.group(3)}")
     sets = manifests(root)
     written = sorted(sections)
     expected = sorted(f"{name} {manifest.get('version')}" for name, manifest in sets.items())
     if written != expected:
-        return [f"{page.name}: the sets are {written}, while the manifests give {expected}."]
-    problems = []
+        return [*problems, f"{page.name}: the sets are {written}, while the manifests give {expected}."]
     for heading in written:
         name = heading.split(" ")[0]
         rows = [
@@ -341,8 +365,8 @@ def check_reference(page: Path, root: Path) -> list[str]:
     return problems
 
 
-def check(root: Path, reference: Path | None = None) -> list[str]:
-    """Every problem of every set under ``root``, and of the reference page when given."""
+def check(root: Path, reference: Path | list[Path] | None = None) -> list[str]:
+    """Every problem of every set under ``root``, and of the reference pages when given."""
     allowed = allowed_licenses(ROOT / "deny.toml")
     problems: list[str] = []
     for folder in sorted(path for path in root.iterdir() if path.is_dir()):
@@ -355,7 +379,7 @@ def check(root: Path, reference: Path | None = None) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT / "libraries" / "assets")
-    parser.add_argument("--reference", type=Path, help="the reference page to compare")
+    parser.add_argument("--reference", type=Path, action="append", help="a reference page to compare; give it once for each page")
     arguments = parser.parse_args(argv)
     problems = check(arguments.root, arguments.reference)
     for problem in problems:

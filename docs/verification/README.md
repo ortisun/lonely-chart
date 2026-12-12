@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [A thousand technology icons, and the licenses of logos](2026-12-12-technology-icons.md) | 116 of the 3,477 logos of Simple Icons carry an allowed license; the 1,430 icons of Tabler under MIT add 122 KB in gzip to the compiler's module, from 337 KB to 459 KB; a document with the icons compiles in 63 ms, and the drawer opens 1,439 drawings in a task of 64 ms |
 | 2026-12-12 | [Product marks in their owner's color](2026-12-12-product-marks.md) | The logo of Apache Kafka in `messaging` is the ASF's `kafka.pdf` unchanged, 0.027 of 255 from its PNG; its black has 15.05:1 on the light canvas and 1.09:1 on the dark one, where it stands on a plate at 13.42:1; Pulsar is left out for its two colors |
 | 2026-12-12 | [Editing a presentation](2026-12-12-editing-a-presentation.md) | In Chrome, an edit of the OSI Model shows at scene 3, 1.5 s, saves to the folder of `serve` and to a copy of the offline file that plays the edit; the copy is byte for byte the file `build --html` writes; no violation of the policy |
 | 2026-12-12 | [The slide show](2026-12-12-the-slide-show.md) | F5 puts the OSI Model in full screen in Chrome 158, letterboxed between two black bands of 40 pixels; every key of the map answers, and Escape ends the show and full screen together |

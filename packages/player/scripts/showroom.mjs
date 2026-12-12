@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 
 import { build } from "vite";
 
-import { bundledPackages, embeddedNotices, noticesComment, readNotice } from "../src/notices.ts";
+import { assetNotices, bundledPackages, embeddedNotices, noticesComment, readNotice } from "../src/notices.ts";
 
 import { goldenStories } from "../src/golden-stories.ts";
 import { scriptText } from "../src/offline.ts";
@@ -46,12 +46,17 @@ const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("base6
 const script = scriptText(scripts[0].code.trimEnd());
 const style = String(styles[0].source).trimEnd();
 // The notices of the product and of every package the showroom bundles, MathJax and its
-// fonts included (decision record 9).
+// fonts included, and of the asset sets it shows (decision record 9).
 const folders = bundledPackages(scripts[0].moduleIds);
 const notices = noticesComment(readNotice(repository), [
   ...folders.map((folder) => readNotice(folder, folders)),
   ...embeddedNotices(repository),
+  ...assetNotices(repository),
 ]);
+// The showroom is built after the tests, so it checks its own notices of the asset sets.
+for (const notice of assetNotices(repository)) {
+  if (!notices.includes(`${notice.name} ${notice.version} (${notice.license})\n\n${notice.text}`)) throw new Error(`The showroom does not carry the license of ${notice.name}.`);
+}
 const page = showroomFile({ script, style, scriptHash: sha256(script), styleHash: sha256(style), notices });
 await writeFile(target, page);
 console.log(`Wrote showroom.html: ${(Buffer.byteLength(page) / 1048576).toFixed(1)} MiB. Open it in a browser.`);

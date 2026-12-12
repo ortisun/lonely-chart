@@ -353,7 +353,12 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     concepts and the official logo of Apache Kafka, which the player draws as its owner draws
     it, in its color and on a plate where the canvas would hide it
     ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
-    The other sets come next, the `ai` set first. The public catalog of sets and the kits that
+    The set `icons` holds 1,430 technology icons of Tabler Icons under MIT, asked for by the
+    owner with care for their licenses
+    ([the brief](briefs/2026-12-12-the-owner-asks-for-a-thousand-icons-and-logos.md),
+    [decision record 39](../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
+    Badges with the name and color of each product come next, then the logos whose license
+    allows them, then the other sets, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -436,6 +441,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The set `icons`, 1,430 technology icons of Tabler Icons under MIT ([decision record 39](../architecture/decisions/0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | The set `messaging` and the first product mark, drawn as its owner draws it ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Every change has its own branch and worktree, removed after the merge ([the brief](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |

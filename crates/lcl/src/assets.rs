@@ -125,7 +125,7 @@ impl Set {
             .iter()
             .position(|set| set.name == self.name)
             .expect("an official set");
-        &read()[index]
+        read(index)
     }
 
     /// The asset of this identifier, if the set holds one.
@@ -188,16 +188,16 @@ fn field(node: &Node, key: &str) -> Option<String> {
     Some(node.get(key)?.scalar()?.value.clone())
 }
 
-fn read() -> &'static [Vec<Asset>] {
-    static READ: OnceLock<Vec<Vec<Asset>>> = OnceLock::new();
-    READ.get_or_init(|| {
-        OFFICIAL
-            .iter()
-            .map(|set| {
-                set.read_all()
-                    .unwrap_or_else(|reason| panic!("the asset set {}: {reason}", set.name))
-            })
-            .collect()
+/// The assets of the official set at `index`, read the first time a document asks for that
+/// set and kept for the life of the process: a document that imports the shapes does not read
+/// the 1,430 drawings of the icons.
+fn read(index: usize) -> &'static [Asset] {
+    static READ: OnceLock<Vec<OnceLock<Vec<Asset>>>> = OnceLock::new();
+    let sets = READ.get_or_init(|| OFFICIAL.iter().map(|_| OnceLock::new()).collect());
+    sets[index].get_or_init(|| {
+        let set = &OFFICIAL[index];
+        set.read_all()
+            .unwrap_or_else(|reason| panic!("the asset set {}: {reason}", set.name))
     })
 }
 
@@ -215,177 +215,10 @@ pub fn check_official() -> Result<(), String> {
     Ok(())
 }
 
-/// The official asset sets, by name.
-pub static OFFICIAL: &[Set] = &[
-    Set {
-        name: "lonely-chart/annotations",
-        manifest: include_str!("../../../libraries/assets/annotations/manifest.yaml"),
-        files: &[
-            (
-                "arrow-curved.svg",
-                include_str!("../../../libraries/assets/annotations/arrow-curved.svg"),
-            ),
-            (
-                "brace.svg",
-                include_str!("../../../libraries/assets/annotations/brace.svg"),
-            ),
-            (
-                "bracket.svg",
-                include_str!("../../../libraries/assets/annotations/bracket.svg"),
-            ),
-            (
-                "callout-rounded.svg",
-                include_str!("../../../libraries/assets/annotations/callout-rounded.svg"),
-            ),
-            (
-                "callout-square.svg",
-                include_str!("../../../libraries/assets/annotations/callout-square.svg"),
-            ),
-            (
-                "check.svg",
-                include_str!("../../../libraries/assets/annotations/check.svg"),
-            ),
-            (
-                "cross.svg",
-                include_str!("../../../libraries/assets/annotations/cross.svg"),
-            ),
-            (
-                "ring.svg",
-                include_str!("../../../libraries/assets/annotations/ring.svg"),
-            ),
-            (
-                "underline.svg",
-                include_str!("../../../libraries/assets/annotations/underline.svg"),
-            ),
-        ],
-    },
-    Set {
-        name: "lonely-chart/infrastructure",
-        manifest: include_str!("../../../libraries/assets/infrastructure/manifest.yaml"),
-        files: &[
-            (
-                "cable.svg",
-                include_str!("../../../libraries/assets/infrastructure/cable.svg"),
-            ),
-            (
-                "cloud.svg",
-                include_str!("../../../libraries/assets/infrastructure/cloud.svg"),
-            ),
-            (
-                "computer.svg",
-                include_str!("../../../libraries/assets/infrastructure/computer.svg"),
-            ),
-            (
-                "container.svg",
-                include_str!("../../../libraries/assets/infrastructure/container.svg"),
-            ),
-            (
-                "lock.svg",
-                include_str!("../../../libraries/assets/infrastructure/lock.svg"),
-            ),
-            (
-                "queue.svg",
-                include_str!("../../../libraries/assets/infrastructure/queue.svg"),
-            ),
-            (
-                "server.svg",
-                include_str!("../../../libraries/assets/infrastructure/server.svg"),
-            ),
-            (
-                "user.svg",
-                include_str!("../../../libraries/assets/infrastructure/user.svg"),
-            ),
-        ],
-    },
-    Set {
-        name: "lonely-chart/messaging",
-        manifest: include_str!("../../../libraries/assets/messaging/manifest.yaml"),
-        files: &[
-            (
-                "consumer.svg",
-                include_str!("../../../libraries/assets/messaging/consumer.svg"),
-            ),
-            (
-                "event.svg",
-                include_str!("../../../libraries/assets/messaging/event.svg"),
-            ),
-            (
-                "kafka.svg",
-                include_str!("../../../libraries/assets/messaging/kafka.svg"),
-            ),
-            (
-                "partition.svg",
-                include_str!("../../../libraries/assets/messaging/partition.svg"),
-            ),
-            (
-                "producer.svg",
-                include_str!("../../../libraries/assets/messaging/producer.svg"),
-            ),
-            (
-                "queue.svg",
-                include_str!("../../../libraries/assets/messaging/queue.svg"),
-            ),
-            (
-                "stream.svg",
-                include_str!("../../../libraries/assets/messaging/stream.svg"),
-            ),
-            (
-                "topic.svg",
-                include_str!("../../../libraries/assets/messaging/topic.svg"),
-            ),
-        ],
-    },
-    Set {
-        name: "lonely-chart/shapes",
-        manifest: include_str!("../../../libraries/assets/shapes/manifest.yaml"),
-        files: &[
-            (
-                "arrow-left-right.svg",
-                include_str!("../../../libraries/assets/shapes/arrow-left-right.svg"),
-            ),
-            (
-                "arrow-right.svg",
-                include_str!("../../../libraries/assets/shapes/arrow-right.svg"),
-            ),
-            (
-                "cylinder.svg",
-                include_str!("../../../libraries/assets/shapes/cylinder.svg"),
-            ),
-            (
-                "diamond.svg",
-                include_str!("../../../libraries/assets/shapes/diamond.svg"),
-            ),
-            (
-                "ellipse.svg",
-                include_str!("../../../libraries/assets/shapes/ellipse.svg"),
-            ),
-            (
-                "hexagon.svg",
-                include_str!("../../../libraries/assets/shapes/hexagon.svg"),
-            ),
-            (
-                "page.svg",
-                include_str!("../../../libraries/assets/shapes/page.svg"),
-            ),
-            (
-                "parallelogram.svg",
-                include_str!("../../../libraries/assets/shapes/parallelogram.svg"),
-            ),
-            (
-                "rectangle.svg",
-                include_str!("../../../libraries/assets/shapes/rectangle.svg"),
-            ),
-            (
-                "rounded-rectangle.svg",
-                include_str!("../../../libraries/assets/shapes/rounded-rectangle.svg"),
-            ),
-            (
-                "triangle.svg",
-                include_str!("../../../libraries/assets/shapes/triangle.svg"),
-            ),
-        ],
-    },
-];
+/// The official asset sets, by name: one for each folder of `libraries/assets/`, in the order
+/// of their names, each with its manifest and its SVG files compiled in. The build script,
+/// `build.rs`, writes the list from the folders.
+pub static OFFICIAL: &[Set] = include!(concat!(env!("OUT_DIR"), "/official_sets.rs"));
 
 /// The official asset set of this name, if there is one.
 #[must_use]
@@ -1072,7 +905,7 @@ mod tests {
     #[test]
     fn every_official_set_reads() {
         check_official().unwrap();
-        assert_eq!(OFFICIAL.len(), 4);
+        assert_eq!(OFFICIAL.len(), 5);
     }
 
     #[test]

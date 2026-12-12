@@ -1,0 +1,48 @@
+lcl: 1.0
+document:
+  id: technology-icons
+  title: A request through an API to a database
+  language: en
+
+# The set `lonely-chart/icons` holds the technology icons of Tabler Icons, under the MIT
+# license, drawn in the color of the theme or of the appearance's `stroke`.
+imports:
+  - assets: lonely-chart/icons
+    version: 0.1.0
+
+model:
+  entities:
+    - {id: phone, title: Phone}
+    - {id: gateway, title: API gateway}
+    - {id: service, title: Orders service}
+    - {id: store, title: Orders database}
+  relations:
+    - {id: calls, from: phone, to: gateway, label: HTTPS}
+    - {id: routes, from: gateway, to: service}
+    - {id: writes, from: service, to: store, label: INSERT}
+
+views:
+  - id: path
+    kind: canvas
+    size: [1200, 400]
+    appearances:
+      - {entity: phone, asset: icons.device-mobile, at: [60, 140], size: [120, 120], text: Phone}
+      - {entity: gateway, asset: icons.api, at: [360, 140], size: [120, 120], text: API gateway, stroke: accent}
+      - {entity: service, asset: icons.server, at: [660, 140], size: [120, 120], text: Orders service}
+      - {entity: store, asset: icons.database, at: [960, 140], size: [120, 120], text: Orders database}
+      - {relation: calls}
+      - {relation: routes}
+      - {relation: writes}
+
+stories:
+  - id: main
+    title: A request is stored
+    scenes:
+      - id: request
+        title: The phone's request reaches the database
+        view: path
+        actions:
+          - reveal: [phone, gateway]
+          - reveal: calls
+          - reveal: [service, routes]
+          - reveal: [store, writes]

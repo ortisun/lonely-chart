@@ -202,7 +202,8 @@ def test_an_existing_folder_is_never_written_into(tmp_path: Path) -> None:
     ("options", "line"),
     [
         ({"license": "GPL-3.0-only"}, "the license `GPL-3.0-only` is not allowed (decision record 9)"),
-        ({"license": "MIT"}, "an asset under MIT comes from outside: give --source and --author"),
+        ({"license": "MIT", "license_file": importer.ROOT / "LICENSE"},
+         "an asset under MIT comes from outside: give --source and --author"),
         ({"license": "CC-BY-4.0", "source": "s", "author": "a"},
          "an asset under CC-BY-4.0 needs --attribution, the text a story that uses it must show"),
         ({"tags": ["Not A Tag"]}, "the tag `Not A Tag` is not lowercase words joined by `-`"),
@@ -214,12 +215,25 @@ def test_the_options_follow_the_rules_of_a_manifest(tmp_path: Path, options: dic
 
 
 def test_a_library_from_outside_records_its_source_and_author(tmp_path: Path) -> None:
+    text = tmp_path / "LICENSE.txt"
+    text.write_text("MIT License\n\nCopyright (c) Someone\n", encoding="utf-8")
     result = run(tmp_path, library([box()]), "outside", license="MIT", source="https://example.com/lib",
-                 author="Someone")
+                 author="Someone", license_file=text)
     assert result.written
     manifest = (tmp_path / "sets" / "outside" / "manifest.yaml").read_text(encoding="utf-8")
     assert "source: https://example.com/lib" in manifest
     assert "author: Someone" in manifest
+    assert (tmp_path / "sets" / "outside" / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
+
+
+def test_a_library_under_mit_without_its_license_text_is_refused(tmp_path: Path) -> None:
+    result = run(tmp_path, library([box()]), "outside", license="MIT", source="https://example.com/lib",
+                 author="Someone")
+    assert not result.written
+    assert result.lines == [
+        "library.excalidrawlib: not imported: an asset under MIT travels with the text of its license: "
+        "give --license-file, the library's license as its author wrote it."
+    ]
 
 
 def test_each_element_is_drawn_with_the_shapes_an_asset_allows() -> None:

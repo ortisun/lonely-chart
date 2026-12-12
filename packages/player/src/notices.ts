@@ -5,7 +5,7 @@
 // modules the bundler put in the page, find their packages, and write the notices into an HTML
 // comment of the page. This module runs in Node, at build time, never in a page.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /** The notice of one package: what it is, its license, and the text of its license file. */
@@ -100,6 +100,34 @@ export function embeddedNotices(repository: string): Notice[] {
   const modified =
     "Modified: only the advance widths of the glyphs of WinAnsiEncoding in Helvetica and Helvetica-Bold are kept, in packages/renderer-svg/src/core-fonts.ts, written by tools/core_font_widths.py.";
   return [{ name: "Adobe Core 14 AFM font metrics", version: "", license: "Adobe AFM notice", text: `${modified}\n\n${JSON.parse(literal) as string}` }];
+}
+
+/**
+ * The notices of the official asset sets whose license asks for its text to travel with the
+ * drawings: one for each folder of `libraries/assets/` that holds a `LICENSE`, such as
+ * `lonely-chart/icons` with the MIT license of Tabler Icons. The compiler holds every official
+ * set (`lcl::assets::OFFICIAL`), so a file that carries the compiler, or the drawings of a
+ * plan, carries these notices. `make assets` refuses a set under such a license without its
+ * `LICENSE`.
+ *
+ * @example
+ * assetNotices(repository).map((notice) => notice.name);
+ * // ["lonely-chart/icons", "lonely-chart/messaging"]
+ */
+export function assetNotices(repository: string): Notice[] {
+  const root = join(repository, "libraries/assets");
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "LICENSE")))
+    .map((entry) => {
+      const manifest = readFileSync(join(root, entry.name, "manifest.yaml"), "utf8");
+      const version = /^version: (\S+)$/m.exec(manifest)?.[1] ?? "";
+      // The licenses of the set and of its entries whose text travels: CC0 asks for none, and
+      // CC BY 4.0 for the attribution each asset records, as `make assets` checks.
+      const licenses = [...manifest.matchAll(/^(?: {4})?license: (\S+)$/gm)].map((match) => match[1]).filter((name) => name !== "CC0-1.0" && name !== "CC-BY-4.0");
+      const license = [...new Set(licenses)].sort().join(" and ") || "see the text";
+      return { name: `lonely-chart/${entry.name}`, version, license, text: readFileSync(join(root, entry.name, "LICENSE"), "utf8").trim() };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** What `cargo metadata` gives of a package and of the graph of the build. */

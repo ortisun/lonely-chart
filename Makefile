@@ -100,7 +100,7 @@ repositories: ## Run the tests of the sample repositories under examples/reposit
 # Rule 2 of docs/architecture/monorepo.md: every asset has a manifest entry with a license,
 # and every SVG holds only shapes that take their color from the theme.
 assets: ## Check the manifests and files of the asset sets under libraries/assets/
-	uv run --with $(RUAMEL) python tools/check_content.py --reference docs/reference/assets.md
+	uv run --with $(RUAMEL) python tools/check_content.py --reference docs/reference/assets.md --reference docs/reference/icon-catalog.md
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks

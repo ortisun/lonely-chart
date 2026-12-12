@@ -93,7 +93,9 @@ hachure fill became a pale fill, is this file:
 ```
 
 A library from outside also takes `--source` and `--author`, and `--attribution` under
-`CC-BY-4.0`. `--report report.json` writes the same findings as JSON, with the library's
+`CC-BY-4.0`. Under a license whose text travels with the drawings, such as MIT or Apache 2.0,
+it takes `--license-file`, the license as the library's author wrote it, which the importer
+writes into the set's `LICENSE`. `--report report.json` writes the same findings as JSON, with the library's
 sha256 and the elements of each item by type.
 
 ## Read what changed
@@ -139,6 +141,7 @@ that the tests keep, `tests/conformance/excalidraw-library/infrastructure.excali
 |---|---|---|
 | ``not imported: the folder `every-case` already exists; import into a new set.`` | The importer never writes into a set | Choose another name, or remove the old folder first |
 | `not imported: an asset under MIT comes from outside: give --source and --author.` | A library from outside records its origin | Give both |
+| `not imported: an asset under MIT travels with the text of its license: give --license-file, the library's license as its author wrote it.` | The text of MIT, Apache 2.0 and the like travels with every page the product builds | Save the library's license to a file and give it |
 | ``refused: the key `type` appears twice in one object.`` | The file is broken or was changed by hand | Export the library again from Excalidraw |
 | `refused: it has more than the 4194304 bytes a library may have.` | The file is larger than any library of shapes | Split it, or leave out its images |
 | `item 3 "Logo": refused: nothing is left to draw.` | The item held only words or an image | Draw it with shapes, or leave it out |
@@ -169,6 +172,7 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `--license-file`, which a library under MIT or Apache 2.0 needs. |
 | 2026-12-12 | The asset drawer offers the official sets only. |
 | 2026-12-12 | A document places the drawings of a set ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | First written, with the importer and the set `lonely-chart/infrastructure`. |

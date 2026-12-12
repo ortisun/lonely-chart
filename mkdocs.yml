@@ -85,6 +85,7 @@ nav:
       - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
+      - "The icon catalog": reference/icon-catalog.md
       - "The diagram gallery": reference/diagram-gallery.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md

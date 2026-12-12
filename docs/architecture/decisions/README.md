@@ -45,6 +45,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 36 | [A repository's code runs only inside the sandbox of the operating system](0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md) | Accepted |
 | 37 | [An offline file carries its source and the compiler](0037-an-offline-file-carries-its-source-and-the-compiler.md) | Accepted |
 | 38 | [A product mark is drawn as its owner draws it](0038-a-product-mark-is-drawn-as-its-owner-draws-it.md) | Accepted |
+| 39 | [The technology icons are Tabler's, compiled into the compiler](0039-the-technology-icons-are-tablers-compiled-into-the-compiler.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before
