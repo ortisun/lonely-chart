@@ -734,12 +734,14 @@
           ]
         },
         "owner": {
-          "description": "The company or foundation that owns the mark, such as `The Apache Software Foundation`.",
-          "type": "string"
+          "description": "The company or foundation that owns the mark, such as `The Apache Software Foundation`,\nwhen its set records it. The logos of `lonely-chart/logos` do not: Simple Icons, where\nthey come from, does not say who owns each (decision record 43).",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
-        "owner",
         "color"
       ]
     },

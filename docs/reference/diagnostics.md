@@ -3010,7 +3010,11 @@ the theme's or the one `stroke` names, and puts it on a plate when that color wo
 out from the canvas
 ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
 A `stroke` or a `stroke-width` that the player would ignore would mislead the author, so the
-compiler refuses it. The message names the owner and the color the mark is drawn in.
+compiler refuses it. The message names the owner and the color the mark is drawn in; a logo
+of `lonely-chart/logos`, whose owner its set does not record, is called "the mark of a
+product", as in `` `logos.postgresql` is the mark of a product, drawn as its owner draws it, in
+`#4169E1` `` ([fixture 106](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/106-logo-recolored),
+[decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
 
 ```yaml
 lcl: 1.0
@@ -3964,6 +3968,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `LCL-R062`, a `stroke` or a `stroke-width` on a badge ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `LCL-R061`, a `stroke` or a `stroke-width` on the mark of a product ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

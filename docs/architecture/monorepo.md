@@ -106,7 +106,7 @@ modules of `crates/lcl` until they need to be more.
 
 ### The asset bank
 
-`libraries/assets/` holds what an author drags onto a canvas. Six sets exist, each at 0.1.0
+`libraries/assets/` holds what an author drags onto a canvas. Seven sets exist, each at 0.1.0
 ([the asset sets](../reference/assets.md)). Three are drawn for the project: `shapes/` with
 11 shapes, `annotations/` with 9 marks and `infrastructure/` with 8 drawings. `icons/` holds
 1,430 technology icons of Tabler Icons under MIT, with the text of that license
@@ -114,7 +114,9 @@ modules of `crates/lcl` until they need to be more.
 holds 7 concepts drawn for the project and the official logo of Apache Kafka, drawn in its
 owner's color ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). `badges/` holds
 no file: its manifest names 3,537 products, each drawn as its name on its brand color
-([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). They are compiled into
+([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). `logos/` holds the 3,477 logos
+of Simple Icons, the trademarks of their owners outside the project's licenses, with a notice
+in its `LICENSE` ([decision record 43](decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). They are compiled into
 the compiler, and a document places one after importing its set, as `asset:
 infrastructure.server` ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)); the asset drawer of the
 studio shows them and places them. The build script of `crates/lcl` lists the folders, so a
@@ -278,6 +280,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The set `logos/`, the one folder outside the project's licenses ([decision record 43](decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `icons/`, 1,430 technology icons of Tabler Icons, and the list of sets written by the compiler's build script ([decision record 40](decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

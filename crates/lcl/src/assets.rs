@@ -38,9 +38,10 @@ use serde::{Deserialize, Serialize};
 use crate::syntax::{Node, parse};
 
 /// The longest path data the compiler writes for one drawing, in bytes: a drawing of a set
-/// is at most 16 KiB of SVG (`make assets`), so this bound is never reached by an official
-/// one, and the renderer refuses more.
-pub const MAX_PATH_BYTES: usize = 64 * 1024;
+/// is at most 16 KiB of SVG, and a logo of `lonely-chart/logos` at most 64 KiB (`make
+/// assets`), whose flattened paths are at most 71 KB, so this bound is never reached by an
+/// official one, and the renderer refuses more.
+pub const MAX_PATH_BYTES: usize = 128 * 1024;
 
 /// The largest bundle [`provide`] reads, in bytes: the largest official set is a few
 /// megabytes, and a page gives no more.
@@ -128,8 +129,11 @@ pub fn badge_frame(name: &str) -> Drawing {
 /// the owner's color, never in the theme's (decision record 38).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Mark {
-    /// The company or foundation that owns the mark, such as `The Apache Software Foundation`.
-    pub owner: String,
+    /// The company or foundation that owns the mark, such as `The Apache Software Foundation`,
+    /// when its set records it. The logos of `lonely-chart/logos` do not: Simple Icons, where
+    /// they come from, does not say who owns each (decision record 43).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
     /// The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
     pub color: String,
     /// The address of the owner's rules for the mark, when it publishes them.
@@ -240,8 +244,7 @@ fn read_set(
         let drawing = drawing(&text).map_err(|reason| format!("`{id}`: {reason}"))?;
         let mark = if field(entry, "trademark").as_deref() == Some("true") {
             Some(Mark {
-                owner: field(entry, "owner")
-                    .ok_or_else(|| format!("the mark `{id}` has no owner"))?,
+                owner: field(entry, "owner"),
                 color: field(entry, "color")
                     .ok_or_else(|| format!("the mark `{id}` has no color"))?,
                 guidelines: field(entry, "guidelines"),
@@ -1157,7 +1160,7 @@ mod tests {
     #[test]
     fn every_official_set_reads() {
         check_official().unwrap();
-        assert_eq!(OFFICIAL.len(), 6);
+        assert_eq!(OFFICIAL.len(), 7);
     }
 
     #[test]

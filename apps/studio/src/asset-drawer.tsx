@@ -27,6 +27,24 @@ export interface AssetDrawerProps {
   readonly initialQuery?: string;
 }
 
+/** The license of the logos, which are their owners' trademarks outside the project's licenses (decision record 43). */
+const TRADEMARK_LICENSE = "LicenseRef-Trademark";
+
+/**
+ * What a tile says of its drawing when pointed at: its name in a document, its license, and
+ * whose mark it is. A logo outside the project's licenses says so instead of its license.
+ *
+ * @example
+ * tileTitle("logos", { id: "postgresql", license: "LicenseRef-Trademark", mark: { color: "#4169E1" } });
+ * // "logos.postgresql, a trademark of its owner"
+ */
+export function tileTitle(alias: string, asset: Pick<OfferedAsset, "id" | "license" | "mark" | "badge">): string {
+  const name = `${alias}.${asset.id}`;
+  if (asset.mark && asset.license === TRADEMARK_LICENSE) return `${name}, a trademark of ${asset.mark.owner ?? "its owner"}`;
+  if (asset.mark) return `${name}, ${asset.license}, a mark of ${asset.mark.owner ?? "its owner"}`;
+  return `${name}, ${asset.license}${asset.badge ? ", a badge" : ""}`;
+}
+
 /** What a mark is measured against in a tile, and the plates it may stand on. */
 interface PlateColors {
   /** The surface of the drawer and the tile under the pointer. */
@@ -174,7 +192,7 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
                         className="studio-drawer-tile"
                         draggable
                         aria-describedby="studio-drawer-hint"
-                        title={`${set.alias}.${asset.id}, ${asset.license}${asset.mark ? `, a mark of ${asset.mark.owner}` : asset.badge ? ", a badge" : ""}`}
+                        title={tileTitle(set.alias, asset)}
                         onClick={() => onPlace(set, asset)}
                         onDragStart={(event) => {
                           event.dataTransfer.setData(ASSET_DRAG_TYPE, dragText(set, asset));

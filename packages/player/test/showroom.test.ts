@@ -156,6 +156,12 @@ describe("the showroom", () => {
     const kafka = ASSETS.find((asset) => asset.set === "messaging" && asset.id === "kafka");
     expect(kafka?.mark).toEqual({ owner: "The Apache Software Foundation", color: "#231F20" });
     expect(decodeURIComponent(kafka?.url ?? "")).toContain('fill="#231F20"');
+    // A logo of lonely-chart/logos is written on one line and records no owner.
+    const postgres = ASSETS.find((asset) => asset.set === "logos" && asset.id === "postgresql");
+    expect(postgres?.mark).toEqual({ color: "#4169E1" });
+    expect(decodeURIComponent(postgres?.url ?? "")).toContain('fill="#4169E1"');
+    expect(marksOf('assets:\n  - {id: "a", file: "a.svg", title: "A", trademark: true, color: "#000000", owner: "Say \\"hi\\""}\n').get("a.svg")).toEqual({ owner: 'Say \\"hi\\"', color: "#000000" });
+    expect(() => marksOf('assets:\n  - {id: "a", file: "a.svg", trademark: true}\n')).toThrow(/gives no file or color/);
     const topic = ASSETS.find((asset) => asset.set === "messaging" && asset.id === "topic");
     expect(topic?.mark).toBeUndefined();
     expect(decodeURIComponent(topic?.url ?? "")).toContain("currentColor");
@@ -163,8 +169,8 @@ describe("the showroom", () => {
 
   test("refuses a product mark its manifest gives no color for", () => {
     const entry = "assets:\n  - id: kafka\n    file: kafka.svg\n    trademark: true\n    owner: The ASF\n";
-    expect(() => marksOf(entry)).toThrow(/gives no file, owner or color/);
-    expect(() => marksOf(`${entry}    color: '#231F20'\n`)).toThrow(/gives no file, owner or color/);
+    expect(() => marksOf(entry)).toThrow(/gives no file or color/);
+    expect(() => marksOf(`${entry}    color: '#231F20'\n`)).toThrow(/gives no file or color/);
     expect(marksOf(`${entry}    color: "#231F20"\n`.replaceAll("\n", "\r\n")).get("kafka.svg")).toEqual({ owner: "The ASF", color: "#231F20" });
   });
 

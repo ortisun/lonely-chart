@@ -322,9 +322,11 @@ export interface Mark {
    */
   guidelines?: string | null;
   /**
-   * The company or foundation that owns the mark, such as `The Apache Software Foundation`.
+   * The company or foundation that owns the mark, such as `The Apache Software Foundation`,
+   * when its set records it. The logos of `lonely-chart/logos` do not: Simple Icons, where
+   * they come from, does not say who owns each (decision record 43).
    */
-  owner: string;
+  owner?: string | null;
 }
 /**
  * What the document is.

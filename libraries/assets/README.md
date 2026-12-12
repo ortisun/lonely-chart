@@ -17,6 +17,7 @@ receives a set's files as a bundle when a document imports it
 | Set | Version | What it holds |
 |---|---|---|
 | [`badges/`](badges/README.md) | 0.1.0 | 3,537 badges of products, each the product's name on its brand color, from the data of Simple Icons under CC0, with 60 products named without a color; no file, listed in [the badge catalog](../../docs/reference/badge-catalog.md) |
+| [`logos/`](logos/README.md) | 0.1.0 | 3,477 logos of products from Simple Icons, each in its brand color, the trademarks of their owners **outside the project's licenses**, with a notice in [`logos/LICENSE`](logos/LICENSE); listed in [the logo catalog](../../docs/reference/logo-catalog.md) |
 | [`icons/`](icons/README.md) | 0.1.0 | 1,430 technology icons of Tabler Icons under MIT: computers and devices, development, databases, systems, version control, charts, electricity and logic, listed in [the icon catalog](../../docs/reference/icon-catalog.md) |
 | [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
 | [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
@@ -38,8 +39,11 @@ Every asset and every rule are listed in
 *   an SVG that holds anything but shapes, writes a color of its own, declares an entity or
     is larger than 16 KiB;
 *   a reference page that does not list the sets, their versions and their assets: the
-    reference of the asset sets, the icon catalog for `icons` and the badge catalog for
-    `badges`;
+    reference of the asset sets, the icon catalog for `icons`, the badge catalog for
+    `badges` and the logo catalog for `logos`;
+*   in `logos`, a license other than `LicenseRef-Trademark`, an entry that is not a mark, a
+    logo over 64 KiB, or a folder without its notice; and `LicenseRef-Trademark` anywhere
+    else;
 *   a badge without a name, with a name longer than 40 characters, with a file, or with a
     color not written as `#` and six uppercase hexadecimal digits.
 
@@ -62,3 +66,9 @@ stays its owner's trademark, shown only to refer to the product. A product mark,
 license, named in its entry of the manifest, and remains its owner's trademark. It is drawn
 as its owner draws it, in the owner's color, never in the theme's
 ([decision record 38](../../docs/architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+
+**The logos of `logos/` are under none of the project's licenses.** They are the trademarks
+of their owners, drawn by Simple Icons; the project gives no license to them, and some carry
+share-alike, non-commercial, no-derivatives or GPL terms. Read [`logos/LICENSE`](logos/LICENSE)
+and the owner's rules before publishing a story that shows one
+([decision record 43](../../docs/architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).

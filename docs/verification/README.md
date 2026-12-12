@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The logos of 3,477 products](2026-12-12-product-logos.md) | The 3,477 logos of Simple Icons pass `make assets` as trademarks outside the project's licenses, 75 under restrictive terms; their bundle is 2.3 MB in gzip and read in 245 ms, so the drawer's first opening takes about 400 ms and the next 10 ms; the command line grows from 11.2 MB to 17.6 MB and reads them in 0.17 s |
 | 2026-12-12 | [The asset sets loaded on demand](2026-12-12-asset-sets-loaded-on-demand.md) | The compiler's module without the drawings is 370 KB in gzip, 179 KB less; the icons' bundle is 112 KB in gzip and read in 45 ms; the studio opens a document with its one set, and the drawer's first opening, which fetches the other five, takes about 100 ms, the next under 10 ms |
 | 2026-12-12 | [Editor checks from the XSD](2026-12-12-editor-checks-from-the-xsd.md) | LemMinX 0.40.1, the server of the Red Hat XML extension, validates and completes a document that names the XSD by a relative path, the keyrefs and the unique identifiers included; the address on GitHub that a new document names answers 404, and the association of the files with the XSD wins over it |
 | 2026-12-12 | [The slide show in Firefox and WebKit](2026-12-12-the-slide-show-in-firefox-and-webkit.md) | Firefox 162 and WebKit 27.2 give real full screen on F5, letterbox the canvas, answer every key of the map, hide the toolbar after 3 seconds and fall back to the window in a frame without full screen, 62 of 62 checks each; no bug found |

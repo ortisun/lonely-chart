@@ -56,6 +56,7 @@ def test_the_real_reference_matches_the_manifests():
                 ROOT / "docs" / "reference" / "assets.md",
                 ROOT / "docs" / "reference" / "icon-catalog.md",
                 ROOT / "docs" / "reference" / "badge-catalog.md",
+                ROOT / "docs" / "reference" / "logo-catalog.md",
             ],
         )
         == []
@@ -368,3 +369,56 @@ def test_the_reference_of_badges_gives_each_color_or_none(tmp_path):
     assert check_content.check_reference(page, root) == []
     page.write_text(rows + "| `postgresql` | PostgreSQL | `#000000` |\n| `aws` | AWS | none |\n")
     assert any("no row for `postgresql: PostgreSQL: `#4169E1``" in each for each in check_content.check_reference(page, root))
+
+
+LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M0 0h24v24H0z"/></svg>\n'
+
+
+def logo_set(folder: Path, entry: str = "", license_name: str = "LicenseRef-Trademark", notice: bool = True) -> Path:
+    """A set of trademarks with one logo, in the form tools/import_logos.py writes."""
+    line = (
+        f'  - {{id: "go", file: "go.svg", title: "Go", tags: [logo], sha256: "{digest(LOGO)}", '
+        f'source: "https://go.dev"{entry}, trademark: true, color: "#00ADD8"}}\n'
+    )
+    write_set(folder, f"set: lonely-chart/{folder.name}\nversion: 0.1.0\nlicense: {license_name}\nassets:\n{line}", {"go.svg": LOGO})
+    if notice:
+        (folder / "LICENSE").write_text("The logos are trademarks of their owners.\n")
+    return folder
+
+
+def test_the_folder_of_logos_holds_trademarks_outside_the_project_s_licenses(tmp_path):
+    assert problems_of(logo_set(tmp_path / "logos")) == []
+    # Whatever license its source records, even one the project's content may not carry.
+    assert problems_of(logo_set(tmp_path / "logos-gpl" / "logos", ', license: "GPL-3.0-only"')) == []
+
+
+def test_a_trademark_license_is_refused_outside_the_folder_of_logos(tmp_path):
+    problems = problems_of(logo_set(tmp_path / "shapes"))
+    assert any("only the folders logos hold trademarks" in problem for problem in problems)
+
+
+def test_the_folder_of_logos_takes_no_other_license_needs_its_notice_and_marks_only(tmp_path):
+    problems = problems_of(logo_set(tmp_path / "a" / "logos", license_name="CC0-1.0"))
+    assert any("`license` is `LicenseRef-Trademark`" in problem for problem in problems)
+    problems = problems_of(logo_set(tmp_path / "b" / "logos", notice=False))
+    assert any("carries its notice in LICENSE" in problem for problem in problems)
+    folder = tmp_path / "c" / "logos"
+    write_set(folder, "set: lonely-chart/logos\nversion: 0.1.0\nlicense: LicenseRef-Trademark\nassets:\n"
+              f'  - {{id: "go", file: "go.svg", title: "Go", tags: [logo], sha256: "{digest(LOGO)}"}}\n', {"go.svg": LOGO})
+    (folder / "LICENSE").write_text("notice\n")
+    assert any("write `trademark: true`" in problem for problem in problems_of(folder))
+
+
+def test_a_logo_under_creative_commons_with_attribution_records_it(tmp_path):
+    problems = problems_of(logo_set(tmp_path / "logos", ', license: "CC-BY-3.0"'))
+    assert any("under CC-BY-3.0 records its `attribution`" in problem for problem in problems)
+
+
+def test_a_logo_may_weigh_64_kib_and_a_drawing_of_the_project_16(tmp_path):
+    large = LOGO.replace("M0 0h24v24H0z", "M0 0h24v24H0z" + " h1" * 6000)
+    assert 16 * 1024 < len(large) < 64 * 1024
+    folder = logo_set(tmp_path / "logos")
+    (folder / "go.svg").write_text(large)
+    manifest = (folder / "manifest.yaml").read_text().replace(digest(LOGO), digest(large))
+    (folder / "manifest.yaml").write_text(manifest)
+    assert problems_of(folder) == []

@@ -5,6 +5,7 @@ import type { OfferedSet, Plan } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import { folderSets } from "@lonely-chart/compiler/folder";
 
+import { tileTitle } from "../src/asset-drawer.tsx";
 import { FREE_STEP, PLACED_SIDE, SAMPLE, freePlace, placedSize, placement, searchAssets, shownAssets, viewOfScene } from "../src/drawer.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -47,6 +48,7 @@ describe("the sets of the drawer", () => {
       ["lonely-chart/badges", "badges", false, 3537],
       ["lonely-chart/icons", "icons", false, 1430],
       ["lonely-chart/infrastructure", "infrastructure", false, 8],
+      ["lonely-chart/logos", "logos", false, 3477],
       ["lonely-chart/messaging", "messaging", false, 8],
       ["lonely-chart/shapes", "shapes", false, 11],
     ]);
@@ -57,7 +59,7 @@ describe("the sets of the drawer", () => {
 
   test("a search finds by the beginning of a word of the title, identifier, tags or set", () => {
     const sets = setsFor(OSI);
-    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(5003);
+    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(8480);
     expect(searchAssets(sets, "data").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("cylinder");
     expect(searchAssets(sets, "ROUNDED call").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["callout-rounded"]);
     expect(searchAssets(sets, "infra").map((found) => found.set.name)).toContain("lonely-chart/infrastructure");
@@ -111,6 +113,18 @@ describe("the sets of the drawer", () => {
     expect(kafka?.license).toBe("Apache-2.0");
     expect(messaging.assets.find((each) => each.id === "topic")?.mark).toBeNull();
     expect(searchAssets([messaging], "kafka").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["kafka"]);
+    expect(tileTitle("messaging", kafka as NonNullable<typeof kafka>)).toBe("messaging.kafka, Apache-2.0, a mark of The Apache Software Foundation");
+  });
+
+  test("offer a logo of lonely-chart/logos as a trademark of its owner, found by the product's name", () => {
+    const logos = named(setsFor(OSI), "lonely-chart/logos");
+    const postgres = logos.assets.find((each) => each.id === "postgresql");
+    expect(postgres?.mark).toEqual({ color: "#4169E1", guidelines: "https://www.postgresql.org/about/policies/trademarks/" });
+    expect(postgres?.license).toBe("LicenseRef-Trademark");
+    expect(tileTitle("logos", postgres as NonNullable<typeof postgres>)).toBe("logos.postgresql, a trademark of its owner");
+    const kafka = logos.assets.find((each) => each.id === "apache-kafka");
+    expect(tileTitle("logos", kafka as NonNullable<typeof kafka>)).toBe("logos.apache-kafka, Apache-2.0, a mark of its owner");
+    expect(searchAssets([logos], "postgres").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("postgresql");
   });
 });
 

@@ -626,7 +626,7 @@ function assetSets(): HTMLElement[] {
         "ul",
         { class: "sr-assets" },
         ...ASSETS.filter((asset) => asset.set === set).map((asset) =>
-          element("li", {}, element("figure", {}, drawingOf(asset), element("figcaption", {}, element("code", {}, `${set}.${asset.id}`), ...(asset.mark ? [element("span", { class: "sr-mark-owner" }, `A mark of ${asset.mark.owner}`)] : [])))),
+          element("li", {}, element("figure", {}, drawingOf(asset), element("figcaption", {}, element("code", {}, `${set}.${asset.id}`), ...(asset.mark ? [element("span", { class: "sr-mark-owner" }, asset.mark.owner ? `A mark of ${asset.mark.owner}` : "A trademark of its owner")] : [])))),
         ),
       ),
     ),

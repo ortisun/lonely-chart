@@ -12,8 +12,10 @@ This page lists every asset set of the repository, with the keys of its manifest
 its files follow and each asset it holds. The list is complete: `make assets` compares the
 tables of this page with the manifests and fails when they differ. The 1,430 technology icons
 of `lonely-chart/icons` are listed on a page of their own, [the icon catalog](icon-catalog.md),
-and the 3,537 badges of `lonely-chart/badges` on another, [the badge catalog](badge-catalog.md),
-which the same check compares. How to add an asset is
+the 3,537 badges of `lonely-chart/badges` on another, [the badge catalog](badge-catalog.md),
+and the 3,477 logos of `lonely-chart/logos` on a third, [the logo catalog](logo-catalog.md),
+which the same check compares. The logos are trademarks of their owners, outside the
+project's licenses ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). How to add an asset is
 in [Add an asset to a set](../guide/libraries/add-an-asset.md), and why every asset carries
 a license is in [the monorepo, rule 2](../architecture/monorepo.md#the-rules).
 
@@ -90,10 +92,14 @@ page. A document that imports a set the module does not hold gets `LCL-R063` unt
 | `lonely-chart/badges` | 235,287 bytes | 53,200 bytes |
 | `lonely-chart/icons` | 931,857 bytes | 111,856 bytes |
 | `lonely-chart/infrastructure` | 6,877 bytes | 1,593 bytes |
+| `lonely-chart/logos` | 6,106,876 bytes | 2,299,773 bytes |
 | `lonely-chart/messaging` | 12,762 bytes | 3,586 bytes |
 | `lonely-chart/shapes` | 4,781 bytes | 948 bytes |
 
-The sizes were measured on 2026-12-12 ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)).
+The sizes were measured on 2026-12-12 ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md),
+and [the note of the logos](../verification/2026-12-12-product-logos.md)). The module reads the
+bundle of the logos in about 245 ms, so the drawer's first opening, which fetches every set,
+takes about 400 ms; the next takes about 10 ms.
 
 ## A set
 
@@ -103,7 +109,7 @@ A set is a folder of `libraries/assets/` with these files:
 |---|---|
 | `manifest.yaml` | The name, version and license of the set, and one entry for every file |
 | `README.md` | What the set is for and the history of its versions |
-| `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records |
+| `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records. In `logos`, the notice that the logos are their owners' trademarks, with each listed by its license |
 | `<id>.svg` | One asset, listed in the manifest. A set of `kind: badges` has none |
 
 Any other file in the folder is a problem of the check. The compiler holds every folder of
@@ -122,7 +128,7 @@ drawing the patch version, and a removed or renamed asset is a breaking change.
 |---|---|---|---|
 | `set` | Text | Yes | `lonely-chart/<folder>`, the name of the folder after `lonely-chart/` |
 | `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version of the set |
-| `license` | SPDX identifier | Yes | The license of every asset that does not give its own. The project's own drawings are under `CC0-1.0` |
+| `license` | SPDX identifier | Yes | The license of every asset that does not give its own. The project's own drawings are under `CC0-1.0`; `logos` alone is under `LicenseRef-Trademark`, the trademarks of their owners outside the project's licenses |
 | `kind` | `drawings` or `badges` | No | What the set holds: drawings, one SVG file for each entry, when absent; or badges, entries without files ([the keys of a badge](#lonely-chartbadges-a-product-by-its-name)) |
 | `assets` | List of entries | Yes | One entry for each file of the set, or for each badge |
 
@@ -138,16 +144,18 @@ drawing the patch version, and a removed or renamed asset is a breaking change.
 | `license` | SPDX identifier | No | The asset's own license, when it is not the set's |
 | `source` | Text | For an asset from outside | Where the file was taken from |
 | `author` | Text | For an asset from outside | Who made it |
-| `attribution` | Text | For `CC-BY-4.0` | The text a story that uses the asset must show |
+| `attribution` | Text | For a license `CC-BY-*` | The text a story that uses the asset must show |
 | `trademark` | `true` or `false` | No | Whether the asset is the mark of a product, a trademark of its owner. A mark is drawn in its owner's `color`, never the theme's |
-| `owner` | Text | With `trademark: true` | The company or foundation that owns the mark, such as `The Apache Software Foundation` |
+| `owner` | Text | With `trademark: true`, except in `logos` | The company or foundation that owns the mark, such as `The Apache Software Foundation`. Simple Icons, where the logos come from, does not record it |
 | `color` | `"#"` and six uppercase hexadecimal digits, quoted | With `trademark: true` | The color the owner draws the mark in, such as `"#231F20"` |
 | `guidelines` | An `https://` address | No, only with `trademark: true` | The owner's rules for the mark |
 
 An asset whose license is not `CC0-1.0`, or that gives a `source`, comes from outside and
 records `source` and `author`. An asset may be under `CC0-1.0`, `CC-BY-4.0` with its
 attribution, or a license of `deny.toml`; share-alike, non-commercial and no-derivatives
-terms are refused ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+terms are refused ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)),
+except in `logos`, whose entries record whatever license Simple Icons gives and no `author`
+([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
 A product mark also records `source`, `owner` and `color`, and a mark is taken only after
 its owner's rules were read
 ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)):
@@ -214,6 +222,34 @@ theme's line when the color has less than 3:1 against the canvas, and draws a ba
 color as a box of the theme. The names are trademarks of their owners; a story shows them to
 refer to the products, and is not endorsed by those owners.
 
+## lonely-chart/logos: the logo of a product
+
+`lonely-chart/logos` holds the logo of each of the 3,477 products of Simple Icons 16.40.0, in
+its brand color, listed in [the logo catalog](logo-catalog.md). **The logos are trademarks of
+their owners, outside the project's licenses**: the set is under `LicenseRef-Trademark`, and
+its `LICENSE` is a notice, not a license
+([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). Its
+identifiers are those of `lonely-chart/badges`, so `logos.postgresql` and `badges.postgresql`
+name one product. Its manifest writes each entry on one line, as `tools/import_logos.py`
+writes it:
+
+```yaml
+set: lonely-chart/logos
+version: 0.1.0
+license: LicenseRef-Trademark
+assets:
+  - {id: "postgresql", file: "postgresql.svg", title: "PostgreSQL", tags: [logo], sha256: "<the sum>", source: "https://wiki.postgresql.org/wiki/Logo", trademark: true, color: "#4169E1", guidelines: "https://www.postgresql.org/about/policies/trademarks/"}
+```
+
+`make assets` keeps the exception to this folder: it refuses `LicenseRef-Trademark` in any
+other set, asks every entry of `logos` to be a mark with its `color` and `source`, takes the
+`license` Simple Icons records whatever it is, asks a logo under a license `CC-BY-*` for its
+`attribution`, and lets a logo weigh 64 KiB. 75 logos carry terms the project's own content
+never carries, share-alike, non-commercial, no-derivatives or the GPL; the catalog lists them
+in a table of their own. A logo is drawn as any mark is: in its color, on a plate where the
+canvas would hide it, and with no `stroke` (`LCL-R061`, which calls it "the mark of a product"
+since its owner is not recorded).
+
 ## What an SVG of a set holds
 
 An asset is drawn by whoever places it, so it holds shapes and nothing that can run, reach
@@ -226,7 +262,7 @@ outside the file or fix its own color. The check refuses, rather than removes, a
 | The attributes are those of geometry, `transform`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `fill-rule`, `opacity` and `vector-effect` | An `on` attribute runs code, and an `href` or a `style` can reach the network. `fill-opacity` and `stroke-opacity` are not among them: a pale fill is a shape of its own with `opacity` |
 | `fill` and `stroke` are `currentColor` or `none` | The theme gives the color, so one file serves the light and the dark theme |
 | No document type and no entity | An entity can expand without end when the file is read |
-| At most 16,384 bytes | A file larger than that is an illustration pasted in, not a shape |
+| At most 16,384 bytes, and 65,536 for a logo of `logos` | A file larger than that is an illustration pasted in, not a shape. A logo is drawn as its owner draws it, and the largest, Elsevier's, has 54,166 bytes; the compiler bounds the path data of one drawing at 128 KiB |
 
 The drawings of the project also set `vector-effect="non-scaling-stroke"`, so a line keeps
 the width of the theme's stroke at any size, and use a stroke of 2 for shapes and 3 for
@@ -409,6 +445,26 @@ Wrote lonely-chart/badges: 3537 badges.
 Its tests, in `tools/test_import_badges.py`, build a package of five entries, two of them of
 one name and one with a quote in its name, and check the set it writes with `make assets`.
 
+## The importer of logos
+
+`tools/import_logos.py` writes the folder `logos` whole from the package `simple-icons` that
+npm serves: a drawing of each entry of `data/simple-icons.json`, as a `path` of `d` alone in
+`currentColor`, its entry, the README, the notice in `LICENSE`, and the two tables of
+[the logo catalog](logo-catalog.md) between their markers.
+
+```bash
+uv run --with ruamel.yaml python tools/import_logos.py <package folder> --version 16.40.0 \
+    --catalog docs/reference/logo-catalog.md
+```
+
+```text
+Wrote lonely-chart/logos: 3477 logos.
+```
+
+It refuses, and writes nothing, for a package of another version or not under CC0, an entry
+without a drawing or a source, and a drawing with anything but paths. A license that Simple
+Icons gives in the owner's own words, `custom`, is written as the logo's `guidelines`.
+
 ## The sets
 
 `badges` holds 3,537 badges, the names and brand colors of 3,477 products from the data of
@@ -510,6 +566,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `lonely-chart/logos`, the 3,477 logos of Simple Icons as trademarks outside the project's licenses, its importer, its bundle and the exception of `make assets` ([decision record 43](../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | How a set reaches the compiler: compiled into the command line, and given to the WebAssembly module as a bundle when a document imports it ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `lonely-chart/badges` 0.1.0, 3,537 badges of products, listed in [the badge catalog](badge-catalog.md), with the key `kind` of a manifest, the keys of a badge, their problems, the importer of badges and `LCL-R062` ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |

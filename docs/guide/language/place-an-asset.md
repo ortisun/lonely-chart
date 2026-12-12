@@ -11,13 +11,15 @@ summary: "Import an asset set, draw a box of a canvas view with one of its drawi
 The asset sets of `libraries/assets/` hold drawings an author places in a story: shapes,
 marks that point and group, infrastructure such as a server, a user or a lock, 1,430
 technology icons, the concepts and products of messaging, such as a topic or Apache
-Kafka, and the badges of 3,537 products, each its name on its color. You
+Kafka, the badges of 3,537 products, each its name on its color, and the logos of 3,477
+products, the trademarks of their owners. You
 import a set once at the top of a document and draw a box with one of its drawings, so a
 server looks like a server without a picture of your own. This page imports
 `lonely-chart/infrastructure`, draws three boxes with it, and corrects what the compiler
 reports when a name is wrong. Its last sections draw a technology with an icon of
-`lonely-chart/icons`, show a product by its mark, which is drawn in its owner's color, and
-name a product with a badge of `lonely-chart/badges`.
+`lonely-chart/icons`, show a product by its mark, which is drawn in its owner's color,
+name a product with a badge of `lonely-chart/badges`, and show it by its logo from
+`lonely-chart/logos`.
 
 ## What it does
 
@@ -287,8 +289,7 @@ why.
 
 ## Name a product with a badge
 
-Most products have no logo the project may show: only 116 of the 3,477 logos of Simple Icons
-carry a license it allows. A badge names the product instead: its name, bold, in the theme's
+A badge names a product without its logo: its name, bold, in the theme's
 typeface, on the product's brand color, like a badge of shields.io. It draws no logo, so any
 product can have one ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
 `lonely-chart/badges` holds 3,537, listed in [the badge catalog](../../reference/badge-catalog.md).
@@ -359,6 +360,91 @@ box of the theme ([the note](../../verification/2026-12-12-name-badges.md)).
 
 ![The same canvas in the dark theme: Kafka's badge is outlined](../../assets/libraries/badges-canvas-dark.jpg)
 
+## Show a product by its logo
+
+`lonely-chart/logos` holds the logo of each of the 3,477 products of Simple Icons, in its brand
+color. **The logos are trademarks of their owners and are outside the project's licenses**:
+the code of lonely-chart is under MIT and its content under CC0 1.0, and this set is under
+neither ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). Read
+[the logo catalog](../../reference/logo-catalog.md#before-you-publish-a-story-with-logos)
+before you publish a story that shows one.
+
+1.  Import the set of logos:
+
+    ```yaml
+    imports:
+      - assets: lonely-chart/logos
+        version: 0.1.0
+    ```
+
+2.  Find the logo's identifier. It is the badge's: the product's name in lowercase words
+    joined by `-`, such as `postgresql`, `apache-kafka` or `kubernetes`. The catalog lists
+    every one, and the drawer finds one by its name.
+
+3.  Draw a box with the logo. Most logos are square and draw no name, so give the box a
+    square size and name the product in `text`, under the drawing. Give it no `stroke`: a
+    logo is drawn in its owner's color, as any mark is:
+
+    ```yaml
+    - {entity: store, asset: logos.postgresql, at: [680, 50], size: [120, 120], text: PostgreSQL}
+    ```
+
+4.  If a story is published, show the `attribution` of a logo under a Creative Commons
+    license with attribution, and check the 75 logos the catalog lists under restrictive
+    terms.
+
+Fixture 105, `tests/fixtures/valid/105-product-logos/document.lcl`, is the order service of
+fixture 103 drawn with logos: Python, PostgreSQL, Apache Kafka and Kubernetes. Copied into a
+folder of its own and built:
+
+```bash
+lonely-chart validate document.lcl
+lonely-chart build document.lcl
+```
+
+```text
+Checked 1 file: no problems.
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan carries the logo as a mark without an owner, since Simple Icons does not record who
+owns each logo, with its color and its owner's rules:
+
+```json
+{
+  "id": "logos.postgresql",
+  "set": "lonely-chart/logos",
+  "version": "0.1.0",
+  "title": "PostgreSQL",
+  "license": "LicenseRef-Trademark",
+  "mark": {
+    "color": "#4169E1",
+    "guidelines": "https://www.postgresql.org/about/policies/trademarks/"
+  }
+}
+```
+
+Played, each logo is in its color. On the dark canvas the near-black of Kafka would vanish,
+so it stands on a light plate, as the mark of `messaging.kafka` does
+([the note](../../verification/2026-12-12-product-logos.md)).
+
+![The logos of Python, PostgreSQL, Kubernetes and Apache Kafka in their colors, with the arrows INSERT and OrderPlaced, in the light theme](../../assets/libraries/logos-canvas-light.jpg)
+
+![The same canvas in the dark theme: Kafka's logo stands on a light plate](../../assets/libraries/logos-canvas-dark.jpg)
+
+Given a `stroke`, a logo is refused with `LCL-R061`, which calls it "the mark of a product"
+(fixture 106):
+
+```text
+error[LCL-R061]: `logos.postgresql` is the mark of a product, drawn as its owner draws it, in `#4169E1`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.
+```
+
+The command line reads the 3,477 drawings the first time a document imports the set, which
+adds about 0.17 s to its first compile; in the studio, the set arrives as a bundle of 2.3 MB in
+gzip. An editable offline file of a document that imports the logos carries that bundle, and
+weighs about 8.3 MB.
+
 ## When it goes wrong
 
 Fixtures 61 to 63 hold every refusal. Fixture 63 gives:
@@ -390,6 +476,10 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 *   **An asset is a box of a canvas view.** A Mermaid view draws its own boxes, and a
     relation is a line, so neither takes an asset.
 *   **One color a drawing.** Every path takes the stroke; a drawing is never in two colors.
+*   **A logo has one color.** Simple Icons draws each logo in one color, so a logo of two
+    colors, such as Python's blue and yellow, is drawn in its main one. A logo whose owner
+    asked Simple Icons to remove it, such as those of AWS, Azure, Java and OpenAI, is not in
+    the set: name the product with its badge.
 *   **A badge shows a name, not a logo.** Its name is the product's as the catalog writes
     it, in the theme's typeface; a badge of another wording is not built.
 *   **No change of drawing in a scene.** `set-state` changes the text of a component, not
@@ -402,6 +492,8 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
     with its tags.
 *   [The badge catalog](../../reference/badge-catalog.md): every badge of
     `lonely-chart/badges` with its color.
+*   [The logo catalog](../../reference/logo-catalog.md): every logo of `lonely-chart/logos`,
+    and the logos under restrictive terms.
 *   [Add an asset to a set](../libraries/add-an-asset.md): draw a new one and check it.
 *   [Use a component from a library](use-a-library.md): the import of a library, which an
     import of a set follows.
@@ -411,6 +503,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | "Show a product by its logo", with fixtures 105 and 106 and the 3,477 logos of `lonely-chart/logos` ([decision record 43](../../architecture/decisions/0043-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | "Draw a technology with an icon", with fixture 102 and the 1,430 icons of `lonely-chart/icons` ([decision record 40](../../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |

@@ -144,7 +144,7 @@ describe("the shell of the studio in the showroom", () => {
     // "Asset drawer" opens the drawer over the left of the canvas, with every drawing of the three sets, in both themes.
     for (const theme of ["lc-light", "lc-dark"]) {
       const drawer = tile.querySelector(`tbody tr:nth-child(20) td.${theme} #studio-drawer`);
-      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(156);
+      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(216);
       expect(drawer?.querySelector(".studio-drawer-tile path")).not.toBeNull();
     }
     expect(tile.querySelector("tbody tr:nth-child(19) #studio-drawer")).toBeNull();

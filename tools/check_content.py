@@ -7,17 +7,21 @@ differs, a license outside the policy of decision record 9, a set under MIT, Apa
 another such license without its ``LICENSE``, a key it does not know, and an SVG that could run
 code, reach the network or ignore the theme. A set of ``kind: badges`` holds no files: each
 entry is a product's name and, when it has one, its brand color, which the renderer draws as a
-badge (decision record 41). With ``--reference``, given once for each page, it
-also compares the sets with the tables of ``docs/reference/assets.md`` and
-``docs/reference/icon-catalog.md`` and ``docs/reference/badge-catalog.md``, where every set
-has its section.
+badge (decision record 41). The folders of ``TRADEMARK_SETS``, ``logos`` alone, hold the
+trademarks of their owners outside the project's licenses (decision record 43): their set is
+under ``LicenseRef-Trademark``, every entry is a mark with its source and color, records the
+license its source gives whatever it is, may weigh 64 KiB, and the folder carries its notice in
+``LICENSE``. With ``--reference``, given once for each page, it also compares the sets with the
+tables of ``docs/reference/assets.md``, ``icon-catalog.md``, ``badge-catalog.md`` and
+``logo-catalog.md``, where every set has its section.
 
 It needs ruamel.yaml, which ``make content`` provides, and ends with 1 when a set breaks a
 rule.
 
     uv run --with ruamel.yaml python tools/check_content.py
     uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md \\
-        --reference docs/reference/icon-catalog.md --reference docs/reference/badge-catalog.md
+        --reference docs/reference/icon-catalog.md --reference docs/reference/badge-catalog.md \\
+        --reference docs/reference/logo-catalog.md
 """
 
 from __future__ import annotations
@@ -49,6 +53,13 @@ ATTRIBUTES = {
 # The colors come from the theme: the player sets `color` from its tokens.
 COLORS = ("currentColor", "none")
 LARGEST = 16 * 1024
+# The folders whose drawings are trademarks of their owners, outside the project's licenses
+# (decision record 43): the set's license is this one, every entry is a mark and records the
+# license its source gives, if any, and a logo may be as large as its owner draws it.
+TRADEMARK_SETS = ("logos",)
+TRADEMARK_LICENSE = "LicenseRef-Trademark"
+TRADEMARK_LARGEST = 64 * 1024
+SPDX = re.compile(r"^[A-Za-z0-9.+-]+$")
 SUFFIXES = (".svg",)
 
 SET_KEYS = ("set", "version", "license", "assets")
@@ -99,12 +110,12 @@ def load(path: Path, problems: list[str], where: str) -> object:
         return None
 
 
-def check_svg(path: Path, where: str, problems: list[str]) -> None:
+def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGEST) -> None:
     """Refuse an SVG that runs code, reaches outside, hard-codes a color or is too large."""
     data = path.read_bytes()
-    if len(data) > LARGEST:
+    if len(data) > largest:
         problems.append(
-            f"{where}: the file has {len(data)} bytes, more than the {LARGEST} an asset of a "
+            f"{where}: the file has {len(data)} bytes, more than the {largest} an asset of a "
             "set may have."
         )
         return
@@ -140,11 +151,21 @@ def check_svg(path: Path, where: str, problems: list[str]) -> None:
                 )
 
 
-def check_mark(item: dict, label: str, problems: list[str]) -> None:
-    """Check the keys of a product mark: its owner, its color and its guidelines."""
+def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = False) -> None:
+    """Check the keys of a product mark: its owner, its color and its guidelines.
+
+    In a set of trademarks the owner may be left out: Simple Icons, where those logos come
+    from, does not record who owns each.
+    """
     mark = item.get("trademark") is True
+    if trademarks and not mark:
+        problems.append(
+            f"{label}: every asset of this set is the trademark of its owner; write "
+            "`trademark: true` (decision record 43)."
+        )
     if mark:
-        missing = [key for key in ("owner", "color", "source") if not item.get(key)]
+        needed = ("color", "source") if trademarks else ("owner", "color", "source")
+        missing = [key for key in needed if not item.get(key)]
         if missing:
             problems.append(
                 f"{label}: a product mark records {words(tuple(missing))}: who owns it, the "
@@ -207,7 +228,12 @@ def check_badge(item: object, where: str, problems: list[str]) -> str | None:
 
 def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
                 where: str, problems: list[str]) -> str | None:
-    """Check one entry and its file. Returns the id, or None when the entry has none."""
+    """Check one entry and its file. Returns the id, or None when the entry has none.
+
+    An entry of a set of trademarks (``TRADEMARK_SETS``) records the license its source gives,
+    whatever it is, and needs no author, since the owner drew it.
+    """
+    trademarks = folder.name in TRADEMARK_SETS
     if not isinstance(item, dict):
         problems.append(f"{where}: an asset is a mapping of keys, not `{item}`.")
         return None
@@ -235,21 +261,27 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
         problems.append(f"{label}: `tags` is a list of lowercase words, at least one.")
     if "trademark" in item and not isinstance(item["trademark"], bool):
         problems.append(f"{label}: `trademark` is true or false.")
-    check_mark(item, label, problems)
+    check_mark(item, label, problems, trademarks)
     license_name = item.get("license", set_license)
-    if "license" in item and item["license"] not in allowed:
+    if trademarks:
+        if "license" in item and not (isinstance(item["license"], str) and SPDX.match(item["license"])):
+            problems.append(f"{label}: `license` is the SPDX identifier its source records.")
+    elif "license" in item and item["license"] not in allowed:
         problems.append(f"{label}: the license `{item['license']}` is not allowed.")
     # A refused license is reported once, by the set or the entry, and asks for nothing more.
-    if license_name in allowed and (license_name != "CC0-1.0" or "source" in item):
+    if not trademarks and license_name in allowed and (license_name != "CC0-1.0" or "source" in item):
         missing = [key for key in ("source", "author") if not item.get(key)]
         if missing:
             problems.append(
                 f"{label}: an asset under {license_name} comes from outside, so it records "
                 "`source` and `author`."
             )
-    if license_name == "CC-BY-4.0" and not item.get("attribution"):
+    if (
+        isinstance(license_name, str) and license_name.startswith("CC-BY")
+        and (trademarks or license_name in allowed) and not item.get("attribution")
+    ):
         problems.append(
-            f"{label}: an asset under CC-BY-4.0 records its `attribution`, the text a story "
+            f"{label}: an asset under {license_name} records its `attribution`, the text a story "
             "that uses it must show."
         )
     file_name = item.get("file")
@@ -272,7 +304,7 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
                 f"{label}: the sha256 of `{file_name}` is {found}, not the one written. Write "
                 "the new sum if the change is meant."
             )
-        check_svg(path, f"{folder.name}/{file_name}", problems)
+        check_svg(path, f"{folder.name}/{file_name}", problems, TRADEMARK_LARGEST if trademarks else LARGEST)
     return name if isinstance(name, str) else None
 
 
@@ -310,7 +342,19 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     if "version" in manifest and not (isinstance(version, str) and SEMANTIC.match(version)):
         problems.append(f"{where}: `version` is `{version}`, not a semantic version such as `0.1.0`.")
     set_license = manifest.get("license")
-    if "license" in manifest and set_license not in allowed:
+    trademarks = folder.name in TRADEMARK_SETS
+    if trademarks and set_license != TRADEMARK_LICENSE:
+        problems.append(
+            f"{where}: `license` is `{TRADEMARK_LICENSE}`: the drawings of this set are the "
+            "trademarks of their owners, outside the project's licenses (decision record 43)."
+        )
+    elif not trademarks and set_license == TRADEMARK_LICENSE:
+        problems.append(
+            f"{where}: only the folders {words(TRADEMARK_SETS)} hold trademarks outside the "
+            "project's licenses (decision record 43); a set here is under a license of decision "
+            "record 9."
+        )
+    elif not trademarks and "license" in manifest and set_license not in allowed:
         problems.append(
             f"{where}: the license `{set_license}` is not allowed. An asset may be under "
             "CC0-1.0, CC-BY-4.0 with its attribution, or a license of deny.toml (decision "
@@ -335,7 +379,12 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
             listed.add(item["file"])
     licenses = {set_license} | {item["license"] for item in assets if isinstance(item, dict) and "license" in item}
     needing = sorted(str(name) for name in licenses if name in allowed and name not in NO_TEXT_LICENSES)
-    if needing and not (folder / "LICENSE").is_file():
+    if trademarks and not (folder / "LICENSE").is_file():
+        problems.append(
+            f"{folder.name}: a set of trademarks carries its notice in LICENSE: whose marks they "
+            "are, and the license of each that has one."
+        )
+    elif needing and not (folder / "LICENSE").is_file():
         problems.append(
             f"{folder.name}: assets under {words(tuple(needing))} need the text of the license beside them. "
             "Add it to LICENSE, which a page the product builds carries."

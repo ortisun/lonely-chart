@@ -222,8 +222,8 @@ pub struct OfferedDrawing {
 #[derive(JsonSchema)]
 #[allow(dead_code)]
 pub struct OfferedMark {
-    /// The company or foundation that owns the mark.
-    pub owner: String,
+    /// The company or foundation that owns the mark, when its set records it.
+    pub owner: Option<String>,
     /// The color the mark is drawn in: `#` and six uppercase hexadecimal digits.
     pub color: String,
     /// The address of the owner's rules for the mark, when it publishes them.

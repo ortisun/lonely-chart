@@ -1110,7 +1110,7 @@ export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "
 /** The path data of a drawing in the absolute commands `M`, `L`, `C` and `Z`, the only ones a plan holds. */
 const DRAWING_PATH = /^[MLCZ0-9.\s-]*$/;
 /** The longest path data the renderer draws for one asset, as the compiler bounds it. */
-const MOST_DRAWING_BYTES = 64 * 1024;
+const MOST_DRAWING_BYTES = 128 * 1024;
 
 /**
  * The path data of a drawing moved into a box: each pair of numbers scaled and shifted. A
