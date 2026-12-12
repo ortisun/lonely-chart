@@ -113,7 +113,8 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
     assert_eq!(
         scenes,
         [
-            "the-cluster",
+            "the-control-plane",
+            "the-nodes",
             "you-ask",
             "the-control-loop",
             "scheduling",
@@ -148,7 +149,14 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
     }
 
     // A branch for a failure and a return to the checkpoint at the end of "Into a Pod".
-    let into = &story.scenes[5];
+    let scene = |id: &str| {
+        story
+            .scenes
+            .iter()
+            .find(|scene| scene.id == id)
+            .expect("the scene exists")
+    };
+    let into = scene("into-a-pod");
     let offered: Vec<&str> = into.choices.iter().map(|c| c.scene.as_str()).collect();
     assert_eq!(
         offered,
@@ -158,11 +166,11 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
             "every-part-is-a-loop"
         ]
     );
-    for branch in &story.scenes[6..8] {
+    for branch in [scene("a-container-crashes"), scene("a-node-is-lost")] {
         assert_eq!(branch.next, ["every-part-is-a-loop"]);
     }
     assert_eq!(
-        story.scenes[8].from_checkpoint.as_deref(),
+        scene("every-part-is-a-loop").from_checkpoint.as_deref(),
         Some("into-a-pod")
     );
 
@@ -176,7 +184,7 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
     assert_eq!(components, ["kubernetes.pod", "kubernetes.container"]);
 
     // The crashed container goes through the states the kubelet reports.
-    let crash: Vec<&str> = story.scenes[6]
+    let crash: Vec<&str> = scene("a-container-crashes")
         .steps
         .iter()
         .filter_map(|step| match &step.action {
