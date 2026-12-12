@@ -136,7 +136,9 @@ branch from its fixture or test:
     color that is not of the theme and an expression split by a comma, a story requires
     `scenes`, every view backed by a file names it with `source`, and the twelve color words
     of the theme are drawn in its colors.
-3.  The compiler's "stage" renamed "pass".
+3.  The compiler's "stage" renamed "pass". Done on 2026-12-11: `lcl::PASSES`, the field
+    `pass` of `codes.json`, the rows of the diagnostics, the glossary and the living pages;
+    the records keep the word of their day.
 4.  The gaps of [the threat model](../architecture/threat-model.md). Done on 2026-12-11:
     every new image address is checked by the engine and the renderer, TeX refuses `\href`,
     `\style` and `\cssId`, the scripts of both offline files escape `<!--` and `<script`,
@@ -266,6 +268,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-11 | The corrections of the language are built, the second item before release 0.1.0. |
+| 2026-12-11 | The compiler's "stage" is called "pass", the third item before release 0.1.0. |
 | 2026-12-11 | Groups and pan are built, the first item before release 0.1.0 ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | 2026-12-11 | The gaps of the threat model are closed, the fourth item before release 0.1.0. |
 | 2026-12-11 | The owner delegated the pending decisions: decision records 2 and 3 accepted with the others, design 6 approved with changes, the fixtures, the license review and the threat model reviewed; Phase 0 waits only for the usability sessions, after release 0.1.0 and before milestone 2 ([the brief](briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |

@@ -299,7 +299,7 @@ fn examine(source: &str) -> Result<Duration, String> {
         }
         // Putting `lcl` first is the formatter's work (design 4, decision 1). A text without
         // the diagnostic of that order keeps exactly its diagnostics. A text with it loses it,
-        // and the stages that it held back then run and may find more.
+        // and the passes that it held back then run and may find more.
         let before = codes(source);
         let after = codes(&text);
         if after.iter().any(|code| code == ORDER) {
@@ -395,7 +395,7 @@ fn hostile_mutants_of_every_document_end_in_diagnostics_the_same_way_twice() {
          the slowest took {:?} for {} bytes",
         slowest.0, slowest.1
     );
-    // Some mutants must get past the parser and some through every stage, or the run tests
+    // Some mutants must get past the parser and some through every pass, or the run tests
     // the parser's refusals alone. A run of the default seed gives about 22% and 5%.
     assert!(
         parsed * 10 >= iterations,

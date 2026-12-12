@@ -46,7 +46,7 @@ Checks documents of LCL and prints each diagnostic where it is.
 | **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Writes nothing |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) |
 
-Each document is compiled by every stage of [the compiler](../architecture/compiler.md),
+Each document is compiled by every pass of [the compiler](../architecture/compiler.md),
 with its own folder as its package. A file that is not UTF-8 is reported with `LCL-P015`
 and goes no further. A diagnostic is printed in this shape:
 
@@ -243,6 +243,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The example of `validate` shows the warning of fixture 40, a pan with no camera. |
 | 2026-12-11 | Corrected: `build` and `fmt` checked a file, then wrote to it, so a link put in its place between the two, or a hard link, was written through. Now they write a file beside it and rename it over it. |
 | 2026-12-11 | A long source line is shown as a window around the mark, and a document reports at most 100 diagnostics; the report of a hostile file had taken time that grew with the square of its diagnostics. |

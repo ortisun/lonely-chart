@@ -157,7 +157,7 @@
   "description": "The answer of [`compile()`], for its schema: [`compile()`] writes it directly, with the\ntext of the plan placed as `lonely-chart build` writes it, never parsed again.",
   "properties": {
     "diagnostics": {
-      "description": "Every diagnostic of the stages that ran, in the order of their spans.",
+      "description": "Every diagnostic of the passes that ran, in the order of their spans.",
       "items": {
         "$ref": "#/$defs/Reported"
       },

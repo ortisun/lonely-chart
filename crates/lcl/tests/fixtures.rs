@@ -1,5 +1,5 @@
 //! Runs the compiler on every fixture of `tests/fixtures` (design 3) and compares its
-//! diagnostics with `expected.json`, for the stages of the pipeline that are built.
+//! diagnostics with `expected.json`, for the passes of the pipeline that are built.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found
 }
 
-fn stage_of(code: &str) -> &'static str {
+fn pass_of(code: &str) -> &'static str {
     match code.as_bytes().get(4) {
         Some(b'P') => "parse",
         Some(b'S') => "schema",
@@ -80,7 +80,7 @@ fn every_fixture_gives_its_expected_diagnostics() {
             .as_array()
             .unwrap()
             .iter()
-            .filter(|item| lcl::STAGES.contains(&stage_of(item["code"].as_str().unwrap())))
+            .filter(|item| lcl::PASSES.contains(&pass_of(item["code"].as_str().unwrap())))
             .cloned()
             .collect();
         let index = LineIndex::new(&source);

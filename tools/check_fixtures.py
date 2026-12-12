@@ -28,7 +28,7 @@ ENTRY = re.compile(r"^### `(?P<code>LCL-[A-Z]\d{3})`", re.M)
 GROUPS = ("valid", "invalid")
 FOLDER = re.compile(r"^(?P<number>\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
 CODE = re.compile(r"^LCL-(?P<letter>[PSRVL])\d{3}$")
-STAGE_OF_LETTER = {
+PASS_OF_LETTER = {
     "P": "parse",
     "S": "schema",
     "R": "resolution",
@@ -52,11 +52,11 @@ def load_codes(root: Path, problems: list[str]) -> dict:
         if not match:
             problems.append(f"{path}: {code} is not of the form LCL-<P|S|R|V|L><three digits>")
             continue
-        if set(entry) != {"stage", "severity", "title"}:
-            problems.append(f"{path}: {code} needs exactly stage, severity and title")
+        if set(entry) != {"pass", "severity", "title"}:
+            problems.append(f"{path}: {code} needs exactly pass, severity and title")
             continue
-        if entry["stage"] != STAGE_OF_LETTER[match["letter"]]:
-            problems.append(f"{path}: {code} has stage {entry['stage']}, and its letter says {STAGE_OF_LETTER[match['letter']]}")
+        if entry["pass"] != PASS_OF_LETTER[match["letter"]]:
+            problems.append(f"{path}: {code} has pass {entry['pass']}, and its letter says {PASS_OF_LETTER[match['letter']]}")
         if entry["severity"] not in SEVERITIES:
             problems.append(f"{path}: {code} has severity {entry['severity']}, not one of {', '.join(SEVERITIES)}")
     return codes
@@ -122,7 +122,7 @@ def check_diagnostic(item: object, text: str, codes: dict, where: str, problems:
             problems.append(f"{where}: a fix is {{\"replacement\": <text>}}")
     if position is None:
         return None
-    return position, item["severity"], codes[code]["stage"]
+    return position, item["severity"], codes[code]["pass"]
 
 
 def check_fixture(folder: Path, group: str, codes: dict, problems: list[str]) -> None:
@@ -157,14 +157,14 @@ def check_fixture(folder: Path, group: str, codes: dict, problems: list[str]) ->
     positions = [position for position, _, _ in checked]
     if positions != sorted(positions):
         problems.append(f"{expected_path}: diagnostics are listed in the order of their spans")
-    errors = [stage for _, severity, stage in checked if severity == "error"]
+    errors = [name for _, severity, name in checked if severity == "error"]
     if group == "valid" and errors:
         problems.append(f"{expected_path}: a valid fixture has no diagnostic of severity error")
     if group == "invalid":
         if not errors:
             problems.append(f"{expected_path}: an invalid fixture has at least one diagnostic of severity error")
         elif len(set(errors)) > 1:
-            problems.append(f"{expected_path}: errors come from one stage, because a stage with an error stops the pipeline")
+            problems.append(f"{expected_path}: errors come from one pass, because a pass with an error stops the pipeline")
 
 
 def check_yaml(root: Path, problems: list[str]) -> None:

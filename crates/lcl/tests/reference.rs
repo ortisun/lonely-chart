@@ -1,4 +1,4 @@
-//! The examples of `docs/reference/diagnostics.md` are run: under each code of a built stage,
+//! The examples of `docs/reference/diagnostics.md` are run: under each code of a built pass,
 //! every `yaml` block is compiled, and what the compiler reports must equal the `text` block
 //! that follows it. A page whose examples drift from the compiler fails this test. Each
 //! example is compiled as a document alone in an empty folder, so a path names no file.
@@ -48,7 +48,7 @@ fn show(source: &str, index: &LineIndex, diagnostic: &Diagnostic) -> String {
     text
 }
 
-fn stage_of(code: &str) -> &'static str {
+fn pass_of(code: &str) -> &'static str {
     match code.as_bytes().get(4) {
         Some(b'P') => "parse",
         Some(b'S') => "schema",
@@ -104,7 +104,7 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
         if code.is_empty() || language != "yaml" || next_language != "text" || code != next_code {
             continue;
         }
-        if !lcl::STAGES.contains(&stage_of(code)) {
+        if !lcl::PASSES.contains(&pass_of(code)) {
             continue;
         }
         let index = LineIndex::new(source);

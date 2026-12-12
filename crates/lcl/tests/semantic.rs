@@ -1,4 +1,4 @@
-//! The semantic stage on its own: states along a story, cycles of signals, reachable scenes.
+//! The semantic pass on its own: states along a story, cycles of signals, reachable scenes.
 
 const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
 const PACKET: &str = "components:\n  - id: packet\n    initial: data\n    states:\n      - {name: data}\n      - {name: segment}\n      - {name: frame}\n    transitions:\n      - {from: data, to: segment}\n      - {from: segment, to: frame}\nmodel:\n  entities:\n    - {id: message, component: packet}\n";

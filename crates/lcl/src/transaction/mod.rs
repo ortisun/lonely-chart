@@ -177,10 +177,10 @@ impl Value {
 pub struct Applied {
     /// The document after the transaction.
     pub source: String,
-    /// The diagnostics of every stage on the new document. An error after the parse does not
+    /// The diagnostics of every pass on the new document. An error after the parse does not
     /// refuse the transaction: an author passes through invalid states while editing.
     pub diagnostics: Vec<Diagnostic>,
-    /// The plan of the new document, when no stage reported an error.
+    /// The plan of the new document, when no pass reported an error.
     pub plan: Option<Plan>,
     /// What changed in the plan, for the scene a player shows. Absent when the new document
     /// has an error: the player keeps the last scene that compiled.

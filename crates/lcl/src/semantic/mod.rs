@@ -1,10 +1,10 @@
-//! The semantic stage: what holds across a document once its references are bound (codes
+//! The semantic pass: what holds across a document once its references are bound (codes
 //! `LCL-V...`).
 //!
 //! Four things are checked. A `set-state` asks a component only for a transition it
 //! declares, when the state before the action is known when compiling. Derived signals do
 //! not read each other in a circle. Every scene of a story can be reached from its first
-//! scene. A group lists each member once and does not hold itself. The stage runs only on a document with no parse, schema or resolution error.
+//! scene. A group lists each member once and does not hold itself. The pass runs only on a document with no parse, schema or resolution error.
 //!
 //! ```
 //! let source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\nmodel:\n  signals:\n    - id: width\n      value: =height * 2\n    - id: height\n      value: =width / 2\n";
@@ -20,7 +20,7 @@ use crate::schema::nearest;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, SyntaxTree};
 
-/// Check a resolved syntax tree and return the diagnostics of the semantic stage.
+/// Check a resolved syntax tree and return the diagnostics of the semantic pass.
 #[must_use]
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();

@@ -56,7 +56,7 @@ const compiler = await createCompiler(await (await fetch("/lcl_wasm.wasm")).arra
 compile(source: string, files?: readonly string[]): Compilation;
 ```
 
-Runs every stage of the compiler on `source` and gives a `Compilation`: `diagnostics`, an
+Runs every pass of the compiler on `source` and gives a `Compilation`: `diagnostics`, an
 array of [diagnostics](#a-diagnostic), and `plan`, the [plan](plan.md) or `null` when a
 diagnostic is an error. `files` lists the paths of the files in the document's folder,
 relative to it, with `/` between folders; a path the document names that is not listed gives
@@ -90,7 +90,7 @@ compiler.format("lcl:   1.0\n"); // { text: "lcl: 1.0\n", diagnostics: [] }
 
 | Key | Type | Meaning |
 |---|---|---|
-| `diagnostics` | array of [diagnostics](#a-diagnostic) | Every diagnostic of the stages that ran, in the order of their spans |
+| `diagnostics` | array of [diagnostics](#a-diagnostic) | Every diagnostic of the passes that ran, in the order of their spans |
 | `plan` | object or null | The plan, the JSON `lonely-chart build` writes ([the plan](plan.md)), or `null` when a diagnostic is an error |
 
 ### The answer of `format`
@@ -194,4 +194,5 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | First written, with `crates/lcl-wasm` and `@lonely-chart/compiler` ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)). |

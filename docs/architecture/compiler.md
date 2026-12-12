@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its five stages, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
+summary: "How the compiler of LCL in crates/lcl is built: its five passes, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
 ---
 
 # The compiler
@@ -13,14 +13,14 @@ wrong with a document in terms an author can act on. It lives in the crate `crat
 is the only place where LCL is read, natively by the command line and in the browser through
 WebAssembly
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)). This
-page explains its stages, the syntax tree, how each stage works, the plan it gives, how a
+page explains its passes, the syntax tree, how each pass works, the plan it gives, how a
 transaction changes a document, how the same code runs in a browser, and the rules they
 keep. All of it is built.
 
 ## The idea
 
-A document goes through five stages. Each stage reads what the previous one produced and adds
-its own diagnostics, and a stage runs only when the stages before it reported no error, so an
+A document goes through five passes. Each pass reads what the previous one produced and adds
+its own diagnostics, and a pass runs only when the passes before it reported no error, so an
 author sees the first kind of problem first and is not buried under its consequences
 ([design 3, decision 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
 
@@ -38,16 +38,16 @@ flowchart LR
     package["Package<br/>folder or browser files"] -. "does this file exist?" .-> resolution
 ```
 
-The diagram shows the stages in the order they run, what each produces, and the letter of
+The diagram shows the passes in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
 keeps every byte of the source. The resolution asks a package whether a file exists, and
-reads no file itself. `lcl::STAGES` lists the stages, `lcl::check` runs them in order and
+reads no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
 returns the diagnostics, `lcl::compile` also returns the plan of a document with no error,
 and `lcl::check_in` and `lcl::compile_in` do the same with a package. The tests compare the
-diagnostics of every stage with the fixtures.
+diagnostics of every pass with the fixtures.
 
 The smallest use reads a text and looks at what the parser said. `lcl::check` runs every
-stage and returns their diagnostics in the order of their spans.
+pass and returns their diagnostics in the order of their spans.
 
 ```rust
 let tree = lcl::parse("lcl: 1.0\ndocument:\n\tid: x\n");
@@ -64,15 +64,15 @@ This example is the one at the top of the crate's documentation, which `cargo te
 |---|---|---|
 | `span` | `Span`, `Position`, `LineIndex` | Places in the source: a span is a range of bytes, a position is the line and the column a person reads, counted in characters |
 | `diagnostic` | `Diagnostic`, `Severity`, `Related` | What the compiler reports, in the shape of [design 3, contract 5](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts) |
-| `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse stage: the subset of YAML read into a tree that keeps every byte |
-| `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema stage: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution stage: imports, identifiers, references and paths, and the files of a package |
+| `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse pass: the subset of YAML read into a tree that keeps every byte |
+| `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
+| `resolution` | `resolution::check`, `Package`, `Folder` | The resolution pass: imports, identifiers, references and paths, and the files of a package |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
-| `semantic` | `semantic::check` | The semantic stage: state transitions along each story, cycles of derived signals, reachable scenes |
+| `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
-| `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering stage: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
-| the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `STAGES` | Running the stages in order, and reading bytes that may not be UTF-8 |
+| `lowering` | `lower`, `Plan` and its parts, `DEFAULT_DURATION_MS` | The lowering pass: the scene description and the execution plan, and the crossfade of a morph with nothing to move |
+| the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
 
@@ -123,7 +123,7 @@ The schema of LCL 1.0 is data in `crates/lcl/src/schema/definition.rs`: for each
 document (the file, `document`, an entity, a view of each kind, an appearance, a scene, each
 action), its keys, which are required, and the type of each. It holds the keys of
 [design 3, contract 4](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)
-and no other. The stage walks the syntax tree with it:
+and no other. The pass walks the syntax tree with it:
 
 *   **A key** is looked up in the part it is in. An unknown key is `LCL-S004`, with the
     nearest known key when one is at most two edits away, a swap of two letters counting as
@@ -144,7 +144,7 @@ and no other. The stage walks the syntax tree with it:
 *   **Data under `ext:`** is kept unchecked, with the warning `LCL-S011` for each plugin
     name that no installed plugin declares. No plugin can be installed yet.
 
-The stage reports every problem of a document in one pass, and the stages after it run only
+The pass reports every problem of a document at once, and the passes after it run only
 when it reported no error.
 
 ```mermaid
@@ -164,7 +164,7 @@ type of the value, each with the code it gives.
 
 ### How the resolution binds
 
-The resolution stage works in three passes over the checked tree.
+The resolution pass works in three steps over the checked tree.
 
 1.  **It collects the identifiers** of imports, components, entities, relations, signals,
     views, appearances with their own `id`, stories, objectives, scenes and explicit
@@ -197,9 +197,9 @@ flowchart LR
     package["Package"] -. contains .-> paths
 ```
 
-The diagram shows the three passes in order, the official libraries that the first pass
-looks imports up in, and the package that the third pass asks. The libraries are text
-compiled into the crate, so an import reads no file. The semantic stage then follows the
+The diagram shows the three steps in order, the official libraries that the first step
+looks imports up in, and the package that the third step asks. The libraries are text
+compiled into the crate, so an import reads no file. The semantic pass then follows the
 transitions of a library's component as it does a component of the document, with the
 import as the related place of `LCL-V001`, and the lowering puts the components of a library
 that entities name into the plan under their qualified identifier
@@ -212,12 +212,12 @@ the browser is then the same code as the one on the command line
 ([decision record 2](decisions/0002-one-compiler-in-rust-for-native-and-browser.md)), and a
 hostile document cannot make it read a file outside its package.
 
-### How the semantic stage follows a story
+### How the semantic pass follows a story
 
-The semantic stage checks what only shows across the whole document.
+The semantic pass checks what only shows across the whole document.
 
 *   **States along a story.** A component declares its states and the transitions between
-    them. The stage follows the state of each entity with a component through each story,
+    them. The pass follows the state of each entity with a component through each story,
     as a data-flow analysis. The first scene starts at the initial state. A scene leads to
     its `next`, to the scenes of its choices, or, with neither, to the scene after it, and a
     scene with `from-checkpoint` starts where the scene it names ended. Where two paths
@@ -251,7 +251,7 @@ refused, because no arrow goes from `data` to `frame`.
 
 ### What the lowering gives the player
 
-The lowering stage turns the checked document into a `Plan`. It carries the document (its
+The lowering pass turns the checked document into a `Plan`. It carries the document (its
 identifier, title and language) and its model (the entities, relations and components, so
 that the player can draw a state and read an outline), and two halves.
 
@@ -264,7 +264,7 @@ that the player can draw a state and read an outline), and two halves.
     plan, byte for byte.
 *   **The execution plan** is, for each story, its scenes. A scene has the view it starts
     in, its steps on a timeline that starts at zero, its checkpoints, its duration and the
-    scenes it leads to. The view is followed through the story the way the semantic stage
+    scenes it leads to. The view is followed through the story the way the semantic pass
     follows states: a scene's `view` sets it, a `transition` changes it, and where two paths
     disagree it is left to the player.
 
@@ -366,16 +366,16 @@ keeps its place, its comments and its spacing
 sequenceDiagram
     participant client as Studio, agent or importer
     participant apply as transaction::apply
-    participant stages as The five stages
+    participant passes as The five passes
     client->>apply: source and transaction
-    apply->>stages: parse the source, lower it to the plan before
+    apply->>passes: parse the source, lower it to the plan before
     loop each operation
         apply->>apply: find the path in the tree, make the splices, parse again
     end
     alt the result does not parse, or an operation cannot apply
         apply-->>client: Refusal: which operation and why, the document unchanged
     else
-        apply->>stages: run the stages on the new tree
+        apply->>passes: run the passes on the new tree
         apply->>apply: diff the plan before and the plan after
         apply-->>client: new source, diagnostics, plan, patch and inverse
     end
@@ -397,7 +397,7 @@ when it is refused. Three rules make an edit feel like the author's own:
     above it, which is the author's paragraph.
 *   **A rename changes every place the identifier is written**: its declaration, every
     reference including `view/name`, and every expression that reads it. The resolution
-    stage lists these places, so a rename and the check of references cannot disagree.
+    pass lists these places, so a rename and the check of references cannot disagree.
 
 The inverse is the list of splices that puts back the bytes, the last first. Applying it
 gives back the exact bytes, and its own inverse is the edit again, so undo and redo are one
@@ -528,7 +528,7 @@ answer on every fixture and the OSI Model, 31 documents when it was measured
     file from outside, so a hostile file must give diagnostics, never a crash. A test feeds it
     5,000 random texts built from pieces of YAML, and checks that each gives a tree whose
     tokens cover the text.
-*   **Any input gives diagnostics through every stage, the same way twice.** The fuzzer of
+*   **Any input gives diagnostics through every pass, the same way twice.** The fuzzer of
     `crates/lcl/tests/fuzz.rs` mutates the fixtures and the golden presentations: a byte
     flipped, a line deleted, duplicated, swapped or moved, a token the subset refuses, two
     documents spliced, a block repeated, a nesting or a scalar past a limit. Each mutant goes
@@ -572,13 +572,13 @@ answer on every fixture and the OSI Model, 31 documents when it was measured
     `make rustdoc` enforce it ([the documentation standard](../contributing/documentation-standard.md#what-a-change-documents)).
 
 The parser reads a document of 1,000 entities and 1,000 appearances, 184 kilobytes, in a
-median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage together takes
+median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass together takes
 4.0 to 4.2 milliseconds, and 4.2 milliseconds with the plan, measured on 2026-12-11
 ([the parser spike](../verification/2026-12-11-the-parser-spike.md),
-[the schema stage](../verification/2026-12-11-the-schema-stage.md),
-[the resolution stage](../verification/2026-12-11-the-resolution-stage.md),
-[the semantic stage](../verification/2026-12-11-the-semantic-stage.md),
-[the lowering stage](../verification/2026-12-11-the-lowering-stage.md)).
+[the schema pass](../verification/2026-12-11-the-schema-stage.md),
+[the resolution pass](../verification/2026-12-11-the-resolution-stage.md),
+[the semantic pass](../verification/2026-12-11-the-semantic-stage.md),
+[the lowering pass](../verification/2026-12-11-the-lowering-stage.md)).
 
 ## What it is not
 
@@ -620,6 +620,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The schema checks a color against the twelve words of the theme (`LCL-S014`) and reports an expression split by a comma (`LCL-S015`); every view backed by a file names it with `source`. |
 | 2026-12-11 | An escape cut by a character of several bytes is `LCL-P016`, not a panic, and the fuzzer compares a text past the limit of diagnostics by its severities and its count ([the note](../verification/2026-12-11-the-escape-on-a-character-boundary.md)). |
 | 2026-12-11 | Groups and pan: the schema of a group (`LCL-S013`), its members (`LCL-R007`), a group that holds itself or lists a member twice (`LCL-V004`, `LCL-V005`), and a pan with no camera (`LCL-L002`) ([design 6](designs/06-groups-and-pan.md)). |

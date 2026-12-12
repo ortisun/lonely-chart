@@ -19,7 +19,7 @@ use crate::span::Span;
 /// How much a diagnostic matters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Severity {
-    /// The document cannot be compiled. The stages after this one do not run.
+    /// The document cannot be compiled. The passes after this one do not run.
     Error,
     /// The document compiles, but probably not as the author meant.
     Warning,
@@ -51,7 +51,7 @@ pub struct Related {
 /// One thing the compiler reports about a document.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
-    /// The stable code, such as `LCL-P008`. Its fifth character names the stage.
+    /// The stable code, such as `LCL-P008`. Its fifth character names the pass.
     pub code: &'static str,
     /// How much it matters.
     pub severity: Severity,

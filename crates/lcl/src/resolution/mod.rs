@@ -1,8 +1,8 @@
-//! The resolution stage: identifiers, references and paths (codes `LCL-R...`).
+//! The resolution pass: identifiers, references and paths (codes `LCL-R...`).
 //!
 //! Every identifier of a document names one thing, across imports, entities, relations,
 //! signals, components, views, appearances, stories, objectives, scenes and checkpoints
-//! (design 3, decision 6). This stage collects them, finds each imported library among the
+//! (design 3, decision 6). This pass collects them, finds each imported library among the
 //! [official ones](crate::library) at a version that satisfies the import, reports an
 //! identifier used twice, binds each reference to what it names, and refuses a path that
 //! leaves the package before any file is read. It runs only on a document with no parse or

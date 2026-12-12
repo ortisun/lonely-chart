@@ -1,4 +1,4 @@
-//! The lowering stage: a checked document becomes the scene description and the execution
+//! The lowering pass: a checked document becomes the scene description and the execution
 //! plan that the player runs (codes `LCL-L...`).
 //!
 //! The scene description is the views and their appearances, each named the way a
@@ -465,7 +465,7 @@ pub enum Action {
     },
 }
 
-/// Lower a checked syntax tree to its plan, with the diagnostics of the lowering stage.
+/// Lower a checked syntax tree to its plan, with the diagnostics of the lowering pass.
 #[must_use]
 pub fn lower(tree: &SyntaxTree) -> (Plan, Vec<Diagnostic>) {
     let mut lowering = Lowering {
@@ -871,7 +871,7 @@ impl<'a> Lowering<'a> {
     }
 
     /// The view at the start of each scene, followed through the story until nothing
-    /// changes, as the semantic stage follows states.
+    /// changes, as the semantic pass follows states.
     fn entry_views(&mut self, scenes: &'a [Node]) -> Vec<Known<'a>> {
         let mut entry = vec![Known::Nothing; scenes.len()];
         if scenes.is_empty() {
@@ -905,7 +905,7 @@ impl<'a> Lowering<'a> {
     }
 
     /// Lay out the actions of a scene from the view it is entered in. With `report`, the
-    /// diagnostics of the stage are kept.
+    /// diagnostics of the pass are kept.
     fn scene(&mut self, scene: &'a Node, entered: Known<'a>, report: bool) -> Timeline<'a> {
         let view = text(scene, "view").map_or(entered, Known::View);
         let mut timeline = Timeline {
