@@ -24,7 +24,7 @@ export type Answer = { readonly id: number; readonly result: unknown } | { reado
  * Answer one request with the compiler, once it is ready.
  *
  * @example
- * await answerRequest(ready, { id: 1, method: "open", args: ["lcl: 1.0\n…", []] }); // { id: 1, result: { diagnostics, plan } }
+ * await answerRequest(ready, { id: 1, method: "open", args: ["lcl: 1.0\n…", [], {}] }); // { id: 1, result: { diagnostics, plan } }
  */
 export async function answerRequest(ready: Promise<Compiler>, request: Request): Promise<Answer> {
   try {
@@ -69,7 +69,7 @@ export function workerSession(port: Port): CompilerSession {
       port.postMessage({ id: next, method, args });
     });
   return {
-    open: (source, files) => call("open", source, files ?? []),
+    open: (source, files, texts) => call("open", source, files ?? [], texts ?? {}),
     apply: (transaction) => call("apply", transaction),
     locate: (path) => call("locate", path),
     pathAt: (index) => call("pathAt", index),

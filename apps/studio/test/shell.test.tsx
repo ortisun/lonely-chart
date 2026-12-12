@@ -28,23 +28,29 @@ beforeAll(async () => {
   compiler = await createCompiler(readFileSync(inject("compilerModule")));
 });
 const session = (): CompilerSession => ({
-  open: async (source, files) => compiler.open(source, files),
+  open: async (source, files, texts) => compiler.open(source, files, texts),
   apply: async (transaction) => compiler.apply(transaction),
   locate: async (path) => compiler.locate(path),
   pathAt: async (index) => compiler.pathAt(index),
 });
 
-/** A fake `serve` holding one document, whose text a test may change. */
-function fakeServe(document: { text: string } | null, status = 404) {
-  const digest = () => `${document?.text.length ?? 0}-${[...(document?.text ?? "")].reduce((hash, c) => (hash * 31 + c.charCodeAt(0)) >>> 0, 7)}`;
+/** A fake `serve` holding one document and the texts it reads, which a test may change. */
+function fakeServe(document: { text: string; texts?: Record<string, string> } | null, status = 404) {
+  const hash = (text: string) => `${text.length}-${[...text].reduce((hash, c) => (hash * 31 + c.charCodeAt(0)) >>> 0, 7)}`;
+  const digest = () => hash(document?.text ?? "");
+  const version = () => {
+    const texts = Object.entries(document?.texts ?? {});
+    return texts.length === 0 ? digest() : `${digest()}+${hash(JSON.stringify(texts))}`;
+  };
   const calls: Array<{ url: string; ifNoneMatch?: string | undefined }> = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
     calls.push({ url, ifNoneMatch: headers["If-None-Match"] });
     if (headers["X-Lonely-Chart"] !== "1") return new Response("no marker", { status: 403 });
     if (!document) return new Response("There is nothing at this address.", { status });
-    if (headers["If-None-Match"] === digest()) return new Response(null, { status: 304 });
-    return Response.json({ path: "document.lcl", text: document.text, digest: digest(), files: [] });
+    if (headers["If-None-Match"] === version()) return new Response(null, { status: 304 });
+    const texts = document.texts ?? {};
+    return Response.json({ path: "document.lcl", text: document.text, digest: digest(), version: version(), files: Object.keys(texts), texts });
   }) as typeof fetch;
   return { fetcher, calls };
 }
@@ -166,6 +172,22 @@ describe("the document", () => {
     expect(host.querySelector("main svg")).not.toBeNull();
     expect([...host.querySelectorAll("header button")].map((button) => button.textContent)).not.toContain("Play");
     expect(text()).toMatch(/The text does not parse at line \d+: [^]+?\.(?<!\.\.) The canvas shows the last plan that compiled\./);
+  });
+
+  test("draws a Mermaid view from the text serve gives, and opens it again when only that file changes", async () => {
+    vi.useFakeTimers();
+    const fixture = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
+    const mermaid = readFileSync(resolve(fixture, "diagrams/order.mmd"), "utf8");
+    const document = { text: readFileSync(resolve(fixture, "document.lcl"), "utf8"), texts: { "diagrams/order.mmd": mermaid } };
+    await render("document.lcl", fakeServe(document).fetcher);
+    await settle();
+    // With the text, the view is drawn from the Mermaid file: no LCL-R042, no problem at all.
+    const count = () => host.querySelector("header .ds-problems")?.getAttribute("aria-label");
+    expect(count()).toBe("No problems");
+    document.texts = { "diagrams/order.mmd": "flowchart TD\n  cart([Cart]) --> pay[Pay]\n" };
+    await settle(POLL_MS);
+    // The parts the document binds are gone from the file: the next read reports them.
+    expect(count()).toMatch(/^\d+ errors?/);
   });
 
   test("says when serve stops answering, and stops saying it when it answers again", async () => {
