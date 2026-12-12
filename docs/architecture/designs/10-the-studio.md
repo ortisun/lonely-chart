@@ -267,3 +267,9 @@ Each is one branch, with its test or fixture first.
     last plan that compiled, so the first transaction that parses again after typing gives
     every change since; and `describe` waits for the inspector of step 8, which is its first
     user. The module grew by 186,910 bytes, 56,216 with gzip.
+*   **2026-12-12.** Step 2 is built ([the editor's core](../editor.md)): `packages/editor`
+    and `applyPatch` in the runtime. Decided while building: an entry joins the one before
+    only when both have the same origin and group, typing being one group with the window of
+    500 milliseconds and a gesture another without a window; an edit whose inverse is empty
+    adds no entry; and a change on disk enters as the one splice between the two texts. The
+    test runs 24 random histories of 25 edits on the real compiler.

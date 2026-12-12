@@ -212,7 +212,7 @@ development server and as one offline file
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#assets` or `#themes` |
+| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#layout`, `#layout-<fixture>`, `#edits`, `#edit-<story>`, `#timelines`, `#capabilities`, `#area-<area>`, `#components`, `#component-<id>`, `#assets` or `#themes` |
 | **Default** | No `theme`: the theme the system asks for, followed when it changes |
 | **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server and `pnpm showroom` need Rust and cargo. A `theme` other than `light` or `dark` is ignored. An address with `?plan=` goes on to the player of a story |
 | **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
@@ -221,6 +221,7 @@ development server and as one offline file
 |---|---|---|
 | Stories | Each golden presentation: the end of its first scene, its views and scenes, and **Open the story** | Every `examples/golden/<name>/document.lcl`, compiled by the plugin `lonely-chart-golden-stories` of `vite.config.ts` into the module `virtual:golden-stories` |
 | Automatic layout | Each view the compiler lays out, as a story tile: its boxes in layers, its connectors along their routes, and **Open the story** | The fixtures named by `LAYOUT_FIXTURES` of `packages/player/src/showroom/stories.ts`, 55 and 56 of `tests/fixtures/valid/`, compiled with the stories into `LAYOUTS` of `virtual:golden-stories` |
+| Edits | Each golden presentation at the end of its first scene, before and after the patch of a drag of its first box of an entity 160 units to the right, with the operation, such as `set views/stack/appearances/application/at [920, 100]`, and the appearance the patch replaces | `dragOfFirstBox` of `packages/player/src/showroom/edits.ts`, which makes the patch in the form the compiler's session gives and applies it with `applyPatch` of the runtime |
 | Timelines | Each timeline of the gallery, as a tile | `GALLERY` of `packages/player/src/gallery/` |
 | Capabilities | A specimen of every object, animation and camera move of the engine, in the 16 areas of `AREAS`, each tile listing the names it shows | `SPECIMENS` of `packages/player/src/showroom/` |
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
@@ -341,6 +342,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `detailsOf` | `(index, position, entity, options?) => EntityDetails` | `{ entity, title, description, state, relations, views }`: the panel's content; `relations` holds `{ relation, sentence, entity, title }` and `views` holds `{ id, title }` |
 | `explorable` | `(index, key) => boolean` | Whether a key of a frame names an entity; a key ending in `~before`, drawn during a crossfade, counts as its entity |
 | `viewsOf`, `viewTitle`, `storyView` | `(index, entity)`, `(index, view)`, `(index, position, options?)` | The views that show an entity in document order; a view's title; the view the story shows at a position, the one being entered during a change |
+| `applyPatch` | `(plan: Plan \| null, patch: readonly PatchChange[]) => Plan` | The plan after the patch of a transaction ([a change](compiler.md#a-change)): each change replaces one whole part found by its identifier, and every other part is the same object as before. The plan given is not changed. Throws "The patch names the view `<id>`, which the plan does not have." for a part it cannot find, and "The patch changes a part of a plan, but there is no plan yet." |
 | `pathTo` | `(story, sceneId) => string[] \| undefined` | The shortest path along `next` from the first scene |
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
 | `sceneTitle` | `(scene) => string` | The name of a scene: its `title`, such as "What TCP/IP implements", or else its identifier in words, `the-network` giving "The network" |
@@ -560,6 +562,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `applyPatch` of the runtime, for the editor's core, and the section Edits of the showroom. |
 | 2026-12-12 | The section Automatic layout of the showroom, and the routes of connectors in a laid-out view. |
 | 2026-12-12 | The showroom's section Components, with `shownComponents`, and `stateLabel` of the runtime. |
 | 2026-12-12 | The label of an entity with a component names it before its state when its appearance writes `text`, as `web-2: Running`. |

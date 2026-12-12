@@ -23,6 +23,7 @@ flowchart TB
     page["the showroom"]
     page --> stories["Stories<br/>2 golden presentations"]
     page --> layout["Automatic layout<br/>2 views the compiler lays out"]
+    page --> edits["Edits<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
     page --> components["Components<br/>3 components with their states"]
@@ -30,7 +31,7 @@ flowchart TB
     page --> themes["Themes<br/>19 color tokens, light and dark"]
 ```
 
-The diagram lists the seven sections of the page with what they held when this page was
+The diagram lists the eight sections of the page with what they held when this page was
 written. The counts change by themselves when a golden presentation, a component, an asset
 or a token is added, and the line under the title of the page gives the counts of the day.
 
@@ -62,11 +63,21 @@ The player of a story is at `/play.html`. An address written before the showroom
 root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
 `/play.html` with the same plan.
 
-![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, seven links to the sections, and the section Stories with a tile of Kubernetes internals showing the control plane and three nodes, and a tile of the OSI model showing its seven layers, each with the button Open the story.](../../assets/showroom/showroom-light.jpg)
+![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 2 views the compiler lays out, 8 timelines, 66 specimens in 16 areas, 3 components, 20 assets and both themes, eight links to the sections, and the section Stories with a tile of Kubernetes internals showing the control plane and three nodes, and a tile of the OSI model showing its seven layers, each with the button Open the story.](../../assets/showroom/showroom-light.jpg)
 
-The links under the title go to the seven sections. Each section and each area of the engine
+The links under the title go to the eight sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
+
+## See what an edit changes
+
+The section Edits shows each golden presentation at the end of its first scene twice: before
+and after the patch of a drag of its first box of an entity, 160 units to the right. Under
+the two stills, the tile gives the operation a canvas sends for that drag, such as
+`set views/stack/appearances/application/at [920, 100]` for the OSI Model, and the one
+appearance the patch replaces. Everything else in the plan stays the same object, which is
+how the studio's canvas will know what to draw again
+([the editor's core](../../architecture/editor.md)).
 
 ## Open the offline file
 
@@ -200,6 +211,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The section Edits: a drag of each golden presentation, before and after its patch. The screenshot was taken again. |
 | 2026-12-12 | The section Automatic layout: fixtures 55 and 56, laid out by the compiler with their connectors routed. The screenshot was taken again. |
 | 2026-12-12 | The section Components: each component of the golden presentations with its states, and Kubernetes Internals among the stories. |
 | 2026-12-11 | The tiles are recorded one at a time, and the speed of the offline file is stated. |
