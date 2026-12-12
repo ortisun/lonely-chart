@@ -415,7 +415,11 @@ refuses one that no specimen names, so a new object or animation cannot be added
 its example.
 
 Three choices keep the page light. A tile records its timeline only when it comes within
-one screen of the viewport, so opening the page does not record every timeline. MathJax is
+one screen of the viewport, so opening the page does not record every timeline. The browser
+calls back every tile that comes near in one task and recording is synchronous, so the page
+puts those tiles in a queue that records one per task: the longest freeze is then one tile,
+not a section ([the note](../verification/2026-12-11-the-offline-showroom.md)). Recording stays on the main thread,
+because the measure of text and MathJax need the page. MathJax is
 loaded once, when the first tile that typesets TeX comes near. A golden presentation is
 compiled by the command line when the page is built, never in the page, so the page needs
 neither the compiler's module nor a server route.
@@ -490,6 +494,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom records the tiles that come near one per task. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file. |
 | 2026-12-11 | The showroom: where its sections come from, and what keeps its specimens complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |

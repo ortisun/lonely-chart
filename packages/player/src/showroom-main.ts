@@ -2,7 +2,8 @@
 // specimen of every capability of the animation engine, every asset and the colors of both
 // themes. Each timeline shows a still and plays in place; "Open" plays it, or a story, in a
 // dialog with the full player and its controls. A timeline is recorded only when its tile
-// comes near the screen, and MathJax is loaded only when a tile that typesets TeX does. The
+// comes near the screen, one tile per task, and MathJax is loaded only when a tile that
+// typesets TeX does. The
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
@@ -12,6 +13,7 @@ import { STORIES } from "virtual:golden-stories";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
+import { oneAtATime } from "./showroom/queue.ts";
 import { swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
@@ -300,17 +302,20 @@ function timelineTile(entry: GalleryEntry | Specimen, shows: readonly string[]):
   return tile;
 }
 
-/** Run once when an element comes within a screen of the viewport. */
-function whenNear(target: HTMLElement, run: () => void): void {
+/** The tiles that came near the screen, recorded one per task so that a scroll never freezes the page long. */
+const recordInTurn = oneAtATime();
+
+/** Run once, in its turn, when an element comes within a screen of the viewport. */
+function whenNear(target: HTMLElement, run: () => unknown): void {
   if (typeof IntersectionObserver === "undefined") {
-    run();
+    recordInTurn(run);
     return;
   }
   const observer = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      run();
+      recordInTurn(run);
     },
     { rootMargin: "100% 0px" },
   );

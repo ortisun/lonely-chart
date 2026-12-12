@@ -101,9 +101,10 @@ the names of the engine it uses.
     story, its outline and its keys ([play a story](play-a-story.md)).
 *   **Close** or Escape closes the dialog and stops its player.
 
-A tile is recorded when it comes near the screen, so a tile far down the page shows its
-still a moment after you scroll to it. The tiles of the area TeX wait for MathJax, which is
-loaded once, the first time one of them comes near.
+A tile is recorded when it comes near the screen, one tile at a time, so a tile far down the
+page shows its still a moment after you scroll to it, and the page keeps answering while it
+records. The tiles of the area TeX wait for MathJax, which is loaded once, the first time one
+of them comes near.
 
 ![The area Solids in the light theme: a sphere, a cylinder, a cone and a torus; a cube and a box; four regular polyhedra and a pyramid, each shaded by the same light and labeled with its class.](../../assets/showroom/solids-light.jpg)
 
@@ -172,7 +173,10 @@ a visible scope leave the showroom as it was.
 *   The golden presentations are compiled when the page is served or the file written, so
     both need cargo at that moment.
 *   The offline file is about 11 MiB, most of it MathJax and its fonts, and shows the
-    product as it was when it was written.
+    product as it was when it was written. On an Apple M3 Max in Chrome it paints in under
+    0.2 seconds ([the note](../../verification/2026-12-11-the-offline-showroom.md)).
+*   Recording a heavy tile still holds the page for a moment: the slowest, the solids of the
+    gallery, takes about 0.15 seconds, and MathJax about 0.25 seconds to start, once.
 *   A still is drawn once; on a narrow screen, the small text of a still is hard to read.
     **Open** shows the timeline at its full size.
 *   The search for a name is the find of the browser; the page has no search of its own.
@@ -194,5 +198,6 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The tiles are recorded one at a time, and the speed of the offline file is stated. |
 | 2026-12-11 | The showroom is the root of the development server and one offline file, `pnpm showroom`; the story player moved to `/play.html`. |
 | 2026-12-11 | First written, with the showroom ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
