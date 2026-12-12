@@ -31,6 +31,7 @@ import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, STORYBOARD_MIN, type ScenePlace, Shell, type Surface, placeOf } from "./shell.tsx";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
+import { momentsOf, spokenMoment } from "./moments.ts";
 import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection } from "./inspector-panel.tsx";
@@ -109,6 +110,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const [scene, setScene] = useState<ScenePlace | null>(null);
   const chosen = useRef<ScenePlace | null>(null);
   chosen.current = scene;
+  // The action after which the canvas stands, chosen in the inspector's "In this scene"; the
+  // end of the scene when null.
+  const [momentSource, setMomentSource] = useState<string | null>(null);
   const controller = useRef<CodeController | null>(null);
 
   useEffect(() => {
@@ -734,6 +738,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     (id: string) => {
       if (!place || id === place.scene) return;
       setScene({ story: place.story, scene: id });
+      setMomentSource(null);
       setSelected([]);
       editor?.select([]);
     },
@@ -744,6 +749,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       const first = plan?.stories.find((each) => each.id === story)?.scenes[0];
       if (!first) return;
       setScene({ story, scene: first.id });
+      setMomentSource(null);
       setSelected([]);
       editor?.select([]);
     },
@@ -760,6 +766,18 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       });
     },
     [editor, board, run],
+  );
+
+  // The moments of the scene on screen, and the one shown while its action still exists.
+  const moments = useMemo(() => (plan ? momentsOf(plan, place) : []), [plan, place?.story, place?.scene]);
+  const moment = moments.find((each) => each.source === momentSource) ?? null;
+  const onChooseMoment = useCallback(
+    (source: string | null) => {
+      setMomentSource(source);
+      setSpoken(spokenMoment(moments.find((each) => each.source === source) ?? null));
+      if (source) void showPath(source);
+    },
+    [moments, showPath],
   );
 
   const conflict =
@@ -815,7 +833,15 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                 width: inspecting.width,
                 onOpenChange: (open) => setInspecting((now) => ({ ...now, open })),
                 onWidthChange: (width) => setInspecting((now) => ({ ...now, width })),
-                panel: <Inspector inspected={inspected} sections={inspectorSections} onCommit={onInspectorCommit} onShowInCode={(path) => void showPath(path)} />,
+                panel: (
+                  <Inspector
+                    inspected={inspected}
+                    sections={inspectorSections}
+                    onCommit={onInspectorCommit}
+                    onShowInCode={(path) => void showPath(path)}
+                    moments={selected.length === 0 && place ? { moments, current: moment?.source ?? null, onChoose: onChooseMoment } : null}
+                  />
+                ),
               }
             : undefined
         }
@@ -831,6 +857,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         scene={scene}
+        moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
         selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd } : undefined}
       />
     </>

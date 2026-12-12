@@ -102,9 +102,9 @@ how the studio's canvas will know what to draw again
 ## See the controls of the studio
 
 The section Studio controls opens with the tile The shell: the studio's top bar, code and
-canvas, with the inspector beside it and the storyboard under it, in each of its sixteen states, from "No document" and "Opening, after 300 ms" to "On the
+canvas, with the inspector beside it and the storyboard under it, in each of its seventeen states, from "No document" and "Opening, after 300 ms" to "On the
 canvas", "A selection", whose box carries its eight square handles and its round one, "Moved", where Transport and Session were dragged together and the
-code holds their new `at`, and the inspector says that two things are selected, "Inspector, advanced", where the inspector of Transport shows its keys under "Advanced", "Moving a scene", where the card of What TCP/IP implements is held two places to the left in the storyboard, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Zoomed in", where Shift 2 on Transport shows it at 400% with the readout in the corner, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
+code holds their new `at`, and the inspector says that two things are selected, "Inspector, advanced", where the inspector of Transport shows its keys under "Advanced", "Moving a scene", where the card of What TCP/IP implements is held two places to the left in the storyboard, "A moment of the scene", where "In this scene" chooses the reveal of Transport and the canvas shows the layers revealed by then, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Snapping", where Transport held over its column shows the dots of the grid and the guides of the edges, the center and the equal gaps it snaps to, "Zoomed in", where Shift 2 on Transport shows it at 400% with the readout in the corner, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
 `apps/studio` with the OSI Model and, for the last, fixture 82, whose view the studio draws
 from its Mermaid file. The showroom draws the first scene of each into the canvas, and the
 text of the document, with its problems underlined, into a read-only code view of the same
@@ -268,6 +268,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The shell shows "In this scene", in seventeen states with "A moment of the scene". |
 | 2026-12-12 | The section Repositories shows two stories whose claims cite evidence; the page has eleven sections. The screenshot of the top is from before it. |
 | 2026-12-12 | The shell shows the storyboard, in sixteen states with "Moving a scene". |
 | 2026-12-12 | The shell shows the inspector, in fifteen states with "Inspector, advanced". |

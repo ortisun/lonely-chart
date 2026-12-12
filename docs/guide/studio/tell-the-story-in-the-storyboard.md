@@ -3,7 +3,7 @@ title: "Tell the story in the storyboard"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Read the scenes of a story as cards under the canvas, choose the scene the canvas and the inspector show, move a scene with the keyboard, and see on which card the problems are."
+summary: "Read the scenes of a story as cards, choose the scene the canvas shows and the moment after one of its actions, move a scene with the keyboard, and see where the problems are."
 ---
 
 # Tell the story in the storyboard
@@ -12,8 +12,10 @@ The storyboard stands under the studio's canvas and shows the scenes of a story 
 cards, in the order the story plays them. A card says the scene's number, its name, its
 view, how many steps it shows, how long it lasts and how many problems it has. You choose a
 card to see its scene on the canvas and in the inspector, and you move a card with the
-keyboard to change the order of the story, as one step of undo. This page walks the OSI
-Model's six scenes, moves one, and lists what can go wrong. It starts where
+keyboard to change the order of the story, as one step of undo. Inside a scene, the
+inspector's **In this scene** lists its actions, and the canvas shows the moment after the
+one you choose. This page walks the OSI Model's six scenes, steps through the actions of one,
+moves a scene, and lists what can go wrong. It starts where
 [Open a document in the studio](open-a-document-in-the-studio.md) ends: `serve` running and
 the OSI Model open.
 
@@ -46,6 +48,28 @@ counted on its card.
     or before, Home the first and End the last.
 
 ![The studio with the card Across the cable chosen in the storyboard under the canvas: the canvas draws the two hosts with the message on the cable, the top bar says Across the cable, the inspector shows This scene with View hosts, from before, and six cards each say their view, steps and length](../../assets/studio/storyboard-light.jpg)
+
+## Step through the actions of a scene
+
+With nothing selected, the inspector shows **In this scene** under the scene's fields: one
+row an action, in the order of the timeline, each saying what it does and when, such as
+"Reveal Application, at 0.5 s · 400 ms", and a last row, "The end of the scene", which is
+chosen at first. A `wait` is time, not an action, so it has no row.
+
+1.  **Click Reveal Application.** The canvas draws the moment after that action: the title
+    and 7 Application, the other layers not revealed yet. Its name says "The canvas: Seven
+    layers, after Reveal Application", the status line says "The canvas shows the moment
+    after Reveal Application, at 0.9 seconds.", and the code selects the action's text,
+    `reveal: {target: application, duration: 400ms}`.
+2.  **Press the arrow down.** The next action is chosen, Reveal Presentation, and the canvas
+    follows. The arrow up goes back, Home goes to the first action and End to the end of
+    the scene.
+3.  **Choose another card.** The new scene opens at its end. Selecting a box hides **In this
+    scene**, and the canvas stays at the moment chosen.
+
+Choosing a moment writes nothing: it is where the studio looks, like the zoom.
+
+![The studio with Reveal Application chosen under In this scene: the canvas shows only the title and 7 Application, the code selects the line of that reveal, and the inspector lists the eight reveals of Seven layers with their times](../../assets/studio/moment-light.jpg)
 
 ## Move a scene
 
@@ -88,16 +112,20 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
     built.
 *   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
     title changes in the inspector.
-*   **The actions of a scene are not listed yet.** The inspector's "In this scene", with the
-    actions, their durations and "Add an action", comes next
-    ([design 10](../../architecture/designs/10-the-studio.md), decision 21).
-*   **The canvas shows the end of the scene.** Choosing the moment after one action of the
-    scene comes with "In this scene".
+*   **An action is not added, removed or changed from "In this scene" yet.** "Add an action",
+    "Add a choice" and the actions offered for a selected box (Show it, Put it in the
+    spotlight, Hide it, Move it, Change its state, Zoom to it) come next
+    ([design 10](../../architecture/designs/10-the-studio.md), decision 21). Change an
+    action in the code, where choosing it selects its text.
+*   **A moment is the end of an action.** The canvas shows the moment after an action, not
+    a time in its middle; Play shows the motion.
 
 ## What was measured
 
 On 2026-12-12, in Google Chrome with Playwright, light and dark, with no message in the
 console: a click on a card showed its scene on the canvas 16 to 54 milliseconds later, a
+click on an action of "In this scene" showed its moment 33 to 74 milliseconds later
+([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)), a
 card put down was said 107 to 110 milliseconds after Space, the file held the new order
 within 1.5 seconds, Cmd Z gave back the golden file, and the storyboard measured 136 pixels
 high ([the note](../../verification/2026-12-12-the-storyboard.md)).
@@ -113,4 +141,5 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Step through the actions of a scene", with the inspector's "In this scene" ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | First written, with the storyboard ([the note](../../verification/2026-12-12-the-storyboard.md)). |

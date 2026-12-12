@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The moments of a scene](2026-12-12-the-moments-of-a-scene.md) | The inspector's "In this scene" lists the actions of the scene from the plan's `source`; choosing one shows the moment after it on the canvas in under 75 ms and its text in the code, writing nothing |
 | 2026-12-12 | [The storyboard](2026-12-12-the-storyboard.md) | The storyboard shows the scenes of a story as cards; a card chosen reaches the canvas in under 55 ms, Space, the arrows and Space move a scene as one step of undo, each step said, and undo gives back the golden file |
 | 2026-12-12 | [The inspector](2026-12-12-the-inspector.md) | The inspector shows what `describe` gives for the selection or the scene; a field writes on Enter in under 20 ms, a refusal stays under its field, the shortcuts and a choice by the keyboard write what they say, and undo gives back the golden file |
 | 2026-12-12 | [Pan and zoom on the canvas](2026-12-12-pan-and-zoom-on-the-canvas.md) | A pinch zooms under the pointer within a pixel, Space or the middle button pans, plus, minus, Shift 1 and Shift 2 zoom; nothing reaches the document |

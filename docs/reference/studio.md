@@ -82,7 +82,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | Could not be opened | `serve` refuses the read, cannot be reached, or the compiler's module fails | "The document could not be opened.", the reason, and **Choose a document** |
 | Does not compile | The document has no plan | "The document does not compile yet.", its first error, and "Correct it in the code; the studio saves it." |
 | No scene | The plan has no story with a scene | "This document has no scene to show yet." |
-| On the canvas | The plan has a scene | The end of the scene chosen in [the storyboard](#the-storyboard), the first scene of the first story at first, after the scenes a viewer passes through to reach it, drawn by the renderer with the tokens of the theme the system asks for. When the system changes theme, the studio draws in the other one and keeps the document, its history, its selection and the place in the code: it does not read the file again |
+| On the canvas | The plan has a scene | The end of the scene chosen in [the storyboard](#the-storyboard), the first scene of the first story at first, or the moment after an action chosen in [In this scene](#the-inspector), after the scenes a viewer passes through to reach it, drawn by the renderer with the tokens of the theme the system asks for. When the system changes theme, the studio draws in the other one and keeps the document, its history, its selection and the place in the code: it does not read the file again |
 | Last plan kept | The text stopped parsing after a plan was shown | A banner, "The text does not parse at line `<n>`: `<message>` The canvas shows the last plan that compiled." |
 
 A view of kind `mermaid` is drawn from its file in "On the canvas", as the player draws it,
@@ -409,6 +409,23 @@ the document or of the selection.
 | A document that does not compile | "The document does not compile yet, so there are no properties to show. Correct it in the code." |
 | A text that does not parse | "The text does not parse. Correct it in the code to change properties here." |
 
+With nothing selected, **In this scene** follows the scene's fields: the actions of the
+scene, from the steps of the plan and the `source` each names
+([the plan](plan.md#a-step)), as a list box named "The actions of this scene".
+
+| Part of a row | What it says |
+|---|---|
+| The action | What it does, with the names a viewer reads: "Reveal Application", "Move The message to 560, 270", "Set The message to the state bits", "Zoom out to the whole view", "Change to the view hosts, by morph" |
+| The timing | When it starts and how long it lasts: "at 0.5 s · 400 ms" |
+
+The last row, "The end of the scene", is chosen at first. A click, or the arrows, Home and
+End, choose a row: the canvas draws the moment after that action and is named "The canvas:
+Seven layers, after Reveal Application"; the status line says "The canvas shows the moment
+after Reveal Application, at 0.9 seconds."; the code selects the action's text. Choosing a
+moment writes nothing. Another scene opens at its end, and a selection hides the section
+while the canvas keeps its moment. A `wait` has no row, being time, and a step that no text
+wrote has none either.
+
 Each part shows its [basic keys](glossary.md) first; the others wait under **Advanced**,
 folded. Each key is a field of the kind its type takes:
 
@@ -518,6 +535,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | The arrows, Enter | On the divider "Resize the storyboard" | Resize the storyboard by 8 pixels; fold it |
 | The arrows, Home, End | On a card of the storyboard | Choose the scene before or after, the first or the last |
 | Space, then the arrows, then Space or Enter; Escape | On a card of the storyboard | Pick the card up, move it, put it down; put it back |
+| The arrows up and down, Home, End | On a row of "In this scene" | Choose the action before or after, the first action, or the end of the scene |
 | Enter, Escape | In a field of the inspector | Write the field; put back its value |
 | The arrows, Enter, a letter | On a choice of the inspector | Open the list, choose a word, go to the word that starts with the letter |
 | Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
@@ -554,8 +572,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   Align and distribute have keys only until the command palette shows them.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
     field. It does not name the action that placed a box ("Position set by Move in ..."),
-    does not lock a value written as an expression, and has no "In this scene" with the
-    actions of a scene: those come next (design 10, decisions 14, 15 and 21).
+    does not lock a value written as an expression, and its "In this scene" lists the actions
+    of the scene without adding, removing or changing one, and offers no action for a
+    selected box: those come next (design 10, decisions 14, 15 and 21).
 *   The storyboard shows the scenes in the order they are written; the scenes of a choice do
     not yet sit in a lane of their own (design 10, decision 20). A card moves by the
     keyboard only, and the storyboard adds, removes and renames no scene.
@@ -582,6 +601,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The inspector's "In this scene": the actions of the scene, and the moment after the one chosen on the canvas ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | The storyboard: the cards of a story, the scene chosen for the canvas, the move of a scene by the keyboard, its place kept; a scene's empty **View** says the view it starts in ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | The inspector: what `describe` gives for the selection or the scene, its fields, its shortcuts, its place kept ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | The zoom and the pan of the canvas ([the note](../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |

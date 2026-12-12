@@ -103,6 +103,14 @@ export interface ShellProps {
   readonly storyboard?: StoryboardRegion | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
   readonly scene?: ScenePlace | null | undefined;
+  /** The moment of the scene the canvas shows, chosen in the inspector; the end of the scene when absent. */
+  readonly moment?: ShownMoment | null | undefined;
+}
+
+/** A moment of a scene: the time after an action, and the action in words. */
+export interface ShownMoment {
+  readonly timeMs: number;
+  readonly label: string;
 }
 
 /** A scene of a story. */
@@ -196,7 +204,8 @@ function CanvasSurface({
   hasCode,
   selection,
   scene,
-}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene"> & { readonly hasCode: boolean }) {
+  moment,
+}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene" | "moment"> & { readonly hasCode: boolean }) {
   const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
@@ -247,8 +256,9 @@ function CanvasSurface({
           plan={surface.plan}
           story={place.story}
           scene={place.scene}
+          timeMs={moment?.timeMs ?? null}
           tokens={tokens}
-          label={`The canvas: ${place.label}, at the end of the scene`}
+          label={`The canvas: ${place.label}, ${moment ? `after ${moment.label}` : "at the end of the scene"}`}
           {...(selection ? { selected: selection.keys, onPick: selection.onPick } : {})}
           {...(selection?.onMoveStart ? { onMoveStart: selection.onMoveStart } : {})}
           {...(selection?.handles ? { handles: selection.handles } : {})}
@@ -278,7 +288,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, scene }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -363,7 +373,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           </>
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} />
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} />
           {selection ? (
             <p className="studio-announce" aria-live="polite">
               {selection.spoken}

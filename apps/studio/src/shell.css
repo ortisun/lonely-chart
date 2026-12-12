@@ -468,3 +468,45 @@
     transform: none;
   }
 }
+
+/* The inspector's "In this scene": the actions of the scene, each a moment the canvas can show (design 10, decision 21). */
+.studio-moments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-moment {
+  display: flex;
+  flex-direction: column;
+  padding: var(--lc-space-1) var(--lc-space-2);
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: var(--lc-radius-control);
+  cursor: pointer;
+}
+
+.studio-moment:hover {
+  background: var(--lc-color-hover);
+}
+
+.studio-moment[aria-selected="true"] {
+  border-color: var(--lc-color-accent);
+  background: var(--lc-color-selected);
+}
+
+.studio-moment:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.studio-moment-label {
+  font-size: var(--lc-font-size-sm);
+}
+
+.studio-moment-timing {
+  font-size: var(--lc-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}

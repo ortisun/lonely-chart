@@ -1056,7 +1056,7 @@ describe("the inspector", () => {
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     expect(inspector().querySelector("h2")?.textContent).toBe("only-scene");
-    expect([...inspector().querySelectorAll("h3")].map((each) => each.textContent)).toEqual(["This scene"]);
+    expect([...inspector().querySelectorAll("h3")].map((each) => each.textContent)).toEqual(["This scene", "In this scene"]);
     expect(input("View").value).toBe("wire");
     // A value that would add an error is refused with the compiler's words, and changes nothing.
     await type(input("View"), "wir");
@@ -1264,6 +1264,84 @@ describe("the storyboard", () => {
     const splitter = host.querySelector("[aria-label='Resize the storyboard']");
     expect(splitter?.getAttribute("aria-orientation")).toBe("horizontal");
     expect([splitter?.getAttribute("aria-valuemin"), splitter?.getAttribute("aria-valuemax")]).toEqual(["112", "320"]);
+  });
+});
+
+describe("in this scene", () => {
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const rows = () => [...host.querySelectorAll<HTMLElement>("#studio-inspector .studio-moment")];
+  const chosen = () => rows().find((row) => row.getAttribute("aria-selected") === "true")?.querySelector(".studio-moment-label")?.textContent;
+  const canvasLabel = () => host.querySelector(".studio-canvas [aria-label^='The canvas']")?.getAttribute("aria-label");
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const press = async (key: string) =>
+    act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+
+  test("lists the actions of the scene; choosing one shows the moment after it and its text in the code", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    expect(host.querySelector("#studio-inspector section[aria-label='In this scene'] h3")?.textContent).toBe("In this scene");
+    expect(rows().map((row) => row.querySelector(".studio-moment-label")?.textContent)).toEqual([
+      "Reveal Stack title",
+      "Reveal Application",
+      "Reveal Presentation",
+      "Reveal Session",
+      "Reveal Transport",
+      "Reveal Network",
+      "Reveal Data link",
+      "Reveal Physical",
+      "The end of the scene",
+    ]);
+    expect(rows()[1]?.querySelector(".studio-moment-timing")?.textContent).toBe("at 0.5\u00a0s · 400\u00a0ms");
+    expect(chosen()).toBe("The end of the scene");
+    await act(async () => {
+      rows()[1]?.click();
+    });
+    await settle();
+    expect(chosen()).toBe("Reveal Application");
+    expect(canvasLabel()).toBe("The canvas: Seven layers, after Reveal Application");
+    expect(said()).toBe("The canvas shows the moment after Reveal Application, at 0.9 seconds.");
+    const { from, to } = codeView().state.selection.main;
+    expect(codeView().state.sliceDoc(from, to)).toBe("reveal: {target: application, duration: 400ms}");
+    // The arrows choose the next moment, End the end of the scene; nothing is written.
+    await act(async () => {
+      rows()[1]?.focus();
+    });
+    await press("ArrowDown");
+    await settle();
+    expect(canvasLabel()).toBe("The canvas: Seven layers, after Reveal Presentation");
+    expect(document.activeElement?.getAttribute("data-moment")).toBe("stories/main/scenes/seven-layers/actions/#3");
+    await press("End");
+    await settle();
+    expect(canvasLabel()).toBe("The canvas: Seven layers, at the end of the scene");
+    expect(said()).toBe("The canvas shows the end of the scene.");
+    expect(codeView().state.doc.toString()).toBe(OSI);
+  });
+
+  test("goes back to the end when another scene is chosen, and is not shown with a box selected", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await act(async () => {
+      rows()[2]?.click();
+    });
+    await settle();
+    await act(async () => {
+      host.querySelector<HTMLElement>("[data-card='two-hosts']")?.click();
+    });
+    await settle();
+    expect(canvasLabel()).toBe("The canvas: Two hosts, at the end of the scene");
+    expect(rows()[0]?.querySelector(".studio-moment-label")?.textContent).toMatch(/^Change to the view hosts, by morph$/);
+    await act(async () => {
+      const target = host.querySelector("[data-key='cable']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(host.querySelector("#studio-inspector section[aria-label='In this scene']")).toBeNull();
   });
 });
 

@@ -45,9 +45,11 @@ describe("the shell of the studio in the showroom", () => {
     const joined: string[] = [];
     const guided: number[] = [];
     const cameras: number[] = [];
+    const times: number[] = [];
     const tile = shellTile(shell.states, {
-      scene: (stage, theme, plan, selected, handles, connecting, guides, camera) => {
+      scene: (stage, theme, plan, selected, handles, connecting, guides, camera, timeMs) => {
         if (camera) cameras.push(camera.width);
+        if (timeMs != null) times.push(timeMs);
         if (guides) guided.push(guides.lines?.length ?? 0);
         drawn.push(`${theme} ${plan}`);
         if (handles) handled.push(handles);
@@ -61,10 +63,12 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
-    // Every state with a document shows its code, in both themes: thirteen states.
-    expect(coded).toHaveLength(26);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    // Every state with a document shows its code, in both themes: fourteen states.
+    expect(coded).toHaveLength(28);
+    // "A moment of the scene" draws the moment after the reveal of Transport, in both themes.
+    expect(times).toEqual([2100, 2100]);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved.
     expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
@@ -90,15 +94,18 @@ describe("the shell of the studio in the showroom", () => {
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(16) .studio-top")?.textContent).toContain("How an order is paid");
-    expect(tile.querySelector("tbody tr:nth-child(14)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
-    expect(tile.querySelector("tbody tr:nth-child(15)")?.textContent).toContain("Keep my version");
+    expect(tile.querySelector("tbody tr:nth-child(17) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(15)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
+    expect(tile.querySelector("tbody tr:nth-child(16)")?.textContent).toContain("Keep my version");
     // The inspector stands beside the canvas in both themes; its own state opens "Advanced".
     expect(tile.querySelector("tbody tr:nth-child(6) td.lc-light .studio-inspector")?.textContent).toContain("In this view");
     expect(tile.querySelector("tbody tr:nth-child(8) td.lc-dark details.studio-inspector-advanced[open]")).not.toBeNull();
     // The storyboard stands under the canvas; its own state holds the last card two places to the left.
     expect(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-storyboard")?.querySelectorAll(".studio-card")).toHaveLength(6);
     expect(tile.querySelector("tbody tr:nth-child(9) td.lc-dark .studio-card[data-picked]")?.getAttribute("data-card")).toBe("what-tcp-ip-implements");
+    // "In this scene" lists the actions of the scene with nothing selected; its own state chooses the reveal of Transport.
+    expect(tile.querySelector("tbody tr:nth-child(5) td.lc-light section[aria-label='In this scene']")?.querySelectorAll(".studio-moment")).toHaveLength(9);
+    expect(tile.querySelector("tbody tr:nth-child(10) td.lc-dark .studio-moment[aria-selected='true']")?.textContent).toContain("Reveal Transport");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });
