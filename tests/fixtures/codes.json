@@ -64,6 +64,7 @@
   "LCL-R042": {"pass": "resolution", "severity": "warning", "title": "The Mermaid file of a view was not read here"},
   "LCL-R043": {"pass": "resolution", "severity": "error", "title": "The file of a library of the author's own cannot be read"},
   "LCL-R044": {"pass": "resolution", "severity": "error", "title": "A library of the author's own has a problem"},
+  "LCL-R045": {"pass": "resolution", "severity": "error", "title": "A library of the author's own was not read here"},
   "LCL-V001": {"pass": "semantic", "severity": "error", "title": "A component does not declare a transition"},
   "LCL-V002": {"pass": "semantic", "severity": "error", "title": "Bindings form a cycle"},
   "LCL-V003": {"pass": "semantic", "severity": "error", "title": "A scene cannot be reached"},

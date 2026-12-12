@@ -180,46 +180,51 @@ pub fn name_at(path: &str) -> Option<String> {
 /// ```
 #[must_use]
 pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
-    let mut diagnostics = crate::check(source);
-    if crate::diagnostic::has_error(&diagnostics) {
-        return diagnostics;
-    }
     let tree = parse(source);
+    let mut form = Vec::new();
+    let mut keys = false;
     for entry in tree.root.entries().unwrap_or_default() {
         let key = entry.key.name.as_str();
-        if !matches!(key, "lcl" | "document" | "components") {
-            diagnostics.push(Diagnostic::error(
-                "LCL-R044",
-                entry.key.span,
-                format!("A library holds only `document` and `components`, and this one holds `{key}`. Move `{key}` into the story that imports the library."),
-            ));
-        }
+        let message = match key {
+            "lcl" | "document" | "components" => continue,
+            "imports" => "A library imports no library, and this one holds `imports`. Declare the components it needs in it, or import both libraries in the story.".to_owned(),
+            _ => format!("A library holds only `document` and `components`, and this one holds `{key}`. Move `{key}` into the story that imports the library."),
+        };
+        keys = true;
+        form.push(Diagnostic::error("LCL-R044", entry.key.span, message));
     }
-    let document = tree.root.get("document");
     let own = name.rsplit('/').next().unwrap_or(name);
-    if let Some(document) = document {
+    if let Some(document) = tree.root.get("document") {
         if document.get("version").is_none() {
-            diagnostics.push(Diagnostic::error(
+            form.push(Diagnostic::error(
                 "LCL-R044",
                 document.span,
                 "A library has a `version` in its `document`, which an import asks for. Write `version: 0.1.0` for its first one.".to_owned(),
             ));
         }
-        if let Some(id) = document
+        if let Some((id, span)) = document
             .get("id")
-            .and_then(|id| id.scalar().map(|s| (s, id.span)))
-            && id.0.value != own
+            .and_then(|id| Some((id.scalar()?.value.as_str(), id.span)))
+            && id != own
         {
-            diagnostics.push(Diagnostic {
+            form.push(Diagnostic {
                 fix: Some(own.to_owned()),
                 ..Diagnostic::error(
                     "LCL-R044",
-                    id.1,
-                    format!("Its id is `{}`, and a library named `{name}` has the id `{own}`, the part of its name after the `/`.", id.0.value),
+                    span,
+                    format!("Its id is `{id}`, and a library named `{name}` has the id `{own}`, the part of its name after the `/`."),
                 )
             });
         }
     }
+    // A key a library may not hold is reported alone: compiling an import, a model or a story
+    // of a library would report what it cannot read rather than what it may not hold.
+    let mut diagnostics = if keys {
+        Vec::new()
+    } else {
+        crate::check(source)
+    };
+    diagnostics.extend(form);
     crate::diagnostic::sort(&mut diagnostics);
     diagnostics
 }
@@ -271,7 +276,8 @@ impl Shelf {
 
 /// Read every library of the author's own that the document imports from `package`, with
 /// `LCL-R043` for one that cannot be read and `LCL-R044` for one that has a problem, at the
-/// import's name. Without a package, none can be read.
+/// import's name, and `LCL-R045` for one this compiler was not given. Without a package, none
+/// can be read.
 pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf, Vec<Diagnostic>) {
     let mut shelf = Shelf::default();
     let mut diagnostics = Vec::new();
@@ -301,7 +307,7 @@ pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf
         let shelved = match package {
             None => {
                 diagnostics.push(Diagnostic::error(
-                    "LCL-R043",
+                    "LCL-R045",
                     written.span,
                     format!("The library `{name}` was not read: this compiler was given the document without its folder, which holds `{path}`. `lonely-chart validate` reads it."),
                 ));
@@ -315,7 +321,7 @@ pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf
                 }
                 Text::NotGiven => {
                     diagnostics.push(Diagnostic::error(
-                        "LCL-R043",
+                        "LCL-R045",
                         written.span,
                         format!("The library `{name}` was not read here: this compiler was given the path of `{path}` and not its text. `lonely-chart validate` reads it."),
                     ));

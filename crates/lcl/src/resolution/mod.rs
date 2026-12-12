@@ -99,12 +99,19 @@ impl Package for Folder {
 
     /// Reads the file following no symbolic link, at any part of its path, so a link inside
     /// the folder cannot bring the text of a file outside it into a plan; refuses anything
-    /// that is not a regular file, and reads at most one byte past `limit`.
+    /// that is not a regular file, and reads at most one byte past `limit`. Each part of the
+    /// path must be written as the folder writes it, so that a story that a system blind to
+    /// case reads, as macOS and Windows are, is read the same on one that is not.
     fn text(&self, path: &str, limit: usize) -> Text {
         use std::io::Read as _;
         let mut at = self.0.clone();
         let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
         for (number, part) in parts.iter().enumerate() {
+            if let Some(written) = written_otherwise(&at, part) {
+                return Text::Refused(format!(
+                    "the folder writes `{written}` where the path says `{part}`, and a system that tells case apart would not find it"
+                ));
+            }
             at.push(part);
             let metadata = match std::fs::symlink_metadata(&at) {
                 Ok(metadata) => metadata,
@@ -135,6 +142,23 @@ impl Package for Folder {
             Err(error) => Text::Refused(error.to_string()),
         }
     }
+}
+
+/// The name an entry of `folder` has when it equals `part` except in case, or None when the
+/// folder writes `part` exactly, or holds nothing of that name, or cannot be listed.
+fn written_otherwise(folder: &Path, part: &str) -> Option<String> {
+    let mut otherwise = None;
+    for entry in std::fs::read_dir(folder).ok()?.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name == part {
+            return None;
+        }
+        if name.eq_ignore_ascii_case(part) {
+            otherwise = Some(name.into_owned());
+        }
+    }
+    otherwise
 }
 
 /// The kinds of thing an identifier can name.
