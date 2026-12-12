@@ -16,8 +16,9 @@ import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
-import type { MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
+import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan } from "./move.ts";
+import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
@@ -338,7 +339,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // Delete removes what is selected, with the connectors that join a box, unless the document
   // would break: the compiler's error then says why, and nothing changes.
   const onDelete = useCallback(
-    (keys: readonly string[], view: string | null) => {
+    (keys: readonly string[], view: string | null, verb = "Deleted") => {
       const plan = editor?.getState().plan;
       if (!editor || !plan) return;
       const done = deletion(plan, view, keys);
@@ -347,10 +348,81 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         return;
       }
       void run(() => editor.edit(done.operations, { origin: "canvas", keepValid: true, selectionAfter: [] })).then((outcome) => {
-        setSpoken(outcome.applied ? spokenDeletion(done) : `Not deleted: ${outcome.message}`);
+        setSpoken(outcome.applied ? spokenDeletion(done, verb) : `Not ${verb.toLowerCase()}: ${outcome.message}`);
       });
     },
     [editor, run],
+  );
+
+  // The copy of the canvas, and how many times it was pasted, so each paste stands apart.
+  const clipboard = useRef<{ clip: Clip; pastes: number } | null>(null);
+  const onClipboard = useCallback(
+    (verb: ClipboardVerb, keys: readonly string[], view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const paste = (clip: Clip, offset: number, done: string) => {
+        if (view === null) return;
+        const place = placeOf(plan);
+        const made = pasteOperations(plan, view, clip, offset, { newEntities: done === "Duplicated", ...(place ? { scene: place } : {}) });
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        const titles = clip.items.map((item) => item.title);
+        void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: made.paths })).then(async (outcome) => {
+          setSpoken(outcome.applied ? spokenClip(done, titles, made.names) : `Not ${done.toLowerCase()}: ${outcome.message}`);
+          // The code shows the text of the first copy, as a click shows what it selects.
+          const [first] = made.paths;
+          if (!outcome.applied || !first) return;
+          const { start, end } = await editor.locate(first);
+          if (start && end) controller.current?.show(start.index, end.index);
+        });
+      };
+      if (verb === "paste") {
+        const held = clipboard.current;
+        if (!held) {
+          setSpoken("Nothing is copied yet. Select boxes on the canvas and press Ctrl C.");
+          return;
+        }
+        held.pastes += 1;
+        paste(held.clip, PASTE_OFFSET * held.pastes, "Pasted");
+        return;
+      }
+      const found = copyables(plan, view, keys);
+      if ("refused" in found) {
+        setSpoken(found.refused);
+        return;
+      }
+      const textOf = async (path: string) => {
+        const place = await editor.locate(path);
+        return editor.getState().source.slice(place.start?.index ?? 0, place.end?.index ?? 0);
+      };
+      void Promise.all(
+        found.map(async (each) => ({
+          name: each.name,
+          title: each.title,
+          at: each.at,
+          text: await textOf(each.path),
+          ...(each.entity ? { entity: { id: each.entity.id, text: await textOf(each.entity.path) } } : {}),
+        })),
+      ).then((items) => {
+        const clip: Clip = { items };
+        if (clip.items.some((item) => item.text === "")) {
+          setSpoken("The text of this box could not be found. Correct the code first.");
+          return;
+        }
+        if (verb === "duplicate") {
+          paste(clip, PASTE_OFFSET, "Duplicated");
+          return;
+        }
+        clipboard.current = { clip, pastes: 0 };
+        // The text goes to the system's clipboard too, for the code or another program.
+        void navigator.clipboard?.writeText(clip.items.map((item) => itemText(item.text)).join("\n")).catch(() => undefined);
+        if (verb === "cut") onDelete(keys, view, "Cut");
+        else setSpoken(spokenClip("Copied", clip.items.map((item) => item.title)));
+      });
+    },
+    [editor, run, onDelete],
   );
 
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
@@ -413,7 +485,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard } : undefined}
       />
     </>
   );

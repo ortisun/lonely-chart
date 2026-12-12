@@ -9,7 +9,7 @@ import { Code } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { Canvas, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
+import { Canvas, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
 
 /** What the canvas region shows. */
@@ -92,6 +92,8 @@ export interface SelectionRegion {
   readonly onRotateStart?: ((key: string, view: string | null) => RotateSession | null) | undefined;
   /** Delete these nodes, or say why they cannot be deleted. */
   readonly onDelete?: ((keys: readonly string[], view: string | null) => void) | undefined;
+  /** Copy, cut, paste or duplicate, or say why not. */
+  readonly onClipboard?: ((verb: ClipboardVerb, keys: readonly string[], view: string | null) => void) | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -187,6 +189,7 @@ function CanvasSurface({
           {...(selection?.handleKinds ? { handleKinds: selection.handleKinds } : {})}
           {...(selection?.onRotateStart ? { onRotateStart: selection.onRotateStart } : {})}
           {...(selection?.onDelete ? { onDelete: selection.onDelete } : {})}
+          {...(selection?.onClipboard ? { onClipboard: selection.onClipboard } : {})}
         />
       );
     }
