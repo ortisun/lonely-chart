@@ -1152,7 +1152,7 @@ describe("the inspector", () => {
 });
 
 describe("the storyboard", () => {
-  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
   const strip = () => host.querySelector(".studio-filmstrip") as HTMLElement;
   const cards = () => [...host.querySelectorAll<HTMLElement>(".studio-card")];
   const current = () => cards().find((card) => card.getAttribute("aria-selected") === "true")?.dataset.card;
@@ -1162,7 +1162,7 @@ describe("the storyboard", () => {
     act(async () => {
       (document.activeElement ?? strip()).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
     });
-  const order = (text: string) => [...text.matchAll(/^ {6}- id: ([a-z-]+)$/gm)].map((match) => match[1]).filter((id) => id !== "sender-stack" && id !== "receiver-stack" && !id?.startsWith("name-") && !id?.startsWith("follow-") && !id?.startsWith("map-"));
+  const order = (text: string) => [...text.matchAll(/^ {8}<scene id="([a-z-]+)"/gm)].map((match) => match[1]);
 
   test("shows the scenes of the story as cards; a click shows that scene on the canvas and in the inspector", async () => {
     vi.useFakeTimers();
@@ -1239,7 +1239,7 @@ describe("the storyboard", () => {
     await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
     await settle();
     // A misspelled target: the canvas and the storyboard keep the last plan that compiled.
-    const at = OSI.indexOf("target: application, duration") + "target: applica".length;
+    const at = OSI.indexOf('target="application" duration') + 'target="applica'.length;
     await act(async () => {
       codeView().dispatch({ changes: { from: at, to: at + 1 }, userEvent: "input.type" });
     });
@@ -1270,7 +1270,7 @@ describe("the storyboard", () => {
 
 describe("the lanes of a choice", () => {
   const FOLDER = resolve(repository, "examples/golden/kubernetes-internals");
-  const K8S = readFileSync(resolve(FOLDER, "document.lcl"), "utf8");
+  const K8S = readFileSync(resolve(FOLDER, "document.lcl.xml"), "utf8");
   const texts = { "diagrams/apply.mmd": readFileSync(resolve(FOLDER, "diagrams/apply.mmd"), "utf8"), "diagrams/scheduling.mmd": readFileSync(resolve(FOLDER, "diagrams/scheduling.mmd"), "utf8") };
   const card = (id: string) => host.querySelector<HTMLElement>(`[data-card='${id}']`);
   const current = () => host.querySelector<HTMLElement>(".studio-card[aria-selected='true']")?.dataset.card;
@@ -1330,7 +1330,7 @@ describe("the lanes of a choice", () => {
     vi.useFakeTimers();
     await render("k8s/document.lcl", fakeServe({ text: K8S, texts }).fetcher);
     await settle();
-    const ids = () => [...codeView().state.doc.toString().matchAll(/^ {6}- id: ([a-z-]+)$/gm)].map((match) => match[1]);
+    const ids = () => [...codeView().state.doc.toString().matchAll(/^ {8}<scene id="([a-z-]+)"/gm)].map((match) => match[1]);
     // Before Every part is a loop, which leads to it, no path would reach The whole path.
     await act(async () => {
       card("the-whole-path")?.click();
@@ -1358,7 +1358,7 @@ describe("the lanes of a choice", () => {
 });
 
 describe("in this scene", () => {
-  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
   const rows = () => [...host.querySelectorAll<HTMLElement>("#studio-inspector .studio-moment")];
   const chosen = () => rows().find((row) => row.getAttribute("aria-selected") === "true")?.querySelector(".studio-moment-label")?.textContent;
   const canvasLabel = () => host.querySelector(".studio-canvas [aria-label^='The canvas']")?.getAttribute("aria-label");
@@ -1394,7 +1394,7 @@ describe("in this scene", () => {
     expect(canvasLabel()).toBe("The canvas: Seven layers, after Reveal Application");
     expect(said()).toBe("The canvas shows the moment after Reveal Application, at 0.9 seconds.");
     const { from, to } = codeView().state.selection.main;
-    expect(codeView().state.sliceDoc(from, to)).toBe("reveal: {target: application, duration: 400ms}");
+    expect(codeView().state.sliceDoc(from, to)).toBe('<reveal target="application" duration="400ms"/>');
     // The arrows choose the next moment, End the end of the scene; nothing is written.
     await act(async () => {
       rows()[1]?.focus();
@@ -1454,12 +1454,12 @@ describe("in this scene", () => {
       button("Zoom out to the whole view")?.click();
     });
     await settle();
-    expect(codeView().state.doc.toString()).toContain("- reveal: {target: application, duration: 400ms}\n          - zoom: {}\n          - reveal: {target: presentation, duration: 400ms}");
+    expect(codeView().state.doc.toString()).toContain('<reveal target="application" duration="400ms"/>\n            <zoom/>\n            <reveal target="presentation" duration="400ms"/>');
     expect(said()).toBe("Added Zoom out to the whole view.");
     expect(chosen()).toBe("Zoom out to the whole view");
     expect(canvasLabel()).toBe("The canvas: Seven layers, after Zoom out to the whole view");
     const { from, to } = codeView().state.selection.main;
-    expect(codeView().state.sliceDoc(from, to)).toBe("zoom: {}");
+    expect(codeView().state.sliceDoc(from, to)).toBe("<zoom/>");
     // One step of undo gives back the document.
     await act(async () => {
       host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
@@ -1481,7 +1481,7 @@ describe("in this scene", () => {
     });
     await settle();
     expect(said()).toBe("Added the choice Another way to Two hosts: it leads to the new scene Another way, which returns to Down the sender. Change their words in the code.");
-    expect(codeView().state.doc.toString()).toContain("choices: [{label: Continue, scene: down-the-sender}, {label: Another way, scene: another-way}]");
+    expect(codeView().state.doc.toString()).toContain('<choices>\n            <choice label="Continue" scene="down-the-sender"/>\n            <choice label="Another way" scene="another-way"/>\n          </choices>');
     expect(host.querySelector("[data-card='another-way']")?.hasAttribute("data-lane")).toBe(true);
     expect(host.querySelector(".studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("another-way");
     expect(canvasLabel()).toBe("The canvas: Another way, at the end of the scene");
@@ -1528,7 +1528,7 @@ describe("in this scene", () => {
 });
 
 describe("the asset drawer", () => {
-  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
   const said = () => host.querySelector(".studio-announce")?.textContent;
   const toggle = () => [...host.querySelectorAll<HTMLButtonElement>("header button")].find((element) => element.getAttribute("aria-label") === "Assets");
   const drawer = () => host.querySelector<HTMLElement>("#studio-drawer");
@@ -1565,8 +1565,8 @@ describe("the asset drawer", () => {
     });
     await settle();
     const text = codeView().state.doc.toString();
-    expect(text).toContain("  - {assets: lonely-chart/shapes, version: 0.1.0}");
-    expect(text).toMatch(/- \{id: cylinder, asset: shapes\.cylinder, at: \[\d+, \d+\], size: \[\d+, \d+\]\}/);
+    expect(text).toContain('    <import assets="lonely-chart/shapes" version="0.1.0"/>');
+    expect(text).toMatch(/<appearance id="cylinder" asset="shapes\.cylinder" at="\d+, \d+" size="\d+, \d+"\/>/);
     expect(said()).toMatch(/^Placed Cylinder as cylinder at \d+, \d+, and imported lonely-chart\/shapes\.$/);
     // The new box is selected, so the inspector shows it.
     expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("cylinder");
@@ -1610,13 +1610,13 @@ describe("the asset drawer", () => {
       drag("drop", stage);
     });
     await settle();
-    expect(codeView().state.doc.toString()).toMatch(/- \{id: server, asset: infrastructure\.server, at: \[-?\d+, -?\d+\], size: \[101, 120\]\}/);
-    expect(codeView().state.doc.toString()).toContain("          - reveal: server\n");
+    expect(codeView().state.doc.toString()).toMatch(/<appearance id="server" asset="infrastructure\.server" at="-?\d+, -?\d+" size="101, 120"\/>/);
+    expect(codeView().state.doc.toString()).toContain('            <reveal target="server"/>\n');
   });
 });
 
 describe("adding a box and a scene", () => {
-  const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
+  const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl.xml"), "utf8");
   const said = () => host.querySelector(".studio-announce")?.textContent;
   const button = (words: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((element) => element.textContent === words);
   const canvasKey = async (key: string, extra: KeyboardEventInit = {}) =>
@@ -1628,21 +1628,21 @@ describe("adding a box and a scene", () => {
 
   test("Add a box puts a box in the middle of a blank canvas, selected, and R adds a second beside it", async () => {
     vi.useFakeTimers();
-    await render("story.lcl", fakeServe({ text: BLANK }).fetcher);
+    await render("story.lcl.xml", fakeServe({ text: BLANK }).fetcher);
     await settle();
     await act(async () => {
       button("Add a box")?.click();
     });
     await settle();
     const text = codeView().state.doc.toString();
-    expect(text).toContain("  entities:\n    - {id: box, title: Box}\n");
-    expect(text).toContain("    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}\n");
-    expect(text).toContain("        actions:\n          - reveal: box\n");
+    expect(text).toContain('    <entities>\n      <entity id="box" title="Box"/>\n    </entities>\n');
+    expect(text).toContain('      <appearances>\n        <appearance entity="box" shape="rectangle" at="800, 440" size="320, 200" text="Box"/>\n      </appearances>\n');
+    expect(text).toContain('          <actions>\n            <reveal target="box"/>\n          </actions>\n');
     expect(said()).toBe("Added Box at 800, 440. Press Enter to write its words, or A to connect it.");
     expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("Box");
     await canvasKey("r");
     await settle();
-    expect(codeView().state.doc.toString()).toContain("{id: box-2, title: Box 2}");
+    expect(codeView().state.doc.toString()).toContain('<entity id="box-2" title="Box 2"/>');
     expect(said()).toMatch(/^Added Box 2 at \d+, \d+\./);
     // One undo takes the second box back, the next the first.
     await canvasKey("z", { metaKey: true, ctrlKey: true });
@@ -1653,13 +1653,13 @@ describe("adding a box and a scene", () => {
 
   test("Add a scene puts Scene 2 after the scene on screen and shows it", async () => {
     vi.useFakeTimers();
-    await render("story.lcl", fakeServe({ text: BLANK }).fetcher);
+    await render("story.lcl.xml", fakeServe({ text: BLANK }).fetcher);
     await settle();
     await act(async () => {
       button("Add a scene")?.click();
     });
     await settle();
-    expect(codeView().state.doc.toString()).toContain("      - id: scene-2\n        title: Scene 2\n        view: canvas\n        actions: []\n");
+    expect(codeView().state.doc.toString()).toContain('        <scene id="scene-2" title="Scene 2" view="canvas">\n          <actions/>\n        </scene>\n');
     expect([...host.querySelectorAll(".studio-storyboard [role='option']")].map((each) => each.getAttribute("aria-selected"))).toEqual(["false", "true"]);
     expect(said()).toBe("Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new.");
     // A box added now is revealed in Scene 2.
@@ -1667,7 +1667,7 @@ describe("adding a box and a scene", () => {
       button("Add a box")?.click();
     });
     await settle();
-    expect(codeView().state.doc.toString()).toContain("        view: canvas\n        actions:\n          - reveal: box\n");
+    expect(codeView().state.doc.toString()).toContain('        <scene id="scene-2" title="Scene 2" view="canvas">\n          <actions>\n            <reveal target="box"/>\n          </actions>\n');
   });
 });
 

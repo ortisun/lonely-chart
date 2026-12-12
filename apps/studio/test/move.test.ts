@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type Movable, movable, movables, moveOperations, movedPlan, placedByMove } from "../src/move.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
 
 let compiler: Compiler;
@@ -85,7 +85,7 @@ describe("what a drag moves", () => {
     expect(placedByMove(plan, "main", "seven-layers", "views/stack/appearances/transport")).toBeNull();
     compiler.open(OSI);
     expect(compiler.apply({ operations: moveOperations([node], 40, -10) }).refused).toBeNull();
-    expect(compiler.source()).toContain("- move: {target: message, to: [600, 260], duration: 500ms}");
+    expect(compiler.source()).toContain('<move target="message" to="600, 260" duration="500ms"/>');
   });
 
   test("writes one set of at a node, rounded, which the compiler applies as one transaction", () => {
@@ -98,7 +98,7 @@ describe("what a drag moves", () => {
     compiler.open(OSI);
     const answer = compiler.apply({ operations, acceptUnparsed: false });
     expect(answer.applied).toBeTruthy();
-    expect(compiler.source()).toContain("{entity: transport, shape: rectangle, at: [780, 479], size: [400, 100], text: 4 Transport}");
+    expect(compiler.source()).toContain('<appearance entity="transport" shape="rectangle" at="780, 479" size="400, 100" text="4 Transport"/>');
   });
 
   test("draws the moved plan while the drag goes on, the rest untouched", () => {

@@ -66,7 +66,7 @@ export default function setup(project: TestProject): void {
         }
       }),
   );
-  paths.push("examples/golden/osi-model/document.lcl");
+  paths.push("examples/golden/osi-model/document.lcl.xml");
   const native = JSON.parse(
     execFileSync("cargo", ["run", "-q", "-p", "lcl-wasm", "--example", "native-answers", "--", ...paths], {
       cwd: repository,

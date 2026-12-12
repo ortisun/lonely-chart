@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="osi-model" title="The OSI model, and what TCP/IP implements" language="en"/>
+
+  <!-- The packet comes from the library `networking` of `libraries/components/`. -->
+  <imports>
+    <import library="lonely-chart/networking" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <!-- The seven layers of the OSI model: a reference that names what a network must do. -->
+      <entity id="application" title="Application">
+        <description>What the program asks the network for</description>
+      </entity>
+      <entity id="presentation" title="Presentation">
+        <description>How the data is encoded</description>
+      </entity>
+      <entity id="session" title="Session">
+        <description>The dialogue between two programs</description>
+      </entity>
+      <entity id="transport" title="Transport">
+        <description>Delivery from one program to another</description>
+      </entity>
+      <entity id="network" title="Network">
+        <description>Delivery from one host to another, across networks</description>
+      </entity>
+      <entity id="data-link" title="Data link">
+        <description>Delivery to the next device on the same link</description>
+      </entity>
+      <entity id="physical" title="Physical">
+        <description>Bits as signals on a medium</description>
+      </entity>
+      <!-- The four layers of TCP/IP: the protocols that run on the Internet. -->
+      <entity id="tcp-ip-application" title="TCP/IP application layer"/>
+      <entity id="tcp-ip-transport" title="TCP/IP transport layer"/>
+      <entity id="internet" title="TCP/IP internet layer"/>
+      <entity id="link" title="TCP/IP link layer"/>
+      <entity id="message" title="The message" component="networking.packet"/>
+      <entity id="cable" title="The cable between the two hosts"/>
+    </entities>
+    <relations>
+      <relation id="covers-application" from="tcp-ip-application" to="application" label="covers"/>
+      <relation id="covers-presentation" from="tcp-ip-application" to="presentation" label="covers"/>
+      <relation id="covers-session" from="tcp-ip-application" to="session" label="covers"/>
+      <relation id="covers-transport" from="tcp-ip-transport" to="transport" label="covers"/>
+      <relation id="covers-network" from="internet" to="network" label="covers"/>
+      <relation id="covers-data-link" from="link" to="data-link" label="covers"/>
+      <relation id="covers-physical" from="link" to="physical" label="covers"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="stack" size="1920, 1080">
+      <appearances>
+        <appearance id="stack-title" shape="text" at="660, 20" size="600, 60" text="The seven layers of the OSI model"/>
+        <appearance entity="application" shape="rectangle" at="760, 100" size="400, 100" text="7 Application"/>
+        <appearance entity="presentation" shape="rectangle" at="760, 230" size="400, 100" text="6 Presentation"/>
+        <appearance entity="session" shape="rectangle" at="760, 360" size="400, 100" text="5 Session"/>
+        <appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>
+        <appearance entity="network" shape="rectangle" at="760, 620" size="400, 100" text="3 Network"/>
+        <appearance entity="data-link" shape="rectangle" at="760, 750" size="400, 100" text="2 Data link"/>
+        <appearance entity="physical" shape="rectangle" at="760, 880" size="400, 100" text="1 Physical"/>
+      </appearances>
+    </canvas>
+
+    <!-- Two hosts. The sender's stack shows the layers of the model; the receiver's stack has
+         appearances of its own, so that a morph into this view moves each layer to one place.
+         Each stack is a group, framed, so that a scene reveals it as one thing. -->
+    <canvas id="hosts" size="1920, 1080">
+      <appearances>
+        <appearance id="sender-stack" members="application presentation session transport network data-link physical" shape="rectangle"/>
+        <appearance id="receiver-stack" members="receiver-application receiver-presentation receiver-session receiver-transport receiver-network receiver-data-link receiver-physical" shape="rectangle"/>
+        <appearance id="sender-label" shape="text" at="160, 60" size="360, 60" text="Sender"/>
+        <appearance entity="application" shape="rectangle" at="160, 150" size="360, 90" text="Application"/>
+        <appearance entity="presentation" shape="rectangle" at="160, 260" size="360, 90" text="Presentation"/>
+        <appearance entity="session" shape="rectangle" at="160, 370" size="360, 90" text="Session"/>
+        <appearance entity="transport" shape="rectangle" at="160, 480" size="360, 90" text="Transport"/>
+        <appearance entity="network" shape="rectangle" at="160, 590" size="360, 90" text="Network"/>
+        <appearance entity="data-link" shape="rectangle" at="160, 700" size="360, 90" text="Data link"/>
+        <appearance entity="physical" shape="rectangle" at="160, 810" size="360, 90" text="Physical"/>
+        <appearance id="receiver-label" shape="text" at="1400, 60" size="360, 60" text="Receiver"/>
+        <appearance id="receiver-application" shape="rectangle" at="1400, 150" size="360, 90" text="Application"/>
+        <appearance id="receiver-presentation" shape="rectangle" at="1400, 260" size="360, 90" text="Presentation"/>
+        <appearance id="receiver-session" shape="rectangle" at="1400, 370" size="360, 90" text="Session"/>
+        <appearance id="receiver-transport" shape="rectangle" at="1400, 480" size="360, 90" text="Transport"/>
+        <appearance id="receiver-network" shape="rectangle" at="1400, 590" size="360, 90" text="Network"/>
+        <appearance id="receiver-data-link" shape="rectangle" at="1400, 700" size="360, 90" text="Data link"/>
+        <appearance id="receiver-physical" shape="rectangle" at="1400, 810" size="360, 90" text="Physical"/>
+        <appearance entity="cable" shape="rectangle" at="340, 950" size="1240, 24" text=""/>
+        <appearance entity="message" at="560, 160" size="560, 70"/>
+      </appearances>
+    </canvas>
+
+    <!-- The two models side by side: the OSI layers on the left, the TCP/IP layers on the right,
+         and a connector for each OSI layer that a TCP/IP layer covers. -->
+    <canvas id="models" size="1920, 1080">
+      <appearances>
+        <appearance id="osi-label" shape="text" at="260, 20" size="400, 60" text="OSI: a reference model"/>
+        <appearance entity="application" shape="rectangle" at="260, 100" size="400, 100" text="Application"/>
+        <appearance entity="presentation" shape="rectangle" at="260, 230" size="400, 100" text="Presentation"/>
+        <appearance entity="session" shape="rectangle" at="260, 360" size="400, 100" text="Session"/>
+        <appearance entity="transport" shape="rectangle" at="260, 490" size="400, 100" text="Transport"/>
+        <appearance entity="network" shape="rectangle" at="260, 620" size="400, 100" text="Network"/>
+        <appearance entity="data-link" shape="rectangle" at="260, 750" size="400, 100" text="Data link"/>
+        <appearance entity="physical" shape="rectangle" at="260, 880" size="400, 100" text="Physical"/>
+        <appearance id="tcp-ip-label" shape="text" at="1200, 20" size="460, 60" text="TCP/IP: the protocols that run"/>
+        <appearance entity="tcp-ip-application" shape="rectangle" at="1200, 100" size="460, 360" text="Application: HTTP, DNS, TLS"/>
+        <appearance entity="tcp-ip-transport" shape="rectangle" at="1200, 490" size="460, 100" text="Transport: TCP, UDP"/>
+        <appearance entity="internet" shape="rectangle" at="1200, 620" size="460, 100" text="Internet: IP"/>
+        <appearance entity="link" shape="rectangle" at="1200, 750" size="460, 230" text="Link: Ethernet, Wi-Fi"/>
+        <appearance relation="covers-application" connector="straight"/>
+        <appearance relation="covers-presentation" connector="straight"/>
+        <appearance relation="covers-session" connector="straight"/>
+        <appearance relation="covers-transport" connector="straight"/>
+        <appearance relation="covers-network" connector="straight"/>
+        <appearance relation="covers-data-link" connector="straight"/>
+        <appearance relation="covers-physical" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="student">
+      <objectives>
+        <objective id="name-the-layers">
+          <statement>Name the seven layers of the OSI model, from the top.</statement>
+        </objective>
+        <objective id="follow-encapsulation">
+          <statement>Say which header each layer adds on the way down and removes on the way up.</statement>
+        </objective>
+        <objective id="map-to-tcp-ip">
+          <statement>Say which OSI layers each TCP/IP layer covers, and which of the two models runs on the Internet.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="seven-layers" title="Seven layers" view="stack" covers="name-the-layers">
+          <actions>
+            <reveal target="stack-title"/>
+            <reveal target="application" duration="400ms"/>
+            <reveal target="presentation" duration="400ms"/>
+            <reveal target="session" duration="400ms"/>
+            <reveal target="transport" duration="400ms"/>
+            <reveal target="network" duration="400ms"/>
+            <reveal target="data-link" duration="400ms"/>
+            <reveal target="physical" duration="400ms"/>
+            <wait duration="1s"/>
+          </actions>
+        </scene>
+
+        <scene id="two-hosts" title="Two hosts" covers="name-the-layers">
+          <actions>
+            <!-- Each layer moves from the middle of the stack to the sender's side. -->
+            <transition to="hosts" effect="morph" duration="1.2s"/>
+            <!-- The sender's layers are already shown, so revealing its stack draws its frame. -->
+            <reveal target="sender-label sender-stack"/>
+            <reveal target="receiver-label receiver-stack"/>
+            <reveal target="cable"/>
+          </actions>
+        </scene>
+
+        <scene id="down-the-sender" title="Down the sender" covers="follow-encapsulation">
+          <actions>
+            <!-- The message is in every spotlight: it is what the scene follows. -->
+            <reveal target="message"/>
+            <spotlight target="application message"/>
+            <move target="message" to="560, 270" duration="500ms"/>
+            <move target="message" to="560, 380" duration="500ms"/>
+            <!-- From here down, each layer adds its own header in front of what it received. -->
+            <together>
+              <move target="message" to="560, 490" duration="600ms"/>
+              <set-state target="message" state="segment" duration="600ms"/>
+              <spotlight target="transport message"/>
+            </together>
+            <checkpoint id="segment-built"/>
+            <together>
+              <move target="message" to="560, 600" duration="600ms"/>
+              <set-state target="message" state="datagram" duration="600ms"/>
+              <spotlight target="network message"/>
+            </together>
+            <together>
+              <move target="message" to="560, 710" duration="600ms"/>
+              <set-state target="message" state="frame" duration="600ms"/>
+              <spotlight target="data-link message"/>
+            </together>
+            <together>
+              <move target="message" to="560, 820" duration="600ms"/>
+              <set-state target="message" state="bits" duration="600ms"/>
+              <spotlight target="physical message"/>
+            </together>
+          </actions>
+        </scene>
+
+        <scene id="across-the-cable" title="Across the cable" covers="follow-encapsulation">
+          <actions>
+            <spotlight target="cable message"/>
+            <move target="message" to="560, 930" duration="400ms"/>
+            <!-- The camera comes close to the sender's physical layer and the bits, then follows
+                 them, at the same scale, to the receiver's physical layer. -->
+            <zoom target="physical message" duration="600ms"/>
+            <together>
+              <move target="message" to="820, 930" duration="1s" easing="linear"/>
+              <pan target="message hosts/receiver-physical" duration="1s" easing="linear"/>
+            </together>
+            <zoom duration="600ms"/>
+            <move target="message" to="820, 820" duration="400ms"/>
+          </actions>
+        </scene>
+
+        <scene id="up-the-receiver" title="Up the receiver" covers="follow-encapsulation">
+          <actions>
+            <!-- Each layer reads and removes the header its peer on the sender added. -->
+            <together>
+              <move target="message" to="820, 710" duration="600ms"/>
+              <set-state target="message" state="frame" duration="600ms"/>
+              <spotlight target="hosts/receiver-data-link message"/>
+            </together>
+            <together>
+              <move target="message" to="820, 600" duration="600ms"/>
+              <set-state target="message" state="datagram" duration="600ms"/>
+              <spotlight target="hosts/receiver-network message"/>
+            </together>
+            <together>
+              <move target="message" to="820, 490" duration="600ms"/>
+              <set-state target="message" state="segment" duration="600ms"/>
+              <spotlight target="hosts/receiver-transport message"/>
+            </together>
+            <together>
+              <move target="message" to="820, 160" duration="900ms"/>
+              <set-state target="message" state="data" duration="900ms"/>
+              <spotlight target="hosts/receiver-application message"/>
+            </together>
+          </actions>
+        </scene>
+
+        <scene id="what-tcp-ip-implements" title="What TCP/IP implements" covers="map-to-tcp-ip">
+          <actions>
+            <!-- The layers move from the sender's stack to the left column; the message and the
+                 receiver leave, because this view does not show them. -->
+            <transition to="models" effect="morph" duration="1.2s"/>
+            <reveal target="osi-label"/>
+            <reveal target="tcp-ip-label tcp-ip-application tcp-ip-transport internet link"/>
+            <reveal target="covers-application covers-presentation covers-session"/>
+            <spotlight target="tcp-ip-application"/>
+            <reveal target="covers-transport covers-network covers-data-link covers-physical"/>
+            <spotlight target="tcp-ip-transport internet"/>
+            <wait duration="1s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

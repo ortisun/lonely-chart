@@ -28,9 +28,9 @@ describe("the templates", () => {
     expect(TEMPLATES_VERSION).toBe("0.1.0");
   });
 
-  test("each carries the text of its document in the library", () => {
+  test("each carries the text of its document in the library, written in XML", () => {
     for (const template of TEMPLATES) {
-      expect(template.text).toBe(readFileSync(resolve(repository, `libraries/templates/${template.id}/document.lcl`), "utf8"));
+      expect(template.text).toBe(readFileSync(resolve(repository, `libraries/templates/${template.id}/document.lcl.xml`), "utf8"));
     }
   });
 
@@ -74,10 +74,12 @@ describe("a title", () => {
   });
 
   test("gives the first file name the folder does not have, and the next one after a refusal", () => {
-    expect(freeFileName("Payments", [])).toBe("payments.lcl");
-    expect(freeFileName("Payments", ["payments.lcl", "payments-2.lcl", "drafts/payments-3.lcl"])).toBe("payments-3.lcl");
+    expect(freeFileName("Payments", [])).toBe("payments.lcl.xml");
+    expect(freeFileName("Payments", ["payments.lcl.xml", "payments-2.lcl", "drafts/payments-3.lcl.xml"])).toBe("payments-3.lcl.xml");
+    expect(nextFileName("payments.lcl.xml")).toBe("payments-2.lcl.xml");
+    expect(nextFileName("payments-9.lcl.xml")).toBe("payments-10.lcl.xml");
+    // A document of YAML keeps its spelling.
     expect(nextFileName("payments.lcl")).toBe("payments-2.lcl");
-    expect(nextFileName("payments-9.lcl")).toBe("payments-10.lcl");
   });
 });
 
@@ -92,19 +94,20 @@ describe("a new document", () => {
     expect(plan?.document).toMatchObject({ id: "how-a-cafe-takes-an-order", title: "How a café takes an order" });
     expect(plan?.stories[0]?.title).toBe("How a café takes an order");
     // The rest of the template, its comments included, is as it was.
-    expect(made.text).toContain("# A template of lonely-chart: a flow from left to right.");
+    expect(made.text).toContain("<!-- A template of lonely-chart: a flow from left to right.");
     expect(made.text.replace(/How a café takes an order/g, "An order on the web").replace("how-a-cafe-takes-an-order", "an-order-on-the-web")).toBe(template.text);
   });
 
-  test("keeps a title that LCL must quote", async () => {
+  test("keeps a title that XML must escape", async () => {
     const blank = TEMPLATES[0];
     if (!blank) throw new Error("no template");
-    const made = await madeFrom(session, blank, "Yes: a title, with commas # and a hash");
+    const made = await madeFrom(session, blank, "Yes: a title, with commas # and a hash, <tags> & \"quotes\"");
     if (!("text" in made)) throw new Error(made.refused);
     const { diagnostics, plan } = compiler.compile(made.text);
     expect(diagnostics).toEqual([]);
-    expect(plan?.document.title).toBe("Yes: a title, with commas # and a hash");
-    expect(plan?.document.id).toBe("yes-a-title-with-commas-and-a-hash");
+    expect(plan?.document.title).toBe("Yes: a title, with commas # and a hash, <tags> & \"quotes\"");
+    expect(made.text).toContain("&lt;tags> &amp; &quot;quotes&quot;");
+    expect(plan?.document.id).toBe("yes-a-title-with-commas-and-a-hash-tags-quotes");
   });
 
   test("is refused without a title", async () => {

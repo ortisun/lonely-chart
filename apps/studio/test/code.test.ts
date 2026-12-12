@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { ensureSyntaxTree } from "@codemirror/language";
 import { ChangeSet, EditorState } from "@codemirror/state";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
@@ -129,6 +130,22 @@ describe("the code editor", () => {
   });
   const typeAt = (at: number, text: string) => code.view.dispatch({ changes: { from: at, insert: text }, userEvent: "input.type" });
   const doc = () => code.view.state.doc.toString();
+
+  test("highlights a document in its own spelling, and follows a change of spelling", async () => {
+    const names = () => {
+      const found = new Set<string>();
+      const state = code.view.state;
+      ensureSyntaxTree(state, state.doc.length, 5000)?.iterate({ enter: (node) => void found.add(node.name) });
+      return found;
+    };
+    await mount(readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8"));
+    expect(names()).toContain("TagName");
+    expect(names()).toContain("AttributeName");
+    // The whole text replaced by a document of YAML: the language follows, in the same change.
+    code.view.dispatch({ changes: { from: 0, to: code.view.state.doc.length, insert: FIXTURE } });
+    expect(names()).toContain("Key");
+    expect(names()).not.toContain("TagName");
+  });
 
   test("puts CodeMirror's own rules in an adopted style sheet, never in a style element", async () => {
     await mount();

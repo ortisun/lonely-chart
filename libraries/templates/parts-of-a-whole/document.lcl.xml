@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="parts-of-a-whole" title="Parts of a whole" language="en"/>
+
+  <!-- A template of lonely-chart: layers, then a zoom into one of them. Rename the layers, and
+       put the parts of the one you open in the second view. -->
+  <model>
+    <entities>
+      <entity id="programs" title="Programs">
+        <description>What a person uses</description>
+      </entity>
+      <entity id="operating-system" title="Operating system">
+        <description>What shares the machine between the programs</description>
+      </entity>
+      <entity id="hardware" title="Hardware">
+        <description>The machine itself</description>
+      </entity>
+      <entity id="processor" title="Processor">
+        <description>Runs the instructions</description>
+      </entity>
+      <entity id="memory" title="Memory">
+        <description>Holds what runs now</description>
+      </entity>
+      <entity id="storage" title="Storage">
+        <description>Keeps files when the power is off</description>
+      </entity>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="layers" size="1920, 1080">
+      <appearances>
+        <appearance id="layers-title" shape="text" at="560, 100" size="800, 60" text="A computer in three layers"/>
+        <appearance entity="programs" shape="rectangle" at="660, 240" size="600, 160" text="Programs"/>
+        <appearance entity="operating-system" shape="rectangle" at="660, 460" size="600, 160" text="Operating system"/>
+        <appearance entity="hardware" shape="rectangle" at="660, 680" size="600, 160" text="Hardware"/>
+      </appearances>
+    </canvas>
+
+    <!-- The hardware grows into this view, where it stands as the heading over its parts. -->
+    <canvas id="inside" size="1920, 1080">
+      <appearances>
+        <appearance entity="hardware" shape="text" at="560, 160" size="800, 80" text="Inside the hardware"/>
+        <appearance entity="processor" shape="rectangle" at="200, 440" size="400, 200" text="Processor"/>
+        <appearance entity="memory" shape="rectangle" at="760, 440" size="400, 200" text="Memory"/>
+        <appearance entity="storage" shape="rectangle" at="1320, 440" size="400, 200" text="Storage"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="Parts of a whole">
+      <objectives>
+        <objective id="name-the-layers">
+          <statement>Name the three layers of a computer, from the top.</statement>
+        </objective>
+        <objective id="name-the-parts">
+          <statement>Name three parts of the hardware and what each does.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="three-layers" title="Three layers" view="layers" covers="name-the-layers">
+          <actions>
+            <reveal target="layers-title"/>
+            <reveal target="programs" duration="400ms"/>
+            <reveal target="operating-system" duration="400ms"/>
+            <reveal target="hardware" duration="400ms"/>
+          </actions>
+        </scene>
+
+        <scene id="look-closer" title="Look closer" covers="name-the-parts">
+          <actions>
+            <spotlight target="hardware"/>
+            <zoom target="hardware" duration="600ms"/>
+            <transition to="inside" effect="morph" duration="1.2s"/>
+          </actions>
+        </scene>
+
+        <scene id="inside-the-hardware" title="Inside the hardware" covers="name-the-parts">
+          <actions>
+            <reveal target="processor memory storage"/>
+            <spotlight target="processor"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

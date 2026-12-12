@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="an-order-on-the-web" title="An order on the web" language="en"/>
+
+  <!-- A template of lonely-chart: a flow from left to right. Rename the boxes, change the words,
+       and add a scene for each step you want to explain. -->
+  <imports>
+    <import assets="lonely-chart/shapes" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer">
+        <description>The person who orders</description>
+      </entity>
+      <entity id="shop" title="Web shop">
+        <description>The site that takes the order</description>
+      </entity>
+      <entity id="orders" title="Orders database">
+        <description>Where the order is kept</description>
+      </entity>
+      <entity id="order" title="The order">
+        <description>What travels from the customer to the database</description>
+      </entity>
+    </entities>
+    <relations>
+      <relation id="places" from="customer" to="shop" label="places an order"/>
+      <relation id="stores" from="shop" to="orders" label="stores it"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="flow" size="1920, 1080">
+      <appearances>
+        <appearance id="flow-title" shape="text" at="560, 120" size="800, 60" text="An order on the web"/>
+        <appearance entity="customer" shape="rectangle" at="200, 420" size="320, 200" text="Customer"/>
+        <appearance entity="shop" shape="rectangle" at="800, 420" size="320, 200" text="Web shop"/>
+        <appearance entity="orders" asset="shapes.cylinder" at="1400, 400" size="320, 240" text="Orders database"/>
+        <appearance relation="places" connector="straight"/>
+        <appearance relation="stores" connector="straight"/>
+        <appearance entity="order" shape="ellipse" at="300, 700" size="120, 70" text="Order"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="An order on the web">
+      <objectives>
+        <objective id="follow-the-order">
+          <statement>Say which part receives an order, and where it is kept.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-parts" title="The parts" view="flow" covers="follow-the-order">
+          <actions>
+            <reveal target="flow-title"/>
+            <reveal target="customer" duration="400ms"/>
+            <reveal target="shop" duration="400ms"/>
+            <reveal target="orders" duration="400ms"/>
+          </actions>
+        </scene>
+
+        <scene id="how-they-talk" title="How they talk" covers="follow-the-order">
+          <actions>
+            <reveal target="places"/>
+            <reveal target="stores"/>
+          </actions>
+        </scene>
+
+        <scene id="the-order-travels" title="The order travels" covers="follow-the-order">
+          <actions>
+            <reveal target="order"/>
+            <move target="order" to="900, 700" duration="800ms"/>
+            <move target="order" to="1500, 700" duration="800ms"/>
+            <spotlight target="orders order"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -16,10 +16,10 @@ import type { RenderedHomeState, RenderedShellState } from "@lonely-chart/studio
 import { compileDocuments } from "./golden-stories.ts";
 
 /** The golden presentation the shell of the studio is shown around. */
-export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl";
+export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
 
 /** The golden presentation whose story offers a choice, for the state "Lanes of a choice". */
-export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl";
+export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl.xml";
 
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
 export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl";
@@ -102,7 +102,7 @@ export async function renderedHome(repository: string): Promise<RenderedHome> {
   const manifest = JSON.parse(readFileSync(join(repository, "libraries/templates/templates.json"), "utf8")) as { templates: Array<{ id: string; picture: string }> };
   const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
   const templates = manifest.templates.map((template) => {
-    const { plan } = compiler.compile(readFileSync(join(repository, "libraries/templates", template.id, "document.lcl"), "utf8"));
+    const { plan } = compiler.compile(readFileSync(join(repository, "libraries/templates", template.id, "document.lcl.xml"), "utf8"));
     if (!plan) throw new Error(`The template ${template.id} did not compile.`);
     return { id: template.id, picture: template.picture, plan: JSON.stringify(plan) };
   });

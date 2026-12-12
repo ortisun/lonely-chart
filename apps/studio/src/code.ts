@@ -5,6 +5,7 @@
 // underlined where they are. It is plain TypeScript, mounted into an element React does not
 // render into, like the canvas.
 import { defaultKeymap } from "@codemirror/commands";
+import { xml } from "@codemirror/lang-xml";
 import { yaml } from "@codemirror/lang-yaml";
 import { syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
@@ -25,6 +26,7 @@ import { type Editor, type Splice, difference } from "@lonely-chart/editor";
 import { classHighlighter } from "@lezer/highlight";
 
 import "./adopted-styles.ts";
+import { spellingOf } from "./group.ts";
 
 /** Marks a change of CodeMirror's text that came from the editor's core, not from typing. */
 const fromStudio = Annotation.define<boolean>();
@@ -174,14 +176,25 @@ const hangingTheme = EditorView.theme(
   ),
 );
 
-/** What the code editor and the code view share: the theme, the gutter, the highlighting and the marks. */
-function looks(label: string) {
+/**
+ * The highlighting of a text in its spelling: XML when its first character is `<`, as the
+ * compiler reads a text with no name, YAML otherwise.
+ *
+ * @example
+ * languageOf('<?xml version="1.0"?>'); // the language of XML
+ */
+export function languageOf(text: string) {
+  return spellingOf(text) === "xml" ? xml() : yaml();
+}
+
+/** What the code editor and the code view share: the theme, the gutter, the marks, and the highlighting of `text`'s spelling in `language`. */
+function looks(label: string, text: string, language = new Compartment()) {
   return [
     studioTheme,
     lineNumbers(),
     drawSelection(),
     highlightActiveLine(),
-    yaml(),
+    language.of(languageOf(text)),
     syntaxHighlighting(classHighlighter),
     lintGutter(),
     // The code shares the width with the canvas, so a long line wraps rather than scrolls.
@@ -202,7 +215,7 @@ function looks(label: string) {
 export function drawCode(parent: HTMLElement, text: string, diagnostics: readonly Reported[], label = "Code"): EditorView {
   const view = new EditorView({
     parent,
-    state: EditorState.create({ doc: text, extensions: [looks(label), EditorState.readOnly.of(true), EditorView.editable.of(false)] }),
+    state: EditorState.create({ doc: text, extensions: [looks(label, text), EditorState.readOnly.of(true), EditorView.editable.of(false)] }),
   });
   view.dispatch(setDiagnostics(view.state, lintOf(diagnostics, text.length)));
   return view;
@@ -249,6 +262,7 @@ export interface CodeController {
  */
 export function mountCode(parent: HTMLElement, editor: Editor, options: CodeOptions): CodeController {
   const readOnly = new Compartment();
+  const language = new Compartment();
   let pending = 0;
   let drained: Array<() => void> = [];
   let shownDiagnostics: readonly Reported[] | null = null;
@@ -272,8 +286,16 @@ export function mountCode(parent: HTMLElement, editor: Editor, options: CodeOpti
         // The default keys without Tab, which stays the key that leaves the code (design 10,
         // decision 12), and without a history of CodeMirror's own.
         keymap.of(defaultKeymap),
-        looks(options.label),
+        looks(options.label, editor.getState().source, language),
         readOnly.of(EditorState.readOnly.of(false)),
+        // A text that changes its spelling, such as a document of YAML replaced by its XML,
+        // is highlighted in the new one, in the same transaction.
+        EditorState.transactionExtender.of((transaction) => {
+          if (!transaction.docChanged) return null;
+          const is = transaction.newDoc.sliceString(0, 1024);
+          if (spellingOf(transaction.startState.doc.sliceString(0, 1024)) === spellingOf(is)) return null;
+          return { effects: language.reconfigure(languageOf(is)) };
+        }),
         EditorView.updateListener.of((update) => {
           let moved = false;
           for (const transaction of update.transactions) {

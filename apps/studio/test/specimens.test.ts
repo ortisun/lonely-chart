@@ -12,23 +12,22 @@ import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import { resizable } from "../src/resize.ts";
 import { rotatable } from "../src/rotate.ts";
 import { connection } from "../src/connect.ts";
-import { CONNECTING, MOVED_KEYS, SELECTED_PATH, UNCLOSED_TITLE, movedDocument, renderShellStates, unclosed } from "../src/specimens.tsx";
+import { CONNECTING, MOVED_KEYS, SELECTED_PATH, BROKEN_TITLE, movedDocument, renderShellStates, broken } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
 
 describe("the states of the shell in the showroom", () => {
-  test("carry the diagnostic the compiler gives for the OSI Model with its title left open", async () => {
+  test("carry the diagnostic the compiler gives for the OSI Model with a < typed in its title", async () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")));
-    const broken = unclosed(OSI);
-    const first = compiler.compile(broken).diagnostics[0];
+    const first = compiler.compile(broken(OSI)).diagnostics[0];
     expect({ code: first?.code, severity: first?.severity, message: first?.message, line: first?.start.line, column: first?.start.column }).toEqual({
-      code: UNCLOSED_TITLE.code,
-      severity: UNCLOSED_TITLE.severity,
-      message: UNCLOSED_TITLE.message,
-      line: UNCLOSED_TITLE.start.line,
-      column: UNCLOSED_TITLE.start.column,
+      code: BROKEN_TITLE.code,
+      severity: BROKEN_TITLE.severity,
+      message: BROKEN_TITLE.message,
+      line: BROKEN_TITLE.start.line,
+      column: BROKEN_TITLE.start.column,
     });
   });
 
@@ -68,13 +67,13 @@ describe("the states of the shell in the showroom", () => {
     ]);
     expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(17);
     // The code of a broken text underlines the error the compiler gives, at the same place.
-    const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
+    const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
     const said = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(said("No document")).toContain("No document is open.");
-    expect(said("Opening, after 300 ms")).toContain("Opening osi-model/document.lcl…");
+    expect(said("Opening, after 300 ms")).toContain("Opening osi-model/document.lcl.xml…");
     expect(said("Could not be opened")).toContain("There is no document drafts/payment.lcl in");
-    expect(said("Does not compile")).toContain("line 4: This collection continues on the next line.");
+    expect(said("Does not compile")).toContain("line 6: A value cannot hold");
     expect(said("On the canvas")).toContain(plan.document.title);
     expect(said("On the canvas")).toContain('class="studio-stage"');
     expect(said("Last plan kept")).toContain("The canvas shows the last plan that compiled.");
@@ -141,9 +140,9 @@ describe("the states of the shell in the showroom", () => {
     const retargeted = states.find((state) => state.name === "Moved by its move");
     expect(retargeted?.scene).toBe("down-the-sender");
     expect(retargeted?.timeMs).toBe(1500);
-    expect(retargeted?.code?.text).toContain("- move: {target: message, to: [720, 270], duration: 500ms}");
-    expect(retargeted?.code?.text).toContain("{entity: message, at: [560, 160], size: [560, 70]}");
-    expect(retargeted?.code?.text.slice(retargeted.selection?.from, retargeted.selection?.to)).toBe("move: {target: message, to: [720, 270], duration: 500ms}");
+    expect(retargeted?.code?.text).toContain('<move target="message" to="720, 270" duration="500ms"/>');
+    expect(retargeted?.code?.text).toContain('<appearance entity="message" at="560, 160" size="560, 70"/>');
+    expect(retargeted?.code?.text.slice(retargeted.selection?.from, retargeted.selection?.to)).toBe('<move target="message" to="720, 270" duration="500ms"/>');
     expect(said("Moved by its move")).toContain("Moved The message to 720, 270, the end of its move.");
     expect(said("Moved by its move")).toContain("At this moment a move of this scene places it at 720, 270, not at its Position. A drag changes where that move takes it.");
     expect(said("A selection")).not.toContain("Show the move");
@@ -171,7 +170,7 @@ describe("the states of the shell in the showroom", () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")));
     const plan = compiler.compile(OSI).plan as Plan;
     const moved = movedDocument({ plan, source: OSI });
-    expect(moved.source).toContain("{entity: transport, shape: rectangle, at: [920, 490], size: [400, 100], text: 4 Transport}");
+    expect(moved.source).toContain('<appearance entity="transport" shape="rectangle" at="920, 490" size="400, 100" text="4 Transport"/>');
     const compiled = compiler.compile(moved.source);
     expect(compiled.diagnostics).toEqual([]);
     const end = (which: Plan) => {
