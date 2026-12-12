@@ -18,6 +18,8 @@ export interface Theme {
   readonly focus: string;
   /** The thick border of a spotlight, the token `color.spotlight`. */
   readonly spotlight: string;
+  /** The thin outline of what is selected in the studio, the token `color.selection`. */
+  readonly selection: string;
   readonly fontFamily: string;
   /** The monospaced family, for text a timeline draws as code. */
   readonly monoFamily: string;
@@ -38,6 +40,13 @@ export const SMALLEST_LABEL_PIXELS = 6;
  * by its color alone.
  */
 export const CURSOR_GAP = 8;
+
+/**
+ * How far the outline of a selection stands outside its node, in pixels on screen (design 10,
+ * decision 10). The outline is one pixel wide and square, so it differs from a spotlight's
+ * thick border and from the cursor's dashed, rounded ring by its weight and shape.
+ */
+export const SELECTION_GAP_PIXELS = 4;
 
 /** A renderer that draws frames into one SVG element, keeping its elements between frames. */
 export interface Renderer {
@@ -63,6 +72,15 @@ export interface Renderer {
    * renderer.render(frame); // a dashed ring around Transport
    */
   setCursor(key: string | null): void;
+  /**
+   * Outline the nodes with these keys from the next frame on, as the studio shows what is
+   * selected; an empty list outlines nothing. A key the frame does not have is skipped.
+   *
+   * @example
+   * renderer.setSelection(["transport"]);
+   * renderer.render(frame); // a thin square outline 4 pixels outside Transport
+   */
+  setSelection(keys: readonly string[]): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -140,8 +158,13 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   ring.setAttribute("vector-effect", "non-scaling-stroke");
   ring.setAttribute("pointer-events", "none");
   ring.setAttribute("display", "none");
-  svg.append(defs, background, layer, markLayer, ring);
+  const selectionLayer = make("g");
+  selectionLayer.dataset["selection"] = "";
+  selectionLayer.setAttribute("fill", "none");
+  selectionLayer.setAttribute("pointer-events", "none");
+  svg.append(defs, background, layer, markLayer, selectionLayer, ring);
   let cursor: string | null = null;
+  let selected: readonly string[] = [];
 
   const drawn = new Map<string, Drawn>();
   const drawnMarks = new Map<string, DrawnMark>();
@@ -185,7 +208,30 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       }
     }
     renderMarks(frame.marks);
+    placeSelection(frame, scale);
     placeRing(frame);
+  }
+
+  function placeSelection(frame: Frame, scale: number): void {
+    // Scene units for the gap on screen; without a size on screen, one unit a pixel.
+    const gap = SELECTION_GAP_PIXELS / (scale > 0 ? scale : 1);
+    const outlines: SVGRectElement[] = [];
+    for (const key of selected) {
+      const node = frame.nodes.find((candidate) => candidate.key === key);
+      if (!node || !inside(node, frame.camera)) continue;
+      const box = boundsOf(node);
+      const outline = (selectionLayer.children[outlines.length] as SVGRectElement | undefined) ?? selectionLayer.appendChild(make("rect"));
+      setAttribute(outline, "x", String(round(box.x - gap)));
+      setAttribute(outline, "y", String(round(box.y - gap)));
+      setAttribute(outline, "width", String(round(box.width + 2 * gap)));
+      setAttribute(outline, "height", String(round(box.height + 2 * gap)));
+      setAttribute(outline, "stroke", theme.selection);
+      setAttribute(outline, "stroke-width", "1");
+      setAttribute(outline, "vector-effect", "non-scaling-stroke");
+      setAttribute(outline, "pointer-events", "none");
+      outlines.push(outline);
+    }
+    while (selectionLayer.children.length > outlines.length) selectionLayer.lastElementChild?.remove();
   }
 
   function renderMarks(marks: readonly Mark[]): void {
@@ -466,6 +512,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     setCursor(key: string | null): void {
       cursor = key;
     },
+    setSelection(keys: readonly string[]): void {
+      selected = [...keys];
+    },
     get drawn(): number {
       return count;
     },
@@ -474,6 +523,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       background.remove();
       layer.remove();
       markLayer.remove();
+      selectionLayer.remove();
       ring.remove();
       drawn.clear();
       drawnMarks.clear();
@@ -496,6 +546,16 @@ function inside(node: NodeFrame, camera: Frame["camera"]): boolean {
     node.y + node.height + (node.lifeline ?? 0) + reach >= camera.y &&
     node.y - reach <= camera.y + camera.height
   );
+}
+
+/** The box a node covers: its own, or around the points of a line or a connector. */
+function boundsOf(node: NodeFrame): { x: number; y: number; width: number; height: number } {
+  if (node.points.length === 0) return { x: node.x, y: node.y, width: node.width, height: node.height };
+  const xs = node.points.map((p) => p[0]);
+  const ys = node.points.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /** The middle of a connector, where its label goes. */
@@ -585,6 +645,7 @@ export function themeFromTokens(tokens: unknown): Theme {
     connector: color("color.connector"),
     focus: color("color.focus"),
     spotlight: color("color.spotlight"),
+    selection: color("color.selection"),
     fontFamily: family,
     monoFamily: families("font.family.mono"),
     colors,

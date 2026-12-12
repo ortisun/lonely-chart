@@ -177,8 +177,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     ([Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md)). The
     code editor is built on 2026-12-12: the studio shows the code beside the canvas, the
     diagnostics underlined where they are, and the code writes into the one history
-    ([Edit a document in code](../guide/studio/edit-a-document-in-code.md)); the code and
-    the canvas do not select each other yet.
+    ([Edit a document in code](../guide/studio/edit-a-document-in-code.md)), and the code and
+    the canvas show one selection, the canvas outlining what the cursor of the code is in
+    and the code selecting the text of what is clicked on the canvas
+    ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)).
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
     histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
@@ -345,6 +347,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Milestone 3: a library of the author's own imports from the story's folder and travels as a bundle ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
+| 2026-12-12 | The code and the canvas show one selection ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | Milestone 3: the diagram gallery has its first three references ([design 25](../architecture/designs/25-the-diagram-gallery.md)). |
 | 2026-12-12 | The code editor of the studio and its autosave are built ([the note](../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | Milestone 3: an Excalidraw library imports as an asset set ([design 24](../architecture/designs/24-excalidraw-libraries.md)). |

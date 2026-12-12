@@ -99,6 +99,7 @@ synonyms for them. The entries are in alphabetical order.
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
 | Schema | The rules of LCL for each part of a document: its keys, which of them are required, and the type of each value. The schema pass checks a document against it. |
+| Selection | What is chosen in the studio, kept by the editor's core as the path of one appearance, entity or relation: the cursor of the code and a click on the canvas make it, the canvas outlines it thinly in `color.selection`, and the code selects its text ([the studio](studio.md#the-selection)). |
 | Session of the compiler | A document kept open in the compiler for a studio: its text, its tree and the last plan that compiled, edited by transactions whose splices count units of UTF-16 ([the compiler in the browser](compiler.md#the-session)). Not to be confused with the secret of a session of `serve`, or with a usability session. |
 | Secret of a session | The 32 hexadecimal digits that start every address of a `lonely-chart serve` run, made anew at each start, so that a web page cannot guess the addresses of the server. |
 | Signal | A named value of the model: an input with an initial value and a range, which an action `set` or a slider changes, or a value derived from others by an expression. A timeline in a document animates a signal where Manim animates a `ValueTracker` ([design 9](../architecture/designs/09-timelines-in-a-document.md)). |
@@ -129,6 +130,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Library of the author's own, and the bundle of a library under Bundle. |
+| 2026-12-12 | Selection, with the selection of the studio. |
 | 2026-12-12 | Diagram gallery, and the fidelity report of a reference. |
 | 2026-12-12 | Autosave and Conflict of a save, with the code editor of the studio. |
 | 2026-12-12 | Excalidraw library, and the importer's fidelity report. |

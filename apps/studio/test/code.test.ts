@@ -16,6 +16,12 @@ import { StyleModule } from "style-mod";
 import { mountAdopted } from "../src/adopted-styles.ts";
 import { type CodeController, HANG_MAX, changesOf, hangOf, lintOf, mountCode, splicesOf } from "../src/code.ts";
 
+// jsdom lays nothing out, and CodeMirror measures a range to scroll a selection into view.
+if (!Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+}
+
 const repository = resolve(import.meta.dirname, "../../..");
 const FIXTURE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
 
@@ -106,12 +112,14 @@ describe("the code editor", () => {
   let code: CodeController;
   let editor: Editor;
 
+  let cursors: number[] = [];
   const mount = async (source = FIXTURE) => {
     parent = document.createElement("div");
     document.body.append(parent);
     editor = createEditor(session());
     await editor.open(source);
-    code = mountCode(parent, editor, { label: "Code" });
+    cursors = [];
+    code = mountCode(parent, editor, { label: "Code", onCursor: (index) => cursors.push(index) });
   };
   afterEach(() => {
     code?.destroy();
@@ -201,5 +209,21 @@ describe("the code editor", () => {
     code.reveal(9, 17);
     expect(code.view.state.selection.main).toMatchObject({ from: 9, to: 17 });
     expect(code.view.hasFocus).toBe(true);
+  });
+
+  test("tells where the person puts the cursor, but not where the studio shows a selection", async () => {
+    await mount();
+    code.view.dispatch({ selection: { anchor: 40 }, userEvent: "select" });
+    code.view.dispatch({ changes: { from: 40, insert: "x" }, selection: { anchor: 41 }, userEvent: "input.type" });
+    expect(cursors).toEqual([40, 41]);
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    code.show(9, 17);
+    expect(code.view.state.selection.main).toMatchObject({ from: 9, to: 17 });
+    expect(document.activeElement).toBe(outside);
+    expect(cursors).toEqual([40, 41]);
+    outside.remove();
+    await idle();
   });
 });

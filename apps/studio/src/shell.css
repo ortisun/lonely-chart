@@ -117,3 +117,13 @@
   gap: var(--lc-space-1);
   justify-items: start;
 }
+
+/* Said to a screen reader and not shown: what a selection on the canvas selected. */
+.studio-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

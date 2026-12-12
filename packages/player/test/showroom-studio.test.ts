@@ -39,18 +39,27 @@ describe("the shell of the studio in the showroom", () => {
     const shell = await renderedShell(resolve(import.meta.dirname, "../../.."));
     const drawn: string[] = [];
     const coded: string[] = [];
+    const outlined: string[] = [];
+    const spans: string[] = [];
     const tile = shellTile(shell.states, {
-      scene: (stage, theme, plan) => {
+      scene: (stage, theme, plan, selected) => {
         drawn.push(`${theme} ${plan}`);
+        outlined.push(...selected);
         stage.dataset.drawn = theme;
       },
-      code: (_mount, code) => coded.push(code.text),
+      code: (_mount, code, selection) => {
+        coded.push(code.text);
+        if (selection) spans.push(code.text.slice(selection.from, selection.to));
+      },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
-    // Every state with a document shows its code, in both themes: six states.
-    expect(coded).toHaveLength(12);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1"]);
+    // Every state with a document shows its code, in both themes: seven states.
+    expect(coded).toHaveLength(14);
+    // The selection, in both themes: Transport outlined, and its text selected.
+    expect(outlined).toEqual(["transport", "transport"]);
+    expect(spans).toEqual(Array(2).fill("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport}"));
     expect(coded.filter((text) => text.includes("[The OSI model"))).toHaveLength(4);
     for (const row of rows) {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
@@ -60,9 +69,9 @@ describe("the shell of the studio in the showroom", () => {
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(9) .studio-top")?.textContent).toContain("How an order is paid");
-    expect(tile.querySelector("tbody tr:nth-child(7)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
-    expect(tile.querySelector("tbody tr:nth-child(8)")?.textContent).toContain("Keep my version");
+    expect(tile.querySelector("tbody tr:nth-child(10) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(8)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
+    expect(tile.querySelector("tbody tr:nth-child(9)")?.textContent).toContain("Keep my version");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
   });
 });

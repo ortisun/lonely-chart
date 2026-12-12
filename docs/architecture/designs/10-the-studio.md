@@ -330,3 +330,20 @@ Each is one branch, with its test or fixture first.
     of CodeMirror read from the tokens; a long line wraps under its content; and the showroom
     shows the code in a read-only view of the same CodeMirror, nine states of the shell in
     all. The script grew by 120,650 bytes with gzip.
+*   **2026-12-12.** Step 6 is built, with its second branch, the selection both ways
+    ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)): the cursor of
+    the code selects the appearance, entity or relation it is in, a click on the canvas
+    selects the appearance that draws the node and selects its text in the code, and the
+    renderer outlines the selection. Decided while building: the selection holds one path,
+    and a path of an entity or a relation outlines its node in every view, since such a node
+    is keyed by the entity or the relation; a node is looked for in the view on screen first;
+    the outline of decision 10 is drawn now, and its eight handles arrive with the resize
+    tool of step 7, because a handle that resizes nothing would be a control that does
+    nothing; Tab from one object of the canvas to the next arrives with the select tool of
+    step 7 as well, and until then the code is the keyboard's way to select; Escape on the
+    canvas, or a click on its empty part, lets go; the code selects the span of a selection
+    made on the canvas without taking the focus, centered, and is not told it back as a move
+    of the cursor; a screen reader hears a selection made on the canvas, and not each move
+    of the cursor, which the code already reads; and the active line of the code is
+    translucent, since CodeMirror draws a selection under the lines. The showroom shows the
+    state "A selection", ten states of the shell in all.
