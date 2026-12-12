@@ -408,3 +408,12 @@ Each is one branch, with its test or fixture first.
     ends the scene on screen with one `reveal` of the copies, the storyboard of step 9 being
     where the moment is chosen; a copy holds the text the document writes, comments of the
     item aside, so the copy keeps every key; and connectors and groups are not copied alone.
+*   **2026-12-12.** The sixth branch of step 7 is built, group: Ctrl G and Ctrl Shift G.
+    Decided while building, with the reasons: a group is written before its first member,
+    since design 6 draws each node at its place in the list and the frame belongs under its
+    members; it is revealed at the end of the scene, since a frame is drawn only once
+    revealed; an ungroup asks the compiler, through `pathAt`, which path holds each place
+    the text names the group, and rewrites only targets of actions that stand for a group
+    and its members alike and the `members` of an outer group, never a word in a comment or
+    a text; and a `move` of the group is refused, since its `to` places the members' bounds
+    and would mean something else for each member.

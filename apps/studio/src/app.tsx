@@ -20,6 +20,7 @@ import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from ".
 import { movables, moveOperations, movedPlan } from "./move.ts";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
+import { grouping, mentionsOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
@@ -354,6 +355,16 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run],
   );
 
+  // The code shows the text of what a canvas edit made, as a click shows what it selects.
+  const showPath = useCallback(
+    async (path: string | undefined) => {
+      if (!editor || !path) return;
+      const { start, end } = await editor.locate(path);
+      if (start && end) controller.current?.show(start.index, end.index);
+    },
+    [editor],
+  );
+
   // The copy of the canvas, and how many times it was pasted, so each paste stands apart.
   const clipboard = useRef<{ clip: Clip; pastes: number } | null>(null);
   const onClipboard = useCallback(
@@ -371,11 +382,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         const titles = clip.items.map((item) => item.title);
         void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: made.paths })).then(async (outcome) => {
           setSpoken(outcome.applied ? spokenClip(done, titles, made.names) : `Not ${done.toLowerCase()}: ${outcome.message}`);
-          // The code shows the text of the first copy, as a click shows what it selects.
-          const [first] = made.paths;
-          if (!outcome.applied || !first) return;
-          const { start, end } = await editor.locate(first);
-          if (start && end) controller.current?.show(start.index, end.index);
+          if (outcome.applied) await showPath(made.paths[0]);
         });
       };
       if (verb === "paste") {
@@ -422,7 +429,51 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         else setSpoken(spokenClip("Copied", clip.items.map((item) => item.title)));
       });
     },
-    [editor, run, onDelete],
+    [editor, run, onDelete, showPath],
+  );
+
+  // Ctrl G groups what is selected; Ctrl Shift G takes the group selected apart, its members
+  // named wherever the document named it.
+  const onGroup = useCallback(
+    (ungroup: boolean, keys: readonly string[], view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const list = (items: readonly string[]) => (items.length === 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+      if (!ungroup) {
+        const place = placeOf(plan);
+        const made = grouping(plan, view, keys, place ?? undefined);
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
+          setSpoken(outcome.applied ? `Grouped ${list(made.titles)} as ${made.name}.` : `Not grouped: ${outcome.message}`);
+          if (outcome.applied) await showPath(made.path);
+        });
+        return;
+      }
+      const [key] = keys;
+      const group = keys.length === 1 && key !== undefined ? ungroupable(plan, view, key) : { refused: "Select one group to ungroup it." };
+      if ("refused" in group) {
+        setSpoken(group.refused);
+        return;
+      }
+      const source = editor.getState().source;
+      void Promise.all(mentionsOf(source, group.name).map(async (each) => ({ ...each, path: (await editor.pathAt(each.start)).path ?? null }))).then((mentions) => {
+        if (editor.getState().source !== source) return;
+        const operations = ungroupOperations(group, mentions);
+        if ("refused" in operations) {
+          setSpoken(operations.refused);
+          return;
+        }
+        const selectionAfter = group.members.map((member) => `views/${group.view}/appearances/${member}`);
+        void run(() => editor.edit(operations, { origin: "canvas", keepValid: true, selectionAfter })).then(async (outcome) => {
+          setSpoken(outcome.applied ? `Ungrouped ${group.name}: ${list(group.titles)}.` : `Not ungrouped: ${outcome.message}`);
+          if (outcome.applied) await showPath(selectionAfter[0]);
+        });
+      });
+    },
+    [editor, run, showPath],
   );
 
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
@@ -485,7 +536,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup } : undefined}
       />
     </>
   );
