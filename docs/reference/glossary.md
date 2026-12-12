@@ -77,6 +77,7 @@ synonyms for them. The entries are in alphabetical order.
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
 | Relation | A typed link between two entities, such as "triggers" or "verifies". |
+| Route | The points of a connector between two boxes that automatic layout placed: an orthogonal line from the side of one box to the side of the other, around the boxes between, written into the plan as `route` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
 | Scene | A unit of a story: a view, a camera position and a list of actions, with an optional title that a viewer reads as its name. |
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
@@ -106,6 +107,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Route. |
 | 2026-12-12 | Binding and Signal, with the decision on timelines in a document; the showroom lists components. |
 | 2026-12-12 | Automatic layout. |
 | 2026-12-12 | Drill-down. |

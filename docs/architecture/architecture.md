@@ -193,7 +193,7 @@ note. The roadmap then states the measured figure.
 |---|---|---|
 | Compile a document of 1,000 objects, native | Under 100 milliseconds | `validate` runs in continuous integration and on every save |
 | Apply one transaction and return a patch, in the browser | Under 16 milliseconds at 1,000 objects | A drag must not drop frames |
-| Lay out one view in the compiler, in the browser | Under 4 milliseconds at 200 boxes: what the transaction budget leaves. Measured at 2.2 ms ([the note](../verification/2026-12-12-automatic-layout.md)) | The studio shows where a box lands inside the frame of the edit |
+| Lay out one view in the compiler, in the browser | Under 4 milliseconds at 200 boxes: what the transaction budget leaves. Measured at 2.9 ms with the routes of the connectors ([the note](../verification/2026-12-12-connector-routing.md)) | The studio shows where a box lands inside the frame of the edit |
 | Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
 | Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
 | Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
@@ -285,6 +285,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The budget of one layout measured again with the routes of the connectors ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | Automatic layout runs in the compiler: the rows Compiler, Layout and ELK.js, the D3 modules no longer bound to it, and a budget for one layout ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |
 | 2026-12-11 | The dependency table carries the corrections of the license review read again at its sources, and the provisional fixtures of the D3 modules and MathJax ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The animation engine is built in the runtime; eight D3 modules and MathJax enter as its mathematics ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). |

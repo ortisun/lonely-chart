@@ -17,7 +17,7 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 5 | [Transactions](05-transactions.md): paths of keys and identifiers, the operations as splices of the text, the refusal, the inverse and the patch of the plan | Built |
 | 6 | [Groups and pan](06-groups-and-pan.md): a group of appearances that actions take as one, and a pan of the camera at the same scale; approved with changes and built | Built |
 | 7 | [The animation engine](07-the-animation-engine.md): objects, animations, the stage, steps and the timeline, marks and paints, the camera, the ports for text and TeX, after Manim | Built |
-| 8 | [Automatic layout](08-automatic-layout.md): the compiler places the boxes of a canvas view that write no `at`, in layers and in integers, and writes the places into the plan; the routing of connectors and the layout of groups are not built | Built in part |
+| 8 | [Automatic layout](08-automatic-layout.md): the compiler places the boxes of a canvas view that write no `at`, in layers and in integers, routes their connectors around the boxes between, and writes both into the plan; the layout of groups is not built | Built in part |
 | 9 | [Timelines in a document](09-timelines-in-a-document.md): a timeline of the animation engine enters a document as LCL compiled into the plan, its updaters as signals and bindings, its kinds from official libraries, and no code runs in the player; decided on paper, built in milestone 5 | Drafted |
 
 The next designs are written when their milestone starts: the visual runtime and the

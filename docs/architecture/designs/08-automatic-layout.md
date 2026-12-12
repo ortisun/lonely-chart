@@ -5,7 +5,7 @@ area: architecture
 number: 8
 status: built
 date: 2026-12-12
-summary: "The compiler places the boxes of a canvas view that the author did not position, with a layered layout in integers, and writes the places into the plan; its first part is built."
+summary: "The compiler places the boxes of a canvas view that the author did not position, with a layered layout in integers, routes their connectors, and writes both into the plan; steps 1 and 2 are built."
 ---
 
 # Design 8: Automatic layout
@@ -13,13 +13,14 @@ summary: "The compiler places the boxes of a canvas view that the author did not
 *   **Status:** Drafted and decided on 2026-12-12 by an agent under the owner's delegation,
     after two independent expert reviews, one of graph drawing and one of architecture
     ([decision record 14](../decisions/0014-automatic-layout-runs-in-the-compiler.md)).
-    Build step 1 is built the same day (section 7); steps 2 and 3 are not.
+    Build step 1 is built the same day, and step 2 later that day (section 7); step 3 is not.
 *   **What works:** a canvas view whose boxes write no `at` is laid out top down, or in the
     direction its `layout` names; a loop, parts no relation links, sizes of their own, a box
     the author placed beside laid-out ones, and the limit of 500 boxes.
-*   **What does not:** connectors follow the laid-out boxes as straight or elbow lines from
-    edge to edge, not through the points the layout reserved for long edges; a group is not
-    laid out as one box; a box the author placed does not steer the others.
+*   **What also works:** the connectors between laid-out boxes follow routes the compiler
+    gives them, around the boxes between, turning only in the gaps between layers.
+*   **What does not:** a group is not laid out as one box; a box the author placed does not
+    steer the others, and its connectors run from edge to edge.
 *   **Owner's request:** [the roadmap, milestone 2](../../project/roadmap.md#milestone-2-a-story-is-edited-on-the-canvas):
     "Automatic layout arranges a graph the author did not position."
 *   **The page for a user:** [Build a plan, "Let the compiler lay out a view"](../../guide/language/build-a-plan.md#let-the-compiler-lay-out-a-view).
@@ -82,7 +83,7 @@ summary: "The compiler places the boxes of a canvas view that the author did not
     `LCL-L004`, fixtures 55 to 57, the runtime's fallback. Built (section 7).
 2.  **Routing.** The connectors of a laid-out view pass through the points reserved for
     long edges, bend in the gaps between layers, each on its own track, and spread along
-    the side of a box; the plan carries their points. Not built.
+    the side of a box; the plan carries their points. Built (section 7).
 3.  **Groups and fixed boxes.** A group laid out as one box, nested from the inside out, and
     a box the author placed taking part as a fixed point. Built when a golden presentation
     needs it: Kubernetes Internals places its boxes by hand. Not built.
@@ -149,3 +150,15 @@ point of a long edge included, and drifted 70 units off its column in a loop; it
 follows the boxes among its neighbors only. And a box and a point that wanted the same place
 shared the difference; a box's wish now weighs 1,000 times a point's, and means are rounded
 to the nearest unit, so the box keeps its place exactly.
+
+Step 2 was built on 2026-12-12 on the branch `feature/connector-routing`
+([the note](../../verification/2026-12-12-connector-routing.md)). `arrange` gives a route for
+each edge beside the places, and lowering writes it as `route` on the appearance of a
+relation whose two boxes it placed. Three choices came from building it. An edge between
+boxes of adjacent layers runs straight when one of its ends has no other edge on that side
+and the other end's port faces it, at least 10 units from a corner, so a chain does not jog
+between ports. A turn toward larger columns takes a higher track the further along it starts,
+and a turn the other way the further back, so two turns the same way do not cross. And the
+runtime keeps a route only while both boxes stand where the layout put them: after a `move`,
+the connector runs from edge to edge as before. The extent of a drawing now counts the points
+of long edges, so a route never leaves it.

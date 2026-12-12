@@ -39,3 +39,4 @@ stories:
         view: pipeline
         actions:
           - reveal: [source, build, test, release, note]
+          - reveal: [builds, tests, releases]

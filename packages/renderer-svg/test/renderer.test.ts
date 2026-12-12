@@ -41,6 +41,35 @@ function frame(nodes: NodeFrame[]): Frame {
 }
 
 describe("the SVG renderer", () => {
+  test("puts the label of a routed connector halfway along its route", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const routed: NodeFrame = {
+      ...box("observed", 0, ["Observed"]),
+      shape: "connector",
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      // Up 40, left 106, up 160, right 106, up 40: 452 long, so halfway is 226 along, in the
+      // middle of the long run.
+      points: [
+        [666, 740],
+        [666, 700],
+        [560, 700],
+        [560, 540],
+        [666, 540],
+        [666, 500],
+      ],
+    };
+    renderer.render(frame([routed]));
+    const label = element.querySelector('[data-key="observed"] text');
+    expect(label?.getAttribute("x")).toBe("560");
+    // The middle of the run is at 620, and a connector's label sits 18 above it.
+    expect(label?.getAttribute("y")).toBe("602");
+    expect(element.querySelector('[data-key="observed"] polyline')?.getAttribute("points")).toBe("666,740 666,700 560,700 560,540 666,540 666,500");
+  });
+
   test("draws each node in one group moved by one transform, and keeps it from frame to frame", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
