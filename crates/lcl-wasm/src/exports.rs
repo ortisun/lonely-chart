@@ -89,6 +89,18 @@ pub extern "C" fn lcl_locate(length: usize) -> usize {
     give(answer)
 }
 
+/// What the part at the path in the first `length` bytes of the input may hold in the open
+/// document. Gives the length of the answer, a [`crate::Described`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_describe(length: usize) -> usize {
+    let path = input_text(length);
+    let answer = EDITING.with(|open| match open.borrow().as_ref() {
+        Some(editing) => editing.describe(&path),
+        None => "{\"description\":null}".to_owned(),
+    });
+    give(answer)
+}
+
 /// The path that holds the place at `index`, in units of UTF-16, in the open document.
 /// Gives the length of the answer, a [`crate::PathAt`].
 #[unsafe(no_mangle)]

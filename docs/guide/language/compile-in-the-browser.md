@@ -21,8 +21,9 @@ The package gives two functions that answer once, and a session. `compile` takes
 its folder, and gives every diagnostic and, when none is an error, the plan, exactly as
 [`lonely-chart build`](build-a-plan.md) writes it. `format` gives the document in
 [the canonical form](format-a-document.md), or the errors of the parse that prevent it.
-`open` keeps a document in the module, and `apply`, `locate` and `pathAt` edit it and
-answer where things are written, without parsing the whole text from JavaScript again.
+`open` keeps a document in the module, and `apply`, `locate`, `pathAt` and `describe` edit
+it, answer where things are written and say what a part may hold, without parsing the whole
+text from JavaScript again.
 
 A browser has no folder to look in, so the page says which files the document's folder
 holds, as paths relative to the document such as `diagrams/payment.mmd`. A path the
@@ -243,6 +244,48 @@ Read it this way:
 [The compiler in the browser](../../reference/compiler.md#the-session) lists every key of
 these answers.
 
+## Ask what a part may hold
+
+An inspector shows the properties of what is selected without knowing the language by
+heart: it asks the module. `describe` takes a path and gives every key the part allows, its
+type, whether it is basic, and its value. This program opens a canvas with one box and
+prints the basic keys of the box, the others, and the answer for a single value:
+
+```ts
+const source = "lcl: 1.0\ndocument: {id: layers, title: Layers}\nmodel:\n  entities:\n    - {id: app, title: Application}\nviews:\n  - id: board\n    kind: canvas\n    appearances:\n      - {entity: app, at: [200, 120], size: [240, 80]}\n";
+compiler.open(source);
+
+const app = compiler.describe("views/board/appearances/app").description;
+console.log(app?.part, app?.path);
+for (const key of app?.keys ?? []) {
+  if (key.basic) console.log(" ", key.name.padEnd(6), key.kind.padEnd(7), key.value ?? "-", key.choices.join("|"));
+}
+console.log("others:", app?.keys.filter((key) => !key.basic).map((key) => key.name).join(", "));
+console.log("a single value:", JSON.stringify(compiler.describe("document/title")));
+```
+
+It prints, from a run in Node 26 on 2026-12-12:
+
+```text
+appearance views/board/appearances/app
+  shape  choice  - rectangle|ellipse|text|line
+  at     point   [200, 120]
+  size   size    [240, 80]
+  text   text    -
+  fill   color   -
+  stroke color   -
+others: entity, relation, id, members, from, to, stroke-width, rotate, connector
+a single value: {"description":null}
+```
+
+*   **The box is named by its entity**, `app`, as a transaction names it.
+*   **A key the box does not write has the value `null`**, so an inspector shows it empty
+    and an edit adds it with an `add` or a `set`.
+*   **A `choice` lists its words**, so an inspector offers them in a menu.
+*   **A single value has no keys**: describe the part that holds it.
+*   [The reference](../../reference/compiler.md#compilerdescribe) lists the basic keys of
+    every part.
+
 ## When it goes wrong
 
 | What you see | Why | What to do |
@@ -254,6 +297,7 @@ these answers.
 | `refused` with "The document does not parse, so nothing can be found by its path" | An edit by path came while the text has an error of the parse | Send splices until the text parses, or undo the typing first |
 | `refused` with "The document would not parse after this transaction" | A transaction without `acceptUnparsed`, or with an operation that is not a splice, would leave the text unreadable | Send typing from a code editor with `acceptUnparsed: true`; an edit by path must leave the text readable |
 | `refused` with "No document is open. Open one first." | `apply` came before `open` | Call `open` with the document |
+| `describe` gives `{"description": null}` for a part that is there | The path names a single value, an action or a record of evidence, or the text does not parse | Name the part that holds the value, such as `document` for `document/title`; correct the text first |
 
 ## Limits
 
@@ -281,7 +325,8 @@ the native answer on all 30 fixtures and the OSI Model. On 2026-12-12, in Node 2
 ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)),
 a drag of one appearance at 1,000 entities through the session took a median of 4.5
 milliseconds and none of 800 passed 16, and the session gave the native answer at every
-step of seven edits and their undo on every fixture.
+step of seven edits and their undo on every fixture; `describe` is part of that rehearsal
+since it was added.
 
 ## Related pages
 
@@ -296,6 +341,7 @@ step of seven edits and their undo on every fixture.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `describe` gives the keys a part may hold, their types, which are basic and their values, for the inspector ([design 10](../../architecture/designs/10-the-studio.md)). |
 | 2026-12-12 | The studio gets the texts of Mermaid files from `serve` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | `compile` and `open` take the texts of Mermaid files, and a view without its text gives `LCL-R042` ([design 23](../../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The module the studio carries is built with the paths of the machine rewritten, and the studio is its first user ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |

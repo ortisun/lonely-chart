@@ -468,3 +468,13 @@ Each is one branch, with its test or fixture first.
     only while the scene is zoomed or moved, with the key that takes it back, and the
     status line speaks only the keys, not every step of a wheel. H and V as tools wait for
     the tool rail.
+*   **2026-12-12.** Step 8 starts with `describe` in the compiler, its first branch
+    ([the reference](../../reference/compiler.md#compilerdescribe)). Decided while
+    building, with the reasons: the mark `basic` lives on each key of the schema of the
+    language, beside its type, so validation, completion and the inspector read one
+    definition; the basic keys of an appearance are the six a person sets on a canvas
+    (`shape`, `at`, `size`, `text`, `fill`, `stroke`), those of an entity its `title` and
+    `description`, and a part with no basic key shows its keys in the canonical order; the
+    value is the text the document writes, not a value compiled, so an inspector shows what
+    the code shows; and a group answers with the keys of a group only. The module grew by
+    5,834 bytes, 1,763 with gzip.

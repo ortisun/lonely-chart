@@ -16,7 +16,8 @@ export type Step =
   | { kind: "open"; answer: string }
   | { kind: "apply"; input: string; answer: string }
   | { kind: "locate"; path: string; answer: string }
-  | { kind: "pathAt"; index: number; answer: string };
+  | { kind: "pathAt"; index: number; answer: string }
+  | { kind: "describe"; path: string; answer: string };
 
 /** The native answers on a document: compile, format, and the rehearsal of a session. */
 export interface Native {
