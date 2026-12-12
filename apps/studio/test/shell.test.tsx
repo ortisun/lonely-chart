@@ -1615,6 +1615,62 @@ describe("the asset drawer", () => {
   });
 });
 
+describe("adding a box and a scene", () => {
+  const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const button = (words: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((element) => element.textContent === words);
+  const canvasKey = async (key: string, extra: KeyboardEventInit = {}) =>
+    act(async () => {
+      const canvas = host.querySelector<HTMLElement>(".studio-canvas");
+      canvas?.focus();
+      canvas?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra }));
+    });
+
+  test("Add a box puts a box in the middle of a blank canvas, selected, and R adds a second beside it", async () => {
+    vi.useFakeTimers();
+    await render("story.lcl", fakeServe({ text: BLANK }).fetcher);
+    await settle();
+    await act(async () => {
+      button("Add a box")?.click();
+    });
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("  entities:\n    - {id: box, title: Box}\n");
+    expect(text).toContain("    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}\n");
+    expect(text).toContain("        actions:\n          - reveal: box\n");
+    expect(said()).toBe("Added Box at 800, 440. Press Enter to write its words, or A to connect it.");
+    expect(host.querySelector("#studio-inspector h2")?.textContent).toBe("Box");
+    await canvasKey("r");
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: box-2, title: Box 2}");
+    expect(said()).toMatch(/^Added Box 2 at \d+, \d+\./);
+    // One undo takes the second box back, the next the first.
+    await canvasKey("z", { metaKey: true, ctrlKey: true });
+    await canvasKey("z", { metaKey: true, ctrlKey: true });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(BLANK);
+  });
+
+  test("Add a scene puts Scene 2 after the scene on screen and shows it", async () => {
+    vi.useFakeTimers();
+    await render("story.lcl", fakeServe({ text: BLANK }).fetcher);
+    await settle();
+    await act(async () => {
+      button("Add a scene")?.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("      - id: scene-2\n        title: Scene 2\n        view: canvas\n        actions: []\n");
+    expect([...host.querySelectorAll(".studio-storyboard [role='option']")].map((each) => each.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    expect(said()).toBe("Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new.");
+    // A box added now is revealed in Scene 2.
+    await act(async () => {
+      button("Add a box")?.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("        view: canvas\n        actions:\n          - reveal: box\n");
+  });
+});
+
 describe("the cursor", () => {
   const outlines = () => host.querySelectorAll("[data-selection] rect").length;
   test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {

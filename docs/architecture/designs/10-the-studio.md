@@ -633,3 +633,19 @@ Each is one branch, with its test or fixture first.
     tries the next name. Left for the second part, with the review's reasons: a general
     command that adds a box, which the blank canvas needs before the first steps of decision
     22 can be ticked, and the checklist itself; import of a package and a prompt stay out.
+*   **2026-12-12.** The second part of build step 11 begins: **Add a box** and **Add a
+    scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). Decided by an agent under the
+    owner's instruction, each a two-way door. A box is an entity of the model with a
+    rectangle in the view, so it can be connected and renamed everywhere, put at the free
+    place nearest the middle and revealed at the end of the scene, as a placement from the
+    drawer is. Its key is R, the rectangle of Figma, Excalidraw and tldraw, a single key that
+    acts only while the canvas has the focus, as A does; decision 12 named no key for a box.
+    The top bar offers **Add a box** whenever a scene is on screen, so it is not hidden
+    behind a key. A scene goes after the scene on screen, in block style, and takes over a
+    `next` it writes; after a choice it is refused, since the choice says where the story
+    goes. The run found two faults, corrected in the same branch: an `add` into an empty `[]`
+    wrote a pair that does not parse inside brackets, so a placement on the blank template
+    was refused, and `serve` refused an empty folder, so the home page could not start a
+    first story. The first steps of decision 22 are the next part: their third step, "make
+    it appear in a scene", is now something a person can do on the canvas, with **Add a
+    scene** then **Add a box**.

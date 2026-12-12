@@ -646,10 +646,26 @@ fn serve_refuses_another_host_a_wrong_token_and_writing() {
 }
 
 #[test]
-fn serve_refuses_a_path_without_a_document() {
-    let output = run(&["serve", "--port", "0", "docs"]);
+fn serve_refuses_a_path_that_does_not_exist() {
+    let output = run(&["serve", "--port", "0", "no-such-folder"]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).contains("There is no `.lcl` file in `docs`"));
+    assert!(stderr(&output).contains("There is no file or folder `no-such-folder`."));
+}
+
+#[test]
+fn serve_serves_an_empty_folder_so_the_studio_can_start_a_story_in_it() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("serve-empty");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let served = Served::start(folder.to_str().unwrap());
+    let (status, body) = served.send("GET", &served.api(""), &[("X-Lonely-Chart", "1")], b"");
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    let list: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(list["total"], 0);
+    assert_eq!(list["creates"], true);
+    let (status, page) = served.get("GET", &format!("/{}/", served.token), &served.host());
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    assert!(page.contains("Start a story in the studio"), "{page}");
 }
 
 #[test]

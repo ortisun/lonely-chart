@@ -315,7 +315,7 @@ function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], pi
     height,
     onOpenChange: () => {},
     onHeightChange: () => {},
-    panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan, sceneOf(plan, scene))?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} initialPicked={picked} />,
+    panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan, sceneOf(plan, scene))?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} onAddScene={() => {}} initialPicked={picked} />,
   };
 }
 
@@ -555,6 +555,7 @@ export function renderShellStates(options: {
         }
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
+        onAddBox={state.code ? () => {} : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={options.assetSets} onPlace={() => {}} onClose={() => {}} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={

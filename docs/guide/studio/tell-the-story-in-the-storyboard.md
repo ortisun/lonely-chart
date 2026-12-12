@@ -167,6 +167,29 @@ it first." A `next` the scene writes gives way to its choices.
 
 ![The studio after Add a choice on Two hosts: the code shows the two choices and the new scene Another way, the storyboard shows Another way in a dashed lane under Down the sender ending with then: Down the sender, and the canvas shows the new scene](../../assets/studio/add-choice-light.jpg)
 
+## Add a scene
+
+Press **Add a scene** at the head of the storyboard. The studio writes a scene right after
+the one on screen, in the same view, with no action yet, and shows it: the storyboard
+chooses its card and the canvas shows where the scene before it ends. In a blank story about
+tea, with First scene on screen:
+
+```text
+Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new.
+```
+
+```yaml
+      - id: scene-2
+        title: Scene 2
+        view: canvas
+        actions: []
+```
+
+A box added now, with **Add a box** or R, is revealed in Scene 2, so a viewer sees it arrive
+there. When the scene on screen writes `next`, as a scene of a choice's way does, the new
+scene takes its `next` over, so the story still returns where it did. One undo takes the
+scene back.
+
 ## Move a scene
 
 1.  **Press End, then Space.** Space picks up the last card, What TCP/IP implements. The
@@ -197,6 +220,7 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 | An amber mark with a triangle | The scene has warnings. They do not stop the story from playing |
 | "This document has no story yet. Add one in the code to see its scenes here." | The plan has no story, or the document does not compile yet. Correct it in the code |
 | "Not added:" and a message of the compiler | The action would add an error to the document, such as a scene written without `actions`, so nothing changed. Add it in the code |
+| "… ends in a choice, so its choices say where it leads. …" | **Add a scene** with a scene that offers a choice on screen. Choose a scene of one of its ways, then add the scene after it |
 | "Not moved:" and a message of the compiler | The move would add an error to the document, so nothing changed. Read the message, and change the order in the code if the scene must move |
 | A drag of a box is refused: "It is moving at this moment." | The moment chosen in **In this scene** falls while a `move` of the box goes on. Choose the moment after it ([Drag a box that a move places](select-and-move-on-the-canvas.md#drag-a-box-that-a-move-places)) |
 
@@ -252,6 +276,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | **Add a scene** puts a scene after the one on screen ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | "Follow the lanes of a choice" ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "Add an action at the moment shown": the buttons of "In this scene" ([the note](../../verification/2026-12-12-adding-an-action.md)). |

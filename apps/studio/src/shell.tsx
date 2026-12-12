@@ -110,6 +110,8 @@ export interface ShellProps {
   readonly storyboard?: StoryboardRegion | undefined;
   /** The asset drawer, once a document is open. */
   readonly drawer?: DrawerRegion | undefined;
+  /** Add a box to the view on screen, from **Add a box** in the top bar, once a document is open. */
+  readonly onAddBox?: (() => void) | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
   readonly scene?: ScenePlace | null | undefined;
   /** The moment of the scene the canvas shows, chosen in the inspector; the end of the scene when absent. */
@@ -171,6 +173,8 @@ export interface SelectionRegion {
   readonly onClipboard?: ((verb: ClipboardVerb, keys: readonly string[], view: string | null) => void) | undefined;
   /** Place an asset dragged from the drawer at a point of the scene. */
   readonly onDropAsset?: CanvasProps["onDropAsset"] | undefined;
+  /** Add a box to the view on screen, from the key R on the canvas. */
+  readonly onAddBox?: CanvasProps["onAddBox"] | undefined;
 }
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -290,6 +294,7 @@ function CanvasSurface({
           {...(selection?.onTextStart ? { onTextStart: selection.onTextStart } : {})}
           {...(selection?.onTextEnd ? { onTextEnd: selection.onTextEnd } : {})}
           {...(selection?.onDropAsset ? { onDropAsset: selection.onDropAsset } : {})}
+          {...(selection?.onAddBox ? { onAddBox: selection.onAddBox } : {})}
         />
       );
     }
@@ -300,7 +305,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, onAddBox, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -345,6 +350,12 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
+        {/* A box needs a canvas to go to, so Add a box is offered only once a scene is on screen. */}
+        {showsDocument && onAddBox && place ? (
+          <Button variant="secondary" onPress={onAddBox}>
+            Add a box
+          </Button>
+        ) : null}
         {showsDocument && drawer ? (
           <span data-drawer-toggle="">
             <ToolButton label="Assets" icon={Shapes} isSelected={drawer.open} onChange={drawer.onOpenChange} aria-controls="studio-drawer" />

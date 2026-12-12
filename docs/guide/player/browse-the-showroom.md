@@ -117,6 +117,9 @@ served" and "Start from a template", where the dialog stands open with the title
 takes an order and the file it names. The showroom draws the picture of each template into
 its card with the renderer and the framing the studio uses. Go to it with `#studio-home`.
 
+The states of the shell with a scene show **Add a box** in the top bar and **Add a scene** at
+the head of the storyboard.
+
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
 
 The tiles after it show each control of the studio's design system, such as the
@@ -275,6 +278,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The states of the shell show **Add a box** and **Add a scene**. |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |
 | 2026-12-12 | The section Assets opens with a canvas drawn with assets, fixture 60, and names each SVG file as a document writes it, such as `shapes.cylinder` ([the note](../../verification/2026-12-12-assets-on-a-canvas.md)). |

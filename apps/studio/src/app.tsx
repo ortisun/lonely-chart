@@ -38,6 +38,7 @@ import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
+import { boxAddition, sceneAddition } from "./adding.ts";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -804,6 +805,71 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [assetSets, placeAsset],
   );
 
+  // Add a box: an entity and its rectangle at the free place nearest the middle of the view on
+  // screen, revealed at the end of the scene and selected, as one step of undo.
+  const addBox = useCallback(
+    (viewGiven: string | null) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return;
+      const shown = placeOf(now, chosen.current);
+      const view = viewGiven ?? (shown ? viewOfScene(now, shown.story, shown.scene) : null);
+      if (!view) {
+        setSpoken("There is no view on screen to add a box to. Add a scene that shows a canvas view first.");
+        return;
+      }
+      void run(async () => {
+        const entitiesWritten = (await editor.locate("model/entities")).start !== null;
+        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten });
+        if ("refused" in made) return { made, outcome: null };
+        return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
+      }).then(async ({ made, outcome }) => {
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        if (!outcome?.applied) {
+          setSpoken(`Not added: ${outcome?.message ?? ""}`);
+          return;
+        }
+        setSpoken(made.done);
+        setMomentSource(null);
+        await showPath(made.path);
+      });
+    },
+    [editor, run, showPath],
+  );
+
+  // Add a scene right after the scene on screen, which the canvas and the storyboard then show.
+  const addScene = useCallback(() => {
+    const now = editor?.getState().plan;
+    if (!editor || !now) return;
+    const shown = placeOf(now, chosen.current);
+    if (!shown) {
+      setSpoken("There is no scene on screen to add a scene after.");
+      return;
+    }
+    void run(async () => {
+      const { start, end } = await editor.locate(`stories/${shown.story}/scenes/${shown.scene}/next`);
+      const written = start && end ? editor.getState().source.slice(start.index, end.index).replace(/^next\s*:\s*/, "").trim() : null;
+      const made = sceneAddition(now, shown.story, shown.scene, written || null);
+      if ("refused" in made) return { made, outcome: null };
+      return { made, outcome: await editor.edit(made.operations, { origin: "storyboard", keepValid: true }) };
+    }).then(async ({ made, outcome }) => {
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      if (!outcome?.applied) {
+        setSpoken(`Not added: ${outcome?.message ?? ""}`);
+        return;
+      }
+      setScene({ story: shown.story, scene: made.name });
+      setMomentSource(null);
+      setSpoken(made.done);
+      await showPath(made.path);
+    });
+  }, [editor, run, showPath]);
+
   // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
   // card moved by the keyboard is one move of the scene, as one step of undo.
   const place = plan ? placeOf(plan, scene) : null;
@@ -996,7 +1062,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                 height: storyboarding.width,
                 onOpenChange: (open) => setStoryboarding((now) => ({ ...now, open })),
                 onHeightChange: (width) => setStoryboarding((now) => ({ ...now, width })),
-                panel: <StoryboardPanel board={board} current={place?.scene ?? null} onChoose={onChooseScene} onReorder={onReorder} onChooseStory={onChooseStory} onSay={setSpoken} />,
+                panel: <StoryboardPanel board={board} current={place?.scene ?? null} onChoose={onChooseScene} onReorder={onReorder} onChooseStory={onChooseStory} onSay={setSpoken} onAddScene={addScene} />,
               }
             : undefined
         }
@@ -1009,9 +1075,10 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               }
             : undefined
         }
+        onAddBox={editor ? () => addBox(null) : undefined}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox } : undefined}
       />
     </>
   );
