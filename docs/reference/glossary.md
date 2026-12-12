@@ -83,6 +83,7 @@ synonyms for them. The entries are in alphabetical order.
 | Showroom | The page that shows everything the product can do, at the root of the development server and as one offline file, `showroom.html`, written by `pnpm showroom`: every golden presentation, every timeline of the gallery, a specimen of every capability of the animation engine, every asset and the colors of both themes. Every creation or correction of what a person sees updates it ([Browse the showroom](../guide/player/browse-the-showroom.md)). |
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
+| Spotlight | The action that points at its targets: they take the focus stroke, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
@@ -101,6 +102,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Spotlight, which dims the shape of what it does not name and keeps its label readable. |
 | 2026-12-11 | Stage of the compiler becomes pass of the compiler, so "stage" names only the stage of a timeline. |
 | 2026-12-11 | Color of the theme. |
 | 2026-12-11 | Frame of a group, group and pan ([design 6](../architecture/designs/06-groups-and-pan.md)). |

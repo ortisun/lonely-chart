@@ -6,7 +6,6 @@ import type { Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
-  SPOTLIGHT_DIM,
   type StateOptions,
   type WorldState,
   lerpRect,
@@ -44,8 +43,14 @@ export interface NodeFrame {
   /** Degrees, clockwise. */
   readonly rotate: number;
   readonly labels: readonly Label[];
-  /** From 0 to 1. A node at 0 is not drawn. */
+  /** From 0 to 1: how far it is revealed and faded. A node at 0 is not drawn. */
   readonly opacity: number;
+  /**
+   * From 0 to 1: how far a spotlight that does not name it dims it. The renderer takes
+   * `SPOTLIGHT_DIM` of the shape's opacity at 1, and draws the label in the muted color of
+   * the theme, so that a dimmed label stays readable.
+   */
+  readonly dimmed: number;
   /** True when a spotlight or a reduced transition points at it. */
   readonly focus: boolean;
   /** A fill, a stroke and a stroke width the document wrote, or null for the theme's. */
@@ -152,6 +157,7 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
     height: lerp(from.height, to.height, p),
     rotate: lerp(from.rotate, to.rotate, p),
     opacity: lerp(from.opacity, to.opacity, p),
+    dimmed: lerp(from.dimmed, to.dimmed, p),
     focus: p < 0.5 ? from.focus : to.focus,
     labels,
   };
@@ -201,6 +207,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       rotate: 0,
       labels: relation.label ? [{ text: relation.label, opacity: 1 }] : [],
       opacity: presence(state, key),
+      dimmed: dimming(state, key),
       focus: focused(state, key),
       fill: null,
       stroke: text(appearance.properties["stroke"]) ?? null,
@@ -228,6 +235,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     rotate: number(properties["rotate"]) ?? 0,
     labels: labelsOf(index, state, appearance),
     opacity: presence(state, key),
+      dimmed: dimming(state, key),
     focus: focused(state, key),
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
@@ -278,6 +286,7 @@ function frameNode(
     rotate: 0,
     labels: [],
     opacity: Math.min(presence(state, key), shown),
+    dimmed: dimming(state, key),
     focus: focused(state, key),
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
@@ -297,12 +306,17 @@ function leaves(index: PlanIndex, view: string, key: string, seen: Set<string> =
   return found;
 }
 
-/** How present a key is: revealed, faded, and dimmed by a spotlight that does not name it. */
+/** How present a key is: revealed and faded. A spotlight dims it apart, by {@link dimming}. */
 function presence(state: WorldState, key: string): number {
   const shown = state.shown[key] ?? 0;
   const faded = state.opacity[key] ?? 1;
+  return shown * faded;
+}
+
+/** How far a spotlight that does not name a key dims it, from 0 to 1. */
+function dimming(state: WorldState, key: string): number {
   const emphasis = state.emphasis[key] ?? 1;
-  return shown * faded * (1 - SPOTLIGHT_DIM * state.dim * (1 - emphasis));
+  return state.dim * (1 - emphasis);
 }
 
 function focused(state: WorldState, key: string): boolean {

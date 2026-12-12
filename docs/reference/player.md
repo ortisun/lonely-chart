@@ -127,7 +127,7 @@ moves the cursor without showing the ring; the ring returns with the next key.
 |---|---|
 | **Enter it** | A click on an entity of the canvas, or Enter on the canvas with the cursor on one. Only a node whose key is an entity can be selected: not a connector, and not an appearance without an entity. The pointer is a hand over what can be selected |
 | **On entering** | The clock stops; the position (story, path, time) does not change. `current.exploring` is the entity |
-| **Canvas** | The view stays the story's when it shows the entity, otherwise the first view of the document that does. In the story's view, what the story shows stays and the selection and its neighbors are added; in another view, the whole view is shown, with the states of components the story has reached. The camera frames the whole view. The selection and its relations are pointed at, the entities at their other ends keep half their emphasis (75% opacity), and the rest is dimmed to 50% |
+| **Canvas** | The view stays the story's when it shows the entity, otherwise the first view of the document that does. In the story's view, what the story shows stays and the selection and its neighbors are added; in another view, the whole view is shown, with the states of components the story has reached. The camera frames the whole view. The selection and its relations are pointed at, the entities at their other ends keep half their emphasis (their shape at 75% opacity), and the rest is dimmed as a spotlight dims it (its shape at 50%, its label in the muted color) |
 | **Panel** | A section labeled "Exploring", first in the side: the title (`h2`, `aria-live="polite"`, focusable), "The story waits at <scene>, <time> s.", the description, "Now: <state text>" for an entity with a component, **Relations** (one button each, or "No relations."), **Seen in** (one button for each view that shows the entity, the current one with `aria-current`), **Return to the story** and **Back** |
 | **Inside** | A relation selects its other end, changing the view when the current one does not show it. A view of **Seen in** shows the entity there. A click on another entity selects it. Each adds a step to the trail. After a button of the panel, the focus moves to the panel's title |
 | **Keys** | Escape returns to the story, Backspace goes back one step of the trail, from anywhere except a field. On the canvas, the arrows move the cursor among the objects of the exploring frame, and Enter selects |
@@ -149,8 +149,11 @@ Each kind of step has its sentence: "Shows …", "Hides …", "Points at …" fo
 "Sets <signal> to <value>." and "Changes to the view <view>." An entity is named by its
 title, a relation as "<source> <label> <target>", such as "TCP/IP transport layer covers
 Transport", and an annotation by its text. A group is named by its text when it has one,
-otherwise by its members' names joined with "and", and its frame is neither in **Shown**
-nor an object of the keyboard cursor, since its members are each in their place.
+otherwise by its members' names in the list of its action, a group inside it read as its
+members in turn and each name once: when the OSI Model reveals the label of the sender and
+the group of its stack, the outline says "Shows Sender, Application, Presentation, Session,
+Transport, Network, Data link, Physical." A group's frame is neither in **Shown** nor an
+object of the keyboard cursor, since its members are each in their place.
 
 ### The messages
 
@@ -320,7 +323,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `PlanVersionError` | `class extends Error` | The error of a plan of another form, with `version` |
 | `Position` | `{ story: string; path: readonly string[]; timeMs: number }` | A place in a story: the scenes taken from the first, and the time in the last |
 | `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera |
-| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order |
+| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
 | `outlineAt` | `(index, position, options?) => Outline` | `{ scene, shown, changes }`: the text of the outline |
 | `objectsAt` | `(index, position, options?) => CanvasObject[]` | The objects the keyboard can reach, in reading order: `{ key, name, text, focus, x, y, width, height }` |
@@ -338,7 +341,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `onlyNext` | `(scene) => string \| undefined` | The scene that follows when the scene offers no choice |
 | `sceneTitle` | `(scene) => string` | The identifier of a scene in words: `down-the-sender` gives "Down the sender" |
 | `ease` | `(easing, progress) => number` | The eased progress of a CSS cubic Bézier curve |
-| `SPOTLIGHT_DIM` | `0.5` | The opacity of what a spotlight does not name |
+| `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none |
 
@@ -553,6 +556,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A spotlight dims a node's shape and turns its label to the muted color: `NodeFrame.dimmed`, and `SPOTLIGHT_DIM` takes from the shape only. The outline reads a group as its members in the list of its action, each name once ([the note](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)). |
 | 2026-12-11 | Groups and pan: the outline says "Pans to …" and names a group by its members, a frame is not an object, and a story's tile lists what it uses. |
 | 2026-12-11 | The gaps of the threat model closed in the player: `scriptText` and `unsafeInScript`, `goldenDocuments` refusing a link, `server.cors` off, and `base-uri` and `form-action` on the three pages. |
 | 2026-12-11 | The offline file and the offline showroom carry the license notice of the product and of every bundled package; the offline file had carried `d3-color` with no notice. |

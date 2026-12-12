@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { type Frame, documentPaint, imageAddress, type Mark, type NodeFrame, type Paint, resolvePaint } from "@lonely-chart/visual-runtime";
+import { type Frame, documentPaint, imageAddress, type Mark, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -339,6 +339,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "fill", "none");
         if (node.shape === "connector") setAttribute(shape, "marker-end", "url(#lc-arrow)");
       }
+      // A spotlight dims the shape of what it does not name, and leaves its label to the
+      // color. Set last, so that the attributes keep one order however the shape was reached.
+      const kept = round(1 - SPOTLIGHT_DIM * node.dimmed);
+      setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
     }
     labels(entry, node, scale);
   }
@@ -367,7 +371,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(element, "y", String(round(connector ? cy - 18 : cy)));
       setAttribute(element, "font-size", String(round(size)));
       setAttribute(element, "font-family", theme.fontFamily);
-      setAttribute(element, "fill", connector ? theme.muted : theme.text);
+      // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
+      // more in both themes; a connector's label is muted already.
+      setAttribute(element, "fill", connector ? theme.muted : paint(mixPaint(theme.text, theme.muted, node.dimmed)));
       setAttribute(element, "opacity", String(round(label.opacity)));
       // Text, never markup.
       if (element.textContent !== label.text) element.textContent = label.text;

@@ -71,8 +71,15 @@ describe("a group", () => {
     }
   });
 
-  test("is read by a screen reader as its members", () => {
-    expect(outlineAt(index, first(2000)).changes[0]).toBe("Shows Transport and Network and Transport and Network.");
+  test("is read by a screen reader as its members, each once, through the groups it holds", () => {
+    // both-hosts holds sender and receiver, which show the same two layers.
+    expect(outlineAt(index, first(2000)).changes[0]).toBe("Shows Transport, Network.");
+  });
+
+  test("is read in the same list as the other targets of its action", () => {
+    const osi = load("osi-model");
+    const hosts = outlineAt(osi, { story: "main", path: ["seven-layers", "two-hosts"], timeMs: 2700 });
+    expect(hosts.changes[1]).toBe("Shows Sender, Application, Presentation, Session, Transport, Network, Data link, Physical.");
   });
 });
 

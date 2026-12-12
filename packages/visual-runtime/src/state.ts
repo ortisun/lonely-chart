@@ -4,8 +4,9 @@ import { clamp01, ease, lerp } from "./easing.ts";
 import { type PlanIndex, type Point, type Rect, keyOf, point } from "./plan.ts";
 
 /**
- * How much of its opacity a spotlight takes from what it does not name. Half keeps a dimmed
- * label at 3.24:1 against its node over the canvas, above the 3:1 that large text needs (WCAG 2.2, 1.4.3).
+ * How much of its opacity a spotlight takes from the shape of what it does not name. The
+ * label is not dimmed by opacity: it turns to the muted color of the theme, which keeps it at
+ * 6.32:1 or more on a dimmed node in the light theme and 7.23:1 in the dark one (WCAG 2.2, 1.4.3).
  */
 export const SPOTLIGHT_DIM = 0.5;
 

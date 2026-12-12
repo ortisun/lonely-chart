@@ -53,15 +53,50 @@ export function nameOf(index: PlanIndex, key: string): string | undefined {
     const written = appearance?.properties["text"];
     if (typeof written === "string" && written !== "") return written;
     // A group is read as its members, which is what a viewer sees of it.
-    const members = index.members(view, key).map((member) => nameOf(index, member));
-    if (members.length > 0 && members.every((name) => name !== undefined)) return members.join(" and ");
-    return undefined;
+    const members = memberNames(index, key);
+    return members.length > 0 ? members.join(", ") : undefined;
   }
   return undefined;
 }
 
+/**
+ * The members of `key` when it is a group without a text of its own, read as a viewer sees
+ * it; `undefined` for anything else.
+ */
+function groupMembers(index: PlanIndex, key: string): string[] | undefined {
+  const slash = key.indexOf("/");
+  if (slash <= 0) return undefined;
+  const view = key.slice(0, slash);
+  const written = index.appearance(view, key.slice(slash + 1))?.properties["text"];
+  if (typeof written === "string" && written !== "") return undefined;
+  const members = index.members(view, key);
+  return members.length > 0 ? members : undefined;
+}
+
+/**
+ * The names of a group's members, a group inside it read as its members in turn, each name
+ * once; empty when a member has no name to read.
+ */
+function memberNames(index: PlanIndex, key: string, seen = new Set<string>()): string[] {
+  if (seen.has(key)) return [];
+  seen.add(key);
+  const found: string[] = [];
+  for (const member of groupMembers(index, key) ?? []) {
+    const named = groupMembers(index, member) ? memberNames(index, member, seen) : [nameOf(index, member)];
+    if (named.length === 0 || named.some((name) => name === undefined)) return [];
+    found.push(...(named as string[]));
+  }
+  return [...new Set(found)];
+}
+
 function names(index: PlanIndex, targets: readonly string[], view: string | null): string {
-  const found = targets.map((target) => nameOf(index, index.resolve(target, view)) ?? target);
+  // A group in a list is read as its members in the same list, so a member that two groups
+  // share is named once.
+  const found = targets.flatMap((target) => {
+    const key = index.resolve(target, view);
+    const members = groupMembers(index, key) ? memberNames(index, key) : [];
+    return members.length > 0 ? members : [nameOf(index, key) ?? target];
+  });
   return [...new Set(found)].join(", ");
 }
 

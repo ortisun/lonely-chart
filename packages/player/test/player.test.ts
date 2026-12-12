@@ -317,7 +317,7 @@ describe("the player", () => {
     expect(panel.textContent).toContain("Delivery from one program to another");
     expect(panel.textContent).toContain("The story waits at Down the sender, 2.1 s.");
     expect(status?.textContent).toBe("Transport, selected, in the view Hosts. 1 relation. Escape returns to the story.");
-    expect(canvas.querySelector('[data-key="network"]')?.getAttribute("opacity")).toBe("0.5");
+    expect(canvas.querySelector('[data-key="network"] > rect')?.getAttribute("opacity")).toBe("0.5");
     const views = () => [...panel.querySelectorAll<HTMLButtonElement>(".lc-explore-list button")].slice(1);
     expect(views().map((button) => button.textContent)).toEqual(["Stack", "Hosts", "Models"]);
     expect(views()[1]?.getAttribute("aria-current")).toBe("true");

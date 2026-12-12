@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-11 | [The spotlight keeps its labels readable](2026-12-11-the-spotlight-keeps-its-labels-readable.md) | A spotlight dims the shape and turns the label to the muted color: every label of the OSI Model at 6.05:1 or more in light and 7.23:1 in dark, none left out of the check |
 | 2026-12-11 | [The escape on a character boundary](2026-12-11-the-escape-on-a-character-boundary.md) | An escape cut by a character of several bytes made the parser panic, and is `LCL-P016` now; eight seeds give 1.6 million mutants with no failure |
 | 2026-12-11 | [Groups and pan](2026-12-11-groups-and-pan.md) | Six new fixtures give their diagnostics; a pan with the duration and easing of a move keeps the camera on the moving target to 1.1 × 10⁻¹³ units at its scale; a frame of the OSI Model takes a median of 0.02 ms; the fuzzer found a panic of the parser that `develop` already had |
 | 2026-12-11 | [The offline showroom](2026-12-11-the-offline-showroom.md) | The file paints in 152 to 192 ms and loads in 269 to 394 ms in Chrome; a recorded tile plays at 9.2 ms between frames at the 95th percentile; recording one tile per task brings the longest freeze of a walk down the page from 309 to 201 ms |

@@ -43,6 +43,7 @@ enters it when the tool is run.
 
 ## 2026-12-11
 
+*   **Asked.** [The dimmed labels and the scene titles are decided](briefs/2026-12-11-the-dimmed-labels-and-the-scene-titles-are-decided.md)
 *   **Asked.** [The owner accepts decision record 10](briefs/2026-12-11-the-owner-accepts-decision-record-10.md)
 *   **Asked.** [The owner asks for a showroom](briefs/2026-12-11-the-owner-asks-for-a-showroom.md)
 *   **Asked.** [The owner asks for an animation engine after Manim](briefs/2026-12-11-the-owner-asks-for-an-animation-engine-after-manim.md)
@@ -88,6 +89,7 @@ enters it when the tool is run.
 *   **Measured.** [The schema stage on the fixtures and on 1,000 entities](../verification/2026-12-11-the-schema-stage.md)
 *   **Measured.** [The semantic stage on the fixtures](../verification/2026-12-11-the-semantic-stage.md)
 *   **Measured.** [The slow drags: the tail after a series of compilations is other work on the machine, not V8 warming or memory](../verification/2026-12-11-the-slow-drags.md)
+*   **Measured.** [The spotlight keeps its labels readable: every label of the OSI Model at 6.05:1 or more, the context behind a spotlight included](../verification/2026-12-11-the-spotlight-keeps-its-labels-readable.md)
 *   **Measured.** [The WebAssembly spike: the compiler in the browser's engine](../verification/2026-12-11-the-webassembly-spike.md)
 *   **Measured.** [The written plan against its schema, its size and its time](../verification/2026-12-11-the-written-plan.md)
 *   **Measured.** [Transactions on the fixtures, and a drag at 1,000 entities in WebAssembly](../verification/2026-12-11-transactions.md)
