@@ -103,12 +103,16 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     drag of its frame moves its members. A handle follows the same rule for the size: it
     writes `size`, and `at` when the left or the top side moves; the round handle writes
     `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. What a drag
-    cannot honestly
-    change is
-    refused with its reason, never moved for show: a connector, which follows its boxes; a
-    part of a view drawn from a Mermaid file; a box a `move` of the scene places, whose
-    place is that move's `to`; and a place written as an expression
+    cannot honestly change is refused with its reason, never moved for show: a connector,
+    which follows its boxes; a part of a view drawn from a Mermaid file; a box a `move` of
+    the scene places, whose place is that move's `to`; and a place written as an expression
     (`apps/studio/src/move.ts`).
+*   **The canvas never leaves the document broken, and the compiler says what broken is.**
+    Delete removes a drawing, the appearances and the connectors that would join nothing,
+    never a fact of the model. It does not guess which references would break: it applies
+    the removal with the editor's `keepValid`, which undoes an edit that adds an error and
+    gives the compiler's message, so the canvas and the compiler can never disagree on what
+    is whole (`apps/studio/src/delete.ts`).
 
     ```mermaid
     flowchart LR
@@ -161,8 +165,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
-*   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes and turns;
-    deleting, snapping and guides, connecting and the other tools, then the inspector, the storyboard
+*   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns and
+    deletes; duplicating, snapping and guides, connecting and the other tools, then the inspector, the storyboard
     and the asset drawer, are the next build steps of design 10.
 
 ## Related pages
@@ -178,6 +182,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The rule that the canvas never leaves the document broken, with `keepValid` |
 | 2026-12-12 | The round handle writes `rotate`, and removes it at 0 degrees |
 | 2026-12-12 | A handle writes the size by the same rule as a drag, and is drawn only where it can resize |
 | 2026-12-12 | A drag of the frame of a group moves its members |

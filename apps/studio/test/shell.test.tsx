@@ -505,6 +505,65 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
+  test("Delete removes the box selected with its connector, as one step of undo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    await nudge("Delete");
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).not.toContain("{entity: receiver, shape: rectangle");
+    expect(text).not.toContain("{relation: sends-to, connector: straight}");
+    expect(text).toContain("- id: receiver");
+    expect(said()).toBe("Deleted Receiver and its connector.");
+    expect(host.querySelector("[data-key='receiver']")).toBeNull();
+    expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(0);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("Delete refuses what would break the document, with the compiler's reason, and changes nothing", async () => {
+    vi.useFakeTimers();
+    const grouped = [
+      "lcl: 1.0",
+      "document: {id: grouped, title: Grouped, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: pair, members: [a, b], shape: rectangle}",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "      - {id: b, shape: rectangle, at: [100, 300], size: [200, 100], text: B}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See the pair.}",
+      "    scenes:",
+      "      - id: only",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - reveal: [pair, a, b]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: grouped }).fetcher);
+    await settle();
+    await press("v/a", 0, 0);
+    await settle();
+    await nudge("Backspace");
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(grouped);
+    expect(said()).toMatch(/^Not deleted: /);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

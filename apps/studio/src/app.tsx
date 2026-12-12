@@ -18,6 +18,7 @@ import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
 import type { MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan } from "./move.ts";
+import { deletion, spokenDeletion } from "./delete.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
@@ -334,6 +335,24 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     [editor, run],
   );
 
+  // Delete removes what is selected, with the connectors that join a box, unless the document
+  // would break: the compiler's error then says why, and nothing changes.
+  const onDelete = useCallback(
+    (keys: readonly string[], view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const done = deletion(plan, view, keys);
+      if ("refused" in done) {
+        setSpoken(done.refused);
+        return;
+      }
+      void run(() => editor.edit(done.operations, { origin: "canvas", keepValid: true, selectionAfter: [] })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenDeletion(done) : `Not deleted: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
+
   const plan: Plan | null = surface.kind === "document" ? surface.plan : null;
   const outlined = useMemo(() => (plan ? selected.flatMap((path) => keysOf(plan, path)) : []), [plan, selected]);
   // The handles show on one box selected, each kind only when it can act: a control that
@@ -394,7 +413,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             : undefined
         }
         onShowProblem={editor ? showProblem : undefined}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete } : undefined}
       />
     </>
   );
