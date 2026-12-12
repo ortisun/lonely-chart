@@ -17,6 +17,12 @@ import {
 /** The size of an appearance that names none, in scene units. */
 export const DEFAULT_SIZE: Point = [200, 80];
 
+/**
+ * How far the frame of a group stands from its members, in scene units. A token of the theme
+ * may take its place once themes carry the spacing of the canvas (design 6, question 3).
+ */
+export const FRAME_PADDING = 20;
+
 /** One line of text of a node, with its own opacity so that two states can crossfade. */
 export interface Label {
   readonly text: string;
@@ -26,7 +32,8 @@ export interface Label {
 /** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
 export interface NodeFrame {
   readonly key: string;
-  readonly shape: "rectangle" | "ellipse" | "text" | "line" | "connector";
+  /** A `frame` is the rectangle drawn around the members of a group. */
+  readonly shape: "rectangle" | "ellipse" | "text" | "line" | "connector" | "frame";
   /** The corner of the node, in scene units. */
   readonly x: number;
   readonly y: number;
@@ -156,13 +163,24 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
   const view = index.view(viewId);
   if (!view) return nodes;
   const relations: Appearance[] = [];
+  const shapes = new Map<string, NodeFrame>();
   for (const appearance of view.appearances) {
-    if (appearance.relation && !appearance.entity) {
-      relations.push(appearance);
-      continue;
-    }
+    if (appearance.members || (appearance.relation && !appearance.entity)) continue;
     const key = keyOf(view.id, appearance);
-    nodes.set(key, shapeNode(index, state, view.id, key, appearance));
+    shapes.set(key, shapeNode(index, state, view.id, key, appearance));
+  }
+  // Every node is drawn at its place in the list of appearances: a frame under the members
+  // written after it, over the ones written before (design 6, section 8, change d).
+  for (const appearance of view.appearances) {
+    const key = keyOf(view.id, appearance);
+    if (appearance.members) {
+      const frame = frameNode(index, state, view.id, key, appearance, shapes);
+      if (frame) nodes.set(key, frame);
+    } else if (appearance.relation && !appearance.entity) {
+      relations.push(appearance);
+    } else {
+      nodes.set(key, shapes.get(key) as NodeFrame);
+    }
   }
   // A connector is drawn after the shapes it joins, between their places in this frame.
   for (const appearance of relations) {
@@ -215,6 +233,68 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
   };
+}
+
+/**
+ * The frame of a group that has a shape: a rectangle around the bounds of its members, through
+ * the groups it holds, where they are in this frame. A group without a shape draws nothing. The
+ * frame is never drawn while every member is hidden, as a connector is not drawn while an end
+ * is hidden.
+ */
+function frameNode(
+  index: PlanIndex,
+  state: WorldState,
+  view: string,
+  key: string,
+  appearance: Appearance,
+  shapes: ReadonlyMap<string, NodeFrame>,
+): NodeFrame | undefined {
+  if (text(appearance.properties["shape"]) === undefined) return undefined;
+  const members = leaves(index, view, key);
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  let shown = 0;
+  for (const member of members) {
+    const node = shapes.get(member);
+    if (!node) continue;
+    left = Math.min(left, node.x);
+    top = Math.min(top, node.y);
+    right = Math.max(right, node.x + node.width);
+    bottom = Math.max(bottom, node.y + node.height);
+    shown = Math.max(shown, state.shown[member] ?? 0);
+  }
+  if (!Number.isFinite(left)) return undefined;
+  const properties = appearance.properties;
+  return {
+    key,
+    shape: "frame",
+    x: left - FRAME_PADDING,
+    y: top - FRAME_PADDING,
+    width: right - left + 2 * FRAME_PADDING,
+    height: bottom - top + 2 * FRAME_PADDING,
+    points: [],
+    rotate: 0,
+    labels: [],
+    opacity: Math.min(presence(state, key), shown),
+    focus: focused(state, key),
+    fill: text(properties["fill"]) ?? null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+  };
+}
+
+/** The members of a group that are not groups, through the groups it holds, each once. */
+function leaves(index: PlanIndex, view: string, key: string, seen: Set<string> = new Set()): string[] {
+  const found: string[] = [];
+  for (const member of index.members(view, key)) {
+    if (seen.has(member)) continue;
+    seen.add(member);
+    const inner = index.members(view, member);
+    found.push(...(inner.length > 0 ? leaves(index, view, member, seen) : [member]));
+  }
+  return found;
 }
 
 /** How present a key is: revealed, faded, and dimmed by a spotlight that does not name it. */

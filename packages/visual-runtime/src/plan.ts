@@ -127,6 +127,17 @@ export class PlanIndex {
     return reference;
   }
 
+  /**
+   * The keys of the members of a group of a view, in the order written, or none when the key
+   * is not a group of that view (design 6).
+   */
+  members(view: string | null | undefined, key: string): string[] {
+    const found = this.view(view);
+    const group = found?.appearances.find((appearance) => keyOf(found.id, appearance) === key);
+    if (!found || !group?.members) return [];
+    return group.members.map((member) => this.resolve(member, found.id));
+  }
+
   /** The text an entity shows in a state of its component. */
   stateText(entity: string, state: string): string {
     const component = this.component(this.entity(entity)?.component);

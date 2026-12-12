@@ -44,7 +44,8 @@ export function objectsIn(index: PlanIndex, state: WorldState): CanvasObject[] {
   const frame = compose(index, state);
   const objects: CanvasObject[] = [];
   for (const node of frame.nodes) {
-    if (node.shape === "connector" || node.shape === "line") continue;
+    // A frame is the boundary of a group, whose members are objects of their own.
+    if (node.shape === "connector" || node.shape === "line" || node.shape === "frame") continue;
     const present = (state.shown[node.key] ?? 0) * (state.opacity[node.key] ?? 1);
     if (present < 0.5) continue;
     const label = [...node.labels].reverse().find((item) => item.opacity >= 0.5)?.text ?? null;
