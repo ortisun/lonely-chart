@@ -1,17 +1,17 @@
 ---
-title: "Select, move, resize, turn and delete on the canvas"
+title: "Select, move, resize, turn, delete and copy on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas with the pointer or Tab, drag or nudge them, resize or turn one with its handles, delete them, see the code follow, undo, and read why a change is refused."
+summary: "Select boxes on the studio's canvas, drag or nudge them, resize or turn one with its handles, delete, copy, paste or duplicate them, see the code follow, and undo."
 ---
 
-# Select, move, resize, turn and delete on the canvas
+# Select, move, resize, turn, delete and copy on the canvas
 
 The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
-resize them, turn them and delete them, and the code beside it changes to say where they now
-stand, how large they are, at what angle, and which are gone. This page moves, resizes,
-turns and deletes layers of the OSI Model with the pointer and with the
+resize them, turn them, delete them and copy them, and the code beside it changes to say
+where they now stand, how large they are, at what angle, which are gone and which are new.
+This page moves, resizes, turns, deletes and copies layers of the OSI Model with the pointer and with the
 keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
 open, with its code shown.
@@ -140,6 +140,30 @@ When removing would break the document, nothing goes, and the status line gives 
 compiler's reason after "Not deleted:". A box that a group lists in its `members` is the
 usual case: remove it from `members` in the code first, or delete the group's frame.
 
+## Duplicate, copy and paste
+
+With boxes selected and the canvas focused, press **Ctrl D**, or **Cmd D** on a Mac, to
+duplicate them 20 units right and down. **Ctrl C** copies them and **Ctrl V** pastes the
+copy, each paste 20 units further than the one before; **Ctrl X** cuts. The copy is
+selected, and the code shows its text.
+
+A view draws one box for one thing of the model, so a duplicate is a new thing like the
+first: its entity is copied with a fresh id and the same title. Pasting into a view that does
+not show the thing yet shows the same thing there instead, so a cut and a paste carry a box
+to another view. The copy is revealed at the end of the scene, since a scene shows only what
+it reveals.
+
+In this run, duplicating **4 Transport** added three lines: an entity, its box at
+`[780, 510]`, and a reveal at the end of the first scene. The status line said "Duplicated
+Transport as transport-2." The top bar showed one warning,
+[`LCL-D004`](../../reference/diagnostics.md#lcl-d004-a-scene-shows-too-many-new-things), because the first scene now reveals
+eight things, one more than a viewer takes in at once:
+
+![The studio after Ctrl D on 4 Transport: a copy stands 20 units right and down of it, selected with its handles; line 52 of the code, highlighted, reads entity: transport-2 at [780, 510]](../../assets/studio/duplicate-light.jpg)
+
+Ctrl C then copied the copy, the system's clipboard held its line, and Ctrl V added
+`transport-3` 20 units further. Two Ctrl Z gave back the golden file byte for byte.
+
 ## Undo a move
 
 A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
@@ -164,8 +188,8 @@ compiler's reason, and the code is unchanged.
 
 ## Limits
 
-*   **No duplicating, copy and paste, snapping or guides yet.** Those, the grid of 20 units
-    and the guides to other boxes arrive with the next branches of the canvas tools
+*   **No grouping, connecting, snapping or guides yet.** Those, the grid of 20 units and the
+    guides to other boxes arrive with the next branches of the canvas tools
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
 *   **The end of one scene.** The canvas shows the end of the first scene, and a move places
     a box in its view, for every scene that shows that view.
@@ -200,6 +224,7 @@ turn took 0.20 milliseconds (median of 30)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Duplicate, copy and paste, from a run in Chrome |
 | 2026-12-12 | Delete what is selected, from a run in Chrome |
 | 2026-12-12 | Turn with the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | Resize with the handles; the page is titled Select, move and resize on the canvas ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |
