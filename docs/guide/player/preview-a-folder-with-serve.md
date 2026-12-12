@@ -131,7 +131,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | What you see | Why, and what to do |
 |---|---|
-| ``There is no `.lcl` file in `<path>`. Give a document, or a folder that holds one.`` and the status 2 | The path holds no document. Give the folder of your documents |
+| ``There is no file or folder `<path>`. Check the path.`` and the status 2 | The path does not exist. Give the folder of your documents; an empty folder is served, and the studio's home page starts a story in it |
 | ``The server cannot listen on 127.0.0.1:4747: … Choose another port with `--port`.`` and the status 2 | Another program uses the port, often a second `serve`. Stop it, or give `--port` |
 | `There is nothing at this address.` in the browser | The address is not the one printed by this run: the secret changes each time the server starts. Copy the address again |
 | The page shows the old version of a document | Reload it: a page is compiled when it is asked for |
@@ -156,6 +156,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A folder with no document is served, for the studio's home page. |
 | 2026-12-12 | `serve` prints the address of the studio's home page, and its list links to it. |
 | 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The read of a document gives `texts` and `version` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |

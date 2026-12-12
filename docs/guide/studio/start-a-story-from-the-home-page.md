@@ -32,7 +32,8 @@ The diagram shows the loop: the home page, the dialog, the file, the studio, and
 
 ## Open the home page
 
-1.  Serve a folder you can write in, here a folder that holds the OSI Model:
+1.  Serve a folder you can write in, here a folder that holds the OSI Model. An empty
+    folder is served too, and the page then starts the first story in it:
 
     ```console
     $ lonely-chart serve stories
@@ -144,4 +145,5 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |
 | 2026-12-12 | Written, with the home page ([the note](../../verification/2026-12-12-the-home-page.md)). |
