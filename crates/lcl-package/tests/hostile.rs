@@ -737,6 +737,22 @@ fn a_story_carries_its_own_library_and_another_text_of_it_is_refused() {
         &Frame::default(),
     );
     assert_refused(&crafted, "LCL-R026", "another text than the bundle holds");
+    // The right text, locked at a version the file does not hold.
+    let crafted = craft(
+        &[
+            entry(
+                MANIFEST,
+                manifest
+                    .replace(&"0".repeat(64), &sha256(OWN_LIBRARY.as_bytes()))
+                    .replace("resolved: 0.1.0", "resolved: 9.9.9")
+                    .as_bytes(),
+            ),
+            entry("document.lcl", OWN_DOCUMENT.as_bytes()),
+            entry(OWN_PATH, OWN_LIBRARY.as_bytes()),
+        ],
+        &Frame::default(),
+    );
+    assert_refused(&crafted, "LCL-R026", "at version 9.9.9");
 
     // A library at a path its document does not import, or of a name that is not one.
     let codes = |path: &str| -> Vec<&'static str> {

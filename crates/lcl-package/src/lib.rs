@@ -964,19 +964,35 @@ fn against_document(
     }
     for lock in imports {
         let Some(library) = lcl::library::find(&lock.library) else {
-            // A library of the author's own travels in the bundle: the lock is its text.
-            if let Some(bytes) = files.get(&lcl::library::path_of(&lock.library))
-                && sha256(bytes) != lock.sha256
-            {
-                refusals.push(Refusal::error(
-                    "LCL-R026",
-                    Some(MANIFEST),
-                    format!(
-                        "The manifest locks the library `{}` to another text than the bundle holds at `{}`.",
-                        lock.library,
-                        lcl::library::path_of(&lock.library)
-                    ),
-                ));
+            // A library of the author's own travels in the bundle: the lock is its text, and
+            // the version that text holds.
+            if let Some(bytes) = files.get(&lcl::library::path_of(&lock.library)) {
+                let held = lcl::library::Own {
+                    name: lock.library.clone(),
+                    source: String::from_utf8_lossy(bytes).into_owned(),
+                }
+                .version()
+                .unwrap_or_default();
+                if sha256(bytes) != lock.sha256 {
+                    refusals.push(Refusal::error(
+                        "LCL-R026",
+                        Some(MANIFEST),
+                        format!(
+                            "The manifest locks the library `{}` to another text than the bundle holds at `{}`.",
+                            lock.library,
+                            lcl::library::path_of(&lock.library)
+                        ),
+                    ));
+                } else if held != lock.resolved {
+                    refusals.push(Refusal::error(
+                        "LCL-R026",
+                        Some(MANIFEST),
+                        format!(
+                            "The manifest locks the library `{}` at version {}, and the file the bundle holds is at version {held}.",
+                            lock.library, lock.resolved
+                        ),
+                    ));
+                }
             }
             // The compiler reports a library it does not hold, at the import.
             continue;
