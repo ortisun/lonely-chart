@@ -12,6 +12,7 @@ import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
 import { goldenStories } from "../src/golden-stories.ts";
 import { scriptText } from "../src/offline.ts";
 import { showroomFile } from "../src/showroom/file.ts";
+import { studioControls } from "../src/studio-controls.ts";
 
 const player = resolve(import.meta.dirname, "..");
 const repository = resolve(player, "../..");
@@ -21,7 +22,7 @@ const output = await build({
   root: player,
   configFile: false,
   logLevel: "silent",
-  plugins: [goldenStories(repository)],
+  plugins: [goldenStories(repository), studioControls(repository)],
   build: {
     write: false,
     modulePreload: false,

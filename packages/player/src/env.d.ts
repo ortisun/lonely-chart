@@ -12,3 +12,9 @@ declare module "virtual:golden-stories" {
   /** The fixtures of `tests/fixtures/valid/` that the showroom shows laid out, compiled with the stories. */
   export const LAYOUTS: ReadonlyArray<Compiled>;
 }
+
+declare module "virtual:studio-controls" {
+  import type { RenderedSpecimen } from "@lonely-chart/design-system/specimens";
+  /** Every control of the design system, with the markup of each state, rendered when the page was built. */
+  export const CONTROLS: ReadonlyArray<RenderedSpecimen>;
+}
