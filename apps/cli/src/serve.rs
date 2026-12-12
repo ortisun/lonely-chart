@@ -2,11 +2,12 @@
 //!
 //! The server answers only on `127.0.0.1`, only to a `Host` of `127.0.0.1` or `localhost`
 //! with its port, and only under a secret token made for the session, so that a web page open
-//! in the same browser can neither reach it by DNS rebinding nor guess its addresses. It only
-//! reads: it compiles a document when its page is asked for, and writes nothing.
+//! in the same browser can neither reach it by DNS rebinding nor guess its addresses. It
+//! compiles a document when its page is asked for. It writes in one way only, the documents
+//! of its folder saved by the studio, through the checks of [`crate::api`].
 //!
-//! The answer to a request is a pure function of the request and the folder, [`answer`], so
-//! that the routing rules are tested without a socket.
+//! The answer to a request is a function of the request and the folder, [`answer`], so that
+//! the routing rules are tested without a socket.
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -39,6 +40,30 @@ const PAGE_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; base-u
 /// The policy sent with a document's page, added to the one the page carries: no other site
 /// may frame it.
 const PLAYER_POLICY: &str = "frame-ancestors 'none'";
+
+/// The body of a request, read up to the limit of a document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Body<'a> {
+    /// The bytes, at most 8 MiB.
+    Bytes(&'a [u8]),
+    /// More than 8 MiB were sent or announced, and the rest was not read.
+    TooLarge,
+}
+
+/// What the server reads of a request.
+#[derive(Clone, Copy, Debug)]
+pub struct Request<'a> {
+    pub method: &'a str,
+    pub url: &'a str,
+    pub host: Option<&'a str>,
+    pub origin: Option<&'a str>,
+    /// The header `X-Lonely-Chart`, which the studio sends.
+    pub marker: Option<&'a str>,
+    pub content_type: Option<&'a str>,
+    pub if_match: Option<&'a str>,
+    pub if_none_match: Option<&'a str>,
+    pub body: Body<'a>,
+}
 
 /// What the server knows of its session.
 pub struct Session {
@@ -98,14 +123,57 @@ pub fn serve(path: &Path, port: u16) -> ExitCode {
     );
     let _ = out.flush();
     drop(out);
-    for request in server.incoming_requests() {
-        let host = request
-            .headers()
-            .iter()
-            .find(|header| header.field.equiv("Host"))
-            .map(|header| header.value.as_str().to_owned());
+    for mut request in server.incoming_requests() {
+        let header = |name: &'static str| {
+            request
+                .headers()
+                .iter()
+                .find(|header| header.field.equiv(name))
+                .map(|header| header.value.as_str().to_owned())
+        };
+        let (host, origin, marker) = (
+            header("Host"),
+            header("Origin"),
+            header(crate::api::STUDIO_HEADER),
+        );
+        let (content_type, if_match, if_none_match) = (
+            header("Content-Type"),
+            header("If-Match"),
+            header("If-None-Match"),
+        );
         let method = request.method().as_str().to_owned();
-        let reply = answer(&session, &method, request.url(), host.as_deref());
+        let url = request.url().to_owned();
+        let limit = lcl::syntax::MAX_FILE_BYTES;
+        let mut bytes = Vec::new();
+        // A body announced past the limit is not read; one that runs past it is cut.
+        let announced = request.body_length().unwrap_or(0);
+        let too_large = announced > limit || {
+            use std::io::Read as _;
+            let _ = request
+                .as_reader()
+                .take(limit as u64 + 1)
+                .read_to_end(&mut bytes);
+            bytes.len() > limit
+        };
+        let body = if too_large {
+            Body::TooLarge
+        } else {
+            Body::Bytes(&bytes)
+        };
+        let reply = answer(
+            &session,
+            &Request {
+                method: &method,
+                url: &url,
+                host: host.as_deref(),
+                origin: origin.as_deref(),
+                marker: marker.as_deref(),
+                content_type: content_type.as_deref(),
+                if_match: if_match.as_deref(),
+                if_none_match: if_none_match.as_deref(),
+                body,
+            },
+        );
         // A browser that went away is not an error of the server.
         let _ = request.respond(response(reply));
     }
@@ -142,12 +210,13 @@ fn token() -> Result<String, getrandom::Error> {
 
 /// The answer to one request.
 ///
-/// A `Host` other than `127.0.0.1:<port>` or `localhost:<port>` is refused with 421, a method
-/// other than `GET` or `HEAD` with 405, and an address outside the token with 404. Under the
-/// token, `/` lists the documents and `/play/<path>` plays one. A path is looked up among the
-/// documents the folder holds, never joined to the folder, so no address reaches another
-/// file.
-pub fn answer(session: &Session, method: &str, url: &str, host: Option<&str>) -> Reply {
+/// A `Host` other than `127.0.0.1:<port>` or `localhost:<port>` is refused with 421, and an
+/// address outside the token with 404. Under the token, `/` lists the documents and
+/// `/play/<path>` plays one, for `GET` and `HEAD` only, and `/api/documents/<path>` reads and
+/// writes one by the rules of [`crate::api`]. A path is looked up among the documents the
+/// folder holds, never joined to the folder, so no address reaches another file.
+pub fn answer(session: &Session, request: &Request) -> Reply {
+    let (method, url, host) = (request.method, request.url, request.host);
     let allowed = [
         format!("127.0.0.1:{}", session.port),
         format!("localhost:{}", session.port),
@@ -158,9 +227,6 @@ pub fn answer(session: &Session, method: &str, url: &str, host: Option<&str>) ->
             "This server answers only at 127.0.0.1 or localhost, with its port.",
         );
     }
-    if method != "GET" && method != "HEAD" {
-        return text(405, "This server only reads.");
-    }
     let path = url.split(['?', '#']).next().unwrap_or("");
     let Some(rest) = path
         .strip_prefix('/')
@@ -168,6 +234,18 @@ pub fn answer(session: &Session, method: &str, url: &str, host: Option<&str>) ->
     else {
         return not_found();
     };
+    if let Some(wanted) = rest.strip_prefix("/api/documents/") {
+        return match decode(wanted) {
+            Some(wanted) => crate::api::answer(session, request, &wanted),
+            None => not_found(),
+        };
+    }
+    if method != "GET" && method != "HEAD" {
+        return text(
+            405,
+            "These pages are only read; the studio writes a document through its own address.",
+        );
+    }
     if rest.is_empty() {
         return Reply {
             status: 308,
@@ -187,7 +265,7 @@ pub fn answer(session: &Session, method: &str, url: &str, host: Option<&str>) ->
     not_found()
 }
 
-fn text(status: u16, body: &str) -> Reply {
+pub(crate) fn text(status: u16, body: &str) -> Reply {
     Reply {
         status,
         content_type: "text/plain; charset=utf-8",
@@ -197,7 +275,7 @@ fn text(status: u16, body: &str) -> Reply {
     }
 }
 
-fn not_found() -> Reply {
+pub(crate) fn not_found() -> Reply {
     text(404, "There is nothing at this address.")
 }
 
@@ -212,7 +290,7 @@ fn page(status: u16, body: String) -> Reply {
 }
 
 /// The folder that relative paths start from: the folder given, or the folder of a file.
-fn base(path: &Path) -> PathBuf {
+pub(crate) fn base(path: &Path) -> PathBuf {
     if path.is_dir() {
         path.to_path_buf()
     } else {
@@ -224,7 +302,7 @@ fn base(path: &Path) -> PathBuf {
 }
 
 /// Each document of the session with its path from the base, written with `/`.
-fn documents(session: &Session) -> Vec<(String, PathBuf)> {
+pub(crate) fn documents(session: &Session) -> Vec<(String, PathBuf)> {
     let base = base(&session.path);
     crate::documents(&session.path)
         .unwrap_or_default()
@@ -471,6 +549,21 @@ fn decode(path: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// A request with a method, an address and a `Host`, and nothing else.
+    const fn request<'a>(method: &'a str, url: &'a str, host: Option<&'a str>) -> Request<'a> {
+        Request {
+            method,
+            url,
+            host,
+            origin: None,
+            marker: None,
+            content_type: None,
+            if_match: None,
+            if_none_match: None,
+            body: Body::Bytes(&[]),
+        }
+    }
+
     fn session() -> Session {
         Session {
             path: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples"),
@@ -486,9 +579,7 @@ mod tests {
     fn the_list_names_each_document_by_its_title_and_path() {
         let reply = answer(
             &session(),
-            "GET",
-            "/0123456789abcdef0123456789abcdef/",
-            HOST,
+            &request("GET", "/0123456789abcdef0123456789abcdef/", HOST),
         );
         assert_eq!(reply.status, 200);
         assert!(reply.body.contains(
@@ -503,7 +594,7 @@ mod tests {
 
     #[test]
     fn a_document_plays_in_the_page_of_the_offline_file() {
-        let reply = answer(&session(), "GET", OSI, Some("localhost:4747"));
+        let reply = answer(&session(), &request("GET", OSI, Some("localhost:4747")));
         assert_eq!(reply.status, 200);
         assert!(
             reply
@@ -526,14 +617,18 @@ mod tests {
             Some("127.0.0.1:80"),
             Some("127.0.0.1"),
         ] {
-            assert_eq!(answer(&session(), "GET", OSI, host).status, 421, "{host:?}");
+            assert_eq!(
+                answer(&session(), &request("GET", OSI, host)).status,
+                421,
+                "{host:?}"
+            );
         }
     }
 
     #[test]
     fn only_reading_is_answered() {
-        assert_eq!(answer(&session(), "POST", OSI, HOST).status, 405);
-        assert_eq!(answer(&session(), "HEAD", OSI, HOST).status, 200);
+        assert_eq!(answer(&session(), &request("POST", OSI, HOST)).status, 405);
+        assert_eq!(answer(&session(), &request("HEAD", OSI, HOST)).status, 200);
     }
 
     #[test]
@@ -549,13 +644,20 @@ mod tests {
             "/0123456789abcdef0123456789abcdef/play/%zz",
             "/0123456789abcdef0123456789abcdef/other",
         ] {
-            assert_eq!(answer(&session(), "GET", url, HOST).status, 404, "{url}");
+            assert_eq!(
+                answer(&session(), &request("GET", url, HOST)).status,
+                404,
+                "{url}"
+            );
         }
     }
 
     #[test]
     fn the_token_without_its_slash_leads_to_the_list() {
-        let reply = answer(&session(), "GET", "/0123456789abcdef0123456789abcdef", HOST);
+        let reply = answer(
+            &session(),
+            &request("GET", "/0123456789abcdef0123456789abcdef", HOST),
+        );
         assert_eq!(reply.status, 308);
         assert_eq!(
             reply.location.as_deref(),

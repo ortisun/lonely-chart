@@ -273,3 +273,11 @@ Each is one branch, with its test or fixture first.
     500 milliseconds and a gesture another without a window; an edit whose inverse is empty
     adds no entry; and a change on disk enters as the one splice between the two texts. The
     test runs 24 random histories of 25 edits on the real compiler.
+*   **2026-12-12.** Step 3 is built
+    ([the write of `serve`](../../verification/2026-12-12-the-write-of-serve.md)). Decided
+    while building: the digest is the length and the 64-bit FNV-1a hash of the text, with no
+    new dependency, because it detects a change and protects nothing; a new document is made
+    with `If-None-Match: *`; a body that is not `{"text"}` answers 400; a `GET` of a document
+    with `If-None-Match` of its digest answers 304, which the polling of every 1.5 seconds
+    uses; and the studio's header is asked of every request of the documents, reads
+    included.

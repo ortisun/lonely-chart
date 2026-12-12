@@ -202,7 +202,7 @@ each document when its page is asked for.
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/` and a line on how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
-| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes nothing |
+| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`, by a new file and a rename |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio is not built |
 
 `<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
@@ -212,11 +212,28 @@ start. The addresses under it:
 |---|---|
 | `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors |
 | `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
+| `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest"}` of the document, or `304` when `If-None-Match` names its digest. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
 | `/<secret>` | `308`, to `/<secret>/` |
 | Anything else | `404` |
 
 A request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>` gets `421`, and a
-method other than `GET` or `HEAD` gets `405`. A path is looked up among the documents of the
+method other than `GET` or `HEAD` gets `405`, except `PUT` on the documents.
+
+A request of the documents is answered only with these, each refusal with its status and a
+sentence that says why:
+
+| Condition | Otherwise |
+|---|---|
+| The header `X-Lonely-Chart: 1`, which a page of another site cannot send without a preflight, and this server answers no preflight | `403` |
+| For `PUT`, an `Origin` of `http://127.0.0.1:<port>` or `http://localhost:<port>` | `403` |
+| For `PUT`, `Content-Type: application/json` and a body of `{"text": "..."}` alone | `403` for another type, `400` for another body |
+| A path that is a document of the folder, or a new `.lcl` name inside it in folders that exist, none hidden and none a link | `404` |
+| A body of at most 8 MiB, the limit of a document | `413`, without reading the rest |
+| To save, `If-Match` with the digest the file has now; to make a new document, `If-None-Match: *` and no file at the path | `412`; a stale digest answers `{"message", "digest"}` with the digest the file has |
+
+The digest is the length of the text and its 64-bit FNV-1a hash in hexadecimal, such as
+`43-13f8d794fd4f608f`. It tells a change of the file apart; the secret and the checks above
+protect the folder, not the digest. A path is looked up among the documents of the
 folder and never joined to it. Every reply carries a content security policy with
 `frame-ancestors 'none'`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
 `X-Content-Type-Options: nosniff`. Run from the root of the repository:
@@ -250,6 +267,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` reads and saves a document through `/<secret>/api/documents/<path>`, for the studio, with a refusal for each unsafe request ([the note](../verification/2026-12-12-the-write-of-serve.md)). |
 | 2026-12-12 | `build examples` writes the plans of the two golden presentations. |
 | 2026-12-11 | The example of `validate` on a folder counts fixture 44, the title of a scene. |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |

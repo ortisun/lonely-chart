@@ -757,3 +757,407 @@ fn validate_fails_on_an_error_that_comes_after_more_than_the_limit_of_warnings()
         "{out}"
     );
 }
+
+impl Served {
+    /// The status line and the body of a request with headers and a body.
+    fn send(&self, method: &str, path: &str, headers: &[Header], body: &[u8]) -> (String, String) {
+        use std::fmt::Write as _;
+        use std::io::{Read as _, Write as _};
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", self.port)).unwrap();
+        let mut head = format!("{method} {path} HTTP/1.1\r\nConnection: close\r\n");
+        if !headers.iter().any(|(name, _)| *name == "Host") {
+            let _ = write!(head, "Host: {}\r\n", self.host());
+        }
+        for (name, value) in headers {
+            let _ = write!(head, "{name}: {value}\r\n");
+        }
+        if !headers.iter().any(|(name, _)| *name == "Content-Length") {
+            let _ = write!(head, "Content-Length: {}\r\n", body.len());
+        }
+        head.push_str("\r\n");
+        stream.write_all(head.as_bytes()).unwrap();
+        let _ = stream.write_all(body);
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let (head, body) = response.split_once("\r\n\r\n").unwrap();
+        (head.lines().next().unwrap().to_owned(), body.to_owned())
+    }
+
+    fn api(&self, path: &str) -> String {
+        format!("/{}/api/documents/{path}", self.token)
+    }
+
+    fn origin(&self) -> String {
+        format!("http://{}", self.host())
+    }
+}
+
+/// A header of a request: its name and its value.
+type Header<'a> = (&'a str, &'a str);
+
+/// The headers a studio served by `serve` sends with a save.
+fn studio_headers<'a>(origin: &'a str, digest: &'a str) -> Vec<Header<'a>> {
+    vec![
+        ("Origin", origin),
+        ("X-Lonely-Chart", "1"),
+        ("Content-Type", "application/json"),
+        ("If-Match", digest),
+    ]
+}
+
+/// The same headers without one, or with one in place of the same name.
+fn changed<'a>(headers: &[Header<'a>], name: &'a str, value: Option<&'a str>) -> Vec<Header<'a>> {
+    let mut kept: Vec<Header<'a>> = headers
+        .iter()
+        .copied()
+        .filter(|(header, _)| *header != name)
+        .collect();
+    if let Some(value) = value {
+        kept.push((name, value));
+    }
+    kept
+}
+
+fn json_text(text: &str) -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({ "text": text })).unwrap()
+}
+
+/// A folder of the test's own holding fixture 2 as `document.lcl`, a file outside that a link
+/// leads to, a file that is not a document, a link to a file and a link to a folder.
+fn writable_folder(name: &str) -> (PathBuf, Vec<u8>) {
+    let fixture =
+        std::fs::read(root().join("tests/fixtures/valid/02-comments-and-layout/document.lcl"))
+            .unwrap();
+    let file = scratch(name, &fixture);
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    let outside = folder.join("outside.txt");
+    std::fs::write(&outside, "kept").unwrap();
+    std::fs::write(folder.join("notes.txt"), "not a document").unwrap();
+    for (link, to) in [
+        ("linked.lcl", outside),
+        ("linked-folder", std::env::temp_dir()),
+    ] {
+        let _ = std::fs::remove_file(folder.join(link));
+        std::os::unix::fs::symlink(&to, folder.join(link)).unwrap();
+    }
+    let _ = std::fs::remove_file(folder.join("new.lcl"));
+    (folder, fixture)
+}
+
+/// The digest `serve` gives for the document now.
+fn digest_of(served: &Served, path: &str) -> String {
+    let (status, body) = served.send("GET", &served.api(path), &[("X-Lonely-Chart", "1")], b"");
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    serde_json::from_str::<serde_json::Value>(&body).unwrap()["digest"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[test]
+fn serve_saves_a_document_byte_for_byte() {
+    let (folder, fixture) = writable_folder("serve-save");
+    let file = folder.join("document.lcl");
+    let served = Served::start(folder.to_str().unwrap());
+    let origin = served.origin();
+    let (status, body) = served.send(
+        "GET",
+        &served.api("document.lcl"),
+        &[("X-Lonely-Chart", "1")],
+        b"",
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    let read: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(
+        read["text"].as_str().unwrap().as_bytes(),
+        fixture.as_slice()
+    );
+    let digest = read["digest"].as_str().unwrap().to_owned();
+
+    // Saved unchanged: the bytes on disk are the bytes of the fixture, comments and all.
+    let text = String::from_utf8(fixture.clone()).unwrap();
+    let (status, body) = served.send(
+        "PUT",
+        &served.api("document.lcl"),
+        &studio_headers(&origin, &digest),
+        &json_text(&text),
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    assert_eq!(std::fs::read(&file).unwrap(), fixture);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&body).unwrap()["digest"],
+        digest.as_str()
+    );
+
+    // An edit is written, and the digest changes.
+    let edited = format!("{text}# Edited in the studio.\n");
+    let (status, body) = served.send(
+        "PUT",
+        &served.api("document.lcl"),
+        &studio_headers(&origin, &digest),
+        &json_text(&edited),
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK", "{body}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), edited);
+    let fresh = digest_of(&served, "document.lcl");
+    assert_ne!(fresh, digest);
+
+    // Asking with the digest it has gives nothing new, as the studio's polling does.
+    let (status, _) = served.send(
+        "GET",
+        &served.api("document.lcl"),
+        &[("X-Lonely-Chart", "1"), ("If-None-Match", &fresh)],
+        b"",
+    );
+    assert_eq!(status, "HTTP/1.1 304 Not Modified");
+    let left: Vec<_> = std::fs::read_dir(&folder)
+        .unwrap()
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+        .collect();
+    assert!(left.is_empty(), "no temporary file is left: {left:?}");
+}
+
+/// A write that `serve` refuses, with the status it answers.
+struct Refusal<'a> {
+    what: &'a str,
+    path: String,
+    headers: Vec<Header<'a>>,
+    body: &'a [u8],
+    expected: &'a str,
+}
+
+fn case<'a>(
+    what: &'a str,
+    path: &str,
+    headers: &[Header<'a>],
+    body: &'a [u8],
+    expected: &'a str,
+) -> Refusal<'a> {
+    Refusal {
+        what,
+        path: path.to_owned(),
+        headers: headers.to_vec(),
+        body,
+        expected,
+    }
+}
+
+/// What every refusal test starts from: a server of fixture 2, the headers of a good save,
+/// those of a creation, and a body.
+struct Refusing {
+    folder: PathBuf,
+    fixture: Vec<u8>,
+    served: Served,
+    origin: String,
+    digest: String,
+}
+
+impl Refusing {
+    fn start(name: &str) -> Self {
+        let (folder, fixture) = writable_folder(name);
+        let served = Served::start(folder.to_str().unwrap());
+        let origin = served.origin();
+        let digest = digest_of(&served, "document.lcl");
+        Refusing {
+            folder,
+            fixture,
+            served,
+            origin,
+            digest,
+        }
+    }
+
+    /// Send each refusal, then check the files did not change.
+    fn check(&self, refusals: &[Refusal]) {
+        for refusal in refusals {
+            let (status, answer) =
+                self.served
+                    .send("PUT", &refusal.path, &refusal.headers, refusal.body);
+            assert_eq!(
+                status,
+                format!("HTTP/1.1 {}", refusal.expected),
+                "{}: {answer}",
+                refusal.what
+            );
+            assert!(!answer.is_empty(), "{} says why", refusal.what);
+        }
+        assert_eq!(
+            std::fs::read(self.folder.join("document.lcl")).unwrap(),
+            self.fixture
+        );
+        assert_eq!(
+            std::fs::read_to_string(self.folder.join("outside.txt")).unwrap(),
+            "kept"
+        );
+    }
+}
+
+#[test]
+fn serve_refuses_a_write_without_the_studios_request() {
+    let refusing = Refusing::start("serve-refusals-request");
+    let good = studio_headers(&refusing.origin, &refusing.digest);
+    let body = json_text("lcl: 1.0\n");
+    let document = refusing.served.api("document.lcl");
+    refusing.check(&[
+        case(
+            "a wrong token",
+            "/0123456789abcdef0123456789abcdef/api/documents/document.lcl",
+            &good,
+            &body,
+            "404 Not Found",
+        ),
+        case(
+            "another host",
+            &document,
+            &changed(&good, "Host", Some("evil.example")),
+            &body,
+            "421 Misdirected Request",
+        ),
+        case(
+            "another origin",
+            &document,
+            &changed(&good, "Origin", Some("http://evil.example")),
+            &body,
+            "403 Forbidden",
+        ),
+        case(
+            "no origin",
+            &document,
+            &changed(&good, "Origin", None),
+            &body,
+            "403 Forbidden",
+        ),
+        case(
+            "no header of the studio",
+            &document,
+            &changed(&good, "X-Lonely-Chart", None),
+            &body,
+            "403 Forbidden",
+        ),
+        case(
+            "a body that is not JSON",
+            &document,
+            &changed(&good, "Content-Type", Some("text/plain")),
+            &body,
+            "403 Forbidden",
+        ),
+        case(
+            "a stale digest",
+            &document,
+            &changed(&good, "If-Match", Some("9-0000000000000000")),
+            &body,
+            "412 Precondition Failed",
+        ),
+        case(
+            "no digest",
+            &document,
+            &changed(&good, "If-Match", None),
+            &body,
+            "412 Precondition Failed",
+        ),
+    ]);
+    let (status, _) = refusing.served.send(
+        "OPTIONS",
+        &document,
+        &[("Origin", "http://evil.example")],
+        b"",
+    );
+    assert_eq!(
+        status, "HTTP/1.1 403 Forbidden",
+        "a preflight, which never carries the studio's header, never succeeds"
+    );
+}
+
+#[test]
+fn serve_refuses_a_write_outside_the_documents_or_past_the_limit() {
+    let refusing = Refusing::start("serve-refusals-path");
+    let good = studio_headers(&refusing.origin, &refusing.digest);
+    let create = changed(
+        &changed(&good, "If-Match", None),
+        "If-None-Match",
+        Some("*"),
+    );
+    let body = json_text("lcl: 1.0\n");
+    let large = (lcl::syntax::MAX_FILE_BYTES + 1).to_string();
+    let mut oversized = changed(&good, "Content-Length", None);
+    oversized.push(("Content-Length", large.as_str()));
+    let api = |path: &str| refusing.served.api(path);
+    refusing.check(&[
+        case(
+            "a climb out of the folder",
+            &api("..%2foutside.lcl"),
+            &create,
+            &body,
+            "404 Not Found",
+        ),
+        case(
+            "a link to a file",
+            &api("linked.lcl"),
+            &good,
+            &body,
+            "404 Not Found",
+        ),
+        case(
+            "a new file through a linked folder",
+            &api("linked-folder/new.lcl"),
+            &create,
+            &body,
+            "404 Not Found",
+        ),
+        case(
+            "a file that is not a document",
+            &api("notes.txt"),
+            &good,
+            &body,
+            "404 Not Found",
+        ),
+        case(
+            "a body past 8 MiB",
+            &api("document.lcl"),
+            &oversized,
+            b"",
+            "413 Payload Too Large",
+        ),
+        case(
+            "a body without the text",
+            &api("document.lcl"),
+            &good,
+            b"{\"txt\": 1}",
+            "400 Bad Request",
+        ),
+    ]);
+}
+
+#[test]
+fn serve_makes_a_new_document_only_where_none_is() {
+    let (folder, _) = writable_folder("serve-create");
+    let served = Served::start(folder.to_str().unwrap());
+    let origin = served.origin();
+    let create = changed(&studio_headers(&origin, ""), "If-Match", None)
+        .into_iter()
+        .chain([("If-None-Match", "*")])
+        .collect::<Vec<_>>();
+    let (status, body) = served.send(
+        "PUT",
+        &served.api("new.lcl"),
+        &create,
+        &json_text("lcl: 1.0\n"),
+    );
+    assert_eq!(status, "HTTP/1.1 201 Created", "{body}");
+    assert_eq!(
+        std::fs::read_to_string(folder.join("new.lcl")).unwrap(),
+        "lcl: 1.0\n"
+    );
+    let (status, _) = served.send(
+        "PUT",
+        &served.api("new.lcl"),
+        &create,
+        &json_text("lcl: 1.0\n"),
+    );
+    assert_eq!(
+        status, "HTTP/1.1 412 Precondition Failed",
+        "a second creation would overwrite the first"
+    );
+    std::fs::remove_file(folder.join("new.lcl")).unwrap();
+}

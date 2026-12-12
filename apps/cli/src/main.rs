@@ -1,5 +1,6 @@
 //! The `lonely-chart` command line.
 
+mod api;
 mod offline;
 mod report;
 mod serve;

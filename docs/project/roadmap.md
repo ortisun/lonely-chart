@@ -173,7 +173,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
     histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
-    Autosave writes the project folder and keeps comments.
+    Autosave writes the project folder and keeps comments. `serve` saves a document for the
+    studio since 2026-12-12, byte for byte and through a refusal for each unsafe request
+    ([the note](../verification/2026-12-12-the-write-of-serve.md)); the autosave of the
+    studio is not built.
 *   Automatic layout arranges a graph the author did not position. Its first two steps are
     built on 2026-12-12: the compiler places the boxes of a canvas view that write no `at`, in
     the direction its `layout` names, and routes their connectors around the boxes between
