@@ -122,6 +122,14 @@ button:focus-visible {
   font-size: 15px;
 }
 
+/* What the didactic pass found in a story: one line a finding, in the muted color. */
+.sr-findings {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  color: var(--lc-muted);
+  font-size: 15px;
+}
+
 /* A canvas in the proportion of the view, 16 by 9. */
 .sr-canvas {
   aspect-ratio: 16 / 9;

@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its five passes, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
+summary: "How the compiler of LCL in crates/lcl is built: its six passes, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
 ---
 
 # The compiler
@@ -19,7 +19,7 @@ keep. All of it is built.
 
 ## The idea
 
-A document goes through five passes. Each pass reads what the previous one produced and adds
+A document goes through six passes. Each pass reads what the previous one produced and adds
 its own diagnostics, and a pass runs only when the passes before it reported no error, so an
 author sees the first kind of problem first and is not buried under its consequences
 ([design 3, decision 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)).
@@ -31,7 +31,8 @@ flowchart LR
         parse["Parse<br/>syntax tree<br/>LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
         schema --> resolution["Resolution<br/>identifiers and references bound<br/>LCL-R"]
         resolution --> semantic["Semantic<br/>states, cycles, reachable scenes<br/>LCL-V"]
-        semantic --> lowering["Lowering<br/>scene description and plan<br/>LCL-L"]
+        semantic --> didactic["Didactic<br/>what a story teaches<br/>LCL-D, never an error"]
+        didactic --> lowering["Lowering<br/>scene description and plan<br/>LCL-L"]
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
@@ -69,6 +70,8 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `resolution` | `resolution::check`, `Package`, `Folder` | The resolution pass: imports, identifiers, references and paths, and the files of a package |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes |
+| `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
+| `story` (private) | `walk`, `successors` | The paths of a story: which scene follows which, and the fixed point over the scenes that the semantic pass, the didactic pass and lowering share |
 | `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
 | `lowering` | `lower`, `Plan` and its parts, `Placed`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, and the places of boxes no `at` positions |
@@ -250,6 +253,36 @@ The diagram shows the component `packet` of fixture 8: its initial state, its fo
 and the six transitions it declares. A scene that asks for `frame` while the message is `data` is
 refused, because no arrow goes from `data` to `frame`.
 
+### How the didactic pass checks what a story teaches
+
+The didactic pass reports what the research on learning from pictures and words asks of a
+story, without a model, and never refuses a story: its findings are warnings and infos, so
+a draft that teaches badly still compiles and plays
+([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)).
+
+*   **Objectives.** An objective no scene covers is `LCL-D001`. One that only scenes a viewer
+    may skip cover is `LCL-D002`, an info. In a story with objectives, a scene that covers
+    none is `LCL-D003`, an info. The pass carries, along every path, the objectives met on
+    every path, and compares them at each end of the story.
+*   **New things.** It carries what the viewer has met on every path, and counts what each
+    scene shows for the first time: entities and relations of the model, the relations of
+    one label once, the entities of one component revealed in one action once. Past seven,
+    `NEW_ELEMENTS_LIMIT`, it is `LCL-D004`.
+*   **Shown before used.** It carries what is shown on every path and on some. A
+    `spotlight`, `move`, `set-state` or `fade` on something not shown is `LCL-D005`, unless a
+    `reveal` of it comes later in the scene. A `zoom` or `pan` on something not shown is
+    `LCL-D006`. A relation revealed with a hidden end is `LCL-D007`. What a `reveal` shows in
+    the same step counts as shown for that step.
+
+Each scene is read once into steps over numbered things, and what is seen is a set of bits,
+so the fixed point over the paths costs 0.43 ms on a story of 500 entities and 100 scenes
+([the note](../verification/2026-12-12-the-didactic-pass.md)). The walk is `story::walk`,
+which the semantic pass and lowering use too: a value for a scene no path has reached, one
+for the first scene, the change a scene makes, and how two paths meet. A transition with no
+form for reduced motion has no code, because lowering gives every effect one, and a unit test
+of lowering fails when an effect of the schema lacks one
+([design 20, decision 7](designs/20-the-didactic-pass.md#2-decisions)).
+
 ### What the lowering gives the player
 
 The lowering pass turns the checked document into a `Plan`. It carries the document (its
@@ -405,7 +438,7 @@ keeps its place, its comments and its spacing
 sequenceDiagram
     participant client as Studio, agent or importer
     participant apply as transaction::apply
-    participant passes as The five passes
+    participant passes as The six passes
     client->>apply: source and transaction
     apply->>passes: parse the source, lower it to the plan before
     loop each operation
@@ -682,6 +715,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The sixth pass, didactic, with its codes `LCL-D`, and the walk over the paths of a story shared by three passes in the module `story` ([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md), [the note](../verification/2026-12-12-the-didactic-pass.md)). |
 | 2026-12-12 | The module keeps a document open as a session that takes transactions in units of UTF-16, accepts typing that does not parse, and patches against the last plan ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-12 | The layout routes the connectors between the boxes it places, and lowering writes `route` ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | Lowering lays out the boxes of a canvas view that write no `at`, with the module `layout` ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md), [the note](../verification/2026-12-12-automatic-layout.md)). |

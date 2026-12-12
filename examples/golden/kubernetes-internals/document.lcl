@@ -132,13 +132,20 @@ stories:
       - id: recovery
         statement: Say what Kubernetes does when a container crashes, and when a node is lost.
     scenes:
-      - id: the-cluster
-        title: The cluster
+      # The parts of the cluster come in two scenes, the control plane and then the nodes,
+      # so that no scene shows more new things than a viewer can take in at once.
+      - id: the-control-plane
+        title: The control plane
         view: cluster
         covers: [desired-state]
         actions:
           # Revealing the group reveals the four parts of the control plane and its frame.
           - reveal: [control-plane-label, control-plane]
+
+      - id: the-nodes
+        title: The nodes, and you
+        covers: [desired-state]
+        actions:
           - reveal: [worker-1, worker-2, worker-3]
           - reveal: you
 

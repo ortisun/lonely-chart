@@ -10,7 +10,8 @@ checkpoint.
 
 | Scene | What it shows | Length |
 |---|---|---|
-| `the-cluster` | The control plane, framed as one group, and three nodes | 1.5 s |
+| `the-control-plane` | The control plane, framed as one group: API server, etcd, scheduler and controller manager | 0.5 s |
+| `the-nodes` | The three nodes, and you | 1.0 s |
 | `you-ask` | You apply a Deployment of three replicas; the API server keeps it in etcd | 2.8 s |
 | `the-control-loop` | The Deployment morphs to the desired side of a control loop; the ReplicaSet controller creates three Pods | 5.2 s |
 | `scheduling` | The Pods morph back to the cluster, waiting for a node, and the scheduler binds each to one | 5.3 s |
@@ -19,6 +20,10 @@ checkpoint.
 | `a-container-crashes` | A branch: the container terminates, waits, and runs again, and the Pod stays Running | 3.8 s |
 | `a-node-is-lost` | A branch: worker-2 stops reporting, its Pod becomes Unknown and is evicted, and a fourth Pod runs on worker-3 | 6.5 s |
 | `every-part-is-a-loop` | From the checkpoint at the end of `into-a-pod`, whichever branch was taken: the loop, with the three Pods running | 2.7 s |
+
+The parts of the cluster come in two scenes, the control plane and then the nodes, so that
+no scene shows more than seven new things at once, as the didactic pass of the compiler
+asks: shown together they were eight.
 
 The drill-down is three morphs: an entity that two views show moves and grows from one to
 the next, so `worker-2` becomes the view of the node, and the Pod `web-2` goes from a box in

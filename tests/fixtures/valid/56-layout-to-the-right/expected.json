@@ -1,4 +1,21 @@
 {
   "summary": "`layout: right` lays out the boxes from left to right; a box that writes `at` keeps it.",
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "code": "LCL-D004",
+      "severity": "warning",
+      "message": "The scene `the-pipeline` shows 8 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `source`, `build`, `test`, `release`, `note`, `builds`, `tests` and `releases`.",
+      "span": {
+        "start": {
+          "line": 38,
+          "column": 13
+        },
+        "end": {
+          "line": 38,
+          "column": 25
+        },
+        "text": "the-pipeline"
+      }
+    }
+  ]
 }

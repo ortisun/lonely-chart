@@ -1,0 +1,67 @@
+lcl: 1.0
+document:
+  id: a-request
+  title: How a request is served
+model:
+  entities:
+    - id: browser
+    - id: dns
+    - id: balancer
+    - id: web
+    - id: cache
+    - id: database
+    - id: queue
+    - id: worker
+    - id: mailer
+  relations:
+    - {id: resolves, from: browser, to: dns, label: asks}
+    - {id: sends, from: browser, to: balancer, label: sends}
+    - {id: routes, from: balancer, to: web, label: sends}
+views:
+  - id: system
+    kind: canvas
+    layout: right
+    appearances:
+      - {entity: browser, shape: rectangle}
+      - {entity: dns, shape: rectangle}
+      - {entity: balancer, shape: rectangle}
+      - {entity: web, shape: rectangle}
+      - {entity: cache, shape: rectangle}
+      - {entity: database, shape: rectangle}
+      - {entity: queue, shape: rectangle}
+      - {entity: worker, shape: rectangle}
+      - {entity: mailer, shape: rectangle}
+      - {relation: resolves}
+      - {relation: sends}
+      - {relation: routes}
+stories:
+  - id: main
+    objectives:
+      - id: follow-a-request
+        statement: Follow a request from the browser to the database.
+      - id: name-the-cache
+        statement: Say why a cache sits before the database.
+      - id: background-work
+        statement: Say what runs after the response is sent.
+    scenes:
+      # Nine parts at once: more than a viewer takes in, so the scene is split in the
+      # corrected story.
+      - id: everything
+        view: system
+        covers: [follow-a-request]
+        actions:
+          - reveal: [browser, dns, balancer, web, cache, database, queue, worker, mailer]
+          # Three connectors of one label, `sends`, count as one new thing.
+          - reveal: [resolves, sends, routes]
+        choices:
+          - {label: Why a cache?, scene: the-cache}
+          - {label: Go on, scene: the-end}
+      - id: the-cache
+        covers: [name-the-cache]
+        actions:
+          - spotlight: cache
+        next: the-end
+      # This scene serves no objective, and no scene covers `background-work`.
+      - id: the-end
+        actions:
+          - spotlight: [browser, database]

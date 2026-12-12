@@ -54,6 +54,7 @@ fn pass_of(code: &str) -> &'static str {
         Some(b'S') => "schema",
         Some(b'R') => "resolution",
         Some(b'V') => "semantic",
+        Some(b'D') => "didactic",
         _ => "lowering",
     }
 }

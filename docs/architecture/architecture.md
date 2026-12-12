@@ -194,6 +194,7 @@ note. The roadmap then states the measured figure.
 | Compile a document of 1,000 objects, native | Under 100 milliseconds | `validate` runs in continuous integration and on every save |
 | Apply one transaction and return a patch, in the browser | Under 16 milliseconds at 1,000 objects | A drag must not drop frames |
 | Lay out one view in the compiler, in the browser | Under 4 milliseconds at 200 boxes: what the transaction budget leaves. Measured at 2.9 ms with the routes of the connectors ([the note](../verification/2026-12-12-connector-routing.md)) | The studio shows where a box lands inside the frame of the edit |
+| Check what a story teaches, in the browser | Under 1 millisecond for a story of 500 entities and 100 scenes: it runs on every edit. Measured at about 0.6 ms ([the note](../verification/2026-12-12-the-didactic-pass.md)) | The studio shows the didactic findings as the author types |
 | Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
 | Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
 | Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
@@ -288,6 +289,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A budget for the didactic pass, measured ([decision record 26](decisions/0026-the-compiler-checks-what-a-story-teaches-and-never-refuses-it.md)). |
 | 2026-12-12 | The studio's dependencies are chosen: React with React Aria Components, CodeMirror 6 and Lucide; Monaco, Radix UI and Tailwind are not adopted ([decision record 16](decisions/0016-the-studio-is-a-react-shell-over-a-functional-editor-core.md)). |
 | 2026-12-12 | The budget of one layout measured again with the routes of the connectors ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | Automatic layout runs in the compiler: the rows Compiler, Layout and ELK.js, the D3 modules no longer bound to it, and a budget for one layout ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |

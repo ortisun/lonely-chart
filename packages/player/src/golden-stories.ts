@@ -8,16 +8,20 @@ import { join } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { LAYOUT_FIXTURES } from "./showroom/stories.ts";
+import { type Finding, LAYOUT_FIXTURES, didacticFindings } from "./showroom/stories.ts";
 
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
-/** A golden presentation, compiled: the name of its folder, its title and its plan as JSON. */
+/**
+ * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, and
+ * what the didactic pass found in it.
+ */
 export interface CompiledStory {
   readonly id: string;
   readonly title: string;
   readonly plan: string;
+  readonly findings: readonly Finding[];
 }
 
 /**
@@ -70,10 +74,10 @@ export function compileDocuments(repository: string, documents: readonly string[
       const target = join(scratch, id);
       mkdirSync(target);
       copyFileSync(document, join(target, "document.lcl"));
-      execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], { cwd: repository, stdio: ["ignore", "ignore", "pipe"] });
+      const output = execFileSync("cargo", ["run", "-q", "-p", "lonely-chart", "--", "build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
       const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
-      return { id, title, plan };
+      return { id, title, plan, findings: didacticFindings(output) };
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -85,7 +89,8 @@ export function compileDocuments(repository: string, documents: readonly string[
  * laid-out fixtures as `LAYOUTS`, with their plans as objects.
  */
 export function goldenModule(stories: readonly CompiledStory[], layouts: readonly CompiledStory[] = []): string {
-  const entries = (list: readonly CompiledStory[]) => list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan} }`).join(",\n");
+  const entries = (list: readonly CompiledStory[]) =>
+    list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
   return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\n`;
 }
 
