@@ -384,6 +384,201 @@ fn write(session: &Session, request: &Request, wanted: &str) -> Reply {
     )
 }
 
+/// The most folders an import tries, `<name>`, then `<name>-2` to `<name>-<this>`, before it
+/// says the names are taken.
+pub const IMPORT_TRIES: usize = 100;
+
+/// The answer to `POST /<token>/api/bundles/?name=<file>`: the bytes of a bundle, `.lcpkg`,
+/// from the home page of the studio, written into a new folder of the folder `serve` serves.
+///
+/// Each defense refuses with its own status and a message, and writes nothing: 403 without
+/// the studio's header, from another origin, or with a `Content-Type` other than
+/// `application/zip`; 405 for another method; 409 when `serve` serves one file and so has no
+/// folder to write into; 413 past 8 MiB, the limit of a body of `serve` (a larger bundle is
+/// unpacked with `lonely-chart unpack`); 422 with `{"refusals"}` when [`lcl_package::read`]
+/// refuses the archive, or for the bundle of a library, which goes into the folder of the
+/// story that imports it. Otherwise the bundle's files go into a folder made new, named after
+/// the file, `payments` for `payments.lcpkg`, or `payments-2` when that name is taken, never
+/// into one that exists; and the answer, 201, is the import report: `{"folder", "path",
+/// "files", "title", "errors", "warnings", "writtenBy"}`, `path` being the document to open,
+/// `errors` the count of its errors as this compiler sees it, and `warnings` the warnings of
+/// the bundle, such as a library it was written with at another version.
+pub fn import(session: &Session, request: &Request) -> Reply {
+    if let Some(refused) = refused_import(session, request) {
+        return refused;
+    }
+    let Body::Bytes(body) = request.body else {
+        return text(
+            413,
+            "A bundle imported from the studio may have at most 8 MiB. Unpack a larger one with lonely-chart unpack.",
+        );
+    };
+    let reading = lcl_package::read(body);
+    let Some(bundle) = reading.bundle else {
+        return json(
+            422,
+            &serde_json::json!({ "refusals": problems(&reading.refusals) }),
+        );
+    };
+    if let Some(library) = bundle.library() {
+        return json(
+            422,
+            &serde_json::json!({ "refusals": [{
+                "code": null,
+                "severity": "error",
+                "entry": null,
+                "message": format!("This is the bundle of the library {library}, not of a story. Unpack it into the folder of the story that imports it, with lonely-chart unpack."),
+            }] }),
+        );
+    }
+    let (named, made) = match new_folder(&session.path, &folder_name(request.url)) {
+        Ok(made) => made,
+        Err(refused) => return refused,
+    };
+    let files = match crate::package::write_story(&bundle, &made) {
+        Ok(files) => files,
+        Err(error) => {
+            let _ = std::fs::remove_dir_all(&made);
+            return text(
+                500,
+                &format!(
+                    "The bundle could not be written into {named}: {error}. Nothing was left there."
+                ),
+            );
+        }
+    };
+    let known = found(&made.join(lcl_package::DOCUMENT));
+    json(
+        201,
+        &serde_json::json!({
+            "folder": named,
+            "path": format!("{named}/{}", lcl_package::DOCUMENT),
+            "files": files,
+            "title": known.title,
+            "errors": known.errors,
+            "warnings": problems(&reading.refusals),
+            "writtenBy": bundle.written_by(),
+        }),
+    )
+}
+
+/// The refusal of an import for what its request is, before its body is read: the header,
+/// the method, the origin, the type of the body, and a served folder to write into.
+fn refused_import(session: &Session, request: &Request) -> Option<Reply> {
+    if request.marker != Some("1") {
+        return Some(text(
+            403,
+            "A request of the documents needs the header X-Lonely-Chart: 1, which the studio sends.",
+        ));
+    }
+    if request.method != "POST" {
+        return Some(text(405, "A bundle is imported with POST."));
+    }
+    let allowed = [
+        format!("http://127.0.0.1:{}", session.port),
+        format!("http://localhost:{}", session.port),
+    ];
+    if !request
+        .origin
+        .is_some_and(|origin| allowed.iter().any(|allowed| allowed == origin))
+    {
+        return Some(text(
+            403,
+            "A write must come from a page of this server, and its Origin says it does not.",
+        ));
+    }
+    if request.content_type.map(str::trim) != Some("application/zip") {
+        return Some(text(
+            403,
+            "A bundle is sent as its bytes, with Content-Type: application/zip.",
+        ));
+    }
+    if !session.path.is_dir() {
+        return Some(text(
+            409,
+            "lonely-chart serve was given one file, so there is no folder to import a bundle into. Serve a folder.",
+        ));
+    }
+    None
+}
+
+/// The refusals or warnings of a bundle, as the report gives them.
+fn problems(refusals: &[lcl_package::Refusal]) -> Vec<serde_json::Value> {
+    refusals
+        .iter()
+        .map(|refusal| {
+            serde_json::json!({
+                "code": refusal.code,
+                "severity": if refusal.severity == lcl::Severity::Error { "error" } else { "warning" },
+                "entry": refusal.entry,
+                "message": refusal.message,
+            })
+        })
+        .collect()
+}
+
+/// A folder made new in `root` for an import: `<name>`, or `<name>-2` to
+/// `<name>-<IMPORT_TRIES>` when the name is taken, with its name. A folder that exists is
+/// never used, since making it is what tells it is free.
+fn new_folder(root: &Path, name: &str) -> Result<(String, PathBuf), Reply> {
+    for at in 1..=IMPORT_TRIES {
+        let named = if at == 1 {
+            name.to_owned()
+        } else {
+            format!("{name}-{at}")
+        };
+        let folder = root.join(&named);
+        match std::fs::create_dir(&folder) {
+            Ok(()) => return Ok((named, folder)),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => {
+                return Err(text(
+                    500,
+                    &format!("The folder {named} could not be made: {error}."),
+                ));
+            }
+        }
+    }
+    Err(text(
+        409,
+        &format!(
+            "The folders {name} to {name}-{IMPORT_TRIES} are taken. Rename the bundle, then import it."
+        ),
+    ))
+}
+
+/// The name of the folder an import makes, from the `name` of the address: the file's name
+/// without `.lcpkg`, in lowercase letters, digits and hyphens, at most 60 of them; `story`
+/// when nothing is left.
+fn folder_name(url: &str) -> String {
+    let given = url
+        .split_once('?')
+        .map_or("", |(_, query)| query)
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("name="))
+        .and_then(|value| crate::serve::decode(&value.replace('+', " ")))
+        .unwrap_or_default();
+    let stem = given.rsplit(['/', '\\']).next().unwrap_or("");
+    let stem = stem.strip_suffix(".lcpkg").unwrap_or(stem);
+    let mut name = String::new();
+    for character in stem.chars().flat_map(char::to_lowercase) {
+        if character.is_ascii_alphanumeric() {
+            name.push(character);
+        } else if !name.is_empty() && !name.ends_with('-') {
+            name.push('-');
+        }
+        if name.len() >= 60 {
+            break;
+        }
+    }
+    let name = name.trim_end_matches('-').to_owned();
+    if name.is_empty() {
+        "story".to_owned()
+    } else {
+        name
+    }
+}
+
 /// The file a save writes and whether it makes it, when the request names what it replaces:
 /// the digest the file has in `If-Match`, or `If-None-Match: *` for a new document.
 fn precondition(target: Target, request: &Request) -> Result<(PathBuf, bool), Reply> {
@@ -577,5 +772,191 @@ mod tests {
         ] {
             assert!(target(&session, refused).is_none(), "{refused}");
         }
+    }
+
+    /// A request of the home page that imports `bytes` under the file name `name`.
+    fn importing<'a>(name: &'a str, bytes: &'a [u8]) -> Request<'a> {
+        Request {
+            method: "POST",
+            url: name,
+            host: Some("127.0.0.1:4747"),
+            origin: Some("http://127.0.0.1:4747"),
+            marker: Some("1"),
+            content_type: Some("application/zip"),
+            if_match: None,
+            if_none_match: None,
+            body: Body::Bytes(bytes),
+        }
+    }
+
+    fn answered(reply: &Reply) -> serde_json::Value {
+        serde_json::from_slice(&reply.body).unwrap()
+    }
+
+    /// A bundle of a story with a Mermaid view, as `build --package` writes it.
+    fn story_bundle() -> Vec<u8> {
+        let document = "lcl: 1.0\ndocument: {id: order, title: How an order is paid, language: en}\nmodel:\n  entities: []\nviews:\n  - {id: flow, kind: mermaid, source: diagrams/flow.mmd}\nstories:\n  - id: main\n    scenes:\n      - {id: first, view: flow, actions: []}\n";
+        let files = std::collections::BTreeMap::from([(
+            "diagrams/flow.mmd".to_owned(),
+            b"flowchart LR\n  shop --> bank\n".to_vec(),
+        )]);
+        lcl_package::write(document, &files, "lonely-chart 0.0.0").unwrap()
+    }
+
+    fn import_folder(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!(
+            "lonely-chart-api-import-{name}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn a_bundle_comes_in_as_a_new_folder_with_its_report() {
+        let folder = import_folder("story");
+        let session = Session::new(folder.clone(), String::new(), 4747);
+        let bundle = story_bundle();
+        let reply = import(
+            &session,
+            &importing("/t/api/bundles/?name=Order%20paid.lcpkg", &bundle),
+        );
+        assert_eq!(reply.status, 201);
+        let report = answered(&reply);
+        assert_eq!(report["folder"], "order-paid");
+        assert_eq!(report["path"], "order-paid/document.lcl");
+        assert_eq!(
+            report["files"],
+            serde_json::json!(["diagrams/flow.mmd", "document.lcl"])
+        );
+        assert_eq!(report["title"], "How an order is paid");
+        assert_eq!(report["errors"], 0);
+        assert_eq!(report["warnings"], serde_json::json!([]));
+        assert_eq!(report["writtenBy"], "lonely-chart 0.0.0");
+        assert!(folder.join("order-paid/diagrams/flow.mmd").is_file());
+        // The same bundle again goes into a folder of its own: nothing is written over.
+        let again = import(
+            &session,
+            &importing("/t/api/bundles/?name=Order%20paid.lcpkg", &bundle),
+        );
+        assert_eq!(answered(&again)["folder"], "order-paid-2");
+        // The list gives both documents.
+        assert_eq!(listed(&session)["total"], 2);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_refused_bundle_writes_nothing_and_says_why() {
+        let folder = import_folder("refused");
+        let session = Session::new(folder.clone(), String::new(), 4747);
+        let mut broken = story_bundle();
+        let last = broken.len() - 30;
+        broken[last] ^= 1;
+        let reply = import(
+            &session,
+            &importing("/t/api/bundles/?name=broken.lcpkg", &broken),
+        );
+        assert_eq!(reply.status, 422);
+        let refusals = answered(&reply)["refusals"].clone();
+        assert!(refusals[0]["code"].as_str().unwrap().starts_with("LCL-R0"));
+        assert_eq!(refusals[0]["severity"], "error");
+        // A library's bundle goes into a story's folder, not the home page's.
+        let library = lcl_package::write_library(
+            "acme/billing",
+            "lcl: 1.0\nlibrary: {name: acme/billing, version: 1.0.0}\n",
+            "lonely-chart 0.0.0",
+        );
+        if let Ok(library) = library {
+            let reply = import(
+                &session,
+                &importing("/t/api/bundles/?name=billing.lcpkg", &library),
+            );
+            assert_eq!(reply.status, 422);
+            assert!(
+                answered(&reply)["refusals"][0]["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("the library acme/billing")
+            );
+        }
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn an_import_from_elsewhere_or_into_no_folder_is_refused() {
+        let folder = import_folder("defenses");
+        let session = Session::new(folder.clone(), String::new(), 4747);
+        let bundle = story_bundle();
+        let good = importing("/t/api/bundles/?name=order.lcpkg", &bundle);
+        let status = |request: Request| import(&session, &request).status;
+        assert_eq!(
+            status(Request {
+                marker: None,
+                ..good
+            }),
+            403
+        );
+        assert_eq!(
+            status(Request {
+                origin: Some("https://example.com"),
+                ..good
+            }),
+            403
+        );
+        assert_eq!(
+            status(Request {
+                content_type: Some("text/plain"),
+                ..good
+            }),
+            403
+        );
+        assert_eq!(
+            status(Request {
+                method: "PUT",
+                ..good
+            }),
+            405
+        );
+        assert_eq!(
+            status(Request {
+                body: Body::TooLarge,
+                ..good
+            }),
+            413
+        );
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+        // serve given one file has no folder to write into.
+        let file = folder.join("one.lcl");
+        std::fs::write(&file, "lcl: 1.0\n").unwrap();
+        let single = Session::new(file, String::new(), 4747);
+        assert_eq!(import(&single, &good).status, 409);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn the_folder_is_named_after_the_file_in_plain_letters() {
+        assert_eq!(
+            folder_name("/t/api/bundles/?name=Payments.lcpkg"),
+            "payments"
+        );
+        assert_eq!(
+            folder_name("/t/api/bundles/?name=..%2F..%2Fetc.lcpkg"),
+            "etc"
+        );
+        assert_eq!(
+            folder_name("/t/api/bundles/?name=C%3A%5Cstories%5CL%C3%A1.lcpkg"),
+            "l"
+        );
+        assert_eq!(
+            folder_name("/t/api/bundles/?name=%F0%9F%8D%B5.lcpkg"),
+            "story"
+        );
+        assert_eq!(folder_name("/t/api/bundles/"), "story");
+        assert_eq!(
+            folder_name(&format!("/t/api/bundles/?name={}.lcpkg", "a".repeat(90))).len(),
+            60
+        );
     }
 }

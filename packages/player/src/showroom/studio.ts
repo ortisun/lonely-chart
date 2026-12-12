@@ -57,7 +57,7 @@ export interface HomeState {
  * of its card, in the theme of the frame.
  *
  * @example
- * homeTile(HOME.states, drawPicture).querySelectorAll("tbody tr").length; // 6
+ * homeTile(HOME.states, drawPicture).querySelectorAll("tbody tr").length; // 9
  */
 export function homeTile(states: readonly HomeState[], picture: (frame: HTMLElement, theme: "light" | "dark", which: number) => void): HTMLElement {
   const rows = states.map((state) => {
@@ -77,7 +77,7 @@ export function homeTile(states: readonly HomeState[], picture: (frame: HTMLElem
     make(
       "p",
       { class: "sr-muted" },
-      "The studio without a document: it starts a story from a template, the blank one first, each card with the end of one of its scenes drawn by the studio's renderer, its pattern and its number of scenes, and lists the documents of the folder, the most recently changed first, with when each changed, its errors and Play. The list says it is being read only after 300 milliseconds, says what failed and offers Try again, names the next action in a folder with no document, and offers no template when serve serves one file. Pressing a card opens a dialog with the title and the file it names. ",
+      "The studio without a document: it starts a story from a template, the blank one first, each card with the end of one of its scenes drawn by the studio's renderer, its pattern and its number of scenes, and lists the documents of the folder, the most recently changed first, with when each changed, its errors and Play. The list says it is being read only after 300 milliseconds, says what failed and offers Try again, names the next action in a folder with no document, and offers no template when serve serves one file. Pressing a card opens a dialog with the title and the file it names. Open a bundle imports a .lcpkg into a new folder, says so while it works, and reports what came in and what did not, or why the bundle was refused with nothing written. ",
       make("code", {}, "apps/studio/src/home.tsx"),
     ),
     make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),

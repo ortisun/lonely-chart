@@ -259,7 +259,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     A library of the author's own was built the same day: it lives in the story's folder at
     `libraries/<owner>/<name>/library.lcl`, a story's bundle carries it, `build --package`
     on it writes the bundle of the library, and `unpack` writes that bundle into another
-    story's folder ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md),
+    story's folder. The studio's home page opens a story's bundle into a new folder, with a
+    report of what came in, since 2026-12-12
+    ([the note](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)) ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md),
     [the guide](../guide/libraries/make-and-share-a-library.md)).
 *   Hostile bundles are refused: a path that leaves the archive, an oversized expansion, a
     wrong checksum, a script inside an SVG. Built on 2026-12-12, with the codes `LCL-R020`
@@ -418,6 +420,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's home page opens a bundle ([the note](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |
 | 2026-12-12 | The same story twice, which ends the build steps of design 10; the usability sessions are rewritten for the built studio ([the note](../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-12 | The first steps of a blank canvas, which close build step 11 ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |

@@ -674,3 +674,14 @@ Each is one branch, with its test or fixture first.
     person and check it with a reading task on Kubernetes Internals, task 6, rather than
     half the people on a graph, which is not built. Every build step of this design is
     done; what the sessions find enters as corrections.
+*   **2026-12-12.** The home page opens a bundle, the way "package" of design 2, contract 1
+    ([the note](../../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). Decided by an agent under the owner's
+    instruction, each a two-way door. `serve` imports it, not the page: the checks of
+    `lcl-package` stay in one place, in Rust, and the page does not carry the reader of
+    archives. The bundle goes into a folder `serve` makes new, named after the file, the
+    next free `-2` when it is taken, because a bundle's `document.lcl` would collide with any
+    other bundle's; an import never writes over anything. The limit is 8 MiB, the body
+    `serve` reads, which holds every bundle of the goldens many times over; a larger one is
+    unpacked by the command. The bundle of a library is refused here, since it goes into the
+    folder of a story, which the home page does not choose. The report is a dialog with
+    "What came in" and "What did not", the words of contract 1, and **Open in the studio**.

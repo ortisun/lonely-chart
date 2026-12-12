@@ -272,3 +272,99 @@ describe("the picture of a template", () => {
     expect(pictured({ ...(frame as object), nodes: [] } as never)).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
   });
 });
+
+describe("a bundle opened on the home page", () => {
+  /** A fake serve that also imports bundles, answering with `answer` and recording each request. */
+  const importing = (answer: { status: number; body: unknown }) => {
+    const fake = fakeServe({ "osi.lcl": OSI });
+    const posts: { url: string; type: string | undefined; size: number }[] = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      if (!url.startsWith(`${ROOT}api/bundles/`)) return fake.fetcher(url, init);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      posts.push({ url, type: headers["Content-Type"], size: (init?.body as ArrayBuffer).byteLength });
+      if (answer.status === 201) fake.files.set("order-paid/document.lcl", OSI);
+      return typeof answer.body === "string" ? new Response(answer.body, { status: answer.status }) : Response.json(answer.body, { status: answer.status });
+    }) as typeof fetch;
+    return { fake: { ...fake, fetcher }, posts };
+  };
+  /** Choose a file in the picker of Open a bundle, as a person does. */
+  const choose = async (file: File) => {
+    const picker = host.querySelector<HTMLInputElement>("input[type='file']");
+    expect(picker?.accept).toBe(".lcpkg");
+    Object.defineProperty(picker, "files", { value: [file], configurable: true });
+    await act(async () => {
+      picker?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(10);
+  };
+  const bundle = (name = "Order paid.lcpkg", bytes = 2048) => {
+    const file = new File([new Uint8Array(bytes)], name, { type: "" });
+    // jsdom's File has no arrayBuffer yet; a browser's has.
+    if (!("arrayBuffer" in file)) Object.defineProperty(file, "arrayBuffer", { value: async () => new Uint8Array(bytes).buffer });
+    return file;
+  };
+
+  test("comes in as a new folder, with a report of what came in, then opens in the studio", async () => {
+    const { fake, posts } = importing({
+      status: 201,
+      body: { folder: "order-paid", path: "order-paid/document.lcl", files: ["diagrams/flow.mmd", "document.lcl"], title: "How an order is paid", errors: 0, warnings: [], writtenBy: "lonely-chart 0.0.0" },
+    });
+    await render(fake);
+    await settle(10);
+    expect(button("Open a bundle…")).toBeDefined();
+    await choose(bundle());
+    // The name of the folder is made from the file's, as a title names a file.
+    expect(posts).toEqual([{ url: `${ROOT}api/bundles/?name=order-paid`, type: "application/zip", size: 2048 }]);
+    expect(dialog()?.querySelector("h2, [slot='title']")?.textContent).toBe("Imported How an order is paid");
+    expect(dialog()?.textContent).toContain("2 files, into the new folder order-paid:");
+    expect([...(dialog()?.querySelectorAll(".studio-import-files code") ?? [])].map((each) => each.textContent)).toEqual(["diagrams/flow.mmd", "document.lcl"]);
+    expect(dialog()?.textContent).toContain("Nothing was left out: every file the bundle lists came in, checked against its SHA-256.");
+    expect(dialog()?.textContent).toContain("Written by lonely-chart 0.0.0.");
+    // The list was read again, so the new document is listed.
+    expect(host.querySelector(".studio-home-documents")?.textContent).toContain("order-paid/document.lcl");
+    press(button("Open in the studio"));
+    expect(opened).toEqual([`${ROOT}studio/?path=order-paid/document.lcl`]);
+  });
+
+  test("says what was left out, and the errors of a story this version reads differently", async () => {
+    const { fake } = importing({
+      status: 201,
+      body: { folder: "order-paid", path: "order-paid/document.lcl", files: ["document.lcl"], title: null, errors: 2, warnings: [{ code: "LCL-R031", severity: "warning", entry: "manifest.yaml", message: "The bundle was written with the library `lonely-chart/networking` 0.0.9, and this compiler holds 0.1.0. Check that the story still shows what its author meant." }], writtenBy: "lonely-chart 0.3.0" },
+    });
+    await render(fake);
+    await settle(10);
+    await choose(bundle());
+    expect(dialog()?.querySelector("h2, [slot='title']")?.textContent).toBe("Imported Order paid.lcpkg");
+    expect(dialog()?.textContent).toContain("LCL-R031 The bundle was written with the library `lonely-chart/networking` 0.0.9, and this compiler holds 0.1.0.");
+    expect(dialog()?.textContent).toContain("The story has 2 errors as this version of lonely-chart reads it. Open it to see them in the code.");
+  });
+
+  test("refused, says why and that nothing was written; Close puts the report away", async () => {
+    const { fake } = importing({ status: 422, body: { refusals: [{ code: "LCL-R024", severity: "error", entry: "document.lcl", message: "Its SHA-256 is not the one the manifest gives, so the file changed after it was packed." }] } });
+    await render(fake);
+    await settle(10);
+    await choose(bundle());
+    expect(dialog()?.querySelector("h2, [slot='title']")?.textContent).toBe("Nothing was imported from Order paid.lcpkg");
+    expect(dialog()?.textContent).toContain("The bundle was checked whole before anything was written, and refused, so the folder is as it was:");
+    expect(dialog()?.textContent).toContain("LCL-R024 document.lcl Its SHA-256 is not the one the manifest gives");
+    expect(button("Open in the studio")).toBeUndefined();
+    press(button("Close"));
+    await settle(10);
+    expect(dialog()).toBeNull();
+  });
+
+  test("past 8 MiB is not sent, and says how to unpack it", async () => {
+    const { fake, posts } = importing({ status: 201, body: {} });
+    await render(fake);
+    await settle(10);
+    await choose(bundle("big.lcpkg", 8 * 1024 * 1024 + 1));
+    expect(posts).toEqual([]);
+    expect(dialog()?.textContent).toContain("big.lcpkg has more than 8 MiB, the most the studio imports. Unpack it with lonely-chart unpack.");
+  });
+
+  test("is not offered when serve serves one file", async () => {
+    await render(fakeServe({ "osi.lcl": OSI }, { creates: false }));
+    await settle(10);
+    expect(button("Open a bundle…")).toBeUndefined();
+  });
+});

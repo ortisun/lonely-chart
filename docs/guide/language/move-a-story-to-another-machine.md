@@ -86,6 +86,11 @@ again writes the same bytes, so two bundles can be compared.
 3.  Use the folder as any other: `lonely-chart validate payment-flow` prints
     `Checked 1 file: no problems.`
 
+On the other machine, the studio's home page does the same as `unpack`, into a new folder
+of the folder `serve` serves, for a bundle of at most 8 MiB: press **Open a bundle…**, and
+read what came in
+([Start a story from the home page](../studio/start-a-story-from-the-home-page.md#open-a-bundle-someone-sent-you)).
+
 To play the story without unpacking it, build the bundle itself. Its plan and its offline
 file are written beside it:
 
@@ -180,6 +185,7 @@ advice to unpack it first.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The studio's home page opens a bundle, as `unpack` does. |
 | 2026-12-12 | A bundle holds the generated layers its document reads. |
 | 2026-12-12 | A story's bundle carries the libraries of your own it imports, and a library has a bundle of its own. |
 | 2026-12-12 | A Mermaid file that is a link is refused by the compiler, `LCL-R033`, before the bundle is written ([design 23](../../architecture/designs/23-mermaid-views.md)). |

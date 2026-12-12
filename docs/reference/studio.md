@@ -32,6 +32,7 @@ opened at, so it needs no other knowledge of the server.
 |---|---|
 | `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it |
 | `/<secret>/studio/` | [The home page](#the-home-page), where **All documents** and **Choose a document** go |
+| `/<secret>/api/bundles/?name=<name>` | Imports a bundle from the home page: `POST` with the header `X-Lonely-Chart: 1`, `Content-Type: application/zip` and the bundle's bytes, at most 8 MiB. `201` with the report `{"folder", "path", "files", "title", "errors", "warnings", "writtenBy"}`; `422` with `{"refusals"}`, each `{"code", "severity", "entry", "message"}`, when the bundle is refused and nothing was written; any other answer a failure whose body is the message ([Open a bundle](#open-a-bundle)) |
 | `/<secret>/api/documents/` | The list of the home page, read with the header `X-Lonely-Chart: 1`: `{"folder", "creates", "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}` |
 | `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
 | `/<secret>/play/<path>` | Where **Play** goes, and **Play** of a document on the home page |
@@ -672,6 +673,7 @@ product and the folder `serve` serves.
 |---|---|
 | **Start a story** | A card a template, in the order of `libraries/templates/templates.json`: the end of the scene its manifest names, framed on what that scene draws at 16 by 9 and drawn by the renderer in the theme of the page, then its title, its pattern and number of scenes, and what it shows, which a screen reader hears as the card's description |
 | The dialog **Start from `<template>`** | Opened by a card. **Title**, focused, holds the template's title, or nothing for Blank; under it "Saved as `<file>` in `<folder>`." **Create**, or Enter, makes the story; **Cancel** or Escape closes the dialog and gives the focus back to the card. Create waits while the title is empty, and a field that was typed in says why |
+| **Open a bundle…** | Under the templates, with "Or open a bundle, a .lcpkg file someone sent you: it comes in as a new folder, and nothing of yours is changed." Opens the system's picker for `.lcpkg` files ([Open a bundle](#open-a-bundle)) |
 | **Your documents** | The documents of the folder, the most recently changed first, at most 500: the title, or the path of one that does not compile, as a link to the studio over it; the path, when it changed in words such as "changed 5 minutes ago" inside a `<time>` with the exact time, said again every minute, and its count of errors or "cannot be read"; **Play** when it compiles |
 
 | State | Shown when | What it says |
@@ -701,6 +703,37 @@ lowercase, joined by hyphens, cut at a hyphen to at most 60 characters, with `st
 a name that does not start with a letter and `story` for a title with neither; then the first
 of `<name>.lcl`, `<name>-2.lcl` that no document of the folder has. A title has at most 120
 characters.
+
+## Open a bundle
+
+**Open a bundle…** of the home page imports a bundle, `.lcpkg`, the way
+`lonely-chart unpack` does, into a folder of the served folder that `serve` makes for it
+(`apps/studio/src/home.ts` `importBundle`, `apps/cli/src/api.rs` `import`, tested by
+`apps/studio/test/home.test.tsx` and the tests of `apps/cli/src/api.rs`; design 2, contract
+1).
+
+1.  The page sends the file's bytes with `POST /<secret>/api/bundles/?name=<name>`,
+    `<name>` being the file's name without `.lcpkg`, made as a title names a file
+    ([the home page](#the-home-page)). A file of more than 8 MiB is not sent.
+2.  `serve` reads the bundle whole with the checks of `lcl-package`, `LCL-R020` to
+    `LCL-R031`, and refuses it with `422` before it writes anything, as it refuses the
+    bundle of a library.
+3.  It makes a new folder named `<name>`, or `<name>-2` to `<name>-100` when the name is
+    taken, never one that exists, keeping only lowercase letters, digits and hyphens of the
+    name; and writes each file of the bundle as a new file in it. When a write fails, it
+    removes the folder.
+4.  It compiles the document, as the list does, and answers the report.
+
+| The report | What it says |
+|---|---|
+| The title | "Imported `<title>`", or "Imported `<file>`" when the story does not compile here; "Nothing was imported from `<file>`" for a refusal |
+| **What came in** | "`<count>` files, into the new folder `<folder>`:" and each file's path |
+| **What did not** | "Nothing was left out: every file the bundle lists came in, checked against its SHA-256.", or each warning with its code |
+| The errors | "The story has `<count>` errors as this version of lonely-chart reads it. Open it to see them in the code.", when it has some |
+| The program | "Written by `<program>`.", from the bundle's manifest |
+| A refusal | "The bundle was checked whole before anything was written, and refused, so the folder is as it was:" and each refusal with its code and entry |
+| **Open in the studio** | Opens the studio over the document, after an import |
+| **Close** | Closes the report; the list already shows the new document |
 
 ## The templates
 
@@ -805,9 +838,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
 *   The home page makes a story in the folder `serve` serves, never in a folder under it, and
-    neither renames, moves nor deletes a document. It starts a story from a template or a
-    blank canvas; a prompt and a package, the two other ways of design 2, contract 1, are not
-    built.
+    neither renames, moves nor deletes a document. It starts a story from a template, a
+    blank canvas or a bundle; a prompt, the fourth way of design 2, contract 1, is not
+    built. It imports a bundle of at most 8 MiB, and not the bundle of a library.
 *   The asset drawer offers the official sets only, covers the left of the canvas while it
     is open, places one drawing at a time, and puts its reveal at the end of the scene.
 *   A resize does not snap to other boxes or to the grid.
@@ -832,6 +865,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Open a bundle on the home page, with the import report and `/<secret>/api/bundles/` ([the note](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |
 | 2026-12-12 | **Add a box** writes no `text`, so the words written on the box name its thing; the canvas takes the focus after it. |
 | 2026-12-12 | The selection and the scene on screen follow an identifier changed in the inspector, also one written for the first time. |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
