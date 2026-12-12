@@ -213,6 +213,11 @@ describe("the stories of the showroom", () => {
     const osi = JSON.parse(inject("plans")["osi-model"] ?? "null") as Plan;
     expect(storyFeatures(osi)).toEqual(["groups", "reveal", "spotlight", "move", "zoom", "pan", "states of a component", "morph", "checkpoints"]);
   });
+
+  test("name automatic layout first when the compiler placed a box", () => {
+    const laid = JSON.parse(inject("plans")["automatic-layout"] ?? "null") as Plan;
+    expect(storyFeatures(laid)).toEqual(["automatic layout", "reveal"]);
+  });
 });
 
 describe("the components of the showroom", () => {

@@ -3,7 +3,7 @@ import type { Appearance } from "@lonely-chart/contracts";
 import { lerp } from "./easing.ts";
 import type { Mark } from "./marks.ts";
 import type { Paint } from "./paint.ts";
-import { type PlanIndex, type Point, type Rect, keyOf, number, point, text } from "./plan.ts";
+import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
   type StateOptions,
@@ -220,8 +220,8 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
 function shapeNode(index: PlanIndex, state: WorldState, view: string, key: string, appearance: Appearance): NodeFrame {
   const properties = appearance.properties;
   const shape = text(properties["shape"]);
-  const at = state.moved[`${view}|${key}`] ?? point(properties["at"]) ?? [0, 0];
-  const size = point(properties["size"]) ?? DEFAULT_SIZE;
+  const at = state.moved[`${view}|${key}`] ?? appearanceAt(appearance) ?? [0, 0];
+  const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
   const from = point(properties["from"]);
   const to = point(properties["to"]);
   return {

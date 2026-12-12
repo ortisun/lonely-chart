@@ -17,6 +17,7 @@ const DOCUMENTS: Record<string, string> = {
   "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl",
   "groups-and-pan": "tests/fixtures/valid/35-groups-and-pan/document.lcl",
   "scene-title": "tests/fixtures/valid/44-scene-title/document.lcl",
+  "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl",
 };
 
 declare module "vitest" {

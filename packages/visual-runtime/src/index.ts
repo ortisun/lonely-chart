@@ -27,6 +27,8 @@ export {
   PlanVersionError,
   type Point,
   type Rect,
+  appearanceAt,
+  appearanceSize,
   keyOf,
 } from "./plan.ts";
 export {

@@ -172,6 +172,23 @@ export function keyOf(view: string, appearance: Appearance): string {
   return appearance.entity ?? appearance.relation ?? `${view}/${appearance.name}`;
 }
 
+/**
+ * Where an appearance stands: the `at` it writes, otherwise the place automatic layout gave
+ * it in the plan (design 8).
+ *
+ * @example
+ * appearanceAt({ properties: { at: [100, 200] } }); // [100, 200]
+ * appearanceAt({ properties: {}, placed: { at: [600, 260], size: [200, 80] } }); // [600, 260]
+ */
+export function appearanceAt(appearance: Pick<Appearance, "properties" | "placed">): Point | undefined {
+  return point(appearance.properties["at"]) ?? (appearance.placed ? [appearance.placed.at[0], appearance.placed.at[1]] : undefined);
+}
+
+/** The size of an appearance: the `size` it writes, otherwise the one automatic layout gave it. */
+export function appearanceSize(appearance: Pick<Appearance, "properties" | "placed">): Point | undefined {
+  return point(appearance.properties["size"]) ?? (appearance.placed ? [appearance.placed.size[0], appearance.placed.size[1]] : undefined);
+}
+
 /** A point `[x, y]` written as numbers, or nothing. An expression is not evaluated yet. */
 export function point(value: PropertyValue | undefined): Point | undefined {
   if (
