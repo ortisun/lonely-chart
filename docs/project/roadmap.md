@@ -324,6 +324,17 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     not built.
 *   The story shows one model as a C4 container view, a sequence diagram, a flowchart and
     screenshots, and navigates between them by entity. BPMN waits for milestone 7.
+*   The technologies of Payment Lifecycle are drawn by their marks and by generic concepts,
+    and an author adds drawings of their own as in Excalidraw. Planned on 2026-12-12 in
+    [design 27](../architecture/designs/27-technology-icons-and-brand-marks.md), from the
+    [owner's request](briefs/2026-12-12-the-owner-asks-for-technology-icons-and-logos.md):
+    official sets by domain (`messaging`, `cloud`, `databases`, `ai`, `languages`, `design`,
+    `containers`) with marks from Simple Icons in one color and an optional brand color, a
+    set of the author's own in the story's folder, imported from the drawer by a drop, and
+    drawings under their owner's terms, such as the official AWS icons, kept in their colors
+    in that set only. Nothing of it is built. The public catalog of sets and the kits that
+    join a component with its drawing follow when a second author shares a set and Payment
+    Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
 *   After a change to the sample repository, regeneration updates what changed, marks what
     became stale, and loses no manual edit
@@ -404,6 +415,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Milestone 4: technology icons and brand marks are planned ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)). |
 | 2026-12-12 | The home page and the templates of the studio ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | The asset drawer of the studio ([the note](../verification/2026-12-12-the-asset-drawer.md)). |

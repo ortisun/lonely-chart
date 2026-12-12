@@ -117,7 +117,7 @@ studio shows them and places them.
 | `shapes/` | Geometric and diagram shapes and block arrows. Exists since 2026-12-11 | Drawn for the project, in `currentColor` so the theme colors them |
 | `annotations/` | Callouts, braces, rings, pointers, check and cross marks. Exists since 2026-12-11 | Drawn for the project, in `currentColor` |
 | `icons/` | Generic interface and concept icons | Drawn for the project, then permissive open sets after the license review |
-| `technology/` | Icons of products, clouds, languages, tools | Only sets whose terms allow redistribution. The others are fetched by a script |
+| `messaging/`, `cloud/`, `databases/`, `ai/`, `languages/`, `design/`, `containers/` | Generic concepts and the marks of the products of each domain, one set a domain | Planned in [design 27](designs/27-technology-icons-and-brand-marks.md): concepts drawn for the project or taken from Lucide and Tabler, marks from Simple Icons one by one under each mark's own license. No set is fetched: an icon its owner allows only in diagrams, such as the official AWS icons, enters a set of the author's own in a story, never the bank |
 | `illustrations/` | Larger drawings used by templates and golden presentations | Drawn for the project |
 | `backgrounds/` | Grids, papers, gradients for themes | Drawn for the project |
 | `photos/` | Raster images for templates | Public-domain sources, each with its origin recorded |
@@ -217,7 +217,10 @@ is the runnable sample application that the repository analyzers read in Phase 2
     Share-alike, non-commercial and no-derivatives terms are refused
     ([decision record 9](decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
 3.  **No asset is stored that its owner does not allow to be redistributed.** A set with
-    such terms gets a manifest with a `fetch` recipe and no files. Some popular illustration
+    such terms stays out of the bank, and no recipe fetches it for every author: the product
+    would be redistributing it on the owner's behalf. An author who may use such drawings
+    keeps them in a set of their own in a story, as planned in
+    [design 27](designs/27-technology-icons-and-brand-marks.md). Some popular illustration
     collections are free to use and forbid being repackaged as a library, so each source is
     read before it is copied.
 4.  **A product mark is flagged.** An icon of a cloud service is a trademark even under a
@@ -266,6 +269,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The `technology/` folder becomes sets by domain, planned in [design 27](designs/27-technology-icons-and-brand-marks.md), and rule 3 no longer fetches a set whose owner forbids its redistribution. |
 | 2026-12-12 | `libraries/templates/` exists, with the four templates of the home page. |
 | 2026-12-12 | The studio's asset drawer shows the sets. |
 | 2026-12-12 | The asset bank: three sets, compiled into the compiler and placed by a document ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
