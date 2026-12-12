@@ -14,7 +14,10 @@ export interface Theme {
   readonly nodeFill: string;
   readonly nodeStroke: string;
   readonly connector: string;
+  /** The focus ring of the player, dashed outside the node. */
   readonly focus: string;
+  /** The thick border of a spotlight, the token `color.spotlight`. */
+  readonly spotlight: string;
   readonly fontFamily: string;
   /** The monospaced family, for text a timeline draws as code. */
   readonly monoFamily: string;
@@ -309,7 +312,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // drawn in the color of the current theme.
     const written = (color: string | null): string | null => (color === null ? null : paint(documentPaint(color)));
     const fill = written(node.fill);
-    const stroke = node.focus ? theme.focus : (written(node.stroke) ?? (quiet ? theme.connector : theme.nodeStroke));
+    const stroke = node.focus ? theme.spotlight : (written(node.stroke) ?? (quiet ? theme.connector : theme.nodeStroke));
     const strokeWidth = node.focus
       ? theme.focusStrokeWidth
       : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth : theme.nodeStrokeWidth));
@@ -500,6 +503,7 @@ export function themeFromTokens(tokens: unknown): Theme {
     nodeStroke: color("color.node.stroke"),
     connector: color("color.connector"),
     focus: color("color.focus"),
+    spotlight: color("color.spotlight"),
     fontFamily: family,
     monoFamily: families("font.family.mono"),
     colors,
