@@ -26,9 +26,10 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 23 | [Mermaid views](23-mermaid-views.md): a view drawn from a Mermaid flowchart or sequence diagram by a strict subset reader in the compiler, with labels as text, limits on every count, and appearances that name its parts by node and edge | Built |
 | 24 | [Excalidraw libraries](24-excalidraw-libraries.md): an Excalidraw library imported as a new asset set by a maintainer tool, each item drawn clean in the theme's color, what an asset cannot hold dropped and reported, with limits on every count. Built |
 | 25 | [The diagram gallery](25-the-diagram-gallery.md): one small, correct reference for each notation the compiler reads, a document, its native file and a fidelity report a test compares, shown in the showroom and copied by authors. Built |
+| 26 | [From a repository to a story](26-from-a-repository-to-a-story.md): milestone 4, a runnable sample repository with two planted traps, evidence records a story cites with a class that fits their kind, and the steps from discovery to a generated story that stays true. Partly built |
 
-The numbers 11 to 19 are kept for the designs of the studio and 20 to 29 for milestone 3,
-which are built at the same time, so two branches never take one number.
+The numbers 11 to 19 are kept for the designs of the studio and 20 to 29 for milestones 3
+and 4, which are built at the same time, so two branches never take one number.
 
 The next designs are written when their milestone starts: the visual runtime and the
-renderer contract, the package format, the evidence model, the agent tools.
+renderer contract, the agent tools.
