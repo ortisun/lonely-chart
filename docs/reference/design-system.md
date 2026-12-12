@@ -119,6 +119,7 @@ A button that opens a menu under it, and the list of the menu alone.
 | `items` | `readonly MenuEntry[]` | The commands: `{ id, label, keys?, isDisabled? }` |
 | `onAction` | `(id: string) => void`, optional | What runs a command |
 | `variant` | `ButtonVariant`, `"quiet"` by default | The look of the button, for `MenuButton` |
+| `autoFocus` | `boolean`, `false` by default | For `MenuList`: move the focus to the first command when the list appears, for a list a key opens, such as the list "Connect ... to" of the canvas |
 
 States: closed, open. The arrows move between commands, Enter runs one, Escape closes the
 menu, and a letter goes to the next command that starts with it. A command that cannot
@@ -313,6 +314,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `autoFocus` of `MenuList`, for the list of A. |
 | 2026-12-12 | The link to the themes goes to the repository, since the themes are outside the documents. |
 | 2026-12-12 | Run under a strict policy: React Aria's rule for what can be pressed, carried in `styles.css`, and `PRESSABLE_STYLE_ID`. |
 | 2026-12-12 | The package, with its eleven controls, the tokens as CSS variables and the specimens of the showroom ([design 10](../architecture/designs/10-the-studio.md), build step 4). |

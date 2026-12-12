@@ -425,6 +425,10 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `Renderer.setHandles` | `(key: string \| null, kinds?: HandleKinds) => void` | Draws the handles of a selection on the outline of the box with this key on the next `render`, or none with `null`, in a layer over everything that takes the pointer: with `kinds.resize`, eight square handles, each two elements with `data-handle` set to its compass point, a visible square and a larger transparent target, both with the attribute `cursor` of its direction; with `kinds.rotate`, a round handle above the outline, `data-handle="rotate"`, cursor `grab`, joined by a stem. Both kinds when `kinds` is absent. The handles turn with a turned box, which gets no square handles; a line or a connector gets none |
 | `HandleKinds` | `{ resize?: boolean; rotate?: boolean }` | Which handles `setHandles` draws |
 | `ROTATE_HANDLE_PIXELS` | `24` | How far the round handle stands above the middle of the outline, in pixels on screen |
+| `Renderer.setConnecting` | `(state: Connecting \| null) => void` | Draws, on the next `render`, the four ports of the box `state.from`, `PORT_OFFSET_PIXELS` outside the middles of its outline, each a dot with `data-port` set to its side (`n`, `e`, `s`, `w`), cursor `crosshair`, answering the pointer in a circle of `PORT_TARGET_PIXELS`; with `port` and `to`, a dashed line from that port to the point, `data-connect-line`; with `target`, an outline 3 pixels thick around that box, `data-drop-target`. The box's handles are not drawn while it shows its ports. Turned with a turned box. Nothing with `null` |
+| `Connecting` | `{ from: string; port?: Port \| null; to?: [number, number] \| null; target?: string \| null }` | What `setConnecting` draws |
+| `PORTS`, `Port` | `["n", "e", "s", "w"]` | The sides a port stands on |
+| `PORT_PIXELS`, `PORT_TARGET_PIXELS`, `PORT_OFFSET_PIXELS` | `10`, `20`, `14` | The width of a port, of the circle that answers the pointer, and its distance outside the outline, in pixels on screen |
 | `HANDLE_PIXELS` | `8` | The side of a visible handle, in pixels on screen |
 | `HANDLE_TARGET_PIXELS` | `24` | The side of the square a handle answers the pointer in, in pixels on screen ([WCAG 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)) |
 | `HANDLES`, `Handle` | `["nw", "n", "ne", "e", "se", "s", "sw", "w"]` | The compass points of the eight handles, clockwise from the top left, and their type |
@@ -641,6 +645,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `setConnecting`, `Connecting`, `PORTS` and the sizes of a port ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | `setHandles` takes `HandleKinds`, with the round handle and `ROTATE_HANDLE_PIXELS`, and the outline turns with a turned node ([the note](../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setHandles`, `HANDLE_PIXELS`, `HANDLE_TARGET_PIXELS` and `HANDLES`, the handles of what the studio selects ([the note](../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setSelection` and `SELECTION_GAP_PIXELS`, the outline of what the studio selects ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |

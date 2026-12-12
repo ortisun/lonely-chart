@@ -6,7 +6,8 @@
 // decision 12), and Delete or Backspace removes what is selected, Ctrl or Cmd with C, X, V and D copy, cut, paste and duplicate it, and with G, and Shift G, group and ungroup it. With one box selected, its eight handles resize it, Shift keeping its
 // proportions from a corner, and its round handle turns it, Shift snapping the angle.
 import type { Plan } from "@lonely-chart/contracts";
-import { type Handle, type HandleKinds, HANDLES, type Renderer, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import { MenuList } from "@lonely-chart/design-system";
+import { type Connecting, type Handle, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt } from "@lonely-chart/visual-runtime";
 import { useEffect, useRef } from "react";
 
@@ -70,6 +71,14 @@ export interface CanvasProps {
   readonly onRotateStart?: (key: string, view: string | null) => RotateSession | null;
   /** Asked to delete these nodes, by Delete or Backspace while the canvas has the focus. */
   readonly onDelete?: (keys: readonly string[], view: string | null) => void;
+  /** The keys of the boxes that can be connected, which show their ports under the pointer. */
+  readonly connectables?: ReadonlySet<string>;
+  /** Asked to connect the box `from` to the box `to`, by a drag from a port dropped on a box or by the list of A. */
+  readonly onConnect?: (from: string, to: string, view: string | null) => void;
+  /** The list that A opens: the box it connects from, and the boxes it can connect to, by key and title. */
+  readonly connectList?: { readonly from: string; readonly title: string; readonly targets: readonly { readonly key: string; readonly title: string }[] } | null;
+  /** Asked to open the list of A for the one box selected, or to close it with null. */
+  readonly onConnectList?: (from: string | null, view: string | null) => void;
   /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
   readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
   /** Asked to copy, cut, paste or duplicate, by Ctrl or Cmd with C, X, V or D while the canvas has the focus. */
@@ -80,8 +89,11 @@ export interface CanvasProps {
 
 interface Press {
   readonly pointer: number;
-  /** The handle pressed, for a resize or a turn, or null for a press on a node or the empty canvas. */
-  readonly handle: Handle | "rotate" | null;
+  /** The handle pressed, for a resize, a turn or a connection, or null for a press on a node or the empty canvas. */
+  readonly handle: Handle | "rotate" | "port" | null;
+  /** For a connection: the port pressed, and the box under the pointer that it would join. */
+  readonly port?: Port | null;
+  target?: string | null;
   resizing: ResizeSession | null;
   rotating: RotateSession | null;
   /** For a turn: the center of the box, in scene units, and the angle of the press around it. */
@@ -98,13 +110,19 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup }: CanvasProps) {
+export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup };
+  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList });
+  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList };
+  // The box under the pointer that shows its ports, and what the renderer draws of a connection.
+  const hovered = useRef<string | null>(null);
+  const connecting = (state: Connecting | null) => {
+    const from = latest.current.connectList?.from ?? null;
+    drawing.current?.renderer.setConnecting(state ?? (from ? { from } : hovered.current ? { from: hovered.current } : null));
+  };
 
   const size = () => {
     const host = stage.current;
@@ -147,6 +165,8 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     shown.current = { frame, index, position };
     drawing.current.renderer.setSelection(latest.current.selected);
     drawing.current.renderer.setHandles(latest.current.handles, latest.current.handleKinds);
+    if (hovered.current && !latest.current.connectables.has(hovered.current)) hovered.current = null;
+    connecting(null);
     paint(frame);
   }, [plan, story, scene, tokens]);
 
@@ -154,8 +174,16 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     if (!drawing.current || !shown.current) return;
     drawing.current.renderer.setSelection(selected);
     drawing.current.renderer.setHandles(handles, handleKinds);
+    connecting(null);
     paint(shown.current.frame);
-  }, [selected, handles, handleKinds]);
+  }, [selected, handles, handleKinds, connectList]);
+
+  // When the list of A closes, the focus goes back to the canvas, so its keys go on answering.
+  const listed = useRef(false);
+  useEffect(() => {
+    if (listed.current && !connectList) stage.current?.closest<HTMLElement>("main, [data-canvas-region]")?.focus();
+    listed.current = connectList !== null;
+  }, [connectList]);
 
   // The pointer: a press on a node selects it, a drag moves what is selected.
   useEffect(() => {
@@ -189,8 +217,47 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       if (!done.center) return 0;
       return angleOf(done.center, clientX, clientY) - angleOf(done.center, done.x, done.y);
     };
+    // The topmost box that can be connected under a point of the scene, apart from `except`.
+    const boxAt = (point: readonly [number, number], except: string | null, margin = 0): string | null => {
+      const nodes = shown.current?.frame.nodes ?? [];
+      for (let at = nodes.length - 1; at >= 0; at -= 1) {
+        const node = nodes[at];
+        if (!node || node.key === except || node.points.length > 0 || !latest.current.connectables.has(node.key)) continue;
+        if (point[0] >= node.x - margin && point[0] <= node.x + node.width + margin && point[1] >= node.y - margin && point[1] <= node.y + node.height + margin) return node.key;
+      }
+      return null;
+    };
+    // Under the pointer, a box that can be connected shows its ports, and keeps them while the
+    // pointer goes out to one of them.
+    const hover = (event: PointerEvent) => {
+      if (!shown.current || latest.current.connectList) return;
+      // On a port, the ports stay, even where the port stands over another box.
+      if ((event.target as Element).closest?.("[data-port]")) return;
+      const point = toScene(event.clientX, event.clientY);
+      const reach = (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf();
+      const current = shown.current.frame.nodes.find((node) => node.key === hovered.current);
+      const near =
+        current !== undefined &&
+        point[0] >= current.x - reach &&
+        point[0] <= current.x + current.width + reach &&
+        point[1] >= current.y - reach &&
+        point[1] <= current.y + current.height + reach;
+      const next = boxAt(point, null) ?? (near ? (hovered.current ?? null) : null);
+      if (next === hovered.current) return;
+      hovered.current = next;
+      connecting(null);
+      paint(shown.current.frame);
+    };
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return;
+      const port = (event.target as Element).closest("[data-port]")?.getAttribute("data-port");
+      const from = latest.current.connectList?.from ?? hovered.current;
+      const side = PORTS.find((each) => each === port) ?? null;
+      if (side && from) {
+        press = { pointer: event.pointerId, handle: "port", port: side, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
       const pressed = (event.target as Element).closest("[data-handle]")?.getAttribute("data-handle");
       const handle = pressed === "rotate" ? "rotate" : (HANDLES.find((each) => each === pressed) ?? null);
       if (handle && latest.current.handles) {
@@ -226,8 +293,26 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       host.setPointerCapture?.(event.pointerId);
     };
     const move = (event: PointerEvent) => {
-      if (!press || event.pointerId !== press.pointer || press.key === null) return;
+      if (!press) {
+        hover(event);
+        return;
+      }
+      if (event.pointerId !== press.pointer || press.key === null) return;
       const pixels = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      if (press.handle === "port") {
+        // A drag from a port draws its line to the pointer and outlines the box it would join.
+        if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
+        press.dragged = true;
+        const to = toScene(event.clientX, event.clientY);
+        press.target = boxAt(to, press.key);
+        const state = { from: press.key, port: press.port ?? null, to, target: press.target };
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          connecting(state);
+          if (shown.current) paint(shown.current.frame);
+        });
+        return;
+      }
       if (!press.dragged) {
         if (pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
@@ -253,6 +338,12 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       const done = press;
       press = null;
       cancelAnimationFrame(frameRequest);
+      if (done.handle === "port") {
+        connecting(null);
+        if (shown.current) paint(shown.current.frame);
+        if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view());
+        return;
+      }
       if (done.dragged) {
         const dx = (event.clientX - done.x) * done.scale;
         const dy = (event.clientY - done.y) * done.scale;
@@ -276,13 +367,22 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     const cancel = () => {
       press = null;
       cancelAnimationFrame(frameRequest);
+      connecting(null);
+      if (shown.current) paint(shown.current.frame);
+    };
+    const leave = () => {
+      if (press || !hovered.current) return;
+      hovered.current = null;
+      connecting(null);
       if (shown.current) paint(shown.current.frame);
     };
     host.addEventListener("pointerdown", down);
     host.addEventListener("pointermove", move);
     host.addEventListener("pointerup", up);
     host.addEventListener("pointercancel", cancel);
+    host.addEventListener("pointerleave", leave);
     return () => {
+      host.removeEventListener("pointerleave", leave);
       host.removeEventListener("pointerdown", down);
       host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerup", up);
@@ -319,6 +419,13 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
       // Only the canvas itself: a button of a banner in the region keeps its own keys.
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
       const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
+      // A, with one box selected that can be connected, opens the list "Connect ... to".
+      const [only] = now;
+      if (event.key.toLowerCase() === "a" && !event.shiftKey && now.length === 1 && only !== undefined && latest.current.connectables.has(only)) {
+        event.preventDefault();
+        latest.current.onConnectList?.(only, view());
+        return;
+      }
       if ((event.key === "Delete" || event.key === "Backspace") && now.length > 0) {
         event.preventDefault();
         remove?.(now, view());
@@ -360,8 +467,37 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     };
   }, []);
 
-  return <div ref={stage} className="studio-stage" />;
+  return (
+    <>
+      <div ref={stage} className="studio-stage" />
+      {connectList ? (
+        // The list of A (design 10, decision 17): the boxes to connect to, Enter connects, Escape closes.
+        <section
+          className="studio-connect"
+          aria-label={`Connect ${connectList.title} to`}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            onConnectList?.(null, null);
+          }}
+        >
+          <p className="studio-connect-title">Connect {connectList.title} to</p>
+          {connectList.targets.length === 0 ? (
+            <p className="studio-connect-empty">No other box of this view shows a thing of the model.</p>
+          ) : (
+            <MenuList
+              label={`Connect ${connectList.title} to`}
+              autoFocus
+              items={connectList.targets.map((target) => ({ id: target.key, label: target.title }))}
+              onAction={(to) => onConnect?.(connectList.from, to, shown.current?.frame.view ?? null)}
+            />
+          )}
+        </section>
+      ) : null}
+    </>
+  );
 }
 
 const NONE: readonly string[] = [];
+const NO_KEYS: ReadonlySet<string> = new Set();
 const BOTH: HandleKinds = { resize: true, rotate: true };

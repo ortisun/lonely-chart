@@ -11,7 +11,8 @@ import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 
 import { resizable } from "../src/resize.ts";
 import { rotatable } from "../src/rotate.ts";
-import { MOVED_KEYS, SELECTED_PATH, UNCLOSED_TITLE, movedDocument, renderShellStates, unclosed } from "../src/specimens.tsx";
+import { connection } from "../src/connect.ts";
+import { CONNECTING, MOVED_KEYS, SELECTED_PATH, UNCLOSED_TITLE, movedDocument, renderShellStates, unclosed } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -47,12 +48,13 @@ describe("the states of the shell in the showroom", () => {
       ["On the canvas", 0, true],
       ["A selection", 0, true],
       ["Moved", 2, true],
+      ["Connecting", 0, true],
       ["Last plan kept", 0, true],
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
       ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(10);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(11);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -83,7 +85,11 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "Connecting"]);
+    // The drag of "Connecting" joins two boxes the studio can connect.
+    const drag = states.find((state) => state.name === "Connecting")?.selection?.connecting;
+    expect(drag).toEqual(CONNECTING);
+    expect(connection(plan, "stack", CONNECTING.from, CONNECTING.target ?? "")).not.toHaveProperty("refused");
   });
 
   test("show a move whose text compiles to the places its canvas draws", async () => {

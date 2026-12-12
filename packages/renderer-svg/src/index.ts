@@ -70,6 +70,33 @@ export type Handle = (typeof HANDLES)[number];
  */
 export const ROTATE_HANDLE_PIXELS = 24;
 
+/** The four ports of a box, at the middles of its sides, from which a drag connects it (design 10, decision 17). */
+export const PORTS = ["n", "e", "s", "w"] as const;
+
+/** A port of a box: the side it stands on. */
+export type Port = (typeof PORTS)[number];
+
+/** The width of a port on screen, in pixels: a dot, round like the handle that turns. */
+export const PORT_PIXELS = 10;
+
+/** The width, in pixels, of the circle around a port that answers the pointer. */
+export const PORT_TARGET_PIXELS = 20;
+
+/** How far a port stands outside the outline of its box, in pixels, beyond its handles. */
+export const PORT_OFFSET_PIXELS = 14;
+
+/**
+ * What {@link Renderer.setConnecting} draws: the ports of the box `from`, and while a drag
+ * goes on, a line from its `port` to the point `to` and the box `target` outlined as the
+ * place to drop.
+ */
+export interface Connecting {
+  readonly from: string;
+  readonly port?: Port | null;
+  readonly to?: readonly [number, number] | null;
+  readonly target?: string | null;
+}
+
 /** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns. */
 export interface HandleKinds {
   readonly resize?: boolean;
@@ -135,6 +162,18 @@ export interface Renderer {
    * renderer.render(frame); // the outline of Transport with eight square handles and a round one
    */
   setHandles(key: string | null, kinds?: HandleKinds): void;
+  /**
+   * Draw the four ports of a box from the next frame on, {@link PORT_OFFSET_PIXELS} outside
+   * the middles of its outline, each a dot with `data-port` set to its side that answers the
+   * pointer in a circle of {@link PORT_TARGET_PIXELS}; with `port` and `to`, a dashed line
+   * from that port to the point; with `target`, a thick outline around that box, the place
+   * to drop. The box's handles are not drawn while it shows its ports. Nothing with null.
+   *
+   * @example
+   * renderer.setConnecting({ from: "sender", port: "e", to: [1200, 540], target: "receiver" });
+   * renderer.render(frame); // the ports of Sender, a line from its right to the point, Receiver outlined
+   */
+  setConnecting(state: Connecting | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -219,7 +258,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   // The handles take the pointer, so they are drawn over everything, apart from the outline.
   const handleLayer = make("g");
   handleLayer.dataset["handles"] = "";
-  svg.append(defs, background, layer, markLayer, selectionLayer, ring, handleLayer);
+  // The ports and the line of a connection, over the handles: they take the pointer too.
+  const connectLayer = make("g");
+  connectLayer.dataset["connect"] = "";
+  svg.append(defs, background, layer, markLayer, selectionLayer, ring, handleLayer, connectLayer);
+  let connecting: Connecting | null = null;
   let cursor: string | null = null;
   let selected: readonly string[] = [];
   let handled: string | null = null;
@@ -293,10 +336,104 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
     while (selectionLayer.children.length > outlines.length) selectionLayer.lastElementChild?.remove();
     placeHandles(frame, scale, gap);
+    placeConnecting(frame, scale, gap);
+  }
+
+  function placeConnecting(frame: Frame, scale: number, gap: number): void {
+    const node = connecting ? frame.nodes.find((candidate) => candidate.key === connecting?.from) : undefined;
+    if (!connecting || !node || node.points.length > 0) {
+      connectLayer.replaceChildren();
+      return;
+    }
+    const unit = 1 / (scale > 0 ? scale : 1);
+    const offset = gap + PORT_OFFSET_PIXELS * unit;
+    const center: [number, number] = [node.x + node.width / 2, node.y + node.height / 2];
+    const local: Readonly<Record<Port, readonly [number, number]>> = {
+      n: [center[0], node.y - offset],
+      e: [node.x + node.width + offset, center[1]],
+      s: [center[0], node.y + node.height + offset],
+      w: [node.x - offset, center[1]],
+    };
+    if (connectLayer.childElementCount === 0) {
+      const target = make("rect");
+      target.dataset["dropTarget"] = "";
+      target.setAttribute("fill", "none");
+      target.setAttribute("stroke-width", "3");
+      target.setAttribute("vector-effect", "non-scaling-stroke");
+      target.setAttribute("pointer-events", "none");
+      const line = make("line");
+      line.dataset["connectLine"] = "";
+      line.setAttribute("stroke-width", "2");
+      line.setAttribute("stroke-dasharray", "6 4");
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      line.setAttribute("pointer-events", "none");
+      const ports = make("g");
+      for (const port of PORTS) {
+        const area = make("circle");
+        area.dataset["port"] = port;
+        area.setAttribute("fill", "transparent");
+        area.setAttribute("pointer-events", "all");
+        area.setAttribute("cursor", "crosshair");
+        const dot = make("circle");
+        dot.dataset["port"] = port;
+        dot.setAttribute("stroke-width", "1.5");
+        dot.setAttribute("vector-effect", "non-scaling-stroke");
+        dot.setAttribute("pointer-events", "all");
+        dot.setAttribute("cursor", "crosshair");
+        ports.append(area, dot);
+      }
+      connectLayer.append(target, line, ports);
+    }
+    const [targetBox, line, ports] = [...connectLayer.children] as [SVGRectElement, SVGLineElement, SVGGElement];
+    setAttribute(ports, "transform", turn(node));
+    PORTS.forEach((port, at) => {
+      const [x, y] = local[port];
+      for (const [circle, radius] of [
+        [ports.children[at * 2], (PORT_TARGET_PIXELS / 2) * unit],
+        [ports.children[at * 2 + 1], (PORT_PIXELS / 2) * unit],
+      ] as const) {
+        if (!circle) continue;
+        setAttribute(circle, "cx", String(round(x)));
+        setAttribute(circle, "cy", String(round(y)));
+        setAttribute(circle, "r", String(round(radius)));
+      }
+      const dot = ports.children[at * 2 + 1];
+      if (dot) {
+        setAttribute(dot, "fill", theme.canvas);
+        setAttribute(dot, "stroke", theme.selection);
+      }
+    });
+    // The line leaves the port where it stands on screen, the box turned or not.
+    const pressed = connecting.port ? local[connecting.port] : null;
+    if (pressed && connecting.to) {
+      const [from] = turned([pressed], node);
+      setAttribute(line, "x1", String(round(from?.[0] ?? 0)));
+      setAttribute(line, "y1", String(round(from?.[1] ?? 0)));
+      setAttribute(line, "x2", String(round(connecting.to[0])));
+      setAttribute(line, "y2", String(round(connecting.to[1])));
+      setAttribute(line, "stroke", theme.selection);
+      setAttribute(line, "display", "inline");
+    } else {
+      setAttribute(line, "display", "none");
+    }
+    const target = connecting.target ? frame.nodes.find((candidate) => candidate.key === connecting?.target) : undefined;
+    if (target && target.points.length === 0) {
+      const box = boundsOf(target);
+      setAttribute(targetBox, "x", String(round(box.x - gap)));
+      setAttribute(targetBox, "y", String(round(box.y - gap)));
+      setAttribute(targetBox, "width", String(round(box.width + 2 * gap)));
+      setAttribute(targetBox, "height", String(round(box.height + 2 * gap)));
+      setAttribute(targetBox, "transform", turn(target));
+      setAttribute(targetBox, "stroke", theme.selection);
+      setAttribute(targetBox, "display", "inline");
+    } else {
+      setAttribute(targetBox, "display", "none");
+    }
   }
 
   function placeHandles(frame: Frame, scale: number, gap: number): void {
-    const node = handled === null ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
+    // A box that shows its ports shows no handles, which would stand in their way.
+    const node = handled === null || handled === connecting?.from ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
     const squares = handleKinds.resize !== false && node !== undefined && !node.rotate;
     const turning = handleKinds.rotate !== false;
     if (!node || node.points.length > 0 || !inside(node, frame.camera) || (!squares && !turning)) {
@@ -691,6 +828,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       handled = key;
       handleKinds = kinds;
     },
+    setConnecting(state: Connecting | null): void {
+      connecting = state;
+    },
     get drawn(): number {
       return count;
     },
@@ -702,10 +842,21 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       selectionLayer.remove();
       ring.remove();
       handleLayer.remove();
+      connectLayer.remove();
       drawn.clear();
       drawnMarks.clear();
     },
   };
+}
+
+/** Points of a box's own frame where they stand on screen, turned with the box around its center. */
+function turned(points: readonly (readonly [number, number])[], node: NodeFrame): [number, number][] {
+  if (!node.rotate) return points.map(([x, y]) => [x, y]);
+  const cx = node.x + node.width / 2;
+  const cy = node.y + node.height / 2;
+  const angle = (node.rotate * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return points.map(([x, y]) => [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos]);
 }
 
 /** The transform that turns an outline or handles with a turned box, around its center; empty for a box that is not turned. */

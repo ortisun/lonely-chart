@@ -20,13 +20,15 @@ export interface MenuListProps {
   readonly label: string;
   readonly items: readonly MenuEntry[];
   readonly onAction?: (id: string) => void;
+  /** Move the focus to the first command when the list appears, for a list opened by a key. */
+  readonly autoFocus?: boolean;
 }
 
 /** The list of a menu, apart from the button and the box that floats it. */
-export function MenuList({ label, items, onAction }: MenuListProps) {
+export function MenuList({ label, items, onAction, autoFocus = false }: MenuListProps) {
   const disabled = items.filter((item) => item.isDisabled).map((item) => item.id);
   return (
-    <Menu aria-label={label} className="ds-menu" disabledKeys={disabled} onAction={(key: Key) => onAction?.(String(key))}>
+    <Menu aria-label={label} className="ds-menu" disabledKeys={disabled} onAction={(key: Key) => onAction?.(String(key))} {...(autoFocus ? { autoFocus: "first" as const } : {})}>
       {items.map((item) => (
         <MenuItem key={item.id} id={item.id} textValue={item.label} className="ds-menu-item">
           <span className="ds-menu-label">{item.label}</span>

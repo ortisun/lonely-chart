@@ -277,6 +277,24 @@ its `to` is the corner of the members' bounds: "A move of a scene takes this gro
 block. Change that move in the code first." A connector is not grouped. Both edits use
 `keepValid`, and each is one entry of the history, origin `canvas`.
 
+## The connection
+
+A box that shows a thing of the model shows four ports under the pointer, outside the middles
+of its sides, and keeps them while the pointer goes out to one (`apps/studio/src/connect.ts`,
+tested by `apps/studio/test/connect.test.ts` and `apps/studio/test/shell.test.tsx`;
+[design 10, decision 17](../architecture/designs/10-the-studio.md)).
+
+| Made by | What happens |
+|---|---|
+| A drag from a port, 3 pixels or more | A dashed line follows the pointer from the port, and the box under the pointer that can be connected is outlined as the place to drop |
+| The release over such a box | One transaction with `keepValid`: a relation `{id: <from>-to-<to>, from, to}` at the end of `model/relations`, made when the model has no relation from the one to the other that the view does not draw yet, then `{relation: ..., connector: straight}` at the end of the view and a `reveal` of it at the end of the scene on screen. One entry of the history, origin `canvas`; the connector is selected and the code shows it. "Connected <title> to <title>." |
+| The release anywhere else | Nothing |
+| **A**, one such box selected | The list "Connect <title> to", over the canvas, with the other boxes of the view that show a thing of the model, the first focused; the box shows its ports. The arrows move, Enter connects as a drop does, Escape closes the list, and the focus comes back to the canvas |
+
+A box with only an `id`, a group, a connector and a part of a Mermaid view are not connected,
+and the studio says why. The label of a connection is written in the code until text is
+edited on the canvas.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -316,6 +334,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl C, Ctrl X, Ctrl D, Cmd on a Mac | On the canvas, with a selection | Copy it, cut it, duplicate it |
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
+| A | On the canvas, one box selected | Open the list "Connect ... to" |
 | Escape | In the dialog **Problems** | Closes it |
 
 The other keys of design 10, decision 12, arrive with the parts they act on.
@@ -329,9 +348,11 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates and
-    groups; connecting, editing text, snapping, guides and the other tools of design 2,
-    decision 3, arrive with the next branches of build step 7.
+*   The canvas selects, moves, resizes, turns, deletes, copies, pastes, duplicates, groups
+    and connects; editing text, snapping, guides and the other tools of design 2, decision
+    3, arrive with the next branches of build step 7.
+*   A connector is always `straight`, and its label waits for the edit of text on the
+    canvas.
 *   An ungroup keeps the `reveal` that a group added: it then reveals the members again,
     which changes nothing a viewer sees.
 *   A paste reads only the studio's own copy, not text put on the system's clipboard by
@@ -350,6 +371,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The connection: ports, the drag that connects and the list of A ([the note](../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | The group: Ctrl G and Ctrl Shift G |
 | 2026-12-12 | The copy and the paste: Ctrl C, X, V and D on the canvas |
 | 2026-12-12 | The delete: Delete and Backspace remove appearances and the connectors that join them, refused with the compiler's reason when the document would break |

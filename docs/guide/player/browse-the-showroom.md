@@ -92,9 +92,9 @@ how the studio's canvas will know what to draw again
 ## See the controls of the studio
 
 The section Studio controls opens with the tile The shell: the studio's top bar, code and
-canvas in each of its eleven states, from "No document" and "Opening, after 300 ms" to "On the
+canvas in each of its twelve states, from "No document" and "Opening, after 300 ms" to "On the
 canvas", "A selection", whose box carries its eight square handles and its round one, "Moved", where Transport and Session were dragged together and the
-code holds their new `at`, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
+code holds their new `at`, "Connecting", where a drag from the bottom port of Transport draws its line to Network, outlined as the place to drop, "Last plan kept", "Not saved", "Changed on disk" and "A Mermaid view", rendered from
 `apps/studio` with the OSI Model and, for the last, fixture 82, whose view the studio draws
 from its Mermaid file. The showroom draws the first scene of each into the canvas, and the
 text of the document, with its problems underlined, into a read-only code view of the same
@@ -258,6 +258,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The state Connecting ([the note](../../verification/2026-12-12-the-connection-on-the-canvas.md)). |
 | 2026-12-12 | The guide of the canvas is renamed for copy and paste. |
 | 2026-12-12 | The state A selection shows the round handle ([the note](../../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | The state A selection shows the eight handles of the box ([the note](../../verification/2026-12-12-the-handles-on-the-canvas.md)). |

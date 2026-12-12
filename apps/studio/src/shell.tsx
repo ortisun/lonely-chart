@@ -9,7 +9,7 @@ import { Code } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { Canvas, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
+import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
 
 /** What the canvas region shows. */
@@ -92,6 +92,11 @@ export interface SelectionRegion {
   readonly onRotateStart?: ((key: string, view: string | null) => RotateSession | null) | undefined;
   /** Delete these nodes, or say why they cannot be deleted. */
   readonly onDelete?: ((keys: readonly string[], view: string | null) => void) | undefined;
+  /** The boxes that can be connected, the list of A, and what connects. */
+  readonly connectables?: ReadonlySet<string> | undefined;
+  readonly connectList?: CanvasProps["connectList"] | undefined;
+  readonly onConnect?: ((from: string, to: string, view: string | null) => void) | undefined;
+  readonly onConnectList?: ((from: string | null, view: string | null) => void) | undefined;
   /** Group or ungroup, or say why not. */
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
@@ -193,6 +198,10 @@ function CanvasSurface({
           {...(selection?.onDelete ? { onDelete: selection.onDelete } : {})}
           {...(selection?.onClipboard ? { onClipboard: selection.onClipboard } : {})}
           {...(selection?.onGroup ? { onGroup: selection.onGroup } : {})}
+          {...(selection?.connectables ? { connectables: selection.connectables } : {})}
+          {...(selection?.connectList !== undefined ? { connectList: selection.connectList } : {})}
+          {...(selection?.onConnect ? { onConnect: selection.onConnect } : {})}
+          {...(selection?.onConnectList ? { onConnectList: selection.onConnectList } : {})}
         />
       );
     }

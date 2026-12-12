@@ -688,6 +688,96 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(pair);
   });
 
+  test("a box under the pointer shows four ports; a drag from one dropped on a box connects them", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    // Sender's center is at 500 and 540 in the scene, 250 and 270 pixels at half size.
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(8);
+    // Out to a port, the ports stay; far away, they go.
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 358, clientY: 270 }));
+    });
+    expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(8);
+    // A port that stands over another box keeps the ports of its own: here the pointer is over
+    // Receiver, but on the port of Sender.
+    await act(async () => {
+      host.querySelector("[data-connect] circle[data-port='e']")?.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 710, clientY: 270 }));
+    });
+    expect(host.querySelector("[data-connect] circle[data-port='e']")?.getAttribute("cx")).toBe("716");
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 480, clientY: 60 }));
+    });
+    expect(host.querySelectorAll("[data-connect] *")).toHaveLength(0);
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    await act(async () => {
+      const port = host.querySelector("[data-connect] circle[data-port='e']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 358, clientY: 270 };
+      port?.dispatchEvent(new PointerEvent("pointerdown", at));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 600 }));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 710 }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(20);
+    });
+    expect(host.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("inline");
+    expect(host.querySelector("[data-connect-line]")?.getAttribute("x2")).toBe("1420");
+    await act(async () => {
+      host.querySelector("[data-connect] circle[data-port='e']")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 710, clientY: 270 }));
+    });
+    await settle();
+    const text = codeView().state.doc.toString();
+    // The model has a relation from Sender to Receiver that this view draws: a second one.
+    expect(text).toContain("{id: sender-to-receiver, from: sender, to: receiver}");
+    expect(text).toContain("  - {relation: sender-to-receiver, connector: straight}\n");
+    expect(text).toContain("reveal: sender-to-receiver");
+    expect(said()).toBe("Connected Sender → network to Receiver.");
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("A opens the list Connect ... to; Enter connects, Escape closes it", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    await nudge("a");
+    await settle();
+    const list = host.querySelector("section.studio-connect");
+    expect(list?.getAttribute("aria-label")).toBe("Connect Receiver to");
+    const items = [...host.querySelectorAll("[role='menuitem']")];
+    expect(items.map((item) => item.textContent)).toEqual(["Sender → network"]);
+    expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(8);
+    await act(async () => {
+      items[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(host.querySelector("section.studio-connect")).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("main"));
+    await nudge("a");
+    await settle();
+    await act(async () => {
+      const item = host.querySelector("[role='menuitem']") as HTMLElement;
+      item.focus();
+      item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      item.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: receiver-to-sender, from: receiver, to: sender}");
+    expect(said()).toBe("Connected Receiver to Sender → network.");
+    expect(host.querySelector("section.studio-connect")).toBeNull();
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
