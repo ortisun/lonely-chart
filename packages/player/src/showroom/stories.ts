@@ -27,6 +27,15 @@ export const LAYOUT_FIXTURES: readonly string[] = [
  */
 export const DIAGRAM_GALLERY = "libraries/diagrams";
 
+/**
+ * The documents whose claims cite evidence in a repository, from the root of the repository,
+ * which the section Repositories shows: the fixture of the language that holds every kind of
+ * record, and the document `lonely-chart discover` writes from the sample payment platform,
+ * kept beside the test of discovery (design 26). Exploring an entity of either lists what it
+ * rests on, with a link to the line.
+ */
+export const REPOSITORY_DOCUMENTS: readonly string[] = ["tests/fixtures/valid/96-evidence/document.lcl", "crates/lcl-discover/tests/payment-platform/document.lcl"];
+
 /** A finding of the didactic pass on a story, as the command line printed it. */
 export interface Finding {
   readonly severity: "warning" | "info";
@@ -101,5 +110,6 @@ export function storyFeatures(plan: Plan): string[] {
     ...(["morph", "crossfade", "zoom", "cut"] as const).filter((effect) => effects.has(effect)).map((effect) => (effect === "zoom" ? "zoom between views" : effect)),
     ...(scenes.some((scene) => scene.checkpoints.length > 0) ? ["checkpoints"] : []),
     ...(scenes.some((scene) => scene.choices.length > 0) ? ["choices"] : []),
+    ...(plan.evidence.length > 0 ? ["evidence"] : []),
   ];
 }
