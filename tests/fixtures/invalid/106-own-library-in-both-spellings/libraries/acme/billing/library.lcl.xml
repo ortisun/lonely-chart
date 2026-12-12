@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="billing" title="Components for stories about billing" version="0.2.1" language="en"/>
+
+  <components>
+    <!-- A bill sent to a customer, from its draft until it is paid or written off. -->
+    <component id="invoice" title="Invoice" initial="draft">
+      <states>
+        <state name="draft" text="DRAFT"/>
+        <state name="sent" text="SENT"/>
+        <state name="paid" text="PAID"/>
+        <state name="void" text="VOID"/>
+      </states>
+      <transitions>
+        <transition from="draft" to="sent"/>
+        <transition from="sent" to="paid"/>
+        <transition from="sent" to="void"/>
+      </transitions>
+    </component>
+  </components>
+</lcl>

@@ -1,7 +1,8 @@
 # Component libraries
 
-The official libraries of components, each a folder with one LCL document, `library.lcl`,
-that holds only `document`, with the library's version, and `components`. A document imports
+The official libraries of components, each a folder with one LCL document, `library.lcl.xml`,
+written in XML, the primary spelling of LCL, that holds only `document`, with the library's
+version, and `components`. A document imports
 a library by name and names its components with the import's alias, as `networking.packet`
 ([Use a component from a library](../../docs/guide/language/use-a-library.md)).
 
@@ -13,8 +14,8 @@ compares with the compiler.
 
 | Library | Version | What it holds | Needed by |
 |---|---|---|---|
-| [`kubernetes/`](kubernetes/README.md) | 0.1.0 | The Pod with its phases, and the container with the states the kubelet reports | Kubernetes Internals |
-| [`networking/`](networking/README.md) | 0.1.0 | The packet that gains and loses headers | The OSI Model |
+| [`kubernetes/`](kubernetes/README.md) | 0.1.1 | The Pod with its phases, and the container with the states the kubelet reports | Kubernetes Internals |
+| [`networking/`](networking/README.md) | 0.1.1 | The packet that gains and loses headers | The OSI Model |
 
 ## The checks
 

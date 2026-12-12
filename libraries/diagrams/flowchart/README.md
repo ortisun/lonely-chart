@@ -7,7 +7,7 @@ database.
 | File | What it is |
 |---|---|
 | `diagrams/request.mmd` | The flowchart, laid out left to right |
-| `document.lcl` | Five entities and three relations bound to its nodes and edges, and two scenes |
+| `document.lcl.xml` | Five entities and three relations bound to its nodes and edges, and two scenes |
 | `fidelity.json` | The 18 parts of the file and what each appearance draws |
 
 ## What it shows

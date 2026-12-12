@@ -29,8 +29,17 @@ impl Package for Listed {
     }
 }
 
-const LAYER: &str =
-    include_str!("../../../tests/fixtures/valid/46-generated-layer/generated/payment-platform.lcl");
+/// The layer of fixture 46, which discovery writes in XML.
+const XML_LAYER: &str = include_str!(
+    "../../../tests/fixtures/valid/46-generated-layer/generated/payment-platform.lcl.xml"
+);
+const XML_PATH: &str = "generated/payment-platform.lcl.xml";
+
+/// The same layer in YAML, as discovery wrote it before decision record 42: a story's folder
+/// may still hold one, and the tests below change its text line by line.
+fn layer() -> String {
+    lcl::convert::convert(XML_LAYER, lcl::Syntax::Xml, lcl::Syntax::Yaml).expect("it converts")
+}
 const PATH: &str = "generated/payment-platform.lcl";
 
 fn author(rest: &str) -> String {
@@ -53,7 +62,7 @@ fn a_layer_that_was_not_read_says_why() {
     let alone = lcl::compile(&source);
     assert_eq!(
         codes(&alone),
-        [("LCL-R048", "The generated layer `generated/payment-platform.lcl` was not read: this compiler was given the document without its folder. `lonely-chart validate` reads it.".to_owned())]
+        [("LCL-R048", "The generated layer `generated/payment-platform.lcl.xml` was not read: this compiler was given the document without its folder. `lonely-chart validate` reads it.".to_owned())]
     );
     let listed = lcl::compile_in(&source, &Listed(&[PATH]));
     assert_eq!(
@@ -73,7 +82,7 @@ fn a_layer_that_was_not_read_says_why() {
 
 #[test]
 fn a_layer_of_another_repository_is_refused() {
-    let other = LAYER
+    let other = layer()
         .replace("- id: payment-platform\n", "- id: shop\n")
         .replace("repository: payment-platform", "repository: shop");
     let compilation = lcl::compile_in(&author(""), &Files(vec![(PATH, other.into_bytes())]));
@@ -86,7 +95,7 @@ fn a_layer_of_another_repository_is_refused() {
 #[test]
 fn a_problem_found_in_the_layer_is_reported_at_its_item_with_its_line() {
     // A record nothing cites: the resolution pass warns, in the generated layer.
-    let crowded = LAYER.replace(
+    let crowded = layer().replace(
         "model:\n",
         "  - id: readme\n    kind: document\n    claim: documented\n    repository: payment-platform\n    path: README.md\nmodel:\n",
     );
@@ -116,7 +125,7 @@ fn a_problem_found_in_the_layer_is_reported_at_its_item_with_its_line() {
 #[test]
 fn an_object_of_the_document_with_a_generated_identifier_is_a_duplicate() {
     let source = author("model:\n  entities:\n    - {id: capture-payment, title: Mine}\n");
-    let compilation = lcl::compile_in(&source, &Files(vec![(PATH, LAYER.into())]));
+    let compilation = lcl::compile_in(&source, &Files(vec![(PATH, layer().into())]));
     let duplicate = compilation
         .diagnostics
         .iter()
@@ -131,7 +140,7 @@ fn a_hidden_entity_leaves_its_view_its_relations_and_the_generated_story() {
     let source = author(
         "overrides:\n  views:\n    - id: code\n      appearances:\n        - {entity: authorize-payment, hidden: true}\n",
     );
-    let compilation = lcl::compile_in(&source, &Files(vec![(PATH, LAYER.into())]));
+    let compilation = lcl::compile_in(&source, &Files(vec![(PATH, layer().into())]));
     assert!(
         compilation
             .diagnostics
@@ -163,7 +172,7 @@ fn an_override_wins_over_the_generated_value_and_adds_a_key_it_lacks() {
     let source = author(
         "overrides:\n  model:\n    entities:\n      - id: authorize-payment\n        description: Asks the issuer.\n",
     );
-    let plan = lcl::compile_in(&source, &Files(vec![(PATH, LAYER.into())]))
+    let plan = lcl::compile_in(&source, &Files(vec![(PATH, layer().into())]))
         .plan
         .expect("a plan");
     let entity = plan
@@ -188,4 +197,26 @@ fn overrides_with_no_layer_name_nothing() {
 fn a_document_without_layers_compiles_as_before() {
     let source = "lcl: 1.0\ndocument: {id: x, title: y}\n";
     assert!(lcl::compile(source).diagnostics.is_empty());
+}
+
+#[test]
+fn a_layer_of_xml_and_one_of_yaml_give_the_same_plan() {
+    let source = author(
+        "overrides:\n  model:\n    entities:\n      - {id: capture-payment, title: Capture the payment}\n",
+    );
+    let in_xml = lcl::compile_in(&source, &Files(vec![(XML_PATH, XML_LAYER.into())]));
+    let in_yaml = lcl::compile_in(&source, &Files(vec![(PATH, layer().into())]));
+    assert!(in_xml.diagnostics.is_empty(), "{:?}", in_xml.diagnostics);
+    assert_eq!(
+        in_xml.plan.expect("a plan").to_json(),
+        in_yaml.plan.expect("a plan").to_json()
+    );
+    // A text of YAML under the name of XML is read as the name says, and refused.
+    let misnamed = lcl::compile_in(&source, &Files(vec![(XML_PATH, layer().into())]));
+    assert_eq!(misnamed.diagnostics[0].code, "LCL-R049");
+    assert!(
+        misnamed.diagnostics[0].message.contains("LCL-P018"),
+        "{}",
+        misnamed.diagnostics[0].message
+    );
 }

@@ -118,9 +118,11 @@ fn a_library_with_no_close_name_is_reported_with_the_list_of_libraries() {
 #[test]
 fn the_version_the_library_has_is_accepted_and_a_newer_or_breaking_one_is_not() {
     assert!(lcl::check(&format!("{HEAD}{IMPORT}")).is_empty());
-    // 0.0.9 asks for the 0.0 line, 0.2.0 for a later minor version that may break, 1.0.0
-    // for a major version, and 0.1.1 for a newer patch than the library has.
-    for asked in ["0.0.9", "0.2.0", "1.0.0", "0.1.1"] {
+    // The library is at 0.1.1, so 0.1.0 and 0.1.1 are accepted. 0.0.9 asks for the 0.0 line,
+    // 0.2.0 for a later minor version that may break, 1.0.0 for a major version, and 0.1.2
+    // for a newer patch than the library has.
+    assert!(lcl::check(&format!("{HEAD}{}", IMPORT.replace("0.1.0", "0.1.1"))).is_empty());
+    for asked in ["0.0.9", "0.2.0", "1.0.0", "0.1.2"] {
         let source = format!("{HEAD}{}", IMPORT.replace("0.1.0", asked));
         assert_eq!(codes(&source), ["LCL-R006"], "{asked}");
     }

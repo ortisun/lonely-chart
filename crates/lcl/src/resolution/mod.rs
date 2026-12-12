@@ -676,11 +676,11 @@ impl<'a> Resolver<'a> {
         let own = match self.shelf.get(name) {
             Some(library::Shelved::Read(own)) => own,
             Some(library::Shelved::Missing) => {
-                let path = library::path_of(name);
+                let [xml, yaml] = library::paths_of(name);
                 self.diagnostics.push(Diagnostic::error(
                     "LCL-R005",
                     name_span,
-                    format!("There is no library `{name}`: the story's folder holds no `{path}`. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there."),
+                    format!("There is no library `{name}`: the story's folder holds no `{xml}`, nor `{yaml}` in YAML. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there."),
                 ));
                 self.libraries.insert(alias, None);
                 return;

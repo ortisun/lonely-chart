@@ -5,8 +5,9 @@
 //! compiler, so that an import resolves the same way on the command line and in a browser,
 //! and with no file to read. A library of the author's own is named `<owner>/<name>` with an
 //! owner other than `lonely-chart`, and lives in the story's folder at
-//! `libraries/<owner>/<name>/library.lcl`, read through the package like a Mermaid file
-//! (decision record 31). A document imports either kind under an alias and names its
+//! `libraries/<owner>/<name>/library.lcl.xml`, or `library.lcl` in YAML, read through the
+//! package like a Mermaid file (decision record 31). A library is written in XML, the primary
+//! spelling, and YAML stays accepted when read (decision record 42). A document imports either kind under an alias and names its
 //! components with the alias, as `networking.packet` (design 1, decision 3).
 //!
 //! ```
@@ -27,14 +28,23 @@ use std::collections::BTreeMap;
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::resolution::{Package, Text};
 use crate::span::Span;
-use crate::syntax::{Node, SyntaxTree, parse};
+use crate::syntax::{Node, Syntax, SyntaxTree, parse, parse_as};
 
 /// The owner of the official libraries. An import of a name with this owner is found only
 /// among the libraries compiled into the compiler.
 pub const OFFICIAL_OWNER: &str = "lonely-chart";
 
-/// The name of the file of a library, in its folder and in its bundle.
-pub const FILE: &str = "library.lcl";
+/// The name of the file of a library in XML, the primary spelling, in its folder and in its
+/// bundle: the name a new library is written under.
+pub const FILE: &str = "library.lcl.xml";
+
+/// The names of the file of a library in either spelling, the primary one first: a story's
+/// folder holds one of them (decision record 42).
+///
+/// ```
+/// assert_eq!(lcl::library::FILES, ["library.lcl.xml", "library.lcl"]);
+/// ```
+pub const FILES: [&str; 2] = ["library.lcl.xml", "library.lcl"];
 
 /// The largest text of a library of the author's own, in bytes. The official ones hold a
 /// few kilobytes.
@@ -84,11 +94,11 @@ impl Library {
 pub static OFFICIAL: &[Library] = &[
     Library {
         name: "lonely-chart/kubernetes",
-        source: include_str!("../../../libraries/components/kubernetes/library.lcl"),
+        source: include_str!("../../../libraries/components/kubernetes/library.lcl.xml"),
     },
     Library {
         name: "lonely-chart/networking",
-        source: include_str!("../../../libraries/components/networking/library.lcl"),
+        source: include_str!("../../../libraries/components/networking/library.lcl.xml"),
     },
 ];
 
@@ -131,27 +141,42 @@ fn is_part(part: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
-/// The path of a library of the author's own in a story's folder.
+/// The path of a library of the author's own in a story's folder, in XML, the spelling a
+/// new library is written in.
 ///
 /// ```
-/// assert_eq!(lcl::library::path_of("acme/billing"), "libraries/acme/billing/library.lcl");
+/// assert_eq!(lcl::library::path_of("acme/billing"), "libraries/acme/billing/library.lcl.xml");
 /// ```
 #[must_use]
 pub fn path_of(name: &str) -> String {
     format!("libraries/{name}/{FILE}")
 }
 
+/// The paths a library of the author's own may have in a story's folder, one a spelling, the
+/// primary one first.
+///
+/// ```
+/// assert_eq!(
+///     lcl::library::paths_of("acme/billing"),
+///     ["libraries/acme/billing/library.lcl.xml", "libraries/acme/billing/library.lcl"]
+/// );
+/// ```
+#[must_use]
+pub fn paths_of(name: &str) -> [String; 2] {
+    FILES.map(|file| format!("libraries/{name}/{file}"))
+}
+
 /// The name of the library of the author's own whose file is at `path`: a path whose last
-/// four parts are `libraries`, an owner, a name and `library.lcl`. Separators of Windows are
-/// read as `/`.
+/// four parts are `libraries`, an owner, a name and `library.lcl.xml` or `library.lcl`.
+/// Separators of Windows are read as `/`.
 ///
 /// ```
 /// use lcl::library::name_at;
 ///
-/// assert_eq!(name_at("story/libraries/acme/billing/library.lcl").as_deref(), Some("acme/billing"));
+/// assert_eq!(name_at("story/libraries/acme/billing/library.lcl.xml").as_deref(), Some("acme/billing"));
 /// assert_eq!(name_at("libraries/acme/billing/library.lcl").as_deref(), Some("acme/billing"));
 /// assert_eq!(name_at("libraries/acme/billing/other.lcl"), None);
-/// assert_eq!(name_at("libraries/lonely-chart/networking/library.lcl"), None);
+/// assert_eq!(name_at("libraries/lonely-chart/networking/library.lcl.xml"), None);
 /// ```
 #[must_use]
 pub fn name_at(path: &str) -> Option<String> {
@@ -159,7 +184,7 @@ pub fn name_at(path: &str) -> Option<String> {
     let mut parts = path.rsplit('/');
     let (file, own, owner, folder) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
     let name = format!("{owner}/{own}");
-    (file == FILE && folder == "libraries" && is_own(&name)).then_some(name)
+    (FILES.contains(&file) && folder == "libraries" && is_own(&name)).then_some(name)
 }
 
 /// Check the text of a library of the author's own named `name`: the diagnostics the
@@ -180,7 +205,40 @@ pub fn name_at(path: &str) -> Option<String> {
 /// ```
 #[must_use]
 pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
-    let tree = parse(source);
+    check_as(name, source, Syntax::of_text(source))
+}
+
+/// Check the text of a library of the author's own, as [`check`] does, read in the spelling
+/// its file's extension gives rather than the one its first character gives.
+///
+/// ```
+/// use lcl::Syntax;
+///
+/// let library = r#"<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+///   <document id="billing" title="Billing" version="0.1.0"/>
+///   <components>
+///     <component id="invoice" title="Invoice">
+///       <states>
+///         <state name="draft"/>
+///       </states>
+///     </component>
+///   </components>
+/// </lcl>
+/// "#;
+/// assert!(lcl::library::check_as("acme/billing", library, Syntax::Xml).is_empty());
+/// let codes: Vec<&str> = lcl::library::check_as("acme/billing", library, Syntax::Yaml)
+///     .iter()
+///     .map(|diagnostic| diagnostic.code)
+///     .collect();
+/// assert_eq!(codes, ["LCL-S001"]); // read as YAML, the text is no mapping of keys
+/// ```
+#[must_use]
+pub fn check_as(name: &str, source: &str, syntax: Syntax) -> Vec<Diagnostic> {
+    let tree = parse_as(source, syntax);
+    if crate::diagnostic::has_error(&tree.diagnostics) {
+        return tree.diagnostics;
+    }
+    let xml = syntax == Syntax::Xml;
     let mut form = Vec::new();
     let mut keys = false;
     for entry in tree.root.entries().unwrap_or_default() {
@@ -199,7 +257,11 @@ pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
             form.push(Diagnostic::error(
                 "LCL-R044",
                 document.span,
-                "A library has a `version` in its `document`, which an import asks for. Write `version: 0.1.0` for its first one.".to_owned(),
+                if xml {
+                    "A library has a `version` in its `document`, which an import asks for. Write `version=\"0.1.0\"` for its first one.".to_owned()
+                } else {
+                    "A library has a `version` in its `document`, which an import asks for. Write `version: 0.1.0` for its first one.".to_owned()
+                },
             ));
         }
         if let Some((id, span)) = document
@@ -222,7 +284,7 @@ pub fn check(name: &str, source: &str) -> Vec<Diagnostic> {
     let mut diagnostics = if keys {
         Vec::new()
     } else {
-        crate::check(source)
+        crate::run_tree(&tree, None).diagnostics
     };
     diagnostics.extend(form);
     crate::diagnostic::sort(&mut diagnostics);
@@ -296,7 +358,19 @@ pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf
         if !is_own(name) || shelf.own.contains_key(name) {
             continue;
         }
-        let path = path_of(name);
+        let path = match held(package, &paths_of(name)) {
+            Held::One(path) => path,
+            Held::None => path_of(name),
+            Held::Both(xml, yaml) => {
+                diagnostics.push(Diagnostic::error(
+                    "LCL-R044",
+                    written.span,
+                    format!("The story's folder holds the library `{name}` twice, as `{xml}` and as `{yaml}`. Keep one of them: the XML one is the primary spelling."),
+                ));
+                shelf.own.insert(name.to_owned(), Shelved::Reported);
+                continue;
+            }
+        };
         let not_read = |why: String| {
             Diagnostic::error(
                 "LCL-R043",
@@ -327,7 +401,7 @@ pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf
                     ));
                     Shelved::Reported
                 }
-                Text::Read(source) => match check(name, &source)
+                Text::Read(source) => match check_as(name, &source, spelling_of(&path))
                     .into_iter()
                     .find(|diagnostic| diagnostic.severity == Severity::Error)
                 {
@@ -352,6 +426,38 @@ pub(crate) fn shelve(tree: &SyntaxTree, package: Option<&dyn Package>) -> (Shelf
         shelf.own.insert(name.to_owned(), shelved);
     }
     (shelf, diagnostics)
+}
+
+/// Which of the paths of one file, one a spelling, a package holds.
+pub(crate) enum Held {
+    /// It holds none of them.
+    None,
+    /// It holds this one.
+    One(String),
+    /// It holds the first two: the file is written twice, once in each spelling.
+    Both(String, String),
+}
+
+/// Which of `paths`, the same file in each spelling with the primary one first, `package`
+/// holds. Without a package, none.
+pub(crate) fn held(package: Option<&dyn Package>, paths: &[String; 2]) -> Held {
+    let Some(package) = package else {
+        return Held::None;
+    };
+    match paths.clone().map(|path| package.contains(&path)) {
+        [true, true] => {
+            let [xml, yaml] = paths.clone();
+            Held::Both(xml, yaml)
+        }
+        [true, false] => Held::One(paths[0].clone()),
+        [false, true] => Held::One(paths[1].clone()),
+        [false, false] => Held::None,
+    }
+}
+
+/// The spelling of a file by its extension, YAML for a name with no extension of LCL.
+pub(crate) fn spelling_of(path: &str) -> Syntax {
+    Syntax::of_path(std::path::Path::new(path)).unwrap_or_default()
 }
 
 /// True when a library at version `held` gives what an import that asks for `asked` needs:

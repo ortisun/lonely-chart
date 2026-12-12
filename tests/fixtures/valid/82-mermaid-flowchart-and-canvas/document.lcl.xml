@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="an-order" title="How an order is paid" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="cart" title="Cart"/>
+      <entity id="payment" title="Payment"/>
+    </entities>
+    <relations>
+      <relation id="pays" from="cart" to="payment"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The Mermaid file draws the order; the document names the parts it tells. -->
+    <mermaid id="order" source="diagrams/order.mmd">
+      <appearances>
+        <appearance entity="cart" node="cart"/>
+        <appearance entity="payment" node="pay"/>
+        <appearance id="stock-check" node="check"/>
+        <appearance id="paid" edge="check>pay"/>
+      </appearances>
+    </mermaid>
+    <!-- The same two entities on a canvas: a morph carries them from the flowchart and back. -->
+    <canvas id="summary" size="1920, 1080">
+      <appearances>
+        <appearance entity="cart" shape="rectangle" at="460, 490" size="400, 100" text="Cart"/>
+        <appearance entity="payment" shape="rectangle" at="1060, 490" size="400, 100" text="Payment"/>
+        <appearance relation="pays" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="shopper">
+      <objectives>
+        <objective id="follow-the-order">
+          <statement>Say what happens between the cart and the payment.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-steps" view="order" covers="follow-the-order">
+          <actions>
+            <reveal target="cart stock-check"/>
+            <reveal target="paid payment"/>
+            <spotlight target="stock-check"/>
+          </actions>
+        </scene>
+        <scene id="in-short" covers="follow-the-order">
+          <actions>
+            <transition to="summary" effect="morph" duration="1s"/>
+            <reveal target="pays"/>
+            <transition to="order" effect="morph" duration="1s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

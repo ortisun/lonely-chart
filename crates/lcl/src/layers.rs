@@ -2,16 +2,18 @@
 //! identifier under `overrides` ([decision record 34]).
 //!
 //! The author's document names a generated layer with `generated: [{repository: <id>}]`, and
-//! the compiler reads it from one fixed path of the story's folder, `generated/<id>.lcl`,
-//! through the package, as it reads a library of the author's own. The generated layer is a
+//! the compiler reads it from one fixed path of the story's folder, `generated/<id>.lcl.xml`
+//! in XML, the spelling a generator writes, or `generated/<id>.lcl` in YAML, through the
+//! package, as it reads a library of the author's own (decision record 42). The generated layer is a
 //! complete document that compiles alone. The passes after the schema run on the composed
 //! document: the generated objects first in each list, the author's after them, and each
 //! override applied. A diagnostic whose place is in the generated layer is reported at the
 //! `generated` item with the line of the generated file.
 //!
 //! ```
-//! use lcl::layers::path_of;
-//! assert_eq!(path_of("payment-platform"), "generated/payment-platform.lcl");
+//! use lcl::layers::{path_of, paths_of};
+//! assert_eq!(path_of("payment-platform"), "generated/payment-platform.lcl.xml");
+//! assert_eq!(paths_of("payment-platform")[1], "generated/payment-platform.lcl");
 //! ```
 //!
 //! [decision record 34]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md
@@ -21,7 +23,9 @@ use std::collections::BTreeSet;
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::resolution::{Package, Text};
 use crate::span::{LineIndex, Span};
-use crate::syntax::{Entry, Key, MAX_FILE_BYTES, Node, NodeKind, SyntaxTree, parse};
+use crate::syntax::{
+    Entry, Key, MAX_FILE_BYTES, Node, NodeKind, Syntax, SyntaxTree, parse, parse_as,
+};
 
 /// The folder of a story that holds its generated layers, written only by a generator.
 pub const FOLDER: &str = "generated";
@@ -42,36 +46,51 @@ const LISTS: &[&[&str]] = &[
     &["stories"],
 ];
 
-/// The path of the generated layer of a repository, from the story's folder.
+/// The path of the generated layer of a repository, from the story's folder, in XML, the
+/// spelling a generator writes it in.
 #[must_use]
 pub fn path_of(repository: &str) -> String {
-    format!("{FOLDER}/{repository}.lcl")
+    format!("{FOLDER}/{repository}{}", Syntax::Xml.extension())
 }
 
-/// True when `path` is the file of a generated layer: a `.lcl` file in a folder named
-/// `generated`. A command checks it as a document and writes no plan for it, since it is
-/// played through the author's document that reads it.
+/// The paths the generated layer of a repository may have in a story's folder, one a
+/// spelling, the primary one first. A folder that holds both is refused, `LCL-R049`.
+///
+/// ```
+/// assert_eq!(
+///     lcl::layers::paths_of("shop"),
+///     ["generated/shop.lcl.xml", "generated/shop.lcl"]
+/// );
+/// ```
+#[must_use]
+pub fn paths_of(repository: &str) -> [String; 2] {
+    Syntax::ALL.map(|syntax| format!("{FOLDER}/{repository}{}", syntax.extension()))
+}
+
+/// True when `path` is the file of a generated layer: a document, `.lcl.xml` or `.lcl`, in a
+/// folder named `generated`. A command checks it as a document and writes no plan for it,
+/// since it is played through the author's document that reads it.
 ///
 /// ```
 /// use lcl::layers::is_layer;
+/// assert!(is_layer("stories/payments/generated/payment-platform.lcl.xml"));
 /// assert!(is_layer("stories/payments/generated/payment-platform.lcl"));
-/// assert!(!is_layer("stories/payments/document.lcl"));
+/// assert!(!is_layer("stories/payments/document.lcl.xml"));
 /// ```
 #[must_use]
 pub fn is_layer(path: &str) -> bool {
     let mut parts = path.rsplit(['/', '\\']);
-    parts.next().is_some_and(|file| {
-        std::path::Path::new(file)
-            .extension()
-            .is_some_and(|extension| extension == "lcl")
-    }) && parts.next() == Some(FOLDER)
+    parts
+        .next()
+        .is_some_and(|file| Syntax::of_path(std::path::Path::new(file)).is_some())
+        && parts.next() == Some(FOLDER)
 }
 
 /// A generated layer, read and checked.
 #[derive(Clone, Debug)]
 pub(crate) struct Layer {
-    /// The repository the author's document names.
-    repository: String,
+    /// The path of its file in the story's folder, in the spelling the folder holds.
+    path: String,
     /// Its text.
     source: String,
     /// Where the author's document names it: the value of `repository`.
@@ -112,7 +131,18 @@ pub(crate) fn read(
             ));
             continue;
         }
-        let path = path_of(&repository);
+        let path = match crate::library::held(package, &paths_of(&repository)) {
+            crate::library::Held::One(path) => path,
+            crate::library::Held::None => path_of(&repository),
+            crate::library::Held::Both(xml, yaml) => {
+                diagnostics.push(Diagnostic::error(
+                    "LCL-R049",
+                    at,
+                    format!("The story's folder holds the generated layer of `{repository}` twice, as `{xml}` and as `{yaml}`. Keep the one the last discovery wrote, and remove the other."),
+                ));
+                continue;
+            }
+        };
         let not_read = |why: &str| {
             Diagnostic::error(
                 "LCL-R048",
@@ -145,7 +175,8 @@ pub(crate) fn read(
                 }
             },
         };
-        if let Some(problem) = problem_of(&repository, &source) {
+        if let Some(problem) = problem_of(&repository, &source, crate::library::spelling_of(&path))
+        {
             diagnostics.push(Diagnostic::error(
                 "LCL-R049",
                 at,
@@ -155,24 +186,35 @@ pub(crate) fn read(
             ));
             continue;
         }
-        layers.push(Layer {
-            repository,
-            source,
-            at,
-        });
+        layers.push(Layer { path, source, at });
     }
     (layers, diagnostics)
 }
 
 /// What is wrong with a generated layer, in words that follow its path, or None.
-fn problem_of(repository: &str, source: &str) -> Option<String> {
-    let root = parse(source).root;
+fn problem_of(repository: &str, source: &str, syntax: Syntax) -> Option<String> {
+    let tree = parse_as(source, syntax);
+    if let Some(error) = tree
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.severity == Severity::Error)
+    {
+        let line = LineIndex::new(source)
+            .position(source, error.span.start)
+            .line;
+        return Some(format!(
+            "has a problem at line {line}, {}: {}",
+            error.code, error.message
+        ));
+    }
+    let root = &tree.root;
     if let Some(key) = NOT_IN_A_LAYER.iter().find(|key| root.get(key).is_some()) {
         return Some(format!(
             "holds `{key}`, which a generated layer does not hold: it is written by a generator, reads no layer and imports no library."
         ));
     }
-    if let Some(error) = crate::check(source)
+    if let Some(error) = crate::run_tree(&tree, None)
+        .diagnostics
         .into_iter()
         .find(|diagnostic| diagnostic.severity == Severity::Error)
     {
@@ -283,7 +325,7 @@ pub(crate) fn compose(tree: &SyntaxTree, layers: &[Layer]) -> (Composed, Vec<Dia
             start,
             end: source.len(),
             at: layer.at,
-            path: path_of(&layer.repository),
+            path: layer.path.clone(),
             lines: LineIndex::new(&layer.source),
             source: layer.source.clone(),
         });

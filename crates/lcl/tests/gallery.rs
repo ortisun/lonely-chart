@@ -12,13 +12,13 @@ use std::path::{Path, PathBuf};
 use lcl::lowering::{Appearance, Plan};
 use serde_json::{Map, Value, json};
 
-/// The folders of `libraries/diagrams/` that hold a `document.lcl`, by name.
+/// The folders of `libraries/diagrams/` that hold a `document.lcl.xml`, by name.
 fn references() -> Vec<(String, PathBuf)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../libraries/diagrams");
     let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(&root)
         .expect("the gallery exists")
         .map(|entry| entry.expect("a readable entry").path())
-        .filter(|path| path.join("document.lcl").is_file())
+        .filter(|path| path.join("document.lcl.xml").is_file())
         .map(|path| {
             (
                 path.file_name().unwrap().to_string_lossy().into_owned(),
@@ -111,7 +111,7 @@ fn every_reference_compiles_and_gives_its_fidelity_report() {
     let write = std::env::var_os("LONELY_CHART_WRITE_GALLERY").is_some();
     let mut failures = Vec::new();
     for (name, folder) in references() {
-        let source = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let source = std::fs::read_to_string(folder.join("document.lcl.xml")).unwrap();
         let compilation = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone()));
         assert!(
             compilation.diagnostics.is_empty(),
@@ -153,7 +153,7 @@ fn every_reference_has_a_readme_and_only_the_files_it_needs() {
             folder.join("README.md").is_file(),
             "{name} has its README.md"
         );
-        let source = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let source = std::fs::read_to_string(folder.join("document.lcl.xml")).unwrap();
         // Every Mermaid file of its folder is the source of one of its views, so an author who
         // copies the folder copies nothing unused.
         let diagrams = folder.join("diagrams");
@@ -161,7 +161,7 @@ fn every_reference_has_a_readme_and_only_the_files_it_needs() {
             for entry in std::fs::read_dir(&diagrams).unwrap() {
                 let file = entry.unwrap().file_name().to_string_lossy().into_owned();
                 assert!(
-                    source.contains(&format!("source: diagrams/{file}")),
+                    source.contains(&format!("source=\"diagrams/{file}\"")),
                     "{name}: diagrams/{file} is the source of no view"
                 );
             }

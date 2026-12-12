@@ -6,7 +6,7 @@ tap to the receipt, with the issuer's approval and the settlement at the end of 
 | File | What it is |
 |---|---|
 | `diagrams/payment.mmd` | The sequence diagram, with a title, a description and numbered messages |
-| `document.lcl` | Four entities and two relations bound to its participants and messages, and two scenes |
+| `document.lcl.xml` | Four entities and two relations bound to its participants and messages, and two scenes |
 | `fidelity.json` | The 18 parts of the file and what each appearance draws |
 
 ## What it shows

@@ -3,7 +3,7 @@
   "diagnostics": [
     {
       "code": "LCL-R047",
-      "message": "The story's folder holds no `generated/payment-platform.lcl`, the generated layer of `payment-platform`. Write it with `lonely-chart discover <repository> --id payment-platform --out generated/payment-platform.lcl`, or remove this item.",
+      "message": "The story's folder holds no `generated/payment-platform.lcl.xml`, the generated layer of `payment-platform`. Write it with `lonely-chart discover <repository> --id payment-platform --out generated/payment-platform.lcl.xml`, or remove this item.",
       "severity": "error",
       "span": {
         "end": {

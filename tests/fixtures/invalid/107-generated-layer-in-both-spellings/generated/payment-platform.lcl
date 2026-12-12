@@ -22,29 +22,14 @@ evidence:
     path: src/payments.ts
     symbol: capturePayment
     lines: [58, 65]
-  - id: openapi-get-payments-id
-    kind: interface
-    claim: documented
-    repository: payment-platform
-    path: openapi.json
-    operation: GET /payments/{id}
+  - {id: openapi-get-payments-id, kind: interface, claim: documented, repository: payment-platform, path: openapi.json, operation: "GET /payments/{id}"}
 model:
   entities:
-    - id: authorize-payment
-      title: authorizePayment
-      evidence: [src-payments-authorize-payment]
-    - id: capture-payment
-      title: capturePayment
-      evidence: [src-payments-capture-payment]
-    - id: get-payment
-      title: GET /payments/{id}
-      evidence: [openapi-get-payments-id]
+    - {id: authorize-payment, title: authorizePayment, evidence: [src-payments-authorize-payment]}
+    - {id: capture-payment, title: capturePayment, evidence: [src-payments-capture-payment]}
+    - {id: get-payment, title: "GET /payments/{id}", evidence: [openapi-get-payments-id]}
   relations:
-    - id: capture-payment-calls-authorize-payment
-      from: capture-payment
-      to: authorize-payment
-      label: calls
-      evidence: [src-payments-capture-payment]
+    - {id: capture-payment-calls-authorize-payment, from: capture-payment, to: authorize-payment, label: calls, evidence: [src-payments-capture-payment]}
 views:
   - id: code
     kind: canvas

@@ -1,0 +1,4 @@
+{
+  "summary": "A document imports a library of the author's own written in XML, the primary spelling, at `libraries/acme/billing/library.lcl.xml`: it is read as the library of YAML of fixture 92 is, and gives the same components.",
+  "diagnostics": []
+}

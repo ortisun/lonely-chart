@@ -4,7 +4,7 @@
     {
       "code": "LCL-R006",
       "severity": "error",
-      "message": "`lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.0. Ask for `0.1.0`, and check the library's history for what changed.",
+      "message": "`lonely-chart/networking` 0.2.0 is not available: the library is at version 0.1.1. Ask for `0.1.1`, and check the library's history for what changed.",
       "span": {
         "start": {
           "line": 11,
