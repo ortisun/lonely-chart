@@ -9,6 +9,8 @@
 //! ([decision record 32]). Every text is scanned for secrets ([`secrets`]) before the
 //! document is given, and the document is compiled, so a discovery never gives a document
 //! with an error. Nothing of the repository is run, and its comments are never read.
+//! [`regenerate()`] runs it again over the generated layer it replaces, keeping that layer's
+//! identifiers and what the author's documents name ([`regenerate::Previous`]).
 //!
 //! [decision record 32]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md
 //!
@@ -22,16 +24,18 @@
 
 pub mod git;
 pub mod names;
+pub mod regenerate;
 pub mod secrets;
 pub mod typescript;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use names::{identifier, plain, quoted, shortened};
+use regenerate::{Kept, Pointer, Previous};
 use typescript::{Declaration, File, Unread};
 
 /// How much of a repository discovery reads. A repository is untrusted, so every count has
@@ -110,6 +114,29 @@ pub struct Discovery {
     /// The tests found that call no exported function, which no entity cites and the
     /// document leaves out.
     pub uncited_tests: usize,
+    /// What a regeneration kept, dropped and has to tell, when this discovery replaces a
+    /// layer.
+    pub regeneration: Option<Regeneration>,
+}
+
+/// What a regeneration did to the layer it replaces ([`regenerate()`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Regeneration {
+    /// The entities kept although their code is gone, because an author's document names
+    /// them.
+    pub entities: Vec<String>,
+    /// The relations kept although the call is gone, because an author's document names
+    /// them.
+    pub relations: Vec<String>,
+    /// The records kept with `stale`, because an author's document names them or an entity
+    /// that cites them.
+    pub stale: Vec<String>,
+    /// Each kept entity and the new entity that is likely the same code under a new name.
+    pub renamed: Vec<(String, String)>,
+    /// The identifiers of the old layer that the new one does not carry.
+    pub dropped: Vec<String>,
+    /// What the author must hear about their overrides.
+    pub report: regenerate::Report,
 }
 
 /// Why discovery wrote nothing.
@@ -169,6 +196,37 @@ const METHODS: &[&str] = &[
 /// A [`Refusal`] when the folder cannot be read, no revision is known, a limit is passed,
 /// a text looks like a secret, or the document has an error.
 pub fn discover(folder: &Path, options: &Options, limits: &Limits) -> Result<Discovery, Refusal> {
+    run(folder, options, None, limits)
+}
+
+/// Discover the repository in `folder` again, over the layer `previous` replaces: the
+/// identifiers of the old layer are kept for what they point at, what the author's documents
+/// name is kept while its code is gone, and the [`Regeneration`] says what was kept,
+/// dropped and changed under an override ([decision record 34]). The repository's
+/// identifier and address default to those of the old layer.
+///
+/// [decision record 34]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md
+///
+/// # Errors
+///
+/// As [`discover`], and [`Refusal::Option`] when `--id` names another repository than the
+/// old layer's.
+pub fn regenerate(
+    folder: &Path,
+    options: &Options,
+    previous: &Previous,
+    limits: &Limits,
+) -> Result<Discovery, Refusal> {
+    run(folder, options, Some(previous), limits)
+}
+
+#[allow(clippy::too_many_lines)]
+fn run(
+    folder: &Path,
+    options: &Options,
+    previous: Option<&Previous>,
+    limits: &Limits,
+) -> Result<Discovery, Refusal> {
     let folder = fs::canonicalize(folder).map_err(|error| {
         Refusal::Unreadable(format!("`{}` cannot be read: {error}.", folder.display()))
     })?;
@@ -204,19 +262,31 @@ pub fn discover(folder: &Path, options: &Options, limits: &Limits) -> Result<Dis
         })
         .and_then(|relative| slashed(&relative))
         .filter(|relative| !relative.is_empty());
-    let repository = match &options.id {
-        Some(id) if lcl::syntax::is_name(id) => id.clone(),
-        Some(id) => {
+    let repository = match (&options.id, previous) {
+        (Some(id), Some(previous)) if id != previous.repository() => {
+            return Err(Refusal::Option(format!(
+                "The layer replaced is the layer of `{}`, not of `{id}`. Give `--id {}`, or another `--out`.",
+                previous.repository(),
+                previous.repository()
+            )));
+        }
+        (None, Some(previous)) => previous.repository().to_owned(),
+        (Some(id), _) if lcl::syntax::is_name(id) => id.clone(),
+        (Some(id), _) => {
             return Err(Refusal::Option(format!(
                 "`--id` takes an identifier: lowercase letters, digits and hyphens, from a letter, and `{id}` is not one."
             )));
         }
-        None => folder
+        (None, None) => folder
             .file_name()
             .and_then(|name| identifier(&name.to_string_lossy()))
             .unwrap_or_else(|| "repository".to_owned()),
     };
-    if let Some(url) = &options.url
+    let url = options
+        .url
+        .clone()
+        .or_else(|| previous.and_then(Previous::url).map(str::to_owned));
+    if let Some(url) = &url
         && let Some(problem) = lcl::evidence::url_problem(url)
     {
         return Err(Refusal::Option(format!(
@@ -236,8 +306,9 @@ pub fn discover(folder: &Path, options: &Options, limits: &Limits) -> Result<Dis
             repository: &repository,
             revision: &revision,
             root: root.as_deref(),
-            url: options.url.as_deref(),
+            url: url.as_deref(),
         },
+        previous,
         limits,
     )?;
     let document = lcl::format::format(&written.text)
@@ -246,6 +317,25 @@ pub fn discover(folder: &Path, options: &Options, limits: &Limits) -> Result<Dis
     if !diagnostics.is_empty() {
         return Err(Refusal::Invalid(diagnostics, document));
     }
+    let regeneration = previous.map(|previous| {
+        let kept = written.kept;
+        Regeneration {
+            entities: kept
+                .entities
+                .iter()
+                .map(|entity| entity.id.clone())
+                .collect(),
+            relations: kept
+                .relations
+                .iter()
+                .map(|relation| relation.id.clone())
+                .collect(),
+            stale: kept.stale,
+            renamed: kept.renamed,
+            dropped: kept.dropped,
+            report: previous.report(&document),
+        }
+    });
     Ok(Discovery {
         document,
         repository,
@@ -257,6 +347,7 @@ pub fn discover(folder: &Path, options: &Options, limits: &Limits) -> Result<Dis
         relations: written.relations,
         records: written.records,
         uncited_tests: written.uncited_tests,
+        regeneration,
     })
 }
 
@@ -614,22 +705,44 @@ struct Generated {
     relations: usize,
     records: usize,
     uncited_tests: usize,
+    kept: Kept,
 }
 
-/// Identifiers made unique within one document: a second use gains `-2`, a third `-3`.
+/// Identifiers made unique within one document: a second use gains `-2`, a third `-3`, and
+/// an identifier reserved, one of the layer a regeneration replaces, is never taken.
 #[derive(Default)]
-struct Unique(HashMap<String, usize>);
+struct Unique {
+    counts: HashMap<String, usize>,
+    used: HashSet<String>,
+}
 
 impl Unique {
+    fn reserve(&mut self, id: &str) {
+        self.used.insert(id.to_owned());
+    }
+
     fn take(&mut self, wanted: &str) -> String {
-        let count = self.0.entry(wanted.to_owned()).or_insert(0);
-        *count += 1;
-        if *count == 1 {
-            wanted.to_owned()
-        } else {
-            format!("{wanted}-{count}")
+        loop {
+            let count = self.counts.entry(wanted.to_owned()).or_insert(0);
+            *count += 1;
+            let candidate = if *count == 1 {
+                wanted.to_owned()
+            } else {
+                format!("{wanted}-{count}")
+            };
+            if self.used.insert(candidate.clone()) {
+                return candidate;
+            }
         }
     }
+}
+
+/// The identifier the old layer gave to what `found` points at, once: a second object that
+/// points at the same thing gets a new identifier.
+fn sticky(found: Option<&str>, reused: &mut HashSet<String>) -> Option<String> {
+    found
+        .filter(|id| reused.insert((*id).to_owned()))
+        .map(str::to_owned)
 }
 
 /// A record of evidence to write, with the place its texts came from, for the scan.
@@ -646,12 +759,17 @@ fn write(
     files: &BTreeMap<String, File>,
     operations: &[Operation],
     about: &Written<'_>,
+    previous: Option<&Previous>,
     limits: &Limits,
 ) -> Result<Generated, Refusal> {
     let prefix = about
         .root
         .map_or_else(String::new, |root| format!("{root}/"));
     let mut ids = Unique::default();
+    for id in previous.map(Previous::ids).into_iter().flatten() {
+        ids.reserve(id);
+    }
+    let mut reused: HashSet<String> = HashSet::new();
     let mut records: Vec<Record> = Vec::new();
     let mut entity_ids: BTreeMap<Key, String> = BTreeMap::new();
     let mut cited: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -704,20 +822,29 @@ fn write(
             identifier(name)
         };
         let Some(wanted) = wanted else { continue };
-        let id = ids.take(&wanted);
+        let pointer = Pointer::Source(path.clone(), name.clone());
+        let id = sticky(previous.and_then(|p| p.entity(&pointer)), &mut reused)
+            .unwrap_or_else(|| ids.take(&wanted));
         let path_id = identifier(path.trim_end_matches(".ts")).unwrap_or_else(|| "file".to_owned());
-        let record_id = ids.take(&format!(
-            "{path_id}-{}",
-            identifier(name).unwrap_or_default()
-        ));
+        let record_id = sticky(previous.and_then(|p| p.record(&pointer)), &mut reused)
+            .unwrap_or_else(|| {
+                ids.take(&format!(
+                    "{path_id}-{}",
+                    identifier(name).unwrap_or_default()
+                ))
+            });
         records.push(source(&record_id, path, name, declaration.lines));
         let mut evidence = vec![record_id];
         for (method, lines) in &declaration.methods {
             let symbol = format!("{name}.{method}");
-            let method_id = ids.take(&format!(
-                "{path_id}-{}",
-                identifier(&symbol).unwrap_or_default()
-            ));
+            let pointer = Pointer::Source(path.clone(), symbol.clone());
+            let method_id = sticky(previous.and_then(|p| p.record(&pointer)), &mut reused)
+                .unwrap_or_else(|| {
+                    ids.take(&format!(
+                        "{path_id}-{}",
+                        identifier(&symbol).unwrap_or_default()
+                    ))
+                });
             records.push(source(&method_id, path, &symbol, *lines));
             evidence.push(method_id);
         }
@@ -730,10 +857,14 @@ fn write(
     // The operations of the interface description: on the function of the same name, or
     // on an entity of their own.
     for operation in operations {
-        let record_id = ids.take(&format!(
-            "openapi-{}",
-            identifier(&operation.operation).unwrap_or_default()
-        ));
+        let pointer = Pointer::Interface(operation.operation.clone());
+        let record_id = sticky(previous.and_then(|p| p.record(&pointer)), &mut reused)
+            .unwrap_or_else(|| {
+                ids.take(&format!(
+                    "openapi-{}",
+                    identifier(&operation.operation).unwrap_or_default()
+                ))
+            });
         let (method, route) = operation.operation.split_once(' ').unwrap_or_default();
         records.push(Record {
             id: record_id.clone(),
@@ -775,7 +906,8 @@ fn write(
                 .and_then(identifier)
                 .or_else(|| identifier(&operation.operation))
                 .unwrap_or_else(|| "operation".to_owned());
-            let id = ids.take(&wanted);
+            let id = sticky(previous.and_then(|p| p.entity(&pointer)), &mut reused)
+                .unwrap_or_else(|| ids.take(&wanted));
             titles.insert(id.clone(), operation.operation.clone());
             cited.insert(id.clone(), vec![record_id]);
             entity_order.push(id);
@@ -801,10 +933,14 @@ fn write(
                     .next()
                     .unwrap_or(path);
                 let words = identifier(&test.names.join(" ")).unwrap_or_else(|| "test".to_owned());
-                let id = ids.take(&shortened(
-                    &format!("test-{}-{words}", identifier(stem).unwrap_or_default()),
-                    72,
-                ));
+                let pointer = Pointer::Test(path.clone(), test.names.clone());
+                let id = sticky(previous.and_then(|p| p.record(&pointer)), &mut reused)
+                    .unwrap_or_else(|| {
+                        ids.take(&shortened(
+                            &format!("test-{}-{words}", identifier(stem).unwrap_or_default()),
+                            72,
+                        ))
+                    });
                 let mut lines = vec![
                     "kind: test".to_owned(),
                     "claim: unverified".to_owned(),
@@ -856,11 +992,9 @@ fn write(
         .iter()
         .filter_map(|(from, to)| {
             let (from, to) = (entity_ids.get(from)?, entity_ids.get(to)?);
-            Some((
-                ids.take(&format!("{from}-calls-{to}")),
-                from.clone(),
-                to.clone(),
-            ))
+            let id = sticky(previous.and_then(|p| p.relation(from, to)), &mut reused)
+                .unwrap_or_else(|| ids.take(&format!("{from}-calls-{to}")));
+            Some((id, from.clone(), to.clone()))
         })
         .collect();
     // A relation cites what it rests on: the source of the entity that calls.
@@ -868,6 +1002,48 @@ fn write(
         .iter()
         .map(|(_, from, _)| cited[from][0].clone())
         .collect();
+
+    // What a regeneration keeps of the layer it replaces.
+    let kept = previous.map_or_else(Kept::default, |previous| {
+        previous.kept(
+            &records.iter().map(|record| record.id.clone()).collect(),
+            &entity_order.iter().cloned().collect(),
+            &relations.iter().map(|(id, _, _)| id.clone()).collect(),
+        )
+    });
+    let mut kept = kept;
+    for entity in &kept.entities {
+        let shared: Vec<&String> = entity.evidence.iter().skip(1).collect();
+        // The new entity that shares the most of those records, when no other shares as
+        // many.
+        let mut counts: Vec<(usize, &String)> = entity_order
+            .iter()
+            .map(|id| {
+                let count = cited[id]
+                    .iter()
+                    .filter(|record| shared.contains(record))
+                    .count();
+                (count, id)
+            })
+            .filter(|(count, _)| *count > 0)
+            .collect();
+        counts.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
+        if let Some((best, id)) = counts.first()
+            && counts.get(1).is_none_or(|(next, _)| next < best)
+        {
+            kept.renamed.push((entity.id.clone(), (*id).clone()));
+        }
+    }
+    for (entity, gone) in &kept.cited {
+        if let Some(list) = cited.get_mut(entity) {
+            list.extend(
+                gone.iter()
+                    .filter(|id| !list.contains(id))
+                    .cloned()
+                    .collect::<Vec<_>>(),
+            );
+        }
+    }
 
     let mut text = String::new();
     let _ = writeln!(text, "lcl: 1.0");
@@ -894,6 +1070,9 @@ fn write(
             let _ = writeln!(text, "    {line}");
         }
     }
+    for block in &kept.records {
+        let _ = writeln!(text, "{block}");
+    }
     let _ = writeln!(text, "model:");
     let _ = writeln!(text, "  entities:");
     for id in &entity_order {
@@ -901,12 +1080,28 @@ fn write(
         let _ = writeln!(text, "      title: {}", quoted(&plain(&titles[id], 120)));
         let _ = writeln!(text, "      evidence: [{}]", cited[id].join(", "));
     }
-    if !relations.is_empty() {
+    for entity in &kept.entities {
+        let _ = writeln!(text, "    - id: {}", entity.id);
+        let _ = writeln!(text, "      title: {}", quoted(&entity.title));
+        let _ = writeln!(text, "      evidence: [{}]", entity.evidence.join(", "));
+    }
+    if !relations.is_empty() || !kept.relations.is_empty() {
         let _ = writeln!(text, "  relations:");
         for ((id, from, to), evidence) in relations.iter().zip(&relation_evidence) {
             let _ = writeln!(
                 text,
                 "    - {{id: {id}, from: {from}, to: {to}, label: calls, evidence: [{evidence}]}}"
+            );
+        }
+        for relation in &kept.relations {
+            let _ = writeln!(
+                text,
+                "    - {{id: {}, from: {}, to: {}, label: {}, evidence: [{}]}}",
+                relation.id,
+                relation.from,
+                relation.to,
+                quoted(&relation.label),
+                relation.evidence.join(", ")
             );
         }
     }
@@ -923,8 +1118,19 @@ fn write(
             quoted(&plain(&titles[id], 40))
         );
     }
+    for entity in &kept.entities {
+        let _ = writeln!(
+            text,
+            "      - {{entity: {}, shape: rectangle, text: {}}}",
+            entity.id,
+            quoted(&entity.text)
+        );
+    }
     for (id, _, _) in &relations {
         let _ = writeln!(text, "      - {{relation: {id}}}");
+    }
+    for relation in &kept.relations {
+        let _ = writeln!(text, "      - {{relation: {}}}", relation.id);
     }
     // The story reveals the entities in order, each relation as soon as both its ends are
     // shown, at most seven new things a scene: what a viewer takes in at once (LCL-D004).
@@ -960,9 +1166,10 @@ fn write(
         .sum();
     Ok(Generated {
         text,
-        entities: entity_order.len(),
-        relations: relations.len(),
-        records: records.len(),
+        entities: entity_order.len() + kept.entities.len(),
+        relations: relations.len() + kept.relations.len(),
+        records: records.len() + kept.records.len(),
         uncited_tests: total_tests - tested.len(),
+        kept,
     })
 }

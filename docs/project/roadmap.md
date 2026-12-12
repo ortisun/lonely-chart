@@ -317,8 +317,10 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). Since 2026-12-12 an
     author's document reads the generated layer and corrects it by identifier, so the edits
     already live apart from what discovery writes
-    ([Correct a generated story](../guide/repository/correct-a-generated-story.md));
-    regeneration itself is not built.
+    ([Correct a generated story](../guide/repository/correct-a-generated-story.md)), and
+    `discover --regenerate` keeps the identifiers, keeps what the author names and marks
+    its records `stale`. Payment Lifecycle shows it after a change to the sample at
+    Build step 8.
 *   Text planted in the sample repository that tries to instruct the agent has no effect,
     and secrets planted in it do not reach a prompt, a capture or an export.
 *   The MCP server exposes the same tools.
@@ -389,6 +391,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `discover --regenerate` replaces a generated layer and keeps every correction ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | "Add a choice" in "In this scene" ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | An author's document reads a generated layer and overrides it by identifier ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
