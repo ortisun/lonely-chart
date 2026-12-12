@@ -57,6 +57,7 @@ synonyms for them. The entries are in alphabetical order.
 | Frame of a group | The line a group draws around its members, when it has `shape: rectangle`: their bounds with 20 units around them. It is drawn at the group's place among the appearances, and only while a member shows ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Distribute | To space three boxes or more selected on the studio's canvas evenly, across or down, keeping the two at the ends: Alt Shift with H or V ([the studio](studio.md#the-alignment)). |
+| Moment of a scene | The time after one action of a scene, chosen in the inspector's "In this scene", which the studio's canvas draws; the studio's own, never written to the document ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)). |
 | Storyboard | The region under the studio's canvas that shows the scenes of a story as cards, in order, each with its view, steps, length and problems; a card chosen is the scene the canvas shows, and Space, the arrows and Space move a scene ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
@@ -143,6 +144,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Moment of a scene. |
 | 2026-12-12 | Storyboard. |
 | 2026-12-12 | Discovery. |
 | 2026-12-12 | Inspector. |

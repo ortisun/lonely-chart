@@ -15,6 +15,7 @@ import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
 import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, type CodeRegion, type InspectorRegion, type SaveRegion, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
+import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector } from "./inspector-panel.tsx";
 
@@ -37,6 +38,8 @@ export interface RenderedShellState {
    * it selects in its code; null when nothing is.
    */
   readonly selection: ShellSelection | null;
+  /** The time of the scene the showroom draws, from its start; the end of the scene when null. */
+  readonly timeMs: number | null;
   readonly html: string;
 }
 
@@ -184,7 +187,7 @@ export type DescribeIn = (source: string, path: string) => Described;
  * The inspector of a specimen, as the studio shows it for this surface and selection, with the
  * answers of the compiler; "Advanced" open when asked.
  */
-function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false): InspectorRegion {
+function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false, moment: string | null = null): InspectorRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
   const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, placeOf(plan)) : null);
   const sections =
@@ -201,8 +204,30 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
     width: INSPECTOR_WIDTH,
     onOpenChange: () => {},
     onWidthChange: () => {},
-    panel: <Inspector inspected={inspected} sections={sections} onCommit={async () => null} advancedOpen={advancedOpen} />,
+    panel: (
+      <Inspector
+        inspected={inspected}
+        sections={sections}
+        onCommit={async () => null}
+        advancedOpen={advancedOpen}
+        moments={plan && selection.length === 0 ? { moments: momentsOf(plan, placeOf(plan)), current: moment, onChoose: () => {} } : null}
+      />
+    ),
   };
+}
+
+/** The action of the state "A moment of the scene": the reveal of Transport, the fifth of the first scene. */
+const MOMENT = "stories/main/scenes/seven-layers/actions/#5";
+
+/** The moment of {@link MOMENT} in the plan, or null when the plan has no such action. */
+function momentOf(plan: Plan): Moment | null {
+  return momentsOf(plan, placeOf(plan)).find((each) => each.source === MOMENT) ?? null;
+}
+
+/** The moment the canvas of "A moment of the scene" shows, as the shell takes it. */
+function momentShown(plan: Plan): { timeMs: number; label: string } | null {
+  const moment = momentOf(plan);
+  return moment ? { timeMs: moment.endMs, label: moment.label } : null;
 }
 
 /** The card the state "Moving a scene" holds: the last scene, carried two places to the left. */
@@ -271,6 +296,8 @@ export function renderShellStates(options: {
     advanced?: boolean;
     /** The card the storyboard holds, picked up by the keyboard. */
     picked?: { scene: string; at: number };
+    /** The action after which the canvas stands, chosen in "In this scene". */
+    moment?: string;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -316,6 +343,15 @@ export function renderShellStates(options: {
       save: saved,
       picked: PICKED,
       spoken: pickedSpoken(plan),
+    },
+    {
+      name: "A moment of the scene",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      moment: MOMENT,
+      spoken: spokenMoment(momentOf(plan)),
     },
     {
       name: "Connecting",
@@ -375,6 +411,7 @@ export function renderShellStates(options: {
     plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
     code: state.code ?? null,
     selection: state.selection ?? null,
+    timeMs: state.moment ? (momentOf(plan)?.endMs ?? null) : null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -394,9 +431,11 @@ export function renderShellStates(options: {
                 state.name === "Moved" ? movedPaths : state.selection ? [SELECTED_PATH] : [],
                 options.describe,
                 state.advanced ?? false,
+                state.moment ?? null,
               )
             : undefined
         }
+        moment={state.moment ? momentShown(plan) : null}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null) : undefined}
         selection={
           state.code

@@ -1,5 +1,6 @@
 // The canvas region: the scene drawn by the runtime and the renderer in a `div` React never
-// renders into (design 10, decision 2). It shows the end of the scene the storyboard chose,
+// renders into (design 10, decision 2). It shows the end of the scene the storyboard chose, or
+// the moment after an action of it chosen in the inspector,
 // outlines what is selected, and is the select and move tool of design 2, decision 3: a click
 // selects, Shift adds or removes, a drag moves what is selected and becomes one transaction at
 // the drop, snapping to the edges, centers and gaps of the other boxes or to the grid
@@ -61,6 +62,8 @@ export interface CanvasProps {
   readonly plan: Plan;
   readonly story: string;
   readonly scene: string;
+  /** The time of the scene to draw, from its start; its end when null. */
+  readonly timeMs?: number | null;
   readonly tokens: unknown;
   readonly label: string;
   /** The keys of the nodes to outline as selected. */
@@ -133,7 +136,7 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
@@ -213,7 +216,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     const shownStory = plan.stories.find((each) => each.id === story);
     const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
     // A later scene is drawn after the scenes a viewer passes through to reach it.
-    const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: durationMs };
+    const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
     const frame = frameAt(index, position);
     // Another view of the document opens at its whole scene.
     if (shown.current && shown.current.frame.view !== frame.view) {
@@ -226,7 +229,7 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     if (hovered.current && !latest.current.connectables.has(hovered.current)) hovered.current = null;
     connecting(null);
     paint(frame);
-  }, [plan, story, scene, tokens]);
+  }, [plan, story, scene, timeMs, tokens]);
 
   useEffect(() => {
     if (!drawing.current || !shown.current) return;

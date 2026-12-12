@@ -1,12 +1,23 @@
 // The inspector's panel (design 2, decision 4; design 10, decision 11): the title of what is
 // selected, then each part with its basic fields, its shortcuts, and "Advanced" for the
 // other keys. A field keeps what is typed until Enter or the focus leaving it commits it, and
-// Escape puts back the value; a refused edit shows its reason under the field.
+// Escape puts back the value; a refused edit shows its reason under the field. With nothing
+// selected, "In this scene" lists the actions of the scene, and choosing one shows the moment
+// after it on the canvas (design 10, decision 21).
 import type { Described } from "@lonely-chart/contracts";
 import { Button, ChoiceField, Field } from "@lonely-chart/design-system";
-import { type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { type FieldInput, type Inspected, type InspectedPart, type InspectorField, fieldsOf } from "./inspector.ts";
+import { type Moment, timingLabel } from "./moments.ts";
+
+/** The actions of the scene on the canvas, the moment shown, and the choice of another. */
+export interface SceneMoments {
+  readonly moments: readonly Moment[];
+  /** The source of the action after which the canvas stands; null at the end of the scene. */
+  readonly current: string | null;
+  readonly onChoose: (source: string | null) => void;
+}
 
 /** The word a choice shows for a key the document does not write. */
 export const NOT_SET = "(not set)";
@@ -37,6 +48,55 @@ export interface InspectorProps {
   readonly onShowInCode?: ((path: string) => void) | undefined;
   /** Whether "Advanced" is open at first; closed unless the showroom shows it open. */
   readonly advancedOpen?: boolean;
+  /** The actions of the scene, shown under "In this scene" when nothing is selected. */
+  readonly moments?: SceneMoments | null | undefined;
+}
+
+/** The value of the row "The end of the scene" in the list of moments. */
+const END = "";
+
+/**
+ * The actions of the scene as a list box: a click or the arrows choose the moment the canvas
+ * shows, Home the first action and End the end of the scene.
+ */
+function InScene({ moments, current, onChoose }: SceneMoments) {
+  const list = useRef<HTMLOListElement>(null);
+  const rows = [...moments.map((moment) => ({ key: moment.source, label: moment.label, timing: timingLabel(moment) })), { key: END, label: "The end of the scene", timing: "" }];
+  const chosen = current ?? END;
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!list.current || !active || !list.current.contains(active)) return;
+    list.current.querySelector<HTMLElement>(`[data-moment="${CSS.escape(chosen)}"]`)?.focus();
+  }, [chosen]);
+  const onKeyDown = (event: KeyboardEvent<HTMLOListElement>) => {
+    const at = rows.findIndex((row) => row.key === chosen);
+    const to = event.key === "ArrowDown" ? at + 1 : event.key === "ArrowUp" ? at - 1 : event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    const row = rows[Math.max(0, Math.min(rows.length - 1, to))];
+    if (row) onChoose(row.key === END ? null : row.key);
+  };
+  return (
+    <section className="studio-inspector-part" aria-label="In this scene">
+      <h3 className="studio-inspector-heading">In this scene</h3>
+      <ol ref={list} role="listbox" aria-label="The actions of this scene" className="studio-moments" onKeyDown={onKeyDown}>
+        {rows.map((row) => (
+          <li
+            key={row.key}
+            role="option"
+            aria-selected={row.key === chosen}
+            tabIndex={row.key === chosen ? 0 : -1}
+            data-moment={row.key}
+            className="studio-moment"
+            onClick={() => onChoose(row.key === END ? null : row.key)}
+          >
+            <span className="studio-moment-label">{row.label}</span>
+            {row.timing ? <span className="studio-moment-timing studio-muted">{row.timing}</span> : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 /**
@@ -178,7 +238,7 @@ function Fields({ part, fields, onCommit, onShowInCode }: { readonly part: Inspe
  * @example
  * <Inspector inspected={inspectedParts(plan, selection, place)} sections={sections} onCommit={write} />
  */
-export function Inspector({ inspected, sections, onCommit, onShowInCode, advancedOpen = false }: InspectorProps) {
+export function Inspector({ inspected, sections, onCommit, onShowInCode, advancedOpen = false, moments = null }: InspectorProps) {
   if (!inspected) return null;
   if ("message" in inspected) {
     return (
@@ -215,6 +275,7 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
           </section>
         );
       })}
+      {moments ? <InScene {...moments} /> : null}
       {advanced.length > 0 ? (
         <details className="studio-inspector-advanced" open={advancedOpen}>
           <summary>Advanced</summary>

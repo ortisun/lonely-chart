@@ -46,7 +46,9 @@ kind a drag on the canvas makes, so the history holds both.
 4.  **Open "Advanced"** for the other keys, such as **Rotation**, **Stroke width** and
     **Identifier**.
 
-With nothing selected, the inspector shows the scene on the canvas: its title and its view.
+With nothing selected, the inspector shows the scene on the canvas: its title and its view,
+then **In this scene**, the actions of the scene, each a moment the canvas can show
+([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)).
 
 ![The studio with 4 Transport selected: the inspector at the right shows "Transport, A box of the view stack", a note "This view says it differently" with the button Use the name everywhere, then Shape rectangle, Position X 700 and Y 490, Size 400 by 100, Text 4 Transport, and empty Fill and Stroke fields with their help](../../assets/studio/inspector-light.jpg)
 
@@ -102,9 +104,9 @@ file read:
     color, such as `"#1f6feb"`.
 *   **A value written as an expression is shown as text.** The inspector does not lock it
     or solve it; change it as LCL, or in the code.
-*   **It does not name the action that placed a box**, and shows no actions of the scene:
-    those come with the storyboard ([design 10](../../architecture/designs/10-the-studio.md),
-    decisions 14, 15 and 21).
+*   **It does not name the action that placed a box**, and adds no action to the scene yet;
+    "In this scene" lists the actions and chooses a moment
+    ([design 10](../../architecture/designs/10-the-studio.md), decisions 14, 15 and 21).
 
 ## What was measured
 
@@ -125,4 +127,5 @@ golden file, and the inspector measured 288 pixels
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | With nothing selected, "In this scene" follows the scene's fields. |
 | 2026-12-12 | First written, with the inspector ([the note](../../verification/2026-12-12-the-inspector.md)). |

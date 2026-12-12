@@ -57,12 +57,14 @@ export interface ShellState {
    * handles or null, and the span selected in the code.
    */
   readonly selection: { readonly keys: readonly string[]; readonly handles: string | null; readonly connecting?: Connecting | null; readonly guides?: Guides | null; readonly camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null; readonly from: number; readonly to: number } | null;
+  /** The time of the scene drawn, from its start; the end of the scene when null or absent. */
+  readonly timeMs?: number | null;
   readonly html: string;
 }
 
 /** What draws the parts of a state the markup leaves empty: the scene of a plan, and the code. */
 export interface ShellDrawing {
-  readonly scene: (stage: HTMLElement, theme: "light" | "dark", plan: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: NonNullable<ShellState["selection"]>["camera"]) => void;
+  readonly scene: (stage: HTMLElement, theme: "light" | "dark", plan: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: NonNullable<ShellState["selection"]>["camera"], timeMs?: number | null) => void;
   readonly code: (mount: HTMLElement, code: NonNullable<ShellState["code"]>, selection: ShellState["selection"]) => void;
 }
 
@@ -73,7 +75,7 @@ export interface ShellDrawing {
  * it, and `draw.code` its text into its code region.
  *
  * @example
- * shellTile(SHELL.states, { scene: drawScene, code: drawText }).querySelectorAll("tbody tr").length; // 16
+ * shellTile(SHELL.states, { scene: drawScene, code: drawText }).querySelectorAll("tbody tr").length; // 17
  */
 export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HTMLElement {
   const rows = states.map((state) => {
@@ -82,7 +84,7 @@ export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HT
       // Markup rendered from the studio's own source when the page was built.
       frame.innerHTML = state.html;
       const stage = frame.querySelector<HTMLElement>(".studio-stage");
-      if (state.plan !== null && stage) draw.scene(stage, theme, state.plan, state.selection?.keys ?? [], state.selection?.handles ?? null, state.selection?.connecting ?? null, state.selection?.guides ?? null, state.selection?.camera ?? null);
+      if (state.plan !== null && stage) draw.scene(stage, theme, state.plan, state.selection?.keys ?? [], state.selection?.handles ?? null, state.selection?.connecting ?? null, state.selection?.guides ?? null, state.selection?.camera ?? null, state.timeMs ?? null);
       const mount = frame.querySelector<HTMLElement>(".studio-code-mount");
       if (state.code && mount) draw.code(mount, state.code, state.selection);
       return make("td", { class: `sr-control sr-shell lc-${theme}` }, frame);
@@ -96,7 +98,7 @@ export function shellTile(states: readonly ShellState[], draw: ShellDrawing): HT
     make(
       "p",
       { class: "sr-muted" },
-      "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, the canvas keeps the last plan that compiled while the text does not parse, a selection is outlined thinly on the canvas, with eight square handles and a round one on one box, and selected in the code, two boxes dragged together write their new places into the code, as the frame of a group moves its members, Delete removes what is selected with the connectors that join it, Ctrl D duplicates it as a new entity revealed at the end of the scene, Ctrl G groups it in a frame and Ctrl Shift G takes the group apart, a drag from one of the four ports of a box draws a line to the box it would join, outlined, Enter puts the words of a box in a field over it, Alt with a letter aligns the boxes selected and Alt Shift spaces them evenly, Shift 2 zooms to what is selected and shows the zoom in a corner, the inspector beside the canvas shows the properties of the selection or of the scene, the basic keys first and the others under Advanced, with Use the name everywhere above the fields of a box whose view says it differently, the storyboard under the canvas shows the scenes of the story as cards, each with its view, steps, length and problems, and Space picks a card up to move it with the arrows, a failed write and a change on disk say what to do, and a Mermaid view is drawn from the file serve reads. The code region shows the document's text, read only here. ",
+      "The studio's top bar and canvas in each state: the empty state names the next action, the loading state appears only after 300 milliseconds, the error state says what failed and what to do, the canvas keeps the last plan that compiled while the text does not parse, a selection is outlined thinly on the canvas, with eight square handles and a round one on one box, and selected in the code, two boxes dragged together write their new places into the code, as the frame of a group moves its members, Delete removes what is selected with the connectors that join it, Ctrl D duplicates it as a new entity revealed at the end of the scene, Ctrl G groups it in a frame and Ctrl Shift G takes the group apart, a drag from one of the four ports of a box draws a line to the box it would join, outlined, Enter puts the words of a box in a field over it, Alt with a letter aligns the boxes selected and Alt Shift spaces them evenly, Shift 2 zooms to what is selected and shows the zoom in a corner, the inspector beside the canvas shows the properties of the selection or of the scene, the basic keys first and the others under Advanced, with Use the name everywhere above the fields of a box whose view says it differently, the storyboard under the canvas shows the scenes of the story as cards, each with its view, steps, length and problems, and Space picks a card up to move it with the arrows, with nothing selected the inspector's In this scene lists the actions of the scene and the canvas shows the moment after the one chosen, a failed write and a change on disk say what to do, and a Mermaid view is drawn from the file serve reads. The code region shows the document's text, read only here. ",
       make("code", {}, "apps/studio"),
     ),
     make("table", { class: "sr-shell-table" }, make("thead", {}, make("tr", {}, make("th", { scope: "col" }, "State"), make("th", { scope: "col" }, "Light"), make("th", { scope: "col" }, "Dark"))), make("tbody", {}, ...rows)),

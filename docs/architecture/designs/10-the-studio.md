@@ -523,3 +523,16 @@ Each is one branch, with its test or fixture first.
     steps, and finds there the action of the step's name. This opens "In this scene"
     (decision 21) and the second half of decision 14, a drag that changes the `to` of the
     `move` that placed a box.
+*   **2026-12-12.** The first half of decision 21 is built
+    ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)): with nothing
+    selected, "In this scene" lists the actions of the scene, one row a step with a `source`,
+    in the order of the timeline, said with the names a viewer reads, and "The end of the
+    scene" last, chosen at first. Decided while building, with the reasons: a moment is the
+    end of an action, the time after it, since "the moment after it" is what decision 21
+    says and the end of a step is a state the runtime draws exactly; a `wait` has no row,
+    being time; choosing a moment selects the action's text in the code without moving the
+    focus, so the arrows keep stepping; the moment is the studio's state, like the scene and
+    the zoom, so it writes nothing, goes back to the end with another scene, and stays when
+    a box is selected; the list box follows the selection with the focus, as the storyboard
+    does. "Add an action", "Add a choice" and the actions offered for a selected box are the
+    second half.
