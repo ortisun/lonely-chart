@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 // The behavior of the controls: their names, their keys, and what they announce.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { Undo2, MousePointer2 } from "lucide-react";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { IconButton, ProblemCount, SaveState, Splitter, ToolButton, keyLabel, problemsLabel, saveWords, sizeAfterKey } from "../src/index.ts";
+import { Button, IconButton, PRESSABLE_STYLE_ID, ProblemCount, SaveState, Splitter, ToolButton, keyLabel, problemsLabel, saveWords, sizeAfterKey } from "../src/index.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -117,3 +120,34 @@ describe("a splitter", () => {
     expect(splitter.getAttribute("aria-valuetext")).toBe("304 pixels");
   });
 });
+
+describe("a page under a policy without inline styles", () => {
+  const STYLES = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
+  // React Aria inserts its style everywhere but under NODE_ENV=test, which vitest sets.
+  const environment = process.env.NODE_ENV;
+  beforeEach(() => {
+    process.env.NODE_ENV = "development";
+  });
+  afterEach(() => {
+    process.env.NODE_ENV = environment;
+    for (const element of document.head.querySelectorAll(`#${PRESSABLE_STYLE_ID}`)) element.remove();
+  });
+
+  test("gets from React Aria the rule the style sheet carries, under the id it names", () => {
+    render(<Button onPress={() => {}}>Play</Button>);
+    const inserted = document.getElementById(PRESSABLE_STYLE_ID);
+    expect(inserted?.tagName).toBe("STYLE");
+    const rule = (text: string) => text.replace(/\s+/g, " ").match(/@layer \{ \[data-react-aria-pressable\] \{ [^}]+\} \}/)?.[0];
+    expect(rule(inserted?.textContent ?? "")).toBeDefined();
+    expect(rule(STYLES)).toBe(rule(inserted?.textContent ?? ""));
+  });
+
+  test("inserts nothing when the page names the element", () => {
+    const named = document.createElement("meta");
+    named.id = PRESSABLE_STYLE_ID;
+    document.head.append(named);
+    render(<Button onPress={() => {}}>Play</Button>);
+    expect(document.head.querySelectorAll("style")).toHaveLength(0);
+  });
+});
+
