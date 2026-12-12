@@ -152,6 +152,10 @@ that produced what is seen ([design 10](../architecture/designs/10-the-studio.md
 | A drag or an arrow on the frame of a group | Each member of the group moves, and the frame follows them, since a group stands around its members ([design 6](../architecture/designs/06-groups-and-pan.md)); a member named twice, itself and through its group, moves once; one member that cannot move refuses the whole move |
 | Shift and an arrow | By `NUDGE_FAR` (10) scene units |
 
+The canvas takes no selection of text and no gesture of the browser (`user-select: none`
+and `touch-action: none` on its SVG element), so a drag never selects the words of a label
+and a pen or a finger drags rather than scrolling the page.
+
 A move is refused, with nothing edited, when one node of it cannot move. The reason is said
 in the status line:
 
@@ -227,6 +231,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag on the canvas no longer selects the text of the labels it passes over |
 | 2026-12-12 | A drag on the frame of a group moves its members |
 | 2026-12-12 | The move: a drag or an arrow moves what is selected, Shift adds to the selection, Tab goes from object to object, and a move that cannot be made says why |
 | 2026-12-12 | A change of the system's theme keeps the document, its history and its selection, where it read the file again and dropped them |
