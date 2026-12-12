@@ -8,11 +8,11 @@ import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import type { Described, Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { type Movable, movable, moveOperations, movedPlan } from "./move.ts";
+import { type Movable, movable, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
-import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, type CodeRegion, type InspectorRegion, type SaveRegion, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
+import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
@@ -25,9 +25,12 @@ export interface RenderedShellState {
   /**
    * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
    * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
-   * the move of `movedDocument`, null when the canvas is empty.
+   * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, null when
+   * the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | null;
+  readonly plan: 0 | 1 | 2 | 3 | null;
+  /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
+  readonly scene: string | null;
   /**
    * The text the showroom shows, read only, in the code editor of its `.studio-code-mount`,
    * with its diagnostics; null when the state has no code region.
@@ -132,6 +135,38 @@ export function movedDocument(document: ShellDocument): ShellDocument {
   return { plan: movedPlan(document.plan, nodes, MOVED_BY[0], MOVED_BY[1]), source };
 }
 
+/** The scene, the moment and the box of the state "Moved by its move": the message, after its first move down the sender. */
+export const RETARGETED = { scene: "down-the-sender", moment: "stories/main/scenes/down-the-sender/actions/#3", path: "views/hosts/appearances/message", key: "message" } as const;
+/** How far the state "Moved by its move" drags the message, in scene units. */
+export const RETARGETED_BY = [160, 0] as const;
+
+/**
+ * The document after the drag of the state "Moved by its move": at the moment after the first
+ * move of the message in Down the sender, a drag of the message changes the `to` of that move,
+ * not the `at` of its appearance. Its plan is drawn as the canvas draws the drag, and its text
+ * has the `to` the operation writes.
+ *
+ * @example
+ * retargetedDocument({ plan, source }).source.includes("- move: {target: message, to: [720, 270]"); // true
+ */
+export function retargetedDocument(document: ShellDocument): ShellDocument {
+  const story = document.plan.stories[0];
+  const scene = story?.scenes.find((each) => each.id === RETARGETED.scene);
+  const time = momentsOf(document.plan, { story: story?.id ?? "", scene: RETARGETED.scene }).find((each) => each.source === RETARGETED.moment)?.endMs ?? null;
+  const node = movable(document.plan, scene?.view ?? null, story?.id ?? "", RETARGETED.scene, RETARGETED.key, time);
+  if (!("mover" in node) || !node.mover) return document;
+  const operation = moveOperations([node], RETARGETED_BY[0], RETARGETED_BY[1])[0];
+  const written = operation && "value" in operation && "source" in operation.value ? operation.value.source : "";
+  const before = `- move: {target: ${RETARGETED.key}, to: [${node.at[0]}, ${node.at[1]}]`;
+  return { plan: movedPlan(document.plan, [node], RETARGETED_BY[0], RETARGETED_BY[1]), source: document.source.replace(before, `- move: {target: ${RETARGETED.key}, to: ${written}`) };
+}
+
+/** The span of the text of the move of the message that the state "Moved by its move" changed. */
+function retargetedItem(source: string): { from: number; to: number } {
+  const from = source.indexOf(`move: {target: ${RETARGETED.key}, to: [${560 + RETARGETED_BY[0]}`);
+  return { from, to: source.indexOf("}", from) + 1 };
+}
+
 /** The span of the text of the first item of a flow list that starts with `{entity: <id>,`. */
 function itemOf(source: string, entity: string): { from: number; to: number } {
   const from = source.indexOf(`{entity: ${entity},`);
@@ -187,16 +222,21 @@ export type DescribeIn = (source: string, path: string) => Described;
  * The inspector of a specimen, as the studio shows it for this surface and selection, with the
  * answers of the compiler; "Advanced" open when asked.
  */
-function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false, moment: string | null = null): InspectorRegion {
+function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false, moment: string | null = null, scene: string | null = null): InspectorRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
-  const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, placeOf(plan)) : null);
+  const place = plan ? placeOf(plan, sceneOf(plan, scene)) : null;
+  const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, place) : null);
+  const timeMs = plan && place && moment ? (momentsOf(plan, place).find((each) => each.source === moment)?.endMs ?? null) : null;
   const sections =
     plan && inspected && !("message" in inspected)
       ? inspected.parts.map((part) => ({
           part,
           described: describe(source, part.path),
           inherited: inheritedOf(plan, part.path),
-          shortcuts: shortcutsOf(plan, part.path).map((shortcut) => ({ label: shortcut.label, note: shortcut.note, run: () => {} })),
+          shortcuts: [
+            ...[place ? placedByMove(plan, place.story, place.scene, part.path, timeMs) : null].flatMap((placed) => (placed ? [{ label: "Show the move", note: placed.note, run: () => {} }] : [])),
+            ...shortcutsOf(plan, part.path).map((shortcut) => ({ label: shortcut.label, note: shortcut.note, run: () => {} })),
+          ],
         }))
       : [];
   return {
@@ -210,7 +250,7 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
         sections={sections}
         onCommit={async () => null}
         advancedOpen={advancedOpen}
-        moments={plan && selection.length === 0 ? { moments: momentsOf(plan, placeOf(plan)), current: moment, onChoose: () => {} } : null}
+        moments={plan && selection.length === 0 ? { moments: momentsOf(plan, place), current: moment, onChoose: () => {} } : null}
       />
     ),
   };
@@ -219,14 +259,20 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
 /** The action of the state "A moment of the scene": the reveal of Transport, the fifth of the first scene. */
 const MOMENT = "stories/main/scenes/seven-layers/actions/#5";
 
-/** The moment of {@link MOMENT} in the plan, or null when the plan has no such action. */
-function momentOf(plan: Plan): Moment | null {
-  return momentsOf(plan, placeOf(plan)).find((each) => each.source === MOMENT) ?? null;
+/** The scene `scene` of the first story of the plan, as the shell takes a chosen scene; null for the first scene. */
+function sceneOf(plan: Plan, scene: string | null): ScenePlace | null {
+  const story = plan.stories[0];
+  return scene && story ? { story: story.id, scene } : null;
 }
 
-/** The moment the canvas of "A moment of the scene" shows, as the shell takes it. */
-function momentShown(plan: Plan): { timeMs: number; label: string } | null {
-  const moment = momentOf(plan);
+/** The moment after the action `source` of the scene `scene`, or null when the plan has no such action. */
+function momentOf(plan: Plan, source: string = MOMENT, scene: string | null = null): Moment | null {
+  return momentsOf(plan, placeOf(plan, sceneOf(plan, scene))).find((each) => each.source === source) ?? null;
+}
+
+/** The moment a state's canvas shows, as the shell takes it. */
+function momentShown(plan: Plan, source: string, scene: string | null): { timeMs: number; label: string } | null {
+  const moment = momentOf(plan, source, scene);
   return moment ? { timeMs: moment.endMs, label: moment.label } : null;
 }
 
@@ -241,7 +287,7 @@ function pickedSpoken(plan: Plan): string {
 }
 
 /** The storyboard of a specimen: the cards of the first story, the first scene shown, and a card held when asked. */
-function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], picked: { scene: string; at: number } | null): StoryboardRegion {
+function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], picked: { scene: string; at: number } | null, scene: string | null = null): StoryboardRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
   const board = plan ? storyboardOf(plan, null, diagnostics) : null;
   return {
@@ -249,7 +295,7 @@ function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], pi
     height: STORYBOARD_HEIGHT,
     onOpenChange: () => {},
     onHeightChange: () => {},
-    panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan)?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} initialPicked={picked} />,
+    panel: <StoryboardPanel board={board} current={plan ? (placeOf(plan, sceneOf(plan, scene))?.scene ?? null) : null} onChoose={() => {}} onReorder={() => {}} onChooseStory={() => {}} onSay={() => {}} initialPicked={picked} />,
   };
 }
 
@@ -278,6 +324,7 @@ export function renderShellStates(options: {
   const { plan, source } = options.document;
   const moved = movedDocument(options.document);
   const movedPaths = MOVED_KEYS.map((key) => `views/stack/appearances/${key}`);
+  const retargeted = retargetedDocument(options.document);
   const path = options.path ?? "osi-model/document.lcl";
   const broken = unclosed(source);
   const error = placed(UNCLOSED_TITLE, broken);
@@ -287,7 +334,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2;
+    plan?: 1 | 2 | 3;
     spoken?: string;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
@@ -298,6 +345,8 @@ export function renderShellStates(options: {
     picked?: { scene: string; at: number };
     /** The action after which the canvas stands, chosen in "In this scene". */
     moment?: string;
+    /** The scene chosen in the storyboard; the first scene when absent. */
+    scene?: string;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -352,6 +401,18 @@ export function renderShellStates(options: {
       save: saved,
       moment: MOMENT,
       spoken: spokenMoment(momentOf(plan)),
+    },
+    {
+      name: "Moved by its move",
+      path,
+      surface: { kind: "document", plan: retargeted.plan, parses: true },
+      plan: 3,
+      code: { text: retargeted.source, diagnostics: [] },
+      save: { status: "saving", onRetry: () => {} },
+      scene: RETARGETED.scene,
+      moment: RETARGETED.moment,
+      selection: { keys: keysOf(plan, RETARGETED.path), handles: null, ...retargetedItem(retargeted.source) },
+      spoken: `Moved The message to ${560 + RETARGETED_BY[0]}, ${270 + RETARGETED_BY[1]}, the end of its move.`,
     },
     {
       name: "Connecting",
@@ -411,7 +472,8 @@ export function renderShellStates(options: {
     plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
     code: state.code ?? null,
     selection: state.selection ?? null,
-    timeMs: state.moment ? (momentOf(plan)?.endMs ?? null) : null,
+    scene: state.scene ?? null,
+    timeMs: state.moment ? (momentOf(plan, state.moment, state.scene ?? null)?.endMs ?? null) : null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -428,15 +490,17 @@ export function renderShellStates(options: {
             ? inspectorRegion(
                 state.surface,
                 state.code.text,
-                state.name === "Moved" ? movedPaths : state.selection ? [SELECTED_PATH] : [],
+                state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : [],
                 options.describe,
                 state.advanced ?? false,
                 state.moment ?? null,
+                state.scene ?? null,
               )
             : undefined
         }
-        moment={state.moment ? momentShown(plan) : null}
-        storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null) : undefined}
+        scene={state.scene ? sceneOf(plan, state.scene) : null}
+        moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
+        storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null) : undefined}
         selection={
           state.code
             ? {

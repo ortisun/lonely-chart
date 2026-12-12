@@ -182,12 +182,27 @@ in the status line:
 |---|---|
 | A connector is in it | "A connector follows the boxes it joins. Move one of them." |
 | A node of a view of another kind, such as `mermaid` | "A view of kind mermaid places its parts from its source. Change the source to move them." |
-| A node that a `move` of the scene on screen places | "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." |
+| A node a `move` of it goes on moving at the moment shown | "It is moving at this moment. Choose the moment after its move to change where it goes." |
+| A node a `move` of several targets, or of its group, places | "A move of this scene takes it with other things. Change the `to` of that move in the code.", naming "the scene <title>" for an earlier scene |
 | A node whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." |
 | A node drawn by no appearance, such as an inner part of a Mermaid drawing | "This part is drawn by no appearance of the document, so it has no place to change." |
 
+What a drag writes depends on the moment the canvas shows: the end of the scene, or the
+moment after the action chosen in [In this scene](#the-inspector). The last `move` that
+places the node by then, in the scene on screen (among the steps started before that
+moment) or in the scenes the story passes through to reach it (the latest first), gets a
+`set` of its `to`, at the step's `source` with `/move/to`; with none, the appearance gets a
+`set` of its `at`. The canvas draws the moved step while the drag goes on, and after the
+drop the code selects the move that changed.
+
 After a move, the status line says "Moved <title> to <x>, <y>.", with one "<title> to <x>,
-<y>" a node separated by semicolons, or "Not moved:" and the compiler's refusal.
+<y>" a node separated by semicolons, and ", the end of its move" after a node whose move
+changed, or "Not moved:" and the compiler's refusal. With one box selected that a move
+places at that moment, the inspector shows above its fields "At this moment a move of this
+scene places it at <x>, <y>, not at its Position. A drag changes where that move takes
+it." and a button, Show the move, that selects the move's text in the code; the resize
+handles are not offered, and a resize is refused with "A move places it at this moment.
+Resize it at a moment before its move, or change its size in the code."
 
 ## The resize
 
@@ -601,6 +616,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag of a node a `move` places changes that move's `to`, at the moment shown; the note and "Show the move" in the inspector ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The inspector's "In this scene": the actions of the scene, and the moment after the one chosen on the canvas ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | The storyboard: the cards of a story, the scene chosen for the canvas, the move of a scene by the keyboard, its place kept; a scene's empty **View** says the view it starts in ([the note](../verification/2026-12-12-the-storyboard.md)). |
 | 2026-12-12 | The inspector: what `describe` gives for the selection or the scene, its fields, its shortcuts, its place kept ([the note](../verification/2026-12-12-the-inspector.md)). |

@@ -19,9 +19,16 @@ open, with its code shown.
 ## What a move changes
 
 A box stands where its appearance says, with `at`, or where automatic layout put it when it
-says nothing. A move writes that `at` ([design 10](../../architecture/designs/10-the-studio.md),
-decision 14), so the place you see is the place the file keeps, and every scene that shows
-the view shows it there.
+says nothing, until a `move` of the story takes it elsewhere. A drag writes the value that
+put the box where you see it ([design 10](../../architecture/designs/10-the-studio.md),
+decision 14), so the place you see is the place the file keeps:
+
+*   When no `move` has placed the box by the moment the canvas shows, the drag writes the
+    `at` of its appearance, and every scene that shows the view shows it there.
+*   When a `move` has placed it, in the scene on screen before that moment or in a scene
+    the story passes through on the way there, the drag writes the `to` of the last such
+    move, and the appearance keeps its `at`. See
+    [Drag a box that a move places](#drag-a-box-that-a-move-places).
 
 ```mermaid
 flowchart LR
@@ -90,6 +97,32 @@ selects, and changes nothing.
 A group, such as the stack of a host in the OSI Model, has no place of its own: its frame
 stands around its members. Dragging the frame moves every member, and the code changes the
 `at` of each, in one step of undo.
+
+## Drag a box that a move places
+
+In the OSI Model, Down the sender moves the message down the layers of the sender, one
+`move` a layer. Its appearance stays at `at: [560, 160]`.
+
+1.  **Click the card Down the sender**, then, in the inspector's **In this scene**, click
+    **Move The message to 560, 270**. The canvas shows the moment after the first move.
+2.  **Click the message.** Above its fields the inspector says "At this moment a move of
+    this scene places it at 560, 270, not at its Position. A drag changes where that move
+    takes it.", with a button **Show the move** that selects that move's text in the code.
+3.  **Drag the message 80 pixels to the right.** The status line says "Moved The message to
+    860, 270, the end of its move.", and the code selects the move it changed:
+
+    ```yaml
+    - move: {target: message, to: [860, 270], duration: 500ms}
+    ```
+
+    The appearance still says `at: [560, 160]`, and Play shows the message slide right as
+    it goes down.
+
+At the end of the scene the last move places the message, so a drag there changes the
+`to` of that last move. A box that a scene before the one on screen moved, on the way to
+it, is changed in that earlier scene's move, and the note names it.
+
+![The studio after the drag: the code selects the first move of the message with to: [860, 270], the canvas shows the message to the right of the stack of the sender, and the inspector says a move of this scene places it at 860, 270](../../assets/studio/move-to-light.jpg)
 
 ## Nudge with the arrows
 
@@ -288,7 +321,9 @@ nothing moves, and the status line read by screen readers says why:
 |---|---|---|
 | Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins |
 | Drag a part of a view drawn from a Mermaid file | "A view of kind mermaid places its parts from its source. Change the source to move them." | Edit the `.mmd` file; its layout places the parts |
-| Drag a box that a `move` of the scene on screen puts in place | "Its place at the end of this scene comes from a move of the scene. Change the `to` of that move in the code." | Change that `to` in the code |
+| Drag a box at a moment while a `move` of it goes on | "It is moving at this moment. Choose the moment after its move to change where it goes." | Choose the moment after that move in **In this scene**, or the end of the scene |
+| Drag a box that a `move` places with other things, or through its group | "A move of this scene takes it with other things. Change the `to` of that move in the code." | Change that `to` in the code, or split the move |
+| Resize a box that a `move` places at the moment shown | "A move places it at this moment. Resize it at a moment before its move, or change its size in the code." | Choose a moment before the move, or change `size` in the code |
 | Drag a box whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." | Change the expression in the code |
 | Drag a part that no appearance draws, such as the diamond of a Mermaid flowchart | "This part is drawn by no appearance of the document, so it has no place to change." | Nothing: it has no place of its own |
 
@@ -300,13 +335,15 @@ compiler's reason, and the code is unchanged.
 *   **A move snaps, a resize does not yet.** The handles and the arrows place a box where
     they say; align and distribute arrive with the next branch
     ([design 10](../../architecture/designs/10-the-studio.md#4-build-steps)).
-*   **The end of one scene.** The canvas shows the end of the scene chosen in
-    [the storyboard](tell-the-story-in-the-storyboard.md), and a move places a box in its
-    view, for every scene that shows that view.
-*   **A box a scene moves is moved in the code.** The plan does not yet say which action of
-    the text wrote a step, so the studio cannot find the `to` to change. This holds for a
-    `move` of the scene on screen and of any scene before it on the way there; the refusal
-    names that scene.
+*   **One moment at a time.** The canvas shows the end of the scene chosen in
+    [the storyboard](tell-the-story-in-the-storyboard.md), or the moment after an action
+    chosen in **In this scene**, and a drag changes what places the box at that moment.
+*   **A move of one box.** A drag changes the `to` of a `move` whose only target is the
+    box. A move of several targets, or of a group, takes them together, so its `to` is
+    changed in the code.
+*   **The inspector's Position is the appearance's.** With a box a move places, the note
+    above the fields says where the move puts it; the fields keep showing the `at` written
+    in the view.
 *   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
     degrees.
 *   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
@@ -331,6 +368,9 @@ drag that snaps, with its guides, took 0.30 milliseconds of work (median of 43)
 zooming and drawing, took 0.60 milliseconds (median of 10)
 ([pan and zoom](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)).
 
+A drag of a box that a move places wrote that move's `to`, kept the appearance, and two
+undos gave back the file byte for byte ([the drag of a moved box](../../verification/2026-12-12-the-drag-of-a-moved-box.md)).
+
 ## Related pages
 
 *   [Edit a document in code](edit-a-document-in-code.md): the code, the selection both
@@ -344,6 +384,7 @@ zooming and drawing, took 0.60 milliseconds (median of 10)
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A drag of a box that a `move` places changes that move's `to`, at the moment shown; "Drag a box that a move places" ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The canvas shows the scene chosen in the storyboard, and a box an earlier scene moves is refused naming that scene. |
 | 2026-12-12 | Zoom and pan, from a run in Chrome ([the note](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |
 | 2026-12-12 | Align and distribute, from a run in Chrome ([the note](../../verification/2026-12-12-align-and-distribute-on-the-canvas.md)). |
