@@ -224,8 +224,9 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 *   **The compiler does not check that a record holds.** It checks how the record is written
     and whether its class fits its kind; the file, the symbol and the lines are not read.
-    The commands that read a repository, `discover` first, are not built yet; they will mark
-    a record that no longer holds with `stale`, the last revision where it did.
+    [`discover`](../repository/discover-a-repository.md) writes records from a
+    repository, `unverified` or `documented`; marking a record that no longer holds with
+    `stale`, the last revision where it did, comes with regeneration, not built yet.
 *   **The player does not show evidence yet.** The plan carries it; showing it to a viewer,
     with a link to the line, is the next step but one of
     [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md).
@@ -249,4 +250,5 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `discover` writes records from a repository; the limit that said it was not built is gone. |
 | 2026-12-12 | First written, with repositories, the four kinds of evidence and the classes they take. |

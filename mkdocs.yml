@@ -55,6 +55,9 @@ nav:
           - guide/engine/README.md
           - "Animate with a timeline": guide/engine/animate-with-a-timeline.md
           - "Coming from Manim": guide/engine/coming-from-manim.md
+      - Repository:
+          - guide/repository/README.md
+          - "Discover a repository": guide/repository/discover-a-repository.md
       - Libraries:
           - guide/libraries/README.md
           - "Start from a reference of the diagram gallery": guide/libraries/start-from-a-diagram-reference.md
