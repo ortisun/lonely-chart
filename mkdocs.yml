@@ -55,6 +55,7 @@ nav:
       - Libraries:
           - guide/libraries/README.md
           - "Add an asset to a set": guide/libraries/add-an-asset.md
+          - "Import an Excalidraw library": guide/libraries/import-an-excalidraw-library.md
   - Reference:
       - reference/README.md
       - "Commands": reference/commands.md
