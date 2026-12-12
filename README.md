@@ -98,6 +98,13 @@ pnpm showroom
 Wrote showroom.html: 10.9 MiB. Open it in a browser.
 ```
 
+A pass through the whole showroom, with each of its 74 tiles that play, the 8 timelines of the
+gallery and the 66 specimens of the engine, played to its end, a row at a time, then the
+components, the assets and the colors of the themes. It was recorded from `showroom.html`
+in Chrome on 2026-12-12 and lasts 4 minutes 31 seconds:
+
+![A pass through the showroom in the light theme. It opens on the title and the two golden presentations, then stops at each row of tiles and plays them: the timelines of the gallery, such as a square that becomes a circle and the theorem of Pythagoras, then the specimens of the animation engine area by area, from geometry and text to vector fields, TeX, solids and plots. It ends on the components with their states, the asset sets and the color tokens of both themes.](docs/assets/showroom/showroom-tour.gif)
+
 ## How it fits together
 
 A document is text. The compiler turns it into a plan, and the player plays the plan: it
