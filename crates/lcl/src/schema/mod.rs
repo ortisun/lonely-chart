@@ -174,7 +174,8 @@ impl Checker<'_> {
                 self.missing(node, entries, required.name, schema.name);
             }
         }
-        let canvas_appearance = std::ptr::eq(schema, std::ptr::from_ref(&definition::CANVAS_APPEARANCE));
+        let canvas_appearance =
+            std::ptr::eq(schema, std::ptr::from_ref(&definition::CANVAS_APPEARANCE));
         if canvas_appearance && entries.iter().any(|entry| entry.key.name == "members") {
             self.group(node, entries);
             return;
@@ -207,8 +208,12 @@ impl Checker<'_> {
             }
             if !definition::GROUP_KEYS.contains(&name) {
                 let reason = match name {
-                    "entity" | "relation" => "A group shows no entity or relation of its own: it names appearances that do",
-                    "at" | "size" | "from" | "to" | "rotate" => "A group takes its place and its size from its members",
+                    "entity" | "relation" => {
+                        "A group shows no entity or relation of its own: it names appearances that do"
+                    }
+                    "at" | "size" | "from" | "to" | "rotate" => {
+                        "A group takes its place and its size from its members"
+                    }
                     _ => "A group has only a name, its members and the look of its frame",
                 };
                 self.error(
@@ -227,7 +232,9 @@ impl Checker<'_> {
                 self.error(
                     "LCL-S013",
                     entry.value.span,
-                    format!("The frame of a group is a rectangle, so its `shape` cannot be `{shape}`."),
+                    format!(
+                        "The frame of a group is a rectangle, so its `shape` cannot be `{shape}`."
+                    ),
                 )
                 .fix = Some(definition::GROUP_SHAPE.to_owned());
             }

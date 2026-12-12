@@ -119,7 +119,10 @@ fn groups(view: &Node, diagnostics: &mut Vec<Diagnostic>) {
         if path.iter().any(|&other| other < start) {
             continue;
         }
-        let through: Vec<String> = path[1..].iter().map(|&at| format!("`{}`", groups[at].0)).collect();
+        let through: Vec<String> = path[1..]
+            .iter()
+            .map(|&at| format!("`{}`", groups[at].0))
+            .collect();
         let next = path.get(1).copied().unwrap_or(start);
         let span = members
             .iter()
