@@ -2,7 +2,7 @@
 // when the pages are built, so the showroom plays each one as it is today. It runs in Node,
 // in the configuration of Vite and in the tests, never in the page.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -18,12 +18,24 @@ export interface CompiledStory {
   readonly plan: string;
 }
 
-/** The documents of `examples/golden/`: each folder that holds a `document.lcl`, by name. */
+/**
+ * The documents of `examples/golden/`: each folder that holds a `document.lcl`, by name. A
+ * folder that is a link is skipped, as the command line skips links in a folder, so a branch
+ * cannot make the pages copy a file from outside the repository.
+ *
+ * @throws Error when a `document.lcl` is a link or anything but a regular file.
+ */
 export function goldenDocuments(repository: string): string[] {
   const folder = join(repository, "examples", "golden");
   return readdirSync(folder, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(folder, entry.name, "document.lcl")))
+    .filter((entry) => entry.isDirectory())
     .map((entry) => join(folder, entry.name, "document.lcl"))
+    .filter((document) => {
+      const status = lstatSync(document, { throwIfNoEntry: false });
+      if (status === undefined) return false;
+      if (!status.isFile()) throw new Error(`${document} is not a regular file: a golden presentation is a document of the repository, never a link.`);
+      return true;
+    })
     .sort();
 }
 

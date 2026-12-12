@@ -551,6 +551,23 @@ describe("images", () => {
     expect(() => new ImageMobject(PNG, { alt: "", width: 0, height: 1 })).toThrow("width of an image");
     expect(() => new ImageMobject(PNG, { alt: "", width: 1, height: Number.NaN })).toThrow("height of an image");
   });
+
+  test("a new address given to an image is checked as the first one was", () => {
+    const image = new ImageMobject(PNG, { alt: "", width: 1, height: 1 });
+    expect(() => {
+      image.href = "javascript:alert(1)";
+    }).toThrow('"javascript:"');
+    expect(image.href).toBe(PNG);
+    image.href = "figures/next.png";
+    const copy = image.copy();
+    expect(copy.href).toBe("figures/next.png");
+    expect(() => {
+      copy.href = "//example.com/a.png";
+    }).toThrow("another host");
+    const other = new ImageMobject(PNG, { alt: "", width: 1, height: 1 });
+    other.become(copy);
+    expect(other.href).toBe("figures/next.png");
+  });
 });
 
 describe("shapes with labels", () => {

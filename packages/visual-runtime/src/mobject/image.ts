@@ -74,8 +74,11 @@ export interface ImageOptions {
  * string, or when the width or the height is not a number over 0.
  */
 export class ImageMobject extends Mobject {
-  /** The address of the picture. */
-  href: string;
+  /**
+   * The address that {@link imageAddress} accepted. It is kept apart from `href` so that a
+   * copy, a frozen state and `become` carry it, and it is read through `href`.
+   */
+  checkedHref = "";
   /** The words that say what the picture shows. */
   alt: string;
   /** The opacity of the picture, from 0 to 1. */
@@ -85,9 +88,23 @@ export class ImageMobject extends Mobject {
   /** The height of the picture in the units of its mark, as it was made. */
   markHeight: number;
 
+  /** The address of the picture. */
+  get href(): string {
+    return this.checkedHref;
+  }
+
+  /**
+   * Give the picture another address, checked by {@link imageAddress} as the first one was.
+   *
+   * @throws Error when the address is refused.
+   */
+  set href(address: string) {
+    this.checkedHref = imageAddress(address);
+  }
+
   constructor(href: string, options: ImageOptions) {
     super();
-    this.href = imageAddress(href);
+    this.href = href;
     if (typeof options.alt !== "string") {
       throw new Error('An image needs alt: the words that say what it shows, or "" for a picture that only decorates.');
     }
@@ -129,7 +146,7 @@ export class ImageMobject extends Mobject {
     // Two pictures are not seen on top of each other: the old one leaves over the first half
     // and the new one comes over the second, as two texts do.
     const shown = alpha < 0.5 ? from : to;
-    this.href = shown.href;
+    this.checkedHref = shown.checkedHref;
     this.alt = shown.alt;
     this.markWidth = shown.markWidth;
     this.markHeight = shown.markHeight;

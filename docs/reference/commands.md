@@ -99,7 +99,7 @@ Rewrites documents of LCL in the canonical form, keeping their meaning and their
 | **Options** | `--check`: write nothing, list the documents that are not in the canonical form |
 | **Output** | `Formatted <file>.` for each file changed, or with `--check` `<file> is not in the canonical form.`, then the line `Checked <n> files: ...`, to the standard output. A document the parser refuses, and a problem with the path, to the standard error |
 | **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no `.lcl` file or cannot be read or written |
-| **Files** | Reads each document as `validate` does, and rewrites each one that is not in the canonical form, in place, unless `--check` is given. A document the parser refuses, or larger than the limit, is left as it is |
+| **Files** | Reads each document as `validate` does, and rewrites each one that is not in the canonical form, unless `--check` is given. The new text is written to a file beside it, named `.lonely-chart-<random>.tmp`, then renamed over the document in one step: a reader never sees half a document, the document keeps its permissions, and another name of the same file (a hard link) keeps the old text. A document the parser refuses, or larger than the limit, is left as it is |
 | **Since** | 2026-12-11, [design 4](../architecture/designs/04-the-canonical-form.md) |
 
 The rules of the canonical form are in
@@ -136,7 +136,7 @@ with `--html` the offline file of each, a page that plays the story with no netw
 | **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network |
 | **Output** | Each diagnostic as `validate` prints it, `Wrote <file>.` for each plan and each offline file written, then the line `Checked <n> files: ... Built <n> plans.`, to the standard output. A problem with the path or with a plan file, to the standard error |
 | **Exit status** | `0` when every document has a plan; `1` when a document has an error, and so no plan; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a plan cannot be written |
-| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. A document with an error gets neither |
+| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md) |
 
 The plan holds every view, every step of every scene with its start and duration in
@@ -237,6 +237,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Corrected: `build` and `fmt` checked a file, then wrote to it, so a link put in its place between the two, or a hard link, was written through. Now they write a file beside it and rename it over it. |
 | 2026-12-11 | A long source line is shown as a window around the mark, and a document reports at most 100 diagnostics; the report of a hostile file had taken time that grew with the square of its diagnostics. |
 | 2026-12-11 | Correction: `serve` goes on serving when its output is closed; it used to stop, which made two of its tests fail at random in continuous integration. |
 | 2026-12-11 | The example of `validate` on a folder checks 13 files, with the fixture of an import. |

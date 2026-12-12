@@ -313,7 +313,7 @@ object are in [the animations of the areas](#the-animations-of-the-areas).
 |---|---|---|
 | `SvgMobject` | `new SvgMobject(text, { height?, width?, center?, ...style })` | Each shape of the file (`path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`) is an inner object, with its fill, stroke, opacities and transforms; `currentColor` and a fill left out are `FOREGROUND`; height 2, centered; `title` holds the words of `<title>`. A script, a `foreignObject`, a `use`, an image, a style element, an `on` attribute, a reference to another file, an entity and a doctype are refused. At most `MAX_SVG_BYTES` (1 MiB), `MAX_SVG_ELEMENTS` (10000) and `MAX_SVG_DEPTH` (64) |
 | `SvgPath` | `new SvgPath(data, options)` | One shape from SVG path data, y up, centered, height 2, a stroke of the color of text |
-| `ImageMobject` | `new ImageMobject(href, { alt, width, height, opacity? })` | A picture of a size in scene units, with the words a screen reader reads (`""` for a picture that only decorates); `alt`, `width` and `height` are required; opacity 1 |
+| `ImageMobject` | `new ImageMobject(href, { alt, width, height, opacity? })` | A picture of a size in scene units, with the words a screen reader reads (`""` for a picture that only decorates); `alt`, `width` and `height` are required; opacity 1. Every address given to `href`, when it is made or later, passes `imageAddress`, and the SVG renderer checks each new address of a mark again |
 | `imageAddress`, `MAX_IMAGE_ADDRESS` | `(href) => string` | Accepts a `data:image` address of a PNG, JPEG, GIF, WebP, AVIF or SVG picture, or a relative address; nothing is fetched from another host. 8 MiB at most |
 | `LabeledDot` | `new LabeledDot(label, { radius?, buff?, point?, fontSize?, labelColor?, ...style })` | As large as the label and 0.1 more; the label, of size 48, in the color of the canvas |
 | `AnnotationDot` | `new AnnotationDot({ point?, radius?, ...style })` | 1.3 times a `Dot`, `ACCENT`, with a `FOREGROUND` rim 5 wide |
@@ -497,6 +497,7 @@ since they quote the tags of a file. The tests of the engine check the messages.
 | A part that the formula does not have | The object is not a part of this formula: take it from getParts or getPartByTex of the same formula. / No part of the formula "<tex>" has the TeX "<part>": isolate it with substringsToIsolate. |
 | `fadeAllBut` of an item the list does not have | The list has no item at index <index>. / The list has no item with the TeX "<tex>". |
 | Parts of a formula that cannot be told apart | The parts of the formula "<tex>" cannot be told apart (<reason>): split the formula at other places, or give it as one string. |
+| A TeX string that uses `\href`, `\style` or `\cssId` | The TeX "<tex>" uses \href, which puts a link, a style or an id in the drawing: a formula is drawn as outlines only, so leave it out. |
 | A TeX string longer than `MAX_TEX_LENGTH`, or one that MathJax cannot read | The TeX has <length> characters, more than the 10000 a formula may have: split it into several formulas. / MathJax cannot read the TeX "<tex>": <message>. Correct the TeX. |
 | A formula that needs a file of glyphs not loaded, or a file that does not exist | The TeX "<tex>" needs the glyphs of <files>, which were not loaded: give createMathJaxRenderer({ fontFiles: [...DEFAULT_FONT_FILES, <files>] }). / "<name>" is not a file of glyphs of the MathJax font: name one of <files>. / The font of MathJax has no file of glyphs "<name>". / MathJax asked for "<path>", which is not a file of glyphs of its font. |
 | What MathJax draws with no outline to fill | MathJax drew the TeX "<tex>" with a stroked curve, which has no outline to fill here: leave out the \enclose or the notation that draws it. / The TeX "<tex>" has the character "<character>", which the font of MathJax has no outline for: use characters of the font, or a Text beside the formula. / MathJax drew the TeX "<tex>" with a "<element>" element, which the engine cannot outline: leave out the notation that draws it. / MathJax drew the TeX "<tex>" with the transform "<name>", which SVG does not define. / MathJax gave no SVG for the TeX "<tex>". |
@@ -546,6 +547,7 @@ since they quote the tags of a file. The tests of the engine check the messages.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | Every new address of an image is checked, and TeX refuses `\href`, `\style` and `\cssId`, which the engine never writes; `\class` stays for the parts of a formula. |
 | 2026-12-11 | `applyWave` says what it does to a `Text`, found by the showroom. |
 | 2026-12-11 | Correction: `showSubmobjectsOneByOne` leaves the last member alone at the end; it used to give the group every member back. Found by the specimen `creation-subsets` of the showroom. |
 | 2026-12-11 | First written, with the engine ([the note](../verification/2026-12-11-the-animation-engine.md)). |

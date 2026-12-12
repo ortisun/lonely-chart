@@ -186,6 +186,34 @@ fn fmt_rewrites_a_document_once_and_then_finds_it_canonical() {
 }
 
 #[test]
+fn fmt_replaces_the_document_and_keeps_its_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let file = scratch(
+        "fmt-replace",
+        b"document:\n    id: x\n    title: y\nlcl: 1.0\n",
+    );
+    let other = Path::new(&file).with_file_name("other-name.lcl");
+    let _ = std::fs::remove_file(&other);
+    std::fs::hard_link(&file, &other).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let output = run(&["fmt", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "lcl: 1.0\ndocument:\n  id: x\n  title: y\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&other).unwrap(),
+        "document:\n    id: x\n    title: y\nlcl: 1.0\n",
+        "the other name of the file is left as it was"
+    );
+    assert_eq!(
+        std::fs::metadata(&file).unwrap().permissions().mode() & 0o777,
+        0o640
+    );
+}
+
+#[test]
 fn fmt_leaves_a_document_the_parser_refuses_and_fails() {
     let source = b"lcl: 1.0\ndocument:\n\tid: x\n";
     let file = scratch("fmt-refused", source);
@@ -336,6 +364,35 @@ fn build_does_not_write_through_a_symbolic_link() {
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("is not written: it is a symbolic link"));
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
+}
+
+#[test]
+fn build_replaces_a_hard_link_in_its_place_and_leaves_the_other_name_alone() {
+    let file = scratch(
+        "build-hard-link",
+        b"lcl: 1.0\ndocument:\n  id: x\n  title: y\n",
+    );
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    let outside = folder.join("outside.txt");
+    let target = folder.join("document.plan.json");
+    let _ = std::fs::remove_file(&target);
+    std::fs::write(&outside, "kept").unwrap();
+    std::fs::hard_link(&outside, &target).unwrap();
+    let output = run(&["build", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "kept");
+    assert!(std::fs::read_to_string(&target).unwrap().starts_with('{'));
+    let leftovers: Vec<_> = std::fs::read_dir(&folder)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".lonely-chart-")
+        })
+        .collect();
+    assert!(leftovers.is_empty(), "no temporary file is left");
 }
 
 #[test]

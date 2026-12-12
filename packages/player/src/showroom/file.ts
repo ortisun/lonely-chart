@@ -3,6 +3,8 @@
 // lets in only the script and the style sheet it carries, by their hashes, and the pictures it
 // carries as data addresses.
 
+import { unsafeInScript } from "../offline.ts";
+
 /** The showroom as the build gives it: one script, one style sheet, and their SHA-256 hashes in base64. */
 export interface BuiltShowroom {
   readonly script: string;
@@ -23,10 +25,12 @@ export interface BuiltShowroom {
  * showroomFile({ script: "console.log(1)", style: "body{}", scriptHash: "...", styleHash: "..." });
  * // "<!doctype html>\n<html lang=\"en\">..."
  *
- * @throws Error when the script or the style sheet holds the closing tag of its element.
+ * @throws Error when the style sheet holds the closing tag of its element, or the script holds
+ * `<!--`, `<script` or `</script`, which {@link scriptText} writes otherwise.
  */
 export function showroomFile(built: BuiltShowroom): string {
-  if (built.script.toLowerCase().includes("</script")) throw new Error("The built script holds `</script`, which would end its element early.");
+  const unsafe = unsafeInScript(built.script);
+  if (unsafe !== undefined) throw new Error(`The built script holds \`${unsafe}\`, which could end its element early: pass it through scriptText.`);
   if (built.style.toLowerCase().includes("</style")) throw new Error("The built style sheet holds `</style`, which would end its element early.");
   const policy = [
     "default-src 'none'",

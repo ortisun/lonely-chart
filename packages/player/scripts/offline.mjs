@@ -9,7 +9,7 @@ import { build } from "vite";
 
 import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
 
-import { offlineTemplate } from "../src/offline.ts";
+import { offlineTemplate, scriptText } from "../src/offline.ts";
 
 const player = resolve(import.meta.dirname, "..");
 const target = resolve(player, "../../apps/cli/assets/offline-player.html");
@@ -35,7 +35,8 @@ if (scripts.length !== 1 || styles.length !== 1 || others.length !== 0) {
 }
 
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("base64");
-const script = scripts[0].code.trimEnd();
+// Each `<!--`, `<script` and `</script` written with `\\x3C`, so the element ends where it should.
+const script = scriptText(scripts[0].code.trimEnd());
 const style = String(styles[0].source).trimEnd();
 // The notices of the product and of every package the player bundles (decision record 9).
 const repository = resolve(player, "../..");

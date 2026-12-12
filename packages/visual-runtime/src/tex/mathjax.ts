@@ -236,6 +236,13 @@ export async function createMathJaxRenderer(options: MathJaxRendererOptions = {}
   return new MathJaxRenderer(engine);
 }
 
+/**
+ * The commands of MathJax's `html` package that a formula may not use: a link, a style and an
+ * id would reach the drawing as attributes. The package stays loaded for `\class`, with which
+ * the engine marks the parts of a formula.
+ */
+const HTML_COMMAND = /\\(?:href|style|cssId)(?![A-Za-z])/;
+
 /** The TeX renderer that reads the SVG of MathJax back into outlines. */
 class MathJaxRenderer implements TexRenderer {
   private readonly cache = new Map<string, TypesetTex>();
@@ -245,6 +252,12 @@ class MathJaxRenderer implements TexRenderer {
   render(tex: string, display: boolean): TypesetTex {
     if (tex.length > MAX_TEX_LENGTH) {
       throw new Error(`The TeX has ${tex.length} characters, more than the ${MAX_TEX_LENGTH} a formula may have: split it into several formulas.`);
+    }
+    const command = HTML_COMMAND.exec(tex)?.[0];
+    if (command !== undefined) {
+      throw new Error(
+        `The TeX ${quote(tex)} uses ${command}, which puts a link, a style or an id in the drawing: a formula is drawn as outlines only, so leave it out.`,
+      );
     }
     const key = `${display ? "D" : "I"}${tex}`;
     const known = this.cache.get(key);
