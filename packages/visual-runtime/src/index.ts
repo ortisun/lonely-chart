@@ -40,6 +40,7 @@ export {
   progressOf,
   stateAt,
 } from "./state.ts";
+export { applyPatch } from "./patch.ts";
 export { onlyNext, pathTo, sceneTitle } from "./story.ts";
 
 // The animation engine: objects with points, animations and timelines, after Manim. A
