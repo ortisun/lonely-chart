@@ -2,9 +2,9 @@
 //!
 //! The pass runs after the semantic pass, on a document with no error, and gives warnings and
 //! infos only, never an error, so a story that teaches badly still compiles and plays
-//! (decision record 26). It follows every path of each story with the walk of
-//! [`crate::story`], and checks four things the research on multimedia learning asks of a
-//! story (design 20):
+//! (decision record 26). It follows every path of each story with the walk that the
+//! semantic pass and lowering share, and checks what the research on multimedia learning
+//! asks of a story (design 20):
 //!
 //! *   **Objectives.** Each objective of a story is covered by a scene (`LCL-D001`), on every
 //!     path a viewer can take to the end (`LCL-D002`), and each scene of a story with
