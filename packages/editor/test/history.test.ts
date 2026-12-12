@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 
 import type { Operation } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import { type CompilerSession, type Editor, createEditor } from "../src/index.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -22,7 +23,7 @@ const DOCUMENTS = [
 let compiler: Compiler;
 
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 
 /** A session over the module, answering as a worker would: later. */

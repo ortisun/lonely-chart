@@ -5,7 +5,8 @@ document:
   language: en
 
 # The drawings come from the asset set `lonely-chart/infrastructure` of `libraries/assets/`,
-# compiled into the compiler; its alias is the last part of its name.
+# which the compiler holds on the command line and a page gives it in a browser; its alias is
+# the last part of its name.
 imports:
   - assets: lonely-chart/infrastructure
     version: 0.1.0

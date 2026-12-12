@@ -1,9 +1,12 @@
 //! The asset sets, whose drawings a document places on a canvas (decision record 35).
 //!
 //! A set is a folder of `libraries/assets/` with a `manifest.yaml` and one SVG for each
-//! asset. The official sets are compiled into the compiler, as the official libraries of
-//! components are, so a document that imports one reads no file and gets the same answer on
-//! the command line and in a browser. The compiler reads each drawing into paths of the
+//! asset. The compiler knows every official set by its name and version. On the command line
+//! their drawings are compiled in, so a document that imports one reads no file. The
+//! WebAssembly module carries none of them: the page that runs it gives it a set's drawings,
+//! a [bundle] that [`provide`] reads, when a document imports the set, so a page
+//! pays only for the sets its documents use (decision record 42). Either way the drawings
+//! are the same, and so is the answer. The compiler reads each drawing into paths of the
 //! absolute commands `M`, `L`, `C` and `Z` in the coordinates of its `viewBox`, which the
 //! plan carries and the renderer fits into the box of the appearance, so no markup of a file
 //! ever reaches a page.
@@ -24,11 +27,13 @@
 //! assert!(set.assets().iter().any(|asset| asset.id == "server"));
 //! ```
 
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::OnceLock;
 
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::syntax::{Node, parse};
 
@@ -37,14 +42,25 @@ use crate::syntax::{Node, parse};
 /// one, and the renderer refuses more.
 pub const MAX_PATH_BYTES: usize = 64 * 1024;
 
-/// An official asset set: its name, its manifest and its files, by file name.
+/// The largest bundle [`provide`] reads, in bytes: the largest official set is a few
+/// megabytes, and a page gives no more.
+pub const MAX_BUNDLE_BYTES: usize = 32 * 1024 * 1024;
+
+/// The most files a bundle may hold.
+pub const MAX_BUNDLE_FILES: usize = 20_000;
+
+/// An official asset set: its name and version, and, where they are compiled in, its manifest
+/// and its files, by file name.
 #[derive(Debug)]
 pub struct Set {
     /// The name an import writes, such as `lonely-chart/infrastructure`.
     pub name: &'static str,
-    /// The text of its `manifest.yaml`.
+    /// The version of the set, from its manifest.
+    pub version: &'static str,
+    /// The text of its `manifest.yaml`, without the keys only `make assets` reads; empty in
+    /// the WebAssembly module, which is given the set by [`provide`].
     pub manifest: &'static str,
-    /// Its SVG files, each with its name in the folder.
+    /// Its SVG files, each with its name in the folder; none in the WebAssembly module.
     pub files: &'static [(&'static str, &'static str)],
 }
 
@@ -144,103 +160,113 @@ pub struct AssetPath {
 }
 
 impl Set {
-    /// The version of the set, from its manifest, read the first time it is asked for and
-    /// kept for the life of the process.
-    ///
-    /// Each compilation of a document that imports a set asks for its version twice, and the
-    /// manifest of `lonely-chart/badges` lists 3,537 products: parsed for each question, it
-    /// took about 250 ms a compilation in a debug build.
-    ///
-    /// # Panics
-    ///
-    /// Never for an official set: a test reads every manifest.
+    /// The version of the set, from its manifest.
     #[must_use]
     pub fn version(&self) -> String {
-        static VERSIONS: OnceLock<Vec<OnceLock<String>>> = OnceLock::new();
-        let read =
-            || field(&parse(self.manifest).root, "version").expect("a manifest has a version");
-        let Some(index) = OFFICIAL.iter().position(|set| std::ptr::eq(set, self)) else {
-            // A set made elsewhere, not one of `OFFICIAL`, is read each time.
-            return read();
-        };
-        let versions = VERSIONS.get_or_init(|| OFFICIAL.iter().map(|_| OnceLock::new()).collect());
-        versions[index].get_or_init(read).clone()
+        self.version.to_owned()
     }
 
-    /// Its assets in the order of the manifest, each with its drawing read.
-    ///
-    /// # Panics
-    ///
-    /// Never for an official set: a test reads every asset of every set.
+    /// True when the compiler has the drawings of the set: compiled in, or given by
+    /// [`provide`]. A document that imports a set the compiler does not have gets `LCL-R063`.
+    #[must_use]
+    pub fn is_loaded(&self) -> bool {
+        self.loaded().is_some()
+    }
+
+    /// Its assets in the order of the manifest, each with its drawing read, or none when the
+    /// set is not loaded ([`Set::is_loaded`]).
     #[must_use]
     pub fn assets(&self) -> &'static [Asset] {
-        let index = OFFICIAL
-            .iter()
-            .position(|set| set.name == self.name)
-            .expect("an official set");
-        read(index)
+        self.loaded().unwrap_or_default()
     }
 
-    /// The asset of this identifier, if the set holds one.
+    /// The asset of this identifier, if the set is loaded and holds one.
     #[must_use]
     pub fn asset(&self, id: &str) -> Option<&'static Asset> {
         self.assets().iter().find(|asset| asset.id == id)
     }
 
+    fn index(&self) -> usize {
+        OFFICIAL
+            .iter()
+            .position(|set| set.name == self.name)
+            .expect("an official set")
+    }
+
+    fn loaded(&self) -> Option<&'static [Asset]> {
+        let index = self.index();
+        if let Some(given) = PROVIDED.with(|provided| provided.borrow().get(&index).copied()) {
+            return Some(given);
+        }
+        if self.manifest.is_empty() || HIDDEN.with(Cell::get) {
+            return None;
+        }
+        Some(read(index))
+    }
+
     fn read_all(&self) -> Result<Vec<Asset>, String> {
-        let tree = parse(self.manifest);
-        let license = field(&tree.root, "license").ok_or("the manifest has no license")?;
-        let badges = field(&tree.root, "kind").as_deref() == Some("badges");
-        let mut assets = Vec::new();
-        for entry in tree
-            .root
-            .get("assets")
-            .and_then(Node::items)
-            .unwrap_or_default()
-        {
-            let id = field(entry, "id").ok_or("an entry has no id")?;
-            if badges {
-                assets.push(read_badge(entry, id, &license)?);
-                continue;
-            }
-            let file = field(entry, "file").ok_or_else(|| format!("`{id}` has no file"))?;
-            let text = self
-                .files
+        read_set(self.manifest, |file| {
+            self.files
                 .iter()
                 .find(|(name, _)| *name == file)
-                .map(|(_, text)| *text)
-                .ok_or_else(|| format!("`{id}`: the file `{file}` is not compiled in"))?;
-            let drawing = drawing(text).map_err(|reason| format!("`{id}`: {reason}"))?;
-            let mark = if field(entry, "trademark").as_deref() == Some("true") {
-                Some(Mark {
-                    owner: field(entry, "owner")
-                        .ok_or_else(|| format!("the mark `{id}` has no owner"))?,
-                    color: field(entry, "color")
-                        .ok_or_else(|| format!("the mark `{id}` has no color"))?,
-                    guidelines: field(entry, "guidelines"),
-                })
-            } else {
-                None
-            };
-            assets.push(Asset {
-                title: field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?,
-                tags: entry
-                    .get("tags")
-                    .and_then(Node::items)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(|tag| Some(tag.scalar()?.value.clone()))
-                    .collect(),
-                license: field(entry, "license").unwrap_or_else(|| license.clone()),
-                attribution: field(entry, "attribution"),
-                mark,
-                badge: None,
-                drawing,
-                id,
-            });
-        }
-        Ok(assets)
+                .map(|(_, text)| (*text).to_owned())
+        })
     }
+}
+
+/// The assets of a set from its manifest and a way to find a file by its name.
+fn read_set(
+    manifest: &str,
+    file_of: impl Fn(&str) -> Option<String>,
+) -> Result<Vec<Asset>, String> {
+    let tree = parse(manifest);
+    let license = field(&tree.root, "license").ok_or("the manifest has no license")?;
+    let badges = field(&tree.root, "kind").as_deref() == Some("badges");
+    let mut assets = Vec::new();
+    for entry in tree
+        .root
+        .get("assets")
+        .and_then(Node::items)
+        .unwrap_or_default()
+    {
+        let id = field(entry, "id").ok_or("an entry has no id")?;
+        if badges {
+            assets.push(read_badge(entry, id, &license)?);
+            continue;
+        }
+        let file = field(entry, "file").ok_or_else(|| format!("`{id}` has no file"))?;
+        let text =
+            file_of(&file).ok_or_else(|| format!("`{id}`: the file `{file}` is not in the set"))?;
+        let drawing = drawing(&text).map_err(|reason| format!("`{id}`: {reason}"))?;
+        let mark = if field(entry, "trademark").as_deref() == Some("true") {
+            Some(Mark {
+                owner: field(entry, "owner")
+                    .ok_or_else(|| format!("the mark `{id}` has no owner"))?,
+                color: field(entry, "color")
+                    .ok_or_else(|| format!("the mark `{id}` has no color"))?,
+                guidelines: field(entry, "guidelines"),
+            })
+        } else {
+            None
+        };
+        assets.push(Asset {
+            title: field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?,
+            tags: entry
+                .get("tags")
+                .and_then(Node::items)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|tag| Some(tag.scalar()?.value.clone()))
+                .collect(),
+            license: field(entry, "license").unwrap_or_else(|| license.clone()),
+            attribution: field(entry, "attribution"),
+            mark,
+            badge: None,
+            drawing,
+            id,
+        });
+    }
+    Ok(assets)
 }
 
 /// The badge of one entry of a set of `kind: badges`: its name is its title.
@@ -280,9 +306,9 @@ fn field(node: &Node, key: &str) -> Option<String> {
     Some(node.get(key)?.scalar()?.value.clone())
 }
 
-/// The assets of the official set at `index`, read the first time a document asks for that
-/// set and kept for the life of the process: a document that imports the shapes does not read
-/// the 1,430 drawings of the icons.
+/// The assets of the official set at `index`, from the files compiled in, read the first time
+/// a document asks for that set and kept for the life of the process: a document that imports
+/// the shapes does not read the 1,430 drawings of the icons.
 fn read(index: usize) -> &'static [Asset] {
     static READ: OnceLock<Vec<OnceLock<Vec<Asset>>>> = OnceLock::new();
     let sets = READ.get_or_init(|| OFFICIAL.iter().map(|_| OnceLock::new()).collect());
@@ -293,23 +319,157 @@ fn read(index: usize) -> &'static [Asset] {
     })
 }
 
-/// Check every official set: each manifest entry has its file and each file reads into a
-/// drawing. A test of the crate runs it; it is public so the command line can too.
+thread_local! {
+    /// The sets [`provide`] was given, by their place in [`OFFICIAL`]. The WebAssembly module
+    /// runs on one thread; a test that provides a set sees it on its own thread only.
+    static PROVIDED: RefCell<BTreeMap<usize, &'static [Asset]>> = const { RefCell::new(BTreeMap::new()) };
+    /// True while [`hide_compiled`] makes the compiled sets count as not loaded.
+    static HIDDEN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Check every official set compiled in: each manifest entry has its file and each file reads
+/// into a drawing. A test of the crate runs it; it is public so the command line can too.
 ///
 /// # Errors
 ///
 /// The name of the set and what is wrong, for the first problem met.
 pub fn check_official() -> Result<(), String> {
-    for set in OFFICIAL {
+    for set in OFFICIAL.iter().filter(|set| !set.manifest.is_empty()) {
         set.read_all()
             .map_err(|reason| format!("{}: {reason}", set.name))?;
     }
     Ok(())
 }
 
+/// A set in the form a page gives it to the WebAssembly module: its name and version, the
+/// text of its manifest and its files by name. [`bundle`] writes it; [`provide`] reads it.
+#[derive(Debug, Deserialize, Serialize)]
+struct Bundle {
+    set: String,
+    version: String,
+    manifest: String,
+    files: BTreeMap<String, String>,
+}
+
+/// The bundle of an official set compiled in, as JSON: what `lonely-chart serve` gives a page
+/// that asks for the set. `None` for a name that is not an official set, and in the
+/// WebAssembly module, which holds no set.
+///
+/// ```
+/// let bundle = lcl::assets::bundle("lonely-chart/shapes").expect("compiled in");
+/// let read: serde_json::Value = serde_json::from_str(&bundle)?;
+/// assert_eq!(read["set"], "lonely-chart/shapes");
+/// assert!(read["files"]["cylinder.svg"].as_str().unwrap().starts_with("<svg"));
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+///
+/// # Panics
+///
+/// Never in practice: a bundle is always written as JSON.
+#[must_use]
+pub fn bundle(name: &str) -> Option<String> {
+    let set = find(name).filter(|set| !set.manifest.is_empty())?;
+    let bundle = Bundle {
+        set: set.name.to_owned(),
+        version: set.version.to_owned(),
+        manifest: set.manifest.to_owned(),
+        files: set
+            .files
+            .iter()
+            .map(|(name, text)| ((*name).to_owned(), (*text).to_owned()))
+            .collect(),
+    };
+    Some(serde_json::to_string(&bundle).expect("a bundle is plain JSON"))
+}
+
+/// Give the compiler the drawings of an official set, from a bundle in JSON, as [`bundle`]
+/// writes it. Gives the name of the set. A set already loaded is kept as it is.
+///
+/// ```
+/// let bundle = lcl::assets::bundle("lonely-chart/shapes").expect("compiled in");
+/// lcl::assets::hide_compiled(true);
+/// let set = lcl::assets::find("lonely-chart/shapes").unwrap();
+/// assert!(!set.is_loaded());
+/// assert_eq!(lcl::assets::provide(&bundle), Ok("lonely-chart/shapes"));
+/// assert!(set.is_loaded());
+/// lcl::assets::hide_compiled(false);
+/// ```
+///
+/// # Errors
+///
+/// What is wrong, in words for a person, when the text is larger than [`MAX_BUNDLE_BYTES`],
+/// is not a bundle, names a set the compiler does not know or another version than it holds,
+/// holds more than [`MAX_BUNDLE_FILES`] files, or has an entry or a drawing that does not read.
+pub fn provide(text: &str) -> Result<&'static str, String> {
+    if text.len() > MAX_BUNDLE_BYTES {
+        return Err(format!(
+            "The asset set has {} bytes, more than the {MAX_BUNDLE_BYTES} a set may have.",
+            text.len()
+        ));
+    }
+    let bundle: Bundle = serde_json::from_str(text)
+        .map_err(|error| format!("The asset set is not in the form of a bundle: {error}."))?;
+    let Some(set) = find(&bundle.set) else {
+        return Err(format!("There is no asset set `{}`.", bundle.set));
+    };
+    if bundle.version != set.version {
+        return Err(format!(
+            "The bundle holds `{}` {}, and the compiler knows it at version {}.",
+            set.name, bundle.version, set.version
+        ));
+    }
+    if bundle.files.len() > MAX_BUNDLE_FILES {
+        return Err(format!(
+            "The asset set has {} files, more than the {MAX_BUNDLE_FILES} a set may have.",
+            bundle.files.len()
+        ));
+    }
+    if set.is_loaded() {
+        return Ok(set.name);
+    }
+    let assets = read_set(&bundle.manifest, |file| bundle.files.get(file).cloned())
+        .map_err(|reason| format!("`{}`: {reason}", set.name))?;
+    let assets: &'static [Asset] = Box::leak(assets.into_boxed_slice());
+    PROVIDED.with(|provided| provided.borrow_mut().insert(set.index(), assets));
+    Ok(set.name)
+}
+
+/// The official sets the document `source` imports whose drawings the compiler does not have
+/// yet, in the order written, each once: what a page gives [`provide`] before it compiles the
+/// document. Always empty on the command line, where every set is compiled in.
+///
+/// ```
+/// let source = "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n";
+/// assert!(lcl::assets::missing(source).is_empty());
+/// lcl::assets::hide_compiled(true);
+/// assert_eq!(lcl::assets::missing(source), ["lonely-chart/shapes"]);
+/// lcl::assets::hide_compiled(false);
+/// ```
+#[must_use]
+pub fn missing(source: &str) -> Vec<&'static str> {
+    let mut names: Vec<&'static str> = Vec::new();
+    for import in imported(source) {
+        if let Some(set) = find(&import.name)
+            && !set.is_loaded()
+            && !names.contains(&set.name)
+        {
+            names.push(set.name);
+        }
+    }
+    names
+}
+
+/// Make the sets compiled in count as not loaded on this thread, or as loaded again, so a
+/// test of the command line can see what the WebAssembly module sees before a page gives it
+/// a set. The sets [`provide`] was given stay loaded.
+#[doc(hidden)]
+pub fn hide_compiled(hidden: bool) {
+    HIDDEN.with(|flag| flag.set(hidden));
+}
+
 /// The official asset sets, by name: one for each folder of `libraries/assets/`, in the order
-/// of their names, each with its manifest and its SVG files compiled in. The build script,
-/// `build.rs`, writes the list from the folders.
+/// of their names, each with its version, and, outside the WebAssembly module, its manifest and
+/// its SVG files compiled in. The build script, `build.rs`, writes the list from the folders.
 pub static OFFICIAL: &[Set] = include!(concat!(env!("OUT_DIR"), "/official_sets.rs"));
 
 /// The official asset set of this name, if there is one.

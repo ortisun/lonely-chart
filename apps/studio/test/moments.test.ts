@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
@@ -13,7 +14,7 @@ const OSI = readFileSync(resolve(import.meta.dirname, "../../../examples/golden/
 
 let plan: Plan;
 beforeAll(async () => {
-  const compiler: Compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  const compiler: Compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
   plan = compiler.compile(OSI).plan as Plan;
 });
 

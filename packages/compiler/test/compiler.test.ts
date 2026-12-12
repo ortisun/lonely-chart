@@ -5,11 +5,12 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { TransactionInput } from "@lonely-chart/contracts";
 
 import { type Compiler, createCompiler } from "../src/index.ts";
+import { folderSets } from "../src/folder.ts";
 
 let compiler: Compiler;
 
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 
 describe("the compiler in WebAssembly", () => {

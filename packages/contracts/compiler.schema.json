@@ -262,6 +262,22 @@
       ],
       "type": "object"
     },
+    "Missing": {
+      "description": "The answer of [`missing_sets`]: the sets a document imports whose drawings the compiler\ndoes not have yet.",
+      "properties": {
+        "sets": {
+          "description": "The names of the sets, in the order the document imports them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sets"
+      ],
+      "type": "object"
+    },
     "OfferedAsset": {
       "description": "An asset as a drawer offers it: what it shows, its license, and its drawing as paths.",
       "properties": {
@@ -441,7 +457,7 @@
           "type": "string"
         },
         "assets": {
-          "description": "Its assets, in the order of its manifest.",
+          "description": "Its assets, in the order of its manifest; none while the set is not loaded.",
           "items": {
             "$ref": "#/$defs/OfferedAsset"
           },
@@ -449,6 +465,10 @@
         },
         "imported": {
           "description": "True when the document already imports it, so placing an asset adds no import.",
+          "type": "boolean"
+        },
+        "loaded": {
+          "description": "True when the compiler has its drawings. A page gives them with [`crate::provide_set`]\nwhen a document imports the set or a drawer opens; until then `assets` is empty\n(decision record 42).",
           "type": "boolean"
         },
         "name": {
@@ -464,6 +484,7 @@
         "alias",
         "assets",
         "imported",
+        "loaded",
         "name",
         "version"
       ],
@@ -833,6 +854,30 @@
         "index",
         "line",
         "offset"
+      ],
+      "type": "object"
+    },
+    "Provided": {
+      "description": "The answer of [`provide_set`]: the name of the set given, or why it was refused.",
+      "properties": {
+        "provided": {
+          "description": "The name of the set the compiler now has, such as `lonely-chart/icons`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refused": {
+          "description": "Why the bundle was refused, in words for a person.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "provided",
+        "refused"
       ],
       "type": "object"
     },

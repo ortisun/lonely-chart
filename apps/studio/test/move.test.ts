@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import { beforeAll, describe, expect, inject, test } from "vitest";
@@ -17,7 +18,7 @@ const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and
 let compiler: Compiler;
 let plan: Plan;
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
   plan = compiler.compile(OSI).plan as Plan;
 });
 

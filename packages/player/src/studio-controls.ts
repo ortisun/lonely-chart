@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plugin } from "vite";
 import { runnerImport } from "vite";
 
@@ -69,7 +70,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const text = (file: string) => readFileSync(join(repository, file), "utf8");
   const document = { plan: JSON.parse(compiled.plan), source: text(SHELL_DOCUMENT) };
   // The inspector of each state asks the compiler the studio carries what a part may hold.
-  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)), { sets: folderSets() });
   const describe = (source: string, path: string) => {
     if (compiler.source() !== source) compiler.open(source);
     return compiler.describe(path);
@@ -107,7 +108,7 @@ export async function renderedHome(repository: string): Promise<RenderedHome> {
   const source = join(repository, "apps/studio/src/specimens.tsx");
   const { module } = await runnerImport<{ renderHomeStates: () => RenderedHomeState[] }>(source, { configFile: false, root: repository, logLevel: "silent" });
   const manifest = JSON.parse(readFileSync(join(repository, "libraries/templates/templates.json"), "utf8")) as { templates: Array<{ id: string; picture: string }> };
-  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)), { sets: folderSets() });
   const templates = manifest.templates.map((template) => {
     const { plan } = compiler.compile(readFileSync(join(repository, "libraries/templates", template.id, "document.lcl.xml"), "utf8"));
     if (!plan) throw new Error(`The template ${template.id} did not compile.`);
@@ -121,7 +122,7 @@ export async function renderedHome(repository: string): Promise<RenderedHome> {
  * error, compiled by the compiler the editor runs (design 28).
  */
 export async function renderedPresentationEdit(repository: string): Promise<ReturnType<typeof editorStates>> {
-  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)));
+  const compiler = await createCompiler(readFileSync(join(repository, STUDIO_COMPILER)), { sets: folderSets() });
   return editorStates(readFileSync(join(repository, EDITED_DOCUMENT), "utf8"), (text) => compiler.compile(text));
 }
 

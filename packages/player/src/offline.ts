@@ -51,6 +51,20 @@ export interface FileSource {
   readonly files: readonly string[];
   /** The texts of the files it reads, such as the Mermaid file of a view, by path. */
   readonly texts: Readonly<Record<string, string>>;
+  /**
+   * The bundles of the asset sets the document imported when the file was built, each as
+   * `lonely-chart serve` gives it: the compiler the file carries holds no drawing, and the file
+   * makes no request (decision record 42). Absent in a file built before the sets were bundles.
+   */
+  readonly sets?: readonly SetBundle[];
+}
+
+/** The bundle of one asset set: its name and version, its manifest, and its SVG files by name. */
+export interface SetBundle {
+  readonly files: Readonly<Record<string, string>>;
+  readonly manifest: string;
+  readonly set: string;
+  readonly version: string;
 }
 
 /** What the editor of a page edits: the document `serve` serves, an editable file's own source, or nothing. */
@@ -72,11 +86,11 @@ export interface PageParts {
  *
  * @example
  * sourceJson({ mode: "file", path: "a.lcl", text: "lcl: 1.0\n", files: [], texts: {} });
- * // '{"files":[],"mode":"file","path":"a.lcl","text":"lcl: 1.0\\n","texts":{}}'
+ * // '{"files":[],"mode":"file","path":"a.lcl","sets":[],"text":"lcl: 1.0\\n","texts":{}}'
  */
 export function sourceJson(source: FileSource): string {
   const texts = Object.fromEntries(Object.keys(source.texts).sort().map((path) => [path, source.texts[path]]));
-  return JSON.stringify({ files: source.files, mode: "file", path: source.path, text: source.text, texts });
+  return JSON.stringify({ files: source.files, mode: "file", path: source.path, sets: source.sets ?? [], text: source.text, texts });
 }
 
 /** JSON with every `<` written `\u003c`, which JSON reads as the same character. */

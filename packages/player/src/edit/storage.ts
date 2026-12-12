@@ -1,7 +1,10 @@
 // Where the editor of a presentation reads its document and saves it (design 28): the folder
 // that `lonely-chart serve` serves, through the address of its documents, or the offline file
 // itself, which saves a new copy of the whole page. Each gives the compiler's module too: the
-// server from the studio's address, the file from the element that carries it.
+// server from the studio's address, the file from the element that carries it, and the bundles
+// of the asset sets a document imports, which the module does not carry (decision record 42).
+import { setFile } from "@lonely-chart/compiler";
+
 import { type FileSource, fillPage } from "../offline.ts";
 import { ownTemplate } from "./own-page.ts";
 
@@ -33,6 +36,11 @@ export interface Storage {
   saveLabel(): string;
   /** The bytes of the compiler's WebAssembly module. */
   compiler(): Promise<BufferSource>;
+  /**
+   * The bundles of the asset sets of these names, by name: what the server gives, or what the
+   * file carries. A set that does not arrive is left out, and the document says so (`LCL-R063`).
+   */
+  sets(names: readonly string[]): Promise<Record<string, string>>;
   /** Read the document. */
   open(): Promise<Opened>;
   /**
@@ -131,6 +139,20 @@ export function servedStorage(fetcher: typeof fetch, address: ServedAddress): St
       if (!response.ok) throw new Error(`The compiler could not be loaded: lonely-chart serve answered ${response.status}.`);
       return response.arrayBuffer();
     },
+    async sets(names) {
+      const given: Record<string, string> = {};
+      await Promise.all(
+        names.map(async (name) => {
+          try {
+            const response = await fetcher(`${address.root}studio/sets/${setFile(name)}`);
+            if (response.ok) given[name] = await response.text();
+          } catch {
+            // Left out: the document says the set did not arrive.
+          }
+        }),
+      );
+      return given;
+    },
     async open() {
       let response: Response;
       try {
@@ -180,6 +202,10 @@ export function fileStorage(source: FileSource, host: FileHost): Storage {
       const text = compilerText();
       if (text === "") throw new Error("This file does not carry the compiler, so it cannot be edited.");
       return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+    },
+    async sets(names) {
+      const carried = new Map((source.sets ?? []).map((bundle) => [bundle.set, JSON.stringify(bundle)]));
+      return Object.fromEntries(names.flatMap((name) => (carried.has(name) ? [[name, carried.get(name) as string]] : [])));
     },
     async open() {
       return { path: source.path, text: source.text, files: source.files, texts: source.texts };

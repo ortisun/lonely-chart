@@ -30,8 +30,8 @@ test of the studio's shell spent 72 percent of its time in three `cargo run`; ru
 test takes 1.4 seconds instead of 2.5 alone, and 3.5 seconds at most instead of 4.2 on a busy
 machine. The fuzzer's budget of 2 seconds a mutant was tight even alone, at 1.3 to 1.7
 seconds, because each compilation of a document that imports the badges parsed their manifest
-of 3,537 entries again for its version: read once, a compilation of the badges' fixture takes
-0.14 ms instead of 26 ms in a release build, the slowest mutant 80 ms, and the fuzzer passed 12
+of 3,537 entries again for its version: with the version kept, a compilation of the badges'
+fixture takes 0.14 ms instead of 26 ms in a release build, the slowest mutant 80 ms, and the fuzzer passed 12
 runs in 12 at a load average of 80, against 0 in 12 before.**
 
 **What it does not cover:** Linux, where the clock counts nanoseconds and the check of a new
@@ -148,6 +148,10 @@ sessions printed that day.
     (`commandLine`, [the reference of the player](../reference/player.md)). The limit of the
     test of the studio's shell goes from 20 seconds to 10, above the default of 5 only for a
     machine busy with other work.
-*   The version of an official asset set is read once a process, as its drawings are
-    ([the reference of the asset sets](../reference/assets.md)), and the fuzzer reads every
-    set into the store of the process before its clock starts.
+*   The branch kept the version of an official set once a process. The branch
+    `feature/lazy-asset-sets`, merged into `develop` the same day, writes the version of each
+    set from the build script instead, so a compilation reads no manifest for it; the merge
+    keeps that, and a compilation of fixture 103 takes 5.3 ms for 40 in a release build on it,
+    the same as with the cache
+    ([the reference of the asset sets](../reference/assets.md)).
+*   The fuzzer reads every set into the store of the process before its clock starts.
