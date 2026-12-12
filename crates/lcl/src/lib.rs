@@ -22,6 +22,7 @@ pub mod resolution;
 pub mod schema;
 pub mod semantic;
 pub mod span;
+mod story;
 pub mod syntax;
 pub mod transaction;
 
