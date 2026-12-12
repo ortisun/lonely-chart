@@ -35,6 +35,7 @@ the schema and the types change together.
 | `model` | [model](#the-model) | The entities, relations and components the views show |
 | `views` | array of [views](#a-view) | The views of the document, in the order written |
 | `stories` | array of [stories](#a-story) | The stories of the document, in the order written |
+| `assets` | array of [assets](#an-asset), absent when no appearance places one | The drawings of the asset sets that appearances place, each once, in the order of their first appearance ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)) |
 
 ## The document and its model
 
@@ -140,6 +141,30 @@ The compiler checks how a record is written, never whether it still holds.
 | `route` | array of points, absent unless automatic layout placed both boxes of a relation | For the appearance of a relation, the points of the connector the layout routed, each an array of two whole numbers in scene units: an orthogonal line from the side of the box of the relation's `from` to the side of the box of its `to`. The player draws it while both boxes stand at their `placed` places, otherwise a line from edge to edge. Example: `[[666, 740], [666, 700], [560, 700], [560, 540], [666, 540], [666, 500]]` |
 | `part` | object, absent outside a Mermaid view | The [part of the Mermaid file](#a-part-of-a-diagram) it draws. Every part of the file is an appearance: the ones the document names under their own name, the others, the backdrop, under `~` and their address, such as `~cart>check`. A box also writes `placed`, a link `route` |
 | `properties` | object of [values](#a-value) | Its other keys as written, such as `shape`, `at`, `size` or `text`, in the order of the schema, then the keys it does not know in the order written. For a group, only the keys of its frame: `shape`, `stroke`, `stroke-width` and `fill` |
+
+### An asset
+
+The drawing of an asset set that an appearance places with `asset` in its `properties`. The
+player fits its paths into the box of the appearance, its proportions kept, and draws each
+in the appearance's `stroke` or the line color of the theme.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The name the appearances write, `alias.identifier`. Example: `"infrastructure.server"` |
+| `set` | string | The set it comes from. Example: `"lonely-chart/infrastructure"` |
+| `version` | string | The version of the set the compiler holds |
+| `title` | string | What it shows, from the set's manifest |
+| `license` | string | Its SPDX license, its own or the set's. Example: `"CC0-1.0"` |
+| `attribution` | string, absent when none | The text a story that shows it must show, for an asset under CC BY 4.0 |
+| `drawing.view_box` | array of four numbers | The `viewBox` of its file: x, y, width, height |
+| `drawing.stroke_width` | number | The width of its lines in the file, which the player keeps when the appearance writes no `stroke-width` |
+| `drawing.paths` | array of objects | Its paths in the order of the file, each `d`, path data of the absolute commands `M`, `L`, `C` and `Z` only, `filled` and `stroked`. The player refuses path data of another form |
+
+An example, the first path of the server of [fixture 60](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/60-asset-on-a-canvas):
+
+```json
+{"d": "M26.2 2 L74.5 2 C87.87 2 98.7 12.83 98.7 26.2 L98.7 93.8 C98.7 107.17 87.87 118 74.5 118 L26.2 118 C12.83 118 2 107.17 2 93.8 L2 26.2 C2 12.83 12.83 2 26.2 2 Z", "filled": false, "stroked": true}
+```
 
 ### A part of a diagram
 
@@ -267,6 +292,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `source` of a step: the path of the action that wrote it. |
 | 2026-12-12 | `repositories` and `evidence` of the file, and `evidence` of an entity and a relation ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | 2026-12-12 | `size` of a view and `part` of an appearance, the drawing of a Mermaid file ([design 23](../architecture/designs/23-mermaid-views.md)). |

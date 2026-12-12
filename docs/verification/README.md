@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Assets on a canvas](2026-12-12-assets-on-a-canvas.md) | Fixture 60 places three drawings of `lonely-chart/infrastructure`; the plan carries them as paths, the player draws them in both themes, and the PDF export draws their curves |
 | 2026-12-12 | [Adding a choice](2026-12-12-adding-a-choice.md) | Add a choice on Two hosts writes a new scene and two choices, shows the scene in a lane and chooses it; one undo gives the file back |
 | 2026-12-12 | [The lanes of a choice](2026-12-12-the-lanes-of-a-choice.md) | Kubernetes Internals shows its choice as two lanes under Into a Pod, returning to Every part is a loop; the arrows down and up reach them, and a card of a lane is not moved |
 | 2026-12-12 | [Adding an action](2026-12-12-adding-an-action.md) | "In this scene" adds an action after the moment shown for the scene or the box selected; Move it then a drag writes the new move's `to`, and undo gives the file back |

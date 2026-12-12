@@ -592,3 +592,12 @@ Each is one branch, with its test or fixture first.
     generated layer, whose steps no text of the file wrote, offers no action and says to
     tell the story in a scene of the author's own, as the session building layers
     suggested.
+*   **2026-12-12.** The first half of build step 10: a document can place an asset
+    ([decision record 35](../decisions/0035-a-document-places-an-asset-of-an-imported-set.md),
+    [the note](../../verification/2026-12-12-assets-on-a-canvas.md)). The drawer needs something to write, and the
+    language had no key for an asset, so the key came first, decided after an independent
+    review: a document imports a set with `assets:` and draws a box with `asset:
+    <alias>.<id>`, the official sets are compiled into the compiler, and the plan carries each
+    drawing once as paths of `M`, `L`, `C` and `Z`, which the renderer fits into the box in the
+    color of the stroke or the theme. The drawer itself, which searches the sets and writes
+    the import and the appearance, is the second half.

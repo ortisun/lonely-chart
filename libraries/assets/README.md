@@ -5,13 +5,16 @@ Each folder is a set with a `manifest.yaml` that lists every file with its title
 license and checksum, a `README.md` with its history, and the files themselves
 ([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)).
 
-No document can place an asset yet: the asset drawer arrives with the studio of milestone 2,
-and the language gains a key for an asset when a story needs one.
+A document imports a set and places its drawings with `asset`, as `asset:
+infrastructure.server` ([Place an asset on a canvas](../../docs/guide/language/place-an-asset.md)).
+The compiler carries every file of every set, listed in `lcl::assets::OFFICIAL` in
+`crates/lcl/src/assets.rs`, and a test refuses a file of a folder that the list leaves out.
 
 | Set | Version | What it holds |
 |---|---|---|
 | [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
 | [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
+| [`infrastructure/`](infrastructure/README.md) | 0.1.0 | Servers and networks: a server, a computer, a cloud, a container, a lock, a queue, a user and a cable, imported from an Excalidraw library |
 
 Every asset and every rule are listed in
 [the reference of the asset sets](../../docs/reference/assets.md), and how to add one is in

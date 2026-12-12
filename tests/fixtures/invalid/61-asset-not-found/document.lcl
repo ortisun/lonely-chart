@@ -1,0 +1,16 @@
+lcl: 1.0
+document:
+  id: asset-not-found
+  title: An asset set and an asset that do not exist
+
+imports:
+  - assets: lonely-chart/infrastucture
+    version: 0.1.0
+  - assets: lonely-chart/shapes
+    version: 0.1.0
+
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: store, asset: shapes.cylindr, at: [100, 100]}

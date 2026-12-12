@@ -14,8 +14,9 @@ that the studio's asset drawer will offer to authors. Assets live in sets under
 and checksum. This page adds a `queue` shape to the `shapes` set, step by step, and shows
 what `make assets` reports at each step until it passes.
 
-No document can place an asset yet: the sets are content for the asset drawer of milestone 2
-([the asset sets](../../reference/assets.md)).
+A document places an asset of a set after importing the set
+([Place an asset on a canvas](../language/place-an-asset.md)), and the studio's asset drawer
+will offer them ([the asset sets](../../reference/assets.md)).
 
 ## What it does
 
@@ -129,6 +130,28 @@ row to the history of the reference page. The check passes:
 Checked 3 asset sets with 29 assets: no problems.
 ```
 
+## Compile it into the compiler
+
+The compiler holds every drawing of every set, so a document can place it without reading a
+file ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). A test of
+`crates/lcl` compares the files of `libraries/assets/` with the list the compiler carries, and
+names the new one:
+
+```text
+the files of libraries/assets/ and lcl::assets::OFFICIAL differ: add ["lonely-chart/shapes/queue.svg"] to OFFICIAL in crates/lcl/src/assets.rs, and remove []
+```
+
+Add its line to the files of the set in `OFFICIAL`, in the order of the names:
+
+```rust
+("queue.svg", include_str!("../../../libraries/assets/shapes/queue.svg")),
+```
+
+Run `cargo test -p lcl assets`. A second test reads every drawing of every set into paths,
+and refuses a file with an element other than a shape, a color of its own or a transform. A
+new set gets an entry of its own in `OFFICIAL`, with its manifest. The name a document
+writes is then `shapes.queue`.
+
 Look at the asset in both themes before you commit, on the canvas color of each
 (`#f6f6f3` and `#15181e`) with the stroke color of each (`#4a5263` and `#9aa3b3`), as
 [the note on the first asset sets](../../verification/2026-12-11-the-first-asset-sets.md)
@@ -150,8 +173,8 @@ Every message is listed in
 
 ## Limits
 
-*   **No document can place an asset yet.** The sets wait for the asset drawer of the studio
-    and for a key of the language that names an asset.
+*   **Only official sets are placed.** A document imports the sets of `libraries/assets/`,
+    which the compiler carries; a set of an author's own is not read yet.
 *   **SVG only.** A raster image needs the budget for large files of
     [the monorepo, rule 6](../../architecture/monorepo.md#the-rules) first.
 *   **No `fetch` recipe.** A set whose owner forbids redistribution, which rule 3 keeps out
@@ -173,5 +196,6 @@ Every message is listed in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A document places an asset, and a new file is compiled into the compiler ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | The counts of the check include the imported set `infrastructure`, and the page links to the importer. |
 | 2026-12-11 | First written, with the `shapes` and `annotations` sets and `make assets`. |

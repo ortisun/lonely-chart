@@ -65,6 +65,31 @@ pub struct Plan {
     pub views: Vec<View>,
     /// The stories of the document, in the order written.
     pub stories: Vec<Story>,
+    /// The drawings of the asset sets that appearances place, each once, in the order of
+    /// their first appearance (decision record 35).
+    pub assets: Vec<Asset>,
+}
+
+/// The drawing of an asset that an appearance places with `asset` (decision record 35): its
+/// name as the document writes it, where it comes from, and its paths, which the renderer
+/// fits into the box of the appearance.
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+pub struct Asset {
+    /// The name the appearances write, `alias.identifier`, such as `infrastructure.server`.
+    pub id: String,
+    /// The asset set it comes from, such as `lonely-chart/infrastructure`.
+    pub set: String,
+    /// The version of the set the compiler holds.
+    pub version: String,
+    /// What it shows, which the outline and a screen reader read.
+    pub title: String,
+    /// Its license, as an SPDX identifier.
+    pub license: String,
+    /// The text a story that shows it must show, for an asset under CC BY 4.0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attribution: Option<String>,
+    /// Its frame and its paths.
+    pub drawing: crate::assets::Drawing,
 }
 
 /// What the document is: its identifier, its title and its language.
@@ -664,7 +689,7 @@ pub(crate) fn lower_in(
         sources,
         generated_from,
     };
-    let views = list(&tree.root, "views")
+    let views: Vec<View> = list(&tree.root, "views")
         .iter()
         .filter_map(|view| lowering.view(view))
         .collect();
@@ -672,6 +697,7 @@ pub(crate) fn lower_in(
         .iter()
         .filter_map(|story| lowering.story(story))
         .collect();
+    let assets = assets_of(&tree.root, &views);
     let plan = Plan {
         document: document(&tree.root),
         repositories: repositories(&tree.root),
@@ -679,8 +705,51 @@ pub(crate) fn lower_in(
         model: model(&tree.root, shelf),
         views,
         stories,
+        assets,
     };
     (plan, lowering.diagnostics)
+}
+
+/// The drawings the appearances of `views` place, each once in the order of first use, found
+/// through the imports of asset sets; a name the resolution pass refused is left out.
+fn assets_of(root: &Node, views: &[View]) -> Vec<Asset> {
+    let sets: Vec<(&str, &'static crate::assets::Set)> = list(root, "imports")
+        .iter()
+        .filter(|import| import.get("library").is_none())
+        .filter_map(|import| {
+            let name = import.get("assets")?.scalar()?.value.as_str();
+            Some((
+                crate::library::alias(import, name),
+                crate::assets::find(name)?,
+            ))
+        })
+        .collect();
+    let mut assets: Vec<Asset> = Vec::new();
+    for appearance in views.iter().flat_map(|view| &view.appearances) {
+        let Some(PropertyValue::Text(name)) = property(appearance, "asset") else {
+            continue;
+        };
+        if assets.iter().any(|asset| &asset.id == name) {
+            continue;
+        }
+        let Some((alias, id)) = name.split_once('.') else {
+            continue;
+        };
+        let Some((_, set)) = sets.iter().find(|(each, _)| *each == alias) else {
+            continue;
+        };
+        let Some(found) = set.asset(id) else { continue };
+        assets.push(Asset {
+            id: name.clone(),
+            set: set.name.to_owned(),
+            version: set.version(),
+            title: found.title.clone(),
+            license: found.license.clone(),
+            attribution: found.attribution.clone(),
+            drawing: found.drawing.clone(),
+        });
+    }
+    assets
 }
 
 /// A property an appearance writes.

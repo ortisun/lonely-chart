@@ -1118,6 +1118,84 @@ error LCL-S016 at 9:5: `layout` arranges the appearances of a canvas view, and t
 view: `kind: canvas`, with `appearances` that write no `at`. A Mermaid flowchart sets its own
 direction in its source, as `flowchart LR`.
 
+### `LCL-S017` An asset is drawn with a key that does not fit it
+
+An appearance drawn by an `asset` also writes `shape`, `fill`, `from`, `to`, `connector` or
+`relation`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 62](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/62-asset-drawn-twice) |
+| **Since** | 2026-12-12 |
+
+**Why.** The drawing of an asset is the look of its box ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)):
+it replaces the `shape`, it decides which of its paths are filled, and it is fitted into a
+box, so the ends of a line and a connector mean nothing for it. A relation is drawn as a line
+between two boxes, which a drawing cannot be. Each key would do nothing or contradict the
+drawing, and a key that does nothing is an error, never ignored.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - assets: lonely-chart/shapes
+    version: 0.1.0
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: store, asset: shapes.cylinder, shape: ellipse, at: [100, 100]}
+      - {id: page, asset: shapes.page, fill: "#ffffff", at: [400, 100]}
+```
+
+```text
+error LCL-S017 at 12:45: An appearance is drawn by its `shape` or by an `asset`, not both. Remove one.
+error LCL-S017 at 13:40: The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color.
+```
+
+**What to do.** Keep the `asset` and remove the other key, or remove the `asset` to draw the
+box with its `shape`. Color a drawing with `stroke`, a hexadecimal or a word of the theme
+such as `accent`. To draw an asset beside a relation, give it an appearance of its own with
+its own `id`.
+
+### `LCL-S018` An import names more than one thing
+
+An entry of `imports` writes two of `library`, `theme` and `assets`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 62](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/62-asset-drawn-twice) |
+| **Since** | 2026-12-12 |
+
+**Why.** An import brings one library, one theme or one asset set, under one version and one
+alias. With two names, the version and the alias would belong to both, and a reference
+`alias.name` could not say which one it means.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - library: lonely-chart/networking
+    assets: lonely-chart/annotations
+    version: 0.1.0
+```
+
+```text
+error LCL-S018 at 7:5: An import brings one thing, and this one names `library` and `assets`. Write one import for `library` and another for each of the others.
+```
+
+**What to do.** Split the entry in two, each with its own `version`:
+`- {library: lonely-chart/networking, version: 0.1.0}` and
+`- {assets: lonely-chart/annotations, version: 0.1.0}`.
+
 ### `LCL-S030` A path of evidence is not a plain path inside the repository
 
 The `path` of a record of evidence, or the `root` of a repository, is not a relative path written plainly: it starts or ends with `/`, has an empty part, a `.` or `..` part, a `\`, a drive such as `C:` in its first part, or a control character or a character that hides or reorders text.
@@ -2571,6 +2649,44 @@ error LCL-R051 at 8:14: The entity `issuer` is written in this document, not in 
 ```
 
 **What to do.** Change the object where it is written, and remove the override.
+
+### `LCL-R060` An asset set does not exist
+
+An import names with `assets` a set that the compiler does not hold.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 61](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/61-asset-not-found) |
+| **Since** | 2026-12-12 |
+
+**Why.** The official asset sets of `libraries/assets/` are compiled into the compiler, so an
+import reads no file and gives the same answer on the command line and in a browser
+([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
+A set the compiler does not hold has no drawing to place. The message offers the nearest name
+when one is close, lists the sets otherwise, and says that a set of your own cannot be
+imported yet when the name has another owner than `lonely-chart`.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - assets: lonely-chart/infrastucture
+    version: 0.1.0
+```
+
+```text
+error LCL-R060 at 6:13: There is no asset set `lonely-chart/infrastucture`. Did you mean `lonely-chart/infrastructure`?
+  fix: replace it with `lonely-chart/infrastructure`
+```
+
+**What to do.** Write the name of a set of [the asset sets](assets.md): `lonely-chart/annotations`,
+`lonely-chart/infrastructure` or `lonely-chart/shapes`. A name in an `asset` that the set
+does not hold is `LCL-R001`, with the nearest asset of the set; a version the compiler does
+not hold is `LCL-R006`.
 
 ## Semantic: `LCL-V`
 

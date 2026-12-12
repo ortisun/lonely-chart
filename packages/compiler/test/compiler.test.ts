@@ -15,8 +15,8 @@ beforeAll(async () => {
 describe("the compiler in WebAssembly", () => {
   test("gives the native answer on every fixture and on the OSI Model", () => {
     const documents = inject("documents");
-    // The 73 fixtures and the OSI Model.
-    expect(documents).toHaveLength(74);
+    // The 77 fixtures and the OSI Model.
+    expect(documents).toHaveLength(78);
     for (const document of documents) {
       const compiled = compiler.compile(document.source, document.files, document.texts);
       expect(compiled, document.path).toStrictEqual(JSON.parse(document.native.compile));

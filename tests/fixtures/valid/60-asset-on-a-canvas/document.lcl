@@ -1,0 +1,42 @@
+lcl: 1.0
+document:
+  id: asset-on-a-canvas
+  title: A request reaches a server
+  language: en
+
+# The drawings come from the asset set `lonely-chart/infrastructure` of `libraries/assets/`,
+# compiled into the compiler; its alias is the last part of its name.
+imports:
+  - assets: lonely-chart/infrastructure
+    version: 0.1.0
+
+model:
+  entities:
+    - {id: user, title: User}
+    - {id: server, title: Server}
+  relations:
+    - {id: asks, from: user, to: server, label: GET /}
+
+views:
+  - id: request
+    kind: canvas
+    size: [960, 400]
+    appearances:
+      # An asset draws an entity: the drawing is fitted in the box, its label under it.
+      - {entity: user, asset: infrastructure.user, at: [120, 120], size: [120, 140], text: User}
+      - {entity: server, asset: infrastructure.server, at: [680, 110], size: [120, 140], text: Server}
+      - {relation: asks}
+      # An asset of its own, with no entity, in the accent color of the theme.
+      - {id: lock, asset: infrastructure.lock, at: [450, 40], size: [60, 70], stroke: accent}
+
+stories:
+  - id: main
+    title: A request
+    scenes:
+      - id: ask
+        title: The user asks the server
+        view: request
+        actions:
+          - reveal: [user, server]
+          - reveal: asks
+          - reveal: lock

@@ -1,0 +1,22 @@
+lcl: 1.0
+document:
+  id: asset-misnamed
+  title: Names that mix asset sets with libraries
+
+imports:
+  - library: lonely-chart/networking
+    version: 0.1.0
+  - assets: lonely-chart/annotations
+    version: 0.2.0
+
+model:
+  entities:
+    - {id: note, component: annotations.callout-rounded}
+
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {entity: note, asset: networking.packet, at: [100, 100]}
+      - {id: mark, asset: annotation.check, at: [400, 100]}
+      - {id: tick, asset: check, at: [600, 100]}

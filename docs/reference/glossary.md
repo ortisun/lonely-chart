@@ -20,7 +20,7 @@ synonyms for them. The entries are in alphabetical order.
 | Animation engine | The part of the runtime that records a program of objects and animations, after Manim, into a timeline that gives the frame at any time ([the animation engine](../architecture/animation-engine.md)). |
 | Annotation | A mark that points at, groups or judges what a scene shows: a callout, a brace, a ring, a check. The set `lonely-chart/annotations` holds the first ones ([the asset sets](assets.md)). |
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
-| Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum ([the asset sets](assets.md)). |
+| Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum. A document places a drawing of an imported set with `asset: <alias>.<id>` on an appearance of a canvas view ([the asset sets](assets.md), [Place an asset on a canvas](../guide/language/place-an-asset.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
@@ -67,7 +67,7 @@ synonyms for them. The entries are in alphabetical order.
 | Guide | A pink line the studio's canvas draws while a drag snaps: through the edges or centers the moved box shares with other boxes, or across two equal gaps, with a tick at each end ([the studio](studio.md#the-snap)). |
 | Handle | One of the eight small squares on the outline of one box selected on the studio's canvas, at its corners and the middles of its sides: dragging one resizes the box, writing its `size` ([the studio](studio.md#the-resize)). The round handle above the outline turns the box, writing its `rotate` ([the studio](studio.md#the-turn)). |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
-| Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution pass finds the library and checks its version ([the libraries](libraries.md)). |
+| Import | An entry of `imports` that brings one library, theme or asset set into a document: its name under `library`, `theme` or `assets`, the version the document is written for, and an optional alias. The resolution pass finds it and checks its version ([the libraries](libraries.md), [the asset sets](assets.md)). |
 | History of the editor | The one list of what was edited in the studio, whatever surface made it: each entry holds its inverse, the selection before and after, and its origin ([the editor's core](../architecture/editor.md)). |
 | Inspector | The region right of the studio's canvas that shows the properties of what is selected, or of the scene, the basic keys first and the others under "Advanced"; a field's edit is one step of undo ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)). |
 | Inverse | The transaction that undoes another, exactly: the splices that put back the bytes it replaced. Its own inverse is the edit again, so undo and redo are one operation. |
@@ -147,6 +147,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Asset and Import: a document places a drawing of an imported asset set. |
 | 2026-12-12 | Lane of a choice. |
 | 2026-12-12 | Generated layer and Override; Layer says what a layer is now. |
 | 2026-12-12 | Moment of a scene. |

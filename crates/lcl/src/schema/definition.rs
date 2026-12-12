@@ -182,6 +182,7 @@ pub static IMPORT: ObjectSchema = ObjectSchema {
     fields: &[
         optional("library", Type::Text),
         optional("theme", Type::Text),
+        optional("assets", Type::Text),
         required("version", Type::Version),
         optional("as", Type::Identifier),
     ],
@@ -400,6 +401,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("id", Type::Identifier),
         optional("members", Type::List(&Type::Reference)),
         optional("shape", Type::Choice(SHAPES)).basic(),
+        optional("asset", Type::Qualified),
         optional("at", Type::Point).basic(),
         optional("size", Type::Size).basic(),
         optional("from", Type::Point),
