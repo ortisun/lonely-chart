@@ -1726,7 +1726,7 @@ error[LCL-R032]: The file `screens/login.png` cannot be packed: `linked/screens/
 
 ### `LCL-R033` A file a view draws cannot be read
 
-The file a Mermaid view names is in the package but cannot be read as its text: it is larger than 1 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, or a part of its path is a symbolic link.
+The file a Mermaid view names is in the package but cannot be read as its text: it is larger than 1 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it, such as `Diagrams/flow.mmd` for a folder `diagrams`.
 
 | | |
 |---|---|
@@ -1735,7 +1735,7 @@ The file a Mermaid view names is in the package but cannot be read as its text: 
 | **Fixture** | [fixture 84](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/84-mermaid-file-not-text) |
 | **Since** | 2026-12-12 |
 
-**Why.** The compiler reads a foreign file as data before anything else, and reads no more than its limit. It follows no link, so a link planted in a folder from someone else cannot make it read a file outside the folder ([design 23](../architecture/designs/23-mermaid-views.md), decision 15).
+**Why.** The compiler reads a foreign file as data before anything else, and reads no more than its limit. It follows no link, so a link planted in a folder from someone else cannot make it read a file outside the folder ([design 23](../architecture/designs/23-mermaid-views.md), decision 15). It reads each part of the path as the folder writes it, so a story that macOS or Windows read, blind to case, is read the same on Linux.
 
 **What to do.** Save the file as UTF-8, keep it under 1 MiB, and put the file itself in the folder in place of a link. Fixture 84 gives:
 
@@ -2075,7 +2075,7 @@ warning[LCL-R042]: The Mermaid file `flow.mmd` was not read here: this compiler 
 
 ### `LCL-R043` The file of a library of the author's own cannot be read
 
-An import names a library of your own whose file is in the story's folder, and the compiler cannot read it: it is not UTF-8, holds a NUL character, passes 1 MiB or is a link, or the compiler was given the document without its folder or the file's path without its text.
+An import names a library of your own whose file is in the story's folder, and the compiler cannot read it: it is not UTF-8, holds a NUL character, passes 1 MiB, is a link, or a folder on its path is written in another case than the name, such as `libraries/Acme/` for `acme/billing`.
 
 | | |
 |---|---|
@@ -2084,23 +2084,17 @@ An import names a library of your own whose file is in the story's folder, and t
 | **Fixture** | [fixture 95](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/95-own-library-unreadable) |
 | **Since** | 2026-12-12 |
 
-**Why.** A library gives the components, states and transitions the story names. Without its text the compiler cannot check the story or lower its plan, so unlike a Mermaid file that was not read (`LCL-R042`), it is an error. The limit of 1 MiB is far above the few kilobytes of a library, and stops a hostile folder from making the compiler read a large file ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+**Why.** A library gives the components, states and transitions the story names. Without its text the compiler cannot check the story or lower its plan, so it is an error. A folder in another case is found by macOS and Windows and not by Linux, so the story would play on one machine and not on the next. The limit of 1 MiB is far above the few kilobytes of a library, and stops a hostile folder from making the compiler read a large file ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
 
 ```text
 error[LCL-R043]: The file `libraries/acme/billing/library.lcl` of the library `acme/billing` cannot be read: it is not UTF-8 from byte 48 on; save it as UTF-8.
 ```
 
-The same code, when the compiler has the document alone, as `lcl::compile` does:
-
-```text
-error[LCL-R043]: The library `acme/billing` was not read: this compiler was given the document without its folder, which holds `libraries/acme/billing/library.lcl`. `lonely-chart validate` reads it.
-```
-
-**What to do.** Save the library as UTF-8 text with no NUL, under 1 MiB and as a regular file. In a browser, give the compiler the file's text: `serve` gives the studio the texts of the libraries a document imports.
+**What to do.** Save the library as UTF-8 text with no NUL, under 1 MiB and as a regular file, in folders named as the library's name is written.
 
 ### `LCL-R044` A library of the author's own has a problem
 
-The library of your own that an import names was read, and it is not a library the compiler can use: it gives an error as a document, holds a key other than `document` and `components`, has no `document.version`, or its `document.id` is not the part of its name after the `/`.
+The library of your own that an import names was read, and it is not a library the compiler can use: it holds a key other than `document` and `components`, such as `imports` or `model`, gives an error as a document, has no `document.version`, or its `document.id` is not the part of its name after the `/`.
 
 | | |
 |---|---|
@@ -2135,7 +2129,26 @@ imports:
 error LCL-R044 at 6:14: The library `acme/billing` has a problem at line 3 of `libraries/acme/billing/library.lcl`, LCL-R044: Its id is `bills`, and a library named `acme/billing` has the id `billing`, the part of its name after the `/`. Run `lonely-chart validate libraries/acme/billing/library.lcl`.
 ```
 
-**What to do.** Run the command the message gives, and correct each problem in the library: move a `model`, `views` or `stories` into the story, add `version: 0.1.0` to its `document`, and give it the id the message names.
+**What to do.** Run the command the message gives, and correct each problem in the library: move a `model`, `views` or `stories` into the story, remove its `imports`, add `version: 0.1.0` to its `document`, and give it the id the message names. `unpack` refuses the bundle of such a library before it writes anything.
+
+### `LCL-R045` A library of the author's own was not read here
+
+An import names a library of your own, and this compiler was given the document without its folder, as `lcl::compile` runs, or the library's path without its text, as a browser that listed the files of a folder without reading them.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_library_of_the_authors_own_not_given_to_the_compiler_is_an_error_of_its_own` in [`crates/lcl/tests/resolution.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/resolution.rs) |
+| **Since** | 2026-12-12 |
+
+**Why.** The story cannot be checked or lowered without the library, so it is an error, unlike a Mermaid file that was not read (`LCL-R042`), which is drawn as a note. It has its own code because the remedy is the host, not the file: the file may be perfectly sound ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)).
+
+```text
+error[LCL-R045]: The library `acme/billing` was not read: this compiler was given the document without its folder, which holds `libraries/acme/billing/library.lcl`. `lonely-chart validate` reads it.
+```
+
+**What to do.** Compile the document with its folder: `lonely-chart validate` and `serve` read it, and `serve` gives the studio the texts of the libraries a document imports. In the browser, give `compile(source, files, texts)` of `@lonely-chart/compiler` the library's text ([the guide](../guide/language/compile-in-the-browser.md)).
 
 ## Semantic: `LCL-V`
 
@@ -2817,7 +2830,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
-| 2026-12-12 | Libraries of the author's own: `LCL-R043` and `LCL-R044`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
+| 2026-12-12 | Libraries of the author's own: `LCL-R043` to `LCL-R045`, `LCL-R005` and `LCL-R006` for a library in the story's folder, and the bundle of a library in `LCL-R025` to `LCL-R029` ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). |
 | 2026-12-12 | `LCL-R040` lists the links of an ambiguous pair even when the file has one link the other way round, where it offered that reverse as the fix. |
 | 2026-12-12 | Mermaid views: the errors `LCL-R033` to `LCL-R037`, `LCL-R040` and `LCL-R041`, and the warnings `LCL-R038`, `LCL-R039` and `LCL-R042`; an example may carry its Mermaid file in an `mmd` block; `LCL-R032` shows an image, since the compiler refuses a Mermaid file that is a link first ([decision record 29](../architecture/decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)). |
 | 2026-12-12 | Bundles: the errors `LCL-R020` to `LCL-R030` and `LCL-R032`, and the warning `LCL-R031`, given by reading and writing a `.lcpkg` ([decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md)). |

@@ -47,24 +47,30 @@ from someone else must not lead the compiler to read outside the story.
     after the `/`; and it compiles with no error. A library imports no library. An import,
     its alias, its caret version and the names of its components follow decision record 12
     unchanged.
-*   **Three codes.** A folder that does not hold the file is `LCL-R005`, which names the
-    path. A file that cannot be read, or a compiler given the document without its folder
-    or the path without the text, is `LCL-R043`, an error, because the story cannot be
-    checked or lowered without the library. A file that is not a library is `LCL-R044`, at
-    the import, with the first problem and its line; `validate` on the file shows each one.
+*   **Four codes.** A folder that does not hold the file is `LCL-R005`, which names the
+    path. A file that cannot be read, because it is not text, passes the limit, is a link,
+    or is reached through a folder written in another case than the path, is `LCL-R043`. A
+    compiler given the document without its folder, or the path without the text, is
+    `LCL-R045`: the remedy is another host, not another file. Both are errors, because the
+    story cannot be checked or lowered without the library. A file that is not a library is
+    `LCL-R044`, at the import, with the first problem and its line; `validate` on the file
+    shows each one, a key a library may not hold before anything else.
 *   **A story's bundle carries its libraries.** `build --package` packs
     `libraries/<owner>/<name>/library.lcl` for every library of the author's own the
     document imports, read without following a link like any file it names, and locks it
     in the manifest with the version it holds and the SHA-256 of the file. The reader
     refuses a lock whose SHA-256 is not that of the file the bundle holds (`LCL-R026`).
 *   **The bundle of a library.** `build --package` on a file at
-    `libraries/<owner>/<name>/library.lcl` writes `library.lcpkg`: the manifest, of kind
-    `library`, with the key `library` naming it and `library.lcl` as its document, and the
-    file alone. The bundle format stays version 1: a reader of before this decision refuses
-    the new kind with `LCL-R025`, and a story's bundle that carries a library with
-    `LCL-R029`, so nothing is used wrongly.
-*   **Unpacking a library into a story.** `unpack <library>.lcpkg <story folder>` writes the
-    file at `libraries/<owner>/<name>/library.lcl` of a folder that exists. It makes
+    `libraries/<owner>/<name>/library.lcl`, wherever the command runs, writes
+    `library.lcpkg`: the manifest, of kind `library`, with the key `library` naming it and
+    `library.lcl` as its document, and the file alone. A library has no plan. The bundle
+    format stays version 1: a reader of before this decision checks the names of the
+    entries before it reads the manifest, and refuses `library.lcl` and
+    `libraries/<owner>/<name>/library.lcl` as a kind it does not hold (`LCL-R027`), so
+    nothing is used wrongly. The lock of a library of the author's own must give the
+    SHA-256 and the version of the file the bundle holds (`LCL-R026`).
+*   **Unpacking a library into a story.** `unpack <library>.lcpkg <story folder>` checks the
+    library as `validate` does, writes nothing when it has an error, then writes the file at `libraries/<owner>/<name>/library.lcl` of a folder that exists. It makes
     `libraries` and the owner's folder when they are missing, refuses them when they are
     anything but folders, and refuses a library folder that exists: a new version replaces
     nothing until the author removes the old one. `build` refuses the bundle of a library,
@@ -89,6 +95,15 @@ from someone else must not lead the compiler to read outside the story.
 *   **Take the owner from the library's own file** by allowing `owner/name` in
     `document.id`. An identifier of LCL has no `/`, and the path already names the library
     once. Not taken.
+*   **Write version 2 of the bundle format** when a bundle holds a library, so that an older
+    reader says it needs a newer lonely-chart. An older reader refuses the entry by its
+    name before it reads the version in the manifest, so it would still say `LCL-R027`.
+    Not taken: the version changes when a reader of version 1 could misread a bundle, and
+    none can.
+*   **One shared `libraries/` folder for a project**, named by a file at the project's
+    root, so that many stories of one repository share one copy. It is the way forward if
+    the copies become a burden; it keeps the library inside the project and in the same
+    place of a bundle. Not taken now: no golden presentation shares a library yet.
 *   **Overwrite an older version on unpack.** A story's library would change under it with
     no undo. Not taken: the author removes the old folder, which a version control system
     records.
@@ -101,8 +116,16 @@ from someone else must not lead the compiler to read outside the story.
     a story when the new bundle is unpacked into it; nothing changes a story by surprise.
 *   The compiler reads one more kind of file through its package, bounded at 1 MiB and
     refused when it is not text, and the threat model counts it with the Mermaid file.
-*   `lcl::compile` without a package cannot read such a library and gives `LCL-R043`; the
+*   `lcl::compile` without a package cannot read such a library and gives `LCL-R045`; the
     studio gets the library's text from `serve`, which records every text the compilation
     reads.
+*   The folder of a story reads each part of a path as the folder writes it, for a Mermaid
+    file as for a library, so a story that passes on macOS or Windows does not fail on
+    Linux for a folder named in another case.
+*   An independent review found six faults in the first build of this decision: the kind
+    of a library read from the path as typed, the keys of a library checked after its
+    compilation, a path in another case taken on macOS, a lock's version left unchecked, a
+    library unpacked unchecked, and plans written for libraries. Each was corrected in the
+    same branch, with a test.
 *   A registry of Phase 4 may add a place to find a library. It would change where a
     library comes from, not how a story names, versions or bundles it.
