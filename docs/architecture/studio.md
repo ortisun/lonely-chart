@@ -37,6 +37,7 @@ flowchart LR
         code["the code<br/>CodeMirror"]
         core["the editor's core<br/>packages/editor"]
         canvas["the canvas<br/>runtime + renderer"]
+        inspector["the inspector"]
     end
     worker["the worker<br/>crates/lcl-wasm"]
     disk[("the folder")]
@@ -46,10 +47,12 @@ flowchart LR
     disk <-- "read and written" --> api
     code -- "splices, origin code" --> core
     core -- "splices of other origins,<br/>diagnostics" --> code
-    core -- "open, apply, locate, pathAt" --> worker
+    core -- "open, apply, locate,<br/>pathAt, describe" --> worker
     worker -- "diagnostics, plan, splices" --> core
     core -- "state" --> shell
     shell -- "plan, scene, tokens" --> canvas
+    shell -- "the parts of the selection,<br/>what describe gave" --> inspector
+    inspector -- "an edit, origin inspector" --> core
 ```
 
 Key: a box is a part, the box around parts is where they run, the cylinder is the folder on
@@ -63,6 +66,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
+| The inspector, `apps/studio/src/inspector.ts` and `inspector-panel.tsx` | The properties of what is selected, or of the scene, as the compiler's `describe` gives them, the basic keys first; each field's edit is a transaction of origin `inspector` ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The canvas | The runtime computes the frame at the end of the first scene, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
 
@@ -74,7 +78,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     nothing but work. React also stays out of the runtime, the renderer, the player and the
     compiler's package, which a test of the player checks.
 *   **The compiler runs in a worker, and only the session's methods cross**
-    (decision 4). A request names `open`, `apply`, `locate` or `pathAt`; any other name is
+    (decision 4). A request names `open`, `apply`, `locate`, `pathAt` or `describe`; any other name is
     answered with an error, so a message cannot reach the rest of the module. The page never
     waits on a compilation.
 *   **One text, one history** (design 10, contract 2). The core holds the text; the code
@@ -107,6 +111,14 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     which follows its boxes; a part of a view drawn from a Mermaid file; a box a `move` of
     the scene places, whose place is that move's `to`; and a place written as an expression
     (`apps/studio/src/move.ts`).
+*   **The inspector asks the compiler, and knows no key by heart** (design 2, decision 4).
+    Which keys a part may hold, their types, which are basic and their values come from
+    `describe`, which reads the schema that checks the document, so a key added to the
+    language shows in the inspector with no change to the studio. A field shows the value
+    as the text writes it, not as the plan computed it, so the inspector and the code always
+    agree; an empty field says what is used instead, the name or the theme. An edit is a
+    `set`, a `remove` or a `rename`, sent with `keepValid`, so a value that would add an
+    error is refused with the compiler's words and changes nothing.
 *   **The canvas never leaves the document broken, and the compiler says what broken is.**
     Delete removes a drawing, the appearances and the connectors that would join nothing,
     never a fact of the model. It does not guess which references would break: it applies
@@ -172,8 +184,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
-    deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and zooms, and a move snaps with guides; the inspector, the storyboard
-    and the asset drawer, are the next build steps of design 10.
+    deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
+    zooms, and a move snaps with guides; the inspector changes the properties of one thing;
+    the storyboard and the asset drawer are the next build steps of design 10.
 
 ## Related pages
 
@@ -188,6 +201,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The inspector, and `describe` crossing to the worker ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | The canvas pans and zooms. |
 | 2026-12-12 | The canvas aligns and distributes. |
 | 2026-12-12 | A move snaps with guides. |

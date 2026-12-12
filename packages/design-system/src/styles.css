@@ -276,6 +276,11 @@
   outline: none;
 }
 
+.ds-input::placeholder {
+  color: var(--lc-color-text-muted);
+  opacity: 1;
+}
+
 .ds-input[data-hovered] {
   border-color: var(--lc-color-text-muted);
 }
@@ -296,6 +301,21 @@
 }
 
 .ds-help {
+  color: var(--lc-color-text-muted);
+}
+
+/* The button of a choice looks like a field, with the word chosen and a chevron. */
+
+.ds-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lc-space-2);
+  cursor: default;
+  text-align: start;
+}
+
+.ds-choice-value[data-placeholder] {
   color: var(--lc-color-text-muted);
 }
 

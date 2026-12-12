@@ -39,7 +39,7 @@ function fakeWorker(): Port & { readonly requests: Request[] } {
 const SOURCE = "lcl: 1.0\ndocument:\n  id: shop\n  title: A shop\nmodel:\n  entities:\n    - id: web\n      title: Web\n";
 
 describe("the session over the worker", () => {
-  test("opens, locates and finds a path as the compiler does", async () => {
+  test("opens, locates, finds a path and describes a part as the compiler does", async () => {
     const worker = fakeWorker();
     const session = workerSession(worker);
     const opened = await session.open(SOURCE, []);
@@ -47,7 +47,8 @@ describe("the session over the worker", () => {
     const [located, path] = await Promise.all([session.locate("model/entities/web"), session.pathAt(SOURCE.indexOf("Web"))]);
     expect(located).toEqual(direct.locate("model/entities/web"));
     expect(path).toEqual(direct.pathAt(SOURCE.indexOf("Web")));
-    expect(worker.requests.map((request) => request.method)).toEqual(["open", "locate", "pathAt"]);
+    expect(await session.describe("model/entities/web")).toEqual(direct.describe("model/entities/web"));
+    expect(worker.requests.map((request) => request.method)).toEqual(["open", "locate", "pathAt", "describe"]);
   });
 
   test("names a method the compiler does not have, and reaches nothing else", async () => {

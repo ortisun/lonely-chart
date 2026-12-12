@@ -4,6 +4,7 @@
 // nothing of React, of the canvas or of CodeMirror, so it is tested without a browser.
 import type {
   ApplyAnswer,
+  Described,
   Located,
   Operation,
   PathAt,
@@ -36,6 +37,7 @@ export interface CompilerSession {
   apply(transaction: TransactionInput): Promise<ApplyAnswer>;
   locate(path: string): Promise<Located>;
   pathAt(index: number): Promise<PathAt>;
+  describe(path: string): Promise<Described>;
 }
 
 /** One entry of the history (contract 2). Undo applies `inverse`; what it returns is the redo. */
@@ -112,6 +114,8 @@ export interface Editor {
   locate(path: string): Promise<Located>;
   /** The path that holds a place of the text, as the session answers it. */
   pathAt(index: number): Promise<PathAt>;
+  /** What the part at a path may hold, its keys and their values, as the session answers it. */
+  describe(path: string): Promise<Described>;
   /** The state, the same object until something changes: fit for `useSyncExternalStore`. */
   getState(): EditorState;
   /** Be called after every change of the state. Gives the function that stops it. */
@@ -298,6 +302,7 @@ export function createEditor(session: CompilerSession, options: { readonly now?:
     select: (paths) => update({ selection: [...paths] }),
     locate: (path) => serially(() => session.locate(path)),
     pathAt: (index) => serially(() => session.pathAt(index)),
+    describe: (path) => serially(() => session.describe(path)),
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);

@@ -41,6 +41,7 @@ const session = (): CompilerSession => ({
   apply: async (transaction) => compiler.apply(transaction),
   locate: async (path) => compiler.locate(path),
   pathAt: async (index) => compiler.pathAt(index),
+  describe: async (path) => compiler.describe(path),
 });
 
 /** A fake `serve` holding one document and the texts it reads, which a test may change. */
@@ -1025,6 +1026,130 @@ describe("the move", () => {
   });
 });
 
+describe("the inspector", () => {
+  const inspector = () => host.querySelector("#studio-inspector") as HTMLElement;
+  const click = async (key: string) =>
+    act(async () => {
+      const target = host.querySelector(`[data-key='${key}']`);
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+  /** The input of the inspector labelled `label`, in the group `group` when it is a pair. */
+  const input = (label: string, group?: string): HTMLInputElement => {
+    const scope = group ? ([...inspector().querySelectorAll("fieldset")].find((each) => each.querySelector("legend")?.textContent === group) as HTMLElement) : inspector();
+    const found = [...scope.querySelectorAll("label")].find((each) => each.textContent === label);
+    return document.getElementById(found?.getAttribute("for") ?? "") as HTMLInputElement;
+  };
+  /** Type into a field of React Aria and press a key in it. */
+  const type = async (field: HTMLInputElement, value: string, key = "Enter") =>
+    act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+
+  test("shows the scene when nothing is selected, and the box and its entity when one is", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    expect(inspector().querySelector("h2")?.textContent).toBe("only-scene");
+    expect([...inspector().querySelectorAll("h3")].map((each) => each.textContent)).toEqual(["This scene"]);
+    expect(input("View").value).toBe("wire");
+    // A value that would add an error is refused with the compiler's words, and changes nothing.
+    await type(input("View"), "wir");
+    await settle();
+    expect(inspector().textContent).toContain("Nothing in this document is named `wir`. Did you mean `wire`?");
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    await click("receiver");
+    await settle();
+    expect(inspector().querySelector("h2")?.textContent).toBe("Receiver");
+    expect(inspector().textContent).toContain("A box of the view wire");
+    expect([...inspector().querySelectorAll(".studio-inspector-body > section > h3")].map((each) => each.textContent)).toEqual(["In this view", "Receiver, in every view"]);
+    expect([input("X", "Position").value, input("Y", "Position").value]).toEqual(["1240", "480"]);
+    expect([input("Width", "Size").value, input("Height", "Size").value]).toEqual(["360", "120"]);
+    expect(input("Text").value).toBe("Receiver");
+    expect(input("Title").value).toBe("Receiver");
+    // The keys that are not basic wait under Advanced.
+    expect(inspector().querySelector("details summary")?.textContent).toBe("Advanced");
+    expect(inspector().querySelector("details")?.hasAttribute("open")).toBe(false);
+  });
+
+  test("a field writes its value on Enter as one step of undo; a value it cannot take is refused under it", async () => {
+    vi.useFakeTimers();
+    const disk = { text: FIXTURE };
+    await render("document.lcl", fakeServe(disk).fetcher);
+    await settle();
+    await click("receiver");
+    await settle();
+    await type(input("X", "Position"), "1200");
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1200, 480], size: [360, 120], text: Receiver}");
+    expect(said()).toBe("Changed position of Receiver to 1200, 480.");
+    expect(input("X", "Position").value).toBe("1200");
+    await type(input("Y", "Position"), "far");
+    await settle();
+    expect(inspector().textContent).toContain("Y of position takes a number, such as 120.");
+    expect(codeView().state.doc.toString()).toContain("at: [1200, 480]");
+    // Escape puts back the value, and the error goes.
+    await type(input("Y", "Position"), "far", "Escape");
+    expect(input("Y", "Position").value).toBe("480");
+    expect(inspector().textContent).not.toContain("takes a number");
+    await settle(SAVE_DELAY_MS);
+    expect(disk.text).toContain("at: [1200, 480]");
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(input("X", "Position").value).toBe("1240");
+  });
+
+  test("the title of the entity changes everywhere; a view that says it differently offers the name", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await click("sender");
+    await settle();
+    expect(inspector().textContent).toContain('This view says it differently: "Sender", where the name is "Sender → network".');
+    const use = [...inspector().querySelectorAll("button")].find((each) => each.textContent === "Use the name everywhere") as HTMLButtonElement;
+    await act(async () => {
+      use.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: sender, shape: rectangle, at: [320, 480], size: [360, 120]}");
+    expect(inspector().textContent).not.toContain("says it differently");
+    expect(said()).toBe("This view now says the name, Sender → network.");
+    // The empty field says what the box shows instead.
+    expect(input("Text").value).toBe("");
+    expect(input("Text").placeholder).toBe("Sender → network, the name");
+    await type(input("Title"), "Sender of the message");
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("title: Sender of the message");
+    expect(said()).toBe("Changed title of Sender → network to Sender of the message.");
+  });
+
+  test("folds with its button and keeps its place for the next visit", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher, storage);
+    await settle();
+    expect(inspector().hidden).toBe(false);
+    const toggle = host.querySelector("header [aria-label='Inspector']") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => {
+      toggle.click();
+    });
+    expect(inspector().hidden).toBe(true);
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:inspector") ?? "null")).toEqual({ open: false, width: 288 });
+    const splitter = host.querySelector("[aria-label='Resize the inspector']");
+    expect(splitter?.getAttribute("aria-valuemin")).toBe("240");
+    expect(splitter?.getAttribute("aria-valuemax")).toBe("400");
+  });
+});
+
 describe("the cursor", () => {
   const outlines = () => host.querySelectorAll("[data-selection] rect").length;
   test("the cursor in the code outlines the thing it is in, and nothing outside one", async () => {
@@ -1207,13 +1332,14 @@ describe("the code", () => {
 });
 
 describe("the keys between regions", () => {
-  test("F6 goes from the top bar to the code and the canvas and back, Shift F6 the other way, skipping folded code", async () => {
+  test("F6 goes from the top bar to the code, the canvas and the inspector and back, Shift F6 the other way, skipping folded code", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     const top = host.querySelector("header") as HTMLElement;
     const code = host.querySelector("#studio-code") as HTMLElement;
     const canvas = host.querySelector("main") as HTMLElement;
+    const inspector = host.querySelector("#studio-inspector") as HTMLElement;
     const press = (shiftKey = false) =>
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "F6", shiftKey, bubbles: true }));
@@ -1225,9 +1351,14 @@ describe("the keys between regions", () => {
     await press();
     expect(document.activeElement).toBe(canvas);
     await press();
+    expect(document.activeElement).toBe(inspector);
+    await press();
     expect(document.activeElement).toBe(top);
     await press(true);
+    expect(document.activeElement).toBe(inspector);
+    await press(true);
     expect(document.activeElement).toBe(canvas);
+    expect(inspector.getAttribute("aria-label")).toBe("Inspector");
     expect(top.getAttribute("aria-label")).toBe("Top bar");
     expect(code.getAttribute("aria-label")).toBe("Code");
     expect(canvas.getAttribute("aria-label")).toBe("Canvas");
