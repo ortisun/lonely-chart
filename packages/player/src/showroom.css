@@ -298,3 +298,14 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* An edit: the same scene before and after its patch, side by side. */
+.sr-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sr-edit-still {
+  margin: 0;
+}
