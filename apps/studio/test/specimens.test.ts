@@ -7,7 +7,7 @@ import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 import { describe, expect, inject, test } from "vitest";
 
-import { UNCLOSED_TITLE, renderShellStates } from "../src/specimens.tsx";
+import { UNCLOSED_TITLE, renderShellStates, unclosed } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -16,7 +16,7 @@ const ORDER = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and
 describe("the states of the shell in the showroom", () => {
   test("carry the diagnostic the compiler gives for the OSI Model with its title left open", async () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")));
-    const broken = OSI.replace("  title: The OSI model", "  title: [The OSI model");
+    const broken = unclosed(OSI);
     const first = compiler.compile(broken).diagnostics[0];
     expect({ code: first?.code, severity: first?.severity, message: first?.message, line: first?.start.line, column: first?.start.column }).toEqual({
       code: UNCLOSED_TITLE.code,
@@ -31,19 +31,25 @@ describe("the states of the shell in the showroom", () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")));
     const plan = compiler.compile(OSI).plan as Plan;
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
-    const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl"), "utf8"), Object.keys(texts), texts);
+    const orderSource = readFileSync(resolve(ORDER, "document.lcl"), "utf8");
+    const order = compiler.compile(orderSource, Object.keys(texts), texts);
     expect(order.diagnostics).toEqual([]);
-    const states = renderShellStates(plan, undefined, order.plan as Plan);
-    expect(states.map((state) => [state.name, state.plan])).toEqual([
-      ["No document", null],
-      ["Opening, after 300 ms", null],
-      ["Could not be opened", null],
-      ["Does not compile", null],
-      ["On the canvas", 0],
-      ["Last plan kept", 0],
-      ["A Mermaid view", 1],
+    const states = renderShellStates({ document: { plan, source: OSI }, mermaid: { plan: order.plan as Plan, source: orderSource } });
+    expect(states.map((state) => [state.name, state.plan, state.code !== null])).toEqual([
+      ["No document", null, false],
+      ["Opening, after 300 ms", null, false],
+      ["Could not be opened", null, false],
+      ["Does not compile", null, true],
+      ["On the canvas", 0, true],
+      ["Last plan kept", 0, true],
+      ["Not saved", 0, true],
+      ["Changed on disk", 0, true],
+      ["A Mermaid view", 1, true],
     ]);
-    expect(renderShellStates(plan)).toHaveLength(6);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(8);
+    // The code of a broken text underlines the error the compiler gives, at the same place.
+    const compiled = compiler.compile(unclosed(OSI)).diagnostics[0];
+    expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
     const said = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(said("No document")).toContain("No document is open.");
     expect(said("Opening, after 300 ms")).toContain("Opening osi-model/document.lcl…");
@@ -54,5 +60,9 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Last plan kept")).toContain("The canvas shows the last plan that compiled.");
     expect(said("A Mermaid view")).toContain("How an order is paid");
     expect(said("A Mermaid view")).toContain("No problems");
+    expect(said("On the canvas")).toContain("Saved");
+    expect(said("On the canvas")).toContain('class="studio-code-mount"');
+    expect(said("Not saved")).toContain("Retry");
+    expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
   });
 });

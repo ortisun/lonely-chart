@@ -9,6 +9,7 @@ import type { Plan } from "@lonely-chart/contracts";
 import { type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, record } from "@lonely-chart/visual-runtime";
 import { LAYOUTS, STORIES } from "virtual:golden-stories";
+import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, SHELL } from "virtual:studio-controls";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
@@ -26,6 +27,7 @@ import "./styles.css";
 import "./timelines.css";
 import "@lonely-chart/design-system/styles.css";
 import "@lonely-chart/studio/shell.css";
+import "@lonely-chart/studio/code.css";
 import "./showroom.css";
 
 const COMPONENTS = shownComponents(STORIES);
@@ -178,7 +180,7 @@ function build(): void {
     "studio",
     "Studio controls",
     "The shell of the studio in each of its states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
-    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, drawShellScene), ...studioTiles(CONTROLS)),
+    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: (mount, code) => void drawCode(mount, code.text, code.diagnostics) }), ...studioTiles(CONTROLS)),
   );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
