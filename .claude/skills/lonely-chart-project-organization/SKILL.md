@@ -20,8 +20,17 @@ from its start to a release, and the practices behind each step.
     that answers it grows large.
 3.  **Check the decision records it rests on.** A record with the status `proposed` is not
     settled: ask before building on it in a way that is expensive to reverse.
-4.  **Cut a branch** `feature/<subject>` from `develop`, one subject a branch. Finish and
-    merge the branch before starting the next one, so that branches do not stack.
+4.  **Cut a branch in a worktree of its own**: `feature/<subject>` from `develop`, one
+    subject a branch, checked out in a new folder beside the repository, and work only
+    there. Finish and merge the branch before starting the next one, so that branches do
+    not stack. Other agents work in the main checkout and in their own worktrees at the same
+    time; a worktree of one's own keeps a switch or a merge from landing on their work
+    (`docs/project/briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md`).
+
+    ```bash
+    git worktree add -b feature/<subject> ../lc-<subject> develop
+    cd ../lc-<subject>
+    ```
 
 ## Keep the work small
 
@@ -47,15 +56,25 @@ from its start to a release, and the practices behind each step.
 
 ## Finish a feature
 
-Gitflow finishes a feature by merging it into `develop` and deleting it. The agent that did
-the work does this itself, without asking, once its checks pass:
+Gitflow finishes a feature by merging it into `develop` and deleting it; here the merge
+also closes the feature's worktree. The agent that did the work does this itself, without
+asking, once its checks pass:
 
 ```bash
+# in ../lc-<subject>, with everything committed
 git switch develop
 git merge --no-ff feature/<subject>
 make check
+cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."
+git worktree remove ../lc-<subject>
 git branch -d feature/<subject>
 ```
+
+If `git switch develop` is refused because another worktree has `develop` checked out
+(`git worktree list` names it), merge there only when it is on `develop` and clean, then
+remove the worktree and the branch the same way. Remove the worktree before the branch:
+Git does not delete a branch a worktree holds. Never use `--force` on a worktree with
+changes that are not committed.
 
 If `make check` fails on `develop` after the merge, repair it on a new feature branch at
 once. Once the repository is on GitHub, the merge goes through a pull request into `develop`
@@ -80,6 +99,7 @@ any milestone") add to them.
     of the engine no specimen shows ([what a change shows](docs/contributing/development.md#what-a-change-shows)).
 *   A one-way door has a decision record, and the owner was told.
 *   Nothing visible does nothing, and no page describes as built what is not.
+*   The feature's worktree and branch are removed after the merge.
 *   The report lists the commits, the branch, what was verified and how, what was not, and
     the pages changed.
 
@@ -93,6 +113,7 @@ owner's review.
 
 ## Work with several agents
 
+*   **One worktree an agent**, so that no two agents share a checkout.
 *   **Split by scope**, so that no two agents edit the same files. The scopes of the
     development guide are the parts.
 *   **Brief each agent** with its goal, the files it may change, the fixture that defines

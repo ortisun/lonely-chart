@@ -16,3 +16,5 @@ __pycache__/
 /packages/player/dist/
 # The offline showroom that `pnpm showroom` writes.
 /showroom.html
+# Worktrees that Claude Code makes for agents inside the repository.
+/.claude/worktrees/
