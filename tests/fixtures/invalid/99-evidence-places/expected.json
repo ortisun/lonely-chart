@@ -1,0 +1,107 @@
+{
+  "summary": "Places in a repository that are not written plainly: a branch as the revision (`LCL-S031`), a token in the address of the repository (`LCL-S034`), a path that climbs out of the repository (`LCL-S030`), a symbol with a space (`LCL-S035`), lines in the wrong order (`LCL-S032`, with the order swapped as its fix) and a method in lowercase (`LCL-S033`, with the method in capitals as its fix).",
+  "diagnostics": [
+    {
+      "code": "LCL-S031",
+      "message": "`revision` takes the full hash of a commit, 40 or 64 lowercase hexadecimal characters, and `main` is not the full hash of a commit. A branch moves and a short hash can come to name another commit, so a reviewer could open other code.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 19,
+          "line": 10
+        },
+        "start": {
+          "column": 15,
+          "line": 10
+        },
+        "text": "main"
+      }
+    },
+    {
+      "code": "LCL-S034",
+      "message": "`url` takes the `https` address of the repository's home page, and `https://ghp_token@github.com/ortisun/lon…` has a user name or a password, which would travel in every copy of the story.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 59,
+          "line": 11
+        },
+        "start": {
+          "column": 10,
+          "line": 11
+        },
+        "text": "https://ghp_token@github.com/ortisun/lonely-chart"
+      }
+    },
+    {
+      "code": "LCL-S030",
+      "message": "`path` takes a path inside the repository, relative to its root, and `../secrets/payments.ts` has a `.` or `..` part.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 33,
+          "line": 18
+        },
+        "start": {
+          "column": 11,
+          "line": 18
+        },
+        "text": "../secrets/payments.ts"
+      }
+    },
+    {
+      "code": "LCL-S035",
+      "message": "`symbol` takes names joined by `.`, such as `PaymentStore.save`, each a letter, `_`, `$` or `#` followed by letters, digits, `_` or `$`, and `capture payment` is not one.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 28,
+          "line": 19
+        },
+        "start": {
+          "column": 13,
+          "line": 19
+        },
+        "text": "capture payment"
+      }
+    },
+    {
+      "code": "LCL-S032",
+      "fix": {
+        "replacement": "[58, 65]"
+      },
+      "message": "`lines` takes `[first, last]`, whole numbers of lines from 1 with the first not after the last, and the first, 65, is after the last, 58.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 20,
+          "line": 20
+        },
+        "start": {
+          "column": 12,
+          "line": 20
+        },
+        "text": "[65, 58]"
+      }
+    },
+    {
+      "code": "LCL-S033",
+      "fix": {
+        "replacement": "POST /payments/{id}/capture"
+      },
+      "message": "`operation` takes a method in capitals, one space and a path from `/`, such as `POST /payments`, and `post /payments/{id}/capture` is not one. The methods are `GET`, `PUT`, `POST`, `DELETE`, `OPTIONS`, `HEAD`, `PATCH`, `TRACE`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 43,
+          "line": 26
+        },
+        "start": {
+          "column": 16,
+          "line": 26
+        },
+        "text": "post /payments/{id}/capture"
+      }
+    }
+  ]
+}

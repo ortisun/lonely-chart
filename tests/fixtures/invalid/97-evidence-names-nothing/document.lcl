@@ -1,0 +1,32 @@
+lcl: 1.0
+document:
+  id: evidence-names-nothing
+  title: Evidence that names nothing, and evidence nothing cites
+  language: en
+
+repositories:
+  - id: payment-platform
+    revision: 076d833c88aebe2da6ed245dddd7b36daf2badcd
+
+evidence:
+  # The repository is written `payments-platform`.
+  - id: refund-source
+    kind: source
+    claim: source-backed
+    repository: payments-platform
+    path: src/payments.ts
+    symbol: refundPayment
+  # No entity and no relation cites this one.
+  - id: store-source
+    kind: source
+    claim: source-backed
+    repository: payment-platform
+    path: src/store.ts
+    symbol: PaymentStore.save
+
+model:
+  entities:
+    # The document holds no record `refund-test`.
+    - id: refund
+      title: Refund the payment
+      evidence: [refund-source, refund-test]

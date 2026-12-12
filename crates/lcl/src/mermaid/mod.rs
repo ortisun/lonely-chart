@@ -27,7 +27,7 @@
 //! ```
 
 mod flowchart;
-mod label;
+pub(crate) mod label;
 mod place;
 mod sequence;
 

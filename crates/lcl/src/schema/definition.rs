@@ -57,6 +57,22 @@ pub enum Type {
     Action,
     /// Data of plugins under their declared names.
     Extensions,
+    /// A record of evidence: an object whose fields depend on its `kind` (decision record 32).
+    Evidence,
+    /// A path inside a repository, relative to its root (`LCL-S030`).
+    RepositoryPath,
+    /// The full hash of a commit (`LCL-S031`).
+    Revision,
+    /// `[first, last]`, lines of a file from 1 (`LCL-S032`).
+    Lines,
+    /// An HTTP method and a path, such as `POST /payments` (`LCL-S033`).
+    Operation,
+    /// An `https` address with no credentials, query or fragment (`LCL-S034`).
+    Url,
+    /// Names joined by `.`, such as `PaymentStore.save` (`LCL-S035`).
+    Symbol,
+    /// The names of a test, from the outermost group to the test: a list of one text or more.
+    TestNames,
 }
 
 /// The keys of one part of a document.
@@ -103,6 +119,17 @@ pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
 pub const CONNECTORS: &[&str] = &["straight", "elbow"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
+/// The kinds of evidence (decision record 32).
+pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document"];
+/// How strong a claim is (decision record 32); which classes fit which kind is a rule of the
+/// semantic pass.
+pub const CLAIMS: &[&str] = &[
+    "source-backed",
+    "test-backed",
+    "documented",
+    "inferred",
+    "unverified",
+];
 /// The ways the relations of a laid-out canvas view may point (design 8).
 pub const LAYOUT_DIRECTIONS: &[&str] = &["down", "right", "up", "left"];
 
@@ -113,6 +140,8 @@ pub static ROOT: ObjectSchema = ObjectSchema {
         required("lcl", Type::Text),
         required("document", Type::Object(&DOCUMENT)),
         optional("imports", Type::List(&Type::Object(&IMPORT))),
+        optional("repositories", Type::List(&Type::Object(&REPOSITORY))),
+        optional("evidence", Type::List(&Type::Evidence)),
         optional("components", Type::List(&Type::Object(&COMPONENT))),
         optional("model", Type::Object(&MODEL)),
         optional("views", Type::List(&Type::View)),
@@ -140,6 +169,64 @@ pub static IMPORT: ObjectSchema = ObjectSchema {
         optional("as", Type::Identifier),
     ],
 };
+
+/// A repository the evidence points into, at the revision its claims were read at.
+pub static REPOSITORY: ObjectSchema = ObjectSchema {
+    name: "repository",
+    fields: &[
+        required("id", Type::Identifier),
+        optional("title", Type::Text),
+        required("revision", Type::Revision),
+        optional("url", Type::Url),
+        optional("root", Type::RepositoryPath),
+    ],
+};
+
+/// The keys every kind of evidence has, before the keys of its kind.
+macro_rules! evidence_schema {
+    ($name:ident, $kind:literal $(, $field:expr)* $(,)?) => {
+        pub static $name: ObjectSchema = ObjectSchema {
+            name: concat!("evidence of the kind `", $kind, "`"),
+            fields: &[
+                required("id", Type::Identifier),
+                required("kind", Type::Choice(EVIDENCE_KINDS)),
+                required("claim", Type::Choice(CLAIMS)),
+                required("repository", Type::Identifier),
+                required("path", Type::RepositoryPath),
+                $($field,)*
+                optional("revision", Type::Revision),
+                optional("stale", Type::Revision),
+                optional("note", Type::Text),
+            ],
+        };
+    };
+}
+
+evidence_schema!(
+    SOURCE_EVIDENCE,
+    "source",
+    required("symbol", Type::Symbol),
+    optional("lines", Type::Lines),
+);
+evidence_schema!(
+    INTERFACE_EVIDENCE,
+    "interface",
+    required("operation", Type::Operation)
+);
+evidence_schema!(TEST_EVIDENCE, "test", required("test", Type::TestNames));
+evidence_schema!(DOCUMENT_EVIDENCE, "document");
+
+/// The schema of a record of evidence of a kind.
+#[must_use]
+pub fn evidence_schema(kind: &str) -> Option<&'static ObjectSchema> {
+    match kind {
+        "source" => Some(&SOURCE_EVIDENCE),
+        "interface" => Some(&INTERFACE_EVIDENCE),
+        "test" => Some(&TEST_EVIDENCE),
+        "document" => Some(&DOCUMENT_EVIDENCE),
+        _ => None,
+    }
+}
 
 pub static COMPONENT: ObjectSchema = ObjectSchema {
     name: "component",
@@ -178,6 +265,7 @@ pub static ENTITY: ObjectSchema = ObjectSchema {
         optional("title", Type::Text),
         optional("description", Type::Text),
         optional("component", Type::Qualified),
+        optional("evidence", Type::List(&Type::Identifier)),
     ],
 };
 
@@ -188,6 +276,7 @@ pub static RELATION: ObjectSchema = ObjectSchema {
         required("from", Type::Reference),
         required("to", Type::Reference),
         optional("label", Type::Text),
+        optional("evidence", Type::List(&Type::Identifier)),
     ],
 };
 

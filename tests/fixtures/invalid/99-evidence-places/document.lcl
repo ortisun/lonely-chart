@@ -1,0 +1,32 @@
+lcl: 1.0
+document:
+  id: evidence-places
+  title: Places in a repository that are not written plainly
+  language: en
+
+repositories:
+  # A branch moves, and a token in an address travels in every copy of the story.
+  - id: payment-platform
+    revision: main
+    url: https://ghp_token@github.com/ortisun/lonely-chart
+
+evidence:
+  - id: capture-source
+    kind: source
+    claim: source-backed
+    repository: payment-platform
+    path: ../secrets/payments.ts
+    symbol: capture payment
+    lines: [65, 58]
+  - id: capture-operation
+    kind: interface
+    claim: documented
+    repository: payment-platform
+    path: openapi.json
+    operation: post /payments/{id}/capture
+
+model:
+  entities:
+    - id: capture
+      title: Capture the payment
+      evidence: [capture-source, capture-operation]

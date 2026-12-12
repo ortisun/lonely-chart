@@ -55,6 +55,10 @@ mod diagram;
 pub struct Plan {
     /// What the document is.
     pub document: Document,
+    /// The repositories the evidence points into, in the order written (decision record 32).
+    pub repositories: Vec<Repository>,
+    /// The records of evidence, in the order written, which entities and relations cite.
+    pub evidence: Vec<Evidence>,
     /// The things the views show: entities, relations and the components entities use.
     pub model: Model,
     /// The views of the document, in the order written.
@@ -98,6 +102,8 @@ pub struct Entity {
     pub description: Option<String>,
     /// The component it is drawn with, whose states `set-state` changes.
     pub component: Option<String>,
+    /// The identifiers of the records of evidence it rests on, empty when it cites none.
+    pub evidence: Vec<String>,
 }
 
 /// A relation between two entities.
@@ -111,6 +117,84 @@ pub struct Relation {
     pub to: String,
     /// The label drawn on it.
     pub label: Option<String>,
+    /// The identifiers of the records of evidence it rests on, empty when it cites none.
+    pub evidence: Vec<String>,
+}
+
+/// A repository the evidence points into, at the revision its claims were read at.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Repository {
+    /// The identifier of the repository.
+    pub id: String,
+    /// Its title.
+    pub title: Option<String>,
+    /// The full hash of the commit its claims were read at.
+    pub revision: String,
+    /// The `https` address of its home page.
+    pub url: Option<String>,
+    /// The folder of the repository that the paths of its evidence start from.
+    pub root: Option<String>,
+}
+
+/// What a record of evidence points at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum EvidenceKind {
+    /// A symbol of the source, and perhaps its lines.
+    Source,
+    /// An operation of an interface description.
+    Interface,
+    /// A test, by its names.
+    Test,
+    /// A written page of the repository.
+    Document,
+}
+
+/// How strong a claim is. The player says that a claim is cited as such, never that it is
+/// verified: the compiler checks the form of evidence, not its truth.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Claim {
+    /// Backed by a symbol of the source.
+    SourceBacked,
+    /// Backed by a test that asserts it and passed in a recorded run.
+    TestBacked,
+    /// Stated by a written page, a comment or an interface description.
+    Documented,
+    /// Inferred from what the evidence points at, by a person or a program.
+    Inferred,
+    /// Pointed at, and not checked.
+    Unverified,
+}
+
+/// A record of evidence: what it points at, in which repository, and how strong a claim it
+/// backs.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Evidence {
+    /// The identifier of the record.
+    pub id: String,
+    /// What it points at.
+    pub kind: EvidenceKind,
+    /// How strong a claim it backs.
+    pub claim: Claim,
+    /// The identifier of the repository it points into.
+    pub repository: String,
+    /// The path of the file, relative to the repository's root.
+    pub path: String,
+    /// The symbol of a source, such as `PaymentStore.save`.
+    pub symbol: Option<String>,
+    /// The first and the last line, from 1.
+    pub lines: Option<[u32; 2]>,
+    /// The operation of an interface, such as `POST /payments`.
+    pub operation: Option<String>,
+    /// The names of a test, from the outermost group to the test.
+    pub test: Option<Vec<String>>,
+    /// The revision it was read at, when it is not the repository's.
+    pub revision: Option<String>,
+    /// The last revision where it held, when it no longer does.
+    pub stale: Option<String>,
+    /// A note for the reader.
+    pub note: Option<String>,
 }
 
 /// A component: a kind of thing with states, such as a packet that gains headers.
@@ -580,6 +664,8 @@ pub(crate) fn lower_in(
         .collect();
     let plan = Plan {
         document: document(&tree.root),
+        repositories: repositories(&tree.root),
+        evidence: evidence(&tree.root),
         model: model(&tree.root, shelf),
         views,
         stories,
@@ -628,6 +714,79 @@ fn document(root: &Node) -> Document {
     }
 }
 
+/// The identifiers of the records of evidence a node cites.
+fn cited(node: &Node) -> Vec<String> {
+    list(node, "evidence")
+        .iter()
+        .filter_map(|record| record.scalar().map(|scalar| scalar.value.clone()))
+        .collect()
+}
+
+fn repositories(root: &Node) -> Vec<Repository> {
+    list(root, "repositories")
+        .iter()
+        .filter_map(|repository| {
+            Some(Repository {
+                id: owned(repository, "id")?,
+                title: owned(repository, "title"),
+                revision: owned(repository, "revision")?,
+                url: owned(repository, "url"),
+                root: owned(repository, "root"),
+            })
+        })
+        .collect()
+}
+
+fn evidence(root: &Node) -> Vec<Evidence> {
+    list(root, "evidence")
+        .iter()
+        .filter_map(|record| {
+            let kind = match text(record, "kind")? {
+                "source" => EvidenceKind::Source,
+                "interface" => EvidenceKind::Interface,
+                "test" => EvidenceKind::Test,
+                "document" => EvidenceKind::Document,
+                _ => return None,
+            };
+            let claim = match text(record, "claim")? {
+                "source-backed" => Claim::SourceBacked,
+                "test-backed" => Claim::TestBacked,
+                "documented" => Claim::Documented,
+                "inferred" => Claim::Inferred,
+                "unverified" => Claim::Unverified,
+                _ => return None,
+            };
+            let names = |key: &str| -> Option<Vec<String>> {
+                let items = record.get(key)?.items()?;
+                Some(
+                    items
+                        .iter()
+                        .filter_map(|item| Some(item.scalar()?.value.clone()))
+                        .collect(),
+                )
+            };
+            let lines = names("lines").and_then(|lines| match lines.as_slice() {
+                [first, last] => Some([first.parse().ok()?, last.parse().ok()?]),
+                _ => None,
+            });
+            Some(Evidence {
+                id: owned(record, "id")?,
+                kind,
+                claim,
+                repository: owned(record, "repository")?,
+                path: owned(record, "path")?,
+                symbol: owned(record, "symbol"),
+                lines,
+                operation: owned(record, "operation"),
+                test: names("test"),
+                revision: owned(record, "revision"),
+                stale: owned(record, "stale"),
+                note: owned(record, "note"),
+            })
+        })
+        .collect()
+}
+
 fn model(root: &Node, shelf: &crate::library::Shelf) -> Model {
     let model = root.get("model");
     let part = |key: &str| model.map(|model| list(model, key)).unwrap_or_default();
@@ -640,6 +799,7 @@ fn model(root: &Node, shelf: &crate::library::Shelf) -> Model {
                     title: owned(entity, "title"),
                     description: owned(entity, "description"),
                     component: owned(entity, "component"),
+                    evidence: cited(entity),
                 })
             })
             .collect(),
@@ -651,6 +811,7 @@ fn model(root: &Node, shelf: &crate::library::Shelf) -> Model {
                     from: owned(relation, "from")?,
                     to: owned(relation, "to")?,
                     label: owned(relation, "label"),
+                    evidence: cited(relation),
                 })
             })
             .collect(),
