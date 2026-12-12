@@ -1,0 +1,751 @@
+[
+  {
+    "expression": "960 + h * unit",
+    "signals": {
+      "h": 0.5,
+      "unit": 100.0
+    },
+    "tree": {
+      "args": [
+        {
+          "number": 960
+        },
+        {
+          "args": [
+            {
+              "signal": "h"
+            },
+            {
+              "signal": "unit"
+            }
+          ],
+          "op": "*"
+        }
+      ],
+      "op": "+"
+    },
+    "value": 1010.0
+  },
+  {
+    "expression": "540 - (2 * h + h * h) * unit",
+    "signals": {
+      "h": 0.05,
+      "unit": 100.0
+    },
+    "tree": {
+      "args": [
+        {
+          "number": 540
+        },
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "number": 2
+                    },
+                    {
+                      "signal": "h"
+                    }
+                  ],
+                  "op": "*"
+                },
+                {
+                  "args": [
+                    {
+                      "signal": "h"
+                    },
+                    {
+                      "signal": "h"
+                    }
+                  ],
+                  "op": "*"
+                }
+              ],
+              "op": "+"
+            },
+            {
+              "signal": "unit"
+            }
+          ],
+          "op": "*"
+        }
+      ],
+      "op": "-"
+    },
+    "value": 529.75
+  },
+  {
+    "expression": "2 ^ 3 ^ 2",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 2
+        },
+        {
+          "args": [
+            {
+              "number": 3
+            },
+            {
+              "number": 2
+            }
+          ],
+          "op": "^"
+        }
+      ],
+      "op": "^"
+    },
+    "value": 512.0
+  },
+  {
+    "expression": "-2 ^ 2",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 2
+            },
+            {
+              "number": 2
+            }
+          ],
+          "op": "^"
+        }
+      ],
+      "op": "neg"
+    },
+    "value": -4.0
+  },
+  {
+    "expression": "2 ^ -1",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 2
+        },
+        {
+          "args": [
+            {
+              "number": 1
+            }
+          ],
+          "op": "neg"
+        }
+      ],
+      "op": "^"
+    },
+    "value": 0.5
+  },
+  {
+    "expression": "10 - 4 - 3",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 10
+            },
+            {
+              "number": 4
+            }
+          ],
+          "op": "-"
+        },
+        {
+          "number": 3
+        }
+      ],
+      "op": "-"
+    },
+    "value": 3.0
+  },
+  {
+    "expression": "12 / 3 / 2",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 12
+            },
+            {
+              "number": 3
+            }
+          ],
+          "op": "/"
+        },
+        {
+          "number": 2
+        }
+      ],
+      "op": "/"
+    },
+    "value": 2.0
+  },
+  {
+    "expression": "7 % 4",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 7
+        },
+        {
+          "number": 4
+        }
+      ],
+      "op": "%"
+    },
+    "value": 3.0
+  },
+  {
+    "expression": "-7 % 4",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 7
+            }
+          ],
+          "op": "neg"
+        },
+        {
+          "number": 4
+        }
+      ],
+      "op": "%"
+    },
+    "value": -3.0
+  },
+  {
+    "expression": "1 / 0",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        },
+        {
+          "number": 0
+        }
+      ],
+      "op": "/"
+    },
+    "value": "Infinity"
+  },
+  {
+    "expression": "-1 / 0",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 1
+            }
+          ],
+          "op": "neg"
+        },
+        {
+          "number": 0
+        }
+      ],
+      "op": "/"
+    },
+    "value": "-Infinity"
+  },
+  {
+    "expression": "0 / 0",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 0
+        },
+        {
+          "number": 0
+        }
+      ],
+      "op": "/"
+    },
+    "value": "NaN"
+  },
+  {
+    "expression": "h < 1",
+    "signals": {
+      "h": 0.5
+    },
+    "tree": {
+      "args": [
+        {
+          "signal": "h"
+        },
+        {
+          "number": 1
+        }
+      ],
+      "op": "<"
+    },
+    "value": 1.0
+  },
+  {
+    "expression": "h >= 1",
+    "signals": {
+      "h": 0.5
+    },
+    "tree": {
+      "args": [
+        {
+          "signal": "h"
+        },
+        {
+          "number": 1
+        }
+      ],
+      "op": ">="
+    },
+    "value": 0.0
+  },
+  {
+    "expression": "h == 0.5",
+    "signals": {
+      "h": 0.5
+    },
+    "tree": {
+      "args": [
+        {
+          "signal": "h"
+        },
+        {
+          "number": 0.5
+        }
+      ],
+      "op": "=="
+    },
+    "value": 1.0
+  },
+  {
+    "expression": "h != 0.5",
+    "signals": {
+      "h": 0.5
+    },
+    "tree": {
+      "args": [
+        {
+          "signal": "h"
+        },
+        {
+          "number": 0.5
+        }
+      ],
+      "op": "!="
+    },
+    "value": 0.0
+  },
+  {
+    "expression": "if(h <= 1, 10, 20)",
+    "signals": {
+      "h": 1.0
+    },
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "signal": "h"
+            },
+            {
+              "number": 1
+            }
+          ],
+          "op": "<="
+        },
+        {
+          "number": 10
+        },
+        {
+          "number": 20
+        }
+      ],
+      "op": "if"
+    },
+    "value": 10.0
+  },
+  {
+    "expression": "if(h > 1, 10, 20)",
+    "signals": {
+      "h": 1.0
+    },
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "signal": "h"
+            },
+            {
+              "number": 1
+            }
+          ],
+          "op": ">"
+        },
+        {
+          "number": 10
+        },
+        {
+          "number": 20
+        }
+      ],
+      "op": "if"
+    },
+    "value": 20.0
+  },
+  {
+    "expression": "abs(-3.5)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 3.5
+            }
+          ],
+          "op": "neg"
+        }
+      ],
+      "op": "abs"
+    },
+    "value": 3.5
+  },
+  {
+    "expression": "atan2(1, 1)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        },
+        {
+          "number": 1
+        }
+      ],
+      "op": "atan2"
+    },
+    "value": 0.7853981633974483
+  },
+  {
+    "expression": "ceil(1.2)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1.2
+        }
+      ],
+      "op": "ceil"
+    },
+    "value": 2.0
+  },
+  {
+    "expression": "floor(-1.2)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 1.2
+            }
+          ],
+          "op": "neg"
+        }
+      ],
+      "op": "floor"
+    },
+    "value": -2.0
+  },
+  {
+    "expression": "clamp(h, 0, 1)",
+    "signals": {
+      "h": 1.5
+    },
+    "tree": {
+      "args": [
+        {
+          "signal": "h"
+        },
+        {
+          "number": 0
+        },
+        {
+          "number": 1
+        }
+      ],
+      "op": "clamp"
+    },
+    "value": 1.0
+  },
+  {
+    "expression": "lerp(10, 20, 0.25)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 10
+        },
+        {
+          "number": 20
+        },
+        {
+          "number": 0.25
+        }
+      ],
+      "op": "lerp"
+    },
+    "value": 12.5
+  },
+  {
+    "expression": "max(1, 7, 3)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        },
+        {
+          "number": 7
+        },
+        {
+          "number": 3
+        }
+      ],
+      "op": "max"
+    },
+    "value": 7.0
+  },
+  {
+    "expression": "min(4, 2)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 4
+        },
+        {
+          "number": 2
+        }
+      ],
+      "op": "min"
+    },
+    "value": 2.0
+  },
+  {
+    "expression": "round(2.5)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 2.5
+        }
+      ],
+      "op": "round"
+    },
+    "value": 3.0
+  },
+  {
+    "expression": "round(-2.5)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 2.5
+            }
+          ],
+          "op": "neg"
+        }
+      ],
+      "op": "round"
+    },
+    "value": -2.0
+  },
+  {
+    "expression": "round(-2.6)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "number": 2.6
+            }
+          ],
+          "op": "neg"
+        }
+      ],
+      "op": "round"
+    },
+    "value": -3.0
+  },
+  {
+    "expression": "sqrt(2)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 2
+        }
+      ],
+      "op": "sqrt"
+    },
+    "value": 1.4142135623730951
+  },
+  {
+    "expression": "sin(1)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        }
+      ],
+      "op": "sin"
+    },
+    "value": 0.8414709848078965
+  },
+  {
+    "expression": "cos(1)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        }
+      ],
+      "op": "cos"
+    },
+    "value": 0.5403023058681398
+  },
+  {
+    "expression": "tan(1)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        }
+      ],
+      "op": "tan"
+    },
+    "value": 1.557407724654902
+  },
+  {
+    "expression": "exp(1)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 1
+        }
+      ],
+      "op": "exp"
+    },
+    "value": 2.718281828459045
+  },
+  {
+    "expression": "ln(10)",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "number": 10
+        }
+      ],
+      "op": "ln"
+    },
+    "value": 2.302585092994046
+  },
+  {
+    "expression": "sqrt(h) * cos(h * 3.14159) + exp(-h)",
+    "signals": {
+      "h": 0.3
+    },
+    "tree": {
+      "args": [
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "signal": "h"
+                }
+              ],
+              "op": "sqrt"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "signal": "h"
+                    },
+                    {
+                      "number": 3.14159
+                    }
+                  ],
+                  "op": "*"
+                }
+              ],
+              "op": "cos"
+            }
+          ],
+          "op": "*"
+        },
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "signal": "h"
+                }
+              ],
+              "op": "neg"
+            }
+          ],
+          "op": "exp"
+        }
+      ],
+      "op": "+"
+    },
+    "value": 1.0627618150861795
+  },
+  {
+    "expression": "missing + 1",
+    "signals": {},
+    "tree": {
+      "args": [
+        {
+          "signal": "missing"
+        },
+        {
+          "number": 1
+        }
+      ],
+      "op": "+"
+    },
+    "value": "NaN"
+  }
+]

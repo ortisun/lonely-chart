@@ -162,3 +162,4 @@ enters it when the tool is run.
 *   **Measured.** [The storyboard](../verification/2026-12-12-the-storyboard.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
+*   **Measured.** [Two hundred bindings a frame](../verification/2026-12-12-two-hundred-bindings-a-frame.md)

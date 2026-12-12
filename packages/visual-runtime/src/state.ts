@@ -1,4 +1,5 @@
-import type { Effect, PropertyValue, Scene, Step, Story } from "@lonely-chart/contracts";
+import type { Effect, Scene, Step, Story } from "@lonely-chart/contracts";
+import { evaluate, isBinding, signalReader } from "./expression.ts";
 
 import { clamp01, ease, lerp } from "./easing.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf } from "./plan.ts";
@@ -52,8 +53,8 @@ export interface WorldState {
   transition: TransitionState | null;
   /** The keys a reduced transition highlights, while the full transition would play. */
   highlight: readonly string[];
-  /** The value each signal that a `set` changed takes, as the plan writes it. */
-  signals: Record<string, PropertyValue>;
+  /** The value of each signal that a `set` changed, at this moment. */
+  signals: Record<string, number>;
 }
 
 /** How a state is computed: `reducedMotion` plays the reduced form of every step. */
@@ -260,9 +261,15 @@ function apply(index: PlanIndex, state: WorldState, step: Step, timeMs: number, 
       state.states[entity] = { from, to: step.state, progress };
       return;
     }
-    case "set":
-      state.signals[step.signal] = step.to;
+    case "set": {
+      // The signal moves from the value it has to the value of `to`, which reads the signals
+      // as the steps before it in the scene leave them.
+      const read = signalReader(index.plan.model.signals ?? [], state.signals);
+      const from = read(step.signal);
+      const to = typeof step.to === "number" ? step.to : isBinding(step.to) ? evaluate(step.to.tree, read) : Number.NaN;
+      state.signals[step.signal] = lerp(Number.isFinite(from) ? from : to, to, progress);
       return;
+    }
   }
 }
 

@@ -39,6 +39,12 @@ use crate::syntax::{Node, ScalarStyle, SyntaxTree};
 /// and evaluating it stay within a small stack.
 pub const MAX_DEPTH: usize = 32;
 
+/// The most numbers, names, operators and parentheses an expression may hold. Every one of
+/// them but a parenthesis or a comma is an operation, so an expression longer than this costs
+/// more than [`MAX_COST`] anyway; refusing it while reading keeps the tree, and every pass
+/// that walks it, within a small stack.
+pub const MAX_TOKENS: usize = 2 * MAX_COST;
+
 /// The most operations an expression may cost, with the derived signals it reads, since the
 /// runtime evaluates it at every frame: 500 operations for each of the 200 bindings that a
 /// frame is budgeted for take well under a millisecond.
@@ -476,6 +482,14 @@ fn is_name_byte(byte: u8) -> bool {
 /// chains comparisons, or reads a property.
 pub fn parse(text: &str) -> Result<Parsed, SyntaxError> {
     let tokens = tokens(text)?;
+    if tokens.len() > MAX_TOKENS {
+        return Err(SyntaxError {
+            message: format!(
+                "This expression holds more than {MAX_TOKENS} numbers, names and signs, so it costs more than the {MAX_COST} operations a binding may cost. Write it more simply."
+            ),
+            at: (0, text.len()),
+        });
+    }
     if tokens.is_empty() {
         return Err(SyntaxError {
             message: "`=` starts an expression, and nothing follows it. Write a value after `=`, as `=h * 2`.".to_owned(),
@@ -1093,6 +1107,9 @@ mod tests {
                 .contains("nests more than 32")
         );
         assert!(parse(&format!("{}1{}", "(".repeat(31), ")".repeat(31))).is_ok());
+        let long = vec!["h"; MAX_TOKENS / 2 + 1].join(" + ");
+        assert!(error(&long).message.contains("more than 1000 numbers"));
+        assert!(parse(&vec!["h"; MAX_TOKENS / 2].join(" + ")).is_ok());
     }
 
     #[test]

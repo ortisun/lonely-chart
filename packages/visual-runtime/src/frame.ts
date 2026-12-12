@@ -1,6 +1,7 @@
-import type { Appearance, Drawing } from "@lonely-chart/contracts";
+import type { Appearance, Drawing, PropertyValue } from "@lonely-chart/contracts";
 
 import { lerp } from "./easing.ts";
+import { bound, holdsBinding, signalReader } from "./expression.ts";
 import type { Mark } from "./marks.ts";
 import type { Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
@@ -193,6 +194,26 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
   };
 }
 
+/**
+ * The appearances of a view with each binding of their properties worked out from the
+ * signals of the state (design 9, decision 3). A property whose value is not a finite number
+ * is left out, so the part is drawn as if it did not write it. An appearance with no binding
+ * is the same object.
+ */
+function boundAppearances(index: PlanIndex, state: WorldState, appearances: readonly Appearance[]): readonly Appearance[] {
+  if (!appearances.some((appearance) => Object.values(appearance.properties).some(holdsBinding))) return appearances;
+  const read = signalReader(index.plan.model.signals ?? [], state.signals);
+  return appearances.map((appearance) => {
+    if (!Object.values(appearance.properties).some(holdsBinding)) return appearance;
+    const properties: Record<string, PropertyValue> = {};
+    for (const [key, value] of Object.entries(appearance.properties)) {
+      const worked = bound(value, read);
+      if (worked !== undefined) properties[key] = worked;
+    }
+    return { ...appearance, properties };
+  });
+}
+
 /** The nodes of one view in a state, by key, in the order they are drawn. */
 function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): Map<string, NodeFrame> {
   const nodes = new Map<string, NodeFrame>();
@@ -200,14 +221,15 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
   if (!view) return nodes;
   const relations: Appearance[] = [];
   const shapes = new Map<string, NodeFrame>();
-  for (const appearance of view.appearances) {
+  const appearances = boundAppearances(index, state, view.appearances);
+  for (const appearance of appearances) {
     if (appearance.members || (appearance.relation && !appearance.entity) || isLink(appearance)) continue;
     const key = keyOf(view.id, appearance);
     shapes.set(key, shapeNode(index, state, view.id, key, appearance));
   }
   // Every node is drawn at its place in the list of appearances: a frame under the members
   // written after it, over the ones written before (design 6, section 8, change d).
-  for (const appearance of view.appearances) {
+  for (const appearance of appearances) {
     const key = keyOf(view.id, appearance);
     if (appearance.members) {
       const frame = frameNode(index, state, view.id, key, appearance, shapes);
@@ -220,7 +242,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
   }
   // The key of each appearance by its name, for a link of a Mermaid file, which names the two
   // appearances it joins.
-  const named = new Map(view.appearances.map((appearance) => [appearance.name, keyOf(view.id, appearance)]));
+  const named = new Map(appearances.map((appearance) => [appearance.name, keyOf(view.id, appearance)]));
   // A connector is drawn after the shapes it joins, between their places in this frame: along
   // the route automatic layout gave it while both boxes stand where the layout put them,
   // otherwise from edge to edge.

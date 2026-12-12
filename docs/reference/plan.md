@@ -271,7 +271,7 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 | `fade` | `targets`; `to`: number from 0 to 1 | Changes the opacity of the targets |
 | `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units. For a group, `to` is where the top-left corner of its members' bounds goes, and each member keeps its place relative to that corner |
 | `set-state` | `target`: string; `state`: string | Changes the state of an entity that has a component |
-| `set` | `signal`: string; `to`: number or [binding](#a-value) | Changes a signal to a number, or to the value an expression has when the step starts |
+| `set` | `signal`: string; `to`: number or [binding](#a-value) | Moves a signal to a number, or to the value of an expression read as the steps before it in the scene leave the signals, with the easing of the step ([in the player](expressions.md#in-the-player)) |
 | `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced` | Changes the view |
 
 A reference is an identifier, or a view and an identifier joined by `/`, such as
@@ -302,6 +302,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The `to` of a `set` is read as the steps before it leave the signals. |
 | 2026-12-12 | `signals` of the model; an expression is a binding with its tree, and the `to` of a `set` a number or a binding ([the expressions](expressions.md)). |
 | 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `source` of a step: the path of the action that wrote it. |
