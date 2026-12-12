@@ -119,6 +119,43 @@ views:
       - {id: crash-note, shape: text, at: [300, 200], size: [1320, 50], text: "The kubelet restarts it, and waits longer after each crash"}
       - {id: still-running, shape: text, at: [300, 260], size: [1320, 50], text: "The Pod stays Running: the container restarts in place"}
 
+  # How the scheduler chooses a node, as a Mermaid flowchart (design 23). The Pod web-1 is the
+  # Pod with no node; each step is named, so the scene reveals one at a time, and the edges
+  # come with the steps they join.
+  - id: choosing
+    kind: mermaid
+    source: diagrams/scheduling.mmd
+    appearances:
+      - {entity: web-1, node: pod}
+      - {id: filter-step, node: filter}
+      - {id: any-left, node: left}
+      - {id: stays-pending, node: pending}
+      - {id: score-step, node: score}
+      - {id: bind-step, node: bind}
+
+  # The whole path in order, as a Mermaid sequence diagram: the parts are the entities of the
+  # cluster, and the messages that draw a relation of the model are that relation.
+  - id: apply
+    kind: mermaid
+    source: diagrams/apply.mmd
+    appearances:
+      - {entity: you, node: you}
+      - {entity: api-server, node: api}
+      - {entity: etcd, node: etcd}
+      - {entity: controller-manager, node: cm}
+      - {entity: scheduler, node: sched}
+      - {entity: kubelet, node: kubelet}
+      - {entity: container-runtime, node: runtime}
+      - {relation: applies, edge: you>api}
+      - {relation: stores, edge: api>etcd}
+      - {id: created, edge: api>you}
+      - {relation: runs-controllers, edge: cm>api}
+      - {relation: watches-for-pods, edge: sched>api}
+      - {id: bound-here, edge: kubelet>api#1}
+      - {relation: asks-runtime, edge: kubelet>runtime}
+      - {id: started, edge: runtime>kubelet}
+      - {id: reports-running, edge: kubelet>api#2}
+
 stories:
   - id: main
     audience: engineer
@@ -192,6 +229,20 @@ stories:
           - move: {target: web-2, to: [1360, 570], duration: 700ms}
           - move: {target: web-3, to: [1360, 870], duration: 700ms}
           - spotlight: [web-1, web-2, web-3]
+
+      - id: how-the-scheduler-chooses
+        title: How the scheduler chooses
+        covers: [follow-a-pod]
+        actions:
+          # web-1 leaves its node for the flowchart, and goes back once the steps are told.
+          - transition: {to: choosing, effect: morph, duration: 1.2s}
+          - reveal: filter-step
+          - reveal: any-left
+          - reveal: stays-pending
+          - reveal: score-step
+          - reveal: bind-step
+          - spotlight: [score-step, bind-step]
+          - transition: {to: cluster, effect: morph, duration: 1.2s}
 
       - id: into-a-node
         title: Into a node
@@ -276,3 +327,15 @@ stories:
           - reveal: summary
         # It starts from the end of "Into a Pod", so a branch leaves no trace.
         from-checkpoint: into-a-pod
+
+      - id: the-whole-path
+        title: The whole path, in order
+        covers: [follow-a-pod]
+        actions:
+          - transition: {to: apply, effect: crossfade, duration: 800ms}
+          - reveal: [you, api-server, etcd, controller-manager, scheduler, kubelet, container-runtime]
+          - reveal: [applies, stores, created]
+          - reveal: runs-controllers
+          - reveal: watches-for-pods
+          - reveal: [bound-here, asks-runtime, started, reports-running]
+          - spotlight: api-server

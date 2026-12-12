@@ -1,5 +1,6 @@
 //! The golden presentations of `examples/golden/` compile without an error or a warning,
-//! give only the infos each one names, and their plans hold what each story is for.
+//! give only the infos each one names, and their plans hold what each story is for. Each is
+//! compiled in its folder, so the files its views name are read, as `lonely-chart` reads them.
 
 use std::path::Path;
 
@@ -13,7 +14,8 @@ fn golden(name: &str, infos: &[&str]) -> Plan {
         .join(name)
         .join("document.lcl");
     let source = std::fs::read_to_string(&file).expect("the golden presentation reads");
-    let compilation = lcl::compile(&source);
+    let folder = lcl::resolution::Folder(file.parent().expect("a folder").to_path_buf());
+    let compilation = lcl::compile_in(&source, &folder);
     let codes: Vec<&str> = compilation
         .diagnostics
         .iter()
@@ -116,6 +118,7 @@ fn the_osi_model_plays_its_three_objectives() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
     let plan = golden(
         "kubernetes-internals",
@@ -133,11 +136,13 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
             "you-ask",
             "the-control-loop",
             "scheduling",
+            "how-the-scheduler-chooses",
             "into-a-node",
             "into-a-pod",
             "a-container-crashes",
             "a-node-is-lost",
-            "every-part-is-a-loop"
+            "every-part-is-a-loop",
+            "the-whole-path"
         ]
     );
 
@@ -158,10 +163,52 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
         })
         .collect();
     let order: Vec<&str> = views.iter().map(|(to, _)| *to).collect();
-    assert_eq!(order, ["loop", "cluster", "node", "pod", "cluster", "loop"]);
-    for (to, matched) in &views[2..4] {
+    assert_eq!(
+        order,
+        [
+            "loop", "cluster", "choosing", "cluster", "node", "pod", "cluster", "loop"
+        ]
+    );
+    for (to, matched) in &views[4..6] {
         assert!(matched.iter().any(|entity| entity == "web-2"), "{to}");
     }
+    // The Pod web-1 morphs from the cluster into the Mermaid flowchart, and back.
+    assert_eq!(views[2].1, ["web-1".to_owned()]);
+    assert_eq!(views[3].1, ["web-1".to_owned()]);
+
+    // The two Mermaid views are drawn from their files: every part is an appearance, the
+    // parts the document names start hidden, and the others are the backdrop.
+    let view = |id: &str| {
+        plan.views
+            .iter()
+            .find(|view| view.id == id)
+            .expect("the view exists")
+    };
+    let parts = |id: &str| -> Vec<(String, bool)> {
+        view(id)
+            .appearances
+            .iter()
+            .map(|a| {
+                let part = a.part.as_ref().expect("a part of the file");
+                (format!("{} {}", part.kind, part.address), part.backdrop)
+            })
+            .collect()
+    };
+    let choosing = parts("choosing");
+    assert_eq!(choosing.len(), 11);
+    assert_eq!(choosing.iter().filter(|(_, backdrop)| *backdrop).count(), 5);
+    assert_eq!(choosing[2], ("node left".to_owned(), false));
+    let apply = parts("apply");
+    assert_eq!(apply.len(), 16);
+    assert!(apply.iter().all(|(_, backdrop)| !backdrop));
+    let stores = view("apply")
+        .appearances
+        .iter()
+        .find(|a| a.relation.as_deref() == Some("stores"))
+        .and_then(|a| a.part.as_ref())
+        .expect("the relation stores is a message");
+    assert_eq!(stores.address, "api>etcd");
+    assert_eq!(stores.text.as_deref(), Some("store the Deployment"));
 
     // A branch for a failure and a return to the checkpoint at the end of "Into a Pod".
     let scene = |id: &str| {
