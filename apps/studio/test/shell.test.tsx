@@ -703,6 +703,12 @@ describe("the move", () => {
       stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 358, clientY: 270 }));
     });
     expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(8);
+    // A port that stands over another box keeps the ports of its own: here the pointer is over
+    // Receiver, but on the port of Sender.
+    await act(async () => {
+      host.querySelector("[data-connect] circle[data-port='e']")?.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 710, clientY: 270 }));
+    });
+    expect(host.querySelector("[data-connect] circle[data-port='e']")?.getAttribute("cx")).toBe("716");
     await act(async () => {
       stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 480, clientY: 60 }));
     });

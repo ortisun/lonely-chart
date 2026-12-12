@@ -231,6 +231,8 @@ export function Canvas({ plan, story, scene, tokens, label, selected = NONE, onP
     // pointer goes out to one of them.
     const hover = (event: PointerEvent) => {
       if (!shown.current || latest.current.connectList) return;
+      // On a port, the ports stay, even where the port stands over another box.
+      if ((event.target as Element).closest?.("[data-port]")) return;
       const point = toScene(event.clientX, event.clientY);
       const reach = (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf();
       const current = shown.current.frame.nodes.find((node) => node.key === hovered.current);
