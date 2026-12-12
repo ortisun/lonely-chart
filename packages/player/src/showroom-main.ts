@@ -7,7 +7,7 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
+import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
@@ -16,7 +16,7 @@ import { pictured } from "@lonely-chart/studio/picture";
 import { mountCode } from "./edit/code.ts";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
-import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
+import { AREAS, ASSETS, BADGES, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
@@ -93,13 +93,50 @@ function drawingOf(asset: (typeof ASSETS)[number]): HTMLElement {
   return element("span", { class: "sr-concept", style: `mask-image: url("${asset.url}")` });
 }
 
-/** Give each mark of the section Assets a plate when its color has less than 3:1 on the canvas. */
+/**
+ * Give each mark of the section Assets a plate when its color has less than 3:1 on the canvas,
+ * and each badge an outline then, as the canvas of the player draws them.
+ */
 function platesOfMarks(page: Record<string, string>): void {
   const canvas = page["--lc-canvas"] as string;
   const text = page["--lc-text"] as string;
   for (const mark of document.querySelectorAll<HTMLElement>("img.sr-mark")) {
     mark.style.background = markPlate(mark.dataset.mark ?? "", [canvas], [text, canvas]) ?? "";
   }
+  for (const badge of document.querySelectorAll<HTMLElement>(".sr-badge[data-color]")) {
+    badge.classList.toggle("sr-badge-edged", badgeEdge(badge.dataset.color ?? "", [canvas]));
+  }
+}
+
+/**
+ * Every badge of `lonely-chart/badges` (decision record 41): the product's name on its color,
+ * in black or white, whichever reads on it, or in the theme's colors for a product without a
+ * color; each says the name a document writes for it.
+ */
+function badgeList(): HTMLElement {
+  return element(
+    "section",
+    { class: "sr-area", "aria-labelledby": "assets-badges" },
+    element("h3", { id: "assets-badges" }, "badges"),
+    element("p", {}, `${BADGES.length.toLocaleString("en")} badges, each a product's name on its brand color; the ${BADGES.filter((badge) => !badge.color).length} without a color are drawn in the theme's colors.`),
+    element(
+      "ul",
+      { class: "sr-badges" },
+      ...BADGES.map((badge) =>
+        element(
+          "li",
+          {},
+          element(
+            "span",
+            badge.color
+              ? { class: "sr-badge", title: `badges.${badge.id}`, "data-color": badge.color, style: `background: ${badge.color}; color: ${badgeInk(badge.color)}` }
+              : { class: "sr-badge sr-badge-plain", title: `badges.${badge.id}` },
+            badge.name,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /** The width of a text as this browser draws it in the fonts of the theme. */
@@ -232,9 +269,10 @@ function build(): void {
   const assets = section(
     "assets",
     "Assets",
-    "Every SVG file of the asset sets in libraries/assets/, by set, each under the name a document writes for it after importing its set, and first a canvas whose boxes those drawings draw, compiled from a fixture of the language when this page was built.",
+    "Every SVG file of the asset sets in libraries/assets/, by set, each under the name a document writes for it after importing its set, then every badge of lonely-chart/badges, and first the canvases whose boxes those drawings and badges draw, compiled from fixtures of the language when this page was built.",
     grid(PLACED.map((story) => storyTile(story, "asset", "tests/fixtures/valid"))),
     ...assetSets(),
+    badgeList(),
   );
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 

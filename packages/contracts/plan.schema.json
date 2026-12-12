@@ -158,6 +158,17 @@
             "null"
           ]
         },
+        "badge": {
+          "description": "For a badge, the name it shows and its color, drawn by the renderer in the frame of\nthe drawing, which has no paths (decision record 41); absent for a drawing.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Badge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "drawing": {
           "description": "Its frame and its paths.",
           "$ref": "#/$defs/Drawing"
@@ -224,6 +235,26 @@
         "d",
         "filled",
         "stroked"
+      ]
+    },
+    "Badge": {
+      "description": "A badge: a product shown by its name, in the theme's typeface, on its brand color, which\ndraws no logo (decision record 41). The renderer fills the frame of the badge's drawing\nwith the color and writes the name in black or white, whichever reads on it.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "The product's brand color, `#` and six uppercase hexadecimal digits; absent for a\nproduct the project names without a color, which is drawn in the theme's colors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name the badge shows, such as `PostgreSQL`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ]
     },
     "Checkpoint": {

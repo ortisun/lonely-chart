@@ -542,7 +542,8 @@ impl<'a> Resolver<'a> {
 
     /// Refuse a `stroke` or a `stroke-width` on an appearance drawn by the mark of a product,
     /// which is drawn as its owner draws it, in its owner's color and never recolored
-    /// (`LCL-R061`, decision record 38). An alias already reported as imported twice gives no
+    /// (`LCL-R061`, decision record 38), or by a badge, which is drawn on its product's color
+    /// (`LCL-R062`, decision record 41). An alias already reported as imported twice gives no
     /// second message.
     fn mark_stroke(&mut self, asset: &Node, key: &str, value: &Node) {
         let Some(name) = asset.scalar().map(|scalar| scalar.value.as_str()) else {
@@ -554,12 +555,29 @@ impl<'a> Resolver<'a> {
         if self.duplicated.contains(&alias) {
             return;
         }
-        let Some(mark) = self
-            .held
-            .get(alias)
-            .and_then(|set| set.asset(id))
-            .and_then(|found| found.mark.as_ref())
-        else {
+        let Some(found) = self.held.get(alias).and_then(|set| set.asset(id)) else {
+            return;
+        };
+        if let Some(badge) = &found.badge {
+            let drawn = badge.color.as_ref().map_or_else(
+                || "written in the theme's colors".to_owned(),
+                |color| {
+                    format!(
+                        "written on its color `{color}` in black or white, whichever reads on it"
+                    )
+                },
+            );
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-R062",
+                value.span,
+                format!(
+                    "`{name}` is a badge, {product} {drawn}, so it takes no `{key}`. Remove the `{key}`: only a drawing of a concept takes a color or a width of line.",
+                    product = badge.name,
+                ),
+            ));
+            return;
+        }
+        let Some(mark) = found.mark.as_ref() else {
             return;
         };
         self.diagnostics.push(Diagnostic::error(

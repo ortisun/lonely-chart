@@ -377,8 +377,10 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     owner with care for their licenses
     ([the brief](briefs/2026-12-12-the-owner-asks-for-a-thousand-icons-and-logos.md),
     [decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)).
-    Badges with the name and color of each product come next, then the logos whose license
-    allows them, then the other sets, the `ai` set first. The public catalog of sets and the kits that
+    The set `badges` names 3,537 products by a badge, the product's name on its brand color,
+    from the data of Simple Icons under CC0 and 60 products named without a color
+    ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
+    The logos whose license allows them come next, then the other sets, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
@@ -462,6 +464,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | The set `badges`, 3,537 products named by their name on their color ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The set `icons`, 1,430 technology icons of Tabler Icons under MIT ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). |
 | 2026-12-12 | The set `messaging` and the first product mark, drawn as its owner draws it ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Every change has its own branch and worktree, removed after the merge ([the brief](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |

@@ -3035,6 +3035,49 @@ error LCL-R061 at 12:70: `messaging.kafka` is a mark of The Apache Software Foun
 apart, draw it with a concept of the same set, such as `messaging.stream`, which takes the
 `stroke` it is given, and name the product in its `text`.
 
+### `LCL-R062` A badge is given a color or a width of line
+
+An appearance drawn by a badge writes a `stroke` or a `stroke-width`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 104](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/104-badge-recolored) |
+| **Since** | 2026-12-12 |
+
+**Why.** A badge, such as `badges.postgresql`, shows a product by its name on the product's
+brand color, with the name in white or black, whichever reads on that color; a badge without
+a color is drawn in the theme's colors
+([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
+The color says which product it is, and the ink is chosen against it, so the player takes no
+`stroke` or `stroke-width` from the appearance. One it would ignore would mislead the author,
+so the compiler refuses it, as it refuses them on a mark (`LCL-R061`). The message names the
+product and the color the badge is drawn on.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+imports:
+  - assets: lonely-chart/badges
+    version: 0.1.0
+views:
+  - id: board
+    kind: canvas
+    appearances:
+      - {id: db, asset: badges.postgresql, at: [100, 100], size: [240, 56], stroke: accent}
+```
+
+```text
+error LCL-R062 at 12:85: `badges.postgresql` is a badge, PostgreSQL written on its color `#4169E1` in black or white, whichever reads on it, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.
+```
+
+**What to do.** Remove the `stroke` or the `stroke-width`. To give the box a color that
+tells a state or a category apart, draw it with an icon, such as `icons.database`, which takes
+the `stroke` it is given, and name the product in its `text`.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -3878,6 +3921,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | `LCL-R062`, a `stroke` or a `stroke-width` on a badge ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `LCL-R061`, a `stroke` or a `stroke-width` on the mark of a product ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |

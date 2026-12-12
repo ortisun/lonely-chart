@@ -14,6 +14,7 @@ that the list leaves out.
 
 | Set | Version | What it holds |
 |---|---|---|
+| [`badges/`](badges/README.md) | 0.1.0 | 3,537 badges of products, each the product's name on its brand color, from the data of Simple Icons under CC0, with 60 products named without a color; no file, listed in [the badge catalog](../../docs/reference/badge-catalog.md) |
 | [`icons/`](icons/README.md) | 0.1.0 | 1,430 technology icons of Tabler Icons under MIT: computers and devices, development, databases, systems, version control, charts, electricity and logic, listed in [the icon catalog](../../docs/reference/icon-catalog.md) |
 | [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
 | [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
@@ -35,7 +36,10 @@ Every asset and every rule are listed in
 *   an SVG that holds anything but shapes, writes a color of its own, declares an entity or
     is larger than 16 KiB;
 *   a reference page that does not list the sets, their versions and their assets: the
-    reference of the asset sets, and the icon catalog for `icons`.
+    reference of the asset sets, the icon catalog for `icons` and the badge catalog for
+    `badges`;
+*   a badge without a name, with a name longer than 40 characters, with a file, or with a
+    color not written as `#` and six uppercase hexadecimal digits.
 
 ## Versions
 
@@ -50,7 +54,9 @@ The drawings of the project are dedicated to the public domain under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), so a story made from
 them owes no attribution. The icons of `icons/` are under the MIT license of Tabler Icons,
 whose text is in [`icons/LICENSE`](icons/LICENSE) and travels in every page the product
-builds; a story drawn with them owes no credit on its slides. A product mark, such as `messaging/kafka.svg`, is under its owner's
+builds; a story drawn with them owes no credit on its slides. The names and colors of
+`badges/` come from the data of Simple Icons, under CC0; a badge draws no logo, and its name
+stays its owner's trademark, shown only to refer to the product. A product mark, such as `messaging/kafka.svg`, is under its owner's
 license, named in its entry of the manifest, and remains its owner's trademark. It is drawn
 as its owner draws it, in the owner's color, never in the theme's
 ([decision record 38](../../docs/architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).

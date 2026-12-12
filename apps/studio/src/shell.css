@@ -618,7 +618,8 @@
 }
 
 .studio-drawer-hint,
-.studio-drawer-empty {
+.studio-drawer-empty,
+.studio-drawer-more {
   margin: 0;
   color: var(--lc-color-text-muted);
 }
@@ -674,6 +675,36 @@
 .studio-drawer-preview {
   width: var(--lc-size-control);
   height: var(--lc-size-control);
+}
+
+/* The badges of a set wrap as a line of text does, each as wide as its name, written at the
+   drawer's size so a long name reads as well as a short one (decision record 41). */
+.studio-drawer-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-drawer-pills .studio-drawer-tile {
+  width: auto;
+  min-height: var(--lc-size-target);
+  align-content: center;
+}
+
+.studio-drawer-pill {
+  padding: 0 var(--lc-space-2);
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: var(--lc-font-line-height-tight);
+  white-space: nowrap;
+}
+
+.studio-drawer-pill-edged {
+  border-color: var(--lc-color-text-default);
 }
 
 .studio-drawer-tile-title {

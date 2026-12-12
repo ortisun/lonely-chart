@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { OfferedSet, Plan } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 
-import { FREE_STEP, PLACED_SIDE, freePlace, placedSize, placement, searchAssets, viewOfScene } from "../src/drawer.ts";
+import { FREE_STEP, PLACED_SIDE, SAMPLE, freePlace, placedSize, placement, searchAssets, shownAssets, viewOfScene } from "../src/drawer.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
@@ -43,6 +43,7 @@ describe("the sets of the drawer", () => {
     const sets = setsFor(OSI);
     expect(sets.map((each) => [each.name, each.alias, each.imported, each.assets.length])).toEqual([
       ["lonely-chart/annotations", "annotations", false, 9],
+      ["lonely-chart/badges", "badges", false, 3537],
       ["lonely-chart/icons", "icons", false, 1430],
       ["lonely-chart/infrastructure", "infrastructure", false, 8],
       ["lonely-chart/messaging", "messaging", false, 8],
@@ -55,11 +56,11 @@ describe("the sets of the drawer", () => {
 
   test("a search finds by the beginning of a word of the title, identifier, tags or set", () => {
     const sets = setsFor(OSI);
-    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(1466);
+    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(5003);
     expect(searchAssets(sets, "data").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("cylinder");
     expect(searchAssets(sets, "ROUNDED call").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["callout-rounded"]);
     expect(searchAssets(sets, "infra").map((found) => found.set.name)).toContain("lonely-chart/infrastructure");
-    expect(searchAssets(sets, "zebra")).toEqual([]);
+    expect(searchAssets(sets, "qwxz")).toEqual([]);
   });
 
   test("offer the technology icons of Tabler under MIT, each found by its tags", () => {
@@ -78,6 +79,28 @@ describe("the sets of the drawer", () => {
     expect(searchAssets([icons], "version control").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("git-branch");
     // No icon of Tabler's category Brand is in the set: those are other companies' logos.
     expect(icons.assets.some((each) => each.id.startsWith("brand-"))).toBe(false);
+  });
+
+  test("offer a badge of a product, its name and its color, placed at the height of a label", () => {
+    const badges = named(setsFor(OSI), "lonely-chart/badges");
+    const postgres = badges.assets.find((each) => each.id === "postgresql");
+    expect(postgres?.badge).toEqual({ name: "PostgreSQL", color: "#4169E1" });
+    expect(postgres?.license).toBe("CC0-1.0");
+    expect(postgres?.drawing.paths).toEqual([]);
+    expect(postgres ? placedSize(postgres) : null).toEqual([182, 48]);
+    // A product the project names without a color, and a name found by its alias.
+    expect(badges.assets.find((each) => each.id === "aws")?.badge).toEqual({ name: "AWS" });
+    expect(searchAssets([badges], "amazon web").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("aws");
+  });
+
+  test("show the first drawings of a large set until a word is typed", () => {
+    const sets = setsFor(OSI);
+    const badges = named(sets, "lonely-chart/badges");
+    const all = { set: badges, assets: badges.assets };
+    expect(shownAssets(all, "")).toEqual({ shown: badges.assets.slice(0, SAMPLE), more: 3537 - SAMPLE });
+    expect(shownAssets(all, "post").more).toBe(0);
+    const shapes = named(sets, "lonely-chart/shapes");
+    expect(shownAssets({ set: shapes, assets: shapes.assets }, "").more).toBe(0);
   });
 
   test("offer the mark of a product with its owner and color, and a concept without", () => {

@@ -24,6 +24,7 @@ synonyms for them. The entries are in alphabetical order.
 | Asset drawer | The panel of the studio, opened by **Assets** in the top bar, that shows the drawings of the official asset sets, finds them by a word, and places one on the canvas with a press or a drag, writing the import, the box and its reveal in one step of undo ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)). |
 | Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
+| Badge | A product's name, bold, in the theme's typeface, on the product's brand color, in a box as round as it is high, with the name in white or black, whichever reads on that color, such as `badges.postgresql`. It shows a product whose logo carries no license the project allows, and draws no logo, so its use is nominative. A badge without a color is drawn in the theme's colors. It takes no `stroke` (`LCL-R062`) ([the badge catalog](badge-catalog.md), [decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
 | Autosave | The studio's write of the open document through `serve`, one second after the last edit, with the digest it last read, so a file changed on disk is never written over; while a change on disk meets text not yet saved, the person chooses whose text to keep ([the studio](studio.md#the-save-states)). |
 | Backdrop | The parts of a Mermaid file that no appearance of the document names: drawn from the first frame of the view so the diagram reads whole, out of reach of actions, and not counted by the didactic pass. A backdrop link is drawn once both its ends are ([Draw a view from a Mermaid file](../guide/language/draw-a-view-from-a-mermaid-file.md)). |
@@ -95,6 +96,7 @@ synonyms for them. The entries are in alphabetical order.
 | Mobject | An object of the animation engine, named as in Manim: points in space, a look, and objects inside it. A `VMobject` is a path of cubic Bézier curves with a fill and a stroke ([the animation engine](../architecture/animation-engine.md)). |
 | Model | The part of a document that says what exists: entities and relations. |
 | Namespace of LCL | `https://github.com/ortisun/lonely-chart/lcl/1.0`, the namespace of the root element `<lcl>` of a document in XML, whose last part is the version of the language; the data of a plugin is in `.../lcl/plugin/<name>` ([the XML spelling](xml.md#the-file)). |
+| Nominative use | Naming another's product with its name to refer to it, which trademark law allows without the owner's license, as long as it takes no more than it needs and suggests no endorsement. A badge is nominative use: it writes the name, not the logo ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | New thing | In the didactic pass, an entity or a relation of the model that a scene shows for the first time on every path to it. The relations of one label count once, and the entities of one component revealed in one action count once. A scene that shows more than seven gets `LCL-D004` ([design 20](../architecture/designs/20-the-didactic-pass.md)). |
 | Nudge | A move of what is selected on the studio's canvas by an arrow key: 1 scene unit, or 10 with Shift, each one step of undo ([the studio](studio.md#the-move)). |
 | Occurrence | One instance of a symbol inside a mathematical expression. |
@@ -168,6 +170,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Conversion, Namespace of LCL, Spelling, XSD; LCL, Canonical form and Syntax tree name both spellings. |
+| 2026-12-12 | "Badge" and "Nominative use", with the 3,537 badges of `lonely-chart/badges`. |
 | 2026-12-12 | "Icon", with the 1,430 technology icons of `lonely-chart/icons`. |
 | 2026-12-12 | "Product mark", "Plate" and "Clear space" ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Worktree. |

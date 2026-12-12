@@ -87,12 +87,16 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
     // The drawer shows every set and the button Assets is pressed only in its own state.
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
-    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(1466);
+    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(156);
     expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
-    // With the word database, the icon Database comes first, before those only tagged with it.
+    // With the word database, the badges named by it come first, Azure SQL Database among them,
+    // and among the icons the icon Database, before those only tagged with it.
     const searched = said("Asset drawer, searched");
     expect(searched).toContain('value="database"');
-    expect(/class="studio-drawer-tile-title">([^<]+)</.exec(searched)?.[1]).toBe("Database");
+    // A badge is its name on its color, written at the drawer's size.
+    expect(/class="studio-drawer-pill[^"]*"[^>]*>([^<]+)</.exec(searched)?.[1]).toBe("Azure SQL Database");
+    expect(searched).toContain('class="studio-drawer-pills"');
+    expect(/class="studio-drawer-tile-title">([^<]+)</.exec(searched.slice(searched.indexOf('aria-label="lonely-chart/icons"')))?.[1]).toBe("Database");
     expect(said("On the canvas")).toContain('aria-label="Assets"');
     expect(said("On the canvas")).not.toContain('id="studio-drawer"');
     // The selection outlines Transport, selects the text the compiler locates for it, and is said.

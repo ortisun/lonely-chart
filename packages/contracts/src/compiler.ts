@@ -468,6 +468,10 @@ export interface OfferedAsset {
    * The text a story that shows it must show, or `null`.
    */
   attribution: string | null;
+  /**
+   * For a badge, the name it shows and its color, or `null` for a drawing.
+   */
+  badge: OfferedBadge | null;
   drawing: OfferedDrawing;
   /**
    * Its identifier in the set; a document writes `<alias>.<id>`.
@@ -492,7 +496,25 @@ export interface OfferedAsset {
   title: string;
 }
 /**
- * Its drawing, the same as a plan carries.
+ * The form of [`lcl::assets::Badge`] in the answers of the compiler, under a name of its own
+ * for the reason [`OfferedDrawing`] gives.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "OfferedBadge".
+ */
+export interface OfferedBadge {
+  /**
+   * The product's brand color, `#` and six uppercase hexadecimal digits, or absent for a
+   * badge drawn in the theme's colors.
+   */
+  color: string | null;
+  /**
+   * The name the badge shows.
+   */
+  name: string;
+}
+/**
+ * Its drawing, the same as a plan carries; a badge's holds only its frame.
  */
 export interface OfferedDrawing {
   /**

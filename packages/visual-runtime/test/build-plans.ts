@@ -21,6 +21,7 @@ const DOCUMENTS: Record<string, string> = {
   evidence: "tests/fixtures/valid/96-evidence/document.lcl",
   "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl",
   "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl",
+  "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl",
 };
 
 declare module "vitest" {

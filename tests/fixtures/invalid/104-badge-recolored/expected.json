@@ -1,0 +1,37 @@
+{
+  "summary": "A badge is given the accent color of the theme, and another a width of line, which a badge does not take.",
+  "diagnostics": [
+    {
+      "code": "LCL-R062",
+      "message": "`badges.postgresql` is a badge, PostgreSQL written on its color `#4169E1` in black or white, whichever reads on it, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 91,
+          "line": 14
+        },
+        "start": {
+          "column": 85,
+          "line": 14
+        },
+        "text": "accent"
+      }
+    },
+    {
+      "code": "LCL-R062",
+      "message": "`badges.aws` is a badge, AWS written in the theme's colors, so it takes no `stroke-width`. Remove the `stroke-width`: only a drawing of a concept takes a color or a width of line.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 88,
+          "line": 15
+        },
+        "start": {
+          "column": 87,
+          "line": 15
+        },
+        "text": "4"
+      }
+    }
+  ]
+}

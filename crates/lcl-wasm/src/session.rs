@@ -191,7 +191,10 @@ pub struct OfferedAsset {
     /// for a drawing in the theme's color.
     #[schemars(with = "Option<OfferedMark>")]
     pub mark: Option<lcl::assets::Mark>,
-    /// Its drawing, the same as a plan carries.
+    /// For a badge, the name it shows and its color, or `null` for a drawing.
+    #[schemars(with = "Option<OfferedBadge>")]
+    pub badge: Option<lcl::assets::Badge>,
+    /// Its drawing, the same as a plan carries; a badge's holds only its frame.
     #[schemars(with = "OfferedDrawing")]
     pub drawing: lcl::assets::Drawing,
 }
@@ -221,6 +224,18 @@ pub struct OfferedMark {
     pub color: String,
     /// The address of the owner's rules for the mark, when it publishes them.
     pub guidelines: Option<String>,
+}
+
+/// The form of [`lcl::assets::Badge`] in the answers of the compiler, under a name of its own
+/// for the reason [`OfferedDrawing`] gives.
+#[derive(JsonSchema)]
+#[allow(dead_code)]
+pub struct OfferedBadge {
+    /// The name the badge shows.
+    pub name: String,
+    /// The product's brand color, `#` and six uppercase hexadecimal digits, or absent for a
+    /// badge drawn in the theme's colors.
+    pub color: Option<String>,
 }
 
 /// The form of [`lcl::assets::AssetPath`] in the answers of the compiler.
@@ -278,6 +293,7 @@ pub fn asset_sets(source: &str) -> String {
                         license: asset.license.clone(),
                         attribution: asset.attribution.clone(),
                         mark: asset.mark.clone(),
+                        badge: asset.badge.clone(),
                         drawing: asset.drawing.clone(),
                     })
                     .collect(),

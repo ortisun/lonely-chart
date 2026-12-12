@@ -147,7 +147,8 @@ The compiler checks how a record is written, never whether it still holds.
 The drawing of an asset set that an appearance places with `asset` in its `properties`. The
 player fits its paths into the box of the appearance, its proportions kept, and draws each
 in the appearance's `stroke` or the line color of the theme; the mark of a product, which
-gives `mark`, in its owner's color.
+gives `mark`, in its owner's color. A badge, which gives `badge`, has a drawing with a frame
+and no paths: the player draws the product's name on its color in that frame.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -160,11 +161,19 @@ gives `mark`, in its owner's color.
 | `mark.owner` | string, absent when the drawing is not a mark | For the mark of a product, the company or foundation that owns it. Example: `"The Apache Software Foundation"` |
 | `mark.color` | string | The color the player draws the mark in, `#` and six uppercase hexadecimal digits, whatever the theme or the appearance's `stroke`; on a plate of the theme's text color when it has less than 3:1 against the canvas ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). Example: `"#231F20"` |
 | `mark.guidelines` | string, absent when none | The address of the owner's rules for the mark |
-| `drawing.view_box` | array of four numbers | The `viewBox` of its file: x, y, width, height |
+| `badge.name` | string, absent when the asset is not a badge | For a badge, the product's name it shows. Example: `"PostgreSQL"` |
+| `badge.color` | string, absent when the product has none | The product's brand color the badge is filled with, `#` and six uppercase hexadecimal digits; the name is written in `#FFFFFF` or `#000000`, whichever reads on it, and a badge without a color is drawn in the theme's colors ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). Example: `"#4169E1"` |
+| `drawing.view_box` | array of four numbers | The `viewBox` of its file: x, y, width, height. For a badge, its frame: 40 high and wide enough for its name |
 | `drawing.stroke_width` | number | The width of its lines in the file, which the player keeps when the appearance writes no `stroke-width` |
 | `drawing.paths` | array of objects | Its paths in the order of the file, each `d`, path data of the absolute commands `M`, `L`, `C` and `Z` only, `filled` and `stroked`. The player refuses path data of another form |
 
-An example, the first path of the server of [fixture 60](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/60-asset-on-a-canvas):
+Two examples. A badge of [fixture 103](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/103-name-badges), as the compiler writes it:
+
+```json
+{"id": "badges.python", "set": "lonely-chart/badges", "version": "0.1.0", "title": "Python", "license": "CC0-1.0", "badge": {"name": "Python", "color": "#3776AB"}, "drawing": {"view_box": [0.0, 0.0, 104.0, 40.0], "stroke_width": 0.0, "paths": []}}
+```
+
+The first path of the server of [fixture 60](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/60-asset-on-a-canvas):
 
 ```json
 {"d": "M26.2 2 L74.5 2 C87.87 2 98.7 12.83 98.7 26.2 L98.7 93.8 C98.7 107.17 87.87 118 74.5 118 L26.2 118 C12.83 118 2 107.17 2 93.8 L2 26.2 C2 12.83 12.83 2 26.2 2 Z", "filled": false, "stroked": true}
@@ -296,6 +305,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | An asset gives the `badge` of a product, a name and a color drawn in the frame of a drawing without paths ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | An asset gives the `mark` of a product, which the player draws in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `assets`, the drawings of the asset sets the appearances place ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `source` of a step: the path of the action that wrote it. |

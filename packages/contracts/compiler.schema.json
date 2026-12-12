@@ -272,9 +272,20 @@
             "null"
           ]
         },
+        "badge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OfferedBadge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a badge, the name it shows and its color, or `null` for a drawing."
+        },
         "drawing": {
           "$ref": "#/$defs/OfferedDrawing",
-          "description": "Its drawing, the same as a plan carries."
+          "description": "Its drawing, the same as a plan carries; a badge's holds only its frame."
         },
         "id": {
           "description": "Its identifier in the set; a document writes `<alias>.<id>`.",
@@ -309,12 +320,34 @@
       },
       "required": [
         "attribution",
+        "badge",
         "drawing",
         "id",
         "license",
         "mark",
         "tags",
         "title"
+      ],
+      "type": "object"
+    },
+    "OfferedBadge": {
+      "description": "The form of [`lcl::assets::Badge`] in the answers of the compiler, under a name of its own\nfor the reason [`OfferedDrawing`] gives.",
+      "properties": {
+        "color": {
+          "description": "The product's brand color, `#` and six uppercase hexadecimal digits, or absent for a\nbadge drawn in the theme's colors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name the badge shows.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "color",
+        "name"
       ],
       "type": "object"
     },

@@ -9,8 +9,8 @@ summary: "Open the asset drawer, find a drawing by a word, place it with a press
 # Place an asset from the drawer
 
 The asset drawer opens over the left of the studio's canvas and shows the drawings of the
-official asset sets: shapes, marks that point and group, and infrastructure such as a server,
-a user or a lock. You find one by a word and place it with a press, at a free place near the
+official asset sets: shapes, marks that point and group, infrastructure such as a server,
+a user or a lock, technology icons, and the badges of 3,537 products. You find one by a word and place it with a press, at a free place near the
 middle of the view, or with a drag, where you let it go. The studio writes everything the
 document needs in one step of undo: the import of the set when the document does not import
 it yet, a box drawn by the asset, and its reveal at the end of the scene, so it shows on the
@@ -46,7 +46,12 @@ transaction of the editor's core, which the compiler checks before it is kept.
     first, and **Column insert left**, only tagged `database`, after every icon named by it.
 
     ![The asset drawer with the word database in its search: lonely-chart/icons 0.1.0 with Database first, then Database bolt, cancel, check, code, cog, dollar, down and edit.](../../assets/libraries/icons-drawer-search.jpg)
-3.  Press Escape, or **Close the assets**, to close it. The focus goes back to **Assets**.
+3.  Type a product's name, such as `postgres` or `apache`, to find its badge: the set
+    `lonely-chart/badges` comes first, with **PostgreSQL** on its blue and **Apache Kafka** on
+    its near-black.
+
+    ![The asset drawer in the dark theme with the word apache in its search: lonely-chart/badges 0.1.0 with Apache, Apache Airflow, Apache Ant, Apache Arrow and the other badges of Apache, each its name on its color, the dark ones outlined; the canvas beside it shows the badges of PostgreSQL and Apache Kafka.](../../assets/libraries/badges-drawer-search.jpg)
+4.  Press Escape, or **Close the assets**, to close it. The focus goes back to **Assets**.
 
 ![The studio with the asset drawer open over the left of the canvas: the title Assets with a close button, a search field with its focus, the line "Press a drawing to place it in the middle of the view, or drag it onto the canvas.", then lonely-chart/annotations 0.1.0 with nine marks and lonely-chart/infrastructure 0.1.0 with a server, a computer, a cloud, a user, a container, a cable, a queue and a lock, each drawn above its name; the OSI Model's seven layers on the canvas beside it](../../assets/studio/drawer-light.jpg)
 
@@ -57,6 +62,16 @@ with its clear space, on a plate of the theme's text color where the drawer's su
 hide it, as in the dark theme; pointing at it adds whose mark it is:
 `messaging.kafka, Apache-2.0, a mark of The Apache Software Foundation`
 ([decision record 38](../../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)).
+
+A badge is the product's name on its color, in white or black, whichever reads on it, written
+at the size of the drawer's text so a long name reads as well as a short one; the badges of a
+set wrap as a line of words does. A badge whose color the drawer's surface would hide is
+outlined, and pointing at one says `badges.postgresql, CC0-1.0, a badge`
+([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
+A set of more than 200 drawings shows only its first 60 until you type, and then the line
+"And 3,477 more. Type a name to find one.": the badges and the icons hold 4,967 drawings,
+which the drawer would take too long to draw at once. A word finds any of them. A badge is
+placed 48 pixels high and as wide as its name needs, so PostgreSQL is 182 by 48.
 
 ## Place a drawing with a press
 
@@ -121,7 +136,7 @@ and the import it added back together, and the file is again what it was.
 
 ## Limits
 
-*   **Only the official sets.** The drawer offers the three sets the compiler carries; a set
+*   **Only the official sets.** The drawer offers the sets the compiler carries; a set
     of your own is not read yet ([Place an asset on a canvas](../language/place-an-asset.md#limits)).
 *   **The drawer covers the left of the canvas.** Drop on the part of the canvas you see, or
     close the drawer to see the whole scene.
@@ -129,6 +144,8 @@ and the import it added back together, and the file is again what it was.
     lands near the middle of the view; zoom out to see it, or drag instead.
 *   **The reveal goes at the end of the scene.** Choose its moment in "In this scene" later
     ([Tell the story in the storyboard](tell-the-story-in-the-storyboard.md)).
+*   **A large set shows 60 drawings until a word is typed.** Scrolling does not bring the
+    others; type a word.
 *   **One drawing a placement.** Place several by pressing several times.
 
 ## What was measured
@@ -150,6 +167,7 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | The drawer shows the 3,537 badges of `lonely-chart/badges`, and the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The drawer shows the 1,430 icons of `lonely-chart/icons`, and finds a drawing by its name before its tags. |
 | 2026-12-12 | The drawer shows the set `messaging`, and a product mark in its owner's color, with its owner in the tooltip. |
 | 2026-12-12 | The image of both placements shows the inspector with **Asset** first and no shape or fill. |

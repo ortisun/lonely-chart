@@ -628,8 +628,8 @@ document while it is open.
 | **Assets** and **Close the assets** | The title, and a button that closes the drawer |
 | **Search** | Keeps the drawings that have a word of their title, identifier, tags or set beginning with each word typed, case aside; a screen reader hears how many match |
 | The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description |
-| A set | Its name and version, then its drawings in the order of its manifest |
-| A drawing | A button with the drawing in the text color and its title under it; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
+| A set | Its name and version, then its drawings in the order of its manifest. A set of more than 200 drawings shows its first 60 until a word is typed, then "And <n> more. Type a name to find one." |
+| A drawing | A button with the drawing in the text color and its title under it, or for a badge only the product's name on its color, in white or black, at the drawer's size, outlined where the drawer's surface would hide it, the badges of a set wrapping as words do; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license, with ", a badge" for a badge. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
 | "Reading the asset sets…" | Until the compiler answers |
 | "No asset matches “…”. Try a shorter word." | When nothing is found |
 
@@ -650,7 +650,8 @@ valid, and one step of undo:
     and stay inside the view; the middle when 24 rings find none. A drop puts the middle of
     the box where it was let go, in scene units.
 *   **The name** is the asset's identifier, or the first free one of `<id>-2`, `<id>-3`.
-*   **The size** keeps the proportions of the drawing's `viewBox`, its longer side 120.
+*   **The size** keeps the proportions of the drawing's `viewBox`, its longer side 120; a
+    badge is 48 high and as wide as its name needs, such as 182 by 48 for PostgreSQL.
 *   **The alias** is the one the document imports the set under, otherwise the last part of
     the set's name.
 *   **What is said:** "Placed `<title>` as `<name>` at `<x>`, `<y>`, and imported `<set>`.",
@@ -832,6 +833,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

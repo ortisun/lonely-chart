@@ -12,6 +12,7 @@ This page lists every asset set of the repository, with the keys of its manifest
 its files follow and each asset it holds. The list is complete: `make assets` compares the
 tables of this page with the manifests and fails when they differ. The 1,430 technology icons
 of `lonely-chart/icons` are listed on a page of their own, [the icon catalog](icon-catalog.md),
+and the 3,537 badges of `lonely-chart/badges` on another, [the badge catalog](badge-catalog.md),
 which the same check compares. How to add an asset is
 in [Add an asset to a set](../guide/libraries/add-an-asset.md), and why every asset carries
 a license is in [the monorepo, rule 2](../architecture/monorepo.md#the-rules).
@@ -30,7 +31,7 @@ the author ([Place an asset from the drawer](../guide/studio/place-an-asset-from
 | Where | Key | Value |
 |---|---|---|
 | An entry of `imports` | `assets` | The name of a set, such as `lonely-chart/shapes`, with `version`, matched as a library's is, and an optional `as` for another alias |
-| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`). On the mark of a product it takes no `stroke` or `stroke-width` either (`LCL-R061`) |
+| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`). On the mark of a product it takes no `stroke` or `stroke-width` either (`LCL-R061`), nor on a badge (`LCL-R062`) |
 
 The compiler reads the drawing into paths of the commands `M`, `L`, `C` and `Z`, which the
 plan carries once for each asset placed ([the plan](plan.md#an-asset)), and which the player
@@ -42,6 +43,11 @@ file of a set holds only shapes in `currentColor`: the reader of the compiler re
 other element, a color of its own, a transform and a reference, and a test reads every
 drawing of every set.
 
+A badge is the other exception, and has no file: the player draws the product's name, bold,
+in the theme's typeface, on the product's color, in a box as round as it is high, with the name
+in white or black, whichever reads on that color
+([lonely-chart/badges](#lonely-chartbadges-a-product-by-its-name)).
+
 ## A set
 
 A set is a folder of `libraries/assets/` with these files:
@@ -51,7 +57,7 @@ A set is a folder of `libraries/assets/` with these files:
 | `manifest.yaml` | The name, version and license of the set, and one entry for every file |
 | `README.md` | What the set is for and the history of its versions |
 | `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records |
-| `<id>.svg` | One asset, listed in the manifest |
+| `<id>.svg` | One asset, listed in the manifest. A set of `kind: badges` has none |
 
 Any other file in the folder is a problem of the check. The compiler holds every folder of
 `libraries/assets/`: its build script, `crates/lcl/build.rs`, lists them in the order of their
@@ -70,7 +76,8 @@ drawing the patch version, and a removed or renamed asset is a breaking change.
 | `set` | Text | Yes | `lonely-chart/<folder>`, the name of the folder after `lonely-chart/` |
 | `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version of the set |
 | `license` | SPDX identifier | Yes | The license of every asset that does not give its own. The project's own drawings are under `CC0-1.0` |
-| `assets` | List of entries | Yes | One entry for each file of the set |
+| `kind` | `drawings` or `badges` | No | What the set holds: drawings, one SVG file for each entry, when absent; or badges, entries without files ([the keys of a badge](#lonely-chartbadges-a-product-by-its-name)) |
+| `assets` | List of entries | Yes | One entry for each file of the set, or for each badge |
 
 ## The keys of an entry
 
@@ -125,6 +132,41 @@ assets:
     sha256: <the sum that shasum -a 256 cylinder.svg prints>
 ```
 
+## lonely-chart/badges: a product by its name
+
+A set of `kind: badges` holds badges, each a product's name on its brand color, and no file
+([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
+`lonely-chart/badges` is the only one; its 3,537 badges are listed in
+[the badge catalog](badge-catalog.md). Its manifest writes each entry on one line, as
+`tools/import_badges.py` writes it:
+
+```yaml
+set: lonely-chart/badges
+version: 0.1.0
+license: CC0-1.0
+kind: badges
+assets:
+  - {id: "postgresql", title: "PostgreSQL", color: "#4169E1", tags: [postgres]}
+  - {id: "aws", title: "AWS", tags: [amazon-web-services, cloud]}
+```
+
+| Key | Type | Required | What it is |
+|---|---|---|---|
+| `id` | Lowercase words joined by `-` | Yes | The name of the badge, unique in its set, such as `node-js` for Node.js |
+| `title` | Text of at most 40 characters | Yes | The name the badge shows, which a screen reader says too |
+| `color` | `#` and six uppercase hexadecimal digits | No | The product's brand color. A badge without one is drawn in the theme's colors |
+| `tags` | List of lowercase words | No | Other names the drawer finds it by, such as `postgres` |
+
+The compiler gives a badge a frame 40 units high and wide enough for its name, at about 0.6 of
+half the height for each character and 0.4 of the height on each side, and no paths: the plan
+carries `badge`, with the name and the color ([the plan](plan.md#an-asset)). The player fits
+the frame into the box with its proportions kept. It writes the name at half the height, or
+smaller when it is long, in `#FFFFFF` or `#000000`, whichever has the more contrast with the
+color: one of the two has 4.58:1 or more against any color. It outlines the badge in the
+theme's line when the color has less than 3:1 against the canvas, and draws a badge without a
+color as a box of the theme. The names are trademarks of their owners; a story shows them to
+refer to the products, and is not endorsed by those owners.
+
 ## What an SVG of a set holds
 
 An asset is drawn by whoever places it, so it holds shapes and nothing that can run, reach
@@ -176,16 +218,23 @@ file it is in, and ends with 1 when there is one:
 | This page has an asset too many | ``assets.md: the set `lonely-chart/shapes` has a row for `cube: Cube: cube`, which its manifest does not have.`` |
 | This page names another version | `assets.md: the sets are ['lonely-chart/shapes 0.2.0'], while the manifests give ['lonely-chart/shapes 0.1.0'].` |
 | A set in two pages | ``icon-catalog.md: the set `lonely-chart/icons 0.1.0` has a second section.`` |
+| A set of an unknown kind | ``badges/manifest.yaml: `kind` is `logos`; a set holds drawings and badges.`` |
+| A badge with a file | ``badges/manifest.yaml: badge `x`: the key `file` is not part of a badge. The keys are id, title, color and tags; a badge has no file.`` |
+| A badge without a name | ``badges/manifest.yaml: badge `x`: the title, the name the badge shows, is missing or empty.`` |
+| A name too long for a badge | ``badges/manifest.yaml: badge `x`: the name has 41 characters; a badge shows at most 40.`` |
+| A badge's color written another way | ``badges/manifest.yaml: badge `x`: `color` is `#4169e1`; it is written as `#` and six uppercase hexadecimal digits, such as `#4169E1`.`` |
 
 Each line of this table is a test of `tools/test_check_content.py`. A set with no problem
 gives:
 
 ```text
-Checked 5 asset sets with 1466 assets: no problems.
+Checked 6 asset sets with 5003 assets: no problems.
 ```
 
-`make assets` gives `--reference` once for each page that lists sets, this one and the icon
-catalog, and reads them together: each set has its section in one of them.
+`make assets` gives `--reference` once for each page that lists sets, this one, the icon
+catalog and the badge catalog, and reads them together: each set has its section in one of
+them. A row of a set of badges gives the color in code, or `none`, where a row of drawings
+gives the tags.
 
 ## The importer of Excalidraw libraries
 
@@ -286,8 +335,38 @@ Wrote lonely-chart/icons: 1430 icons, and their rows in docs/reference/icon-cata
 Its tests, in `tools/test_import_tabler_icons.py`, build a package of three icons, one of them
 in the category Brand, and check the set it writes with `make assets`.
 
+## The importer of badges
+
+`tools/import_badges.py` writes `lonely-chart/badges` from the package `simple-icons` that npm
+serves:
+
+```bash
+uv run --with ruamel.yaml python tools/import_badges.py <package folder> --version 16.40.0
+```
+
+It reads only the `title`, `slug`, `hex` and aliases of each entry of
+`data/simple-icons.json`, which the package publishes under CC0 1.0, and no drawing. The
+identifier is the title in lowercase ASCII words joined by `-`, with `+` read as `plus`, `#`
+as `sharp`, `&` as `and`, a leading `.` as `dot` and a leading digit spelled; the second of
+two products of one name takes the words of Simple Icons' slug. The tags are the names the
+entry is also known by. It then adds the 60 products of its list `ADDED`, which Simple Icons
+does not hold, without a color, and refuses a product of that list that Simple Icons holds
+again. It writes the whole folder and the rows of [the badge catalog](badge-catalog.md)
+between its two markers; it refuses a package of another version or license, and an
+identifier taken twice, and then writes nothing:
+
+```text
+Wrote lonely-chart/badges: 3537 badges.
+```
+
+Its tests, in `tools/test_import_badges.py`, build a package of five entries, two of them of
+one name and one with a quote in its name, and check the set it writes with `make assets`.
+
 ## The sets
 
+`badges` holds 3,537 badges, the names and brand colors of 3,477 products from the data of
+[Simple Icons](https://simpleicons.org) 16.40.0 under CC0 1.0 and 60 named by the project
+without a color, listed in [the badge catalog](badge-catalog.md).
 `icons` holds 1,430 technology icons of [Tabler Icons](https://tabler.io/icons) 3.57.0 under
 the MIT license, listed in [the icon catalog](icon-catalog.md).
 `shapes` and `annotations` are drawn for the project by hand. `infrastructure` is imported
@@ -384,6 +463,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `lonely-chart/badges` 0.1.0, 3,537 badges of products, listed in [the badge catalog](badge-catalog.md), with the key `kind` of a manifest, the keys of a badge, their problems, the importer of badges and `LCL-R062` ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
 | 2026-12-12 | `lonely-chart/messaging` 0.1.0 with the logo of Apache Kafka, the keys `owner`, `color` and `guidelines` of a product mark, and the rule that a mark is drawn in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The studio's asset drawer offers the sets. |

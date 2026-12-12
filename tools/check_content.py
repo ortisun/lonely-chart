@@ -5,16 +5,19 @@ the manifest lists, and a ``LICENSE`` when an asset's license asks for its text 
 it. The check fails for a file without an entry, an entry without a file, a checksum that
 differs, a license outside the policy of decision record 9, a set under MIT, Apache 2.0 or
 another such license without its ``LICENSE``, a key it does not know, and an SVG that could run
-code, reach the network or ignore the theme. With ``--reference``, given once for each page, it
+code, reach the network or ignore the theme. A set of ``kind: badges`` holds no files: each
+entry is a product's name and, when it has one, its brand color, which the renderer draws as a
+badge (decision record 41). With ``--reference``, given once for each page, it
 also compares the sets with the tables of ``docs/reference/assets.md`` and
-``docs/reference/icon-catalog.md``, where every set has its section.
+``docs/reference/icon-catalog.md`` and ``docs/reference/badge-catalog.md``, where every set
+has its section.
 
 It needs ruamel.yaml, which ``make content`` provides, and ends with 1 when a set breaks a
 rule.
 
     uv run --with ruamel.yaml python tools/check_content.py
     uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md \\
-        --reference docs/reference/icon-catalog.md
+        --reference docs/reference/icon-catalog.md --reference docs/reference/badge-catalog.md
 """
 
 from __future__ import annotations
@@ -49,6 +52,11 @@ LARGEST = 16 * 1024
 SUFFIXES = (".svg",)
 
 SET_KEYS = ("set", "version", "license", "assets")
+# A set may say what kind of asset it holds: drawings, the default, or badges, each a product's
+# name on its color, with no file (decision record 41).
+OPTIONAL_SET_KEYS = ("kind",)
+KINDS = ("drawings", "badges")
+BADGE_KEYS = ("id", "title", "color", "tags")
 ASSET_KEYS = ("id", "file", "title", "tags", "sha256", "license", "source", "author",
               "attribution", "trademark", "owner", "color", "guidelines")
 # A product mark is drawn as its owner draws it (decision record 38): in its owner's color,
@@ -162,6 +170,41 @@ def check_mark(item: dict, label: str, problems: list[str]) -> None:
         problems.append(f"{label}: `guidelines` is the https address of the owner's rules.")
 
 
+def check_badge(item: object, where: str, problems: list[str]) -> str | None:
+    """Check one entry of a set of badges: an id, the product's name, and its color if any."""
+    if not isinstance(item, dict):
+        problems.append(f"{where}: a badge is a mapping of keys, not `{item}`.")
+        return None
+    name = item.get("id")
+    label = f"{where}: badge `{name}`"
+    for key in item:
+        if key not in BADGE_KEYS:
+            problems.append(
+                f"{label}: the key `{key}` is not part of a badge. The keys are "
+                f"{words(BADGE_KEYS)}; a badge has no file."
+            )
+    if not isinstance(name, str) or not IDENTIFIER.match(name):
+        problems.append(f"{label}: the id is not lowercase words joined by `-`.")
+    title = item.get("title")
+    if not isinstance(title, str) or not title.strip():
+        problems.append(f"{label}: the title, the name the badge shows, is missing or empty.")
+    elif len(title) > 40:
+        problems.append(f"{label}: the name has {len(title)} characters; a badge shows at most 40.")
+    color = item.get("color")
+    if "color" in item and (not isinstance(color, str) or not MARK_COLOR.match(color)):
+        problems.append(
+            f"{label}: `color` is `{color}`; it is written as `#` and six uppercase "
+            "hexadecimal digits, such as `#4169E1`."
+        )
+    tags = item.get("tags")
+    if "tags" in item and (
+        not isinstance(tags, list) or not tags
+        or not all(isinstance(tag, str) and TAG.match(tag) for tag in tags)
+    ):
+        problems.append(f"{label}: `tags` is a list of lowercase words, at least one.")
+    return name if isinstance(name, str) else None
+
+
 def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
                 where: str, problems: list[str]) -> str | None:
     """Check one entry and its file. Returns the id, or None when the entry has none."""
@@ -246,11 +289,14 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     if not isinstance(manifest, dict):
         return [f"{where}: the manifest is a mapping with the keys {words(SET_KEYS)}."]
     for key in manifest:
-        if key not in SET_KEYS:
+        if key not in SET_KEYS + OPTIONAL_SET_KEYS:
             problems.append(
                 f"{where}: the key `{key}` is not part of a manifest. The keys are "
-                f"{words(SET_KEYS)}."
+                f"{words(SET_KEYS + OPTIONAL_SET_KEYS)}."
             )
+    kind = manifest.get("kind", "drawings")
+    if kind not in KINDS:
+        problems.append(f"{where}: `kind` is `{kind}`; a set holds {words(KINDS)}.")
     for key in SET_KEYS:
         if key not in manifest:
             problems.append(f"{where}: the key `{key}` is missing.")
@@ -277,7 +323,10 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     seen: set[str] = set()
     listed: set[str] = set()
     for item in assets:
-        name = check_asset(item, folder, allowed, set_license, where, problems)
+        if kind == "badges":
+            name = check_badge(item, where, problems)
+        else:
+            name = check_asset(item, folder, allowed, set_license, where, problems)
         if name in seen:
             problems.append(f"{where}: the id `{name}` is used by two assets.")
         if name is not None:
@@ -342,8 +391,11 @@ def check_reference(pages: Path | list[Path], root: Path) -> list[str]:
         return [*problems, f"{page.name}: the sets are {written}, while the manifests give {expected}."]
     for heading in written:
         name = heading.split(" ")[0]
+        # A badge's row gives its color, or `none`, where a drawing's gives its tags.
+        badges = sets[name].get("kind") == "badges"
         rows = [
-            f"{item.get('id')}: {item.get('title')}: {', '.join(item.get('tags', []))}"
+            f"{item.get('id')}: {item.get('title')}: "
+            + ((f"`{item['color']}`" if item.get("color") else "none") if badges else ", ".join(item.get("tags", [])))
             for item in sets[name].get("assets", [])
             if isinstance(item, dict)
         ]

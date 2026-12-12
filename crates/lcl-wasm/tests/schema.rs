@@ -50,4 +50,8 @@ fn the_offered_drawing_has_the_form_of_the_plans() {
         properties(&plan, "Mark"),
         properties(&answers, "OfferedMark")
     );
+    assert_eq!(
+        properties(&plan, "Badge"),
+        properties(&answers, "OfferedBadge")
+    );
 }

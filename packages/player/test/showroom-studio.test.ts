@@ -144,14 +144,14 @@ describe("the shell of the studio in the showroom", () => {
     // "Asset drawer" opens the drawer over the left of the canvas, with every drawing of the three sets, in both themes.
     for (const theme of ["lc-light", "lc-dark"]) {
       const drawer = tile.querySelector(`tbody tr:nth-child(20) td.${theme} #studio-drawer`);
-      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(1466);
+      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(156);
       expect(drawer?.querySelector(".studio-drawer-tile path")).not.toBeNull();
     }
     expect(tile.querySelector("tbody tr:nth-child(19) #studio-drawer")).toBeNull();
-    // "Asset drawer, searched" shows the word database, and the icon Database first.
+    // "Asset drawer, searched" shows the word database, and the icon Database first of the icons.
     const searched = tile.querySelector("tbody tr:nth-child(21) td.lc-light #studio-drawer");
     expect(searched?.querySelector("input")?.getAttribute("value")).toBe("database");
-    expect(searched?.querySelector(".studio-drawer-tile-title")?.textContent).toBe("Database");
+    expect(searched?.querySelector('[aria-label="lonely-chart/icons"] .studio-drawer-tile-title')?.textContent).toBe("Database");
   }, 20_000);
 });
 
