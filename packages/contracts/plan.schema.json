@@ -448,6 +448,13 @@
             "$ref": "#/$defs/Step"
           }
         },
+        "title": {
+          "description": "What a viewer reads as the scene's name, when it names one. The player names a scene\nwithout a title after its identifier.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "view": {
           "description": "The view the scene starts in: the one it names, otherwise the one every path into it\nleaves it in, when they agree.",
           "type": [

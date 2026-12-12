@@ -120,6 +120,7 @@ stories:
         statement: Say which OSI layers each TCP/IP layer covers, and which of the two models runs on the Internet.
     scenes:
       - id: seven-layers
+        title: Seven layers
         view: stack
         covers: [name-the-layers]
         actions:
@@ -134,6 +135,7 @@ stories:
           - wait: 1s
 
       - id: two-hosts
+        title: Two hosts
         covers: [name-the-layers]
         actions:
           # Each layer moves from the middle of the stack to the sender's side.
@@ -144,6 +146,7 @@ stories:
           - reveal: cable
 
       - id: down-the-sender
+        title: Down the sender
         covers: [follow-encapsulation]
         actions:
           # The message is in every spotlight: it is what the scene follows.
@@ -171,6 +174,7 @@ stories:
               - spotlight: [physical, message]
 
       - id: across-the-cable
+        title: Across the cable
         covers: [follow-encapsulation]
         actions:
           - spotlight: [cable, message]
@@ -185,6 +189,7 @@ stories:
           - move: {target: message, to: [820, 820], duration: 400ms}
 
       - id: up-the-receiver
+        title: Up the receiver
         covers: [follow-encapsulation]
         actions:
           # Each layer reads and removes the header its peer on the sender added.
@@ -206,6 +211,7 @@ stories:
               - spotlight: [hosts/receiver-application, message]
 
       - id: what-tcp-ip-implements
+        title: What TCP/IP implements
         covers: [map-to-tcp-ip]
         actions:
           # The layers move from the sender's stack to the left column; the message and the

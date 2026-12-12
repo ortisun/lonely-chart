@@ -1,0 +1,36 @@
+lcl: 1.0
+document:
+  id: scene-title
+  title: A scene with a title, a scene without, and a title that stays text
+  language: en
+
+model:
+  entities:
+    - {id: transport, title: Transport}
+    - {id: network, title: Network}
+
+views:
+  - id: stack
+    kind: canvas
+    appearances:
+      - {entity: transport, shape: rectangle, at: [100, 100], size: [300, 80]}
+      - {entity: network, shape: rectangle, at: [100, 200], size: [300, 80]}
+
+stories:
+  - id: main
+    scenes:
+      # The title is what a viewer reads, written as the author spells it.
+      - id: what-tcp-ip-implements
+        title: What TCP/IP implements
+        view: stack
+        actions:
+          - reveal: transport
+      # Without a title, the player names the scene after its identifier.
+      - id: the-network
+        actions:
+          - reveal: network
+      # A title is text, so a word that YAML 1.1 reads as false stays a word.
+      - id: last
+        title: no
+        actions:
+          - spotlight: network

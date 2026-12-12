@@ -9,6 +9,7 @@ import {
   frameAt,
   outlineAt,
   pathTo,
+  sceneTitle,
   stateAt,
 } from "../src/index.ts";
 
@@ -32,6 +33,25 @@ const at = (scene: string, timeMs: number) => {
   if (!path) throw new Error(`no path to ${scene}`);
   return { story, path, timeMs };
 };
+
+describe("the name of a scene", () => {
+  const titled = load("scene-title").story("main");
+
+  test("is its title as written, which the plan carries", () => {
+    expect(titled.scenes.map((scene) => scene.title)).toEqual(["What TCP/IP implements", null, "no"]);
+    expect(sceneTitle(titled.scenes[0]!)).toBe("What TCP/IP implements");
+    // A title is text: a word that YAML 1.1 reads as false stays a word.
+    expect(sceneTitle(titled.scenes[2]!)).toBe("no");
+  });
+
+  test("is its identifier as words when it has no title", () => {
+    expect(sceneTitle(titled.scenes[1]!)).toBe("The network");
+  });
+
+  test("is what the outline announces", () => {
+    expect(outlineAt(osi, at("what-tcp-ip-implements", 0)).scene).toBe("What TCP/IP implements");
+  });
+});
 
 describe("easing", () => {
   test("follows the CSS curves", () => {

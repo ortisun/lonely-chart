@@ -62,7 +62,7 @@ describe("the player", () => {
       "Down the sender",
       "Across the cable",
       "Up the receiver",
-      "What tcp ip implements",
+      "What TCP/IP implements",
     ]);
     expect(scenes()[0]?.getAttribute("aria-current")).toBe("step");
     expect(player.current).toMatchObject({ path: ["seven-layers"], timeMs: 0, playing: false });

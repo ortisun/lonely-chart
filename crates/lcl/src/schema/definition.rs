@@ -302,6 +302,7 @@ pub static SCENE: ObjectSchema = ObjectSchema {
     name: "scene",
     fields: &[
         required("id", Type::Identifier),
+        optional("title", Type::Text),
         optional("view", Type::Reference),
         optional("covers", Type::List(&Type::Reference)),
         optional("actions", Type::List(&Type::Action)),
