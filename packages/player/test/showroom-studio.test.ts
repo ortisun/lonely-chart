@@ -129,6 +129,9 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-card[aria-selected='true']")?.getAttribute("data-card")).toBe("down-the-sender");
     expect(tile.querySelector("tbody tr:nth-child(11) td.lc-light .studio-inspector-title")?.textContent).toBe("The message");
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
+    // A state with a scene offers Add a box in the top bar and Add a scene in the storyboard.
+    expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-top")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toContain("Add a box");
+    expect(tile.querySelector("tbody tr:nth-child(5) td.lc-dark .studio-storyboard-head")?.textContent).toContain("Add a scene");
     // "Asset drawer" opens the drawer over the left of the canvas, with every drawing of the three sets, in both themes.
     for (const theme of ["lc-light", "lc-dark"]) {
       const drawer = tile.querySelector(`tbody tr:nth-child(20) td.${theme} #studio-drawer`);

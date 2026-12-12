@@ -325,10 +325,10 @@ each document when its page is asked for, and serves the studio it carries.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart serve [--port <port>] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request. A bundle is answered with the advice to unpack it, and the status 2 |
+| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request. A folder with no document yet is served too, so that the studio's home page starts one in it. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
-| **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
-| **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
+| **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path that cannot be served or a port that cannot be used, to the standard error |
+| **Exit status** | `2` when the path does not exist, or is a file that is not a document, or the port cannot be used. Otherwise the server runs until Control-C stops it |
 | **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio since 2026-12-12 ([design 10](../architecture/designs/10-the-studio.md), decision 8) |
 
@@ -422,6 +422,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` serves a folder with no document yet, which it refused, so that the studio's home page starts the first story in it ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` prints the address of the studio's home page, lists the documents for it at `/<secret>/api/documents/`, links its list to it, and makes a new document only where no file appeared meanwhile ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system and marks `test-backed` the records whose test passed ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer, keeping its identifiers and what the author's documents name ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

@@ -97,7 +97,10 @@ impl Session {
 
 /// Serve the documents of `path` until the process is stopped.
 pub fn serve(path: &Path, port: u16) -> ExitCode {
-    if let Err(status) = crate::documents_or_status(path) {
+    // A folder is served even with no document yet: the studio's home page starts one there.
+    if !path.is_dir()
+        && let Err(status) = crate::documents_or_status(path)
+    {
         return status;
     }
     let server = match tiny_http::Server::http(("127.0.0.1", port)) {

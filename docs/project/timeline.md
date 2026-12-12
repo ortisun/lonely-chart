@@ -123,6 +123,7 @@ enters it when the tool is run.
 *   **Decided.** [0034: An author's document reads a generated layer and overrides it by identifier](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)
 *   **Decided.** [0035: A document places an asset of an imported set](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)
 *   **Decided.** [0036: A repository's code runs only inside the sandbox of the operating system](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)
+*   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)
 *   **Measured.** [Align and distribute on the canvas](../verification/2026-12-12-align-and-distribute-on-the-canvas.md)
