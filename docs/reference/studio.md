@@ -183,6 +183,7 @@ in the status line:
 | A connector is in it | "A connector follows the boxes it joins. Move one of them." |
 | A node of a view of another kind, such as `mermaid` | "A view of kind mermaid places its parts from its source. Change the source to move them." |
 | A node a `move` of it goes on moving at the moment shown | "It is moving at this moment. Choose the moment after its move to change where it goes." |
+| A node a `move` places that no text of this file wrote, such as a step of a generated layer, whose `source` is null | "A move of this scene places it, and that move is not written in this file. Change it where it is written." |
 | A node a `move` of several targets, or of its group, places | "A move of this scene takes it with other things. Change the `to` of that move in the code.", naming "the scene <title>" for an earlier scene |
 | A node whose `at` is an expression | "Its place is an expression, which the studio does not solve from a drag yet. Change it in the code." |
 | A node drawn by no appearance, such as an inner part of a Mermaid drawing | "This part is drawn by no appearance of the document, so it has no place to change." |
@@ -441,6 +442,29 @@ moment writes nothing. Another scene opens at its end, and a selection hides the
 while the canvas keeps its moment. A `wait` has no row, being time, and a step that no text
 wrote has none either.
 
+Under the list, or alone with one box selected, a group named "Add an action" says where a
+new action goes, "New actions go after <action>." or "New actions go at the end of the
+scene.", and holds one button an action:
+
+| Selected | Button | The item added to `actions` | Offered when |
+|---|---|---|---|
+| Nothing | Wait 1 second | `wait: 1s` | Always |
+| Nothing | Zoom out to the whole view | `zoom: {}` | Always |
+| One box | Show it | `reveal: <name>` | The box is not seen at the moment shown |
+| One box | Hide it | `hide: <name>` | The box is seen at the moment shown |
+| One box | Put it in the spotlight | `spotlight: <name>` | Always |
+| One box | Move it | `move: {target: <name>, to: [x, y]}`, where it stands | A drag could move it (see [the move](#the-move)) |
+| One box | Change its state | `set-state: {target: <name>, state: <next>}` | Its entity has a component of two states or more; the next state wraps around |
+| One box | Zoom to it | `zoom: {target: <name>}` | Always |
+
+`<name>` is the entity of the appearance, or its `id`. The box must be of the view on
+screen at that moment, and not a connector. The action is one `add` of origin `inspector`
+at `stories/<story>/scenes/<scene>/actions`, at the position after the item that holds the
+moment chosen, or at the end; the edit is refused, with "Not added:" and the compiler's
+reason, when it would add an error. Once added, the status line says "Added <action>." (for
+Move it, followed by "Drag it to where the move takes it."), the moment shown becomes the
+new action, except for a wait, and the code selects its text.
+
 Each part shows its [basic keys](glossary.md) first; the others wait under **Advanced**,
 folded. Each key is a field of the kind its type takes:
 
@@ -587,9 +611,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   Align and distribute have keys only until the command palette shows them.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
     field. It does not name the action that placed a box ("Position set by Move in ..."),
-    does not lock a value written as an expression, and its "In this scene" lists the actions
-    of the scene without adding, removing or changing one, and offers no action for a
-    selected box: those come next (design 10, decisions 14, 15 and 21).
+    does not lock a value written as an expression, and its "In this scene" adds actions
+    without removing or changing one, offers nothing for several boxes, and has no "Add a
+    choice" yet (design 10, decisions 15, 20 and 21).
 *   The storyboard shows the scenes in the order they are written; the scenes of a choice do
     not yet sit in a lane of their own (design 10, decision 20). A card moves by the
     keyboard only, and the storyboard adds, removes and renames no scene.
@@ -616,6 +640,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "In this scene" adds an action at the moment shown, for the scene or the box selected ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a node a `move` places changes that move's `to`, at the moment shown; the note and "Show the move" in the inspector ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The inspector's "In this scene": the actions of the scene, and the moment after the one chosen on the canvas ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | The storyboard: the cards of a story, the scene chosen for the canvas, the move of a scene by the keyboard, its place kept; a scene's empty **View** says the view it starts in ([the note](../verification/2026-12-12-the-storyboard.md)). |

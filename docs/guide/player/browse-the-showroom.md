@@ -268,6 +268,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The inspector of every state with a document offers the actions "In this scene" adds. |
 | 2026-12-12 | The shell shows "Moved by its move", in eighteen states. |
 | 2026-12-12 | The shell shows "In this scene", in seventeen states with "A moment of the scene". |
 | 2026-12-12 | The section Repositories shows two stories whose claims cite evidence; the page has eleven sections. The screenshot of the top is from before it. |

@@ -17,7 +17,8 @@ import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
-import { Inspector } from "./inspector-panel.tsx";
+import { Inspector, type SceneAdding } from "./inspector-panel.tsx";
+import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -251,9 +252,18 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
         onCommit={async () => null}
         advancedOpen={advancedOpen}
         moments={plan && selection.length === 0 ? { moments: momentsOf(plan, place), current: moment, onChoose: () => {} } : null}
+        adding={plan && place ? addingOf(plan, place, selection, moment) : null}
       />
     ),
   };
+}
+
+/** What "In this scene" offers to add in a state: for the one box selected, or for the scene. */
+function addingOf(plan: Plan, place: ScenePlace, selection: readonly string[], moment: string | null): SceneAdding | null {
+  const shown = momentsOf(plan, place).find((each) => each.source === moment) ?? null;
+  const [only] = selection;
+  const offered = selection.length === 0 ? sceneActions() : selection.length === 1 && only ? offeredFor(plan, place, only, shown?.endMs ?? null) : null;
+  return offered ? { where: insertionAt(place, shown?.source ?? null, shown?.label ?? null).where, offered: offered.map((each) => ({ label: each.label, run: () => {} })) } : null;
 }
 
 /** The action of the state "A moment of the scene": the reveal of Transport, the fifth of the first scene. */

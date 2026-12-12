@@ -3,7 +3,7 @@ title: "Tell the story in the storyboard"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Read the scenes of a story as cards, choose the scene the canvas shows and the moment after one of its actions, move a scene with the keyboard, and see where the problems are."
+summary: "Read the scenes of a story as cards, choose the scene and the moment the canvas shows, add an action there, move a scene with the keyboard, and see where the problems are."
 ---
 
 # Tell the story in the storyboard
@@ -13,8 +13,9 @@ cards, in the order the story plays them. A card says the scene's number, its na
 view, how many steps it shows, how long it lasts and how many problems it has. You choose a
 card to see its scene on the canvas and in the inspector, and you move a card with the
 keyboard to change the order of the story, as one step of undo. Inside a scene, the
-inspector's **In this scene** lists its actions, and the canvas shows the moment after the
-one you choose. This page walks the OSI Model's six scenes, steps through the actions of one,
+inspector's **In this scene** lists its actions, the canvas shows the moment after the one
+you choose, and buttons add an action at that moment, for the scene or for the box selected.
+This page walks the OSI Model's six scenes, steps through the actions of one, adds an action,
 moves a scene, and lists what can go wrong. It starts where
 [Open a document in the studio](open-a-document-in-the-studio.md) ends: `serve` running and
 the OSI Model open.
@@ -64,12 +65,50 @@ chosen at first. A `wait` is time, not an action, so it has no row.
 2.  **Press the arrow down.** The next action is chosen, Reveal Presentation, and the canvas
     follows. The arrow up goes back, Home goes to the first action and End to the end of
     the scene.
-3.  **Choose another card.** The new scene opens at its end. Selecting a box hides **In this
-    scene**, and the canvas stays at the moment chosen.
+3.  **Choose another card.** The new scene opens at its end. Selecting a box replaces the
+    list with the actions for that box (see the next section), and the canvas stays at the
+    moment chosen.
 
 Choosing a moment writes nothing: it is where the studio looks, like the zoom.
 
 ![The studio with Reveal Application chosen under In this scene: the canvas shows only the title and 7 Application, the code selects the line of that reveal, and the inspector lists the eight reveals of Seven layers with their times](../../assets/studio/moment-light.jpg)
+
+## Add an action at the moment shown
+
+Under the list, **In this scene** says where a new action goes, "New actions go after
+Reveal Application." or "New actions go at the end of the scene.", and offers buttons. Each
+button adds one item to the scene's `actions`, after the item that holds the moment chosen
+(a `together` group counts as one item), as one step of undo; the canvas then shows the
+moment after the new action and the code selects its text.
+
+| Selected | The buttons | What each adds |
+|---|---|---|
+| Nothing | Wait 1 second, Zoom out to the whole view | `wait: 1s`, `zoom: {}` |
+| One box of the view on screen | Show it or Hide it, Put it in the spotlight, Move it, Change its state, Zoom to it | `reveal: <box>` when the box is not seen at that moment, otherwise `hide: <box>`; `spotlight: <box>`; `move: {target: <box>, to: [x, y]}` ending where the box stands; `set-state: {target: <box>, state: <next>}`, the state after the one it has then; `zoom: {target: <box>}` |
+
+Move it is offered when a drag could move the box, and Change its state when its entity has
+a component with two states or more. The box is named as the text names it: its entity, or
+the `id` of its appearance.
+
+1.  **Click the card Down the sender**, then the row **Move The message to 560, 270**.
+2.  **Click the message.** **In this scene** says "New actions go after Move The message to
+    560, 270." and offers Hide it, Put it in the spotlight, Move it, Change its state and Zoom
+    to it.
+3.  **Click Move it.** The status line says "Added Move The message to 560, 270. Drag it to
+    where the move takes it.", and the code gains, after the first move:
+
+    ```yaml
+    - move: {target: message, to: [560, 270]}
+    ```
+
+4.  **Drag the message 80 pixels to the right.** The new move is the one that places it at
+    the moment shown, so the drag changes its `to`: `to: [860, 270]`
+    ([Drag a box that a move places](select-and-move-on-the-canvas.md#drag-a-box-that-a-move-places)).
+    Play shows the message go down to the Presentation layer, then slide right.
+
+Two steps of undo take back the drag and the move.
+
+![The studio after Move it and a drag: the code selects the added move with to: [860, 270] after the first move of the message, and the inspector's In this scene offers Hide it, Put it in the spotlight, Move it, Change its state and Zoom to it](../../assets/studio/add-action-light.jpg)
 
 ## Move a scene
 
@@ -100,6 +139,7 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 | A red mark with "!" and a number at the corner of a card | The scene has that many errors, such as a misspelled target in one of its actions. Open the count of problems in the top bar, or click the card and read the code |
 | An amber mark with a triangle | The scene has warnings. They do not stop the story from playing |
 | "This document has no story yet. Add one in the code to see its scenes here." | The plan has no story, or the document does not compile yet. Correct it in the code |
+| "Not added:" and a message of the compiler | The action would add an error to the document, such as a scene written without `actions`, so nothing changed. Add it in the code |
 | "Not moved:" and a message of the compiler | The move would add an error to the document, so nothing changed. Read the message, and change the order in the code if the scene must move |
 | A drag of a box is refused: "It is moving at this moment." | The moment chosen in **In this scene** falls while a `move` of the box goes on. Choose the moment after it ([Drag a box that a move places](select-and-move-on-the-canvas.md#drag-a-box-that-a-move-places)) |
 
@@ -112,11 +152,13 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
     built.
 *   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
     title changes in the inspector.
-*   **An action is not added, removed or changed from "In this scene" yet.** "Add an action",
-    "Add a choice" and the actions offered for a selected box (Show it, Put it in the
-    spotlight, Hide it, Move it, Change its state, Zoom to it) come next
-    ([design 10](../../architecture/designs/10-the-studio.md), decision 21). Change an
-    action in the code, where choosing it selects its text.
+*   **An action is added, not removed or changed, from "In this scene".** Change or remove
+    an action in the code, where choosing it selects its text. "Add a choice" comes with the
+    lanes of a choice ([design 10](../../architecture/designs/10-the-studio.md), decisions
+    20 and 21).
+*   **A box not seen yet is selected from the code.** The canvas does not draw a box before
+    its reveal, so put the cursor in its appearance to select it and offer Show it.
+*   **One box at a time.** With several selected, no action is offered for them.
 *   **A moment is the end of an action.** The canvas shows the moment after an action, not
     a time in its middle; Play shows the motion.
 
@@ -125,7 +167,8 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 On 2026-12-12, in Google Chrome with Playwright, light and dark, with no message in the
 console: a click on a card showed its scene on the canvas 16 to 54 milliseconds later, a
 click on an action of "In this scene" showed its moment 33 to 74 milliseconds later
-([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)), a
+([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)), Move it was said 143
+milliseconds after the click ([the note](../../verification/2026-12-12-adding-an-action.md)), a
 card put down was said 107 to 110 milliseconds after Space, the file held the new order
 within 1.5 seconds, Cmd Z gave back the golden file, and the storyboard measured 136 pixels
 high ([the note](../../verification/2026-12-12-the-storyboard.md)).
@@ -141,6 +184,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Add an action at the moment shown": the buttons of "In this scene" ([the note](../../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag at a moment changes the move that places the box; the refusal of a box a move places became the refusal while it moves. |
 | 2026-12-12 | "Step through the actions of a scene", with the inspector's "In this scene" ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)). |
 | 2026-12-12 | First written, with the storyboard ([the note](../../verification/2026-12-12-the-storyboard.md)). |

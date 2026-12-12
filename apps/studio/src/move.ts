@@ -105,7 +105,10 @@ export function movable(plan: Plan, view: string | null, story: string, scene: s
     if (here && timeMs !== null && last.step.startMs + last.step.durationMs > timeMs) {
       return { key, refused: "It is moving at this moment. Choose the moment after its move to change where it goes." };
     }
-    if (last.how === "group" || last.step.targets.length > 1 || !last.step.source) {
+    if (!last.step.source) {
+      return { key, refused: `A move of ${which} places it, and that move is not written in this file. Change it where it is written.` };
+    }
+    if (last.how === "group" || last.step.targets.length > 1) {
       return { key, refused: `A move of ${which} takes it with other things. Change the \`to\` of that move in the code.` };
     }
     return { key, path, at: [last.step.to[0], last.step.to[1]], mover: { to: `${last.step.source}/move/to`, story, scene: id, step: last.index } };

@@ -479,6 +479,23 @@
   list-style: none;
 }
 
+/* The actions "In this scene" adds: where they go, then one button an action, wrapping. */
+.studio-adding {
+  display: grid;
+  gap: var(--lc-space-2);
+  margin-top: var(--lc-space-3);
+}
+
+.studio-adding p {
+  margin: 0;
+}
+
+.studio-adding-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-2);
+}
+
 .studio-moment {
   display: flex;
   flex-direction: column;
