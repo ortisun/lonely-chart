@@ -19,6 +19,7 @@ import lightTokens from "../../../libraries/themes/light/tokens.json" with { typ
 import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
+import { shownComponents } from "../src/showroom/components.ts";
 import { storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
@@ -211,6 +212,28 @@ describe("the stories of the showroom", () => {
   test("list what each golden presentation uses, the groups and the pan of the OSI Model among it", () => {
     const osi = JSON.parse(inject("plans")["osi-model"] ?? "null") as Plan;
     expect(storyFeatures(osi)).toEqual(["groups", "reveal", "spotlight", "move", "zoom", "pan", "states of a component", "morph", "checkpoints"]);
+  });
+});
+
+describe("the components of the showroom", () => {
+  const plan = (name: string) => JSON.parse(inject("plans")[name] ?? "null") as Plan;
+  const components = shownComponents([
+    { id: "osi-model", plan: plan("osi-model") },
+    { id: "kubernetes-internals", plan: plan("kubernetes-internals") },
+  ]);
+
+  test("list every component of the golden presentations once, with its states", () => {
+    expect(components.map((component) => [component.id, component.story, component.example])).toEqual([
+      ["networking.packet", "osi-model", null],
+      ["kubernetes.pod", "kubernetes-internals", "web-1"],
+      ["kubernetes.container", "kubernetes-internals", "web"],
+    ]);
+  });
+
+  test("draw a named thing with its name before its state, and an unnamed one with its state", () => {
+    const [packet, pod] = components;
+    expect(packet?.states[0]).toEqual({ name: "data", text: "DATA", label: "DATA" });
+    expect(pod?.states.map((state) => state.label)).toEqual(["web-1: Pending", "web-1: Running", "web-1: Succeeded", "web-1: Failed", "web-1: Unknown"]);
   });
 });
 

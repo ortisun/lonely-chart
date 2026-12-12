@@ -244,6 +244,17 @@ button:focus-visible {
   vertical-align: middle;
 }
 
+/* The label a thing of a component shows, drawn as a node: a box with the muted border,
+   which keeps 3:1 or more against the panel in both themes. */
+.sr-state {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--lc-muted);
+  border-radius: 6px;
+  background: var(--lc-panel);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The dialog holds a full player, which fills it as it fills a window. */
 .sr-dialog {
   width: min(1400px, 96vw);

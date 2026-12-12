@@ -104,13 +104,13 @@ fn an_alias_is_an_identifier_of_the_document() {
 fn a_library_with_no_close_name_is_reported_with_the_list_of_libraries() {
     let source = format!(
         "{HEAD}{}",
-        IMPORT.replace("lonely-chart/networking", "acme/kubernetes")
+        IMPORT.replace("lonely-chart/networking", "acme/databases")
     );
     let diagnostic = first(&source);
     assert_eq!(diagnostic.code, "LCL-R005");
     assert_eq!(
         diagnostic.message,
-        "There is no library `acme/kubernetes`. The libraries are `lonely-chart/networking`."
+        "There is no library `acme/databases`. The libraries are `lonely-chart/kubernetes` and `lonely-chart/networking`."
     );
     assert_eq!(diagnostic.fix, None);
 }

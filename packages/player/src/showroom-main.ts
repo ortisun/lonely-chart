@@ -13,6 +13,7 @@ import { STORIES } from "virtual:golden-stories";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
+import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { storyFeatures } from "./showroom/stories.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
@@ -21,6 +22,8 @@ import { TimelinePlayer } from "./timeline-player.ts";
 import "./styles.css";
 import "./timelines.css";
 import "./showroom.css";
+
+const COMPONENTS = shownComponents(STORIES);
 
 const root = document.getElementById("app") as HTMLElement;
 const named = themeOfAddress(location.search);
@@ -104,7 +107,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -116,6 +119,7 @@ function build(): void {
           ["stories", "Stories"],
           ["timelines", "Timelines"],
           ["capabilities", "Capabilities"],
+          ["components", "Components"],
           ["assets", "Assets"],
           ["themes", "Themes"],
         ].map(([id, title]) => element("li", {}, element("a", { href: `#${id}` }, title as string))),
@@ -140,10 +144,16 @@ function build(): void {
       ),
     ),
   );
+  const components = section(
+    "components",
+    "Components",
+    "Every component the golden presentations use, from a library or from the document, with its states. A thing whose appearance writes a text shows it before its state.",
+    ...COMPONENTS.map(componentTable),
+  );
   const assets = section("assets", "Assets", "Every SVG file of the asset sets in libraries/assets/, by set, as a document names it.", ...assetSets());
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, timelines, capabilities, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, timelines, capabilities, components, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -337,6 +347,27 @@ function assetSets(): HTMLElement[] {
         ...ASSETS.filter((asset) => asset.set === set).map((asset) =>
           element("li", {}, element("figure", {}, element("img", { src: asset.url, alt: "", width: "96", height: "96" }), element("figcaption", {}, element("code", {}, asset.id)))),
         ),
+      ),
+    ),
+  );
+}
+
+/** The states of one component, with the label its example thing shows in each. */
+function componentTable(component: ShownComponent): HTMLElement {
+  const thing = component.example === null ? "A thing of it, which writes no text," : `The thing ${component.example}`;
+  return element(
+    "section",
+    { class: "sr-area", id: `component-${component.id}`, "aria-labelledby": `component-${component.id}-title` },
+    element("h3", { id: `component-${component.id}-title` }, element("code", {}, component.id), ` ${component.title}`),
+    element(
+      "table",
+      { class: "sr-table" },
+      element("caption", {}, `Used by examples/golden/${component.story}. ${thing} reads, in each state:`),
+      element("thead", {}, element("tr", {}, element("th", { scope: "col" }, "State"), element("th", { scope: "col" }, "Text"), element("th", { scope: "col" }, "Drawn as"))),
+      element(
+        "tbody",
+        {},
+        ...component.states.map((state) => element("tr", {}, element("td", {}, element("code", {}, state.name)), element("td", {}, state.text), element("td", {}, element("span", { class: "sr-state" }, state.label)))),
       ),
     ),
   );

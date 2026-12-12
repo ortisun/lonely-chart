@@ -160,7 +160,8 @@ transitions only; properties, ports and motion come with the libraries that need
 |---|---|---|
 | `shapes`, `annotations` | Every story | 1. Exist as asset sets since 2026-12-11; components with states come when a story needs one |
 | `networking` | OSI Model | 1. Exists since 2026-12-11, at 0.1.0, with `packet` |
-| `software`, `kubernetes`, `cloud` | Kubernetes Internals, Payment Lifecycle | 1 and 2 |
+| `kubernetes` | Kubernetes Internals | 1. Exists since 2026-12-12, at 0.1.0, with `pod` and `container` |
+| `software`, `cloud` | Payment Lifecycle | 2 |
 | `databases`, `messaging`, `security` | Payment Lifecycle | 2 |
 | `math` | Essence of Derivatives | 3 |
 | `finance` | Market Structure and Trading | 3 |
@@ -254,6 +255,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The library `kubernetes` exists, for Kubernetes Internals. |
 | 2026-12-11 | `packages/player` holds the showroom of every example and capability ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | `libraries/assets/` is created with the sets `shapes` and `annotations`, and `make assets` keeps rule 2. |
 | 2026-12-11 | `libraries/themes/dark` is created. |

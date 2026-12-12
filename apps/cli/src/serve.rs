@@ -494,7 +494,10 @@ mod tests {
         assert!(reply.body.contains(
             "<a href=\"play/golden/osi-model/document.lcl\">The OSI model, and what TCP/IP implements</a>"
         ));
-        assert!(reply.body.contains("1 document. Choose one to play it."));
+        assert!(reply.body.contains(
+            "<a href=\"play/golden/kubernetes-internals/document.lcl\">Kubernetes internals, from a Deployment to a running container</a>"
+        ));
+        assert!(reply.body.contains("2 documents. Choose one to play it."));
         assert!(reply.policy.contains("default-src 'none'"));
     }
 

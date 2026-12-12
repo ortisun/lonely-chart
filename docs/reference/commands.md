@@ -155,8 +155,9 @@ lonely-chart build examples
 ```
 
 ```text
+Wrote `examples/golden/kubernetes-internals/document.plan.json`.
 Wrote `examples/golden/osi-model/document.plan.json`.
-Checked 1 file: no problems. Built 1 plan.
+Checked 2 files: no problems. Built 2 plans.
 ```
 
 A document with an error is reported and gets no plan; the line ends with
@@ -243,6 +244,7 @@ will also host is not built.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `build examples` writes the plans of the two golden presentations. |
 | 2026-12-11 | The example of `validate` on a folder counts fixture 44, the title of a scene. |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
 | 2026-12-11 | The example of `validate` shows the warning of fixture 40, a pan with no camera. |

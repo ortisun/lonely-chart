@@ -44,10 +44,15 @@ fn the_reference_lists_every_library_component_state_and_transition() {
                     .filter(|transition| text(transition, "from") == name)
                     .map(|transition| format!("`{}`", text(transition, "to")))
                     .collect();
-                let row = format!(
-                    "| `{name}` | `{}` | {} |",
-                    text(state, "text").replace('|', "\\|"),
+                // A state that goes nowhere is the end of a component's life: "None".
+                let goes_to = if goes_to.is_empty() {
+                    "None".to_owned()
+                } else {
                     goes_to.join(", ")
+                };
+                let row = format!(
+                    "| `{name}` | `{}` | {goes_to} |",
+                    text(state, "text").replace('|', "\\|"),
                 );
                 if !page.contains(&row) {
                     missing.push(row);

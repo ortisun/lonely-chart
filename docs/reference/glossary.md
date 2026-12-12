@@ -31,6 +31,7 @@ synonyms for them. The entries are in alphabetical order.
 | Component | A reusable kind of entity with typed properties, ports, states and motion, defined in a library or in the document. Also called a smart component in the master prompt. |
 | Diagnostic | What the compiler reports about a document: a stable code such as `LCL-S004`, a severity, a message, the span in the source, related spans and, when it is certain, a fix. |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
+| Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod; in the player, exploring an entity across the views that show it. |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
@@ -102,6 +103,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Drill-down. |
 | 2026-12-11 | A scene has an optional title. |
 | 2026-12-11 | Spotlight, which dims the shape of what it does not name and keeps its label readable. |
 | 2026-12-11 | Stage of the compiler becomes pass of the compiler, so "stage" names only the stage of a timeline. |

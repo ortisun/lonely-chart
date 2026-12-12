@@ -104,3 +104,91 @@ fn the_osi_model_plays_its_three_objectives() {
         lengths.iter().sum::<u32>()
     );
 }
+
+#[test]
+fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
+    let plan = golden("kubernetes-internals");
+    let story = &plan.stories[0];
+    let scenes: Vec<&str> = story.scenes.iter().map(|scene| scene.id.as_str()).collect();
+    assert_eq!(
+        scenes,
+        [
+            "the-cluster",
+            "you-ask",
+            "the-control-loop",
+            "scheduling",
+            "into-a-node",
+            "into-a-pod",
+            "a-container-crashes",
+            "a-node-is-lost",
+            "every-part-is-a-loop"
+        ]
+    );
+
+    // The drill-down: from the cluster to one node, then to one of its Pods, each a morph
+    // that keeps the Pod web-2.
+    let views: Vec<(&str, &[String])> = story
+        .scenes
+        .iter()
+        .flat_map(|scene| &scene.steps)
+        .filter_map(|step| match &step.action {
+            Action::Transition {
+                to,
+                effect: Effect::Morph,
+                matched,
+                ..
+            } => Some((to.as_str(), matched.as_slice())),
+            _ => None,
+        })
+        .collect();
+    let order: Vec<&str> = views.iter().map(|(to, _)| *to).collect();
+    assert_eq!(order, ["loop", "cluster", "node", "pod", "cluster", "loop"]);
+    for (to, matched) in &views[2..4] {
+        assert!(matched.iter().any(|entity| entity == "web-2"), "{to}");
+    }
+
+    // A branch for a failure and a return to the checkpoint at the end of "Into a Pod".
+    let into = &story.scenes[5];
+    let offered: Vec<&str> = into.choices.iter().map(|c| c.scene.as_str()).collect();
+    assert_eq!(
+        offered,
+        [
+            "a-container-crashes",
+            "a-node-is-lost",
+            "every-part-is-a-loop"
+        ]
+    );
+    for branch in &story.scenes[6..8] {
+        assert_eq!(branch.next, ["every-part-is-a-loop"]);
+    }
+    assert_eq!(
+        story.scenes[8].from_checkpoint.as_deref(),
+        Some("into-a-pod")
+    );
+
+    // The Pods and their containers are components of the library `kubernetes`.
+    let components: Vec<&str> = plan
+        .model
+        .components
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(components, ["kubernetes.pod", "kubernetes.container"]);
+
+    // The crashed container goes through the states the kubelet reports.
+    let crash: Vec<&str> = story.scenes[6]
+        .steps
+        .iter()
+        .filter_map(|step| match &step.action {
+            Action::SetState { state, .. } => Some(state.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(crash, ["terminated", "waiting", "running"]);
+
+    let lengths: Vec<u32> = story.scenes.iter().map(|scene| scene.duration_ms).collect();
+    println!(
+        "scene lengths in milliseconds: {lengths:?}, in all {}",
+        lengths.iter().sum::<u32>()
+    );
+}

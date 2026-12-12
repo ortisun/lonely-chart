@@ -324,24 +324,38 @@ function focused(state: WorldState, key: string): boolean {
 }
 
 /** The text of an appearance: its component's state, its own text, or its entity's title. */
+/**
+ * The label of a thing of a component in a state: the text its appearance writes, when it
+ * writes one, then the text of the state, so that several things of one component can be
+ * told apart.
+ *
+ * @example
+ * stateLabel("web-2", "Running"); // "web-2: Running"
+ * stateLabel(null, "DATA"); // "DATA"
+ */
+export function stateLabel(written: string | null | undefined, state: string): string {
+  return written ? `${written}: ${state}` : state;
+}
+
 function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): Label[] {
   const entity = appearance.entity;
   const component = entity ? index.component(index.entity(entity)?.component) : undefined;
+  const written = text(appearance.properties["text"]);
   if (entity && component) {
+    const named = (name: string): string => stateLabel(written, index.stateText(entity, name));
     const change = state.states[entity];
     if (!change) {
       const initial = index.initialState(entity);
-      return initial ? [{ text: index.stateText(entity, initial), opacity: 1 }] : [];
+      return initial ? [{ text: named(initial), opacity: 1 }] : [];
     }
     if (change.progress >= 1 || change.from === change.to) {
-      return [{ text: index.stateText(entity, change.to), opacity: 1 }];
+      return [{ text: named(change.to), opacity: 1 }];
     }
     return [
-      { text: index.stateText(entity, change.from), opacity: outgoing(change.progress) },
-      { text: index.stateText(entity, change.to), opacity: incoming(change.progress) },
+      { text: named(change.from), opacity: outgoing(change.progress) },
+      { text: named(change.to), opacity: incoming(change.progress) },
     ];
   }
-  const written = text(appearance.properties["text"]);
   const label = written ?? (entity ? (index.entity(entity)?.title ?? undefined) : undefined);
   return label ? [{ text: label, opacity: 1 }] : [];
 }

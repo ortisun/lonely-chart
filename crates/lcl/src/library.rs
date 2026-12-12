@@ -55,10 +55,16 @@ impl Library {
 }
 
 /// The official libraries, by name.
-pub static OFFICIAL: &[Library] = &[Library {
-    name: "lonely-chart/networking",
-    source: include_str!("../../../libraries/components/networking/library.lcl"),
-}];
+pub static OFFICIAL: &[Library] = &[
+    Library {
+        name: "lonely-chart/kubernetes",
+        source: include_str!("../../../libraries/components/kubernetes/library.lcl"),
+    },
+    Library {
+        name: "lonely-chart/networking",
+        source: include_str!("../../../libraries/components/networking/library.lcl"),
+    },
+];
 
 /// The official library of this name, if there is one.
 #[must_use]
