@@ -18,7 +18,7 @@ import { AREAS, ASSETS, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
-import { didacticLines, storyFeatures } from "./showroom/stories.ts";
+import { DIAGRAM_GALLERY, didacticLines, storyFeatures } from "./showroom/stories.ts";
 import { shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
@@ -153,7 +153,7 @@ function build(): void {
     "diagrams",
     "Diagram gallery",
     "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
-    grid(DIAGRAMS.map((story) => storyTile(story, "diagram", "libraries/diagrams"))),
+    grid(DIAGRAMS.map((story) => storyTile(story, "diagram", DIAGRAM_GALLERY))),
   );
   const edits = section(
     "edits",

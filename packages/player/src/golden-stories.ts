@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { type Finding, LAYOUT_FIXTURES, didacticFindings } from "./showroom/stories.ts";
+import { DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, didacticFindings } from "./showroom/stories.ts";
 
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
@@ -42,7 +42,7 @@ export function goldenDocuments(repository: string): string[] {
  * @throws Error when a `document.lcl` is a link or anything but a regular file.
  */
 export function diagramDocuments(repository: string): string[] {
-  return documentsOf(join(repository, "libraries", "diagrams"));
+  return documentsOf(join(repository, ...DIAGRAM_GALLERY.split("/")));
 }
 
 /** The `document.lcl` of each folder of `folder`, by name; a link is skipped, a linked document refused. */

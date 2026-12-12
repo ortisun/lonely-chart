@@ -20,6 +20,13 @@ export const LAYOUT_FIXTURES: readonly string[] = [
   "89-mermaid-dropped-and-changed",
 ];
 
+/**
+ * The folder of the diagram gallery, from the root of the repository: every folder of it that
+ * holds a `document.lcl` is a reference the section Diagram gallery shows, compiled when the
+ * page is built (design 25).
+ */
+export const DIAGRAM_GALLERY = "libraries/diagrams";
+
 /** A finding of the didactic pass on a story, as the command line printed it. */
 export interface Finding {
   readonly severity: "warning" | "info";
