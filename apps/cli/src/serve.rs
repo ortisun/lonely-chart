@@ -262,9 +262,10 @@ fn compile(file: &Path) -> Compiled {
         .iter()
         .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
         .count();
+    let index = lcl::LineIndex::new(&source);
     let rendered = diagnostics
         .iter()
-        .map(|diagnostic| report::render(file, &source, diagnostic))
+        .map(|diagnostic| report::render(file, &source, &index, diagnostic))
         .collect();
     Compiled::Errors(rendered, errors)
 }

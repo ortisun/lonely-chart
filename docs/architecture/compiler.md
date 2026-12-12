@@ -527,7 +527,10 @@ answer on every fixture and the OSI Model, 31 documents when it was measured
     schema.
 *   **The limits are part of the grammar.** Nesting stops at 64 levels, a file at 8 MiB and a
     scalar at 1 MiB, each with its code ([design 3, contract 2](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)).
-    A line of 100,000 nested brackets gives one diagnostic.
+    A line of 100,000 nested brackets gives one diagnostic. A document reports at most 100
+    diagnostics, `MAX_DIAGNOSTICS`, then `LCL-P017` with the count of the rest, because each
+    reader of a diagnostic works in proportion to its line: without the limit, a file of 429
+    kilobytes took 18 seconds to report, and one long line of repeated keys 16.
 *   **Nothing is lost.** The test of every fixture writes the tree back and compares it with
     the file byte for byte.
 *   **The parser has no dependency.** The parser was written for the project instead of
@@ -595,6 +598,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built stage toge
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | A document reports at most 100 diagnostics (`LCL-P017`). |
 | 2026-12-11 | The slow drags are explained: other work on the machine, not memory or V8 warming; transactions go to a worker ([the note](../verification/2026-12-11-the-slow-drags.md)). |
 | 2026-12-11 | The fuzzer of the whole compiler, and the rule that the same document gives the same bytes: hints break ties by name, and plan properties take the order of the schema ([the fuzzer](../verification/2026-12-11-the-fuzzer.md)). |
 | 2026-12-11 | Imports of libraries are resolved: the module `library` holds the official libraries, compiled in from `libraries/components/`, and the resolution stage reports `LCL-R005` and `LCL-R006` ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md), proposed). The sentence that said imports are not resolved is corrected. |
