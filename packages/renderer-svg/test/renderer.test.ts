@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, HANDLES, SMALLEST_LABEL_PIXELS, createRenderer, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -145,8 +145,11 @@ describe("the SVG renderer", () => {
     expect(ring()?.getAttribute("width")).toBe(String(400 + 2 * CURSOR_GAP));
     expect(ring()?.getAttribute("stroke")).toBe(theme.focus);
     expect(ring()?.getAttribute("stroke-dasharray")).toBe("10 6");
-    // Drawn above every node, so no node hides it.
-    expect(element.lastElementChild).toBe(ring());
+    // Drawn above every node, so no node hides it; only the handles of a selection, which take
+    // the pointer, come after it.
+    const children = [...element.children];
+    expect(children.indexOf(ring() as Element)).toBeGreaterThan(children.indexOf(element.querySelector("[data-key]")?.parentElement as Element));
+    expect(element.lastElementChild?.previousElementSibling).toBe(ring());
     renderer.render(frame([box("a", 100), box("b", 700)]));
     expect(ring()?.getAttribute("x")).toBe(String(700 - CURSOR_GAP));
     renderer.render(frame([box("a", 100)]));
@@ -191,6 +194,44 @@ describe("the SVG renderer", () => {
     renderer.setSelection([]);
     renderer.render(frame([box("a", 100), box("b", 600)]));
     expect(outlines()).toHaveLength(0);
+  });
+
+  test("draws eight square handles on the outline of one box, each a target of 24 pixels with its cursor", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const squares = () => [...element.querySelectorAll<SVGRectElement>("[data-handles] rect")].filter((_, at) => at % 2 === 1);
+    const areas = () => [...element.querySelectorAll<SVGRectElement>("[data-handles] rect")].filter((_, at) => at % 2 === 0);
+    // 1920 scene units on 960 pixels: a pixel is 2 units.
+    renderer.setViewport(960, 540);
+    renderer.setSelection(["b"]);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(squares()).toHaveLength(0);
+    renderer.setHandles("b");
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(squares().map((each) => each.dataset["handle"])).toEqual([...HANDLES]);
+    // The outline runs from 592 to 1008 and from 92 to 208; a handle of 8 pixels is 16 units.
+    const [nw, , , e, se] = squares();
+    expect([nw?.getAttribute("x"), nw?.getAttribute("y"), nw?.getAttribute("width")]).toEqual(["584", "84", "16"]);
+    expect([e?.getAttribute("x"), e?.getAttribute("y")]).toEqual(["1000", "142"]);
+    expect([se?.getAttribute("x"), se?.getAttribute("y")]).toEqual(["1000", "200"]);
+    expect(nw?.getAttribute("fill")).toBe(theme.canvas);
+    expect(nw?.getAttribute("stroke")).toBe(theme.selection);
+    expect(areas()[0]?.getAttribute("width")).toBe("48");
+    expect(areas()[0]?.getAttribute("pointer-events")).toBe("all");
+    expect(areas().map((each) => each.getAttribute("cursor"))).toEqual(["nwse-resize", "ns-resize", "nesw-resize", "ew-resize", "nwse-resize", "ns-resize", "nesw-resize", "ew-resize"]);
+    // Over everything, so the pointer reaches them.
+    expect(element.lastElementChild?.hasAttribute("data-handles")).toBe(true);
+    // A connector and a turned box get none.
+    const wire: NodeFrame = { ...box("w", 0), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]] };
+    renderer.setHandles("w");
+    renderer.render(frame([box("a", 100), wire]));
+    expect(squares()).toHaveLength(0);
+    renderer.setHandles("a");
+    renderer.render(frame([{ ...box("a", 100), rotate: 30 }]));
+    expect(squares()).toHaveLength(0);
+    renderer.setHandles(null);
+    renderer.render(frame([box("a", 100), box("b", 600)]));
+    expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
   });
 
   test("removes what the frame no longer has and keeps the order of the frame", () => {

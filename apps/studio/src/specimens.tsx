@@ -32,9 +32,11 @@ export interface RenderedShellState {
   readonly html: string;
 }
 
-/** A selection of a state of the shell: the keys of its nodes and the span of its text. */
+/** A selection of a state of the shell: the keys of its nodes, the box with handles, and the span of its text. */
 export interface ShellSelection {
   readonly keys: readonly string[];
+  /** The key of the box whose handles are drawn, as the studio draws them on one box it can resize; null for none. */
+  readonly handles: string | null;
   readonly from: number;
   readonly to: number;
 }
@@ -166,7 +168,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       surface: { kind: "document", plan, parses: true },
       code: { text: source, diagnostics: [] },
       save: saved,
-      selection: { keys: keysOf(plan, SELECTED_PATH), ...itemOf(source, "transport") },
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
     },
     {
       name: "Moved",
@@ -175,7 +177,7 @@ export function renderShellStates(options: { readonly document: ShellDocument; r
       plan: 2,
       code: { text: moved.source, diagnostics: [] },
       save: { status: "saving", onRetry: () => {} },
-      selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), ...itemOf(moved.source, "transport") },
+      selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), handles: null, ...itemOf(moved.source, "transport") },
       spoken: "Moved Transport to 920, 490; Session to 920, 360.",
     },
     { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },

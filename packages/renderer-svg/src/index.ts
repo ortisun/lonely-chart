@@ -48,6 +48,32 @@ export const CURSOR_GAP = 8;
  */
 export const SELECTION_GAP_PIXELS = 4;
 
+/** The side of a square handle of a selection, in pixels on screen (design 10, decision 10). */
+export const HANDLE_PIXELS = 8;
+
+/**
+ * The side of the square a handle answers the pointer in, in pixels on screen: larger than the
+ * handle, so it is a target of 24 pixels (WCAG 2.5.8) while it looks small.
+ */
+export const HANDLE_TARGET_PIXELS = 24;
+
+/** The eight handles of a box, by the compass point each stands at, clockwise from the top left. */
+export const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
+
+/** A handle of a box: the compass point it stands at. */
+export type Handle = (typeof HANDLES)[number];
+
+const HANDLE_CURSORS: Readonly<Record<Handle, string>> = {
+  nw: "nwse-resize",
+  n: "ns-resize",
+  ne: "nesw-resize",
+  e: "ew-resize",
+  se: "nwse-resize",
+  s: "ns-resize",
+  sw: "nesw-resize",
+  w: "ew-resize",
+};
+
 /** A renderer that draws frames into one SVG element, keeping its elements between frames. */
 export interface Renderer {
   /** Draw a frame. Nodes are matched to the elements of the last frame by their key. */
@@ -81,6 +107,19 @@ export interface Renderer {
    * renderer.render(frame); // a thin square outline 4 pixels outside Transport
    */
   setSelection(keys: readonly string[]): void;
+  /**
+   * Draw the eight square handles of design 10, decision 10, on the outline of the box with
+   * this key from the next frame on, or none with null. Each handle is an element with
+   * `data-handle` set to its compass point (`nw`, `n`, ... `w`), which answers the pointer in
+   * a square of {@link HANDLE_TARGET_PIXELS} and shows the cursor of its direction. A line, a
+   * connector or a turned box gets no handles.
+   *
+   * @example
+   * renderer.setSelection(["transport"]);
+   * renderer.setHandles("transport");
+   * renderer.render(frame); // the outline of Transport with eight handles
+   */
+  setHandles(key: string | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -162,9 +201,13 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   selectionLayer.dataset["selection"] = "";
   selectionLayer.setAttribute("fill", "none");
   selectionLayer.setAttribute("pointer-events", "none");
-  svg.append(defs, background, layer, markLayer, selectionLayer, ring);
+  // The handles take the pointer, so they are drawn over everything, apart from the outline.
+  const handleLayer = make("g");
+  handleLayer.dataset["handles"] = "";
+  svg.append(defs, background, layer, markLayer, selectionLayer, ring, handleLayer);
   let cursor: string | null = null;
   let selected: readonly string[] = [];
+  let handled: string | null = null;
 
   const drawn = new Map<string, Drawn>();
   const drawnMarks = new Map<string, DrawnMark>();
@@ -232,6 +275,66 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       outlines.push(outline);
     }
     while (selectionLayer.children.length > outlines.length) selectionLayer.lastElementChild?.remove();
+    placeHandles(frame, scale, gap);
+  }
+
+  function placeHandles(frame: Frame, scale: number, gap: number): void {
+    const node = handled === null ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
+    if (!node || node.points.length > 0 || node.rotate || !inside(node, frame.camera)) {
+      handleLayer.replaceChildren();
+      return;
+    }
+    const unit = 1 / (scale > 0 ? scale : 1);
+    const side = HANDLE_PIXELS * unit;
+    const target = HANDLE_TARGET_PIXELS * unit;
+    const left = node.x - gap;
+    const top = node.y - gap;
+    const right = node.x + node.width + gap;
+    const bottom = node.y + node.height + gap;
+    const middleX = (left + right) / 2;
+    const middleY = (top + bottom) / 2;
+    const places: Readonly<Record<Handle, readonly [number, number]>> = {
+      nw: [left, top],
+      n: [middleX, top],
+      ne: [right, top],
+      e: [right, middleY],
+      se: [right, bottom],
+      s: [middleX, bottom],
+      sw: [left, bottom],
+      w: [left, middleY],
+    };
+    if (handleLayer.children.length !== HANDLES.length * 2) {
+      handleLayer.replaceChildren();
+      for (const handle of HANDLES) {
+        const area = make("rect");
+        area.dataset["handle"] = handle;
+        area.setAttribute("fill", "transparent");
+        area.setAttribute("pointer-events", "all");
+        area.setAttribute("cursor", HANDLE_CURSORS[handle]);
+        const square = make("rect");
+        square.dataset["handle"] = handle;
+        square.setAttribute("stroke-width", "1");
+        square.setAttribute("vector-effect", "non-scaling-stroke");
+        square.setAttribute("pointer-events", "all");
+        square.setAttribute("cursor", HANDLE_CURSORS[handle]);
+        handleLayer.append(area, square);
+      }
+    }
+    HANDLES.forEach((handle, at) => {
+      const [x, y] = places[handle];
+      const area = handleLayer.children[at * 2] as SVGRectElement;
+      const square = handleLayer.children[at * 2 + 1] as SVGRectElement;
+      setAttribute(area, "x", String(round(x - target / 2)));
+      setAttribute(area, "y", String(round(y - target / 2)));
+      setAttribute(area, "width", String(round(target)));
+      setAttribute(area, "height", String(round(target)));
+      setAttribute(square, "x", String(round(x - side / 2)));
+      setAttribute(square, "y", String(round(y - side / 2)));
+      setAttribute(square, "width", String(round(side)));
+      setAttribute(square, "height", String(round(side)));
+      setAttribute(square, "fill", theme.canvas);
+      setAttribute(square, "stroke", theme.selection);
+    });
   }
 
   function renderMarks(marks: readonly Mark[]): void {
@@ -515,6 +618,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     setSelection(keys: readonly string[]): void {
       selected = [...keys];
     },
+    setHandles(key: string | null): void {
+      handled = key;
+    },
     get drawn(): number {
       return count;
     },
@@ -525,6 +631,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       markLayer.remove();
       selectionLayer.remove();
       ring.remove();
+      handleLayer.remove();
       drawn.clear();
       drawnMarks.clear();
     },

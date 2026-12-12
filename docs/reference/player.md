@@ -422,6 +422,10 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `CURSOR_GAP` | `8` | How far the ring of the cursor stands outside its node, in scene units |
 | `Renderer.setSelection` | `(keys: readonly string[]) => void` | Outlines the nodes with these keys on the next `render`, as the studio shows what is selected: one pixel, square, `SELECTION_GAP_PIXELS` outside each node or around a connector's points, in `color.selection` (`Theme.selection`). A key the frame does not have is skipped; an empty list outlines nothing |
 | `SELECTION_GAP_PIXELS` | `4` | How far the outline of a selection stands outside its node, in pixels on screen ([design 10](../architecture/designs/10-the-studio.md), decision 10) |
+| `Renderer.setHandles` | `(key: string \| null) => void` | Draws the eight square handles of a selection on the outline of the box with this key on the next `render`, or none with `null`, in a layer over everything that takes the pointer. Each handle is two elements with `data-handle` set to its compass point, a visible square and a larger transparent target, both with the attribute `cursor` of its direction. A line, a connector or a turned box gets none |
+| `HANDLE_PIXELS` | `8` | The side of a visible handle, in pixels on screen |
+| `HANDLE_TARGET_PIXELS` | `24` | The side of the square a handle answers the pointer in, in pixels on screen ([WCAG 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)) |
+| `HANDLES`, `Handle` | `["nw", "n", "ne", "e", "se", "s", "sw", "w"]` | The compass points of the eight handles, clockwise from the top left, and their type |
 | `Renderer.drawn` | `number` | How many nodes the last frame drew |
 | `Renderer.dispose` | `() => void` | Removes what the renderer added |
 | `themeFromTokens` | `(tokens: unknown) => Theme` | The theme read from a file of design tokens, such as `libraries/themes/dark/tokens.json`. Throws "The theme has no token `<path>`." for a file that lacks one |
@@ -635,6 +639,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `Renderer.setHandles`, `HANDLE_PIXELS`, `HANDLE_TARGET_PIXELS` and `HANDLES`, the handles of what the studio selects ([the note](../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setSelection` and `SELECTION_GAP_PIXELS`, the outline of what the studio selects ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | The tile The shell shows a seventh state, A Mermaid view, with fixture 82 ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The shapes `rounded`, `diamond` and `note`, the `line`, `head`, `lifeline` and `backdrop` of a node, the tips and `DASH` of the renderer, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |

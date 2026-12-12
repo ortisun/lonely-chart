@@ -437,6 +437,45 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(grouped);
   });
 
+  test("one box selected shows eight handles; a drag of one resizes the box as one step of undo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const squares = () => host.querySelectorAll("[data-handles] rect").length / 2;
+    expect(squares()).toBe(0);
+    await press("receiver", 0, 0);
+    await settle();
+    expect(squares()).toBe(8);
+    // Two boxes selected have no handles.
+    await act(async () => {
+      const sender = host.querySelector("[data-key='sender']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100, shiftKey: true };
+      sender?.dispatchEvent(new PointerEvent("pointerdown", at));
+      sender?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(squares()).toBe(0);
+    await press("receiver", 0, 0);
+    await settle();
+    // The corner at the bottom right, dragged 20 and 10 pixels: 40 and 20 units.
+    await act(async () => {
+      const handle = host.querySelector("[data-handles] rect[data-handle='se']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+      handle?.dispatchEvent(new PointerEvent("pointerdown", at));
+      handle?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 120, clientY: 110 }));
+      handle?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 120, clientY: 110 }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1240, 480], size: [400, 140], text: Receiver}");
+    expect(said()).toBe("Resized Receiver to 400 by 140.");
+    expect(squares()).toBe(8);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

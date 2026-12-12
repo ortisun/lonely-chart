@@ -100,7 +100,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     draws, at each frame, a copy of the plan with the moved appearances placed again, which
     costs the runtime and the renderer a fraction of a millisecond, and the release is one
     transaction, so one step of undo and one save. A group has no place of its own, so a
-    drag of its frame moves its members. What a drag cannot honestly change is
+    drag of its frame moves its members. A handle follows the same rule for the size: it
+    writes `size`, and `at` when the left or the top side moves. What a drag cannot honestly
+    change is
     refused with its reason, never moved for show: a connector, which follows its boxes; a
     part of a view drawn from a Mermaid file; a box a `move` of the scene places, whose
     place is that move's `to`; and a place written as an expression
@@ -130,7 +132,8 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Every surface says what to do.** An empty state names the next action, a loading state
     appears only after 300 milliseconds so a quick open does not flash, and an error state
     says what failed and how to go on (design 2, contract 4).
-*   **No control that does nothing.** Only the regions that work are shown, the top bar, the
+*   **No control that does nothing.** The handles of a selection are drawn only on a box a
+    handle can resize. Only the regions that work are shown, the top bar, the
     code and the canvas; Play is shown only while the file compiles, because the player
     compiles the same file, and Retry only after a failed write.
 *   **The studio is built from its sources alone** (decision 8). `pnpm studio` builds it with
@@ -156,7 +159,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     holds a document and its compiler. Play leaves the studio for the player of `serve`.
 *   **Not the offline file.** The studio runs only under `serve`, which gives it the document
     and saves it; the offline file is one page that needs nothing.
-*   **Not yet a full editor of the canvas.** The canvas selects and moves; the handles,
+*   **Not yet a full editor of the canvas.** The canvas selects, moves and resizes; rotating,
     snapping and guides, connecting and the other tools, then the inspector, the storyboard
     and the asset drawer, are the next build steps of design 10.
 
@@ -173,6 +176,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | A handle writes the size by the same rule as a drag, and is drawn only where it can resize |
 | 2026-12-12 | A drag of the frame of a group moves its members |
 | 2026-12-12 | The rule that a drag edits the value that produced what is seen, with its diagram: the canvas moves what is selected |
 | 2026-12-12 | One selection, kept as paths, shown by the code and the canvas ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |

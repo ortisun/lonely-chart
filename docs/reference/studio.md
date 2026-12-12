@@ -170,6 +170,30 @@ in the status line:
 After a move, the status line says "Moved <title> to <x>, <y>.", with one "<title> to <x>,
 <y>" a node separated by semicolons, or "Not moved:" and the compiler's refusal.
 
+## The resize
+
+With one box selected, its outline carries eight square handles, one at each corner and one
+in the middle of each side ([design 10](../architecture/designs/10-the-studio.md), decision
+10), drawn by the renderer's `setHandles` (`apps/studio/src/resize.ts`, tested by
+`apps/studio/test/resize.test.ts` and `apps/studio/test/shell.test.tsx`). They are drawn
+only when a handle can resize the box, so none shows on a connector, a group, a line, a part
+of a Mermaid view, a box a `move` of the scene places, a turned box, or a box whose place or
+size is an expression; and none on two boxes or more.
+
+| Made by | What happens |
+|---|---|
+| A press on a handle, then a move of 3 pixels or more | The side or the corner of the handle follows the pointer, the opposite one staying where it is; the canvas draws the resized plan at each frame, and nothing is edited |
+| Shift held on a corner | The box keeps its proportions, by the axis that moved the most; a side ignores Shift |
+| The release | One transaction: a `set` of `size` to `[width, height]`, and a `set` of `at` when the left or the top side moved, or when automatic layout placed the box; rounded to whole scene units; one entry of the history, origin `canvas` |
+| A side dragged past the other | Stops at `SMALLEST_SIDE` (10) scene units from it |
+
+| Item | What it is |
+|---|---|
+| A handle | A square of `HANDLE_PIXELS` (8) pixels on screen, filled with the color of the canvas and stroked in `color.selection`, centered on the outline, answering the pointer in a square of `HANDLE_TARGET_PIXELS` (24) pixels, with the cursor of its direction (`nwse-resize`, `ns-resize`, `nesw-resize`, `ew-resize`) |
+| What is said | "Resized <title> to <width> by <height>.", or "Not resized:" and the compiler's refusal |
+
+The handles have no key of their own: by keyboard, change `size` in the code.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -218,8 +242,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 ## Limits
 
-*   The canvas selects and moves; the handles of a selection, snapping, guides and the other
-    tools of design 2, decision 3, arrive with the next branches of build step 7.
+*   The canvas selects, moves and resizes; rotating, snapping, guides and the other tools of
+    design 2, decision 3, arrive with the next branches of build step 7.
 *   The cursor of the code selects one thing; Shift on the canvas selects more.
 *   The canvas shows the end of one scene. A node a `move` of that scene places is not
     moved by a drag yet: the plan does not say which action of the text wrote the step.
@@ -231,6 +255,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The resize: eight handles on one box selected, Shift keeping its proportions |
 | 2026-12-12 | A drag on the canvas no longer selects the text of the labels it passes over |
 | 2026-12-12 | A drag on the frame of a group moves its members |
 | 2026-12-12 | The move: a drag or an arrow moves what is selected, Shift adds to the selection, Tab goes from object to object, and a move that cannot be made says why |
