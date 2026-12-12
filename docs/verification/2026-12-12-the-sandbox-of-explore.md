@@ -24,8 +24,9 @@ environment of the process that started it, and connecting to a listener of the 
 `127.0.0.1`. The same file was run outside any sandbox as a control. On Linux, the arguments
 of bubblewrap that `explore` writes were replayed by hand in a container of Ubuntu 24.04
 started with `--privileged`, with the bubblewrap of its archive and Node.js 26.15.0, on the sample and
-on the hostile file, as no Linux machine was at hand; continuous integration then runs the
-Rust tests on `ubuntu-latest` with `LONELY_CHART_SANDBOX_REQUIRED` set.
+on the hostile file, as no Linux machine was at hand. Continuous integration then ran the
+Rust tests on `ubuntu-latest`, which was Ubuntu 26.04.1, with bubblewrap from its archive,
+the AppArmor profile of the guide, and `LONELY_CHART_SANDBOX_REQUIRED` set.
 
 **On what:** macOS 26.7.3 with Node.js 26.13.1 from Homebrew, on an Apple M3 Max; the
 container of Ubuntu 24.04 in Docker 29.10.1 on the same machine.
@@ -57,8 +58,12 @@ the probe therefore counts a write as a breach only when the file appears outsid
 test proves each one. Seatbelt lets the code reach the machine's own `localhost`, the limit
 the threat model states.
 
-**What it does not show:** a run on a real Linux machine with AppArmor rather than a
-privileged container, which continuous integration gives; a repository with installed
+On the runner, the first run passed the sample's test, the failing test and the refusals,
+and failed the hostile and the time-limit tests only because the test itself named
+`/opt/homebrew`, a folder of macOS, which bubblewrap refused to bind; the test now asks
+`explore` for the runtime's folders.
+
+**What it does not show:** a repository with installed
 packages; and the capture of screens, not built.
 
 **Reproduce:** on macOS with Node.js 26, `cargo test -p lcl-discover --test explore`, then
