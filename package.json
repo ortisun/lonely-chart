@@ -16,7 +16,8 @@
     "player": "vite packages/player",
     "player:build": "vite build packages/player",
     "offline": "node packages/player/scripts/offline.mjs",
-    "offline:check": "node packages/player/scripts/offline.mjs --check"
+    "offline:check": "node packages/player/scripts/offline.mjs --check",
+    "showroom": "node packages/player/scripts/showroom.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

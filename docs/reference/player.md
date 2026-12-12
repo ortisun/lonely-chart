@@ -28,7 +28,7 @@ in TypeScript, then what it returns and an example that a test runs.
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/?plan=<address of a plan>` |
+| **Syntax** | `http://127.0.0.1:5173/play.html?plan=<address of a plan>`. The old address `/?plan=` still works: the showroom, now at `/`, sends an address that names a plan on to `/play.html`, keeping the rest of the address |
 | **Default** | No `?plan=`: the empty state, with **Open a plan** and a plan dropped on the page |
 | **Limits** | The plan is fetched from the same origin: the page's content security policy allows no other connection |
 | **Since** | 2026-12-11 ([the note](../verification/2026-12-11-the-player-plays-the-osi-model.md)) |
@@ -43,7 +43,7 @@ repository. Any other path answers 404.
 
 | | |
 |---|---|
-| **Where** | Anywhere on the page of `pnpm player`, with or without `?plan=`, while a story plays or not. Not on the offline file or a page of `lonely-chart serve`, which hold their plan |
+| **Where** | Anywhere on `/play.html`, with or without `?plan=`, while a story plays or not. Not on the offline file or a page of `lonely-chart serve`, which hold their plan |
 | **Accepts** | A drag that carries files. A drag of text or a link is left to the browser |
 | **While dragging** | A dashed frame of `color.focus` around the page, with "Drop the plan to play it". It is hidden from screen readers (`aria-hidden`), since dragging needs a pointer and **Open a plan** does the same from the keyboard |
 | **Takes** | One file whose name ends in `.json`, letters of any case; its text is read in the browser and nothing is sent. It replaces the story that was playing |
@@ -197,14 +197,15 @@ description of the timeline. The counter beside the clock says "Step 6 of 10".
 
 ## The showroom
 
-The page `showroom.html` shows everything the product can do today, on one page
+The showroom shows everything the product can do today, on one page, at the root of the
+development server and as one offline file
 ([Browse the showroom](../guide/player/browse-the-showroom.md)).
 
 | | |
 |---|---|
-| **Syntax** | `http://127.0.0.1:5173/showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#timelines`, `#capabilities`, `#area-<area>`, `#assets` or `#themes` |
+| **Syntax** | `http://127.0.0.1:5173/?theme=<light or dark>`, or the offline file `showroom.html?theme=<light or dark>`, with an anchor `#stories`, `#timelines`, `#capabilities`, `#area-<area>`, `#assets` or `#themes` |
 | **Default** | No `theme`: the theme the system asks for, followed when it changes |
-| **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server needs Rust and cargo. A `theme` other than `light` or `dark` is ignored |
+| **Limits** | The golden presentations are compiled by `lonely-chart build` when the page is built or first served, so the server and `pnpm showroom` need Rust and cargo. A `theme` other than `light` or `dark` is ignored. An address with `?plan=` goes on to the player of a story |
 | **Since** | 2026-12-11 ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)) |
 
 | Section | What it holds | Where it comes from |
@@ -230,6 +231,24 @@ opens without recording every timeline. A tile that typesets TeX loads MathJax f
 for the page. Until a tile is recorded, its canvas is marked `aria-busy` and its buttons are
 disabled. Each canvas is one picture (`role="img"`) named by the title and the description.
 
+### The offline showroom
+
+`pnpm showroom` writes the whole showroom into one file, `showroom.html` at the root of the
+repository (ignored by git), which opens from the disk with no server and no network.
+
+| | |
+|---|---|
+| **Command** | `pnpm showroom`, which runs `packages/player/scripts/showroom.mjs`; `make check` runs it too |
+| **Writes** | `showroom.html` at the root of the repository, about 11 MiB, most of it MathJax and its fonts |
+| **Holds** | One script, with MathJax and every font of it, one style sheet, every asset as a data address, and the golden presentations compiled when it was written |
+| **Policy** | `default-src 'none'`; the script and the style element only by their SHA-256 hashes; style attributes, for the swatches of the themes; pictures only as `data:` addresses. The page fetches nothing |
+| **Limits** | It shows the product as it was when it was written: run the command again after a change. **Open the story** plays the story inside the file; it has no address `?plan=` |
+| **Since** | 2026-12-11 |
+
+`showroomFile(built)` of `packages/player/src/showroom/file.ts` writes the page from the
+built script and style sheet and their hashes, and throws when the script holds `</script`
+or the style sheet `</style`, which would end their element early.
+
 ### The parts of the showroom
 
 | Item | Signature | What it does |
@@ -240,6 +259,8 @@ disabled. Each canvas is one picture (`role="img"`) named by the title and the d
 | `ASSETS` | `readonly { set, id, url }[]` | Every SVG file of the asset sets, set by set, read by `import.meta.glob` |
 | `swatches` | `(name: ThemeName) => { token, value, contrast }[]` | Every color token of a theme with its contrast against the canvas |
 | `contrast`, `luminance` | `(a: string, b: string) => number`, `(hex: string) => number` | The contrast ratio and the relative luminance of WCAG 2.2: `contrast("#000000", "#ffffff")` is 21 |
+| `goldenStories` | `(repository: string) => Plugin` | The plugin of Vite that serves `virtual:golden-stories`, used by the development server and by `pnpm showroom` |
+| `showroomFile` | `(built: { script, style, scriptHash, styleHash }) => string` | The page of the offline showroom, described above |
 | `compileGoldenStories` | `(repository: string) => { id, title, plan }[]` | Compiles every golden presentation with `cargo run -p lonely-chart -- build` in a folder outside the repository. Throws with the diagnostics when a document does not compile. Runs in Node only |
 | `STORIES` of `virtual:golden-stories` | `readonly { id, title, plan: Plan }[]` | The compiled golden presentations, as the page receives them |
 
@@ -268,6 +289,7 @@ change ([what a change shows](../contributing/development.md#what-a-change-shows
 | Puts every specimen in an area | A specimen of an unknown area, or an area with no specimen |
 | Records the example of the guide | An example of [Browse the showroom](../guide/player/browse-the-showroom.md#add-a-specimen) that no longer records |
 | Has every SVG file of the asset sets | A file of `libraries/assets/` the page does not show |
+| The offline showroom | A page whose policy lets in more than its own script, style sheet and data pictures, or that names an outside file with `src` or `href`; a script that holds `</script` |
 | Each specimen | A name of `shows` that is not an export of the engine or that its file does not use; a timeline shorter than 1 second or longer than 20; a step of 1 second or more that plays with no words; a different frame at the same time forward and backward; a failure to draw in either theme |
 
 ## `@lonely-chart/visual-runtime`
@@ -498,6 +520,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom is at `/` and is also one offline file, `pnpm showroom`; the player of a story moved to `/play.html`, and `/?plan=` goes on to it. |
 | 2026-12-11 | The showroom: its address, sections, controls, parts and the tests that keep it complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The theme named in the address, `?theme=`, for the page of a story and the offline file. |
 | 2026-12-11 | The page of timelines, its address and controls, `TimelinePlayer`, `GALLERY`, `themeOfAddress`; the marks the renderer draws, `Theme.colors` and `Theme.monoFamily` ([the note](../verification/2026-12-11-the-animation-engine.md)). |

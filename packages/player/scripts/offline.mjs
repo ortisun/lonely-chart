@@ -17,7 +17,7 @@ const output = await build({
   root: player,
   configFile: false,
   logLevel: "silent",
-  build: { write: false, modulePreload: false, cssCodeSplit: false, assetsInlineLimit: 0 },
+  build: { write: false, modulePreload: false, cssCodeSplit: false, assetsInlineLimit: 0, rollupOptions: { input: resolve(player, "play.html") } },
 });
 const files = (Array.isArray(output) ? output : [output]).flatMap((result) => result.output);
 const scripts = files.filter((file) => file.type === "chunk");

@@ -317,6 +317,7 @@ proposed).
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The job `typescript` and `make check` also write the offline showroom (`pnpm showroom`), which proves that it builds. |
 | 2026-12-11 | A creation or a correction of what a person sees updates the showroom: the section "What a change shows", `make showroom-follow` in `make check` and in the job `commits` ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | Google Chrome joins the setup, for the browser playthrough in the job `typescript` ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | The job `rust` runs the fuzzer, and `make fuzz` runs a long one ([the note](../verification/2026-12-11-the-fuzzer.md)). |

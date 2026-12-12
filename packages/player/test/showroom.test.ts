@@ -17,6 +17,7 @@ import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type:
 import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
+import { showroomFile } from "../src/showroom/file.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
 const specimensFolder = `${repository}packages/player/src/showroom/specimens/`;
@@ -183,5 +184,28 @@ describe("the showroom", () => {
         renderer.dispose();
       }
     });
+  });
+});
+
+describe("the offline showroom", () => {
+  test("holds its script and style sheet, and lets in nothing else", () => {
+    const page = showroomFile({ script: "console.log(1)", style: "body{margin:0}", scriptHash: "c2NyaXB0", styleHash: "c3R5bGU=" });
+    expect(page).toContain('<script type="module">console.log(1)</script>');
+    expect(page).toContain("<style>body{margin:0}</style>");
+    const policy = /Content-Security-Policy" content="([^"]+)"/.exec(page)?.[1] ?? "";
+    expect(policy.split("; ")).toEqual([
+      "default-src 'none'",
+      "script-src 'sha256-c2NyaXB0'",
+      "style-src-elem 'sha256-c3R5bGU='",
+      "style-src-attr 'unsafe-inline'",
+      "img-src data:",
+      "base-uri 'none'",
+      "form-action 'none'",
+    ]);
+    expect(page).not.toMatch(/\ssrc="|\shref="/);
+  });
+
+  test("refuses a script that would close its element early", () => {
+    expect(() => showroomFile({ script: "a</script>b", style: "", scriptHash: "", styleHash: "" })).toThrow("The built script holds `</script`");
   });
 });

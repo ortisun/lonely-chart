@@ -37,13 +37,15 @@ test-tools:
 	uv run --with pytest --with $(RUAMEL) python -m pytest -q tools
 
 # The TypeScript workspace: the generated contracts match the schema, the types check, and
-# the tests of the runtime and the renderer pass. The tests build plans with the command line.
+# the tests of the runtime and the renderer pass, and the offline showroom builds. The tests
+# build plans with the command line.
 test-typescript:
 	pnpm install --frozen-lockfile --silent
 	pnpm -s contracts:check
 	pnpm -s offline:check
 	pnpm -s typecheck
 	pnpm -s test
+	pnpm -s showroom
 
 licenses: licenses-npm ## Check the licenses of the Rust and npm dependencies, and the advisories and sources of the Rust ones
 	cargo deny check

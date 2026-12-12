@@ -20,4 +20,4 @@ on one page. They are in the order a viewer needs them.
 | [Preview a folder with serve](preview-a-folder-with-serve.md) | Play the documents of a folder while you write them, with `lonely-chart serve`, and what the server refuses |
 | [Share a story as one file](share-a-story-as-one-file.md) | Write the offline file of a story with `build --html`, open it with no server or network, and send it |
 | [Play a timeline](play-a-timeline.md) | Open the page of timelines, choose one of the gallery, follow it with the controls and the keyboard, and take a picture of it in a chosen theme |
-| [Browse the showroom](browse-the-showroom.md) | Open the page of every example and capability, play a tile in place or open it in the full player, find the specimen of a name of the engine, and add one |
+| [Browse the showroom](browse-the-showroom.md) | Open the page of every example and capability, at `/` or as one offline file, play a tile in place or open it in the full player, find the specimen of a name of the engine, and add one |

@@ -34,17 +34,23 @@ let playing: Preview | null = null;
 let openPlayer: { dispose(): void } | null = null;
 let tex: Promise<TexRenderer> | null = null;
 
-applyTheme();
-matchMedia(DARK_QUERY).addEventListener("change", () => {
-  if (named) return;
-  themeName = preferredTheme(matchMedia);
+// The player of a story was the page at `/` before the showroom took its place: an address
+// that names a plan, such as `/?plan=...`, goes on to the player at `play.html`.
+if (new URLSearchParams(location.search).has("plan")) {
+  location.replace(`play.html${location.search}${location.hash}`);
+} else {
   applyTheme();
-  for (const still of stills) {
-    still.renderer.setTheme(rendererTheme(themeName));
-    still.redraw();
-  }
-});
-build();
+  matchMedia(DARK_QUERY).addEventListener("change", () => {
+    if (named) return;
+    themeName = preferredTheme(matchMedia);
+    applyTheme();
+    for (const still of stills) {
+      still.renderer.setTheme(rendererTheme(themeName));
+      still.redraw();
+    }
+  });
+  build();
+}
 
 /** Set the tokens of the theme as CSS variables, so the page reads only tokens. */
 function applyTheme(): void {

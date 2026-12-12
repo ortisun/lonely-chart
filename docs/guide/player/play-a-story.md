@@ -62,7 +62,7 @@ Give the player the address of the plan in `?plan=`. While developing, the serve
 plan of the repository at `/plans/<path from the root>`:
 
 ```text
-http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json
+http://127.0.0.1:5173/play.html?plan=/plans/examples/golden/osi-model/document.plan.json
 ```
 
 The server gives only a file whose name ends in `.plan.json` and that lies inside the
@@ -233,7 +233,7 @@ cargo run -q -p lonely-chart -- build tests/fixtures/valid/09-checkpoints-and-ch
 ```
 
 ```text
-http://127.0.0.1:5173/?plan=/plans/tests/fixtures/valid/09-checkpoints-and-choices/document.plan.json
+http://127.0.0.1:5173/play.html?plan=/plans/tests/fixtures/valid/09-checkpoints-and-choices/document.plan.json
 ```
 
 Press Right arrow to reach the end of "Scheduling", then choose **What if the Pod fails?**.
@@ -255,7 +255,7 @@ To choose the theme whatever the system asks for, name it in the address with `t
 the images of these documents are taken:
 
 ```text
-http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json&theme=light
+http://127.0.0.1:5173/play.html?plan=/plans/examples/golden/osi-model/document.plan.json&theme=light
 ```
 
 `theme` is `light` or `dark`; any other value is ignored, and a theme named this way stays
@@ -309,6 +309,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The player of a story is at `/play.html`; the showroom took `/`, and an old address `/?plan=` goes on to `/play.html` ([Browse the showroom](browse-the-showroom.md)). |
 | 2026-12-11 | The address may name the theme with `?theme=light` or `?theme=dark`. |
 | 2026-12-11 | Correction: dragging the time slider moves the story to the time dragged to; it used to pause and stay where it was ([the note](../../verification/2026-12-11-the-browser-playthrough.md)). |
 | 2026-12-11 | A viewer explores an entity: selects it by a click or Enter, reads its panel, follows its relations and views, goes back, and returns to the frame they left ([the note](../../verification/2026-12-11-exploring.md)). |
