@@ -319,7 +319,7 @@ node --input-type=module -e "import { buildWasm } from './packages/compiler/scri
 | | |
 |---|---|
 | **Writes** | `target/lcl-wasm/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, apart from the other builds, so its flags never make cargo build those again |
-| **Differs from the build above** | The folders of the toolchain, the cargo registry and the repository are rewritten to `/rust`, `/cargo` and `/lonely-chart` in the messages the module carries, so the same sources give the same bytes on any machine and no folder of the machine is inside; 697,317 bytes on 2026-12-12 |
+| **Differs from the build above** | The folders of the toolchain, the cargo registry and the repository are rewritten to `/rust`, `/cargo` and `/lonely-chart` in the messages the module carries, so no folder of the machine is inside, and the same sources give the same bytes on machines of one platform. Across platforms the bytes differ, since cargo hashes the `host:` line of `rustc -vV` into the names of the symbols ([the note](../verification/2026-12-12-the-module-across-platforms.md)); 838,922 bytes on 2026-12-12 |
 | **Run by** | `pnpm studio`, `pnpm studio:check` and the tests of `@lonely-chart/compiler`, which build the module before they run |
 
 ### The exports
@@ -383,6 +383,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module is the same bytes on one platform only, not on any machine ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | `texts` of `compile` and `open`, the third length of `lcl_compile` and `lcl_open`, `compile_with` and `Editing::open_with`, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The build the studio carries, with the paths of the machine rewritten, and the size of the module today ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |
 | 2026-12-12 | The session: `open`, `apply`, `locate`, `pathAt` and `source`, their answers and exports, the `path` of a diagnostic, and the module's new size ([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |

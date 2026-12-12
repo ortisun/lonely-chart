@@ -79,10 +79,15 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **No control that does nothing.** Only the regions that work are shown, the top bar and
     the canvas; Play is shown only while the file compiles, because the player compiles the
     same file.
-*   **The studio is the same bytes everywhere** (decision 8). `pnpm studio` builds it with
+*   **The studio is built from its sources alone** (decision 8). `pnpm studio` builds it with
     fixed file names and the compiler's module with the paths of the machine rewritten, so no
     folder or user name of the machine that built it is inside it, and
-    `pnpm studio:check` refuses a committed studio that differs from its sources.
+    `pnpm studio:check` refuses a committed studio that differs from its sources. The page,
+    the scripts and the style sheet are the same bytes on every machine. The module is the
+    same bytes only on machines of one platform, because cargo hashes the platform that
+    compiles into the names of its symbols, so it carries the SHA-256 of the sources it was
+    built from, and the check compares that
+    ([the note](../verification/2026-12-12-the-module-across-platforms.md)).
 *   **Nothing inline.** The page's policy allows no inline script or style. React Aria's
     one inserted style is carried by the design system's style sheet instead
     ([Design system](../reference/design-system.md#run-under-a-strict-policy)).
@@ -108,4 +113,5 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module carries the fingerprint of its sources, since its bytes differ from one platform to another ([the note](../verification/2026-12-12-the-module-across-platforms.md)). |
 | 2026-12-12 | First written, with the shell of the studio ([the note](../verification/2026-12-12-the-shell-of-the-studio.md)). |

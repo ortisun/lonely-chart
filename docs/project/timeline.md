@@ -117,6 +117,7 @@ enters it when the tool is run.
 *   **Measured.** [Mermaid views: a flowchart of 500 nodes and 1,000 edges builds in 16 ms and a sequence of 64 participants and 2,000 messages in 16 ms, the Kubernetes scenes play in Chrome, and the compiler's module grows by 45,504 bytes with gzip](../verification/2026-12-12-mermaid-views.md)
 *   **Measured.** [Scene export: the last scene of the OSI Model exports as an SVG of 8 KB in under 1 ms, a PNG of 3,840 by 2,160 pixels in 132 ms and a PDF of 10 KB in 2 ms, and Poppler and Ghostscript read the PDF](../verification/2026-12-12-scene-export.md)
 *   **Measured.** [The didactic pass: 0.43 ms natively and about 0.6 ms in WebAssembly for a story of 500 entities and 100 scenes, after a first version that took 31 ms](../verification/2026-12-12-the-didactic-pass.md)
+*   **Measured.** [The compiler's module across platforms: the same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ too, so the studio's check compares the fingerprint of the sources](../verification/2026-12-12-the-module-across-platforms.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
 *   **Measured.** [The shell of the studio](../verification/2026-12-12-the-shell-of-the-studio.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
