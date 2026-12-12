@@ -13,6 +13,7 @@ import { themeFromTokens } from "@lonely-chart/renderer-svg";
 
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { offlineTemplate } from "../src/offline.ts";
+import { showroomFile } from "../src/showroom/file.ts";
 import { Player } from "../src/player.ts";
 
 const theme = themeFromTokens(tokens);
@@ -214,7 +215,9 @@ describe("the accessibility checks", () => {
 
   test("find the language of every page given in its first element (3.1.1 Language of Page)", () => {
     const pages = {
-      "the page of pnpm player": readFileSync(resolve(import.meta.dirname, "../index.html"), "utf8"),
+      "the showroom, at / of pnpm player": readFileSync(resolve(import.meta.dirname, "../index.html"), "utf8"),
+      "the player of a story": readFileSync(resolve(import.meta.dirname, "../play.html"), "utf8"),
+      "the offline showroom": showroomFile({ script: "", style: "", scriptHash: "a", styleHash: "b" }),
       "the page of timelines": readFileSync(resolve(import.meta.dirname, "../timelines.html"), "utf8"),
       "the offline file": offlineTemplate({ script: "", style: "", scriptHash: "a", styleHash: "b" }),
       "a page of serve": readFileSync(resolve(import.meta.dirname, "../../../apps/cli/src/serve.rs"), "utf8"),

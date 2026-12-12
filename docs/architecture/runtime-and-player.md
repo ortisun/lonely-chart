@@ -397,7 +397,7 @@ hands the same timeline or plan to `TimelinePlayer` or `Player`.
 ```mermaid
 flowchart LR
     golden["examples/golden/*/document.lcl"] -- "lonely-chart build,<br/>when the page is built" --> stories["virtual:golden-stories"]
-    gallery["the gallery"] --> page["showroom.html"]
+    gallery["the gallery"] --> page["the showroom<br/>(index.html)"]
     specimens["the specimens,<br/>one file per area"] --> page
     assets["libraries/assets/*/*.svg"] -- "import.meta.glob" --> page
     tokens["libraries/themes/*/tokens.json"] --> page
@@ -419,6 +419,12 @@ one screen of the viewport, so opening the page does not record every timeline. 
 loaded once, when the first tile that typesets TeX comes near. A golden presentation is
 compiled by the command line when the page is built, never in the page, so the page needs
 neither the compiler's module nor a server route.
+
+The showroom is the root of the development server, and `pnpm showroom` writes it into one
+offline file, `showroom.html`, as the offline file of a story holds its player. The build puts
+MathJax and its fonts in the one script and every asset in a data address, so the file
+fetches nothing; its policy lets in only its own script and style sheet, by their hashes,
+style attributes and data pictures. The cost is its size, about 11 MiB, nearly all MathJax.
 
 ## The rules
 
@@ -484,6 +490,7 @@ neither the compiler's module nor a server route.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom is the root of the development server and one offline file. |
 | 2026-12-11 | The showroom: where its sections come from, and what keeps its specimens complete ([the brief](../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |
 | 2026-12-11 | The runtime also records timelines of the animation engine: a frame carries marks beside its nodes, the renderer draws them and resolves their paints, and the themes have 25 tokens with the categorical palette. The sentence "not a general animation library" is replaced ([decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md), proposed). |
 | 2026-12-11 | The browser playthrough: the offline file of the OSI Model played to its end and back in Google Chrome, with its policy, its labels and its contrast measured there ([the note](../verification/2026-12-11-the-browser-playthrough.md)). |

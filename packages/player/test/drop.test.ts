@@ -151,7 +151,7 @@ describe("the page without a plan", () => {
     if (!osi) throw new Error("no plan osi-model");
     let answer: (response: Response) => void = () => {};
     globalThis.fetch = () => new Promise<Response>((resolve) => (answer = resolve));
-    history.replaceState(null, "", "/?plan=/plans/slow.plan.json");
+    history.replaceState(null, "", "/play.html?plan=/plans/slow.plan.json");
     try {
       await import("../src/main.ts");
       document.dispatchEvent(drag("drop", ["Files"], [plan("osi-model.plan.json", osi)]));

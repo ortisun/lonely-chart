@@ -3,14 +3,15 @@ title: "Browse the showroom"
 type: guide
 area: player
 date: 2026-12-11
-summary: "Open the page of every example and capability, play a tile in place or open it in the full player, find the specimen of a name of the engine, and add a specimen when the engine gains a name."
+summary: "Open the showroom at the root of the development server or as one offline file, play a tile or open it in the full player, find the example of a name, and add a specimen."
 ---
 
 # Browse the showroom
 
 The showroom is one page with everything lonely-chart can show today: the golden
 presentations, the timelines of the gallery, a specimen of every object, animation and camera
-move of the animation engine, the assets and the colors of both themes. This page opens it,
+move of the animation engine, the assets and the colors of both themes. It is the home page
+of the development server and also one offline file. This page opens it,
 plays what it holds, finds the example of a name, and adds a specimen. Every creation or
 correction of what a person sees updates the showroom, so it is also where a change is seen
 first ([what a change shows](../../contributing/development.md#what-a-change-shows)).
@@ -19,7 +20,7 @@ first ([what a change shows](../../contributing/development.md#what-a-change-sho
 
 ```mermaid
 flowchart TB
-    page["showroom.html"]
+    page["the showroom"]
     page --> stories["Stories<br/>1 golden presentation"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
@@ -49,17 +50,39 @@ pnpm player
   ➜  Local:   http://127.0.0.1:5173/
 ```
 
-Open the showroom at `/showroom.html`:
+The showroom is the page at the root:
 
 ```text
-http://127.0.0.1:5173/showroom.html
+http://127.0.0.1:5173/
 ```
+
+The player of a story is at `/play.html`. An address written before the showroom took the
+root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes on to
+`/play.html` with the same plan.
 
 ![The top of the showroom in the light theme: the title Showroom, a line that counts 1 golden presentation, 8 timelines, 66 specimens in 16 areas, 20 assets and both themes, five links to the sections, and the section Stories with a tile of the OSI model showing its seven layers and the button Open the story.](../../assets/showroom/showroom-light.jpg)
 
 The links under the title go to the five sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
+
+## Open the offline file
+
+To look at the showroom with no server, or to give it to someone, write it into one file:
+
+```bash
+pnpm showroom
+```
+
+```text
+Wrote showroom.html: 10.9 MiB. Open it in a browser.
+```
+
+`showroom.html` is at the root of the repository. Open it with a double click: it holds
+everything, MathJax and the assets included, and fetches nothing, so it plays the same with
+no network. It shows the product as it was when the command ran, so run it again after a
+change. Add `?theme=light` or `?theme=dark` to its address to choose the theme. `make check`
+writes it too, which proves that it still builds.
 
 ## Play a tile
 
@@ -146,8 +169,10 @@ a visible scope leave the showroom as it was.
 
 ## Limits
 
-*   The page is served by the development server, and its golden presentations need cargo
-    at that moment. It is not part of the offline file.
+*   The golden presentations are compiled when the page is served or the file written, so
+    both need cargo at that moment.
+*   The offline file is about 11 MiB, most of it MathJax and its fonts, and shows the
+    product as it was when it was written.
 *   A still is drawn once; on a narrow screen, the small text of a still is hard to read.
     **Open** shows the timeline at its full size.
 *   The search for a name is the find of the browser; the page has no search of its own.
@@ -169,4 +194,5 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-11 | The showroom is the root of the development server and one offline file, `pnpm showroom`; the story player moved to `/play.html`. |
 | 2026-12-11 | First written, with the showroom ([the brief](../../project/briefs/2026-12-11-the-owner-asks-for-a-showroom.md)). |

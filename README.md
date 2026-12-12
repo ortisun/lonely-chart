@@ -79,12 +79,23 @@ Then open one of these addresses:
 
 | Address | What it shows |
 |---|---|
-| `http://127.0.0.1:5173/?plan=/plans/examples/golden/osi-model/document.plan.json` | The OSI Model in the player |
-| `http://127.0.0.1:5173/showroom.html` | The showroom: every golden presentation, every timeline, a specimen of every capability of the animation engine, every asset and the colors of both themes, each timeline playing in place |
+| `http://127.0.0.1:5173/` | The showroom: every golden presentation, every timeline, a specimen of every capability of the animation engine, every asset and the colors of both themes, each timeline playing in place |
+| `http://127.0.0.1:5173/play.html?plan=/plans/examples/golden/osi-model/document.plan.json` | The OSI Model in the player |
 | `http://127.0.0.1:5173/timelines.html` | The gallery of timelines: a square that becomes a circle, the theorem of Pythagoras by rearrangement, a camera that moves, an object that follows another, a secant that becomes a tangent, a formula expanded, solids, a network |
 
 Space plays and pauses, the arrow keys go from step to step, R plays backward, and
 `<` and `>` change the speed, in every player.
+
+The showroom is also one offline file, which opens with a double click and needs no server
+and no network:
+
+```bash
+pnpm showroom
+```
+
+```text
+Wrote showroom.html: 10.9 MiB. Open it in a browser.
+```
 
 ## How it fits together
 

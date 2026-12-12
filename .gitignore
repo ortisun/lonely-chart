@@ -12,3 +12,5 @@ __pycache__/
 /node_modules/
 /packages/*/node_modules/
 /packages/player/dist/
+# The offline showroom that `pnpm showroom` writes.
+/showroom.html

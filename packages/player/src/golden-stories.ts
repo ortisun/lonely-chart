@@ -6,6 +6,8 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { Plugin } from "vite";
+
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
@@ -53,4 +55,23 @@ export function compileGoldenStories(repository: string): CompiledStory[] {
 export function goldenModule(stories: readonly CompiledStory[]): string {
   const entries = stories.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan} }`);
   return `export const STORIES = [${entries.join(",\n")}];\n`;
+}
+
+/**
+ * The plugin of Vite that gives the showroom the golden presentations, compiled from
+ * `examples/golden/` by the command line when the page is built or first served, as the module
+ * `virtual:golden-stories`. A change of a document compiles them again. The development server
+ * and the build of the offline showroom both use it.
+ */
+export function goldenStories(repository: string): Plugin {
+  const resolved = `\0${GOLDEN_MODULE}`;
+  return {
+    name: "lonely-chart-golden-stories",
+    resolveId: (id) => (id === GOLDEN_MODULE ? resolved : undefined),
+    load(id) {
+      if (id !== resolved) return undefined;
+      for (const document of goldenDocuments(repository)) this.addWatchFile(document);
+      return goldenModule(compileGoldenStories(repository));
+    },
+  };
 }
