@@ -221,7 +221,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     scene that offers it, and "Add a choice" adds a scene in a new lane. A document places
     a drawing of an imported asset set with `asset` ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md));
     the asset drawer, opened from the top bar, finds them by a word and places one with a
-    press or a drag, writing the import, the box and its reveal in one step of undo
+    press or a drag, writing the import, the box and its reveal in one step of undo; the
+    compiler in the page holds no drawing, and receives each set a document imports from
+    `serve` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md))
     ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md),
     [Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
@@ -470,6 +472,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The slide show was measured in Firefox and WebKit, and the editor's checks from the XSD with LemMinX, whose download of the address answers 404 ([the slide show](../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md), [the editor](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `badges`, 3,537 products named by their name on their color ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

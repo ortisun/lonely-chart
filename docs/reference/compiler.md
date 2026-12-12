@@ -34,12 +34,26 @@ differ from the schema.
 ### `createCompiler`
 
 ```ts
-function createCompiler(module: WebAssembly.Module | BufferSource): Promise<Compiler>;
+function createCompiler(module: WebAssembly.Module | BufferSource, options?: CompilerOptions): Promise<Compiler>;
+
+interface CompilerOptions {
+  readonly sets?: (name: string) => string | undefined;
+}
 ```
 
 Instantiates the compiler from the bytes of `lcl_wasm.wasm`, or from a module already
 compiled, and gives a `Compiler`. The module imports nothing. Each `Compiler` has its own
 memory; one is enough for a page.
+
+The module knows every official asset set by its name and version and holds none of its
+drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)).
+`sets` gives the [bundle](#a-bundle-of-an-asset-set) of a set by its name, or `undefined`
+when the page does not have it. Before `compile` or `open`, the compiler takes from it the
+sets the document imports; before `assetSets`, every set; after an `apply` whose document
+waits for a set, the sets it imports, and it compiles the document again. Without `sets`, a
+document that imports a set gets `LCL-R063` until [`provideSet`](#compilerprovideset) gives
+it. `sets` is called synchronously: a page fetches the bundles first, as the studio's worker
+does.
 
 | | |
 |---|---|
@@ -49,6 +63,48 @@ memory; one is enough for a page.
 
 ```ts
 const compiler = await createCompiler(await (await fetch("/lcl_wasm.wasm")).arrayBuffer());
+```
+
+In Node, `@lonely-chart/compiler/folder` reads the bundles from the folders of
+`libraries/assets/`, as the tests and the showroom do:
+
+```ts
+import { folderSets } from "@lonely-chart/compiler/folder";
+const compiler = await createCompiler(readFileSync("lcl_wasm.wasm"), { sets: folderSets() });
+```
+
+### `Compiler.provideSet`
+
+```ts
+provideSet(bundle: string): Provided;
+```
+
+Gives the compiler an official asset set, a [bundle](#a-bundle-of-an-asset-set) in JSON, and
+keeps it for the life of the compiler. A set already given is kept as it is. The bundle is
+outside data: one over 32 MiB or 20,000 files, of a set the compiler does not know, of
+another version than the one it knows, or with an entry or a drawing that does not read is
+refused, and nothing is kept.
+
+```ts
+compiler.provideSet("{}");
+// { provided: null, refused: "The asset set is not in the form of a bundle: missing field `set` at line 1 column 2." }
+```
+
+### `Compiler.missingSets`
+
+```ts
+missingSets(source?: string): string[];
+```
+
+Gives the official asset sets that `source` imports and that the compiler holds neither
+given nor in `sets`, each once, in the order written: what a page fetches before it compiles
+the document. With no `source`, every such set.
+
+```ts
+const bare = await createCompiler(module);
+bare.missingSets("lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n");
+// ["lonely-chart/shapes"]
+bare.missingSets().length; // 6
 ```
 
 ### `Compiler.compile`
@@ -210,17 +266,43 @@ assetSets(): AssetSets;
 
 Gives [every official asset set](#the-answer-of-assetsets), each with its drawings as paths,
 and what the open document imports of them: the alias its assets are written after and
-whether it is imported. With no document open, nothing is imported. The asset drawer of the
+whether it is imported. With no document open, nothing is imported. It first takes every set
+`sets` gives; a set the compiler still lacks is listed with `loaded: false` and no drawing. The asset drawer of the
 studio reads it to show the drawings and to write an asset under the alias the document
 already uses ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
 
 ```ts
 compiler.open("lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\n");
-compiler.assetSets().sets.map((set) => [set.name, set.alias, set.imported, set.assets.length]);
-// [["lonely-chart/annotations", "annotations", false, 9],
-//  ["lonely-chart/infrastructure", "infrastructure", false, 8],
-//  ["lonely-chart/shapes", "forms", true, 11]]
+compiler.assetSets().sets.map((set) => [set.name, set.alias, set.imported, set.loaded, set.assets.length]);
+// [["lonely-chart/annotations", "annotations", false, true, 9],
+//  ["lonely-chart/badges", "badges", false, true, 3537],
+//  ["lonely-chart/icons", "icons", false, true, 1430],
+//  ["lonely-chart/infrastructure", "infrastructure", false, true, 8],
+//  ["lonely-chart/messaging", "messaging", false, true, 8],
+//  ["lonely-chart/shapes", "forms", true, true, 11]]
 ```
+
+### `Compiler.refresh`
+
+```ts
+refresh(): ApplyAnswer;
+```
+
+Compiles the open document again, as it is, after taking the sets it imports from `sets`.
+Gives [the answer of `apply`](#the-answer-of-apply) with no splice, an empty inverse, so the
+history of the document does not change, the diagnostics of the document, and the whole plan
+as its patch. `apply` calls it by itself when `sets` gives a set the transaction imported;
+the studio's worker calls it after it fetched one.
+
+### Helpers of the sets
+
+| Function | What it gives |
+|---|---|
+| `setFile(name: string): string` | The file `serve` gives a set at under `studio/sets/`: `setFile("lonely-chart/icons")` is `"icons.json"` |
+| `waitsForSets(diagnostics): boolean` | True when the diagnostics hold `LCL-R063` |
+| `joinRefresh(first, refreshed): ApplyAnswer` | One answer of a transaction and the refresh after it: the splices and inverse of the first, the diagnostics and patch of the second |
+| `bundleOf(name, root?)` from `@lonely-chart/compiler/folder` | The bundle of a set from its folder in `libraries/assets/`, or `undefined` |
+| `folderSets(root?)` from `@lonely-chart/compiler/folder` | A source of every set of the folders, each read once |
 
 ### `Compiler.source`
 
@@ -358,7 +440,33 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 | `version` | string | The version the compiler holds, which a new import asks for |
 | `alias` | string | The name the document imports it under, otherwise the last part of `name` |
 | `imported` | boolean | True when the open document imports it |
-| `assets` | list of [an offered asset](#an-offered-asset) | Its drawings, in the order of its manifest |
+| `loaded` | boolean | True when the compiler holds its drawings; false for a set whose bundle was not given |
+| `assets` | list of [an offered asset](#an-offered-asset) | Its drawings, in the order of its manifest; none while it is not loaded |
+
+### The answer of `provideSet`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `provided` | string or null | The name of the set the compiler now holds |
+| `refused` | string or null | Why the bundle was refused, in words for a person |
+
+### The answer of `missingSets`
+
+The export `lcl_missing` answers `{"sets": [...]}`, the names of the sets; `missingSets`
+gives the list.
+
+### A bundle of an asset set
+
+The JSON that gives the compiler a set: what `lonely-chart serve` answers at
+`/<token>/studio/sets/<folder>.json`, what `lcl::assets::bundle` writes, and, as objects, what
+an editable offline file carries under `sets`.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `files` | object | Each SVG file of the set, by its name, such as `"cylinder.svg": "<svg …>"` |
+| `manifest` | string | The text of its `manifest.yaml`; `serve` leaves out the keys `sha256`, `source` and `author`, which only `make assets` reads |
+| `set` | string | Its name, such as `lonely-chart/shapes` |
+| `version` | string | Its version, which must be the one the compiler knows |
 
 ### An offered asset
 
@@ -435,7 +543,7 @@ node --input-type=module -e "import { buildWasm } from './packages/compiler/scri
 | | |
 |---|---|
 | **Writes** | `target/lcl-wasm/wasm32-unknown-unknown/wasm/lcl_wasm.wasm`, apart from the other builds, so its flags never make cargo build those again |
-| **Differs from the build above** | The folders of the toolchain, the cargo registry and the repository are rewritten to `/rust`, `/cargo` and `/lonely-chart` in the messages the module carries, so no folder of the machine is inside, and the same sources give the same bytes on machines of one platform. Across platforms the bytes differ, since cargo hashes the `host:` line of `rustc -vV` into the names of the symbols ([the note](../verification/2026-12-12-the-module-across-platforms.md)); 838,922 bytes on 2026-12-12 |
+| **Differs from the build above** | The folders of the toolchain, the cargo registry and the repository are rewritten to `/rust`, `/cargo` and `/lonely-chart` in the messages the module carries, so no folder of the machine is inside, and the same sources give the same bytes on machines of one platform. Across platforms the bytes differ, since cargo hashes the `host:` line of `rustc -vV` into the names of the symbols ([the note](../verification/2026-12-12-the-module-across-platforms.md)); 1,120,598 bytes on 2026-12-12, with no drawing of a set ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)) |
 | **Run by** | `pnpm studio`, `pnpm studio:check` and the tests of `@lonely-chart/compiler`, which build the module before they run |
 
 ### The exports
@@ -455,6 +563,9 @@ these exports; a page calls them only to load the module without the package.
 | `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
 | `lcl_describe` | `(length) → length` | Answers what the part at the path in the first `length` bytes of the input may hold |
 | `lcl_asset_sets` | `() → length` | Answers every official asset set, with what the open document imports, or with nothing imported when no document is open |
+| `lcl_provide` | `(length) → length` | Gives the compiler the bundle in the first `length` bytes of the input, and answers [`provideSet`](#the-answer-of-provideset) |
+| `lcl_missing` | `(length) → length` | Answers the sets the document in the first `length` bytes of the input imports that the compiler lacks |
+| `lcl_refresh` | `() → length` | Compiles the open document again and answers as `apply` does |
 | `lcl_source` | `() → length` | Writes the text of the open document as the answer |
 | `lcl_output` | `() → address` | Where the answer of the last call starts: JSON in UTF-8 of the given length |
 
@@ -481,6 +592,13 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | `Editing::describe(&self, path: &str) -> String` | The answer of `describe` |
 | `Editing::asset_sets(&self) -> String` | The answer of `assetSets` for the open document |
 | `lcl_wasm::asset_sets(source: &str) -> String` | The answer of `assetSets` for a document's text, which may be empty |
+| `Editing::refresh(&mut self) -> String` | The answer of `refresh` |
+| `lcl_wasm::provide_set(bundle: &str) -> String` | The answer of `provideSet` |
+| `lcl_wasm::missing_sets(source: &str) -> String` | The answer of `lcl_missing` for a document's text |
+
+A native build holds every set, so `missing_sets` answers none and `provide_set` keeps what it
+already holds. `lcl::assets::hide_compiled(true)` makes a test on one thread see what the
+module sees before a page gives it a set.
 | `Editing::source(&self) -> &str` | The text of the open document |
 
 `describe` rests on `lcl::schema::describe`, which reads the schema of the language, the
@@ -507,6 +625,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module holds no drawing of an asset set: `createCompiler` takes `sets`, with `provideSet`, `missingSets`, `refresh`, their answers, a bundle of an asset set, `loaded` on an offered set, the exports `lcl_provide`, `lcl_missing` and `lcl_refresh`, and `@lonely-chart/compiler/folder` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | An offered asset gives the `mark` of a product, with its owner and color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | `add` writes an item added to an empty `[]` as a block list, and a pair added inside brackets in braces, where both were refused as a text that does not parse ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |

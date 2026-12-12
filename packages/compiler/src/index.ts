@@ -2,7 +2,12 @@
 // crate `lcl` unchanged. It gives the same diagnostics and the same plan as
 // `lonely-chart build`, because it is the same code, and keeps one document open for editing
 // with transactions (design 10, contract 1).
-import type { ApplyAnswer, AssetSets, Described, Formatted, Located, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
+//
+// The module carries no drawing of an asset set. The compiler takes each set a document imports
+// from `sets`, a bundle in JSON as `lonely-chart serve` gives it at `studio/sets/<folder>.json`,
+// before it compiles the document, so a page pays only for the sets its documents use
+// (decision record 42).
+import type { ApplyAnswer, AssetSets, Described, Formatted, Located, Missing, PathAt, Plan, Provided, Reported, TransactionInput } from "@lonely-chart/contracts";
 
 /** The diagnostics of a document and its plan, which a document with an error does not have. */
 export interface Compilation {
@@ -45,9 +50,23 @@ export interface Compiler {
   describe(path: string): Described;
   /**
    * Every official asset set, with its drawings as paths, and what the open document imports:
-   * each set's alias and whether it is imported. The drawer of a studio reads it.
+   * each set's alias and whether it is imported. The drawer of a studio reads it. A set that
+   * `sets` does not give yet is listed with `loaded: false` and no assets.
    */
   assetSets(): AssetSets;
+  /**
+   * The official asset sets a document imports whose drawings the compiler does not have yet,
+   * and that `sets` does not give either: what a page fetches before it compiles the document.
+   * With no `source`, every such set.
+   */
+  missingSets(source?: string): string[];
+  /** Give the compiler an asset set, a bundle in JSON. */
+  provideSet(bundle: string): Provided;
+  /**
+   * Compile the open document again, for the sets given since its last transaction, and give
+   * its diagnostics and its whole plan, with no splice and an empty inverse.
+   */
+  refresh(): ApplyAnswer;
   /** The text of the open document. */
   source(): string;
 }
@@ -66,6 +85,50 @@ interface Exports {
   lcl_describe(length: number): number;
   lcl_asset_sets(): number;
   lcl_source(): number;
+  lcl_provide(length: number): number;
+  lcl_missing(length: number): number;
+  lcl_refresh(): number;
+}
+
+/**
+ * Where the compiler takes the bundle of an asset set by its name, such as
+ * `lonely-chart/icons`: its text, or `undefined` when the page does not have it yet.
+ */
+export type SetSource = (name: string) => string | undefined;
+
+/** What `createCompiler` takes besides the module. */
+export interface CompilerOptions {
+  /** The bundles of the asset sets the page has. */
+  readonly sets?: SetSource;
+}
+
+/**
+ * The file `lonely-chart serve` gives the bundle of a set at, under `studio/sets/`: the last
+ * part of its name, such as `icons.json` for `lonely-chart/icons`.
+ *
+ * @example
+ * setFile("lonely-chart/icons"); // "icons.json"
+ */
+export function setFile(name: string): string {
+  return `${name.slice(name.lastIndexOf("/") + 1)}.json`;
+}
+
+/** True when an answer says the drawings of a set have not reached the compiler (`LCL-R063`). */
+export function waitsForSets(diagnostics: readonly Reported[]): boolean {
+  return diagnostics.some((diagnostic) => diagnostic.code === "LCL-R063");
+}
+
+/**
+ * One answer for a transaction and the refresh that followed it, once the sets it imported
+ * arrived: the splices and the inverse of the transaction, with the diagnostics and the plan
+ * of the refresh.
+ *
+ * @example
+ * const answer = joinRefresh(compiler.apply(transaction), compiler.refresh());
+ */
+export function joinRefresh(first: ApplyAnswer, refreshed: ApplyAnswer): ApplyAnswer {
+  if (!first.applied || !refreshed.applied) return first;
+  return { applied: { ...first.applied, diagnostics: refreshed.applied.diagnostics, patch: refreshed.applied.patch }, refused: null };
 }
 
 /**
@@ -80,7 +143,7 @@ interface Exports {
  * const { diagnostics, plan } = compiler.compile("lcl: 1.0\ndocument:\n  id: x\n  title: A story\n");
  * plan?.document.title; // "A story"
  */
-export async function createCompiler(module: WebAssembly.Module | BufferSource): Promise<Compiler> {
+export async function createCompiler(module: WebAssembly.Module | BufferSource, options: CompilerOptions = {}): Promise<Compiler> {
   const compiled = module instanceof WebAssembly.Module ? module : await WebAssembly.compile(module);
   const instance = await WebAssembly.instantiate(compiled, {});
   const exports = instance.exports as unknown as Exports;
@@ -104,8 +167,31 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
   const read = (length: number): string =>
     decoder.decode(new Uint8Array(exports.memory.buffer, exports.lcl_output(), length));
 
+  /** The sets `source` imports that the compiler lacks, or every set it lacks. */
+  const lacking = (source: string | undefined): string[] => {
+    if (source === undefined) {
+      return (JSON.parse(read(exports.lcl_asset_sets())) as AssetSets).sets.filter((set) => !set.loaded).map((set) => set.name);
+    }
+    const [length = 0] = write(source);
+    return (JSON.parse(read(exports.lcl_missing(length))) as Missing).sets;
+  };
+  const provide = (bundle: string): Provided => {
+    const [length = 0] = write(bundle);
+    return JSON.parse(read(exports.lcl_provide(length))) as Provided;
+  };
+  /** Give the compiler every set `source` imports, or every set, that `sets` has. */
+  const take = (source?: string): void => {
+    if (!options.sets) return;
+    for (const name of lacking(source)) {
+      const bundle = options.sets(name);
+      if (bundle !== undefined) provide(bundle);
+    }
+  };
+  const refresh = (): ApplyAnswer => JSON.parse(read(exports.lcl_refresh())) as ApplyAnswer;
+
   return {
     compile(source, files = [], texts = {}) {
+      take(source);
       const [sourceLength = 0, filesLength = 0, textsLength = 0] = write(source, files.join("\n"), JSON.stringify(texts));
       const answer = JSON.parse(read(exports.lcl_compile(sourceLength, filesLength, textsLength))) as {
         diagnostics: Reported[];
@@ -118,12 +204,20 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
       return JSON.parse(read(exports.lcl_format(sourceLength))) as Formatted;
     },
     open(source, files = [], texts = {}) {
+      take(source);
       const [sourceLength = 0, filesLength = 0, textsLength = 0] = write(source, files.join("\n"), JSON.stringify(texts));
       return JSON.parse(read(exports.lcl_open(sourceLength, filesLength, textsLength))) as Compilation;
     },
     apply(transaction) {
       const [length = 0] = write(JSON.stringify(transaction));
-      return JSON.parse(read(exports.lcl_apply(length))) as ApplyAnswer;
+      const answer = JSON.parse(read(exports.lcl_apply(length))) as ApplyAnswer;
+      // A transaction that imports a set the compiler lacks, such as an import typed in the
+      // code, compiles again once `sets` gives it.
+      if (!answer.applied || !waitsForSets(answer.applied.diagnostics) || !options.sets) return answer;
+      const source = read(exports.lcl_source());
+      if (lacking(source).every((name) => options.sets?.(name) === undefined)) return answer;
+      take(source);
+      return joinRefresh(answer, refresh());
     },
     locate(path) {
       const [length = 0] = write(path);
@@ -137,7 +231,16 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource):
       return JSON.parse(read(exports.lcl_describe(length))) as Described;
     },
     assetSets() {
+      take();
       return JSON.parse(read(exports.lcl_asset_sets())) as AssetSets;
+    },
+    missingSets(source) {
+      return lacking(source).filter((name) => options.sets?.(name) === undefined);
+    },
+    provideSet: provide,
+    refresh() {
+      take(read(exports.lcl_source()));
+      return refresh();
     },
     source() {
       return read(exports.lcl_source());

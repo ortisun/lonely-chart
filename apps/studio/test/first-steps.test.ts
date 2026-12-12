@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
+import { folderSets } from "@lonely-chart/compiler/folder";
 
 import { FIRST_STEPS_KEPT, FIRST_STEPS_PREFERENCE, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "../src/first-steps.ts";
 
@@ -12,7 +13,7 @@ const BLANK = read("libraries/templates/blank/document.lcl.xml");
 let compiler: Compiler;
 
 beforeAll(async () => {
-  compiler = await createCompiler(readFileSync(inject("compilerModule")));
+  compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
 
 function planOf(source: string): Plan {

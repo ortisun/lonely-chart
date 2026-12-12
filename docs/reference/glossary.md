@@ -22,7 +22,8 @@ synonyms for them. The entries are in alphabetical order.
 | Appearance | One showing of an entity inside one view. The same entity has an appearance in each view that shows it. |
 | Asset | A file an author places in a story: a shape, an image, an icon, a sound, an animation. Every asset has a manifest entry with its license and checksum. A document places a drawing of an imported set with `asset: <alias>.<id>` on an appearance of a canvas view ([the asset sets](assets.md), [Place an asset on a canvas](../guide/language/place-an-asset.md)). |
 | Asset drawer | The panel of the studio, opened by **Assets** in the top bar, that shows the drawings of the official asset sets, finds them by a word, and places one on the canvas with a press or a drag, writing the import, the box and its reveal in one step of undo ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)). |
-| Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). |
+| Asset set | A folder of `libraries/assets/` with a manifest, a README and the files the manifest lists, versioned on its own, such as `lonely-chart/shapes` ([the asset sets](assets.md)). In a page, the compiler receives a set as the bundle of an asset set. |
+| Bundle of an asset set | The JSON that gives the compiler in a page the drawings of one set: its name, its version, its manifest and its SVG files. `serve` gives it at `studio/sets/<folder>.json`, and an editable offline file carries those of its document ([how a set reaches the compiler](assets.md#how-a-set-reaches-the-compiler)). Not a bundle of a story, `.lcpkg`. |
 | Automatic layout | The places the compiler gives the boxes of a canvas view that write no `at`: layers along their relations, in the direction the view's `layout` names, written into the plan as `placed` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Badge | A product's name, bold, in the theme's typeface, on the product's brand color, in a box as round as it is high, with the name in white or black, whichever reads on that color, such as `badges.postgresql`. It shows a product whose logo carries no license the project allows, and draws no logo, so its use is nominative. A badge without a color is drawn in the theme's colors. It takes no `stroke` (`LCL-R062`) ([the badge catalog](badge-catalog.md), [decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | Basic key | One of the few keys of a part of a document that matter first, such as `title` of an entity or `at` of an appearance. The inspector shows them before the others, and an agent sets them first; the compiler's `describe` marks them ([the compiler in the browser](compiler.md#compilerdescribe)). |
@@ -170,6 +171,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Bundle of an asset set", and how a page gives a set to the compiler under "Asset set". |
 | 2026-12-12 | LemMinX, with the editor's checks from the XSD ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | Conversion, Namespace of LCL, Spelling, XSD; LCL, Canonical form and Syntax tree name both spellings. |
 | 2026-12-12 | "Badge" and "Nominative use", with the 3,537 badges of `lonely-chart/badges`. |

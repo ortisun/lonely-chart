@@ -21,8 +21,10 @@ A document places a drawing of a set after importing the set: `- {assets:
 lonely-chart/infrastructure, version: 0.1.0}` under `imports`, then `asset:
 infrastructure.server` on an appearance of a canvas view
 ([Place an asset on a canvas](../guide/language/place-an-asset.md), [decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)).
-The official sets are compiled into the compiler, so the name a document writes is the last
-part of the set's name, a dot and the asset's `id` from the tables below. The studio's
+The compiler knows every official set, so the name a document writes is the last part of the
+set's name, a dot and the asset's `id` from the tables below. The command line holds every
+drawing; the compiler in a browser receives a set's drawings when a document imports it
+([How a set reaches the compiler](#how-a-set-reaches-the-compiler)). The studio's
 asset drawer shows every drawing of these sets and writes the import and the appearance for
 the author ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)).
 
@@ -47,6 +49,51 @@ A badge is the other exception, and has no file: the player draws the product's 
 in the theme's typeface, on the product's color, in a box as round as it is high, with the name
 in white or black, whichever reads on that color
 ([lonely-chart/badges](#lonely-chartbadges-a-product-by-its-name)).
+
+## How a set reaches the compiler
+
+The build script of `crates/lcl` writes the list of the sets from the folders of
+`libraries/assets/`. For the native binary it compiles in each set's manifest, without the
+keys only `make assets` reads, and its files, so `validate`, `build` and the tests read no
+file of a set. For the WebAssembly module it compiles in each set's name and version only
+([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)):
+
+```mermaid
+flowchart LR
+    folders["libraries/assets/&lt;folder&gt;"] -->|build.rs: name, version, manifest, files| native["lonely-chart,<br/>the native binary"]
+    folders -->|build.rs: name, version| module["lcl_wasm.wasm"]
+    native -->|"GET studio/sets/&lt;folder&gt;.json"| worker["the studio's worker,<br/>the editor of a page of serve"]
+    native -->|"build --html: the sets imported"| file["an editable offline file"]
+    worker -->|provideSet| module
+    file -->|provideSet| module
+```
+
+The binary holds every drawing and gives each set as a bundle; the pages that run the module
+give it the bundles they need.
+
+| Where | What it gets of a set | When |
+|---|---|---|
+| The command line and the native tests | Every set, compiled in | Always |
+| The studio | The bundle from `GET /<token>/studio/sets/<folder>.json` | Before it opens a document that imports the set, when the drawer opens, and after a transaction that imports it; once a session |
+| The editor of a page of `serve` | The same address | When it opens the document, and when an import is typed |
+| An editable offline file | The bundles in its element `lc-edit`, under `sets` | The sets its document imported when `build --html` wrote it; the file makes no request |
+
+A bundle is JSON: `{"files", "manifest", "set", "version"}`, the SVG files by name, the text
+of the manifest, the set's name and its version ([the compiler's reference](compiler.md#a-bundle-of-an-asset-set)).
+The module refuses one over 32 MiB or 20,000 files, of a set it does not know, of another
+version, or with a drawing that does not read, and keeps one it accepted for the life of the
+page. A document that imports a set the module does not hold gets `LCL-R063` until it arrives.
+
+| Set | Bundle | In gzip |
+|---|---|---|
+| `lonely-chart/annotations` | 3,967 bytes | 910 bytes |
+| `lonely-chart/badges` | 235,287 bytes | 53,200 bytes |
+| `lonely-chart/icons` | 931,857 bytes | 111,856 bytes |
+| `lonely-chart/infrastructure` | 6,877 bytes | 1,593 bytes |
+| `lonely-chart/messaging` | 12,762 bytes | 3,586 bytes |
+| `lonely-chart/shapes` | 4,781 bytes | 948 bytes |
+
+The sizes were measured on 2026-12-12 ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)).
 
 ## A set
 
@@ -463,6 +510,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | How a set reaches the compiler: compiled into the command line, and given to the WebAssembly module as a bundle when a document imports it ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `lonely-chart/badges` 0.1.0, 3,537 badges of products, listed in [the badge catalog](badge-catalog.md), with the key `kind` of a manifest, the keys of a badge, their problems, the importer of badges and `LCL-R062` ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `lonely-chart/icons` 0.1.0, 1,430 technology icons of Tabler Icons under MIT, listed in [the icon catalog](icon-catalog.md), with the importer of Tabler Icons, the file `LICENSE` of a set and its check, and the compiler's list of sets written from the folders ([decision record 40](../architecture/decisions/0040-the-technology-icons-are-tablers-compiled-into-the-compiler.md)). `lonely-chart/messaging` carries the text of the Apache License 2.0 for the logo of Kafka. |
 | 2026-12-12 | `lonely-chart/messaging` 0.1.0 with the logo of Apache Kafka, the keys `owner`, `color` and `guidelines` of a product mark, and the rule that a mark is drawn in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

@@ -8,9 +8,11 @@ text to travel with the drawings, and the files themselves
 
 A document imports a set and places its drawings with `asset`, as `asset:
 infrastructure.server` ([Place an asset on a canvas](../../docs/guide/language/place-an-asset.md)).
-The compiler carries every file of every set in `lcl::assets::OFFICIAL`, which its build
+The command line carries every file of every set in `lcl::assets::OFFICIAL`, which its build
 script, `crates/lcl/build.rs`, writes from these folders, and a test refuses a file of a folder
-that the list leaves out.
+that the list leaves out. The compiler in a page carries only each set's name and version, and
+receives a set's files as a bundle when a document imports it
+([how a set reaches the compiler](../../docs/reference/assets.md#how-a-set-reaches-the-compiler)).
 
 | Set | Version | What it holds |
 |---|---|---|

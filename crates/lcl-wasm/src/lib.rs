@@ -195,6 +195,76 @@ pub fn compile_in(source: &str, package: &dyn lcl::resolution::Package) -> Strin
     answer
 }
 
+/// The answer of [`provide_set`]: the name of the set given, or why it was refused.
+#[derive(serde::Serialize, schemars::JsonSchema)]
+pub struct Provided {
+    /// The name of the set the compiler now has, such as `lonely-chart/icons`.
+    pub provided: Option<String>,
+    /// Why the bundle was refused, in words for a person.
+    pub refused: Option<String>,
+}
+
+/// The answer of [`missing_sets`]: the sets a document imports whose drawings the compiler
+/// does not have yet.
+#[derive(serde::Serialize, schemars::JsonSchema)]
+pub struct Missing {
+    /// The names of the sets, in the order the document imports them.
+    pub sets: Vec<String>,
+}
+
+/// Give the compiler the drawings of an official asset set, a bundle in JSON as
+/// `lonely-chart serve` gives it at `studio/sets/<folder>.json`. Gives a [`Provided`] in JSON.
+/// The WebAssembly module carries no drawing; a page gives it each set a document imports
+/// (decision record 42).
+///
+/// # Panics
+///
+/// Never in practice: the answer is always written as JSON.
+///
+/// ```
+/// let bundle = lcl::assets::bundle("lonely-chart/shapes").expect("compiled in natively");
+/// let answer: serde_json::Value = serde_json::from_str(&lcl_wasm::provide_set(&bundle))?;
+/// assert_eq!(answer["provided"], "lonely-chart/shapes");
+/// let refused: serde_json::Value = serde_json::from_str(&lcl_wasm::provide_set("{}"))?;
+/// assert!(refused["refused"].as_str().unwrap().starts_with("The asset set is not in the form of a bundle"));
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn provide_set(bundle: &str) -> String {
+    let answer = match lcl::assets::provide(bundle) {
+        Ok(name) => Provided {
+            provided: Some(name.to_owned()),
+            refused: None,
+        },
+        Err(reason) => Provided {
+            provided: None,
+            refused: Some(reason),
+        },
+    };
+    serde_json::to_string(&answer).expect("the answer is plain JSON")
+}
+
+/// The official asset sets the document `source` imports whose drawings the compiler does not
+/// have yet, as a [`Missing`] in JSON: what a page fetches and gives [`provide_set`] before it
+/// opens the document.
+///
+/// # Panics
+///
+/// Never in practice: the answer is always written as JSON.
+///
+/// ```
+/// let source = "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n";
+/// assert_eq!(lcl_wasm::missing_sets(source), r#"{"sets":[]}"#);
+/// ```
+#[must_use]
+pub fn missing_sets(source: &str) -> String {
+    let sets = lcl::assets::missing(source)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    serde_json::to_string(&Missing { sets }).expect("the answer is plain JSON")
+}
+
 /// Write a document in the canonical form and give it as JSON, in the form of [`Formatted`].
 ///
 /// # Panics
@@ -241,6 +311,8 @@ pub fn compiler_schema() -> String {
     generator.subschema_for::<PathAt>();
     generator.subschema_for::<Described>();
     generator.subschema_for::<AssetSets>();
+    generator.subschema_for::<Provided>();
+    generator.subschema_for::<Missing>();
     let schema = generator.into_root_schema_for::<Compiled>();
     let mut schema = serde_json::to_value(&schema).expect("a schema is plain JSON");
     // Every field of an answer is written, `null` included, so every property is required.

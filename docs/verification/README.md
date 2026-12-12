@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The asset sets loaded on demand](2026-12-12-asset-sets-loaded-on-demand.md) | The compiler's module without the drawings is 370 KB in gzip, 179 KB less; the icons' bundle is 112 KB in gzip and read in 45 ms; the studio opens a document with its one set, and the drawer's first opening, which fetches the other five, takes about 100 ms, the next under 10 ms |
 | 2026-12-12 | [Editor checks from the XSD](2026-12-12-editor-checks-from-the-xsd.md) | LemMinX 0.40.1, the server of the Red Hat XML extension, validates and completes a document that names the XSD by a relative path, the keyrefs and the unique identifiers included; the address on GitHub that a new document names answers 404, and the association of the files with the XSD wins over it |
 | 2026-12-12 | [The slide show in Firefox and WebKit](2026-12-12-the-slide-show-in-firefox-and-webkit.md) | Firefox 162 and WebKit 27.2 give real full screen on F5, letterbox the canvas, answer every key of the map, hide the toolbar after 3 seconds and fall back to the window in a frame without full screen, 62 of 62 checks each; no bug found |
 | 2026-12-12 | [The name badges of 3,537 products](2026-12-12-name-badges.md) | Every name reads on its color at 4.58:1 or more; the badges add 54 KB in gzip to the compiler's module, from 495 KB to 549 KB, leaving 24 KB of the budget; a document that imports them compiles in 37 ms, and the drawer opens with 156 tiles in about 120 ms |
