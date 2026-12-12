@@ -37,7 +37,8 @@ export function showroomFile(built: BuiltShowroom): string {
     `script-src 'sha256-${built.scriptHash}'`,
     `style-src-elem 'sha256-${built.styleHash}'`,
     "style-src-attr 'unsafe-inline'",
-    "img-src data:",
+    // data: for the images of the asset bank, blob: for the PNG of "Export frame".
+    "img-src data: blob:",
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");

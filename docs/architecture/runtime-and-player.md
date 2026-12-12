@@ -250,7 +250,8 @@ can then close the element or open a comment in it. A browser never runs a scrip
 the type `application/json`, so the plan is data in the page and nothing else.
 
 The page's content security policy names the script and the style sheet by their SHA-256 and
-allows nothing more: `default-src 'none'`. The page makes no request, so it plays without a
+allows nothing more but images at the `blob:` addresses the page makes itself, which draw the
+PNG of **Export frame**: `default-src 'none'`. The page makes no request, so it plays without a
 network, and a plan's text could not load anything even if it reached the markup. The
 renderer sets no `style` attribute, which is what lets the policy leave out
 `'unsafe-inline'`. In Chrome, playing every scene of the OSI Model raised no violation of the
@@ -346,6 +347,48 @@ Chrome as long. A wait inside a test, such as the story arriving at its end, has
 and fails by naming the scenes it saw. The test takes about 8 seconds on an idle machine, and
 vitest's default of 5 seconds a test once cut the playthrough short while the machine was
 busy, with no word of where the story was.
+
+## Exporting a frame
+
+**Export frame** saves the frame on screen as a file: an SVG, a PNG or a PDF
+([design 22](designs/22-scene-export.md)). The renderer is the only part that knows how a
+frame looks, so every format starts from one SVG that it draws, and nothing else decides a
+color, a label size or a spotlight.
+
+```mermaid
+flowchart LR
+    frame["Frame<br/>(runtime)"] -- "exportSvg: a renderer of its own, no viewport" --> svg["detached svg<br/>(every label, no cursor)"]
+    svg -- "svgFile" --> fsvg["file.svg"]
+    svg -- "pngOf: img at blob:, canvas, 2 px a unit" --> fpng["file.png"]
+    light["Frame drawn again<br/>in the light theme"] -- "exportSvg" --> svg2["detached svg"]
+    svg2 -- "pdfFromSvg: the renderer's elements only" --> fpdf["file.pdf"]
+```
+
+The diagram shows the three ways out. The SVG and the PNG are in the theme on screen; the PDF
+is drawn again in the light theme, because it is for printing.
+
+*   **A fresh element, never the canvas.** The canvas of the player keeps its elements from
+    frame to frame, holds the ring of the keyboard cursor, and hides labels too small for
+    the screen. `exportSvg` draws the frame into a new element with no viewport, so every
+    label is drawn and the same frame gives the same bytes whatever was played before.
+*   **The PNG is the browser's drawing of the SVG.** The page puts the SVG at a `blob:`
+    address, draws it as an image on a canvas at 2 pixels a unit, and encodes it. This needs
+    `img-src blob:` in the policy of each page, the offline file's included; the address is
+    one the page made itself from its own drawing
+    ([decision record 28](decisions/0028-a-frame-exports-from-the-renderers-svg-and-the-pdf-is-written-by-hand.md)).
+*   **The PDF is written by hand, from the SVG.** `pdfFromSvg` reads the few elements the
+    renderer writes and turns each into the operators of a PDF page: a rectangle with round
+    corners into four curves, an opacity into a graphics state, a faded node into one
+    transparency group, the arrow of a connector into the marker's path turned along its last
+    segment. Text uses Helvetica, one of the 14 fonts every PDF reader holds, centered with
+    the widths of Adobe's font metrics. Anything else, an image or a character outside
+    Windows-1252, is refused with a sentence that says to export SVG or PNG instead, never
+    drawn wrong.
+
+In Chrome 158 the last scene of the OSI Model exports as an SVG of 8,018 bytes in under a
+millisecond, a PNG of 3,840 by 2,160 pixels in 132 milliseconds, and a PDF of 10,300 bytes in
+2 milliseconds; Poppler and Ghostscript read the PDF
+([the note](../verification/2026-12-12-scene-export.md)).
 
 ## The accessibility checks
 
@@ -494,7 +537,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
     markup, so a label written as `<img src=x onerror=...>` is drawn as those characters
     ([the threat model](threat-model.md)). The page has a content security policy that allows
     only its own scripts and connections; the policy of the offline file allows no
-    connection at all.
+    connection at all, and images only at the `blob:` addresses the page makes to draw a PNG.
 *   **The page reads only tokens.** The colors, the fonts and the strokes come from the
     tokens of the light or the dark theme of `libraries/themes/`, through `themeFromTokens`
     for the canvas and CSS variables for the page, so a theme changes no code.
@@ -516,6 +559,8 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
     programs, after Manim. Both give one type of frame, drawn by one renderer and played by
     one clock ([the animation engine](animation-engine.md),
     [decision record 13](decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)).
+*   **Not a renderer of files on a server.** A frame exports in the browser, from the player.
+    The command line draws no picture, and a handout of every scene of a story is not built.
 *   **Not the compiler.** The player reads a plan that the command line wrote. The
     compiler runs in a browser through `@lonely-chart/compiler`
     ([the compiler](compiler.md#how-it-runs-in-the-browser)), but the player does not load
@@ -537,6 +582,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Exporting a frame: one SVG drawn by the renderer, a PNG drawn from it at a `blob:` address, and a PDF written by hand from its elements ([design 22](designs/22-scene-export.md)). |
 | 2026-12-12 | The showroom shows the controls of the studio, rendered from the design system when it is built ([the design system](design-system.md)). |
 | 2026-12-12 | A connector follows its route while its boxes stay, and its label sits halfway along it ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | A box without `at` stands at the place automatic layout wrote into the plan ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). |

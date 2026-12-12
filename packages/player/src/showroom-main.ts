@@ -138,7 +138,7 @@ function build(): void {
     ),
   );
 
-  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story.", grid(STORIES.map((story) => storyTile(story))));
+  const stories = section("stories", "Stories", "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF.", grid(STORIES.map((story) => storyTile(story))));
   const layout = section(
     "layout",
     "Automatic layout",

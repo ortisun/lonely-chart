@@ -41,6 +41,7 @@ synonyms for them. The entries are in alphabetical order.
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Evidence | A record that points at what supports a claim: source at a commit, a test, a trace, a capture. |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
+| Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations and its views. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Fidelity report | What an adapter states about a foreign file: what it maps, what it preserves without understanding, what it cannot address. |
 | Fixture | A document in `tests/fixtures/` with the diagnostics the compiler must give for it. It says what done means before the code exists. |
@@ -97,6 +98,7 @@ synonyms for them. The entries are in alphabetical order.
 | Span | A place in the source of a document: a range of bytes, shown to a person as a line and a column counted in characters. Every diagnostic has one. |
 | Specimen | A short timeline of the showroom that shows one capability of the animation engine and names, in `shows`, the exports of the engine it uses ([the player, "The showroom"](player.md#the-showroom)). |
 | Spotlight | The action that points at its targets: they take the thick border of `color.spotlight`, and what it does not name is dimmed, its shape to half its opacity and its label to the muted color, so the label stays readable ([the player](../architecture/runtime-and-player.md#how-a-state-is-computed)). |
+| Standard fonts of PDF | The 14 fonts every reader of PDF holds, such as Helvetica and Courier, which a PDF can use without carrying them. The PDF of **Export frame** draws its text with them, so it refuses a character they do not have ([the player](player.md#export-frame)). |
 | Stage of a timeline | What a program of the animation engine writes on: `add`, `remove`, `play`, `wait`, sections and captions. What Manim calls a scene, renamed because a scene is a part of a story here ([the animation engine](../architecture/animation-engine.md)). |
 | Step of a timeline | One `play` or one `wait` of a program of the animation engine, which keeps the state of every object when it starts and the animations it plays ([the animation engine](../architecture/animation-engine.md)). |
 | Story | An ordered telling of a model for an audience: chapters, scenes, branches, objectives. A document may hold several. |
@@ -115,6 +117,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Export frame and Standard fonts of PDF, with scene export. |
 | 2026-12-12 | Design system and Design token, with the design system; a spotlight's border is `color.spotlight`. |
 | 2026-12-12 | Digest of a document, with the save of `serve`. |
 | 2026-12-12 | History of the editor, with the editor's core. |

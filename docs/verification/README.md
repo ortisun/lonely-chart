@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [Scene export](2026-12-12-scene-export.md) | The last scene of the OSI Model exports as an SVG of 8,018 bytes in 0.5 ms, a PNG of 3,840 by 2,160 pixels in 132 ms and a PDF of 10,300 bytes in 1.5 ms in Chrome 158; Poppler and Ghostscript read the PDF, and the PNG passes the policy of the offline file |
 | 2026-12-12 | [The write of serve](2026-12-12-the-write-of-serve.md) | Fixture 2 saved through `serve` is the same bytes on disk; each of 14 unsafe requests, one a defense, is refused with its status and leaves every file as it was |
 | 2026-12-12 | [Bundles](2026-12-12-bundles.md) | The golden presentations pack into 3,159 and 3,940 bytes; 8 MB of sources written in 324 ms and checked in 39 ms, after a first version at 748 and 74 ms; more than 70 hostile archives refused, each with its code |
 | 2026-12-12 | [The didactic pass](2026-12-12-the-didactic-pass.md) | 0.03 ms on each golden presentation and 0.43 ms on 500 entities and 100 scenes natively, about 0.6 ms more in WebAssembly, after a first version at 31 ms; the predicted findings on the golden presentations; the compiler 13,396 bytes larger with gzip |

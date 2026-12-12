@@ -75,6 +75,8 @@ export function offlineTemplate(player: BuiltPlayer): string {
     "default-src 'none'",
     `script-src 'sha256-${player.scriptHash}'`,
     `style-src 'sha256-${player.styleHash}'`,
+    // The PNG of "Export frame" is drawn from an image of the exported SVG at a blob: address.
+    "img-src blob:",
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");

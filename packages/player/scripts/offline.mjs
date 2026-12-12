@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 
 import { build } from "vite";
 
-import { bundledPackages, noticesComment, readNotice } from "../src/notices.ts";
+import { bundledPackages, embeddedNotices, noticesComment, readNotice } from "../src/notices.ts";
 
 import { offlineTemplate, scriptText } from "../src/offline.ts";
 
@@ -41,7 +41,10 @@ const style = String(styles[0].source).trimEnd();
 // The notices of the product and of every package the player bundles (decision record 9).
 const repository = resolve(player, "../..");
 const folders = bundledPackages(scripts[0].moduleIds);
-const notices = noticesComment(readNotice(repository), folders.map((folder) => readNotice(folder, folders)));
+const notices = noticesComment(readNotice(repository), [
+  ...folders.map((folder) => readNotice(folder, folders)),
+  ...embeddedNotices(repository),
+]);
 const template = offlineTemplate({ script, style, scriptHash: sha256(script), styleHash: sha256(style), notices });
 
 if (process.argv.includes("--check")) {
