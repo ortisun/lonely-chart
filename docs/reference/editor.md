@@ -92,6 +92,7 @@ the redo stack.
 | `origin` | `Origin` | What made the edit |
 | `group` | string, optional | Edits of one gesture with the same group join one entry, such as the transactions of one drag, `drag:<object>:<gesture>` |
 | `selectionAfter` | array of strings, optional | The selection after the edit; the selection before it when absent |
+| `keepValid` | boolean, optional | Refuse the edit when it gives the document an error it did not have, counted by code and message: the session undoes it at once, no splice is told, no entry is kept, and the outcome is `{applied: false, message}` with the compiler's message of the first new error. The canvas's Delete sets it, so a removal never leaves the document broken; typing never does |
 
 ## `Outcome`
 
@@ -123,5 +124,6 @@ One entry of the history (design 10, contract 2).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `keepValid` refuses an edit that adds an error, with the compiler's message |
 | 2026-12-12 | `open` of the editor and of its session takes the texts of the files a document reads, such as a Mermaid file. |
 | 2026-12-12 | First written, with `packages/editor`. |

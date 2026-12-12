@@ -56,7 +56,7 @@ synonyms for them. The entries are in alphabetical order.
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
 | Group | An appearance of a canvas that names other appearances of its view in `members`, so that an action takes them as one. A group has no place or size of its own; it may hold another group, an appearance may belong to several groups, and a group may draw a frame ([Build a plan](../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera)). |
-| Handle | One of the eight small squares on the outline of one box selected on the studio's canvas, at its corners and the middles of its sides: dragging one resizes the box, writing its `size` ([the studio](studio.md#the-resize)). |
+| Handle | One of the eight small squares on the outline of one box selected on the studio's canvas, at its corners and the middles of its sides: dragging one resizes the box, writing its `size` ([the studio](studio.md#the-resize)). The round handle above the outline turns the box, writing its `rotate` ([the studio](studio.md#the-turn)). |
 | Identifier | The name of one thing of a document: lowercase letters from a to z, digits and hyphens, starting with a letter. An identifier names one thing across every kind, so a reference has one meaning. |
 | Import | An entry of `imports` that brings a library into a document: its name, the version the document is written for, and an optional alias. The resolution pass finds the library and checks its version ([the libraries](libraries.md)). |
 | History of the editor | The one list of what was edited in the studio, whatever surface made it: each entry holds its inverse, the selection before and after, and its origin ([the editor's core](../architecture/editor.md)). |
@@ -136,6 +136,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | Repository, sample repository and stale; evidence and claim class as decision record 32 defines them, with `stale` a key and not a class. |
+| 2026-12-12 | Handle names the round handle. |
 | 2026-12-12 | Handle. |
 | 2026-12-12 | Library of the author's own, and the bundle of a library under Bundle. |
 | 2026-12-12 | Drag threshold and Nudge; Selection holds several paths; the studio moves on the canvas. |

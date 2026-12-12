@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-12 | [The turn on the canvas](2026-12-12-the-turn-on-the-canvas.md) | A round handle turns one box around its center; a frame of a turn costs 0.20 ms of work, Shift snaps to 15 degrees, and 0 degrees removes `rotate` |
 | 2026-12-12 | [The handles on the canvas](2026-12-12-the-handles-on-the-canvas.md) | One box selected shows eight handles, 8 pixels answering in 24; a frame of a resize costs 0.20 ms of work, the release writes `size`, Shift keeps the proportions, and a drag no longer selects the labels' text |
 | 2026-12-12 | [The move on the canvas](2026-12-12-the-move-on-the-canvas.md) | A frame of a drag costs 0.10 ms of work and the code shows the new place 16.2 ms after the release; a drag is one step of undo and one save, and a change of the system's theme no longer loses the document's history |
 | 2026-12-12 | [The selection in the studio](2026-12-12-the-selection-in-the-studio.md) | A click in the code outlines its box on the canvas in 15.9 ms, and a click on the canvas selects the box's text in the code without taking the focus; a 1-pixel outline 4 pixels out, in both themes, with a clean console |

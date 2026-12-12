@@ -10,6 +10,7 @@ import { describe, expect, inject, test } from "vitest";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 
 import { resizable } from "../src/resize.ts";
+import { rotatable } from "../src/rotate.ts";
 import { MOVED_KEYS, SELECTED_PATH, UNCLOSED_TITLE, movedDocument, renderShellStates, unclosed } from "../src/specimens.tsx";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -79,6 +80,7 @@ describe("the states of the shell in the showroom", () => {
     // The handles are drawn where the studio would draw them: on the one box it can resize.
     expect(selected?.handles).toBe("transport");
     expect(resizable(plan, "stack", plan.stories[0]?.id ?? "", plan.stories[0]?.scenes[0]?.id ?? "", "transport")).not.toHaveProperty("refused");
+    expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
     expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved"]);

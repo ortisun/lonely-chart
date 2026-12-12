@@ -476,6 +476,94 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
+  test("the round handle turns the box around its center, as one step of undo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    expect(host.querySelectorAll("[data-handles] circle[data-handle='rotate']")).toHaveLength(2);
+    // Receiver's center is at 1420 and 540, 710 and 270 pixels at half size. A press straight
+    // above it, dragged to its right, turns it by a quarter.
+    await act(async () => {
+      const handle = host.querySelector("[data-handles] circle[data-handle='rotate']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 710, clientY: 200 };
+      handle?.dispatchEvent(new PointerEvent("pointerdown", at));
+      handle?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 760, clientY: 220 }));
+      handle?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 780, clientY: 270 }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver, rotate: 90deg}");
+    expect(said()).toBe("Turned Receiver to 90 degrees.");
+    // A turned box keeps its round handle and its outline turns; its square handles go.
+    expect(host.querySelector("[data-selection] rect")?.getAttribute("transform")).toBe("rotate(90 1420 540)");
+    expect(host.querySelectorAll("[data-handles] rect")).toHaveLength(0);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("Delete removes the box selected with its connector, as one step of undo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await press("receiver", 0, 0);
+    await settle();
+    await nudge("Delete");
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).not.toContain("{entity: receiver, shape: rectangle");
+    expect(text).not.toContain("{relation: sends-to, connector: straight}");
+    expect(text).toContain("- id: receiver");
+    expect(said()).toBe("Deleted Receiver and its connector.");
+    expect(host.querySelector("[data-key='receiver']")).toBeNull();
+    expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(0);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("Delete refuses what would break the document, with the compiler's reason, and changes nothing", async () => {
+    vi.useFakeTimers();
+    const grouped = [
+      "lcl: 1.0",
+      "document: {id: grouped, title: Grouped, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: pair, members: [a, b], shape: rectangle}",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "      - {id: b, shape: rectangle, at: [100, 300], size: [200, 100], text: B}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See the pair.}",
+      "    scenes:",
+      "      - id: only",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - reveal: [pair, a, b]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: grouped }).fetcher);
+    await settle();
+    await press("v/a", 0, 0);
+    await settle();
+    await nudge("Backspace");
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(grouped);
+    expect(said()).toMatch(/^Not deleted: /);
+    expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
+  });
+
   test("a connector is not moved, and the studio says why", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
