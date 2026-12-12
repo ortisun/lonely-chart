@@ -1656,6 +1656,8 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
         "examples/repositories/payment-platform",
         "--revision",
         "076d833c88aebe2da6ed245dddd7b36daf2badcd",
+        "--url",
+        "https://github.com/ortisun/lonely-chart",
         "--out",
         &out_text,
     ];
@@ -1668,9 +1670,10 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
         )
     );
     let written = std::fs::read_to_string(&out).unwrap();
-    let kept =
-        std::fs::read_to_string(root().join("crates/lcl-discover/tests/payment-platform.lcl"))
-            .unwrap();
+    let kept = std::fs::read_to_string(
+        root().join("crates/lcl-discover/tests/payment-platform/document.lcl"),
+    )
+    .unwrap();
     assert_eq!(written, kept);
     let again = run(&arguments);
     assert_eq!(again.status.code(), Some(2));

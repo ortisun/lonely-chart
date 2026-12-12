@@ -20,8 +20,8 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, SPECIMENS } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { layoutDocuments } from "../src/golden-stories.ts";
-import { LAYOUT_FIXTURES, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
+import { layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
+import { LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -218,6 +218,17 @@ describe("the stories of the showroom", () => {
   test("name automatic layout and routed connectors first when the compiler placed a box", () => {
     const laid = JSON.parse(inject("plans")["automatic-layout"] ?? "null") as Plan;
     expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
+  });
+
+  test("name evidence last when the story's claims cite records", () => {
+    const cited = JSON.parse(inject("plans")["evidence"] ?? "null") as Plan;
+    expect(storyFeatures(cited)).toEqual(["reveal", "evidence"]);
+  });
+
+  test("show in Repositories documents of the repository whose plans cite evidence", () => {
+    const documents = repositoryDocuments(repository.slice(0, -1));
+    expect(documents.map((document) => document.slice(repository.length))).toEqual([...REPOSITORY_DOCUMENTS]);
+    for (const document of documents) expect(readFileSync(document, "utf8")).toMatch(/^evidence:$/m);
   });
 
   test("say under each story what the didactic pass found, from the output of the command line", () => {

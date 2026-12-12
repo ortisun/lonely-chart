@@ -13,6 +13,8 @@ declare module "virtual:golden-stories" {
   export const LAYOUTS: ReadonlyArray<Compiled>;
   /** The references of the diagram gallery, `libraries/diagrams/`, compiled with the stories. */
   export const DIAGRAMS: ReadonlyArray<Compiled>;
+  /** The documents whose claims cite evidence, `REPOSITORY_DOCUMENTS`, compiled with the stories. */
+  export const REPOSITORIES: ReadonlyArray<Compiled>;
 }
 
 declare module "virtual:studio-controls" {

@@ -378,6 +378,42 @@ describe("the player", () => {
     expect(player.current.exploring).toBeNull();
   });
 
+  test("lists the evidence an entity cites, as text, with a link only to a host it knows", () => {
+    const cited = plan("evidence");
+    // A note written as markup, and a repository on a host the player knows no link for.
+    const capture = cited.evidence.find((record) => record.id === "capture-test");
+    if (capture) capture.note = '<img src="x" onerror="alert(1)"> Read in the file, not run.';
+    cited.repositories.push({ id: "elsewhere", revision: "2222222222222222222222222222222222222222", url: "https://example.org/acme/shop" });
+    cited.evidence.push({ id: "elsewhere-source", kind: "source", claim: "inferred", repository: "elsewhere", path: "src/a.ts", symbol: "authorize" });
+    cited.model.entities.find((entity) => entity.id === "authorize")?.evidence.push("elsewhere-source");
+    player = new Player(root, cited, theme, { reducedMotion: false });
+    player.explore("capture");
+    const list = root.querySelector(".lc-explore .lc-evidence") as HTMLElement;
+    expect(list.hidden).toBe(false);
+    const items = [...list.querySelectorAll("li")].map((item) => [...item.querySelectorAll("p")].map((line) => line.textContent));
+    expect(items).toEqual([
+      ["Cited as source-backed", "capturePayment, lines 58 to 65", "src/payments.ts on github.com, at 076d833"],
+      ["Cited as documented", "POST /payments/{id}/capture", "openapi.json on github.com, at 076d833"],
+      ["Cited as unverified", "a captured payment cannot be captured again", "test/payments.test.ts on github.com, at 076d833", '<img src="x" onerror="alert(1)"> Read in the file, not run.'],
+    ]);
+    expect(list.querySelector("img")).toBeNull();
+    const link = list.querySelector("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/ortisun/lonely-chart/blob/076d833c88aebe2da6ed245dddd7b36daf2badcd/examples/repositories/payment-platform/src/payments.ts#L58-L65",
+    );
+    expect([link.rel, link.target, link.referrerPolicy]).toEqual(["noopener noreferrer", "_blank", "no-referrer"]);
+    player.explore("authorize");
+    const second = [...list.querySelectorAll("li")];
+    expect(second.map((item) => item.querySelector("a")?.textContent ?? null)).toEqual(["src/payments.ts", null]);
+    expect(second[1]?.textContent).toContain("src/a.ts in elsewhere, at 2222222");
+  });
+
+  test("shows no list of evidence for a plan that has none", () => {
+    player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
+    player.explore("transport");
+    expect((root.querySelector(".lc-explore .lc-evidence") as HTMLElement).hidden).toBe(true);
+  });
+
   test("exports the frame on screen from a menu that keeps its keys and pauses the story", async () => {
     const saved: Array<{ name: string; type: string; text: Promise<string> }> = [];
     URL.createObjectURL = (blob: Blob) => {

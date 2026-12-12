@@ -255,6 +255,34 @@ button[aria-pressed="true"]:not(.lc-primary) {
   font-weight: 600;
 }
 
+/* The evidence of an entity: one record a block, the class first, the place muted, and a link
+   underlined so it is told from text by more than its color. */
+.lc-evidence {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-evidence li {
+  padding: 8px 0;
+  border-top: 1px solid var(--lc-border);
+}
+
+.lc-evidence li p {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.lc-evidence-class {
+  font-weight: 600;
+}
+
+.lc-evidence a {
+  color: var(--lc-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .lc-explore-actions {
   display: flex;
   flex-wrap: wrap;

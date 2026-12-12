@@ -24,6 +24,7 @@ flowchart TB
     page --> stories["Stories<br/>2 golden presentations"]
     page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> diagrams["Diagram gallery<br/>3 references, one for each notation"]
+    page --> repositories["Repositories<br/>2 stories whose claims cite evidence"]
     page --> edits["Edits<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
@@ -33,7 +34,7 @@ flowchart TB
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
-The diagram lists the ten sections of the page with what they held when this page was
+The diagram lists the eleven sections of the page with what they held when this page was
 written. The counts change by themselves when a golden presentation, a component, an asset
 or a token is added, and the line under the title of the page gives the counts of the day.
 
@@ -67,7 +68,7 @@ root, such as `/?plan=/plans/examples/golden/osi-model/document.plan.json`, goes
 
 ![The top of the showroom in the light theme: the title Showroom, a line that counts 2 golden presentations, 5 views the compiler lays out, 3 references of the diagram gallery, 8 timelines, 66 specimens in 16 areas, 3 components, the studio's shell in 11 states and 11 controls of the studio, 28 assets and both themes, ten links to the sections, and the section Stories, whose text names Export frame, with a tile of Kubernetes internals showing its control plane and a tile of the OSI model showing its seven layers.](../../assets/showroom/showroom-light.jpg)
 
-The links under the title go to the ten sections. Each section and each area of the engine
+The links under the title go to the eleven sections. Each section and each area of the engine
 has an anchor you can keep, such as `#area-solids`. Add `?theme=light` or `?theme=dark` to
 choose the theme whatever the system asks for.
 
@@ -78,6 +79,15 @@ first scene: a flowchart and a sequence diagram from their Mermaid files, and a 
 the compiler lays out. Open plays the reference; copy its folder to start a story in that
 notation ([Start from a reference of the diagram gallery](../libraries/start-from-a-diagram-reference.md)).
 A reference added to the folder appears here by itself.
+
+## Read what a claim rests on
+
+The section Repositories shows two stories whose every entity and relation cites what it
+rests on: fixture 96 of the language, with a record of each kind, and the story
+`lonely-chart discover` wrote from the sample payment platform, kept beside the test of
+discovery. Open one, select an entity, and the panel lists its evidence with a link to the
+line on GitHub ([Read what a claim rests on](play-a-story.md#read-what-a-claim-rests-on)).
+The tile names "evidence" among what the story uses.
 
 ## See what an edit changes
 
@@ -259,6 +269,7 @@ a visible scope leave the showroom as it was.
 | Date | What changed |
 |---|---|
 | 2026-12-12 | The shell shows "In this scene", in seventeen states with "A moment of the scene". |
+| 2026-12-12 | The section Repositories shows two stories whose claims cite evidence; the page has eleven sections. The screenshot of the top is from before it. |
 | 2026-12-12 | The shell shows the storyboard, in sixteen states with "Moving a scene". |
 | 2026-12-12 | The shell shows the inspector, in fifteen states with "Inspector, advanced". |
 | 2026-12-12 | The state Zoomed in of the studio's shell. |

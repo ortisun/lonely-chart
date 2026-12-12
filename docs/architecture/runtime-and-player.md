@@ -311,6 +311,29 @@ stays; another view is shown whole, since the story placed nothing in it yet. Th
 components come from the story either way, so the message reads what it reads at that
 moment.
 
+The panel of exploring also says what the entity rests on, when the plan holds records of
+evidence ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4).
+`evidenceOf` turns each record the entity cites into words, and `sourceLink` makes a link
+only for a host whose form of link it knows, GitHub, GitLab and Codeberg, so no address of a
+record is followed blindly:
+
+```mermaid
+flowchart LR
+    record["record of evidence<br/>in the plan"] --> words["evidenceOf:<br/>class, what, place"]
+    repository["repository<br/>url, root, revision"] --> link{"sourceLink:<br/>known host,<br/>plain https address?"}
+    record --> link
+    link -- "yes" --> anchor["a link to the lines,<br/>host shown, no referrer"]
+    link -- "no" --> plain["the path as text"]
+    words --> panel["the panel, every text<br/>as textContent"]
+    anchor --> panel
+    plain --> panel
+```
+
+Boxes are values; the diamond is the check that decides whether a link is made. The panel
+says "Cited as source-backed", never "verified", since the compiler checks how a record is
+written and not whether it holds, and it writes every text of a record as text, never as
+markup, since a record comes from a repository the author may not control.
+
 ## The golden playthrough
 
 Every golden presentation of `examples/golden/` plays from its first scene to its last and
@@ -569,6 +592,11 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
     did, and a screen reader announces the title of each new scene. On the canvas, the arrow
     keys reach each object, and a status line says its name and its state
     ([the canvas by keyboard](#the-canvas-by-keyboard)).
+*   **A record of evidence is text, and its link is built, never copied.** The player writes
+    each text of a record with `textContent`, and makes a link only from the parts of a
+    repository's address that it checked, for a host it knows, each part of the path
+    percent-encoded, opened with `rel="noopener noreferrer"`; a record cannot carry markup
+    or an address of its own choosing onto the page.
 
 ## What it is not
 
@@ -605,6 +633,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The panel of exploring lists the evidence of an entity, with the diagram of how a link is made and the rule that a record is text ([design 26](designs/26-from-a-repository-to-a-story.md), Build step 4). |
 | 2026-12-12 | The shapes, lines, tips and lifelines of a Mermaid view, and its backdrop ([design 23](designs/23-mermaid-views.md)). |
 | 2026-12-12 | Only the studio compiles a document in the browser ([the shell of the studio](studio.md)). |
 | 2026-12-12 | Exporting a frame: one SVG drawn by the renderer, a PNG drawn from it at a `blob:` address, and a PDF written by hand from its elements ([design 22](designs/22-scene-export.md)). |
