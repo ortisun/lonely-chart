@@ -1,0 +1,147 @@
+---
+title: "Start a story from the home page"
+type: guide
+area: studio
+date: 2026-12-12
+summary: "Open the studio's home page, start a story from a template or from a blank canvas with a title of your own, find it again among your documents, and see what can go wrong."
+---
+
+# Start a story from the home page
+
+The home page is the studio with no document open. It starts a story from one of four
+templates: a blank canvas, "An order on the web" (a flow), "Parts of a whole" (layers and a
+zoom) and "A process with a decision" (a choice that returns). Under them it lists the
+documents of the folder, the most recently changed first, each with a link to open it in the
+studio and, when it compiles, a link to play it. You type a title, the studio writes the
+template under that title into a new file of the folder, then opens it. This page starts a
+story about a café from "An order on the web" and lists what can go wrong.
+
+## How a story starts
+
+```mermaid
+flowchart LR
+    home["the home page"] -- "press a template" --> dialog["the dialog:<br/>Title, and the file it names"]
+    dialog -- "Create, or Enter" --> made["the compiler writes the title<br/>into the template"]
+    made --> written["serve writes a new file,<br/>at a name no file has"]
+    written --> studio["the studio opens it"]
+    studio -- "All documents" --> home
+```
+
+The diagram shows the loop: the home page, the dialog, the file, the studio, and the link
+**All documents** in the studio's top bar, which leads back to the home page.
+
+## Open the home page
+
+1.  Serve a folder you can write in, here a folder that holds the OSI Model:
+
+    ```console
+    $ lonely-chart serve stories
+    Serving `stories` at http://127.0.0.1:58564/10080cc233f1517d8d3c31d41f5d2e56/
+    Open http://127.0.0.1:58564/10080cc233f1517d8d3c31d41f5d2e56/studio/ to start a story or edit one in the studio, or the first address to play the documents. Both work for this session only. Press Control-C to stop.
+    ```
+
+2.  Open the second address, which ends with `studio/`. The first one is the list of
+    `serve`, which plays the documents without the studio and links to this page.
+
+The page shows four cards, each with the end of one of its scenes drawn as the studio draws
+it, its pattern and its number of scenes, then **Your documents**:
+
+![The studio's home page in the light theme: the title Start a story, four cards named Blank, An order on the web with three boxes joined by lines, Parts of a whole with three layers, and A process with a decision with a choice, each with its pattern and number of scenes, then Your documents with the OSI Model, its path golden/osi-model/document.lcl, changed 1 minute ago, and Play](../../assets/studio/home-light.jpg)
+
+## Start from a template
+
+1.  Press **An order on the web**, or move to it with Tab and press Enter. A dialog asks for
+    the title, with the template's own title in the field and the focus in it.
+2.  Type the title of your story, here `How a café takes an order`. Under the field the
+    studio says the file it will write: "Saved as how-a-cafe-takes-an-order.lcl in stories."
+3.  Press **Create**, or Enter.
+
+![The dialog Start from An order on the web over the home page: the field Title holds How a café takes an order, and under it Saved as how-a-cafe-takes-an-order.lcl in home-site, with Cancel and Create](../../assets/studio/home-dialog-light.jpg)
+
+In the run of this page, the studio opened the new document 161 milliseconds after Enter,
+with "How a café takes an order" in its top bar. The file begins with the template under the
+new title, its comments kept:
+
+```yaml
+lcl: 1.0
+document:
+  id: how-a-cafe-takes-an-order
+  title: How a café takes an order
+  language: en
+
+# A template of lonely-chart: a flow from left to right. Rename the boxes, change the words,
+# and add a scene for each step you want to explain.
+imports:
+  - {assets: lonely-chart/shapes, version: 0.1.0}
+```
+
+The title is the document's `title`, its `id` and the story's `title`. The rest is the
+template: rename the boxes on the canvas, change the words in the inspector, and play it.
+**All documents** in the top bar leads back to the home page, where the new story now stands
+first, "changed just now".
+
+## How a title names its file
+
+| Title | File | Why |
+|---|---|---|
+| `How a café takes an order` | `how-a-cafe-takes-an-order.lcl` | Letters without their accents and digits, in lowercase, joined by hyphens |
+| `2026 plan` | `story-2026-plan.lcl` | A name starts with a letter, as an identifier must |
+| `Ωμέγα` | `story.lcl` | A title with no letter from a to z or digit |
+| `Payments`, when `payments.lcl` exists | `payments-2.lcl` | The first name no document of the folder has |
+
+A name is cut at a hyphen to at most 60 characters. The file goes in the folder `serve` was
+given, never in a folder under it. If a file appears at the name between the list and
+**Create**, `serve` refuses to replace it, and the studio writes the next name.
+
+## Start from a blank canvas
+
+Press **Blank**. Its field is empty, and **Create** waits for a title; a field emptied again
+says "A story needs a title." The document has one canvas view, one story and one scene, with
+nothing in them yet. Place drawings on it from the
+[asset drawer](place-an-asset-from-the-drawer.md), or write it in the code.
+
+## When it goes wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| "A story needs a title." | The field is empty or holds only spaces. Type a title |
+| "A title has at most 120 characters." | Shorten the title; the file's name is cut at 60 characters anyway |
+| "lonely-chart serve does not make … in this folder. Serve a folder you can write in, then press Create." | `serve` refused the path, as for a folder it cannot write in. Serve another folder |
+| "The studio cannot reach lonely-chart serve, so the story was not made." | `serve` stopped. Start it again, then press **Create** |
+| "The documents could not be listed." and **Try again** | `serve` stopped or answered with an error. Start it again, then press **Try again** |
+| "lonely-chart serve was given one file, so the studio makes no new document here." | `serve` serves one file, not a folder. Serve the folder to start a story in it |
+| "No document in … yet. Start from a template above." | The folder has no `.lcl` file. Start one from a template |
+
+## Limits
+
+*   A story is made in the folder `serve` was given; the studio neither renames nor moves a
+    file, so the title chooses the name once. Rename the file outside the studio.
+*   The list shows the 500 most recently changed documents of the folder.
+*   The home page reads the list again when it comes back into view, not while you look at
+    it.
+*   The two other ways into the studio of design 2, contract 1, a prompt and a package, are
+    not built.
+
+## What was measured
+
+[The note](../../verification/2026-12-12-the-home-page.md): in Chrome, light and dark, the
+home page showed its four pictures 177 to 181 milliseconds after it was opened, a keyboard
+reached a card, the dialog put the focus in its field, Escape gave the focus back to the
+card, and a story opened 151 to 161 milliseconds after Enter, with no message in the console.
+
+## Related pages
+
+*   [The studio](../../reference/studio.md#the-home-page), every part of the home page and
+    what it sends to `serve`.
+*   [The templates](../../reference/studio.md#the-templates), the library the cards come
+    from.
+*   [Open a document in the studio](open-a-document-in-the-studio.md), the studio over a
+    document.
+*   [Place an asset from the drawer](place-an-asset-from-the-drawer.md), the next step on a
+    blank canvas.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-12 | Written, with the home page ([the note](../../verification/2026-12-12-the-home-page.md)). |

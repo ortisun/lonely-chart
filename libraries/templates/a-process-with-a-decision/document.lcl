@@ -1,0 +1,83 @@
+lcl: 1.0
+document:
+  id: a-process-with-a-decision
+  title: A process with a decision
+  language: en
+
+# A template of lonely-chart: a process whose story asks the viewer to choose a way, then
+# brings both ways back to the same end. Rename the steps and the question.
+model:
+  entities:
+    - {id: request, title: A request, description: What a customer asks the help desk}
+    - {id: desk, title: Help desk, description: The first people who answer}
+    - {id: question, title: Can it be solved at once?, description: The decision of the process}
+    - {id: expert, title: Expert, description: Who answers what the desk cannot}
+    - {id: closed, title: Closed, description: "The end of the process, whichever way it took"}
+  relations:
+    - {id: arrives, from: request, to: desk}
+    - {id: decides, from: desk, to: question}
+    - {id: solves, from: question, to: closed, label: yes}
+    - {id: escalates, from: question, to: expert, label: no}
+    - {id: answers, from: expert, to: closed}
+
+views:
+  - id: process
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: process-title, shape: text, at: [560, 80], size: [800, 60], text: A request to the help desk}
+      - {entity: request, shape: ellipse, at: [120, 440], size: [260, 160], text: A request}
+      - {entity: desk, shape: rectangle, at: [500, 440], size: [300, 160], text: Help desk}
+      - {entity: question, shape: rectangle, at: [920, 420], size: [340, 200], text: Can it be solved at once?}
+      - {entity: expert, shape: rectangle, at: [1000, 760], size: [300, 160], text: Expert}
+      - {entity: closed, shape: ellipse, at: [1500, 440], size: [260, 160], text: Closed}
+      - {relation: arrives, connector: straight}
+      - {relation: decides, connector: straight}
+      - {relation: solves, connector: straight}
+      - {relation: escalates, connector: straight}
+      - {relation: answers, connector: straight}
+
+stories:
+  - id: main
+    title: A process with a decision
+    objectives:
+      - id: follow-a-request
+        statement: Say what happens to a request the desk can solve, and to one it cannot.
+    scenes:
+      - id: a-request-arrives
+        title: A request arrives
+        view: process
+        covers: [follow-a-request]
+        actions:
+          - reveal: process-title
+          - reveal: request
+          - reveal: [arrives, desk]
+          - reveal: [decides, question]
+        choices:
+          - label: It is solved at once
+            scene: solved-at-once
+          - label: It needs an expert
+            scene: to-an-expert
+
+      - id: solved-at-once
+        title: Solved at once
+        covers: [follow-a-request]
+        actions:
+          - reveal: [solves, closed]
+          - spotlight: [question, closed]
+        next: the-end
+
+      - id: to-an-expert
+        title: To an expert
+        covers: [follow-a-request]
+        actions:
+          - reveal: [escalates, expert]
+          - reveal: [answers, closed]
+          - spotlight: [expert, closed]
+        next: the-end
+
+      - id: the-end
+        title: The end
+        covers: [follow-a-request]
+        actions:
+          - spotlight: closed

@@ -327,9 +327,9 @@ each document when its page is asked for, and serves the studio it carries.
 | **Syntax** | `lonely-chart serve [--port <port>] <path>` |
 | **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
-| **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/` and a line on how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
+| **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path without a document or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist or holds no `.lcl` file, or the port cannot be used. Otherwise the server runs until Control-C stops it |
-| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`, by a new file and a rename |
+| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes a document of the folder only when a page of the server saves it through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio since 2026-12-12 ([design 10](../architecture/designs/10-the-studio.md), decision 8) |
 
 `<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
@@ -337,9 +337,10 @@ start. The addresses under it:
 
 | Address | Answer |
 |---|---|
-| `/<secret>/` | The list of the documents: each by its title and its path, or by its path and its number of errors, with a link **Open in the studio** |
+| `/<secret>/` | The list of the documents: a link **Open the studio** to the home page, then each document by its title and its path, or by its path and its number of errors, with a link **Open in the studio** |
 | `/<secret>/play/<path>` | The player with the plan of the document at `<path>`, its path from the folder with `/` and percent-encoding, compiled now: the page of [the offline file](player.md#the-offline-file). With an error, `422` and the diagnostics as `validate` prints them |
-| `/<secret>/studio/` | The page of [the studio](studio.md), which reads the document named by `?path=<path>`; its files are under the same address, such as `/<secret>/studio/lcl_wasm.wasm`. `/<secret>/studio` answers `308` to it, keeping the query |
+| `/<secret>/studio/` | The page of [the studio](studio.md), which reads the document named by `?path=<path>`, or shows its [home page](studio.md#the-home-page) without it; its files are under the same address, such as `/<secret>/studio/lcl_wasm.wasm`. `/<secret>/studio` answers `308` to it, keeping the query |
+| `/<secret>/api/documents/` | With `GET`, the list of the home page: `{"folder", "creates", "total", "documents"}`, `creates` true when the path is a folder, `total` the number of documents, and `documents` at most 500 of them, the most recently changed first, each `{"path", "title", "errors", "readable", "modified"}`: the title of one that compiles or `null`, its number of errors, false when it cannot be read, and the time its file changed in milliseconds since 1970. A document is compiled again only when its size or its time of change differs from the last list |
 | `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "version", "files", "texts"}` of the document, or `304` when `If-None-Match` names its version. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
 | `/<secret>` | `308`, to `/<secret>/` |
 | Anything else | `404` |
@@ -357,7 +358,7 @@ sentence that says why:
 | For `PUT`, `Content-Type: application/json` and a body of `{"text": "..."}` alone | `403` for another type, `400` for another body |
 | A path that is a document of the folder, or a new `.lcl` name inside it in folders that exist, none hidden and none a link | `404` |
 | A body of at most 8 MiB, the limit of a document | `413`, without reading the rest |
-| To save, `If-Match` with the digest the file has now; to make a new document, `If-None-Match: *` and no file at the path | `412`; a stale digest answers `{"message", "digest"}` with the digest the file has |
+| To save, `If-Match` with the digest the file has now; to make a new document, `If-None-Match: *` and no file at the path, then or when the file is written | `412`; a stale digest answers `{"message", "digest"}` with the digest the file has |
 
 `files` lists the files of the document's folder that it may name, such as `diagrams/payment.mmd`,
 by their paths from that folder, sorted, so the studio's compiler reports a missing file
@@ -396,7 +397,7 @@ lonely-chart serve examples
 
 ```text
 Serving `examples` at http://127.0.0.1:4747/<secret>/
-Open that address in a browser: it works for this session only. Press Control-C to stop.
+Open http://127.0.0.1:4747/<secret>/studio/ to start a story or edit one in the studio, or the first address to play the documents. Both work for this session only. Press Control-C to stop.
 ```
 
 The two lines are all `serve` writes to its output. When nothing reads that output any more,
@@ -421,6 +422,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` prints the address of the studio's home page, lists the documents for it at `/<secret>/api/documents/`, links its list to it, and makes a new document only where no file appeared meanwhile ([the note](../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | `explore` runs a repository's tests inside the sandbox of the operating system and marks `test-backed` the records whose test passed ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | 2026-12-12 | `discover --regenerate` replaces a generated layer, keeping its identifiers and what the author's documents name ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | Generated layers: `validate` checks a document composed with its layers, `build` writes no plan for a layer and packs the layers with the document, `unpack` writes them back, and `discover` makes the folder of `--out` ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |

@@ -1,0 +1,25 @@
+lcl: 1.0
+document:
+  id: blank
+  title: Blank
+  language: en
+
+# A template of lonely-chart: one view, one story and one scene, with nothing in them yet.
+# The studio gives it the title its author chooses.
+model:
+  entities: []
+
+views:
+  - id: canvas
+    kind: canvas
+    size: [1920, 1080]
+    appearances: []
+
+stories:
+  - id: main
+    title: Blank
+    scenes:
+      - id: first-scene
+        title: First scene
+        view: canvas
+        actions: []

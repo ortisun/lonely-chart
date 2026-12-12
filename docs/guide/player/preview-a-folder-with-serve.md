@@ -38,7 +38,7 @@ lonely-chart serve examples
 
 ```text
 Serving `examples` at http://127.0.0.1:4747/<secret>/
-Open that address in a browser: it works for this session only. Press Control-C to stop.
+Open http://127.0.0.1:4747/<secret>/studio/ to start a story or edit one in the studio, or the first address to play the documents. Both work for this session only. Press Control-C to stop.
 ```
 
 From a clone of the repository, run it as `cargo run -q -p lonely-chart -- serve examples`.
@@ -49,7 +49,8 @@ A script that reads only the address, with `| head -1`, leaves the server runnin
 
 ## Play a document
 
-The address opens the list of the folder's documents. A document that compiles is named by
+The address opens the list of the folder's documents, under a link **Open the studio** to
+the studio's home page ([Start a story from the home page](../studio/start-a-story-from-the-home-page.md)). A document that compiles is named by
 its title, with its path beside it; one with an error is named by its path, with the number
 of its errors. A folder with the OSI Model and a draft that names something it does not
 define lists:
@@ -155,6 +156,7 @@ in `If-Match`, or `If-None-Match: *` for a new document.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `serve` prints the address of the studio's home page, and its list links to it. |
 | 2026-12-12 | The studio saves through the address of the documents, so the limit that it does not save is removed ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |
 | 2026-12-12 | The read of a document gives `texts` and `version` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The list links each document to the studio, and the read of a document gives the files of its folder ([the note](../../verification/2026-12-12-the-shell-of-the-studio.md)). |

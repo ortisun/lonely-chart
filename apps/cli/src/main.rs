@@ -592,6 +592,36 @@ pub(crate) fn replace_file(target: &Path, contents: &[u8]) -> std::io::Result<()
     written
 }
 
+/// Make the file `target` with `contents`, only if no file, folder or link is there.
+///
+/// The contents are written to a temporary file of the same folder first, then given the
+/// name by a hard link, which the system refuses when the name exists: a file that appears
+/// at the name meanwhile is kept, and the call fails with [`std::io::ErrorKind::AlreadyExists`].
+pub(crate) fn create_file(target: &Path, contents: &[u8]) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let folder = target
+        .parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let mut bytes = [0u8; 8];
+    getrandom::fill(&mut bytes).map_err(std::io::Error::other)?;
+    let temporary = folder.join(format!(
+        ".lonely-chart-{:016x}.tmp",
+        u64::from_le_bytes(bytes)
+    ));
+    let written = (|| {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)?;
+        file.write_all(contents)?;
+        file.sync_all()?;
+        std::fs::hard_link(&temporary, target)
+    })();
+    let _ = std::fs::remove_file(&temporary);
+    written
+}
+
 /// The text of a file, its diagnostics and its plan, which a document with an error does not
 /// have.
 fn compile_plan(

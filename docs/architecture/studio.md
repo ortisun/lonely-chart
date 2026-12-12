@@ -32,6 +32,8 @@ flowchart LR
         files["apps/cli/assets/studio/<br/>page, script, style, worker, module"]
         api["/api/documents/"]
     end
+    home["the home page<br/>apps/studio, without ?path="]
+    templates["libraries/templates/<br/>carried in the script"]
     subgraph page["the studio's page"]
         shell["React shell<br/>apps/studio"]
         code["the code<br/>CodeMirror"]
@@ -43,6 +45,12 @@ flowchart LR
     worker["the worker<br/>crates/lcl-wasm"]
     disk[("the folder")]
     files -- "served under the secret" --> page
+    files -- "served under the secret" --> home
+    templates -- "texts" --> home
+    api -- "the list of documents" --> home
+    home -- "PUT a new document,<br/>If-None-Match: *" --> api
+    home -- "open, apply:<br/>the title into the template" --> worker
+    home -- "opens the new document" --> page
     api -- "text, version, files, texts" --> core
     shell -- "PUT the text, If-Match" --> api
     disk <-- "read and written" --> api
@@ -61,7 +69,8 @@ flowchart LR
 
 Key: a box is a part, the box around parts is where they run, the cylinder is the folder on
 disk, and an arrow says what goes from one part to another. The diagram shows that the page
-talks only to the `serve` it came from, and that the compiler talks only to the editor's core.
+talks only to the `serve` it came from, and that the compiler talks only to the editor's core
+and, before a document is open, to the home page, which retitles a template with it.
 
 | Part | What it is responsible for |
 |---|---|
@@ -103,6 +112,14 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     screen first; and a path becomes the keys the renderer outlines and, through `locate`,
     the span the code selects (`apps/studio/src/selection.ts`). A selection the studio
     shows in the code is marked so that it does not come back as a move of the cursor.
+*   **A story starts from a template the compiler retitles** (design 10, decision 22 and
+    build step 11). The home page, the studio's page without a document, carries the texts
+    of `libraries/templates/`. Create asks the compiler to set the title, the identifier and
+    the story's title in the template, so the new file is in the canonical form with the
+    template's comments, and writes it through `serve` with `If-None-Match: *`; `serve` gives
+    the name by a hard link, so a file that appeared at it is never replaced, and the page
+    tries the next name. Its pictures are the end of a scene of each template, drawn by the
+    canvas's own renderer, so they follow the theme and cannot drift from the template.
 *   **A drag edits the value that produced what is seen** (decision 14). A box on the canvas
     stands at the `at` of its appearance, or where automatic layout put it, so a move writes
     that `at`, which a box laid out gains; when a `move` of the story placed it by the
@@ -202,12 +219,13 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
     zooms, and a move snaps with guides; the inspector changes the properties of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
-    drawings of the asset sets. The home page and the templates are the next build steps of
-    design 10.
+    drawings of the asset sets; the home page starts a story from a template. The canvas has
+    no tool that adds a plain box yet.
 
 ## Related pages
 
-*   [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md),
+*   [Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md),
+    [Open a document in the studio](../guide/studio/open-a-document-in-the-studio.md),
     [Edit a document in code](../guide/studio/edit-a-document-in-code.md) and
     [Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)
 *   [The studio](../reference/studio.md), the reference of its addresses, files, policy,
@@ -219,6 +237,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The home page, which starts a story from a template the compiler retitles ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |
 | 2026-12-12 | The asset drawer, a panel over the canvas opened from the top bar ([Place an asset from the drawer](../guide/studio/place-an-asset-from-the-drawer.md)). |
 | 2026-12-12 | "Add a choice" ([the note](../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |

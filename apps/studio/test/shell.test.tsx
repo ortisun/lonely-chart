@@ -112,7 +112,7 @@ describe("the empty state", () => {
     await render(null, fakeServe(null).fetcher);
     const status = host.querySelector('[role="status"]');
     expect(status?.textContent).toContain("No document is open.");
-    expect(host.querySelector<HTMLAnchorElement>('main a[href]')?.getAttribute("href")).toBe(ROOT);
+    expect(host.querySelector<HTMLAnchorElement>('main a[href]')?.getAttribute("href")).toBe(`${ROOT}studio/`);
     // No control that does nothing: without a document there is no Play and no count.
     expect(host.querySelector("button")).toBeNull();
   });

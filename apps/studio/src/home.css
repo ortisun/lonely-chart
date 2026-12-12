@@ -1,0 +1,143 @@
+/* The home page of the studio: the top bar of the shell, then a column that starts a story and
+   lists the documents of the folder. Read from the tokens, like the shell. */
+.studio-home-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.studio-home-product {
+  font-weight: var(--lc-font-weight-strong);
+  white-space: nowrap;
+}
+
+.studio-home {
+  flex: 1;
+  overflow: auto;
+  padding: var(--lc-space-6) var(--lc-space-5);
+}
+
+.studio-home-section {
+  max-width: calc(var(--lc-size-dialog) * 2.5);
+  margin: 0 auto var(--lc-space-6);
+}
+
+.studio-home-title {
+  margin: 0 0 var(--lc-space-2);
+  font-size: var(--lc-font-size-xl);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-home-heading {
+  margin: 0 0 var(--lc-space-3);
+  font-size: var(--lc-font-size-lg);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-home-lead,
+.studio-home-note {
+  margin: 0 0 var(--lc-space-4);
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-md);
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.studio-home-note p {
+  margin: 0 0 var(--lc-space-3);
+}
+
+.studio-home-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--lc-size-menu) + var(--lc-space-6)), 1fr));
+  gap: var(--lc-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-template {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  border-radius: var(--lc-radius-floating);
+  background: var(--lc-color-panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-template:hover {
+  border-color: var(--lc-color-border);
+  background: var(--lc-color-hover);
+}
+
+.studio-template:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.studio-home-picture {
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--lc-space-2);
+  overflow: hidden;
+  border: var(--lc-stroke-divider) solid var(--lc-color-divider);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-canvas);
+}
+
+.studio-home-picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-template-title {
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-template-pattern,
+.studio-template-description {
+  color: var(--lc-color-text-muted);
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.studio-home-documents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-home-document {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lc-space-1) var(--lc-space-4);
+  padding: var(--lc-space-3) var(--lc-space-4);
+  border-bottom: var(--lc-stroke-divider) solid var(--lc-color-divider);
+}
+
+.studio-home-document-name {
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-home-document-detail {
+  flex: 1;
+  color: var(--lc-color-text-muted);
+}
+
+.studio-home-play {
+  margin-left: auto;
+}
+
+.studio-home-failure {
+  margin: var(--lc-space-3) 0 0;
+  color: var(--lc-color-status-danger);
+}

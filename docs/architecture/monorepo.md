@@ -90,7 +90,7 @@ lonely-chart/
 | `crates/lcl`, `apps/cli`, `tests/fixtures` | Phase 0 | The spikes start here |
 | `crates/lcl-wasm`, `packages/contracts`, `packages/compiler`, `packages/visual-runtime`, `packages/renderer-svg`, `packages/player` | Phase 1, milestone 1 | All exist since 2026-12-11 ([the runtime and the player](runtime-and-player.md), [the compiler](compiler.md#how-it-runs-in-the-browser)) |
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
-| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system` and `apps/studio` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md)) |
+| `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system`, `apps/studio` and `libraries/templates` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md), [the templates](../reference/studio.md#the-templates)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)). The Mermaid reader is the module `mermaid` of `crates/lcl` since 2026-12-12, because the compiler must read the file to check its bindings ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)); `plugins/diagram-adapters/` is created with a notation whose adapter is a plugin |
 | `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
@@ -189,8 +189,12 @@ contrast of every pair of colors in its README, which a test computes again. The
 reads only these tokens, and takes the dark ones when the system asks for a dark
 appearance. `libraries/motion/` holds named
 motions (reveal, spotlight, trace) that components and scenes reuse.
-`libraries/templates/` holds the storytelling patterns of the prompt (follow the request,
-problem and solution, compare and contrast) as documents with empty slots.
+`libraries/templates/` holds the templates a story starts from on the studio's home page,
+the library `lonely-chart/templates`: a blank canvas, a flow, layers with a zoom and a
+process with a choice that returns, each a document that compiles with no problem, listed in
+`templates.json` ([the templates](../reference/studio.md#the-templates)). The storytelling
+patterns of the prompt (follow the request, problem and solution, compare and contrast) join
+it with the assistant.
 
 ### Examples
 
@@ -262,6 +266,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `libraries/templates/` exists, with the four templates of the home page. |
 | 2026-12-12 | The studio's asset drawer shows the sets. |
 | 2026-12-12 | The asset bank: three sets, compiled into the compiler and placed by a document ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `crates/lcl-discover` is created, for discovery, in place of the planned `crates/repository`; `examples/repositories` holds the sample payment platform. |

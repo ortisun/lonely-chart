@@ -59,10 +59,12 @@ synonyms for them. The entries are in alphabetical order.
 | Frame of a group | The line a group draws around its members, when it has `shape: rectangle`: their bounds with 20 units around them. It is drawn at the group's place among the appearances, and only while a member shows ([design 6](../architecture/designs/06-groups-and-pan.md)). |
 | Fuzzer | A test that sends many documents made by mutating real ones through the compiler, to find an input that panics it, gives two answers, takes too long or that the formatter changes. `make fuzz` runs a long one ([the compiler, "The rules"](../architecture/compiler.md#the-rules)). |
 | Distribute | To space three boxes or more selected on the studio's canvas evenly, across or down, keeping the two at the ends: Alt Shift with H or V ([the studio](studio.md#the-alignment)). |
+| Home page | The studio's page without a document, at `/<secret>/studio/`: it starts a story from a template and lists the documents of the folder, the most recently changed first ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |
 | Lane of a choice | In the storyboard, a row of cards under the scene that offers a choice: the scenes one way of the choice leads to, apart from the main path, ending with the scene it returns to ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#follow-the-lanes-of-a-choice)). |
 | Moment of a scene | The time after one action of a scene, chosen in the inspector's "In this scene", which the studio's canvas draws; the studio's own, never written to the document ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md#step-through-the-actions-of-a-scene)). |
 | Sandbox | The confinement of the operating system in which a repository's code runs, Seatbelt on macOS or bubblewrap on Linux: it reads the system, the runtime and a copy of the repository, writes only the copy, and reaches no network but `localhost`. Without one, nothing runs ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | Storyboard | The region under the studio's canvas that shows the scenes of a story as cards, in order, each with its view, steps, length and problems; a card chosen is the scene the canvas shows, and Space, the arrows and Space move a scene ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)). |
+| Template | A document a story starts from on the home page, from the library `lonely-chart/templates` in `libraries/templates/`; the studio writes it under the author's title into a new file ([the templates](studio.md#the-templates)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
 | Generated layer | A document a generator writes, such as `lonely-chart discover`, at `generated/<repository>.lcl` beside an author's document that names it under `generated`. The compiler composes the two into one document; the author never edits the layer ([Correct a generated story](../guide/repository/correct-a-generated-story.md)). |
 | Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
@@ -151,6 +153,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Home page, Template. |
 | 2026-12-12 | Exploration, Sandbox. |
 | 2026-12-12 | Asset drawer. |
 | 2026-12-12 | Asset and Import: a document places a drawing of an imported asset set. |

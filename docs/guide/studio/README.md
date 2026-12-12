@@ -9,9 +9,10 @@ summary: "Working on a story in the studio that lonely-chart serve carries: open
 # The studio
 
 These pages explain the studio of lonely-chart, the page that `lonely-chart serve` carries
-inside the binary, where a story is seen and, as the build steps of
-[design 10](../../architecture/designs/10-the-studio.md) arrive, edited. Today the studio
-opens a document of the folder, shows its code beside the scene chosen in the storyboard, counts its problems,
+inside the binary, where a story is started, seen and, as the build steps of
+[design 10](../../architecture/designs/10-the-studio.md) arrive, edited. Today the studio's
+home page starts a story from a template and lists the documents of the folder; the studio
+opens a document, shows its code beside the scene chosen in the storyboard, counts its problems,
 saves what is typed in the code or moved and resized on the canvas, and follows the file as
 another editor saves it. The canvas selects, moves, resizes, turns, deletes, copies, pastes,
 groups, connects, aligns, edits text and zooms, and the inspector changes the properties of
@@ -20,6 +21,7 @@ actions and choices, and the asset drawer places the drawings of the asset sets.
 
 | Page | What you learn |
 |---|---|
+| [Start a story from the home page](start-a-story-from-the-home-page.md) | Open the home page, start a story from a template or a blank canvas with a title of your own, and find it again among your documents |
 | [Open a document in the studio](open-a-document-in-the-studio.md) | Start `serve`, open a document in the studio, see it follow the file as another editor saves it, read its problems, move between its regions with F6, and know each of its states |
 | [Edit a document in code](edit-a-document-in-code.md) | Type in the code beside the canvas, read each problem where it is, undo with the keys, let the studio save through `serve`, and choose when the file changed on disk |
 | [Change properties in the inspector](change-properties-in-the-inspector.md) | Read the properties of a box, a connector or the scene, change one with Enter, use "Use the name everywhere" and "Return to automatic layout", and know why an edit is refused |

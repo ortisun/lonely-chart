@@ -20,6 +20,9 @@ import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./insp
 import { Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
+import { DialogBody } from "@lonely-chart/design-system";
+import { HomePage, type ListState, StartActions, StartForm, type Starting } from "./home.tsx";
+import { TEMPLATES } from "./templates.ts";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -565,6 +568,67 @@ export function renderShellStates(options: {
             : undefined
         }
       />,
+    ),
+  }));
+}
+
+/** A state of the home page, rendered: its name and its markup, whose pictures the showroom draws. */
+export interface RenderedHomeState {
+  readonly name: string;
+  readonly html: string;
+}
+
+/** The time the showroom's home page says its times from. */
+const HOME_NOW = Date.UTC(2026, 11, 12, 12, 0, 0);
+
+/**
+ * Every state of the home page (design 10, build step 11): the templates with the documents
+ * of a folder, a folder with no document, the list read slowly and failing, one file served,
+ * and the dialog that starts a story from a template, drawn open over the page.
+ *
+ * @example
+ * renderHomeStates().map((state) => state.name)[0]; // "Templates and documents"
+ */
+export function renderHomeStates(): RenderedHomeState[] {
+  const minutes = (count: number) => HOME_NOW - count * 60_000;
+  const listed: ListState = {
+    kind: "list",
+    folder: "stories",
+    creates: true,
+    total: 2,
+    documents: [
+      { path: "osi-model/document.lcl", title: "The OSI model, and what TCP/IP implements", errors: 0, readable: true, modified: minutes(5) },
+      { path: "drafts/payments.lcl", title: null, errors: 2, readable: true, modified: minutes(60 * 26) },
+    ],
+  };
+  const empty: ListState = { kind: "list", folder: "stories", creates: true, total: 0, documents: [] };
+  const template = TEMPLATES[1] ?? TEMPLATES[0];
+  if (!template) return [];
+  const starting: Starting = { template, title: "How a café takes an order", touched: true, busy: false, failure: null };
+  const page = (list: ListState) => <HomePage list={list} plans={{}} tokens={null} root={ROOT} now={HOME_NOW} starting={null} onStart={() => {}} onTitle={() => {}} onCancel={() => {}} onCreate={() => {}} onRetry={() => {}} />;
+  const states: Array<{ name: string; list: ListState; dialog?: Starting }> = [
+    { name: "Templates and documents", list: listed },
+    { name: "No document yet", list: empty },
+    { name: "Reading the list, after 300 ms", list: { kind: "loading" } },
+    { name: "The list failed", list: { kind: "failed", message: "The studio cannot reach lonely-chart serve. Start it again, then reload this page." } },
+    { name: "One file served", list: { ...listed, creates: false, total: 1, documents: listed.documents.slice(0, 1) } },
+    { name: "Start from a template", list: listed, dialog: starting },
+  ];
+  return states.map((state) => ({
+    name: state.name,
+    html: renderToStaticMarkup(
+      <>
+        {page(state.list)}
+        {state.dialog ? (
+          <div className="ds-overlay">
+            <div className="ds-modal">
+              <DialogBody title={`Start from ${state.dialog.template.title}`} actions={<StartActions starting={state.dialog} onCancel={() => {}} />}>
+                <StartForm starting={state.dialog} folder="stories" taken={listed.kind === "list" ? listed.documents.map((each) => each.path) : []} onTitle={() => {}} onCreate={() => {}} />
+              </DialogBody>
+            </div>
+          </div>
+        ) : null}
+      </>,
     ),
   }));
 }

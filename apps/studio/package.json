@@ -8,7 +8,9 @@
     "./specimens": "./src/specimens.tsx",
     "./shell.css": "./src/shell.css",
     "./code": "./src/code.ts",
-    "./code.css": "./src/code.css"
+    "./code.css": "./src/code.css",
+    "./home.css": "./src/home.css",
+    "./picture": "./src/picture.ts"
   },
   "type": "module",
   "dependencies": {

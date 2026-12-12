@@ -25,4 +25,9 @@ declare module "virtual:studio-controls" {
   export const CONTROLS: ReadonlyArray<RenderedSpecimen>;
   /** Every state of the shell of the studio around a golden presentation, with its plan. */
   export const SHELL: { readonly plans: ReadonlyArray<import("@lonely-chart/contracts").Plan>; readonly states: ReadonlyArray<import("@lonely-chart/studio/specimens").RenderedShellState> };
+  /** Every state of the home page of the studio, with the plan of each template and the scene its picture shows. */
+  export const HOME: {
+    readonly templates: ReadonlyArray<{ readonly id: string; readonly picture: string; readonly plan: import("@lonely-chart/contracts").Plan }>;
+    readonly states: ReadonlyArray<import("@lonely-chart/studio/specimens").RenderedHomeState>;
+  };
 }

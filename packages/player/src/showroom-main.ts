@@ -10,7 +10,8 @@ import { type Connecting, type Guides, type Renderer, type Theme, createRenderer
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, estimateText, frameAt, pathTo, record } from "@lonely-chart/visual-runtime";
 import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
-import { CONTROLS, SHELL } from "virtual:studio-controls";
+import { CONTROLS, HOME, SHELL } from "virtual:studio-controls";
+import { pictured } from "@lonely-chart/studio/picture";
 
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
 import { Player } from "./player.ts";
@@ -19,7 +20,7 @@ import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
-import { type ShellState, shellTile, studioTiles } from "./showroom/studio.ts";
+import { type ShellState, homeTile, shellTile, studioTiles } from "./showroom/studio.ts";
 import { dimmedLabel, swatches } from "./showroom/swatches.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import { TimelinePlayer } from "./timeline-player.ts";
@@ -28,6 +29,7 @@ import "./timelines.css";
 import "@lonely-chart/design-system/styles.css";
 import "@lonely-chart/studio/shell.css";
 import "@lonely-chart/studio/code.css";
+import "@lonely-chart/studio/home.css";
 import "./showroom.css";
 
 const COMPONENTS = shownComponents(STORIES);
@@ -118,7 +120,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -193,8 +195,8 @@ function build(): void {
   const studio = section(
     "studio",
     "Studio controls",
-    "The shell of the studio in each of its states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
-    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode }), ...studioTiles(CONTROLS)),
+    "The shell of the studio and its home page in each of their states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
+    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode }), homeTile(HOME.states, drawHomePicture), ...studioTiles(CONTROLS)),
   );
   const assets = section(
     "assets",
@@ -207,6 +209,25 @@ function build(): void {
 
   const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
+}
+
+/**
+ * Draw the picture of a template into its frame on the home page, as the studio draws it: the
+ * end of the scene its manifest names, framed on what it draws.
+ */
+function drawHomePicture(frame: HTMLElement, theme: ThemeName, which: number): void {
+  const template = HOME.templates[which];
+  const story = template?.plan.stories.find((each) => each.scenes.some((scene) => scene.id === template.picture));
+  const scene = story?.scenes.find((each) => each.id === template?.picture);
+  if (!template || !story || !scene) return;
+  const svg = canvas(`${template.plan.document.title}: the end of one of its scenes`);
+  frame.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(theme));
+  const drawn = frameAt(new PlanIndex(template.plan), { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: scene.durationMs });
+  requestAnimationFrame(() => {
+    renderer.setViewport(frame.clientWidth || 240, frame.clientHeight || 135);
+    renderer.render({ ...drawn, camera: pictured(drawn) });
+  });
 }
 
 /**

@@ -402,3 +402,11 @@ button:focus-visible {
 .sr-shell-table tbody th {
   white-space: normal;
 }
+
+/* The home page of the studio is a page, so its frame is taller than the shell's, and holds
+   the dialog drawn open over it. */
+.sr-home-frame {
+  position: relative;
+  height: 420px;
+  contain: paint;
+}

@@ -73,9 +73,22 @@ pub struct Session {
     pub token: String,
     /// The port it listens on.
     pub port: u16,
+    /// What the list of documents last found of each file, kept while its size and its time
+    /// of change stay the same, so that a list compiles only what changed.
+    pub(crate) listed: std::cell::RefCell<crate::api::Listed>,
 }
 
 impl Session {
+    /// A session over `path`, with its token and its port, and nothing listed yet.
+    pub fn new(path: PathBuf, token: String, port: u16) -> Self {
+        Self {
+            path,
+            token,
+            port,
+            listed: std::cell::RefCell::default(),
+        }
+    }
+
     /// The address to open in a browser.
     pub fn address(&self) -> String {
         format!("http://127.0.0.1:{}/{}/", self.port, self.token)
@@ -107,18 +120,15 @@ pub fn serve(path: &Path, port: u16) -> ExitCode {
             return ExitCode::from(crate::UNUSABLE_INPUT);
         }
     };
-    let session = Session {
-        path: path.to_path_buf(),
-        token,
-        port: address.port(),
-    };
+    let session = Session::new(path.to_path_buf(), token, address.port());
     // Written without `println!`, which stops the process when its output is closed, as by
     // `lonely-chart serve | head -1`: the server goes on serving without being heard.
     let mut out = std::io::stdout().lock();
     let _ = writeln!(
         out,
-        "Serving `{}` at {}\nOpen that address in a browser: it works for this session only. Press Control-C to stop.",
+        "Serving `{}` at {}\nOpen {}studio/ to start a story or edit one in the studio, or the first address to play the documents. Both work for this session only. Press Control-C to stop.",
         path.display(),
+        session.address(),
         session.address()
     );
     let _ = out.flush();
@@ -335,13 +345,13 @@ pub(crate) fn documents(session: &Session) -> Vec<(String, PathBuf)> {
 }
 
 /// What compiling a document gave: its plan, or the report of its errors.
-enum Compiled {
+pub(crate) enum Compiled {
     Plan(Box<lcl::lowering::Plan>),
     Errors(String, usize),
     Unreadable(String),
 }
 
-fn compile(file: &Path) -> Compiled {
+pub(crate) fn compile(file: &Path) -> Compiled {
     let (source, diagnostics, plan) = match crate::read(file) {
         Ok(crate::Read::Bytes(bytes)) => crate::compile_plan(file, &bytes),
         Ok(crate::Read::TooLarge(size)) => {
@@ -396,7 +406,7 @@ fn index(session: &Session) -> Reply {
     let count = report::plural(documents.len(), "document", "documents");
     let body = if documents.is_empty() {
         format!(
-            "<p>There is no <code>.lcl</code> file in <code>{}</code> now. Add one, then reload this page.</p>",
+            "<p>There is no <code>.lcl</code> file in <code>{}</code> now. Start a story in the studio, or add a file, then reload this page.</p>",
             escape(&name)
         )
     } else {
@@ -406,7 +416,13 @@ fn index(session: &Session) -> Reply {
     };
     page(
         200,
-        shell(&name, &format!("<h1>{}</h1>{body}", escape(&name))),
+        shell(
+            &name,
+            &format!(
+                "<h1>{}</h1><p><a href=\"studio/\">Open the studio</a> to start a story from a template or edit one.</p>{body}",
+                escape(&name)
+            ),
+        ),
     )
 }
 
@@ -583,11 +599,11 @@ mod tests {
     }
 
     fn session() -> Session {
-        Session {
-            path: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples"),
-            token: "0123456789abcdef0123456789abcdef".to_owned(),
-            port: 4747,
-        }
+        Session::new(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples"),
+            "0123456789abcdef0123456789abcdef".to_owned(),
+            4747,
+        )
     }
 
     const HOST: Option<&str> = Some("127.0.0.1:4747");
@@ -611,7 +627,36 @@ mod tests {
             "<a href=\"studio/?path=golden/osi-model/document.lcl\">Open in the studio</a>"
         ));
         assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
+        assert!(body.contains("<a href=\"studio/\">Open the studio</a> to start a story"));
         assert!(reply.policy.contains("default-src 'none'"));
+    }
+
+    #[test]
+    fn the_list_of_the_studio_needs_its_header_and_gives_json() {
+        let address = "/0123456789abcdef0123456789abcdef/api/documents/";
+        assert_eq!(
+            answer(&session(), &request("GET", address, HOST)).status,
+            403
+        );
+        let reply = answer(
+            &session(),
+            &Request {
+                marker: Some("1"),
+                ..request("GET", address, HOST)
+            },
+        );
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.content_type, "application/json");
+        let list: serde_json::Value = serde_json::from_slice(&reply.body).unwrap();
+        assert_eq!(list["folder"], "examples");
+        assert_eq!(list["creates"], true);
+        let paths: Vec<&str> = list["documents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|document| document["path"].as_str())
+            .collect();
+        assert!(paths.contains(&"golden/osi-model/document.lcl"));
     }
 
     #[test]

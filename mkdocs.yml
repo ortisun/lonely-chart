@@ -49,6 +49,7 @@ nav:
           - "Browse the showroom": guide/player/browse-the-showroom.md
       - Studio:
           - guide/studio/README.md
+          - "Start a story from the home page": guide/studio/start-a-story-from-the-home-page.md
           - "Open a document in the studio": guide/studio/open-a-document-in-the-studio.md
           - "Edit a document in code": guide/studio/edit-a-document-in-code.md
           - "Select, move, resize, turn, delete, copy and type on the canvas": guide/studio/select-and-move-on-the-canvas.md

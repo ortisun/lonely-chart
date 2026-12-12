@@ -231,7 +231,7 @@ function CanvasSurface({
     case "no-document":
       return (
         <Message role="status" title="No document is open.">
-          <p>Choose one in the list of documents of this folder.</p>
+          <p>Choose one on the home page, or start a story there.</p>
           {back}
         </Message>
       );
