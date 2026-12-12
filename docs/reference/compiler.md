@@ -294,7 +294,7 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 
 | `change` | Other keys | Replaces |
 |---|---|---|
-| `plan` | `plan` | The whole plan, with its version |
+| `plan` | `plan` | The whole plan, with its version and every table: sent when there was no plan, when a view or a story was added, removed or moved, or when the repositories, the evidence or the `assets` changed, as when a drawing is placed for the first time |
 | `document` | `document` | The document's own part |
 | `model` | `model` | The model |
 | `view` | `view` | The view with the same `id` |

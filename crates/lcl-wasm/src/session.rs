@@ -109,14 +109,18 @@ pub enum PatchChange<'a> {
     },
 }
 
-/// A whole plan in a patch, written as `lonely-chart build` writes it.
+/// A whole plan in a patch, written as `lonely-chart build` writes it, every table included.
 #[derive(Serialize)]
 pub struct WholePlan<'a> {
     plan: u32,
     document: &'a lowering::Document,
+    repositories: &'a [lowering::Repository],
+    evidence: &'a [lowering::Evidence],
     model: &'a lowering::Model,
     views: &'a [lowering::View],
     stories: &'a [lowering::Story],
+    #[serde(skip_serializing_if = "<[lowering::Asset]>::is_empty")]
+    assets: &'a [lowering::Asset],
 }
 
 /// The answer of [`Editing::locate`]: where a path is written, or `null` fields when it
@@ -357,9 +361,12 @@ fn change(change: &Change) -> PatchChange<'_> {
             plan: WholePlan {
                 plan: lowering::PLAN_VERSION,
                 document: &plan.document,
+                repositories: &plan.repositories,
+                evidence: &plan.evidence,
                 model: &plan.model,
                 views: &plan.views,
                 stories: &plan.stories,
+                assets: &plan.assets,
             },
         },
         Change::Document(document) => PatchChange::Document { document },
