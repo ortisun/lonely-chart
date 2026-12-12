@@ -564,3 +564,19 @@ Each is one branch, with its test or fixture first.
     on screen; the edit keeps the document valid or is refused with the reason. "Add a
     choice" waits for the lanes of a choice (decision 20), and with several boxes nothing is
     offered.
+*   **2026-12-12.** Decision 20 is built
+    ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)): the row of the
+    storyboard is the main path, and each other way of a choice is a lane under the scene
+    that offers it, ending with "then: <scene>". Decided while building, with the reasons:
+    the main path goes on at a choice to the scene every other choice reaches, the "Continue"
+    of Kubernetes Internals, otherwise to the last choice, because the way the others come
+    back to is the spine of the story; a lane follows the first `next` of its scenes, one
+    level deep, since the goldens need no more and a full graph waits for a session that
+    asks for it; the cards stay one list box, the lanes placed on a grid, so a screen reader
+    meets every scene in one list and its name says the choice and the return; the arrows
+    down and up go between the row and the lanes, as the arrows left and right go along
+    them; a card keeps its number in the order written, and a scene of the row moves to its
+    place in that order, while a scene of a lane follows its choice and is not moved by the
+    keyboard; the choice's words use the accent color, measured at 5.59:1 and 7.63:1, with
+    the dashed border so the lane never rests on color alone. "Add a choice" is the next
+    step.

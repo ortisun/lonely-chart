@@ -18,6 +18,9 @@ import { compileDocuments } from "./golden-stories.ts";
 /** The golden presentation the shell of the studio is shown around. */
 export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl";
 
+/** The golden presentation whose story offers a choice, for the state "Lanes of a choice". */
+export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl";
+
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
 export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl";
 
@@ -43,16 +46,17 @@ export async function renderedControls(repository: string): Promise<RenderedSpec
 
 /**
  * Render every state of the shell of the studio around the OSI Model, and the document with a
- * Mermaid view, both compiled by the command line, which reads the Mermaid file from disk; the
- * third plan is the OSI Model after the move of the state "Moved".
+ * Mermaid view and Kubernetes Internals, whose story offers a choice, compiled by the command
+ * line, which reads the Mermaid files from disk; the third and fourth plans are the OSI Model
+ * after the drags of the states "Moved" and "Moved by its move".
  */
 export async function renderedShell(repository: string): Promise<RenderedShell> {
-  const [compiled, mermaid] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT), join(repository, SHELL_MERMAID_DOCUMENT)]);
-  if (!compiled || !mermaid) throw new Error(`${SHELL_DOCUMENT} or ${SHELL_MERMAID_DOCUMENT} did not compile.`);
+  const [compiled, mermaid, choices] = compileDocuments(repository, [join(repository, SHELL_DOCUMENT), join(repository, SHELL_MERMAID_DOCUMENT), join(repository, SHELL_CHOICES_DOCUMENT)]);
+  if (!compiled || !mermaid || !choices) throw new Error(`${SHELL_DOCUMENT}, ${SHELL_MERMAID_DOCUMENT} or ${SHELL_CHOICES_DOCUMENT} did not compile.`);
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; describe: (source: string, path: string) => unknown }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown }) => RenderedShellState[];
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
   }>(source, {
@@ -69,10 +73,11 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     return compiler.describe(path);
   };
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan)],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
+      choices: { plan: JSON.parse(choices.plan), source: text(SHELL_CHOICES_DOCUMENT) },
       describe,
     }),
   };

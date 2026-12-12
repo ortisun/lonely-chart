@@ -1267,6 +1267,95 @@ describe("the storyboard", () => {
   });
 });
 
+describe("the lanes of a choice", () => {
+  const FOLDER = resolve(repository, "examples/golden/kubernetes-internals");
+  const K8S = readFileSync(resolve(FOLDER, "document.lcl"), "utf8");
+  const texts = { "diagrams/apply.mmd": readFileSync(resolve(FOLDER, "diagrams/apply.mmd"), "utf8"), "diagrams/scheduling.mmd": readFileSync(resolve(FOLDER, "diagrams/scheduling.mmd"), "utf8") };
+  const card = (id: string) => host.querySelector<HTMLElement>(`[data-card='${id}']`);
+  const current = () => host.querySelector<HTMLElement>(".studio-card[aria-selected='true']")?.dataset.card;
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const press = async (key: string) =>
+    act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+
+  test("puts each other way of a choice in a lane under the scene that offers it, reached by the arrows down and up", async () => {
+    vi.useFakeTimers();
+    await render("k8s/document.lcl", fakeServe({ text: K8S, texts }).fetcher);
+    await settle();
+    // The main path in the first row, the two lanes in rows of their own, starting under the card after Into a Pod.
+    expect(card("into-a-pod")?.style.gridRow).toBe("1");
+    expect(card("into-a-pod")?.style.gridColumn).toBe("8");
+    expect(card("every-part-is-a-loop")?.style.gridColumn).toBe("9");
+    expect([card("a-container-crashes")?.style.gridRow, card("a-container-crashes")?.style.gridColumn]).toEqual(["2", "9"]);
+    expect([card("a-node-is-lost")?.style.gridRow, card("a-node-is-lost")?.style.gridColumn]).toEqual(["3", "9"]);
+    expect(card("a-node-is-lost")?.querySelector(".studio-card-choice")?.textContent).toBe("What if a node is lost?");
+    expect(card("a-node-is-lost")?.querySelector(".studio-card-then")?.textContent).toBe("then: Every part is a loop");
+    expect(card("a-node-is-lost")?.hasAttribute("data-lane")).toBe(true);
+    // Down from Into a Pod enters the first lane, down again the second; up goes back to Into a Pod.
+    await act(async () => {
+      card("into-a-pod")?.click();
+      card("into-a-pod")?.focus();
+    });
+    await settle();
+    await press("ArrowDown");
+    await settle();
+    expect(current()).toBe("a-container-crashes");
+    await press("ArrowDown");
+    await settle();
+    expect(current()).toBe("a-node-is-lost");
+    expect(document.activeElement?.getAttribute("data-card")).toBe("a-node-is-lost");
+    await press("ArrowUp");
+    await press("ArrowUp");
+    await settle();
+    expect(current()).toBe("into-a-pod");
+    // Right on the main row goes to the scene the choices return to.
+    await press("ArrowRight");
+    await settle();
+    expect(current()).toBe("every-part-is-a-loop");
+    // A card of a lane is not picked up: it follows its choice.
+    await act(async () => {
+      card("a-node-is-lost")?.click();
+      card("a-node-is-lost")?.focus();
+    });
+    await press(" ");
+    await settle();
+    expect(said()).toBe("A node is lost follows a choice, so it stays in its lane. Change where the choice leads in the code.");
+    expect(host.querySelector("[data-picked]")).toBeNull();
+    expect(codeView().state.doc.toString()).toBe(K8S);
+  });
+
+  test("moves a scene of the main row by its place in the order written, and says why a move that breaks the story is refused", async () => {
+    vi.useFakeTimers();
+    await render("k8s/document.lcl", fakeServe({ text: K8S, texts }).fetcher);
+    await settle();
+    const ids = () => [...codeView().state.doc.toString().matchAll(/^ {6}- id: ([a-z-]+)$/gm)].map((match) => match[1]);
+    // Before Every part is a loop, which leads to it, no path would reach The whole path.
+    await act(async () => {
+      card("the-whole-path")?.click();
+      card("the-whole-path")?.focus();
+    });
+    await press(" ");
+    await press("ArrowLeft");
+    await press(" ");
+    await settle();
+    expect(said()).toBe("Not moved: No path through the story reaches `the-whole-path`. Lead to it with `next` or a choice from another scene, or remove it.");
+    expect(codeView().state.doc.toString()).toBe(K8S);
+    // Into a node, one place to the left on the row, is written one place earlier.
+    await act(async () => {
+      card("into-a-node")?.click();
+      card("into-a-node")?.focus();
+    });
+    await press(" ");
+    await press("ArrowLeft");
+    await press(" ");
+    await settle();
+    expect(said()).toBe("Moved Into a node to scene 6 of 12.");
+    const scenes = ids().slice(ids().indexOf("the-control-plane"));
+    expect(scenes.slice(4, 8)).toEqual(["scheduling", "into-a-node", "how-the-scheduler-chooses", "into-a-pod"]);
+  });
+});
+
 describe("in this scene", () => {
   const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
   const rows = () => [...host.querySelectorAll<HTMLElement>("#studio-inspector .studio-moment")];

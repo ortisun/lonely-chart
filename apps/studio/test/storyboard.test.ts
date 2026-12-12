@@ -1,13 +1,13 @@
 // The storyboard, on the plans the compiler gives: the cards of a story, what each says, and
 // the move of a scene the keyboard makes, applied by the compiler.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { cardDetails, cardLabel, durationLabel, reorderOperations, reordered, spokenReorder, storyboardOf } from "../src/storyboard.ts";
+import { branchesOf, cardDetails, cardLabel, durationLabel, reorderOperations, reordered, spokenReorder, storyboardOf } from "../src/storyboard.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
@@ -67,5 +67,50 @@ describe("a move of a scene", () => {
     expect(spokenReorder.moved(card, 2, 6)).toBe("Two hosts, now scene 3 of 6.");
     expect(spokenReorder.dropped(card, 2, 6)).toBe("Moved Two hosts to scene 3 of 6.");
     expect(spokenReorder.cancelled(card)).toBe("Two hosts stays where it was.");
+  });
+});
+
+describe("the lanes of a choice", () => {
+  const FOLDER = resolve(repository, "examples/golden/kubernetes-internals");
+  const K8S = readFileSync(resolve(FOLDER, "document.lcl"), "utf8");
+  const files = Object.fromEntries(readdirSync(resolve(FOLDER, "diagrams")).map((name) => [`diagrams/${name}`, readFileSync(resolve(FOLDER, "diagrams", name), "utf8")]));
+  const k8s = () => compiler.compile(K8S, Object.keys(files), files).plan as Plan;
+
+  test("put the main path in the row and each other way of a choice in a lane that returns to it", () => {
+    const board = storyboardOf(k8s(), null, []);
+    expect(board?.main.map((card) => card.id)).toEqual([
+      "the-control-plane",
+      "the-nodes",
+      "you-ask",
+      "the-control-loop",
+      "scheduling",
+      "how-the-scheduler-chooses",
+      "into-a-node",
+      "into-a-pod",
+      "every-part-is-a-loop",
+      "the-whole-path",
+    ]);
+    expect(board?.lanes).toEqual([
+      { from: "into-a-pod", label: "What if a container crashes?", cards: [expect.objectContaining({ id: "a-container-crashes", number: 9 })], then: { id: "every-part-is-a-loop", title: "Every part is a loop" } },
+      { from: "into-a-pod", label: "What if a node is lost?", cards: [expect.objectContaining({ id: "a-node-is-lost", number: 10 })], then: { id: "every-part-is-a-loop", title: "Every part is a loop" } },
+    ]);
+    const lost = board?.lanes[1]?.cards[0];
+    if (!lost || !board) throw new Error("no lane");
+    expect(cardLabel(lost, board.cards.length, { label: "What if a node is lost?", first: true, then: "Every part is a loop" })).toMatch(/^Scene 10 of 12, A node is lost, .*, after the choice "What if a node is lost\?", then Every part is a loop$/);
+    // A story with no choice has no lane, and its row is the order written.
+    const osi = storyboardOf(compiler.compile(OSI).plan as Plan, null, []);
+    expect(osi?.lanes).toEqual([]);
+    expect(osi?.main.map((card) => card.id)).toEqual(osi?.cards.map((card) => card.id));
+  });
+
+  test("follow the choice the others return to, otherwise the last, and keep a scene no way reaches", () => {
+    const scene = (id: string, next: string[], choices: { label: string; scene: string }[] = []) => ({ id, next, choices });
+    // Two endings: the main path takes the last choice, the other is a lane that ends the story.
+    expect(branchesOf([scene("a", ["b", "c"], [{ label: "Left", scene: "b" }, { label: "Right", scene: "c" }]), scene("b", []), scene("c", []), scene("lost", [])])).toEqual({
+      main: ["a", "c", "lost"],
+      lanes: [{ from: "a", label: "Left", scenes: ["b"], then: null }],
+    });
+    // A lane of two scenes, back on the main path.
+    expect(branchesOf([scene("a", ["b", "d"], [{ label: "Why?", scene: "b" }, { label: "Go on", scene: "d" }]), scene("b", ["c"]), scene("c", ["d"]), scene("d", [])]).lanes).toEqual([{ from: "a", label: "Why?", scenes: ["b", "c"], then: "d" }]);
   });
 });

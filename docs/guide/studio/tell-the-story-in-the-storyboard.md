@@ -110,6 +110,33 @@ Two steps of undo take back the drag and the move.
 
 ![The studio after Move it and a drag: the code selects the added move with to: [860, 270] after the first move of the message, and the inspector's In this scene offers Hide it, Put it in the spotlight, Move it, Change its state and Zoom to it](../../assets/studio/add-action-light.jpg)
 
+## Follow the lanes of a choice
+
+A story that offers a choice shows it as a branching filmstrip
+([design 10](../../architecture/designs/10-the-studio.md), decision 20). The row is the main
+path, the scenes as the story plays them; at a choice, it goes on to the scene the other
+choices come back to. Each other choice is a lane under the row, starting under the card
+after the scene that offers it, with dashed cards: the first says the choice, in the accent
+color, and the last says the scene the lane returns to, "then: Every part is a loop". A card
+keeps its number in the order written.
+
+1.  **Open Kubernetes Internals** and make the storyboard taller with its divider, or press
+    the arrow up on the divider, until the lanes show. The hint reads "The arrows choose a
+    scene, down and up into the lanes of a choice; Space picks a scene of the main row up to
+    move it."
+2.  **Click the card Into a Pod**, scene 8, "3 choices". The row goes on to 11 Every part is
+    a loop; under it stand 9 A container crashes, after "What if a container crashes?", and
+    10 A node is lost, after "What if a node is lost?", both "then: Every part is a loop".
+3.  **Press the arrow down.** A container crashes is chosen, and a screen reader says "Scene
+    9 of 12, A container crashes, view pod · 7 steps · 3.8 s, after the choice "What if a
+    container crashes?", then Every part is a loop". The arrow down again goes to the next
+    lane; the arrow up goes back, lane by lane, to Into a Pod.
+
+Space on a card of a lane moves nothing and says "A node is lost follows a choice, so it
+stays in its lane. Change where the choice leads in the code."
+
+![Kubernetes Internals in the studio with a tall storyboard: Into a Pod chosen on the row, Every part is a loop after it, and under it two dashed lanes, What if a container crashes? and What if a node is lost?, each ending with then: Every part is a loop](../../assets/studio/lanes-light.jpg)
+
 ## Move a scene
 
 1.  **Press End, then Space.** Space picks up the last card, What TCP/IP implements. The
@@ -145,9 +172,16 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
 
 ## Limits
 
-*   **The cards follow the order the story is written in.** The scenes of a choice do not
-    yet sit in a lane under the scene that offers them; a card says how many choices its
-    scene offers.
+*   **The lanes stand under the row.** At its first height the storyboard shows the row;
+    make it taller to see the lanes, or reach them with the arrow down, which scrolls to
+    the card chosen.
+*   **A scene of a lane is moved in the code.** Its place follows its choice, so the
+    keyboard moves only the scenes of the row, each to the place in the order written
+    before the card of the row it lands on. A move that leaves a scene that no path
+    reaches is refused with the compiler's reason.
+*   **One lane a choice, followed by `next`.** A lane follows the first `next` of each of its
+    scenes; a choice inside a lane is not drawn as a lane of its own, and a scene no path
+    reaches stands at the end of the row.
 *   **A card is moved with the keyboard only.** A drag of a card with the pointer is not
     built.
 *   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
@@ -169,7 +203,8 @@ console: a click on a card showed its scene on the canvas 16 to 54 milliseconds 
 click on an action of "In this scene" showed its moment 33 to 74 milliseconds later
 ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)), Move it was said 143
 milliseconds after the click ([the note](../../verification/2026-12-12-adding-an-action.md)), a
-card put down was said 107 to 110 milliseconds after Space, the file held the new order
+card put down was said 107 to 110 milliseconds after Space, a click on a card of Kubernetes
+Internals showed its scene 17 to 53 milliseconds later ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)), the file held the new order
 within 1.5 seconds, Cmd Z gave back the golden file, and the storyboard measured 136 pixels
 high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
@@ -184,6 +219,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | "Follow the lanes of a choice" ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "Add an action at the moment shown": the buttons of "In this scene" ([the note](../../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag at a moment changes the move that places the box; the refusal of a box a move places became the refusal while it moves. |
 | 2026-12-12 | "Step through the actions of a scene", with the inspector's "In this scene" ([the note](../../verification/2026-12-12-the-moments-of-a-scene.md)). |

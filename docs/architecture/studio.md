@@ -200,8 +200,9 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
     deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
     zooms, and a move snaps with guides; the inspector changes the properties of one thing;
-    the storyboard chooses and orders the scenes; the actions of a scene, the lanes of a
-    choice and the asset drawer are the next build steps of design 10.
+    the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
+    scene" adds actions; "Add a choice" and the asset drawer are the next build steps of
+    design 10.
 
 ## Related pages
 
@@ -217,6 +218,7 @@ talks only to the `serve` it came from, and that the compiler talks only to the 
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The lanes of a choice in the storyboard ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "In this scene" adds actions ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a box a move places changes that move's `to` ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | "In this scene" and the moment of a scene ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |

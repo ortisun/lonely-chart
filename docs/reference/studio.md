@@ -508,10 +508,25 @@ The region `#studio-storyboard`, named "Storyboard", sits under the canvas and t
 inspector, with a divider named "Resize the storyboard" above it
 (`apps/studio/src/storyboard.ts`, `apps/studio/src/storyboard-panel.tsx`, tested by
 `apps/studio/test/storyboard.test.ts` and `apps/studio/test/shell.test.tsx`). It shows the
-scenes of the story on screen as a list of cards across, named "Scenes of `<story>`", in the
-order the story is written in. Above the cards stand the story's title, or a choice
-**Story** when the document has several, and "The arrows choose a scene; Space picks it up
-to move it."
+scenes of the story on screen as a list of cards across, named "Scenes of `<story>`". In a
+story with no choice the row is the order the story is written in. Above the cards stand
+the story's title, or a choice **Story** when the document has several, and "The arrows
+choose a scene; Space picks it up to move it.", or, with lanes, "The arrows choose a scene,
+down and up into the lanes of a choice; Space picks a scene of the main row up to move it."
+
+With a choice, the storyboard branches (design 10, decision 20): the row is the main path,
+from the first scene by the first `next` of each, and at a scene with `choices` by the
+choice whose scene every other choice reaches, otherwise the last choice. Each other choice
+is a lane, a row of its own starting under the card after the scene that offers it; it
+follows the first `next` of its scenes until the main path. A scene that no path reaches
+stands at the end of the row.
+
+| Part of a card of a lane | What it says |
+|---|---|
+| The border | Dashed |
+| Above the name, on the first card | The choice's `label`, in the accent color (5.59:1 on the light canvas, 7.63:1 on the dark) |
+| Under the details, on the last card | "then: <title>", the scene of the main path the lane returns to |
+| Its name for a screen reader | The card's name, then `, after the choice "<label>"` on the first card and `, then <title>` on the last |
 
 | Part of a card | What it says | From |
 |---|---|---|
@@ -526,10 +541,12 @@ top bar and the inspector show. Choosing a scene lets go of the selection.
 
 | Action | What it does | Said |
 |---|---|---|
-| A click on a card, or the arrows, Home and End | Chooses that scene | Nothing; the top bar and the canvas's name say the scene |
+| A click on a card, or the arrows, Home and End | Chooses that scene; the arrows left and right, Home and End stay in the row or the lane | Nothing; the top bar and the canvas's name say the scene |
+| The arrow down, the arrow up | From a scene that offers a choice, to the first card of its first lane; from a lane, to the next lane of the same choice, or back to the lane before and to the scene that offers it | Nothing |
+| Space on a card of a lane | Nothing moves | "<title> follows a choice, so it stays in its lane. Change where the choice leads in the code." |
 | Space on a card | Picks it up: it is dashed and raised | "Picked up What TCP/IP implements, scene 6 of 6. The arrows move it, Space puts it down, Escape cancels." |
 | The arrows, Home, End, with a card held | Move it among the others; nothing is written | "What TCP/IP implements, now scene 4 of 6." |
-| Space or Enter, with a card held | Puts it down: one `move` of `stories/<story>/scenes/<scene>`, as one entry of the history with origin `storyboard`, refused with the compiler's reason when the document would break | "Moved What TCP/IP implements to scene 4 of 6.", or "Not moved: ..." |
+| Space or Enter, with a card held | Puts it down: one `move` of `stories/<story>/scenes/<scene>`, to the place in the order written before the card of the row it lands on (after the last when it lands at the end), as one entry of the history with origin `storyboard`, refused with the compiler's reason when the document would break | "Moved What TCP/IP implements to scene 4 of 6.", or "Not moved: ..." |
 | Escape, with a card held | Puts it back; nothing is written | "What TCP/IP implements stays where it was." |
 
 With no story, the storyboard says "This document has no story yet. Add one in the code to
@@ -572,7 +589,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
 | The arrows, Enter | On the divider "Resize the inspector" | Resize the inspector by 8 pixels; fold it |
 | The arrows, Enter | On the divider "Resize the storyboard" | Resize the storyboard by 8 pixels; fold it |
-| The arrows, Home, End | On a card of the storyboard | Choose the scene before or after, the first or the last |
+| The arrows, Home, End | On a card of the storyboard | Choose the scene before or after, the first or the last, in the row or the lane |
+| The arrows down and up | On a card of the storyboard | Go into the lanes of a choice and back |
 | Space, then the arrows, then Space or Enter; Escape | On a card of the storyboard | Pick the card up, move it, put it down; put it back |
 | The arrows up and down, Home, End | On a row of "In this scene" | Choose the action before or after, the first action, or the end of the scene |
 | Enter, Escape | In a field of the inspector | Write the field; put back its value |
@@ -614,9 +632,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     does not lock a value written as an expression, and its "In this scene" adds actions
     without removing or changing one, offers nothing for several boxes, and has no "Add a
     choice" yet (design 10, decisions 15, 20 and 21).
-*   The storyboard shows the scenes in the order they are written; the scenes of a choice do
-    not yet sit in a lane of their own (design 10, decision 20). A card moves by the
-    keyboard only, and the storyboard adds, removes and renames no scene.
+*   A lane follows the first `next` of its scenes, so a choice inside a lane has no lane of
+    its own; a card of a lane is not moved by the keyboard. A card moves by the keyboard
+    only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector is always `straight`; its label is edited with Enter once it is selected.
@@ -640,6 +658,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The lanes of a choice in the storyboard, with the arrows down and up ([the note](../verification/2026-12-12-the-lanes-of-a-choice.md)). |
 | 2026-12-12 | "In this scene" adds an action at the moment shown, for the scene or the box selected ([the note](../verification/2026-12-12-adding-an-action.md)). |
 | 2026-12-12 | A drag of a node a `move` places changes that move's `to`, at the moment shown; the note and "Show the move" in the inspector ([the note](../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The inspector's "In this scene": the actions of the scene, and the moment after the one chosen on the canvas ([the note](../verification/2026-12-12-the-moments-of-a-scene.md)). |
