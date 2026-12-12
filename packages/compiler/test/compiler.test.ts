@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
+import type { TransactionInput } from "@lonely-chart/contracts";
+
 import { type Compiler, createCompiler } from "../src/index.ts";
 
 let compiler: Compiler;
@@ -58,6 +60,63 @@ describe("the compiler in WebAssembly", () => {
     const refused = compiler.format("lcl: 1.0\ndocument:\n\tid: x\n");
     expect(refused.text).toBeNull();
     expect(refused.diagnostics.map((diagnostic) => diagnostic.code)).toContain("LCL-P008");
+  });
+
+  test("gives the native answer at every step of a studio's session, on every fixture", () => {
+    for (const document of inject("documents")) {
+      for (const step of document.native.session) {
+        const native: unknown = JSON.parse(step.answer);
+        const answer =
+          step.kind === "open"
+            ? compiler.open(document.source, document.files)
+            : step.kind === "apply"
+              ? compiler.apply(JSON.parse(step.input) as TransactionInput)
+              : step.kind === "locate"
+                ? compiler.locate(step.path)
+                : compiler.pathAt(step.index);
+        expect(answer, `${document.path}: ${step.kind}`).toStrictEqual(native);
+      }
+      // Every edit was undone: the module holds the first text again.
+      expect(compiler.source(), document.path).toBe(document.source);
+    }
+  });
+
+  test("counts a splice in units of UTF-16, as the string it came from", () => {
+    const source = "lcl: 1.0\ndocument:\n  id: x\n  title: Camadas 🧅 de comunicação\n";
+    compiler.open(source);
+    let copy = source;
+    // Put a word after "comunicação", counted as JavaScript counts it.
+    const start = copy.indexOf("ção") + "ção".length;
+    const answer = compiler.apply({ operations: [{ op: "splice", start, end: start, text: " em rede" }] });
+    if (!answer.applied) throw new Error(answer.refused?.message);
+    for (const splice of answer.applied.splices) {
+      if (splice.op !== "splice") throw new Error("a splice is expected");
+      copy = copy.slice(0, splice.start) + splice.text + copy.slice(splice.end);
+    }
+    expect(compiler.source()).toBe(copy);
+    expect(copy).toContain("comunicação em rede\n");
+    // The patch says that only the document's own part changed.
+    expect(answer.applied.patch?.map((change) => change.change)).toEqual(["document"]);
+    const title = compiler.locate("document/title");
+    expect(copy.slice(title.start?.index, title.end?.index)).toBe("title: Camadas 🧅 de comunicação em rede");
+    expect(compiler.pathAt(copy.indexOf("🧅") + 2)).toEqual({ path: "document/title" });
+  });
+
+  test("accepts typing that does not parse, and refuses an edit by path until it does", () => {
+    const source = "lcl: 1.0\ndocument:\n  id: x\n  title: y\n";
+    compiler.open(source);
+    const typing = compiler.apply({
+      acceptUnparsed: true,
+      operations: [{ op: "splice", start: source.length, end: source.length, text: "mod" }],
+    });
+    expect(typing.applied?.patch).toBeNull();
+    expect(typing.applied?.diagnostics[0]?.severity).toBe("error");
+    const byPath = compiler.apply({ operations: [{ op: "set", path: "document/title", value: { text: "z" } }] });
+    expect(byPath.applied).toBeNull();
+    expect(byPath.refused?.message).toContain("does not parse");
+    const undo = typing.applied?.inverse.operations ?? [];
+    expect(compiler.apply({ acceptUnparsed: true, operations: undo }).applied?.patch).toEqual([]);
+    expect(compiler.source()).toBe(source);
   });
 
   test("answers many calls in a row, of growing size", () => {

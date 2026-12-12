@@ -2,12 +2,202 @@
 // Do not edit: change the Rust types of crates/lcl-wasm/src/lib.rs and run `pnpm contracts`.
 
 /**
+ * One change of a document.
+ *
+ * A path is made of segments joined by `/`. In a mapping, a segment is a key. In a list, it
+ * is the name of an item (its `id`, or for an appearance its entity or relation, or for a
+ * list of names the name itself), or `#n` for the item at position `n`, counted from 1.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Operation".
+ */
+export type Operation =
+  | {
+      op: "set";
+      /**
+       * What to change, such as `model/entities/pod/title`.
+       */
+      path: string;
+      /**
+       * The new value.
+       */
+      value:
+        | {
+            text: string;
+          }
+        | {
+            source: string;
+          };
+    }
+  | {
+      op: "add";
+      /**
+       * The list, such as `model/entities`.
+       */
+      path: string;
+      /**
+       * Where it goes, counted from 1; at the end when absent.
+       */
+      position?: number | null;
+      /**
+       * The item.
+       */
+      value:
+        | {
+            text: string;
+          }
+        | {
+            source: string;
+          };
+    }
+  | {
+      op: "remove";
+      /**
+       * What to remove.
+       */
+      path: string;
+    }
+  | {
+      op: "move";
+      /**
+       * The item.
+       */
+      path: string;
+      /**
+       * Where it goes, counted from 1; at the end when absent.
+       */
+      position?: number | null;
+      /**
+       * The list it goes to.
+       */
+      to: string;
+    }
+  | {
+      /**
+       * The identifier it has.
+       */
+      from: string;
+      op: "rename";
+      /**
+       * The identifier it takes.
+       */
+      to: string;
+    }
+  | {
+      /**
+       * The byte, or the unit, after the last one replaced.
+       */
+      end: number;
+      op: "splice";
+      /**
+       * The first byte replaced, or the first unit of UTF-16 when the transaction counts
+       * in units ([`Options::utf16`]).
+       */
+      start: number;
+      /**
+       * The text put in their place.
+       */
+      text: string;
+    };
+/**
+ * One change of a patch, which replaces a whole part of the plan found by its identifier.
+ * Each part has the form `plan.schema.json` gives it.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "PatchChange".
+ */
+export type PatchChange =
+  | {
+      change: "plan";
+      /**
+       * The plan.
+       */
+      plan: {
+        [k: string]: unknown;
+      };
+    }
+  | {
+      change: "document";
+      /**
+       * The document.
+       */
+      document: {
+        [k: string]: unknown;
+      };
+    }
+  | {
+      change: "model";
+      /**
+       * The model.
+       */
+      model: {
+        [k: string]: unknown;
+      };
+    }
+  | {
+      change: "view";
+      /**
+       * The view.
+       */
+      view: {
+        [k: string]: unknown;
+      };
+    }
+  | {
+      /**
+       * The appearance.
+       */
+      appearance: {
+        [k: string]: unknown;
+      };
+      change: "appearance";
+      /**
+       * The view that holds it.
+       */
+      view: string;
+    }
+  | {
+      change: "story";
+      /**
+       * The story.
+       */
+      story: {
+        [k: string]: unknown;
+      };
+    }
+  | {
+      change: "scene";
+      /**
+       * The scene.
+       */
+      scene: {
+        [k: string]: unknown;
+      };
+      /**
+       * The story that holds it.
+       */
+      story: string;
+    };
+/**
  * The severity of a diagnostic.
  *
  * This interface was referenced by `Compiled`'s JSON-Schema
  * via the `definition` "Level".
  */
 export type Level = "error" | "warning" | "info";
+/**
+ * A value an operation writes.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Value".
+ */
+export type Value =
+  | {
+      text: string;
+    }
+  | {
+      source: string;
+    };
 
 /**
  * The answer of [`compile()`], for its schema: [`compile()`] writes it directly, with the
@@ -43,6 +233,12 @@ export interface Reported {
    * What is wrong and what to do.
    */
   message: string;
+  /**
+   * The path of the innermost key or item that holds the start, as a transaction names
+   * it, such as `views/cluster/appearances/web-1/at`, so that a canvas and a storyboard can
+   * mark what it is about; `null` outside every key.
+   */
+  path: string | null;
   /**
    * Other parts of the source that explain it.
    */
@@ -152,6 +348,75 @@ export interface Place3 {
   offset: number;
 }
 /**
+ * A transaction that was applied.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Applied".
+ */
+export interface Applied {
+  /**
+   * The diagnostics of the document as it is now.
+   */
+  diagnostics: Reported[];
+  inverse: Transaction;
+  /**
+   * What changed in the plan since the last plan that compiled, or `null` when the
+   * document has an error and the canvas keeps the last plan.
+   */
+  patch: PatchChange[] | null;
+  /**
+   * The splices it made, in the order they apply, each on the text the one before left:
+   * a copy of the text that replays them stays equal to the document.
+   */
+  splices: Operation[];
+}
+/**
+ * The transaction that undoes it, to send back for an undo.
+ */
+export interface Transaction {
+  /**
+   * The operations, in the order they apply. Each sees the document as the ones before it
+   * left it.
+   */
+  operations: Operation[];
+}
+/**
+ * The answer of [`Editing::apply`]: exactly one of its two fields is given.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "ApplyAnswer".
+ */
+export interface ApplyAnswer {
+  /**
+   * The transaction was applied.
+   */
+  applied: Applied | null;
+  /**
+   * The transaction was refused, and the document is unchanged.
+   */
+  refused: Refused | null;
+}
+/**
+ * A transaction that was refused.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Refused".
+ */
+export interface Refused {
+  /**
+   * What went wrong and what to do, in words for a person.
+   */
+  message: string;
+  /**
+   * The position of the operation refused, counted from 1, or 0 for the result as a whole.
+   */
+  operation: number;
+  /**
+   * The messages of the errors of the parse, when the result could not be read.
+   */
+  problems: string[];
+}
+/**
  * The answer of [`format()`].
  *
  * This interface was referenced by `Compiled`'s JSON-Schema
@@ -166,6 +431,23 @@ export interface Formatted {
    * The document in the canonical form, or `null` when the parser refuses it.
    */
   text: string | null;
+}
+/**
+ * The answer of [`Editing::locate`]: where a path is written, or `null` fields when it
+ * names nothing.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Located".
+ */
+export interface Located {
+  /**
+   * Where it ends.
+   */
+  end: Place4 | null;
+  /**
+   * Where the key or the item starts.
+   */
+  start: Place4 | null;
 }
 /**
  * A place in the source.
@@ -190,4 +472,47 @@ export interface Place4 {
    * The offset in bytes of UTF-8, as the compiler counts.
    */
   offset: number;
+}
+/**
+ * The answer of [`Editing::path_at`].
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "PathAt".
+ */
+export interface PathAt {
+  /**
+   * The path of the innermost key or item that holds the place, or `null`.
+   */
+  path: string | null;
+}
+/**
+ * An ordered list of operations, applied whole or not at all.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Transaction".
+ */
+export interface Transaction1 {
+  /**
+   * The operations, in the order they apply. Each sees the document as the ones before it
+   * left it.
+   */
+  operations: Operation[];
+}
+/**
+ * A transaction as a studio sends it to [`Editing::apply`]. Every offset of a `splice` is
+ * counted in units of UTF-16.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "TransactionInput".
+ */
+export interface TransactionInput {
+  /**
+   * Accept a text that does not parse when every operation is a splice, as a code editor
+   * needs while its author types (design 10, decision 6). Refused when absent.
+   */
+  acceptUnparsed?: boolean;
+  /**
+   * The operations, in the order they apply.
+   */
+  operations: Operation[];
 }

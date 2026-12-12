@@ -198,3 +198,12 @@ proposes.
     it returns with its shape, so it is other work on the machine; memory growth and V8
     warming are ruled out. A browser profile is still to be made when the studio exists
     ([the slow drags](../../verification/2026-12-11-the-slow-drags.md)).
+*   **2026-12-12.** The studio widened `apply`, as decision 6 of
+    [design 10](10-the-studio.md) asked: `apply_with` takes options that count splices in
+    units of UTF-16 and accept a result that does not parse when every operation is a
+    splice; an operation by path is refused while the text does not parse; `Applied` gives
+    the forward splices beside the inverse; and a `Session` keeps the tree and the last plan,
+    with `locate` and `path_at`. The transaction types read and write JSON. Through the
+    session, a drag at 1,000 entities takes a median of 4.5 milliseconds in V8, none of 800
+    over 16
+    ([the session](../../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).

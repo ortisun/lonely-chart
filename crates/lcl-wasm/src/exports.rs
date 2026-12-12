@@ -15,7 +15,85 @@ use std::cell::RefCell;
 thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    /// The document open for editing, one a module: a studio runs one module a document.
+    static EDITING: RefCell<Option<crate::Editing>> = const { RefCell::new(None) };
 }
+
+/// The input as text: the first `length` bytes.
+fn input_text(length: usize) -> String {
+    INPUT.with(|input| {
+        let input = input.borrow();
+        String::from_utf8_lossy(&input[..length.min(input.len())]).into_owned()
+    })
+}
+
+/// Open the first `source` bytes of the input for editing, with the next `files` bytes as
+/// the paths of its folder, one a line, in place of any document open before. Gives the
+/// length of the answer, a [`crate::Compiled`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_open(source: usize, files: usize) -> usize {
+    let answer = INPUT.with(|input| {
+        let input = input.borrow();
+        let text = String::from_utf8_lossy(&input[..source.min(input.len())]).into_owned();
+        let end = (source + files).min(input.len());
+        let paths = String::from_utf8_lossy(&input[source.min(end)..end]).into_owned();
+        let paths: Vec<&str> = paths.lines().filter(|line| !line.is_empty()).collect();
+        let (editing, answer) = crate::Editing::open(&text, &paths);
+        EDITING.with(|open| *open.borrow_mut() = Some(editing));
+        answer
+    });
+    give(answer)
+}
+
+/// Apply the transaction in the first `length` bytes of the input, a
+/// [`crate::TransactionInput`], to the open document. Gives the length of the answer, a
+/// [`crate::ApplyAnswer`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_apply(length: usize) -> usize {
+    let input = input_text(length);
+    let answer = EDITING.with(|open| match open.borrow_mut().as_mut() {
+        Some(editing) => editing.apply(&input),
+        None => NOTHING_OPEN.to_owned(),
+    });
+    give(answer)
+}
+
+/// Where the path in the first `length` bytes of the input is written in the open document.
+/// Gives the length of the answer, a [`crate::Located`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_locate(length: usize) -> usize {
+    let path = input_text(length);
+    let answer = EDITING.with(|open| match open.borrow().as_ref() {
+        Some(editing) => editing.locate(&path),
+        None => "{\"start\":null,\"end\":null}".to_owned(),
+    });
+    give(answer)
+}
+
+/// The path that holds the place at `index`, in units of UTF-16, in the open document.
+/// Gives the length of the answer, a [`crate::PathAt`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_path_at(index: usize) -> usize {
+    let answer = EDITING.with(|open| match open.borrow().as_ref() {
+        Some(editing) => editing.path_at(index),
+        None => "{\"path\":null}".to_owned(),
+    });
+    give(answer)
+}
+
+/// The text of the open document. Gives its length in bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_source() -> usize {
+    let text = EDITING.with(|open| {
+        open.borrow()
+            .as_ref()
+            .map(|editing| editing.source().to_owned())
+            .unwrap_or_default()
+    });
+    give(text)
+}
+
+const NOTHING_OPEN: &str = "{\"applied\":null,\"refused\":{\"operation\":0,\"message\":\"No document is open. Open one first.\",\"problems\":[]}}";
 
 /// Make room for `length` bytes of input and give where JavaScript writes them.
 #[unsafe(no_mangle)]

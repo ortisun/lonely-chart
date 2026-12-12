@@ -24,8 +24,10 @@
 //! ```
 
 mod patch;
+mod session;
 
 pub use patch::{Change, Patch, diff};
+pub use session::{Session, path_at};
 
 use crate::diagnostic::{self, Diagnostic, Severity};
 use crate::format::scalar_text;
@@ -36,7 +38,9 @@ use crate::span::Span;
 use crate::syntax::{Node, NodeKind, SyntaxTree, TokenKind, is_name, parse};
 
 /// An ordered list of operations, applied whole or not at all.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(
+    Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
 pub struct Transaction {
     /// The operations, in the order they apply. Each sees the document as the ones before it
     /// left it.
@@ -56,7 +60,10 @@ impl Transaction {
 /// A path is made of segments joined by `/`. In a mapping, a segment is a key. In a list, it
 /// is the name of an item (its `id`, or for an appearance its entity or relation, or for a
 /// list of names the name itself), or `#n` for the item at position `n`, counted from 1.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(tag = "op", rename_all = "lowercase")]
 pub enum Operation {
     /// Give the value at `path` a new value. A key that does not exist is added, at its place
     /// in the order of the schema.
@@ -74,6 +81,7 @@ pub enum Operation {
         /// The item.
         value: Value,
         /// Where it goes, counted from 1; at the end when absent.
+        #[serde(default)]
         position: Option<usize>,
     },
     /// Remove the key or the item at `path`, with the comments on the lines just above it.
@@ -89,6 +97,7 @@ pub enum Operation {
         /// The list it goes to.
         to: String,
         /// Where it goes, counted from 1; at the end when absent.
+        #[serde(default)]
         position: Option<usize>,
     },
     /// Give a thing a new identifier, and change every reference to it.
@@ -101,9 +110,10 @@ pub enum Operation {
     /// Replace the bytes from `start` to `end` with `text`. A code editor sends its typing
     /// this way, and an inverse is made of these.
     Splice {
-        /// The first byte replaced.
+        /// The first byte replaced, or the first unit of UTF-16 when the transaction counts
+        /// in units ([`Options::utf16`]).
         start: usize,
-        /// The byte after the last one replaced.
+        /// The byte, or the unit, after the last one replaced.
         end: usize,
         /// The text put in their place.
         text: String,
@@ -149,7 +159,10 @@ impl Operation {
 }
 
 /// A value an operation writes.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum Value {
     /// A text, written with quotes only when it needs them, as the formatter writes it.
     Text(String),
@@ -177,6 +190,9 @@ impl Value {
 pub struct Applied {
     /// The document after the transaction.
     pub source: String,
+    /// The splices the transaction made, in the order they apply, each on the text the one
+    /// before it left: what a copy of the text replays to follow the document.
+    pub splices: Vec<Operation>,
     /// The diagnostics of every pass on the new document. An error after the parse does not
     /// refuse the transaction: an author passes through invalid states while editing.
     pub diagnostics: Vec<Diagnostic>,
@@ -201,6 +217,18 @@ pub struct Refusal {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+/// How [`apply_with`] reads and answers a transaction.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    /// Accept a result that does not parse when every operation is a splice, as a code editor
+    /// needs while its author types: the text changes, the diagnostics of the parse come back,
+    /// and there is no plan and no patch (design 10, decision 6).
+    pub accept_unparsed: bool,
+    /// Count the offsets of splices, given and returned, in units of UTF-16, as a JavaScript
+    /// string does, rather than in bytes of UTF-8.
+    pub utf16: bool,
+}
+
 /// Apply a transaction to a document.
 ///
 /// # Errors
@@ -208,38 +236,90 @@ pub struct Refusal {
 /// A [`Refusal`] when an operation cannot apply, such as a path that names nothing, or when
 /// the result has an error of the parse. Nothing is applied then.
 pub fn apply(source: &str, transaction: &Transaction) -> Result<Applied, Refusal> {
-    let mut tree = parse(source);
+    apply_with(source, transaction, Options::default())
+}
+
+/// Apply a transaction to a document, as [`apply`] does, with [`Options`].
+///
+/// ```
+/// use lcl::transaction::{Operation, Options, Transaction, apply_with};
+///
+/// let source = "lcl: 1.0\ndocument:\n  id: x\n  title: 🧅\n";
+/// // The onion is two units of UTF-16 and four bytes: the title ends at unit 38.
+/// let typing = Transaction::new(vec![Operation::Splice { start: 38, end: 38, text: "!".into() }]);
+/// let options = Options { utf16: true, accept_unparsed: true };
+/// let applied = apply_with(source, &typing, options).expect("a splice applies");
+/// assert!(applied.source.ends_with("title: 🧅!\n"));
+/// assert_eq!(applied.splices, typing.operations);
+///
+/// // Half a key does not parse; a code editor's splice is accepted, with no plan.
+/// let half = Transaction::new(vec![Operation::Splice { start: 40, end: 40, text: "mod".into() }]);
+/// let applied = apply_with(&applied.source, &half, options).expect("accepted unparsed");
+/// assert!(applied.plan.is_none() && applied.patch.is_none());
+/// assert!(!applied.diagnostics.is_empty());
+/// ```
+///
+/// # Errors
+///
+/// As [`apply`], except that a result that does not parse is accepted when
+/// [`Options::accept_unparsed`] is set and every operation is a splice. An operation by path
+/// is refused while the document does not parse.
+pub fn apply_with(
+    source: &str,
+    transaction: &Transaction,
+    options: Options,
+) -> Result<Applied, Refusal> {
+    let tree = parse(source);
     let before = crate::run_tree(&tree, None).plan;
+    apply_tree(tree, before.as_ref(), transaction, options, None).map(|(applied, _)| applied)
+}
+
+/// Apply a transaction to a tree already parsed, whose plan was `before`. Gives the result
+/// and the tree of the new text.
+pub(crate) fn apply_tree(
+    mut tree: SyntaxTree,
+    before: Option<&Plan>,
+    transaction: &Transaction,
+    options: Options,
+    package: Option<&dyn crate::resolution::Package>,
+) -> Result<(Applied, SyntaxTree), Refusal> {
     let mut undo: Vec<Operation> = Vec::new();
+    let mut done: Vec<Operation> = Vec::new();
     for (at, operation) in transaction.operations.iter().enumerate() {
         let refusal = |message: String| Refusal {
             operation: at + 1,
             message,
             diagnostics: Vec::new(),
         };
-        let splices = Editor { tree: &tree }.splices(operation).map_err(refusal)?;
-        let mut text = tree.source.clone();
-        for splice in splices {
-            if splice.start > splice.end
-                || splice.end > text.len()
-                || !text.is_char_boundary(splice.start)
-                || !text.is_char_boundary(splice.end)
-            {
-                return Err(refusal(format!(
-                    "The bytes {} to {} are not a range of characters of the document.",
-                    splice.start, splice.end
-                )));
-            }
-            undo.push(Operation::Splice {
-                start: splice.start,
-                end: splice.start + splice.text.len(),
-                text: text[splice.start..splice.end].to_owned(),
-            });
-            text.replace_range(splice.start..splice.end, &splice.text);
+        if !matches!(operation, Operation::Splice { .. })
+            && diagnostic::has_error(&tree.diagnostics)
+        {
+            return Err(refusal(
+                "The document does not parse, so nothing can be found by its path. Correct the \
+                 text first."
+                    .to_owned(),
+            ));
         }
+        let text = splice_one(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?;
         tree = parse(&text);
     }
+    undo.reverse();
     if diagnostic::has_error(&tree.diagnostics) {
+        let only_splices = transaction
+            .operations
+            .iter()
+            .all(|operation| matches!(operation, Operation::Splice { .. }));
+        if options.accept_unparsed && only_splices {
+            let applied = Applied {
+                source: tree.source.clone(),
+                splices: done,
+                diagnostics: tree.diagnostics.clone(),
+                plan: None,
+                patch: None,
+                inverse: Transaction::new(undo),
+            };
+            return Ok((applied, tree));
+        }
         let errors = tree
             .diagnostics
             .into_iter()
@@ -252,19 +332,118 @@ pub fn apply(source: &str, transaction: &Transaction) -> Result<Applied, Refusal
             diagnostics: errors,
         });
     }
-    undo.reverse();
-    let compilation = crate::run_tree(&tree, None);
-    let patch = compilation
-        .plan
-        .as_ref()
-        .map(|after| diff(before.as_ref(), after));
-    Ok(Applied {
-        source: tree.source,
+    let compilation = crate::run_tree(&tree, package);
+    let patch = compilation.plan.as_ref().map(|after| diff(before, after));
+    let applied = Applied {
+        source: tree.source.clone(),
+        splices: done,
         diagnostics: compilation.diagnostics,
         plan: compilation.plan,
         patch,
         inverse: Transaction::new(undo),
-    })
+    };
+    Ok((applied, tree))
+}
+
+/// Apply one operation to the text of a tree, recording its splices forward in `done` and
+/// backward in `undo`, counted as `options` says. Gives the new text.
+fn splice_one(
+    tree: &SyntaxTree,
+    operation: &Operation,
+    options: Options,
+    done: &mut Vec<Operation>,
+    undo: &mut Vec<Operation>,
+) -> Result<String, String> {
+    let operation = match (operation, options.utf16) {
+        (Operation::Splice { start, end, text }, true) => {
+            let byte = |unit: usize| byte_of_unit(&tree.source, unit);
+            match (byte(*start), byte(*end)) {
+                (Some(start), Some(end)) => Operation::Splice {
+                    start,
+                    end,
+                    text: text.clone(),
+                },
+                _ => {
+                    return Err(format!(
+                        "The units {start} to {end} are not a range of characters of the \
+                         document."
+                    ));
+                }
+            }
+        }
+        (operation, _) => operation.clone(),
+    };
+    let splices = Editor { tree }.splices(&operation)?;
+    let mut text = tree.source.clone();
+    for splice in splices {
+        if splice.start > splice.end
+            || splice.end > text.len()
+            || !text.is_char_boundary(splice.start)
+            || !text.is_char_boundary(splice.end)
+        {
+            return Err(format!(
+                "The bytes {} to {} are not a range of characters of the document.",
+                splice.start, splice.end
+            ));
+        }
+        let replaced = &text[splice.start..splice.end];
+        let count = |piece: &str| {
+            if options.utf16 {
+                piece.encode_utf16().count()
+            } else {
+                piece.len()
+            }
+        };
+        let start = count(&text[..splice.start]);
+        undo.push(Operation::Splice {
+            start,
+            end: start + count(&splice.text),
+            text: replaced.to_owned(),
+        });
+        done.push(Operation::Splice {
+            start,
+            end: start + count(replaced),
+            text: splice.text.clone(),
+        });
+        text.replace_range(splice.start..splice.end, &splice.text);
+    }
+    Ok(text)
+}
+
+/// The byte where a count of UTF-16 units falls, or `None` past the end or inside a
+/// character.
+///
+/// ```
+/// assert_eq!(lcl::transaction::byte_of_unit("a🧅b", 3), Some(5));
+/// assert_eq!(lcl::transaction::byte_of_unit("a🧅b", 2), None);
+/// ```
+#[must_use]
+pub fn byte_of_unit(text: &str, unit: usize) -> Option<usize> {
+    let mut units = 0;
+    for (byte, character) in text.char_indices() {
+        if units == unit {
+            return Some(byte);
+        }
+        units += character.len_utf16();
+        if units > unit {
+            return None;
+        }
+    }
+    (units == unit).then_some(text.len())
+}
+
+/// The count of UTF-16 units before a byte, which must fall between characters.
+///
+/// # Panics
+///
+/// When `byte` is past the end of `text` or inside a character.
+///
+/// ```
+/// assert_eq!(lcl::transaction::unit_of_byte("a🧅b", 5), 3);
+/// ```
+#[must_use]
+pub fn unit_of_byte(text: &str, byte: usize) -> usize {
+    text[..byte].encode_utf16().count()
 }
 
 /// A replacement of bytes, before it becomes an operation of the inverse.
@@ -285,7 +464,7 @@ impl Splice {
 }
 
 /// Where a path leads.
-enum Place<'t> {
+pub(crate) enum Place<'t> {
     /// An entry of a mapping.
     Entry { mapping: &'t Node, index: usize },
     /// An item of a list.
@@ -294,7 +473,7 @@ enum Place<'t> {
     Missing { mapping: &'t Node, key: String },
 }
 
-struct Editor<'t> {
+pub(crate) struct Editor<'t> {
     tree: &'t SyntaxTree,
 }
 
@@ -525,7 +704,7 @@ impl<'t> Editor<'t> {
 
     // ------------------------------------------------------------------ paths
 
-    fn find(&self, path: &str) -> Result<Place<'t>, String> {
+    pub(crate) fn find(&self, path: &str) -> Result<Place<'t>, String> {
         let segments: Vec<&str> = path
             .split('/')
             .filter(|segment| !segment.is_empty())
@@ -941,7 +1120,7 @@ fn shift(raw: &str, from: usize, to: usize) -> String {
 
 /// The end of a value's text: the end of its last line for a block, without the line break
 /// and without a comment that follows it.
-fn value_end(node: &Node) -> usize {
+pub(crate) fn value_end(node: &Node) -> usize {
     match &node.kind {
         NodeKind::Mapping {
             flow: false,

@@ -14,12 +14,22 @@
 //! # Ok::<(), serde_json::Error>(())
 //! ```
 //!
+//! A studio keeps a document open in an [`Editing`] session, which applies transactions and
+//! answers where a path is written and which path holds a place
+//! ([design 10](https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/designs/10-the-studio.md),
+//! contract 1).
+//!
 //! The module `exports` gives these functions to JavaScript; `@lonely-chart/compiler` is the
 //! TypeScript side. [`compiler_schema`] is the JSON Schema of the answers, from which the
 //! TypeScript types are generated.
 
 #[cfg(target_arch = "wasm32")]
 mod exports;
+mod session;
+
+pub use session::{
+    Applied, ApplyAnswer, Editing, Located, PatchChange, PathAt, Refused, TransactionInput,
+};
 
 use lcl::{Diagnostic, LineIndex, Severity};
 use schemars::JsonSchema;
@@ -61,6 +71,10 @@ pub struct Reported {
     pub related: Vec<RelatedPlace>,
     /// The text that replaces the part from `start` to `end`, when the repair is certain.
     pub fix: Option<String>,
+    /// The path of the innermost key or item that holds the start, as a transaction names
+    /// it, such as `views/cluster/appearances/web-1/at`, so that a canvas and a storyboard can
+    /// mark what it is about; `null` outside every key.
+    pub path: Option<String>,
 }
 
 /// The severity of a diagnostic.
@@ -138,7 +152,8 @@ pub fn compile(source: &str, files: &[&str]) -> String {
 #[must_use]
 pub fn compile_in(source: &str, package: &dyn lcl::resolution::Package) -> String {
     let compilation = lcl::compile_in(source, package);
-    let diagnostics = report(source, &compilation.diagnostics);
+    let tree = lcl::syntax::parse(source);
+    let diagnostics = report(source, &compilation.diagnostics, Some(&tree));
     let plan = compilation.plan.map(|plan| plan.to_json());
     let plan = plan.as_deref().unwrap_or("null");
     let mut answer = String::with_capacity(plan.len() + 64);
@@ -170,7 +185,7 @@ pub fn format(source: &str) -> String {
         },
         Err(errors) => Formatted {
             text: None,
-            diagnostics: report(source, &errors),
+            diagnostics: report(source, &errors, None),
         },
     };
     serde_json::to_string(&answer).expect("the answer is plain JSON")
@@ -190,14 +205,22 @@ pub fn format(source: &str) -> String {
 pub fn compiler_schema() -> String {
     let mut generator = schemars::generate::SchemaSettings::default().into_generator();
     generator.subschema_for::<Formatted>();
+    generator.subschema_for::<TransactionInput>();
+    generator.subschema_for::<ApplyAnswer>();
+    generator.subschema_for::<Located>();
+    generator.subschema_for::<PathAt>();
     let schema = generator.into_root_schema_for::<Compiled>();
     let mut schema = serde_json::to_value(&schema).expect("a schema is plain JSON");
     // Every field of an answer is written, `null` included, so every property is required.
     // The plan has its own schema, `plan.schema.json`; here it is an object or `null`.
     schema["properties"]["plan"]["type"] = serde_json::json!(["object", "null"]);
     require_every_property(&mut schema);
+    // The transaction a studio sends is not an answer: what it leaves out takes its default.
     if let Some(definitions) = schema["$defs"].as_object_mut() {
-        definitions.values_mut().for_each(require_every_property);
+        definitions
+            .iter_mut()
+            .filter(|(name, _)| name.as_str() != "TransactionInput")
+            .for_each(|(_, definition)| require_every_property(definition));
     }
     let mut json = serde_json::to_string_pretty(&schema).expect("a schema is plain JSON");
     json.push('\n');
@@ -220,6 +243,17 @@ fn require_every_property(schema: &mut serde_json::Value) {
     }
 }
 
+/// The place of one byte of a source.
+fn place_of(source: &str, offset: usize) -> Place {
+    let position = LineIndex::new(source).position(source, offset);
+    Place {
+        offset,
+        index: lcl::transaction::unit_of_byte(source, offset),
+        line: position.line,
+        column: position.column,
+    }
+}
+
 /// The files a browser gives: a path is in the package when it is in the list.
 struct Files<'a>(&'a [&'a str]);
 
@@ -229,7 +263,11 @@ impl lcl::resolution::Package for Files<'_> {
     }
 }
 
-fn report(source: &str, diagnostics: &[Diagnostic]) -> Vec<Reported> {
+fn report(
+    source: &str,
+    diagnostics: &[Diagnostic],
+    tree: Option<&lcl::syntax::SyntaxTree>,
+) -> Vec<Reported> {
     let index = LineIndex::new(source);
     // The offset of each place in units of UTF-16, counted in one pass over the source, so that
     // a document with many diagnostics costs no more than one with a few.
@@ -281,6 +319,7 @@ fn report(source: &str, diagnostics: &[Diagnostic]) -> Vec<Reported> {
                 })
                 .collect(),
             fix: diagnostic.fix.clone(),
+            path: tree.and_then(|tree| lcl::transaction::path_at(tree, diagnostic.span.start)),
         })
         .collect()
 }

@@ -555,11 +555,34 @@ the plan. [The compiler in the browser](../reference/compiler.md) lists the func
 every key of the answers, and [Compile in the browser](../guide/language/compile-in-the-browser.md)
 shows a page that uses it.
 
-The module is 350 kilobytes, 130 kilobytes with gzip. It starts in 1.2 milliseconds in
-Chrome 158 and compiles the 1,000 entities, with the answer written and read, in a median of
-8.3 milliseconds, against 5.2 natively. The tests compare its answer with the native
-answer on every fixture and the OSI Model, 31 documents when it was measured
-([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)).
+A studio keeps one document open in the module, as a session
+([design 10](designs/10-the-studio.md), decision 4). The session holds the text, its tree
+and the last plan that compiled, and takes transactions of
+[design 5](designs/05-transactions.md) whose splices count units of UTF-16, so a code
+editor sends what its author typed as it is and replays the splices it gets back. A splice
+that leaves the text unreadable is accepted only when the caller asks for it, as a code
+editor does; an edit by path waits until the text parses again, because a path cannot be
+found in a tree that has an error; and the patch compares with the last plan that compiled,
+so the canvas keeps showing it while the author types.
+
+```mermaid
+flowchart LR
+    editor["code editor or canvas"] -- "transaction:<br/>splices in UTF-16 or edits by path" --> session["session in the module:<br/>text, tree, last plan"]
+    session -- "splices, inverse,<br/>diagnostics, patch" --> editor
+    session -- "patch against<br/>the last plan" --> canvas["canvas"]
+```
+
+The diagram shows one transaction: the editor sends it, the session answers with what the
+text became and what the plan became, and the canvas replaces only the parts the patch names.
+
+The module is 660 kilobytes, 218 kilobytes with gzip; the session added 187 and 56 of them
+([the session](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)).
+The player never loads it. It starts in 1.2 milliseconds in Chrome 158 and compiles the
+1,000 entities, with the answer written and read, in a median of 8.3 milliseconds, against
+5.2 natively ([the compiler in the browser](../verification/2026-12-11-the-compiler-in-the-browser.md)),
+and a drag of one appearance at 1,000 entities through the session takes 4.5 in Node. The
+tests compare its answers with the native answers on every fixture and the golden
+presentations, at every step of a rehearsal of seven edits and their undo.
 
 ## The rules
 
@@ -659,6 +682,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The module keeps a document open as a session that takes transactions in units of UTF-16, accepts typing that does not parse, and patches against the last plan ([the note](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)). |
 | 2026-12-12 | The layout routes the connectors between the boxes it places, and lowering writes `route` ([the note](../verification/2026-12-12-connector-routing.md)). |
 | 2026-12-12 | Lowering lays out the boxes of a canvas view that write no `at`, with the module `layout` ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md), [the note](../verification/2026-12-12-automatic-layout.md)). |
 | 2026-12-11 | The compiler's "stage" is called "pass", as decided with the owner's delegation, so that "stage" names only the stage of a timeline ([the brief](../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)). |
