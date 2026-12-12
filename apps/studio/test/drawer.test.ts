@@ -7,7 +7,7 @@ import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import { FREE_STEP, PLACED_SIDE, freePlace, placedSize, placement, searchAssets, viewOfScene } from "../src/drawer.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"), "utf8");
 const BARE = "lcl: 1.0\ndocument: {id: bare, title: Bare}\nviews:\n  - id: board\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - wait: 1s\n";
 let compiler: Compiler;
@@ -115,7 +115,7 @@ describe("a placement", () => {
     expect(made.done).toBe(`Placed Cylinder as cylinder at ${at[0]}, ${at[1]}, and imported lonely-chart/shapes.`);
     const { text, diagnostics } = applied(OSI, made.operations);
     expect(diagnostics.filter((each) => each.severity === "error")).toEqual([]);
-    expect(text).toContain("  - {assets: lonely-chart/shapes, version: 0.1.0}");
+    expect(text).toContain('    <import assets="lonely-chart/shapes" version="0.1.0"/>');
     // The plan draws it, and a second press places the next one beside it.
     const after = compiler.compile(text).plan as Plan;
     expect(after.assets?.map((each) => each.id)).toEqual(["shapes.cylinder"]);
@@ -147,7 +147,7 @@ describe("a placement", () => {
   });
 
   test("places a drawing on the blank template, whose lists are empty", () => {
-    const blank = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl"), "utf8");
+    const blank = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl.xml"), "utf8");
     const shapes = named(setsFor(blank), "lonely-chart/shapes");
     const cylinder = shapes.assets.find((each) => each.id === "cylinder");
     if (!cylinder) throw new Error("no cylinder");
@@ -155,7 +155,7 @@ describe("a placement", () => {
     if ("refused" in made) throw new Error(made.refused);
     const { text, diagnostics } = applied(blank, made.operations);
     expect(diagnostics).toEqual([]);
-    expect(text).toContain("        actions:\n          - reveal: cylinder\n");
+    expect(text).toContain('          <actions>\n            <reveal target="cylinder"/>\n          </actions>\n');
   });
 
   test("writes the alias the document imports the set under", () => {

@@ -9,7 +9,7 @@ import { GENERATED, addOperation, choiceOperations, insertionAt, offeredFor, sce
 import { storyboardOf } from "../src/storyboard.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 let compiler: Compiler;
 let plan: Plan;
 
@@ -55,7 +55,7 @@ describe("the actions In this scene adds", () => {
     compiler.open(OSI);
     const applied = compiler.apply({ operations: [addOperation(where, move)] });
     expect(applied.refused).toBeNull();
-    expect(compiler.source()).toContain("- move: {target: message, to: [560, 270], duration: 500ms}\n          - move: {target: message, to: [560, 270]}\n");
+    expect(compiler.source()).toContain('<move target="message" to="560, 270" duration="500ms"/>\n            <move target="message" to="560, 270"/>\n');
     const after = compiler.compile(compiler.source(), [], {}).plan as Plan;
     const added = after.stories[0]?.scenes.find((scene) => scene.id === "down-the-sender")?.steps.find((step) => step.source === "stories/main/scenes/down-the-sender/actions/#4");
     expect(added).toMatchObject({ action: "move", to: [560, 270] });
@@ -72,7 +72,7 @@ describe("the actions In this scene adds", () => {
     const applied = compiler.apply({ operations: [...added.operations] });
     expect(applied.refused).toBeNull();
     expect(compiler.compile(compiler.source()).diagnostics.filter((each) => each.severity !== "info")).toEqual([]);
-    expect(compiler.source()).toContain("        choices: [{label: Continue, scene: down-the-sender}, {label: Another way, scene: another-way}]\n\n      - {id: another-way, title: Another way, next: down-the-sender, actions: [{wait: 1s}]}\n      - id: down-the-sender");
+    expect(compiler.source()).toContain('          <choices>\n            <choice label="Continue" scene="down-the-sender"/>\n            <choice label="Another way" scene="another-way"/>\n          </choices>\n        </scene>\n\n        <scene id="another-way" title="Another way" next="down-the-sender">\n          <actions>\n            <wait duration="1s"/>\n          </actions>\n        </scene>\n        <scene id="down-the-sender"');
     // The storyboard shows the new scene in a lane under Two hosts, back to Down the sender.
     const board = storyboardOf(compiler.compile(compiler.source()).plan as Plan, null, []);
     expect(board?.lanes).toEqual([{ from: "two-hosts", label: "Another way", cards: [expect.objectContaining({ id: "another-way" })], then: { id: "down-the-sender", title: "Down the sender" } }]);

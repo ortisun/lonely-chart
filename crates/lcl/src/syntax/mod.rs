@@ -1,4 +1,10 @@
-//! The syntax of LCL: the subset of YAML of design 3, read into a tree that keeps every byte.
+//! The syntax of LCL, read into a tree that keeps every byte.
+//!
+//! LCL has two spellings of one language ([decision record 39]): XML, the primary one, whose
+//! contract is the XSD of `packages/contracts/`, and the subset of YAML of design 3, which
+//! stays accepted. Both are read into the same [`Node`] tree, so every later pass is shared.
+//! On disk the extension decides ([`Syntax::of_path`]); for a text with no name, its first
+//! character does ([`Syntax::of_text`]), and the two rules agree on every valid document.
 //!
 //! [`parse`] returns a [`SyntaxTree`]: the source text, the tokens that cover every byte of
 //! it, a tree of nodes with their spans, and the diagnostics of the parse pass (codes
@@ -18,9 +24,20 @@
 //!
 //! let edited = tree.replace(title.span, "'Yes and no'");
 //! assert_eq!(edited.source, "document:\n  title: 'Yes and no' # stays text\n");
+//!
+//! // The same field in XML: an attribute, read into the same tree.
+//! let xml = lcl::parse("<lcl xmlns='https://github.com/ortisun/lonely-chart/lcl/1.0' version='1.0'>\n  <document id='x' title='no'/>\n</lcl>\n");
+//! assert_eq!(xml.syntax, lcl::Syntax::Xml);
+//! let title = xml.root.get("document").and_then(|d| d.get("title")).unwrap();
+//! assert_eq!(title.scalar().unwrap().value, "no");
+//! assert_eq!(xml.to_text(), xml.source);
 //! ```
+//!
+//! [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 
 mod parser;
+
+use std::path::Path;
 
 use crate::diagnostic::Diagnostic;
 use crate::span::Span;
@@ -68,6 +85,9 @@ pub enum TokenKind {
     Directive,
     /// Bytes the parser passed over after an error.
     Skipped,
+    /// The punctuation of XML markup: `<`, `</`, `>`, `/>`, `=`, the quotes of an attribute,
+    /// the XML declaration and the declarations of namespaces.
+    Markup,
 }
 
 /// A piece of the source. The tokens of a tree follow each other with no gap.
@@ -200,9 +220,89 @@ impl Node {
     }
 }
 
+/// The two spellings of LCL ([decision record 39]). Both read into the same tree.
+///
+/// ```
+/// use lcl::Syntax;
+///
+/// assert_eq!(Syntax::of_path("story/document.lcl.xml".as_ref()), Some(Syntax::Xml));
+/// assert_eq!(Syntax::of_path("story/document.lcl".as_ref()), Some(Syntax::Yaml));
+/// assert_eq!(Syntax::of_path("notes.xml".as_ref()), None);
+/// assert_eq!(Syntax::of_text("\u{feff}  <lcl/>"), Syntax::Xml);
+/// assert_eq!(Syntax::of_text("lcl: 1.0\n"), Syntax::Yaml);
+/// assert_eq!(Syntax::Xml.stem("document.lcl.xml"), Some("document"));
+/// ```
+///
+/// [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Syntax {
+    /// The subset of YAML of design 3, in a file `<name>.lcl`. Also accepted.
+    #[default]
+    Yaml,
+    /// XML in the namespace of LCL, checked by its XSD, in a file `<name>.lcl.xml`. The
+    /// primary spelling: new documents are written in it.
+    Xml,
+}
+
+impl Syntax {
+    /// Both spellings, the primary one first.
+    pub const ALL: [Self; 2] = [Self::Xml, Self::Yaml];
+
+    /// The end of the name of a file in this spelling: `.lcl.xml` or `.lcl`.
+    #[must_use]
+    pub const fn extension(self) -> &'static str {
+        match self {
+            Self::Yaml => ".lcl",
+            Self::Xml => ".lcl.xml",
+        }
+    }
+
+    /// The name of the spelling, as a message says it: `XML` or `YAML`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Yaml => "YAML",
+            Self::Xml => "XML",
+        }
+    }
+
+    /// The spelling a file name gives: `.lcl.xml` is XML, `.lcl` is YAML, anything else is
+    /// no document. The name must have something before its extension.
+    #[must_use]
+    pub fn of_path(path: &Path) -> Option<Self> {
+        let name = path.file_name()?.to_str()?;
+        Self::ALL
+            .into_iter()
+            .find(|syntax| syntax.stem(name).is_some())
+    }
+
+    /// The spelling of a text with no name: XML when its first character, after a byte order
+    /// mark and white space, is `<`. A document in YAML starts with `lcl:` or a comment, and
+    /// no key of YAML starts with `<`, so the two rules agree on every valid document.
+    #[must_use]
+    pub fn of_text(text: &str) -> Self {
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        if text.trim_start().starts_with('<') {
+            Self::Xml
+        } else {
+            Self::Yaml
+        }
+    }
+
+    /// The name of a file without the extension of this spelling, when it has it and
+    /// something before it.
+    #[must_use]
+    pub fn stem(self, name: &str) -> Option<&str> {
+        name.strip_suffix(self.extension())
+            .filter(|stem| !stem.is_empty())
+    }
+}
+
 /// A source text read by the parser.
 #[derive(Clone, Debug)]
 pub struct SyntaxTree {
+    /// The spelling the text was read in.
+    pub syntax: Syntax,
     /// The text that was read.
     pub source: String,
     /// The tokens, in order, covering every byte of `source`.
@@ -234,15 +334,32 @@ impl SyntaxTree {
         source.push_str(&self.source[..span.start]);
         source.push_str(text);
         source.push_str(&self.source[span.end..]);
-        parse(&source)
+        parse_as(&source, self.syntax)
     }
 }
 
-/// Read a source text into a syntax tree, with the diagnostics of the parse pass.
+/// Read a source text into a syntax tree, with the diagnostics of the parse pass, in the
+/// spelling its first character gives ([`Syntax::of_text`]).
 ///
-/// It never fails and never panics: a construct the subset refuses becomes a diagnostic,
-/// and the parser goes on, so one pass reports every refusal.
+/// It never fails and never panics: a construct the spelling refuses becomes a diagnostic,
+/// and the reader goes on where it can, so one pass reports every refusal.
 #[must_use]
 pub fn parse(source: &str) -> SyntaxTree {
-    parser::Parser::new(source).run()
+    parse_as(source, Syntax::of_text(source))
+}
+
+/// Read a source text in a given spelling, as the extension of its file says.
+///
+/// ```
+/// use lcl::Syntax;
+///
+/// let tree = lcl::syntax::parse_as("lcl: 1.0\n", Syntax::Xml);
+/// assert_eq!(tree.diagnostics[0].code, "LCL-P018"); // YAML is not XML
+/// ```
+#[must_use]
+pub fn parse_as(source: &str, syntax: Syntax) -> SyntaxTree {
+    match syntax {
+        Syntax::Yaml => parser::Parser::new(source).run(),
+        Syntax::Xml => crate::xml::read(source),
+    }
 }

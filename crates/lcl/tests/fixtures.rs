@@ -21,8 +21,8 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found.sort();
     assert_eq!(
         found.len(),
-        79,
-        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, and product marks two"
+        81,
+        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, product marks two, and the states a component declares two"
     );
     found
 }

@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type Rotatable, rotatable, rotateOperations, rotatedPlan, turned } from "../src/rotate.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const UNITS = readFileSync(resolve(repository, "tests/fixtures/valid/06-units/document.lcl"), "utf8");
 
 let compiler: Compiler;
@@ -45,14 +45,14 @@ describe("what the round handle turns", () => {
     expect(operations).toEqual([{ op: "set", path: "views/stack/appearances/transport/rotate", value: { source: "30deg" } }]);
     compiler.open(OSI);
     expect(compiler.apply({ operations, acceptUnparsed: false }).applied).toBeTruthy();
-    expect(compiler.source()).toContain("{entity: transport, shape: rectangle, at: [760, 490], size: [400, 100], text: 4 Transport, rotate: 30deg}");
+    expect(compiler.source()).toContain('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport" rotate="30deg"/>');
     expect(rotateOperations(transport, 0)).toEqual([]);
     const wheel = rotatable(units, "garage", "wheel") as Rotatable;
     const back = rotateOperations(wheel, 0);
     expect(back).toEqual([{ op: "remove", path: "views/garage/appearances/wheel/rotate" }]);
     compiler.open(UNITS);
     expect(compiler.apply({ operations: back, acceptUnparsed: false }).applied).toBeTruthy();
-    expect(compiler.source()).not.toContain("rotate: 45deg");
+    expect(compiler.source()).not.toContain('rotate="45deg"');
   });
 
   test("draws the turned plan while the handle is dragged", () => {

@@ -1,0 +1,20 @@
+lcl: 1.0
+document:
+  id: state-not-declared
+  title: A transition names a state the component does not declare
+  language: en
+
+components:
+  - id: packet
+    title: Network packet
+    initial: data
+    states:
+      - {name: data, text: DATA}
+      - {name: segment, text: TCP | DATA}
+    transitions:
+      - {from: data, to: segment}
+      - {from: segment, to: segmnet}
+
+model:
+  entities:
+    - {id: message, title: The message, component: packet}

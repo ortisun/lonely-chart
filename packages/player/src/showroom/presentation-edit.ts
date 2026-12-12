@@ -5,16 +5,16 @@
 import type { Plan, Reported } from "@lonely-chart/contracts";
 
 /** The golden presentation the edits are typed into. */
-export const EDITED_DOCUMENT = "examples/golden/osi-model/document.lcl";
+export const EDITED_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
 
 /** The scene the edits change, and the moment of it the story was at. */
 export const EDITED_SCENE = { story: "main", scene: "down-the-sender", timeMs: 1500 } as const;
 
 /** The edit that compiles: a longer title of the scene. */
-export const COMPILING_EDIT = { find: "title: Down the sender", replace: "title: Down the sender, layer by layer" } as const;
+export const COMPILING_EDIT = { find: 'title="Down the sender"', replace: 'title="Down the sender, layer by layer"' } as const;
 
 /** The edit with an error: a name of the scene's first action misspelled. */
-export const FAILING_EDIT = { find: "- reveal: message", replace: "- reveal: mesage" } as const;
+export const FAILING_EDIT = { find: '<reveal target="message"/>', replace: '<reveal target="mesage"/>' } as const;
 
 /** How many lines of the source around the scene the showroom draws. */
 export const EXCERPT_LINES = 9;
@@ -32,15 +32,27 @@ export interface EditorState {
 }
 
 /**
+ * Where the scene `scene` starts in `source`, in XML, `<scene id="...">`, or in YAML,
+ * `- id: ...`, or -1.
+ *
+ * @example
+ * sceneAt('<scenes>\n  <scene id="a">', "a"); // 11
+ */
+export function sceneAt(source: string, scene: string): number {
+  const xml = source.indexOf(`<scene id="${scene}"`);
+  return xml === -1 ? source.indexOf(`- id: ${scene}\n`) : xml;
+}
+
+/**
  * The source with one edit, the first place of `find` in the scene replaced.
  *
  * @example
- * edited("- id: a\n  title: A\n", "a", { find: "title: A", replace: "title: B" }); // "- id: a\n  title: B\n"
+ * edited('<scene id="a" title="A">', "a", { find: 'title="A"', replace: 'title="B"' }); // '<scene id="a" title="B">'
  *
  * @throws Error when the scene or the text to replace is not in the source.
  */
 export function edited(source: string, scene: string, edit: { readonly find: string; readonly replace: string }): string {
-  const start = source.indexOf(`- id: ${scene}\n`);
+  const start = sceneAt(source, scene);
   const at = start === -1 ? -1 : source.indexOf(edit.find, start);
   if (at === -1) throw new Error(`The source has no scene ${scene} holding \`${edit.find}\`.`);
   return source.slice(0, at) + edit.replace + source.slice(at + edit.find.length);
@@ -54,7 +66,7 @@ export function edited(source: string, scene: string, edit: { readonly find: str
  * excerpt("a\n- id: s\nb\n", "s", [], 2).code; // "- id: s\nb"
  */
 export function excerpt(source: string, scene: string, diagnostics: readonly Reported[], lines = EXCERPT_LINES): { code: string; firstLine: number; diagnostics: Reported[] } {
-  const lineStart = source.lastIndexOf("\n", source.indexOf(`- id: ${scene}\n`)) + 1;
+  const lineStart = source.lastIndexOf("\n", sceneAt(source, scene)) + 1;
   let end = lineStart;
   for (let line = 0; line < lines && end !== -1; line++) end = source.indexOf("\n", end + 1);
   const code = source.slice(lineStart, end === -1 ? source.length : end);

@@ -15,6 +15,7 @@ check it. They are in the order a writer needs them.
 |---|---|
 | [Check a document](check-a-document.md) | Run `lonely-chart validate`, read what it reports, and use its exit status |
 | [Format a document](format-a-document.md) | Rewrite a document in the canonical form with `lonely-chart fmt`, and check a folder with `--check` |
+| [Write a document in XML](write-a-document-in-xml.md) | Write a story in XML, the primary spelling, have an editor check it against the XSD as you type, and convert it to YAML and back with `lonely-chart convert` |
 | [Use a component from a library](use-a-library.md) | Import an official library, name its components with the import's alias, and correct a wrong import |
 | [Place an asset on a canvas](place-an-asset.md) | Import an asset set, draw a box with one of its drawings, color it with the theme, and correct a wrong name |
 | [Cite the evidence behind a story](cite-evidence.md) | Declare a repository, write records that point at its code, interface, tests and pages, cite them from the model, and choose the class each claim deserves |

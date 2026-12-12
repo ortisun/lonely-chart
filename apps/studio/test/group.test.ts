@@ -7,10 +7,10 @@ import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type Grouping, type Ungroupable, grouping, mentionsOf, ungroupOperations, ungroupable } from "../src/group.ts";
+import { type Grouping, type Ungroupable, grouping, mentionsOf, spellingOf, ungroupOperations, ungroupable } from "../src/group.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const PAIR = [
   "lcl: 1.0",
   "document: {id: g, title: G, language: en}",
@@ -55,7 +55,7 @@ function ungrouped(source: string, key: string): ReturnType<typeof ungroupOperat
   const plan = compiler.compile(source).plan as Plan;
   compiler.open(source);
   const group = ungroupable(plan, plan.stories[0]?.scenes[0]?.view ?? null, key) as Ungroupable;
-  return ungroupOperations(group, mentionsOf(source, group.name).map((each) => ({ ...each, path: compiler.pathAt(each.start).path ?? null })));
+  return ungroupOperations(group, mentionsOf(source, group.name).map((each) => ({ ...each, path: compiler.pathAt(each.start).path ?? null })), spellingOf(source));
 }
 
 describe("a group", () => {
@@ -108,7 +108,7 @@ describe("an ungroup", () => {
     if ("refused" in osi) throw new Error(osi.refused);
     const { text, errors } = applied(OSI, osi);
     expect(errors).toEqual([]);
-    expect(text).toContain("          - reveal: [sender-label, application, presentation, session, transport, network, data-link, physical]\n");
+    expect(text).toContain('            <reveal target="sender-label application presentation session transport network data-link physical"/>\n');
     expect(ungroupable(compiler.compile(OSI).plan as Plan, "stack", "transport")).toMatchObject({ refused: "This is not a group. Select the frame of a group to ungroup it." });
   });
 });

@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P022",
+      "message": "The data of the plugin `acme-review` is in its own namespace, `https://github.com/ortisun/lonely-chart/lcl/plugin/acme-review`, and this element is in the namespace `https://github.com/ortisun/lonely-chart/lcl/1.0`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 17,
+          "line": 8
+        },
+        "start": {
+          "column": 6,
+          "line": 8
+        },
+        "text": "acme-review"
+      }
+    }
+  ],
+  "summary": "The data of a plugin in the namespace of LCL is refused: it goes in the namespace of the plugin.",
+  "xsd": "refuses"
+}

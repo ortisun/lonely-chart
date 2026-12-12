@@ -12,7 +12,8 @@ This page lists every command of `lonely-chart`, the command line of the product
 arguments, what it prints and its exit status. It is complete: a command that is not on
 this page is not built. The commands are in the order a person uses them;
 [Check a document](../guide/language/check-a-document.md) explains `validate` with a worked
-example, [Build a plan](../guide/language/build-a-plan.md) explains `build`,
+example, [Write a document in XML](../guide/language/write-a-document-in-xml.md) explains
+`convert`, [Build a plan](../guide/language/build-a-plan.md) explains `build`,
 [Move a story to another machine](../guide/language/move-a-story-to-another-machine.md)
 explains `build --package` and `unpack`,
 [Discover a repository](../guide/repository/discover-a-repository.md) explains `discover`,
@@ -40,14 +41,14 @@ the status 2.
 
 ### `validate`
 
-Checks documents of LCL and prints each diagnostic where it is.
+Checks documents of LCL, in XML or in YAML, and prints each diagnostic where it is.
 
 | | |
 |---|---|
 | **Syntax** | `lonely-chart validate <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, a folder, or a bundle `.lcpkg`. A folder is searched for `.lcl` files at every depth, skipping folders whose name starts with a dot. Under a folder, a symbolic link or a special file named `.lcl` is skipped with a line on the standard error; named as the path, a symbolic link is followed. A bundle is checked whole, then its document is compiled against the files it holds. A file at `libraries/<owner>/<name>/library.lcl`, and the bundle of a library, are also checked as a library, with `LCL-R044` for what a library may not hold. A document that names generated layers is checked composed with them, read from `generated/<repository>.lcl` of its folder; a file in a folder named `generated` is also checked alone |
+| **Arguments** | `<path>`: a document, `.lcl.xml` in XML or `.lcl` in YAML, a folder, or a bundle `.lcpkg`. A folder is searched for documents of both spellings at every depth, skipping folders whose name starts with a dot. The extension decides the spelling of a file; a file named otherwise is read in the spelling its first character gives, XML when it is `<`. Under a folder, a symbolic link or a special file named as a document is skipped with a line on the standard error; named as the path, a symbolic link is followed. A bundle is checked whole, then its document is compiled against the files it holds. A file at `libraries/<owner>/<name>/library.lcl`, and the bundle of a library, are also checked as a library, with `LCL-R044` for what a library may not hold. A document that names generated layers is checked composed with them, read from `generated/<repository>.lcl` of its folder; a file in a folder named `generated` is also checked alone |
 | **Output** | Each refusal of a bundle, each diagnostic, then the line `Checked <n> files: ...`, to the standard output. A problem with the path, to the standard error |
-| **Exit status** | `0` when no document or bundle has an error; `1` when one has; `2` when the path does not exist, holds no `.lcl` file or cannot be read |
+| **Exit status** | `0` when no document or bundle has an error; `1` when one has; `2` when the path does not exist, holds no document or cannot be read |
 | **Files** | Reads the documents, each only when it is a regular file of at most 8,388,608 bytes, and checks that the files their paths name exist. A larger file is reported with `LCL-P012` from its size, unread. Reads a bundle only when it is a regular file of at most 67,108,864 bytes; a larger one is refused with `LCL-R024` from its size, unread. Writes nothing |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md) |
 
@@ -107,15 +108,16 @@ The status is 0: a warning and an information do not fail the command.
 
 ### `fmt`
 
-Rewrites documents of LCL in the canonical form, keeping their meaning and their comments.
+Rewrites documents of LCL in the canonical form, keeping their meaning, their spelling and
+their comments.
 
 | | |
 |---|---|
 | **Syntax** | `lonely-chart fmt [--check] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it. A bundle is answered with the advice to unpack it, and the status 2 |
+| **Arguments** | `<path>`: a document, `.lcl.xml` or `.lcl`, or a folder, searched as `validate` searches it. A document of XML is written in the canonical XML of [the mapping](xml.md#the-mapping), a document of YAML in the canonical form of design 4. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--check`: write nothing, list the documents that are not in the canonical form |
 | **Output** | `Formatted <file>.` for each file changed, or with `--check` `<file> is not in the canonical form.`, then the line `Checked <n> files: ...`, to the standard output. A document the parser refuses, and a problem with the path, to the standard error |
-| **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no `.lcl` file or cannot be read or written |
+| **Exit status** | `0` when every document is formatted, or with `--check` already canonical; `1` when the parser refuses a document, or with `--check` when one is not canonical; `2` when the path does not exist, holds no document or cannot be read or written |
 | **Files** | Reads each document as `validate` does, and rewrites each one that is not in the canonical form, unless `--check` is given. The new text is written to a file beside it, named `.lonely-chart-<random>.tmp`, then renamed over the document in one step: a reader never sees half a document, the document keeps its permissions, and another name of the same file (a hard link) keeps the old text. A document the parser refuses, or larger than the limit, is left as it is |
 | **Since** | 2026-12-11, [design 4](../architecture/designs/04-the-canonical-form.md) |
 
@@ -141,6 +143,42 @@ reported and counted:
 Checked 1 file: 1 refused by the parser.
 ```
 
+### `convert`
+
+Writes a document in the other spelling of LCL, XML or YAML, beside it, with its comments.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart convert --to <xml\|yaml> [--stdout] <file>` |
+| **Arguments** | `<file>`: one document, `.lcl.xml` or `.lcl`. Its spelling is the one its extension gives, or for a file named otherwise the one its first character gives |
+| **Options** | `--to xml`: write XML in the namespace of LCL, checked by its XSD, the primary spelling. `--to yaml`: write the subset of YAML. `--stdout`: print the document instead of writing a file |
+| **Output** | `Wrote <new file>, the document in <spelling>. <file> is left as it is.`, or with `--stdout` the document, to the standard output. A document that cannot be converted: its errors, as `validate` prints them, and `<file> is not converted: <n> errors.`, to the standard output. A problem with a file, to the standard error |
+| **Exit status** | `0` when the document is written; `1` when it has an error of the parse, or when its conversion would change what it means (`LCL-P026`); `2` when the file cannot be read, or the file to write exists or cannot be written |
+| **Files** | Reads the document as `validate` does, and the files of its folder that its compilation reads. Writes `<name>.lcl` beside `<name>.lcl.xml`, or the reverse, only when no file of that name exists, never through a link. Leaves the document given as it is |
+| **Since** | 2026-12-12, [decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md) |
+
+The command compiles the document and its conversion, with the files of the document's
+folder, and writes nothing unless both give the same diagnostics and, without an error, the
+same plan. The conversion is in the canonical form of its spelling, with every comment and
+blank line beside what it describes. Written in XML, a document of YAML names the XSD at
+`https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`;
+a document of XML converted to YAML and back keeps the place of the XSD it named only if it is
+that one. Run on the story of [Write a document in XML](../guide/language/write-a-document-in-xml.md):
+
+```bash
+lonely-chart convert --to yaml stories/a-letter.lcl.xml
+```
+
+```text
+Wrote `stories/a-letter.lcl`, the document in YAML. `stories/a-letter.lcl.xml` is left as it is.
+```
+
+Run again, the file exists, and the status is 2:
+
+```text
+`stories/a-letter.lcl` is not written: a file of that name exists. Move it away, or give `--stdout`.
+```
+
 ### `build`
 
 Compiles documents of LCL and writes the plan of each, the JSON that the player plays, and
@@ -149,11 +187,11 @@ with `--html` the offline file of each, a page that plays the story with no netw
 | | |
 |---|---|
 | **Syntax** | `lonely-chart build [--html [--play-only]] [--package] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, a folder, searched as `validate` searches it, or a bundle `.lcpkg`, checked as `validate` checks it |
+| **Arguments** | `<path>`: a document, `.lcl.xml` or `.lcl`, a folder, searched as `validate` searches it, or a bundle `.lcpkg`, checked as `validate` checks it |
 | **Options** | `--html`: also write `<name>.html` beside the plan, the offline file: one HTML page that holds the player and the plan, and plays in a browser with no server and no network; it also holds the text of the document, comments included, the texts it reads and the compiler, so that it can be edited and saved as a new copy ([decision record 37](../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)). `--play-only`, with `--html` only: write the offline file without the text and the compiler, for an audience; without `--html` it is refused with the status 2. `--package`: also write `<name>.lcpkg` beside the plan, the bundle of the document, the files its views name, the libraries of the author's own it imports and the generated layers it reads; for a file at `libraries/<owner>/<name>/library.lcl`, wherever the command runs, the bundle of that library, and no plan, since a library holds no story ([decision record 31](../architecture/decisions/0031-a-library-of-the-authors-own-lives-in-the-storys-folder.md)). Refused with the status 2 when `<path>` is a bundle, and the bundle of a library, which holds no story, is refused with the status 2 without `--package` too |
 | **Output** | Each refusal and diagnostic as `validate` prints it, `Wrote <file>.` for each plan, offline file and bundle written, after an editable offline file the line ``Each offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`.``, then the line `Checked <n> files: ... Built <n> plans.`, or with `--package` `Built <n> plans and <n> bundles.`, to the standard output. A problem with the path or with a file to write, to the standard error |
-| **Exit status** | `0` when every document has a plan, and with `--package` a bundle; `1` when a document has an error, and so no plan, or a file it names cannot be packed; `2` when the path does not exist, holds no `.lcl` file or cannot be read, or a file cannot be written |
-| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither, and a generated layer, a `.lcl` file in a folder named `generated`, gets neither and no bundle, since it is played through the document that reads it ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). With `--package`, each file a view names is read from the document's folder only when every part of its path is a folder or, last, a regular file, and none is a symbolic link (`LCL-R032`); the bundle is written as the plan is. The plan of a bundle is written beside the bundle, as `<name>.plan.json` |
+| **Exit status** | `0` when every document has a plan, and with `--package` a bundle; `1` when a document has an error, and so no plan, or a file it names cannot be packed; `2` when the path does not exist, holds no document or cannot be read, or a file cannot be written |
+| **Files** | Reads each document as `validate` does. Writes the plan of `<name>.lcl.xml` or `<name>.lcl` beside it, as `<name>.plan.json`, and with `--html` the offline file, as `<name>.html`, each replacing a regular file of that name. A symbolic link or a special file in place of either is not written through: the command stops with the status 2. Each file is written beside its place and renamed over it in one step, as `fmt` does, so a link put there while the command runs, or a second name of the file, is replaced and never written through. A document with an error gets neither, and a generated layer, a `.lcl` file in a folder named `generated`, gets neither and no bundle, since it is played through the document that reads it ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). With `--package`, each file a view names is read from the document's folder only when every part of its path is a folder or, last, a regular file, and none is a symbolic link (`LCL-R032`); the bundle is written as the plan is. The plan of a bundle is written beside the bundle, as `<name>.plan.json` |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md); `--html` on 2026-12-11, by [decision record 11](../architecture/decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md), editable and with `--play-only` since 2026-12-12 ([design 28](../architecture/designs/28-edit-a-presentation.md)); `--package` and bundles as the path on 2026-12-12, by [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
 
 The plan holds every view, every step of every scene with its start and duration in
@@ -166,10 +204,19 @@ lonely-chart build examples
 ```
 
 ```text
+info[LCL-D002]: A viewer can finish the story without meeting the objective `recovery`: only the scenes `a-container-crashes` and `a-node-is-lost` cover it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
+  --> examples/golden/kubernetes-internals/document.lcl.xml:189:24
+    |
+189 |         <objective id="recovery">
+    |                        ^^^^^^^^
+
 Wrote `examples/golden/kubernetes-internals/document.plan.json`.
 Wrote `examples/golden/osi-model/document.plan.json`.
-Checked 2 files: no problems. Built 2 plans.
+Checked 2 files: 0 errors, 0 warnings, 1 info. Built 2 plans.
 ```
+
+The information is the didactic pass's, on the branches of the Kubernetes story; it does not
+stop the plan.
 
 A document with an error is reported and gets no plan; the line ends with
 `Built 0 plans; 1 document with an error has no plan.` and the status is 1.
@@ -228,7 +275,7 @@ Checks a bundle whole, then writes its document and the files it holds into a ne
 | **Arguments** | `<bundle>`: a bundle, `.lcpkg`. `<folder>`: for a story's bundle, the folder to make; it must not exist, and its parent must. For a library's bundle, the folder of the story that imports it, which must exist |
 | **Output** | Each refusal or warning of the bundle, then `Checked 1 bundle: no problems. Unpacked <n> files into <folder>.`, for a library `Checked 1 bundle: no problems. Unpacked the library <name> into <file>. Import it with library: <name>.`, or `Checked 1 bundle: <counts>. Unpacked nothing.`, to the standard output. A folder that exists or cannot be made, and a problem with the bundle file, to the standard error |
 | **Exit status** | `0` when the files are written; `1` when the bundle has an error, or the library of a library's bundle has one (`LCL-R044`), and nothing is written; `2` when the bundle cannot be read, the folder exists or cannot be made, a file cannot be written, or, for a library, the story's folder is missing or already holds the library |
-| **Files** | Reads the bundle as `validate` does, and checks it whole in memory before anything is written. Makes `<folder>`, then creates each file new inside it, so that no link can be waiting there. Writes `document.lcl`, the files the document names, its libraries of the author's own and its generated layers, not `manifest.yaml`, which `build --package` writes again. When a file cannot be written, the folder is removed. A library's bundle is written at `libraries/<owner>/<name>/library.lcl` of the story's folder: `libraries` and the owner's folder are made when missing and refused when they are not folders, and the library's folder must not exist, so no library is replaced |
+| **Files** | Reads the bundle as `validate` does, and checks it whole in memory before anything is written. Makes `<folder>`, then creates each file new inside it, so that no link can be waiting there. Writes the document, as `document.lcl.xml` when it is XML and `document.lcl` when it is YAML, since a bundle keeps it at `document.lcl` in either spelling, then the files the document names, its libraries of the author's own and its generated layers, not `manifest.yaml`, which `build --package` writes again. When a file cannot be written, the folder is removed. A library's bundle is written at `libraries/<owner>/<name>/library.lcl` of the story's folder: `libraries` and the owner's folder are made when missing and refused when they are not folders, and the library's folder must not exist, so no library is replaced |
 | **Since** | 2026-12-12, [decision record 27](../architecture/decisions/0027-a-bundle-is-a-strict-zip-checked-whole-before-use.md) |
 
 On another machine, with the bundle written above copied as `payment-flow.lcpkg`:
@@ -329,7 +376,7 @@ each document when its page is asked for, and serves the studio it carries.
 | | |
 |---|---|
 | **Syntax** | `lonely-chart serve [--port <port>] <path>` |
-| **Arguments** | `<path>`: a `.lcl` file, or a folder, searched as `validate` searches it, again for each request. A folder with no document yet is served too, so that the studio's home page starts one in it. A bundle is answered with the advice to unpack it, and the status 2 |
+| **Arguments** | `<path>`: a document, `.lcl.xml` or `.lcl`, or a folder, searched as `validate` searches it, again for each request. A folder with no document yet is served too, so that the studio's home page starts one in it. A bundle is answered with the advice to unpack it, and the status 2 |
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path that cannot be served or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist, or is a file that is not a document, or the port cannot be used. Otherwise the server runs until Control-C stops it |
@@ -426,6 +473,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `convert` writes a document in the other spelling; `validate`, `fmt` and `build` read documents in XML, `.lcl.xml`, and in YAML, `.lcl`; `unpack` writes a document of XML as `document.lcl.xml` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `build --html` writes an editable offline file, with the text of its document and the compiler, and `--play-only` one without them; `serve` answers a document with errors with the player and its source ([design 28](../architecture/designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | `serve` serves a folder with no document yet, which it refused, so that the studio's home page starts the first story in it ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` prints the address of the studio's home page, lists the documents for it at `/<secret>/api/documents/`, links its list to it, and makes a new document only where no file appeared meanwhile ([the note](../verification/2026-12-12-the-home-page.md)). |

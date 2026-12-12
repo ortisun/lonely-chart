@@ -1,0 +1,632 @@
+//! LCL in XML (decision record 39): the committed XSD is the one the schema gives, every
+//! document reads the same in both spellings, the reader refuses what a safe reader of XML
+//! refuses, and the compiler accepts exactly what the XSD accepts wherever the XSD can say
+//! it.
+//!
+//! The checks against the XSD run `xmllint` (libxml2, MIT license) when it is installed, and
+//! are skipped when it is not, unless `LCL_REQUIRE_XMLLINT` is set, as continuous integration
+//! sets it. `LCL_WRITE_SCHEMA=1` writes the XSD again; `LCL_WRITE_FIXTURES=1` writes the
+//! `expected.json` of the fixtures of XML, to be read before it is committed.
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use lcl::resolution::Folder;
+use lcl::syntax::{TokenKind, parse_as};
+use lcl::transaction::{Operation, Transaction, Value, apply};
+use lcl::{Diagnostic, LineIndex, Severity, Span, Syntax};
+use serde_json::{Value as Json, json};
+
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn xsd_file() -> PathBuf {
+    repository()
+        .join("packages/contracts")
+        .join(lcl::xml::SCHEMA_FILE)
+}
+
+/// The folders of a group of fixtures, sorted.
+fn folders(group: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = std::fs::read_dir(group)
+        .expect("the folder of fixtures exists")
+        .map(|entry| entry.expect("a readable entry").path())
+        .filter(|path| path.is_dir())
+        .collect();
+    found.sort();
+    found
+}
+
+fn name(folder: &Path) -> String {
+    folder.file_name().unwrap().to_string_lossy().into_owned()
+}
+
+/// True when `xmllint` runs here. Without it the checks against the XSD are skipped, except
+/// where `LCL_REQUIRE_XMLLINT` asks for them.
+fn xmllint() -> bool {
+    let found = Command::new("xmllint")
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    assert!(
+        found || std::env::var_os("LCL_REQUIRE_XMLLINT").is_none(),
+        "LCL_REQUIRE_XMLLINT is set and xmllint is not installed: install libxml2-utils"
+    );
+    found
+}
+
+/// What `xmllint` says of a text against the XSD: `Ok` when it validates, its messages when
+/// it does not.
+fn xsd_verdict(text: &str, label: &str) -> Result<(), String> {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xml");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join(format!("{}.lcl.xml", label.replace('/', "-")));
+    std::fs::write(&file, text).unwrap();
+    let output = Command::new("xmllint")
+        .args(["--noout", "--nonet", "--schema"])
+        .arg(xsd_file())
+        .arg(&file)
+        .output()
+        .expect("xmllint runs");
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).into_owned())
+    }
+}
+
+fn errors(diagnostics: &[Diagnostic]) -> Vec<&str> {
+    let mut codes: Vec<&str> = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == Severity::Error)
+        .map(|diagnostic| diagnostic.code)
+        .collect();
+    codes.sort_unstable();
+    codes.dedup();
+    codes
+}
+
+#[test]
+fn the_committed_xsd_is_the_one_the_schema_gives() {
+    let generated = lcl::xml::xsd();
+    if std::env::var_os("LCL_WRITE_SCHEMA").is_some() {
+        std::fs::write(xsd_file(), &generated).expect("the XSD is written");
+    }
+    let committed = std::fs::read_to_string(xsd_file()).expect("the XSD is committed");
+    assert!(
+        committed == generated,
+        "packages/contracts/{} differs from the schema of the compiler. Write it again with `LCL_WRITE_SCHEMA=1 cargo test -p lcl --test xml`.",
+        lcl::xml::SCHEMA_FILE
+    );
+}
+
+#[test]
+fn the_xsd_is_a_schema_xmllint_compiles() {
+    if !xmllint() {
+        return;
+    }
+    let minimal = format!(
+        "<lcl xmlns=\"{}\" version=\"1.0\"><document id=\"x\" title=\"y\"/></lcl>\n",
+        lcl::xml::NAMESPACE
+    );
+    xsd_verdict(&minimal, "minimal").expect("the XSD compiles and a minimal document validates");
+}
+
+/// Every valid fixture of YAML, written in XML, reads into the same plan with the same
+/// diagnostics, is written in the same XML again from its YAML, is in the canonical form,
+/// and validates against the XSD.
+#[test]
+fn every_valid_fixture_means_the_same_in_xml() {
+    let lint = xmllint();
+    let mut failures = String::new();
+    for folder in folders(&repository().join("tests/fixtures/valid")) {
+        let label = name(&folder);
+        let yaml = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let package = Folder(folder.clone());
+        let xml = match lcl::convert::convert_in(&yaml, Syntax::Yaml, Syntax::Xml, Some(&package)) {
+            Ok(xml) => xml,
+            Err(errors) => {
+                let _ = writeln!(failures, "{label}: not converted: {errors:?}");
+                continue;
+            }
+        };
+        let from_yaml = lcl::compile_in(&yaml, &package);
+        let from_xml = lcl::compile_as(&xml, Syntax::Xml, &package);
+        if errors(&from_yaml.diagnostics) != errors(&from_xml.diagnostics) {
+            let _ = writeln!(failures, "{label}: the diagnostics differ");
+        }
+        let plans = (
+            from_yaml
+                .plan
+                .map(|plan| plan.to_json().replace("/together/actions/", "/together/")),
+            from_xml.plan.map(|plan| plan.to_json()),
+        );
+        if plans.0 != plans.1 {
+            let _ = writeln!(failures, "{label}: the plans differ");
+        }
+        let back = lcl::convert::convert(&xml, Syntax::Xml, Syntax::Yaml).expect("back to YAML");
+        let again = lcl::convert::convert(&back, Syntax::Yaml, Syntax::Xml).expect("again in XML");
+        if again != xml {
+            let _ = writeln!(failures, "{label}: XML, YAML and XML again differ");
+        }
+        if lcl::xml::format(&xml).as_deref() != Ok(xml.as_str()) {
+            let _ = writeln!(
+                failures,
+                "{label}: the XML written is not in the canonical form"
+            );
+        }
+        let tree = parse_as(&xml, Syntax::Xml);
+        assert_eq!(tree.to_text(), xml, "{label}");
+        let mut at = 0;
+        for token in &tree.tokens {
+            assert_eq!(
+                token.span.start, at,
+                "{label}: the tokens leave a gap at {at}"
+            );
+            at = token.span.end;
+            assert_ne!(token.kind, TokenKind::Skipped, "{label}");
+        }
+        assert_eq!(at, xml.len(), "{label}");
+        if lint && let Err(message) = xsd_verdict(&xml, &label) {
+            let _ = writeln!(failures, "{label}: the XSD refuses it: {message}");
+        }
+    }
+    assert!(failures.is_empty(), "{failures}");
+}
+
+/// The golden presentations are written in XML. Each, written in YAML and read again, gives
+/// the plan its XML gives, byte for byte, and is in the canonical form.
+#[test]
+fn every_golden_presentation_gives_the_same_plan_in_both_spellings() {
+    let lint = xmllint();
+    for folder in folders(&repository().join("examples/golden")) {
+        let label = name(&folder);
+        let xml = std::fs::read_to_string(folder.join("document.lcl.xml"))
+            .expect("a golden presentation is written in XML");
+        let package = Folder(folder.clone());
+        let from_xml = lcl::compile_as(&xml, Syntax::Xml, &package);
+        let plan = from_xml
+            .plan
+            .expect("a golden presentation compiles")
+            .to_json();
+        let yaml = lcl::convert::convert_in(&xml, Syntax::Xml, Syntax::Yaml, Some(&package))
+            .expect("it is written in YAML");
+        let back = lcl::convert::convert_in(&yaml, Syntax::Yaml, Syntax::Xml, Some(&package))
+            .expect("and in XML again")
+            // YAML has no place for the location of the XSD: the XML written from it names the
+            // published one.
+            .replace(
+                lcl::xml::SCHEMA_LOCATION,
+                "../../../packages/contracts/lcl-1.0.xsd",
+            );
+        let again = lcl::compile_as(&back, Syntax::Xml, &package)
+            .plan
+            .expect("it compiles");
+        assert_eq!(
+            again.to_json(),
+            plan,
+            "{label}: the plan of the XML written from YAML"
+        );
+        assert_eq!(back, xml, "{label}: the XML written from its YAML");
+        assert_eq!(
+            lcl::format::format_as(&xml, Syntax::Xml).as_deref(),
+            Ok(xml.as_str()),
+            "{label}: not in the canonical form"
+        );
+        if lint {
+            xsd_verdict(&xml, &label).expect("a golden presentation validates");
+        }
+    }
+}
+
+/// The invalid fixtures whose error the XSD says too. Every other invalid fixture has an
+/// error that only the compiler sees: a reference, a file, a library, a layer, an expression
+/// or a rule of the story.
+const XSD_REFUSES: &[&str] = &[
+    "21-unknown-key",
+    "22-missing-unit",
+    "23-invalid-identifier",
+    "24-boolean-spelling",
+    "27-duplicate-identifier",
+    "42-color-not-of-the-theme",
+    "45-an-entity-twice-in-a-view",
+    "57-layout-on-a-mermaid-view",
+    "78-state-named-twice",
+    "79-state-not-declared",
+    "99-evidence-places",
+];
+
+/// The compiler accepts exactly what the XSD accepts, where the XSD can say it: each invalid
+/// fixture written in XML is refused by the XSD when its error is one the XSD says, and
+/// accepted otherwise, and nothing the XSD refuses is accepted by the compiler.
+#[test]
+fn the_compiler_and_the_xsd_agree_on_every_invalid_fixture() {
+    if !xmllint() {
+        return;
+    }
+    let mut refused = BTreeSet::new();
+    let mut failures = String::new();
+    for folder in folders(&repository().join("tests/fixtures/invalid")) {
+        let label = name(&folder);
+        let yaml = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let package = Folder(folder.clone());
+        // A document the parser of YAML refuses, or whose meaning XML cannot keep, has no
+        // writing in XML: its error is of YAML.
+        let Ok(xml) = lcl::convert::convert_in(&yaml, Syntax::Yaml, Syntax::Xml, Some(&package))
+        else {
+            continue;
+        };
+        let compiled = lcl::compile_as(&xml, Syntax::Xml, &package);
+        assert!(
+            !errors(&compiled.diagnostics).is_empty(),
+            "{label}: XML hides its error"
+        );
+        if xsd_verdict(&xml, &label).is_err() {
+            refused.insert(label);
+        }
+    }
+    let expected: BTreeSet<String> = XSD_REFUSES.iter().map(|name| (*name).to_owned()).collect();
+    for label in refused.difference(&expected) {
+        let _ = writeln!(
+            failures,
+            "{label}: the XSD refuses it, and XSD_REFUSES does not list it"
+        );
+    }
+    for label in expected.difference(&refused) {
+        let _ = writeln!(
+            failures,
+            "{label}: the XSD accepts it, and its error is one the XSD says"
+        );
+    }
+    assert!(failures.is_empty(), "{failures}");
+}
+
+fn span_json(source: &str, index: &LineIndex, span: Span) -> Json {
+    let start = index.position(source, span.start);
+    let end = index.position(source, span.end);
+    json!({
+        "start": {"line": start.line, "column": start.column},
+        "end": {"line": end.line, "column": end.column},
+        "text": span.text(source),
+    })
+}
+
+fn diagnostic_json(source: &str, index: &LineIndex, diagnostic: &Diagnostic) -> Json {
+    let mut value = json!({
+        "code": diagnostic.code,
+        "severity": diagnostic.severity.as_str(),
+        "message": diagnostic.message,
+        "span": span_json(source, index, diagnostic.span),
+    });
+    if !diagnostic.related.is_empty() {
+        value["related"] = diagnostic
+            .related
+            .iter()
+            .map(|related| json!({"message": related.message, "span": span_json(source, index, related.span)}))
+            .collect();
+    }
+    if let Some(fix) = &diagnostic.fix {
+        value["fix"] = json!({"replacement": fix});
+    }
+    value
+}
+
+/// The fixtures of XML, `tests/fixtures/xml/`: each document gives the diagnostics of its
+/// `expected.json`, every byte is in a token, and the XSD gives the verdict `"xsd"` names.
+#[test]
+fn every_fixture_of_xml_gives_its_expected_diagnostics() {
+    let lint = xmllint();
+    let write = std::env::var_os("LCL_WRITE_FIXTURES").is_some();
+    let mut failures = String::new();
+    let root = repository().join("tests/fixtures/xml");
+    let mut count = 0;
+    for group in ["valid", "invalid"] {
+        for folder in folders(&root.join(group)) {
+            count += 1;
+            let label = format!("{group}/{}", name(&folder));
+            let source = std::fs::read_to_string(folder.join("document.lcl.xml")).unwrap();
+            let index = LineIndex::new(&source);
+            let package = Folder(folder.clone());
+            let compiled = lcl::compile_as(&source, Syntax::Xml, &package);
+            let actual: Vec<Json> = compiled
+                .diagnostics
+                .iter()
+                .map(|diagnostic| diagnostic_json(&source, &index, diagnostic))
+                .collect();
+            let path = folder.join("expected.json");
+            let expected: Json = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|text| serde_json::from_str(&text).ok())
+                .unwrap_or_else(|| json!({"summary": "", "xsd": "refuses", "diagnostics": []}));
+            if write {
+                let mut written = expected.clone();
+                written["diagnostics"] = Json::Array(actual.clone());
+                let text = serde_json::to_string_pretty(&written).unwrap() + "\n";
+                std::fs::write(&path, text).unwrap();
+                continue;
+            }
+            if expected["diagnostics"].as_array() != Some(&actual) {
+                let _ = writeln!(
+                    failures,
+                    "{label}\n  expected: {}\n  actual:   {}",
+                    serde_json::to_string_pretty(&expected["diagnostics"]).unwrap(),
+                    serde_json::to_string_pretty(&actual).unwrap()
+                );
+            }
+            let has_error = !errors(&compiled.diagnostics).is_empty();
+            assert_eq!(has_error, group == "invalid", "{label}");
+            let tree = parse_as(&source, Syntax::Xml);
+            let mut at = 0;
+            for token in &tree.tokens {
+                assert_eq!(
+                    token.span.start, at,
+                    "{label}: the tokens leave a gap at {at}"
+                );
+                at = token.span.end;
+            }
+            assert_eq!(at, source.len(), "{label}");
+            if lint {
+                let verdict = xsd_verdict(&source, &label);
+                let wanted = expected["xsd"].as_str().unwrap_or("");
+                let said = if verdict.is_ok() {
+                    "accepts"
+                } else {
+                    "refuses"
+                };
+                if wanted != said {
+                    let _ = writeln!(
+                        failures,
+                        "{label}: the XSD {said} it, and `xsd` says {wanted:?}"
+                    );
+                }
+                // Where the XSD refuses, the compiler refuses.
+                if verdict.is_err() && !has_error {
+                    let _ = writeln!(
+                        failures,
+                        "{label}: the XSD refuses what the compiler accepts"
+                    );
+                }
+            }
+        }
+    }
+    assert!(count > 0, "tests/fixtures/xml holds fixtures");
+    assert!(
+        failures.is_empty(),
+        "fixtures of XML that differ:\n{failures}"
+    );
+}
+
+/// Every document of XML of the repository validates against the XSD, the fixtures that are
+/// invalid on purpose apart.
+#[test]
+fn every_document_of_xml_in_the_repository_validates() {
+    if !xmllint() {
+        return;
+    }
+    let root = repository();
+    let mut pending = vec![root.clone()];
+    let mut found = 0;
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            let file = path.file_name().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() {
+                let skipped = file.starts_with('.')
+                    || ["target", "node_modules", "dist", "site"].contains(&file.as_str())
+                    || path.ends_with("tests/fixtures/xml/invalid");
+                if !skipped {
+                    pending.push(path);
+                }
+            } else if file.ends_with(".lcl.xml") {
+                found += 1;
+                let text = std::fs::read_to_string(&path).unwrap();
+                let label = path
+                    .strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                if let Err(message) = xsd_verdict(&text, &label) {
+                    panic!("{label} does not validate against the XSD: {message}");
+                }
+            }
+        }
+    }
+    assert!(found > 0, "the repository holds documents of XML");
+}
+
+// The reader is safe: it refuses what a safe reader of XML refuses, keeps the limits of the
+// reader of YAML, and gives every diagnostic a place.
+
+fn document(inner: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<lcl xmlns=\"{}\" version=\"1.0\">\n  <document id=\"x\" title=\"y\"/>\n{inner}</lcl>\n",
+        lcl::xml::NAMESPACE
+    )
+}
+
+fn codes(source: &str) -> Vec<&'static str> {
+    let tree = parse_as(source, Syntax::Xml);
+    for diagnostic in &tree.diagnostics {
+        let span = diagnostic.span;
+        assert!(
+            span.end <= source.len(),
+            "{}: its span is past the end",
+            diagnostic.code
+        );
+    }
+    tree.diagnostics
+        .iter()
+        .map(|diagnostic| diagnostic.code)
+        .collect()
+}
+
+#[test]
+fn a_document_type_and_its_entities_are_refused_and_never_expanded() {
+    let laughs = "<?xml version=\"1.0\"?>\n<!DOCTYPE lcl [\n  <!ENTITY a \"aaaaaaaaaa\">\n  <!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">\n]>\n<lcl version=\"1.0\"><document id=\"x\" title=\"&b;\"/></lcl>\n";
+    let found = codes(laughs);
+    assert!(found.contains(&"LCL-P019"), "{found:?}");
+    assert!(found.contains(&"LCL-P020"), "{found:?}");
+    let external = "<!DOCTYPE lcl SYSTEM \"file:///etc/passwd\">\n<lcl version=\"1.0\"/>\n";
+    assert!(codes(external).contains(&"LCL-P019"));
+    let tree = parse_as(laughs, Syntax::Xml);
+    let title = tree
+        .root
+        .get("document")
+        .and_then(|d| d.get("title"))
+        .and_then(|t| t.scalar());
+    assert_ne!(
+        title.map(|t| t.value.len()),
+        Some(100),
+        "an entity was expanded"
+    );
+}
+
+#[test]
+fn a_processing_instruction_other_than_the_declaration_is_refused() {
+    let source = document("  <?xml-stylesheet href=\"style.css\"?>\n");
+    assert_eq!(codes(&source), ["LCL-P021"]);
+    let late = format!(" {}", document(""));
+    assert!(
+        codes(&late).contains(&"LCL-P018"),
+        "a declaration after the start is refused"
+    );
+}
+
+#[test]
+fn only_the_five_entities_and_numeric_references_are_read() {
+    let source = document(
+        "  <model><entities><entity id=\"a\" title=\"&lt;&amp;&gt;&quot;&apos;&#x41;&#66;\"/></entities></model>\n",
+    );
+    let tree = parse_as(&source, Syntax::Xml);
+    assert!(tree.diagnostics.is_empty(), "{:?}", tree.diagnostics);
+    let entity = &tree
+        .root
+        .get("model")
+        .unwrap()
+        .get("entities")
+        .unwrap()
+        .items()
+        .unwrap()[0];
+    assert_eq!(
+        entity.get("title").unwrap().scalar().unwrap().value,
+        "<&>\"'AB"
+    );
+    assert_eq!(
+        codes(&document(
+            "  <model><entities><entity id=\"a\" title=\"&nbsp;\"/></entities></model>\n"
+        )),
+        ["LCL-P020"]
+    );
+    assert!(
+        codes(&document(
+            "  <model><entities><entity id=\"a\" title=\"&#0;\"/></entities></model>\n"
+        ))
+        .contains(&"LCL-P018")
+    );
+}
+
+#[test]
+fn the_limits_of_the_reader_of_yaml_hold_for_xml() {
+    // Depth: 65 elements inside each other.
+    let deep = format!("{}{}", "<a>".repeat(70), "</a>".repeat(70));
+    assert!(codes(&document(&format!("  <ext>{deep}</ext>\n"))).contains(&"LCL-P011"));
+    // Size.
+    let large = " ".repeat(lcl::syntax::MAX_FILE_BYTES + 1);
+    assert!(codes(&large).contains(&"LCL-P012"));
+    // The count of diagnostics: 300 refused references give 100, then `LCL-P017`.
+    let many = format!(
+        "  <model><entities><entity id=\"a\" title=\"{}\"/></entities></model>\n",
+        "&nbsp;".repeat(300)
+    );
+    let diagnostics = lcl::check(&document(&many));
+    assert_eq!(diagnostics.len(), 101);
+    assert_eq!(diagnostics.last().unwrap().code, "LCL-P017");
+}
+
+#[test]
+fn every_diagnostic_of_the_reader_has_a_place_in_the_text() {
+    let broken = [
+        "<lcl version=\"1.0\"><document id=\"x\"></lcl>",
+        "<lcl xmlns=\"urn:other\" version=\"1.0\"/>",
+        "<lcl version=\"1.0\" version=\"1.0\"/>",
+        "<?xml version=\"1.1\"?><lcl/>",
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><lcl/>",
+        "<lcl><!-- a -- b --></lcl>",
+        "<lcl>text</lcl>",
+        "<lcl><![CDATA[x]]></lcl>",
+        "<lcl a=\"<\"/>",
+        "",
+        "<",
+    ];
+    for source in broken {
+        let tree = parse_as(source, Syntax::Xml);
+        assert!(!tree.diagnostics.is_empty(), "{source:?} is refused");
+        for diagnostic in &tree.diagnostics {
+            assert!(
+                diagnostic.span.end <= source.len(),
+                "{source:?}: {}",
+                diagnostic.code
+            );
+            assert!(
+                source.is_empty()
+                    || diagnostic.span.end > diagnostic.span.start
+                    || diagnostic.span.start < source.len(),
+                "{source:?}: {} has no place",
+                diagnostic.code
+            );
+        }
+        assert_eq!(tree.to_text(), source);
+    }
+}
+
+// The formatter and the transactions keep a document of XML in XML.
+
+#[test]
+fn the_formatter_keeps_the_comments_of_xml() {
+    let source = format!(
+        "<lcl version='1.0' xmlns='{}'>\n<!-- The name. -->\n<document title='A' id='x'/>\n\n\n<!-- The model,\n     on two lines. -->\n<model><entities><entity id='a' title='A'><description>First.</description></entity></entities></model></lcl>",
+        lcl::xml::NAMESPACE
+    );
+    let formatted = lcl::format::format(&source).expect("it formats");
+    assert!(formatted.contains("  <!-- The name. -->\n  <document id=\"x\" title=\"A\"/>\n\n  <!-- The model,\n       on two lines. -->\n  <model>"), "{formatted}");
+    assert!(formatted.contains("<description>First.</description>"));
+    assert_eq!(
+        lcl::format::format(&formatted).as_deref(),
+        Ok(formatted.as_str())
+    );
+}
+
+#[test]
+fn a_transaction_on_xml_changes_only_what_it_names_and_its_inverse_is_exact() {
+    let source =
+        std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl.xml"))
+            .unwrap();
+    let transaction = Transaction::new(vec![Operation::Set {
+        path: "model/entities/physical/title".into(),
+        value: Value::text("Physical layer"),
+    }]);
+    let applied = apply(&source, &transaction).expect("the transaction applies");
+    assert!(
+        applied.source.starts_with("<?xml"),
+        "the document stays in XML"
+    );
+    assert!(
+        applied
+            .source
+            .contains("<entity id=\"physical\" title=\"Physical layer\">")
+    );
+    assert_eq!(
+        applied.splices,
+        vec![Operation::Splice {
+            start: source.find("title=\"Physical\"").unwrap() + "title=\"Physical".len(),
+            end: source.find("title=\"Physical\"").unwrap() + "title=\"Physical".len(),
+            text: " layer".into(),
+        }]
+    );
+    assert!(applied.diagnostics.is_empty());
+    let undone = apply(&applied.source, &applied.inverse).expect("the inverse applies");
+    assert_eq!(undone.source, source);
+}

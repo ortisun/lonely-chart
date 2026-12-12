@@ -127,7 +127,7 @@ export const MOVED_BY = [160, 0] as const;
  * that text and finds the same places.
  *
  * @example
- * movedDocument({ plan, source }).source.includes("{entity: transport, shape: rectangle, at: [920, 490]"); // true
+ * movedDocument({ plan, source }).source.includes('<appearance entity="transport" shape="rectangle" at="920, 490"'); // true
  */
 export function movedDocument(document: ShellDocument): ShellDocument {
   const story = document.plan.stories[0];
@@ -138,7 +138,7 @@ export function movedDocument(document: ShellDocument): ShellDocument {
     const operation = moveOperations([node], MOVED_BY[0], MOVED_BY[1])[0];
     const written = operation && "value" in operation && "source" in operation.value ? operation.value.source : "";
     const item = itemOf(source, MOVED_KEYS[at] ?? "");
-    source = `${source.slice(0, item.from)}${source.slice(item.from, item.to).replace(`at: [${node.at[0]}, ${node.at[1]}]`, `at: ${written}`)}${source.slice(item.to)}`;
+    source = `${source.slice(0, item.from)}${source.slice(item.from, item.to).replace(`at="${node.at[0]}, ${node.at[1]}"`, `at="${attribute(written)}"`)}${source.slice(item.to)}`;
   }
   return { plan: movedPlan(document.plan, nodes, MOVED_BY[0], MOVED_BY[1]), source };
 }
@@ -155,7 +155,7 @@ export const RETARGETED_BY = [160, 0] as const;
  * has the `to` the operation writes.
  *
  * @example
- * retargetedDocument({ plan, source }).source.includes("- move: {target: message, to: [720, 270]"); // true
+ * retargetedDocument({ plan, source }).source.includes('<move target="message" to="720, 270"'); // true
  */
 export function retargetedDocument(document: ShellDocument): ShellDocument {
   const story = document.plan.stories[0];
@@ -165,20 +165,25 @@ export function retargetedDocument(document: ShellDocument): ShellDocument {
   if (!("mover" in node) || !node.mover) return document;
   const operation = moveOperations([node], RETARGETED_BY[0], RETARGETED_BY[1])[0];
   const written = operation && "value" in operation && "source" in operation.value ? operation.value.source : "";
-  const before = `- move: {target: ${RETARGETED.key}, to: [${node.at[0]}, ${node.at[1]}]`;
-  return { plan: movedPlan(document.plan, [node], RETARGETED_BY[0], RETARGETED_BY[1]), source: document.source.replace(before, `- move: {target: ${RETARGETED.key}, to: ${written}`) };
+  const before = `<move target="${RETARGETED.key}" to="${node.at[0]}, ${node.at[1]}"`;
+  return { plan: movedPlan(document.plan, [node], RETARGETED_BY[0], RETARGETED_BY[1]), source: document.source.replace(before, `<move target="${RETARGETED.key}" to="${attribute(written)}"`) };
+}
+
+/** A point as an operation writes it, `[920, 490]`, as an attribute of XML holds it: `920, 490`. */
+function attribute(written: string): string {
+  return written.replace(/^\[|\]$/g, "");
 }
 
 /** The span of the text of the move of the message that the state "Moved by its move" changed. */
 function retargetedItem(source: string): { from: number; to: number } {
-  const from = source.indexOf(`move: {target: ${RETARGETED.key}, to: [${560 + RETARGETED_BY[0]}`);
-  return { from, to: source.indexOf("}", from) + 1 };
+  const from = source.indexOf(`<move target="${RETARGETED.key}" to="${560 + RETARGETED_BY[0]}`);
+  return { from, to: source.indexOf("/>", from) + 2 };
 }
 
-/** The span of the text of the first item of a flow list that starts with `{entity: <id>,`. */
+/** The span of the text of the first element `<appearance entity="<id>" …/>`. */
 function itemOf(source: string, entity: string): { from: number; to: number } {
-  const from = source.indexOf(`{entity: ${entity},`);
-  return { from, to: source.indexOf("}", from) + 1 };
+  const from = source.indexOf(`<appearance entity="${entity}"`);
+  return { from, to: source.indexOf("/>", from) + 2 };
 }
 
 /** A document the showroom shows the shell around: its plan and its text. */
@@ -188,10 +193,10 @@ export interface ShellDocument {
 }
 
 /** Where the document with a choice is shown to be, in the state "Lanes of a choice". */
-export const CHOICES_PATH = "kubernetes-internals/document.lcl";
+export const CHOICES_PATH = "kubernetes-internals/document.lcl.xml";
 
 /** The path the state "First steps" names for the blank story it shows. */
-export const BLANK_PATH = "how-tea-is-made.lcl";
+export const BLANK_PATH = "how-tea-is-made.lcl.xml";
 
 /**
  * The blank template started as How tea is made, with the one box **Add a box** puts in it,
@@ -199,15 +204,15 @@ export const BLANK_PATH = "how-tea-is-made.lcl";
  * step of three done.
  *
  * @example
- * boxedBlank(blank).includes("- reveal: box"); // true
+ * boxedBlank(blank).includes('<reveal target="box"/>'); // true
  */
 export function boxedBlank(blank: string): string {
   return blank
-    .replace("  id: blank\n  title: Blank", "  id: how-tea-is-made\n  title: How tea is made")
-    .replace("    title: Blank", "    title: How tea is made")
-    .replace("  entities: []", "  entities:\n    - {id: box, title: Box}")
-    .replace("    appearances: []", "    appearances:\n      - {entity: box, shape: rectangle, at: [800, 440], size: [320, 200], text: Box}")
-    .replace("        actions: []", "        actions:\n          - reveal: box");
+    .replace('<document id="blank" title="Blank"', '<document id="how-tea-is-made" title="How tea is made"')
+    .replace('<story id="main" title="Blank">', '<story id="main" title="How tea is made">')
+    .replace("    <entities/>", '    <entities>\n      <entity id="box" title="Box"/>\n    </entities>')
+    .replace("      <appearances/>", '      <appearances>\n        <appearance entity="box" shape="rectangle" at="800, 440" size="320, 200" text="Box"/>\n      </appearances>')
+    .replace("          <actions/>", '          <actions>\n            <reveal target="box"/>\n          </actions>');
 }
 /** The scene the state "Lanes of a choice" shows: the one that offers the choice. */
 export const CHOICES_SCENE = "into-a-pod";
@@ -216,15 +221,16 @@ export const CHOICES_SCENE = "into-a-pod";
 export const MERMAID_PATH = "an-order/document.lcl";
 
 /**
- * The diagnostic of the OSI Model with its title opened by `[` and never closed, as the
- * compiler gives it; a test of the studio compiles that text and compares.
+ * The diagnostic of the OSI Model with a `<` typed at the start of its title, which a value
+ * of XML cannot hold, as the compiler gives it; a test of the studio compiles that text and
+ * compares.
  */
-export const UNCLOSED_TITLE: Reported = {
-  code: "LCL-P010",
+export const BROKEN_TITLE: Reported = {
+  code: "LCL-P018",
   severity: "error",
-  message: "This collection continues on the next line. Close it on its line, or write it as a block with one item a line.",
-  start: { line: 4, column: 10, index: 0, offset: 0 },
-  end: { line: 4, column: 10, index: 0, offset: 0 },
+  message: "A value cannot hold `<`. Write `&lt;`.",
+  start: { line: 6, column: 35, index: 0, offset: 0 },
+  end: { line: 6, column: 36, index: 0, offset: 0 },
   path: null,
   fix: null,
   related: [],
@@ -232,9 +238,9 @@ export const UNCLOSED_TITLE: Reported = {
 
 const ROOT = "/0123456789abcdef0123456789abcdef/";
 
-/** The OSI Model with its title opened by `[` and never closed, as `UNCLOSED_TITLE` reports it. */
-export function unclosed(source: string): string {
-  return source.replace("  title: The OSI model", "  title: [The OSI model");
+/** The OSI Model with a `<` typed at the start of its title, as `BROKEN_TITLE` reports it. */
+export function broken(source: string): string {
+  return source.replace('title="The OSI model', 'title="<The OSI model');
 }
 
 /** A diagnostic placed in `text` by its line and column, as the compiler places it. */
@@ -374,9 +380,9 @@ export function renderShellStates(options: {
   const moved = movedDocument(options.document);
   const movedPaths = MOVED_KEYS.map((key) => `views/stack/appearances/${key}`);
   const retargeted = retargetedDocument(options.document);
-  const path = options.path ?? "osi-model/document.lcl";
-  const broken = unclosed(source);
-  const error = placed(UNCLOSED_TITLE, broken);
+  const path = options.path ?? "osi-model/document.lcl.xml";
+  const brokenText = broken(source);
+  const error = placed(BROKEN_TITLE, brokenText);
   const saved: SaveRegion = { status: "saved", onRetry: () => {} };
   const states: Array<{
     name: string;
@@ -410,7 +416,7 @@ export function renderShellStates(options: {
       path: "drafts/payment.lcl",
       surface: { kind: "failed", message: "There is no document drafts/payment.lcl in the folder that lonely-chart serve serves." },
     },
-    { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: { status: "saving", onRetry: () => {} } },
+    { name: "Does not compile", path, surface: { kind: "document", plan: null, parses: false }, diagnostics: [error], code: { text: brokenText, diagnostics: [error] }, save: { status: "saving", onRetry: () => {} } },
     { name: "On the canvas", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved },
     {
       name: "A selection",
@@ -494,7 +500,7 @@ export function renderShellStates(options: {
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...(zoomedView(plan) ?? {}), ...itemOf(source, "transport") },
       spoken: "Zoom 400%, on what is selected.",
     },
-    { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: broken, diagnostics: [error] }, save: saved },
+    { name: "Last plan kept", path, surface: { kind: "document", plan, parses: false }, diagnostics: [error], code: { text: brokenText, diagnostics: [error] }, save: saved },
     {
       name: "Not saved",
       path,
@@ -641,7 +647,7 @@ export function renderHomeStates(): RenderedHomeState[] {
     creates: true,
     total: 2,
     documents: [
-      { path: "osi-model/document.lcl", title: "The OSI model, and what TCP/IP implements", errors: 0, readable: true, modified: minutes(5) },
+      { path: "osi-model/document.lcl.xml", title: "The OSI model, and what TCP/IP implements", errors: 0, readable: true, modified: minutes(5) },
       { path: "drafts/payments.lcl", title: null, errors: 2, readable: true, modified: minutes(60 * 26) },
     ],
   };

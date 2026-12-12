@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="style.xsl"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="instruction" title="A processing instruction is refused" language="en"/>
+</lcl>

@@ -93,6 +93,17 @@ export interface Mention {
 }
 
 /**
+ * The spelling of a document's text: XML when its first character is `<`, as the compiler
+ * reads a text with no name.
+ *
+ * @example
+ * spellingOf('<?xml version="1.0"?>\n<lcl …>'); // "xml"
+ */
+export function spellingOf(source: string): "yaml" | "xml" {
+  return source.replace(/^\uFEFF/, "").trimStart().startsWith("<") ? "xml" : "yaml";
+}
+
+/**
  * Every place of `source` that names the group `name`, alone or after its view and a `/`,
  * outside comments: where the studio asks the compiler which path holds it.
  *
@@ -120,12 +131,15 @@ const DISTRIBUTED = new Set(["reveal", "hide", "spotlight", "zoom", "pan", "fade
  * true, then the group is removed; the reason when a mention cannot be rewritten.
  *
  * @example
- * ungroupOperations(source, group, [{ start: 568, end: 573, view: null, path: "stories/main/scenes/only/actions/#2/reveal" }]);
+ * ungroupOperations(group, [{ start: 568, end: 573, view: null, path: "stories/main/scenes/only/actions/#2/reveal" }]);
  * // [splice 568..573 "[a, b]", remove views/v/appearances/group]
+ * ungroupOperations(group, mentions, "xml");
+ * // in a document of XML the members are an attribute's words: [splice 568..573 "a b", …]
  */
 export function ungroupOperations(
   group: Ungroupable,
   mentions: readonly { readonly start: number; readonly end: number; readonly view: string | null; readonly path: string | null }[],
+  spelling: "yaml" | "xml" = "yaml",
 ): Operation[] | { readonly refused: string } {
   const splices: Operation[] = [];
   for (const mention of mentions) {
@@ -138,10 +152,12 @@ export function ungroupOperations(
     if (inActions && key === "move") return { refused: "A move of a scene takes this group as one block. Change that move in the code first." };
     if (inActions && !DISTRIBUTED.has(key)) return { refused: `A ${key} of a scene names this group. Change it in the code first.` };
     if (!inActions && !inMembers) continue;
-    const named = group.members.map((member) => (mention.view ? `${mention.view}/${member}` : member)).join(", ");
-    // A single target becomes a list; inside a list the members take the group's place.
+    const names = group.members.map((member) => (mention.view ? `${mention.view}/${member}` : member));
+    // In YAML a single target becomes a list, and inside a list the members take the group's
+    // place; in XML a list is the words of its attribute, alone or not.
     const alone = segments.at(-1) === key;
-    splices.push({ op: "splice", start: mention.start, end: mention.end, text: alone ? `[${named}]` : named });
+    const text = spelling === "xml" ? names.join(" ") : alone ? `[${names.join(", ")}]` : names.join(", ");
+    splices.push({ op: "splice", start: mention.start, end: mention.end, text });
   }
   splices.sort((one, other) => (other.op === "splice" && one.op === "splice" ? other.start - one.start : 0));
   return [...splices, { op: "remove", path: group.path }];

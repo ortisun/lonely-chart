@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { branchesOf, cardDetails, cardLabel, durationLabel, reorderOperations, reordered, spokenReorder, storyboardOf } from "../src/storyboard.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 
 let compiler: Compiler;
 beforeAll(async () => {
@@ -72,7 +72,7 @@ describe("a move of a scene", () => {
 
 describe("the lanes of a choice", () => {
   const FOLDER = resolve(repository, "examples/golden/kubernetes-internals");
-  const K8S = readFileSync(resolve(FOLDER, "document.lcl"), "utf8");
+  const K8S = readFileSync(resolve(FOLDER, "document.lcl.xml"), "utf8");
   const files = Object.fromEntries(readdirSync(resolve(FOLDER, "diagrams")).map((name) => [`diagrams/${name}`, readFileSync(resolve(FOLDER, "diagrams", name), "utf8")]));
   const k8s = () => compiler.compile(K8S, Object.keys(files), files).plan as Plan;
 

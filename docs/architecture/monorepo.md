@@ -41,14 +41,15 @@ lonely-chart/
     mcp-server/           typed tools for agents
     api/                  the hosted server
   crates/
-    lcl/                  parser, model, transactions, compiler, expressions
+    lcl/                  readers of XML and YAML, model, transactions, compiler, expressions, the XSD
     lcl-discover/         discovery: a repository read into a document that cites its evidence
     lcl-package/          bundles: the strict ZIP, the manifest, the checks of a hostile archive
     lcl-wasm/             the browser build of `lcl`: a WebAssembly module and its answers as JSON
     knowledge/            evidence, claims, typed relations
     agent/                model adapters, tools, budgets
   packages/
-    contracts/            JSON Schema of the language and TypeScript types, both generated
+    contracts/            JSON Schemas of the plan and the answers, the XSD of LCL, and
+                          TypeScript types, all generated
     compiler/             loads the module of `crates/lcl-wasm` and compiles in a page
     visual-runtime/       scene graph, state, clock, timeline, camera, interaction,
                           and the animation engine (objects, animations, stage)
@@ -271,6 +272,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | `crates/lcl` reads XML and YAML and generates the XSD, which `packages/contracts` holds ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `messaging/`, with the first product mark ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | The `technology/` folder becomes sets by domain, planned in [design 27](designs/27-technology-icons-and-brand-marks.md), and rule 3 no longer fetches a set whose owner forbids its redistribution. |
 | 2026-12-12 | `libraries/templates/` exists, with the four templates of the home page. |

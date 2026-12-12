@@ -147,6 +147,7 @@ impl<'a> Parser<'a> {
         fill(self.src, at, self.src.len(), &mut tokens);
         crate::diagnostic::sort(&mut self.diagnostics);
         SyntaxTree {
+            syntax: super::Syntax::Yaml,
             source: self.src.to_owned(),
             tokens,
             root,

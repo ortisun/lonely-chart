@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type Clip, type Copyable, PASTE_OFFSET, copyables, freshName, pasteOperations, spokenClip, takenNames } from "../src/clipboard.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const BLOCK = [
   "lcl: 1.0",
   "document: {id: d, title: D, language: en}",
@@ -41,7 +41,7 @@ beforeAll(async () => {
 function clipOf(source: string, found: readonly Copyable[]): Clip {
   const textOf = (path: string) => {
     const located = compiler.locate(path);
-    return source.slice(located.start?.index ?? 0, located.end?.index ?? 0);
+    return located.text ?? source.slice(located.start?.index ?? 0, located.end?.index ?? 0);
   };
   return {
     items: found.map((each) => ({
@@ -89,8 +89,8 @@ describe("a paste", () => {
     const answer = compiler.apply({ operations: [...paste.operations], acceptUnparsed: false });
     // An eighth thing revealed in the first scene passes the limit of seven: a warning, not an error.
     expect(answer.applied?.diagnostics.map((each) => `${each.severity} ${each.code}`)).toEqual(["warning LCL-D004"]);
-    expect(compiler.source()).toContain("{id: transport-2, title: Transport, description: Delivery from one program to another}");
-    expect(compiler.source()).toContain("{entity: transport-2, shape: rectangle, at: [780, 510], size: [400, 100], text: 4 Transport}");
+    expect(compiler.source()).toContain('<entity id="transport-2" title="Transport">\n        <description>Delivery from one program to another</description>\n      </entity>');
+    expect(compiler.source()).toContain('<appearance entity="transport-2" shape="rectangle" at="780, 510" size="400, 100" text="4 Transport"/>');
   });
 
   test("into a view that does not show the entity, shows the same entity; a duplicate always makes a new one", () => {

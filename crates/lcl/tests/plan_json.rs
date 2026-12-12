@@ -29,7 +29,7 @@ fn the_committed_schema_is_the_generated_one() {
 
 fn osi() -> (String, Value) {
     let source =
-        std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl"))
+        std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl.xml"))
             .expect("the golden presentation reads");
     let json = lcl::compile(&source)
         .plan

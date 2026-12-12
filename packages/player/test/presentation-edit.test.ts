@@ -16,7 +16,7 @@ describe("the editor of a presentation in the showroom", () => {
     expect(compiling.shown).toBe("edit");
     expect(title(compiling.plan)).toBe("Down the sender, layer by layer");
     expect(compiling.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
-    expect(compiling.code.startsWith("      - id: down-the-sender\n        title: Down the sender, layer by layer")).toBe(true);
+    expect(compiling.code.startsWith('        <scene id="down-the-sender" title="Down the sender, layer by layer"')).toBe(true);
     expect(failing.shown).toBe("last");
     expect(title(failing.plan)).toBe("Down the sender");
     expect(failing.diagnostics).toHaveLength(1);
@@ -27,7 +27,9 @@ describe("the editor of a presentation in the showroom", () => {
   });
 
   test("refuses an edit that does not find its text, and cuts the excerpt at a line", () => {
-    expect(() => edited("- id: a\n", "a", COMPILING_EDIT)).toThrow("has no scene a");
+    expect(() => edited('<scene id="a"/>\n', "a", COMPILING_EDIT)).toThrow("has no scene a");
+    expect(excerpt('x\n<scene id="s">\na\nb\n', "s", [], 2)).toEqual({ code: '<scene id="s">\na', firstLine: 2, diagnostics: [] });
+    // A document of YAML is found by its scene too.
     expect(excerpt("x\n- id: s\na\nb\n", "s", [], 2)).toEqual({ code: "- id: s\na", firstLine: 2, diagnostics: [] });
   });
 });

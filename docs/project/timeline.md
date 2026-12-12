@@ -129,6 +129,7 @@ enters it when the tool is run.
 *   **Decided.** [0036: A repository's code runs only inside the sandbox of the operating system](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)
 *   **Decided.** [0037: An offline file carries its source and the compiler](../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)
 *   **Decided.** [0038: A product mark is drawn as its owner draws it](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)
+*   **Decided.** [0039: XML is the primary syntax of LCL, and its XSD is the normative contract of a document](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
 *   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)

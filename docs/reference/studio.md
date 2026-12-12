@@ -117,7 +117,7 @@ The region `#studio-code`, named "Code", sits left of the canvas, with a divider
 
 | Item | What it is | Held by |
 |---|---|---|
-| The editor | CodeMirror 6 with the line numbers, the highlighting of YAML, the active line, the gutter of the diagnostics, and long lines wrapped under the first character after their indentation and after the `- ` of an item | `apps/studio/test/code.test.ts` |
+| The editor | CodeMirror 6 with the line numbers, the highlighting of XML or of YAML, by the spelling of the document's first character, which it follows when the text changes it, the active line, the gutter of the diagnostics, and long lines wrapped under the first character after their indentation and after the `- ` of an item | `apps/studio/test/code.test.ts` |
 | Its history | None of its own. Each change goes to the editor's core as splices, origin `code`, typing within 500 milliseconds being one entry; a change of another origin, such as an undo or a change from disk, is put in the code by the studio | `apps/studio/test/code.test.ts` |
 | The diagnostics | Each underlined from its index to its end, wavy in the color of danger or warning, a mark in the gutter, and its message and code on hover | `apps/studio/test/code.test.ts` |
 | Its width | 480 pixels at first, from 280 to 960; the divider moves by 8 pixels a press of an arrow, and **Enter** folds the code | `apps/studio/test/shell.test.tsx` |
@@ -406,7 +406,7 @@ The edit changes the value that produced the words:
 | Ctrl Z, the other keys | The field's own: they never reach the canvas or the document |
 
 The field's name is "Text of <title>", and its description says what the edit changes. The
-words are trimmed and quoted when YAML needs it. The status line says "Changed the text of
+words are trimmed, and escaped or quoted when the spelling of the document needs it. The status line says "Changed the text of
 <title> to <words>.", "Renamed <title> to <words> in every view." or "Labeled <title>
 <words>." A group, a box whose words come from the states of a component, a text written as
 an expression and a part of a Mermaid view are refused, with the reason.
@@ -486,7 +486,7 @@ folded. Each key is a field of the kind its type takes:
 
 | Type of the key | Field | What an edit writes |
 |---|---|---|
-| `text` | A line of text, the words without their quotes | `set` with the words, quoted by the compiler when YAML needs it |
+| `text` | A line of text, the words without their quotes | `set` with the words, escaped or quoted by the compiler when the document's spelling needs it |
 | `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." |
 | `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `set` with `[x, y]`; a value that is not a number is refused: "Y of position takes a number, such as 120." |
 | `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key |
@@ -678,7 +678,7 @@ product and the folder `serve` serves.
 |---|---|---|
 | Reading the list | The list takes more than 300 milliseconds | "Reading the documents of the folder…" |
 | The list failed | `serve` answers with an error or cannot be reached | "The documents could not be listed.", the reason, and **Try again** |
-| No document yet | The folder holds no `.lcl` file | "No document in `<folder>` yet. Start from a template above." |
+| No document yet | The folder holds no document, `.lcl.xml` or `.lcl` | "No document in `<folder>` yet. Start from a template above." |
 | One file served | `serve` was given a file, not a folder | No card, and "lonely-chart serve was given one file, so the studio makes no new document here. Serve a folder to start a story in it." |
 
 The list is read again when the page comes back into view.
@@ -832,6 +832,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |

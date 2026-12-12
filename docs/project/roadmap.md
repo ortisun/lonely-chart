@@ -153,6 +153,26 @@ branch from its fixture or test:
     server answers no other origin, the pages set `base-uri` and `form-action`, and actions
     are pinned by commit, checked by `make actions`.
 
+The XML spelling, decided by the owner on 2026-12-12
+([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)), is built: a document is written in XML, the primary spelling,
+named `.lcl.xml` and checked by the XSD `packages/contracts/lcl-1.0.xsd`, or in the subset of
+YAML, also accepted; `validate`, `fmt`, `build`, `serve`, the studio and the browser module
+take both; `convert --to xml|yaml` writes one from the other; the golden presentations and
+the templates of the studio are in XML ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
+[the XML spelling](../reference/xml.md)). What remains of it:
+
+*   The libraries of `libraries/components/` (`library.lcl`), the asset manifests, the
+    references of the diagram gallery and the generated layers that `discover` writes are
+    still in YAML. Their files keep the fixed names `library.lcl` and
+    `generated/<repository>.lcl`, which have no form in `.lcl.xml` yet; the compiler reads
+    their text in the spelling its first character gives.
+*   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
+    XML by the test `xml`; the fixtures of the reader of XML are in `tests/fixtures/xml/`.
+*   A bundle keeps its document at `document.lcl` in either spelling.
+*   The inspector of the studio shows and takes the value of a field in the short form of
+    YAML, such as `[760, 490]`, for a document of either spelling.
+*   No editor was run for the guide; the checks with `xmllint` were.
+
 After the release come the five usability sessions, then milestone 2. The parts of milestone
 2 that no person sees may start before the sessions end.
 
@@ -436,6 +456,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | XML is the primary spelling of LCL, with its XSD and `convert`; what remains of it is listed under milestone 1 ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The set `messaging` and the first product mark, drawn as its owner draws it ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
 | 2026-12-12 | Every change has its own branch and worktree, removed after the merge ([the brief](briefs/2026-12-12-the-owner-asks-for-a-worktree-per-branch.md)). |
 | 2026-12-12 | Every presentation edits its own source, in `serve` and in the offline file ([design 28](../architecture/designs/28-edit-a-presentation.md)). |

@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P023",
+      "message": "`title` is an attribute of `<document>`, not an element. Write `title=\"...\"` in its start tag.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 11,
+          "line": 7
+        },
+        "start": {
+          "column": 6,
+          "line": 7
+        },
+        "text": "title"
+      }
+    }
+  ],
+  "summary": "A short field is an attribute; written as an element it is refused, and the message says where it goes.",
+  "xsd": "refuses"
+}

@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { type EditableText, editableText, spokenText, textOperations } from "../src/text.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
 const TITLED = [
   "lcl: 1.0",
   "document: {id: t, title: T, language: en}",
@@ -46,11 +46,12 @@ function written(source: string, text: EditableText, value: string): string {
 }
 
 describe("the text of a box", () => {
-  test("is the text the view writes, quoted when YAML needs it", () => {
+  test("is the text the view writes, escaped when XML needs it", () => {
     const plan = compiler.compile(OSI).plan as Plan;
     const transport = editableText(plan, "stack", "transport") as EditableText;
     expect(transport).toMatchObject({ path: "views/stack/appearances/transport/text", value: "4 Transport", scope: "view", title: "Transport" });
-    expect(written(OSI, transport, "  4 Transport: end to end  ")).toContain('text: "4 Transport: end to end"}');
+    expect(written(OSI, transport, "  4 Transport: end to end  ")).toContain('text="4 Transport: end to end"/>');
+    expect(written(OSI, transport, "4 <Transport> & more")).toContain('text="4 &lt;Transport> &amp; more"/>');
     expect(spokenText(transport, "4 Transport: end to end")).toBe("Changed the text of Transport to 4 Transport: end to end.");
     expect(textOperations(transport, "4 Transport")).toEqual([]);
   });

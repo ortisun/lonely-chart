@@ -254,6 +254,7 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
         let mut count = 0;
         for (path, bytes) in read.files() {
             let mut target = PathBuf::from(folder);
+            let path = unpacked_name(path, bytes);
             let parts: Vec<&str> = path.split('/').collect();
             for part in &parts[..parts.len() - 1] {
                 target.push(part);
@@ -289,6 +290,19 @@ pub fn unpack(bundle: &Path, folder: &Path) -> ExitCode {
             );
             ExitCode::from(UNUSABLE_INPUT)
         }
+    }
+}
+
+/// The name a file of a bundle is unpacked as. A bundle keeps its document at
+/// `document.lcl` in either spelling, told apart by its first character; on disk the
+/// extension decides the spelling, so a document in XML is unpacked as `document.lcl.xml`.
+fn unpacked_name<'a>(path: &'a str, bytes: &[u8]) -> std::borrow::Cow<'a, str> {
+    let xml =
+        std::str::from_utf8(bytes).is_ok_and(|text| lcl::Syntax::of_text(text) == lcl::Syntax::Xml);
+    if path == lcl_package::DOCUMENT && xml {
+        std::borrow::Cow::Owned(format!("{path}.xml"))
+    } else {
+        std::borrow::Cow::Borrowed(path)
     }
 }
 

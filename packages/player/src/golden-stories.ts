@@ -25,11 +25,12 @@ export interface CompiledStory {
 }
 
 /**
- * The documents of `examples/golden/`: each folder that holds a `document.lcl`, by name. A
- * folder that is a link is skipped, as the command line skips links in a folder, so a branch
- * cannot make the pages copy a file from outside the repository.
+ * The documents of `examples/golden/`: each folder that holds a `document.lcl.xml`, in XML,
+ * or a `document.lcl`, in YAML, by name. A folder that is a link is skipped, as the command
+ * line skips links in a folder, so a branch cannot make the pages copy a file from outside
+ * the repository.
  *
- * @throws Error when a `document.lcl` is a link or anything but a regular file.
+ * @throws Error when a document is a link or anything but a regular file.
  */
 export function goldenDocuments(repository: string): string[] {
   return documentsOf(join(repository, "examples", "golden"));
@@ -37,24 +38,31 @@ export function goldenDocuments(repository: string): string[] {
 
 /**
  * The references of the diagram gallery, `libraries/diagrams/`: each folder that holds a
- * `document.lcl`, by name, with the same refusal of links as `goldenDocuments`.
+ * `document.lcl.xml` or a `document.lcl`, by name, with the same refusal of links as
+ * `goldenDocuments`.
  *
- * @throws Error when a `document.lcl` is a link or anything but a regular file.
+ * @throws Error when a document is a link or anything but a regular file.
  */
 export function diagramDocuments(repository: string): string[] {
   return documentsOf(join(repository, ...DIAGRAM_GALLERY.split("/")));
 }
 
-/** The `document.lcl` of each folder of `folder`, by name; a link is skipped, a linked document refused. */
+/** The names a folder's document may have, XML first: the spelling the command line reads first. */
+const DOCUMENT_NAMES = ["document.lcl.xml", "document.lcl"] as const;
+
+/** The document of each folder of `folder`, by name; a link is skipped, a linked document refused. */
 function documentsOf(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => join(folder, entry.name, "document.lcl"))
-    .filter((document) => {
-      const status = lstatSync(document, { throwIfNoEntry: false });
-      if (status === undefined) return false;
-      if (!status.isFile()) throw new Error(`${document} is not a regular file: a document the pages compile is a document of the repository, never a link.`);
-      return true;
+    .flatMap((entry) => {
+      for (const name of DOCUMENT_NAMES) {
+        const document = join(folder, entry.name, name);
+        const status = lstatSync(document, { throwIfNoEntry: false });
+        if (status === undefined) continue;
+        if (!status.isFile()) throw new Error(`${document} is not a regular file: a document the pages compile is a document of the repository, never a link.`);
+        return [document];
+      }
+      return [];
     })
     .sort();
 }

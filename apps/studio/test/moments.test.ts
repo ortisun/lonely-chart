@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 
 import { momentsOf, spokenMoment, timingLabel } from "../src/moments.ts";
 
-const OSI = readFileSync(resolve(import.meta.dirname, "../../../examples/golden/osi-model/document.lcl"), "utf8");
+const OSI = readFileSync(resolve(import.meta.dirname, "../../../examples/golden/osi-model/document.lcl.xml"), "utf8");
 
 let plan: Plan;
 beforeAll(async () => {

@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-S011",
+      "message": "No installed plugin declares `acme-review`, so its data is kept and not checked.",
+      "severity": "warning",
+      "span": {
+        "end": {
+          "column": 24,
+          "line": 14
+        },
+        "start": {
+          "column": 6,
+          "line": 14
+        },
+        "text": "review:acme-review"
+      }
+    }
+  ],
+  "summary": "The data of a plugin goes under `<ext>`, in the namespace of the plugin; with no plugin installed it is kept and not checked.",
+  "xsd": "accepts"
+}

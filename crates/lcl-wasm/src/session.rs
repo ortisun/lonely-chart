@@ -131,6 +131,10 @@ pub struct Located {
     pub start: Option<Place>,
     /// Where it ends.
     pub end: Option<Place>,
+    /// Its text as the value of a transaction writes it, which a copy pastes: the text
+    /// between `start` and `end` in a document of YAML, and the same part on one line of
+    /// YAML in a document of XML.
+    pub text: Option<String>,
 }
 
 /// The answer of [`Editing::path_at`].
@@ -438,10 +442,12 @@ impl Editing {
             Some(span) => Located {
                 start: Some(crate::place_of(source, span.start)),
                 end: Some(crate::place_of(source, span.end)),
+                text: self.session.text_of(path),
             },
             None => Located {
                 start: None,
                 end: None,
+                text: None,
             },
         };
         serde_json::to_string(&located).expect("the answer is plain JSON")

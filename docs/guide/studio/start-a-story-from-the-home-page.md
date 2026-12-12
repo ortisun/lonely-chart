@@ -54,27 +54,36 @@ it, its pattern and its number of scenes, then **Your documents**:
 1.  Press **An order on the web**, or move to it with Tab and press Enter. A dialog asks for
     the title, with the template's own title in the field and the focus in it.
 2.  Type the title of your story, here `How a café takes an order`. Under the field the
-    studio says the file it will write: "Saved as how-a-cafe-takes-an-order.lcl in stories."
+    studio says the file it will write: "Saved as how-a-cafe-takes-an-order.lcl.xml in stories."
 3.  Press **Create**, or Enter.
 
 ![The dialog Start from An order on the web over the home page: the field Title holds How a café takes an order, and under it Saved as how-a-cafe-takes-an-order.lcl in home-site, with Cancel and Create](../../assets/studio/home-dialog-light.jpg)
 
 In the run of this page, the studio opened the new document 161 milliseconds after Enter,
-with "How a café takes an order" in its top bar. The file begins with the template under the
-new title, its comments kept:
+with "How a café takes an order" in its top bar. The pictures were taken before the
+templates were written in XML, on 2026-12-12, and show the name `.lcl` of that day; a new
+document is now `.lcl.xml`, in XML, the primary spelling of LCL
+([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). The file begins with the template under the new title, its
+comments kept, as the test "is the template with the title as the document's title" of
+`apps/studio/test/templates.test.ts` checks:
 
-```yaml
-lcl: 1.0
-document:
-  id: how-a-cafe-takes-an-order
-  title: How a café takes an order
-  language: en
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="how-a-cafe-takes-an-order" title="How a café takes an order" language="en"/>
 
-# A template of lonely-chart: a flow from left to right. Rename the boxes, change the words,
-# and add a scene for each step you want to explain.
-imports:
-  - {assets: lonely-chart/shapes, version: 0.1.0}
+  <!-- A template of lonely-chart: a flow from left to right. Rename the boxes, change the words,
+       and add a scene for each step you want to explain. -->
+  <imports>
+    <import assets="lonely-chart/shapes" version="0.1.0"/>
+  </imports>
 ```
+
+The document names its XSD, so an editor of XML checks it as it is typed
+([Write a document in XML](../language/write-a-document-in-xml.md)).
 
 The title is the document's `title`, its `id` and the story's `title`. The rest is the
 template: rename the boxes on the canvas, change the words in the inspector, and play it.
@@ -85,10 +94,10 @@ first, "changed just now".
 
 | Title | File | Why |
 |---|---|---|
-| `How a café takes an order` | `how-a-cafe-takes-an-order.lcl` | Letters without their accents and digits, in lowercase, joined by hyphens |
-| `2026 plan` | `story-2026-plan.lcl` | A name starts with a letter, as an identifier must |
-| `Ωμέγα` | `story.lcl` | A title with no letter from a to z or digit |
-| `Payments`, when `payments.lcl` exists | `payments-2.lcl` | The first name no document of the folder has |
+| `How a café takes an order` | `how-a-cafe-takes-an-order.lcl.xml` | Letters without their accents and digits, in lowercase, joined by hyphens |
+| `2026 plan` | `story-2026-plan.lcl.xml` | A name starts with a letter, as an identifier must |
+| `Ωμέγα` | `story.lcl.xml` | A title with no letter from a to z or digit |
+| `Payments`, when `payments.lcl.xml` or `payments.lcl` exists | `payments-2.lcl.xml` | The first name no document of the folder has, in either spelling |
 
 A name is cut at a hyphen to at most 60 characters. The file goes in the folder `serve` was
 given, never in a folder under it. If a file appears at the name between the list and
@@ -126,14 +135,15 @@ Two commands, and the connection of A, fill it:
 ![The studio over How tea is made: the code shows three entities, Box, Box 2 and Box 3, and the scenes First scene and Scene 2; the canvas shows the three boxes in a column, Box 3 selected with its handles; the inspector shows Box 3; the storyboard shows First scene and Scene 2, chosen, with Add a scene at its head](../../assets/studio/add-a-box-and-a-scene-light.jpg)
 
 In the run of this page, on a story titled How tea is made, each command was said 19 to 147
-milliseconds after it was pressed, and the file stayed in the canonical form:
+milliseconds after it was pressed, and the file stayed in the canonical form. That run was
+in YAML. From the blank template of today, in XML, the first **Add a box** writes the entity,
+its box and its reveal, as the test "Add a box puts a box in the middle of a blank canvas" of
+`apps/studio/test/shell.test.tsx` checks:
 
-```yaml
-model:
-  entities:
-    - {id: box, title: Box}
-    - {id: box-2, title: Box 2}
-    - {id: box-3, title: Box 3}
+```xml
+    <entities>
+      <entity id="box" title="Box"/>
+    </entities>
 ```
 
 The box is an entity of the model, so A connects it to another box
@@ -151,7 +161,7 @@ Every command is one step of undo.
 | "The studio cannot reach lonely-chart serve, so the story was not made." | `serve` stopped. Start it again, then press **Create** |
 | "The documents could not be listed." and **Try again** | `serve` stopped or answered with an error. Start it again, then press **Try again** |
 | "lonely-chart serve was given one file, so the studio makes no new document here." | `serve` serves one file, not a folder. Serve the folder to start a story in it |
-| "No document in … yet. Start from a template above." | The folder has no `.lcl` file. Start one from a template |
+| "No document in … yet. Start from a template above." | The folder has no document, `.lcl.xml` or `.lcl`. Start one from a template |
 | "There is no view on screen to add a box to. …" | No scene is on screen. Choose one in the storyboard |
 
 ## Limits
@@ -190,6 +200,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | A new document is in XML and named `.lcl.xml`; the examples show the XML of the templates ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The first steps of a blank canvas ([the note](../../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | Draw on the blank canvas with **Add a box**, R and **Add a scene** ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | `serve` serves an empty folder, so the first story starts on this page. |

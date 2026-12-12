@@ -3,7 +3,7 @@ title: "The compiler"
 type: concept
 area: architecture
 date: 2026-12-11
-summary: "How the compiler of LCL in crates/lcl is built: its six passes, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
+summary: "How the compiler of LCL in crates/lcl is built: its two spellings, its six passes, the lossless syntax tree, the plan, transactions, how it runs in the browser, and its rules."
 ---
 
 # The compiler
@@ -17,6 +17,11 @@ page explains its passes, the syntax tree, how each pass works, the plan it give
 transaction changes a document, how the same code runs in a browser, and the rules they
 keep. All of it is built.
 
+A document is written in XML, the primary spelling, or in the subset of YAML, also accepted
+([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
+The parse pass reads either into the same syntax tree, so the five passes after it, the
+formatter's rules of order, the transactions and the plan do not know the spelling.
+
 ## The idea
 
 A document goes through six passes. Each pass reads what the previous one produced and adds
@@ -26,9 +31,10 @@ author sees the first kind of problem first and is not buried under its conseque
 
 ```mermaid
 flowchart LR
+    xmltext["document.lcl.xml<br/>bytes"] --> parse
     text["document.lcl<br/>bytes"] --> parse
     subgraph lcl["crates/lcl"]
-        parse["Parse<br/>syntax tree<br/>LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
+        parse["Parse<br/>reader of XML or parser of YAML<br/>one syntax tree, LCL-P"] --> schema["Schema<br/>checked keys and types<br/>LCL-S"]
         schema --> resolution["Resolution<br/>identifiers and references bound<br/>LCL-R"]
         resolution --> semantic["Semantic<br/>states, cycles, reachable scenes<br/>LCL-V"]
         semantic --> didactic["Didactic<br/>what a story teaches<br/>LCL-D, never an error"]
@@ -65,7 +71,9 @@ This example is the one at the top of the crate's documentation, which `cargo te
 |---|---|---|
 | `span` | `Span`, `Position`, `LineIndex` | Places in the source: a span is a range of bytes, a position is the line and the column a person reads, counted in characters |
 | `diagnostic` | `Diagnostic`, `Severity`, `Related` | What the compiler reports, in the shape of [design 3, contract 5](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts) |
-| `syntax` | `parse`, `SyntaxTree`, `Node`, `Token` | The parse pass: the subset of YAML read into a tree that keeps every byte |
+| `syntax` | `parse`, `parse_as`, `Syntax`, `SyntaxTree`, `Node`, `Token` | The parse pass: the subset of YAML read into a tree that keeps every byte, and the choice of the spelling, by the extension of a file or the first character of a text |
+| `xml` | `xsd`, `format`, `NAMESPACE`, `SCHEMA_LOCATION` | The XML spelling: the reader, which refuses document types, entities and processing instructions and gives the same tree as YAML; the canonical writer; the table of where each field goes; and the generator of the XSD ([the XML spelling](../reference/xml.md)) |
+| `convert` | `convert`, `convert_in` | A document written in the other spelling, with its comments, refused with `LCL-P026` when the two would not give the same diagnostics and plan |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
 | `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid view to the parts of its file |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
@@ -73,11 +81,11 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes, the classes of evidence, one appearance of a thing in a view, groups |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
 | `story` (private) | `walk`, `successors` | The paths of a story: which scene follows which, and the fixed point over the scenes that the semantic pass, the didactic pass and lowering share |
-| `format` | `format`, `INDENT` | The canonical form: a document written back with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
+| `format` | `format`, `format_as`, `INDENT` | The canonical form: a document written back in its own spelling with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
 | `lowering` | `lower`, `lower_with`, `Plan` and its parts, `Placed`, `DiagramPart`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, the places of boxes no `at` positions, and the parts of a Mermaid file as appearances |
 | `layout` | `arrange`, `arrange_spaced`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers with the routes of its edges, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
-| the crate root | `check`, `compile`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
+| the crate root | `check`, `compile`, `compile_as`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
 ### The syntax tree
 
@@ -729,7 +737,11 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 *   **It is not a YAML parser.** It reads the subset of design 3 and refuses anchors, aliases,
     tags, directives, several documents, complex keys and text over several lines without a
-    block indicator. Every valid LCL file is valid YAML; the reverse does not hold.
+    block indicator. Every valid LCL file in YAML is valid YAML; the reverse does not hold.
+*   **It is not a general reader of XML.** It reads the subset a document needs: elements,
+    attributes, comments, the five entities, character references and CDATA. It refuses a
+    document type, any other entity and processing instructions, and never reads another
+    file. Every valid LCL file in XML is well-formed XML that the XSD accepts.
 *   **It does not read everything a document may say yet.** A `theme` import is checked
     for its shape only, the names read by
     expressions in appearance fields are not checked, and the fields of an appearance are
@@ -743,9 +755,10 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 *   **Transactions have one client.** The studio's code sends what is typed as transactions
     of splices; no command or agent tool sends one yet, and two people's transactions at
     once are not merged.
-*   **Four commands run it.** `lonely-chart validate` prints its diagnostics,
-    `lonely-chart fmt` writes a document in the canonical form, `lonely-chart build` writes
-    its plan, and `lonely-chart serve` compiles each document when it is opened
+*   **Five commands run it.** `lonely-chart validate` prints its diagnostics,
+    `lonely-chart fmt` writes a document in the canonical form, `lonely-chart convert`
+    writes it in the other spelling, `lonely-chart build` writes its plan, and
+    `lonely-chart serve` compiles each document when it is opened
     ([Commands](../reference/commands.md)).
 
 ## Related pages
@@ -761,13 +774,17 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
     inverse and the patch.
 *   [The parser spike](../verification/2026-12-11-the-parser-spike.md): the measurements
     and the comparison with yaml-edit.
-*   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md): LCL is
-    a strict subset of YAML.
+*   [Decision record 3](decisions/0003-lcl-is-a-strict-subset-of-yaml.md): the YAML
+    spelling is a strict subset of YAML.
+*   [Decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)
+    and [the XML spelling](../reference/xml.md): XML is the primary spelling, and its XSD
+    the normative contract.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The source of the player compiles its document with the browser build, once **Edit** is pressed ([design 28](designs/28-edit-a-presentation.md)). |
 | 2026-12-12 | The resolution pass composes a document with its generated layers and applies its overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | The semantic pass checks the classes of evidence (`LCL-V016`) and that a view shows each entity and relation once (`LCL-V017`). |

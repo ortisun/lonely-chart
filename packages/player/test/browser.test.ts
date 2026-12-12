@@ -311,7 +311,7 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
       const content = document.querySelector("#lc-edit .cm-content");
       const view = (content.cmView ?? content.cmTile).view;
       const text = view.state.doc.toString();
-      const at = text.indexOf("title: Down the sender") + "title: Down the sender".length;
+      const at = text.indexOf('title="Down the sender') + 'title="Down the sender'.length;
       view.dispatch({ changes: { from: at, insert: ", edited" } });
       true
     `);

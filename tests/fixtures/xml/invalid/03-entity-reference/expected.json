@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P020",
+      "message": "The entity `&nbsp;` is refused: XML knows five, `&lt;`, `&gt;`, `&amp;`, `&quot;` and `&apos;`, and a document of LCL declares no other. Write the character itself, or `&#...;` with its number.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 39,
+          "line": 6
+        },
+        "start": {
+          "column": 33,
+          "line": 6
+        },
+        "text": "&nbsp;"
+      }
+    }
+  ],
+  "summary": "An entity other than the five of XML is refused, since no document type declares it.",
+  "xsd": "refuses"
+}

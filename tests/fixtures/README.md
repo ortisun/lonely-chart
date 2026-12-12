@@ -5,6 +5,14 @@ compiler must give for it, and the files the document reads. `valid/` holds docu
 no error, `invalid/` documents with at least one. The numbers run across both folders.
 `codes.json` is the registry of diagnostic codes.
 
+The documents are in YAML. The test `xml` of `crates/lcl` also writes each one in XML, the
+primary spelling of LCL, and checks that it gives the same diagnostics and plan, and that the
+XSD refuses an invalid one exactly when its error is one the XSD can say. `xml/` holds the
+fixtures of the reader of XML: `xml/valid/` and `xml/invalid/`, each folder with
+`document.lcl.xml` and an `expected.json` that also says whether `xmllint` accepts or refuses
+it (`"xsd"`). `LCL_WRITE_FIXTURES=1 cargo test -p lcl --test xml` writes their diagnostics
+again ([the XML spelling](../../docs/reference/xml.md#the-checks)).
+
 The rules, the list of fixtures and the questions the owner decides are in
 [design 3](../../docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md).
 

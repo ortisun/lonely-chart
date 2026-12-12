@@ -6,9 +6,9 @@ import { documentAddress, encodePath, listAddress, playAddress, studioAddress } 
 
 describe("the address of the studio", () => {
   test("gives the root of the session and the document of the query", () => {
-    expect(studioAddress({ pathname: "/abc/studio/", search: "?path=golden%2Fosi-model%2Fdocument.lcl" })).toEqual({
+    expect(studioAddress({ pathname: "/abc/studio/", search: "?path=golden%2Fosi-model%2Fdocument.lcl.xml" })).toEqual({
       root: "/abc/",
-      path: "golden/osi-model/document.lcl",
+      path: "golden/osi-model/document.lcl.xml",
     });
     expect(studioAddress({ pathname: "/abc/studio/index.html", search: "?path=a.lcl" })).toEqual({ root: "/abc/", path: "a.lcl" });
   });
@@ -21,7 +21,7 @@ describe("the address of the studio", () => {
 
 describe("a path in an address", () => {
   test("keeps letters, digits, -._~ and / and encodes every other byte of UTF-8, as serve does", () => {
-    expect(encodePath("golden/osi-model/document.lcl")).toBe("golden/osi-model/document.lcl");
+    expect(encodePath("golden/osi-model/document.lcl.xml")).toBe("golden/osi-model/document.lcl.xml");
     expect(encodePath("drafts/the payment#1.lcl")).toBe("drafts/the%20payment%231.lcl");
     expect(encodePath("café.lcl")).toBe("caf%C3%A9.lcl");
   });

@@ -28,9 +28,26 @@ fn stderr(output: &Output) -> String {
 fn scratch(name: &str, bytes: &[u8]) -> String {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&folder).expect("the folder is made");
-    let file = folder.join("document.lcl");
+    // A document of XML is named `.lcl.xml`, since the extension decides the spelling.
+    let xml = lcl::Syntax::of_text(&String::from_utf8_lossy(bytes)) == lcl::Syntax::Xml;
+    let file = folder.join(if xml {
+        "document.lcl.xml"
+    } else {
+        "document.lcl"
+    });
     std::fs::write(&file, bytes).expect("the file is written");
     file.to_string_lossy().into_owned()
+}
+
+/// The file beside a document with its name and another extension, as `build` writes it.
+fn beside(file: &str, extension: &str) -> PathBuf {
+    let path = Path::new(file);
+    let name = path.file_name().unwrap().to_string_lossy();
+    let stem = name
+        .strip_suffix(".lcl.xml")
+        .or_else(|| name.strip_suffix(".lcl"))
+        .unwrap();
+    path.with_file_name(format!("{stem}.{extension}"))
 }
 
 #[test]
@@ -175,7 +192,10 @@ fn validate_refuses_a_path_that_does_not_exist_or_holds_no_document() {
     );
     let output = run(&["validate", "docs/reference"]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).starts_with("There is no `.lcl` file in `docs/reference`."));
+    assert!(
+        stderr(&output)
+            .starts_with("There is no document, `.lcl.xml` or `.lcl`, in `docs/reference`.")
+    );
 }
 
 #[test]
@@ -342,10 +362,10 @@ fn a_file_larger_than_the_limit_is_refused_by_its_size() {
 
 #[test]
 fn build_writes_the_plan_beside_the_document() {
-    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl"))
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl.xml"))
         .expect("the golden presentation reads");
     let file = scratch("build-osi", &source);
-    let target = Path::new(&file).with_extension("plan.json");
+    let target = beside(&file, "plan.json");
     let _ = std::fs::remove_file(&target);
     let output = run(&["build", &file]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -429,11 +449,11 @@ fn build_replaces_a_hard_link_in_its_place_and_leaves_the_other_name_alone() {
 
 #[test]
 fn build_html_writes_the_offline_file_beside_the_plan() {
-    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl"))
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl.xml"))
         .expect("the golden presentation reads");
     let file = scratch("build-html", &source);
-    let plan = Path::new(&file).with_extension("plan.json");
-    let page = Path::new(&file).with_extension("html");
+    let plan = beside(&file, "plan.json");
+    let page = beside(&file, "html");
     let _ = std::fs::remove_file(&page);
     let output = run(&["build", "--html", &file]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -452,7 +472,7 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert!(html.contains("default-src 'none'"));
     assert!(!html.contains("<!--lonely-chart:"));
     // It carries the document's text and the compiler, to edit itself.
-    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl","text":"#));
+    assert!(html.contains(r#"<script id="lc-edit" type="application/json">{"files":[],"mode":"file","path":"document.lcl.xml","text":"#));
     assert!(html.contains(r#"<script id="lc-compiler" type="application/wasm">AGFzbQ"#));
     assert!(html.contains("'wasm-unsafe-eval'; connect-src 'none'"));
     // Building again gives the same bytes.
@@ -654,7 +674,7 @@ fn serve_lists_and_plays_the_documents_as_they_are_now() {
 fn serve_refuses_another_host_a_wrong_token_and_writing() {
     let served = Served::start("examples");
     let host = served.host();
-    let play = format!("/{}/play/golden/osi-model/document.lcl", served.token);
+    let play = format!("/{}/play/golden/osi-model/document.lcl.xml", served.token);
     assert_eq!(served.get("GET", &play, &host).0, "HTTP/1.1 200 OK");
     assert_eq!(
         served.get("GET", &play, "evil.example").0,
@@ -1411,6 +1431,33 @@ fn build_package_writes_a_bundle_that_validates_and_unpacks_on_another_machine()
 }
 
 #[test]
+fn a_document_in_xml_goes_through_a_bundle_and_unpacks_under_its_xml_name() {
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl.xml"))
+        .expect("the golden presentation reads");
+    let file = scratch("bundle-xml", &source);
+    let folder = Path::new(&file).parent().unwrap().to_path_buf();
+    let _ = std::fs::remove_file(folder.join("document.lcpkg"));
+    let output = run(&["build", "--package", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let bundle = folder.join("document.lcpkg");
+    let output = run(&["validate", bundle.to_str().unwrap()]);
+    assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
+    // The bundle keeps `document.lcl`; on disk the extension decides the spelling, so the
+    // document of XML comes out as `document.lcl.xml`, byte for byte.
+    let copy = folder.join("unpacked");
+    let _ = std::fs::remove_dir_all(&copy);
+    let output = run(&["unpack", bundle.to_str().unwrap(), copy.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        std::fs::read(copy.join("document.lcl.xml")).unwrap(),
+        source
+    );
+    assert!(!copy.join("document.lcl").exists());
+    let output = run(&["validate", copy.to_str().unwrap()]);
+    assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
+}
+
+#[test]
 fn unpack_writes_into_nothing_that_exists() {
     let document = mermaid_story("bundle-unpack-exists");
     let folder = document.parent().unwrap().to_path_buf();
@@ -2040,4 +2087,103 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
     ]);
     assert_eq!(other.status.code(), Some(2));
     assert!(stderr(&other).contains("Regenerate the layer with `discover --regenerate` first."));
+}
+
+#[test]
+fn convert_writes_the_document_in_the_other_spelling_beside_it() {
+    let source = std::fs::read(root().join("examples/golden/osi-model/document.lcl.xml"))
+        .expect("the golden presentation reads");
+    let file = scratch("convert-osi", &source);
+    let yaml = beside(&file, "lcl");
+    let _ = std::fs::remove_file(&yaml);
+    let output = run(&["convert", "--to", "yaml", &file]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Wrote `{}`, the document in YAML. `{file}` is left as it is.\n",
+            yaml.display()
+        )
+    );
+    let written = std::fs::read_to_string(&yaml).expect("the YAML is written");
+    assert!(
+        written.starts_with("lcl: 1.0\ndocument:\n  id: osi-model\n"),
+        "{written}"
+    );
+    let plan = |text: &str| lcl::compile(text).plan.expect("a plan").to_json();
+    let xml = String::from_utf8(source).unwrap();
+    assert_eq!(
+        plan(&written),
+        plan(&xml),
+        "the same plan in both spellings"
+    );
+    // The file it would write exists now: nothing is written over it.
+    let again = run(&["convert", "--to", "yaml", &file]);
+    assert_eq!(again.status.code(), Some(2));
+    assert!(
+        stderr(&again).contains("a file of that name exists"),
+        "{}",
+        stderr(&again)
+    );
+    // To the standard output, back to XML: the same text as the golden presentation, but for
+    // the place of the XSD, which YAML does not keep.
+    let back = run(&[
+        "convert",
+        "--to",
+        "xml",
+        "--stdout",
+        &yaml.to_string_lossy(),
+    ]);
+    assert_eq!(back.status.code(), Some(0), "{}", stderr(&back));
+    assert_eq!(
+        stdout(&back).replace(
+            lcl::xml::SCHEMA_LOCATION,
+            "../../../packages/contracts/lcl-1.0.xsd"
+        ),
+        xml
+    );
+}
+
+#[test]
+fn validate_and_fmt_read_both_spellings_of_a_folder() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("both-spellings");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("a.lcl"),
+        "lcl: 1.0\ndocument:\n  id: a\n  title: A\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("b.lcl.xml"),
+        format!(
+            "<lcl xmlns='{}' version='1.0'><document title='B' id='b'/></lcl>",
+            lcl::xml::NAMESPACE
+        ),
+    )
+    .unwrap();
+    // A file of XML that is not named `.lcl.xml` is not a document.
+    std::fs::write(folder.join("notes.xml"), "<notes/>").unwrap();
+    let folder = folder.to_string_lossy().into_owned();
+    let output = run(&["validate", &folder]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert_eq!(stdout(&output), "Checked 2 files: no problems.\n");
+    let output = run(&["fmt", "--check", &folder]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stdout(&output).contains("b.lcl.xml` is not in the canonical form."),
+        "{}",
+        stdout(&output)
+    );
+    let output = run(&["fmt", &folder]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let formatted = std::fs::read_to_string(Path::new(&folder).join("b.lcl.xml")).unwrap();
+    assert!(
+        formatted.contains("  <document id=\"b\" title=\"B\"/>\n</lcl>\n"),
+        "{formatted}"
+    );
+    let output = run(&["build", &folder]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(Path::new(&folder).join("b.plan.json").is_file());
+    assert!(Path::new(&folder).join("a.plan.json").is_file());
 }

@@ -1,0 +1,38 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P007",
+      "message": "The attribute `title` appears twice in this element. Keep one of them.",
+      "related": [
+        {
+          "message": "The first `title` is here.",
+          "span": {
+            "end": {
+              "column": 29,
+              "line": 6
+            },
+            "start": {
+              "column": 24,
+              "line": 6
+            },
+            "text": "title"
+          }
+        }
+      ],
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 47,
+          "line": 6
+        },
+        "start": {
+          "column": 42,
+          "line": 6
+        },
+        "text": "title"
+      }
+    }
+  ],
+  "summary": "An attribute written twice in one element is not well-formed XML, and LCL-P007 says so as it does for a key written twice in YAML.",
+  "xsd": "refuses"
+}

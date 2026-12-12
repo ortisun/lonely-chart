@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P019",
+      "message": "A document type declaration is refused, with the entities it declares: they can make a small file expand without bound or read other files. The XSD of LCL checks a document; remove `<!DOCTYPE ...>`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 10,
+          "line": 2
+        },
+        "start": {
+          "column": 1,
+          "line": 2
+        },
+        "text": "<!DOCTYPE"
+      }
+    }
+  ],
+  "summary": "A document type declaration is refused with its entities, before any of them is expanded. The XSD alone accepts it, since validation reads a document type: the reader refuses it.",
+  "xsd": "accepts"
+}

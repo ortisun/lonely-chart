@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "code": "LCL-P023",
+      "message": "`<entities>` holds `<entity>` elements, and this is `<relation>`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 16,
+          "line": 10
+        },
+        "start": {
+          "column": 8,
+          "line": 10
+        },
+        "text": "relation"
+      }
+    }
+  ],
+  "summary": "A list holds the elements of its own items: `<entities>` holds `<entity>` elements only.",
+  "xsd": "refuses"
+}
