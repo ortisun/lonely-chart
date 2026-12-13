@@ -156,7 +156,11 @@ pub struct Drawing {
 }
 
 /// One path of a drawing, in the coordinates of its `viewBox`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+///
+/// A drawing of a set whose manifest says `colors="kept"` gives each path its own paint, as
+/// its file writes it (decision record 46): `fill` and `stroke` then hold its colors, and the
+/// path is drawn in them rather than in the color of the drawing.
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 pub struct AssetPath {
     /// The path data, in the absolute commands `M`, `L`, `C` and `Z` only.
     pub d: String,
@@ -164,6 +168,26 @@ pub struct AssetPath {
     pub filled: bool,
     /// True when the path is stroked with the color of the drawing.
     pub stroked: bool,
+    /// The color it is filled with, `#` and six uppercase hexadecimal digits, in a drawing
+    /// that keeps its colors.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<String>,
+    /// The color it is stroked with, in a drawing that keeps its colors.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke: Option<String>,
+    /// The opacity of its fill, from 0 to 1, when less than 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill_opacity: Option<f64>,
+    /// The opacity of its stroke, from 0 to 1, when less than 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke_opacity: Option<f64>,
+    /// The width of its stroke in the units of the `viewBox`, in a drawing that keeps its
+    /// colors; the width of the drawing otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke_width: Option<f64>,
+    /// True when it is filled by the rule `evenodd` rather than `nonzero`.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub even_odd: bool,
 }
 
 impl Set {
@@ -258,7 +282,12 @@ fn read_set(
         let file = entry.file.ok_or_else(|| format!("`{id}` has no file"))?;
         let text =
             file_of(&file).ok_or_else(|| format!("`{id}`: the file `{file}` is not in the set"))?;
-        let drawing = drawing(&text).map_err(|reason| format!("`{id}`: {reason}"))?;
+        let drawing = if read.kept_colors {
+            colored_drawing(&text)
+        } else {
+            drawing(&text)
+        }
+        .map_err(|reason| format!("`{id}`: {reason}"))?;
         assets.push(Asset {
             title: entry.title,
             tags: entry.tags,
@@ -514,13 +543,126 @@ pub fn imported(source: &str) -> Vec<Imported> {
 /// assert_eq!(drawing.paths[0].d, "M1 1 L9 1 L9 9 L1 9 Z");
 /// assert!(!drawing.paths[0].filled);
 /// ```
-#[allow(clippy::too_many_lines)]
 pub fn drawing(svg: &str) -> Result<Drawing, String> {
+    read_drawing(svg, false)
+}
+
+/// Read the SVG of a drawing that keeps its colors, of a set whose manifest says
+/// `colors="kept"` (decision record 46). It reads what [`drawing`] reads, and on each shape
+/// its colors, `fill` and `stroke` as `#` and six hexadecimal digits or `none`, `fill-opacity`,
+/// `stroke-opacity`, `stroke-width`, `fill-rule` and a `transform="matrix(a b c d e f)"`, which
+/// is applied to the path. `tools/import_cloud.py` writes the files in that form.
+///
+/// # Errors
+///
+/// What it could not read: a paint that is not a color, a transform that is not a matrix.
+///
+/// ```
+/// let svg = r##"<svg viewBox="0 0 10 10"><rect width="4" height="4" fill="#ED7100"
+///   transform="matrix(1 0 0 1 2 3)"/></svg>"##;
+/// let drawing = lcl::assets::colored_drawing(svg).unwrap();
+/// assert_eq!(drawing.paths[0].d, "M2 3 L6 3 L6 7 L2 7 Z");
+/// assert_eq!(drawing.paths[0].fill.as_deref(), Some("#ED7100"));
+/// ```
+pub fn colored_drawing(svg: &str) -> Result<Drawing, String> {
+    read_drawing(svg, true)
+}
+
+/// The paint a shape of a drawing that keeps its colors has, and what it passes on.
+#[derive(Clone, Default)]
+struct Paint {
+    fill: Option<String>,
+    stroke: Option<String>,
+    fill_opacity: Option<f64>,
+    stroke_opacity: Option<f64>,
+    stroke_width: Option<f64>,
+    even_odd: bool,
+}
+
+/// A color of a drawing that keeps its colors: `#` and six hexadecimal digits, written in
+/// uppercase, or none for `none`.
+fn color_of(key: &str, value: &str) -> Result<Option<String>, String> {
+    let value = value.trim();
+    if value == "none" {
+        return Ok(None);
+    }
+    let digits = value.strip_prefix('#').unwrap_or("");
+    if digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(Some(format!("#{}", digits.to_ascii_uppercase())));
+    }
+    Err(format!(
+        "its `{key}` is `{value}`, and a drawing that keeps its colors writes `#` and six hexadecimal digits"
+    ))
+}
+
+/// The six numbers of `matrix(a b c d e f)`.
+fn matrix_of(text: &str) -> Result<[f64; 6], String> {
+    let inner = text
+        .trim()
+        .strip_prefix("matrix(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .ok_or_else(|| format!("its transform `{text}` is not `matrix(a b c d e f)`"))?;
+    let values = numbers(inner)?;
+    <[f64; 6]>::try_from(values.as_slice())
+        .map_err(|_| format!("its transform `{text}` is not six numbers"))
+}
+
+/// Path data of the commands `M`, `L`, `C` and `Z` with every point moved by `matrix`.
+fn transformed(d: &str, matrix: [f64; 6]) -> String {
+    let [scale_x, skew_y, skew_x, scale_y, move_x, move_y] = matrix;
+    let mut out = String::with_capacity(d.len());
+    let mut pending: Option<f64> = None;
+    let mut token = String::new();
+    let flush = |token: &mut String, out: &mut String, pending: &mut Option<f64>| {
+        if token.is_empty() {
+            return;
+        }
+        let value: f64 = token.parse().unwrap_or(0.0);
+        token.clear();
+        if let Some(x) = pending.take() {
+            let y = value;
+            let _ = write!(
+                out,
+                "{} {}",
+                num(scale_x * x + skew_x * y + move_x),
+                num(skew_y * x + scale_y * y + move_y)
+            );
+        } else {
+            *pending = Some(value);
+        }
+    };
+    for ch in d.chars() {
+        if ch.is_ascii_alphabetic() && ch != 'e' && ch != 'E' {
+            flush(&mut token, &mut out, &mut pending);
+            if !out.is_empty() && !out.ends_with(' ') {
+                out.push(' ');
+            }
+            out.push(ch);
+        } else if ch == ' ' || ch == ',' {
+            flush(&mut token, &mut out, &mut pending);
+            if pending.is_none()
+                && !out.ends_with(' ')
+                && !out.ends_with(|c: char| c.is_ascii_alphabetic())
+            {
+                out.push(' ');
+            }
+        } else {
+            token.push(ch);
+        }
+    }
+    flush(&mut token, &mut out, &mut pending);
+    out.trim_end().to_owned()
+}
+
+#[allow(clippy::too_many_lines)]
+fn read_drawing(svg: &str, kept: bool) -> Result<Drawing, String> {
     let mut view_box = None;
     let mut stroke_width = 1.0;
     let mut paths = Vec::new();
     // The fill and the stroke each open element passes on: `svg` and `g`.
     let mut inherited: Vec<(bool, bool)> = Vec::new();
+    // In a drawing that keeps its colors, the paint each open element passes on.
+    let mut painted: Vec<Paint> = Vec::new();
     let mut rest = svg;
     while let Some(start) = rest.find('<') {
         rest = &rest[start + 1..];
@@ -530,6 +672,7 @@ pub fn drawing(svg: &str) -> Result<Drawing, String> {
         if let Some(closing) = tag.strip_prefix('/') {
             if matches!(closing.trim(), "svg" | "g") {
                 inherited.pop();
+                painted.pop();
             }
             continue;
         }
@@ -552,13 +695,52 @@ pub fn drawing(svg: &str) -> Result<Drawing, String> {
         let (fill, stroke) = inherited.last().copied().unwrap_or((true, false));
         let fill = get("fill").map_or(fill, |value| value != "none");
         let stroke = get("stroke").map_or(stroke, |value| value != "none");
-        for (key, value) in &attributes {
-            if matches!(*key, "fill" | "stroke")
-                && !matches!(value.as_str(), "none" | "currentColor")
-            {
-                return Err(format!(
-                    "its `{key}` is `{value}`, and a drawing of a set takes its color from the theme"
-                ));
+        let mut paint = painted.last().cloned().unwrap_or_else(|| Paint {
+            fill: Some("#000000".to_owned()),
+            ..Paint::default()
+        });
+        if kept {
+            let fraction = |key: &str| -> Result<Option<f64>, String> {
+                get(key).map_or(Ok(None), |value| {
+                    let value: f64 = value
+                        .trim()
+                        .parse()
+                        .map_err(|_| format!("`{key}` is not a number"))?;
+                    Ok((value < 1.0).then_some(value.clamp(0.0, 1.0)))
+                })
+            };
+            if let Some(value) = get("fill") {
+                paint.fill = color_of("fill", value)?;
+            }
+            if let Some(value) = get("stroke") {
+                paint.stroke = color_of("stroke", value)?;
+            }
+            if get("fill-opacity").is_some() {
+                paint.fill_opacity = fraction("fill-opacity")?;
+            }
+            if get("stroke-opacity").is_some() {
+                paint.stroke_opacity = fraction("stroke-opacity")?;
+            }
+            if let Some(width) = get("stroke-width") {
+                paint.stroke_width = Some(
+                    width
+                        .trim()
+                        .parse()
+                        .map_err(|_| "a stroke-width is not a number")?,
+                );
+            }
+            if let Some(rule) = get("fill-rule") {
+                paint.even_odd = rule.trim() == "evenodd";
+            }
+        } else {
+            for (key, value) in &attributes {
+                if matches!(*key, "fill" | "stroke")
+                    && !matches!(value.as_str(), "none" | "currentColor")
+                {
+                    return Err(format!(
+                        "its `{key}` is `{value}`, and a drawing of a set takes its color from the theme"
+                    ));
+                }
             }
         }
         let number = |key: &str| -> Result<f64, String> {
@@ -587,6 +769,7 @@ pub fn drawing(svg: &str) -> Result<Drawing, String> {
                 }
                 if !closed {
                     inherited.push((fill, stroke));
+                    painted.push(paint);
                 }
                 continue;
             }
@@ -596,6 +779,7 @@ pub fn drawing(svg: &str) -> Result<Drawing, String> {
                 }
                 if !closed {
                     inherited.push((fill, stroke));
+                    painted.push(paint);
                 }
                 continue;
             }
@@ -653,13 +837,42 @@ pub fn drawing(svg: &str) -> Result<Drawing, String> {
                 ));
             }
         };
-        if get("transform").is_some() {
-            return Err(format!("a `{name}` has a transform"));
+        let mut d = d;
+        let mut scale = 1.0;
+        if let Some(transform) = get("transform") {
+            if !kept {
+                return Err(format!("a `{name}` has a transform"));
+            }
+            let matrix = matrix_of(transform)?;
+            scale = (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt();
+            d = transformed(&d, matrix);
+        }
+        if kept {
+            let stroke_width = paint.stroke_width.unwrap_or(1.0) * scale;
+            let stroked = paint.stroke.is_some() && stroke_width > 0.0;
+            paths.push(AssetPath {
+                d,
+                filled: paint.fill.is_some(),
+                stroked,
+                fill: paint.fill.clone(),
+                stroke: if stroked { paint.stroke.clone() } else { None },
+                fill_opacity: paint.fill.as_ref().and(paint.fill_opacity),
+                stroke_opacity: if stroked { paint.stroke_opacity } else { None },
+                stroke_width: stroked.then_some(stroke_width),
+                even_odd: paint.even_odd && paint.fill.is_some(),
+            });
+            continue;
         }
         paths.push(AssetPath {
             d,
             filled: fill,
             stroked: stroke,
+            fill: None,
+            stroke: None,
+            fill_opacity: None,
+            stroke_opacity: None,
+            stroke_width: None,
+            even_odd: false,
         });
     }
     let view_box = view_box.ok_or("it is not an SVG")?;
@@ -1124,7 +1337,58 @@ mod tests {
     #[test]
     fn every_official_set_reads() {
         check_official().unwrap();
-        assert_eq!(OFFICIAL.len(), 7);
+        assert_eq!(OFFICIAL.len(), 11);
+    }
+
+    #[test]
+    fn a_drawing_of_a_set_in_color_keeps_the_colors_of_its_file() {
+        let aws = find("lonely-chart/aws").expect("the set of AWS");
+        let ec2 = aws.asset("amazon-ec2").expect("Amazon EC2");
+        assert_eq!(ec2.drawing.paths[0].fill.as_deref(), Some("#ED7100"));
+        assert_eq!(
+            ec2.mark.as_ref().map(|mark| mark.owner.as_deref()),
+            Some(Some("Amazon Web Services"))
+        );
+        let shapes = find("lonely-chart/shapes").expect("the shapes");
+        assert!(
+            shapes.assets().iter().all(|asset| asset
+                .drawing
+                .paths
+                .iter()
+                .all(|path| path.fill.is_none()))
+        );
+    }
+
+    #[test]
+    fn a_drawing_in_color_reads_its_paint_and_moves_its_shapes_by_their_matrix() {
+        let svg = r##"<svg viewBox="0 0 10 10"><path d="M0 0 L2 0" fill="none" stroke="#ff9900"
+          stroke-width="2" stroke-opacity="0.5" transform="matrix(2 0 0 2 1 1)"/>
+          <rect width="1" height="1" fill-rule="evenodd" fill-opacity="0.25"/></svg>"##;
+        let drawing = colored_drawing(svg).unwrap();
+        let line = &drawing.paths[0];
+        assert_eq!(line.d, "M1 1 L5 1");
+        assert_eq!((line.filled, line.stroked), (false, true));
+        assert_eq!(line.stroke.as_deref(), Some("#FF9900"));
+        assert_eq!(line.stroke_width, Some(4.0));
+        assert_eq!(line.stroke_opacity, Some(0.5));
+        let square = &drawing.paths[1];
+        assert_eq!(square.fill.as_deref(), Some("#000000"));
+        assert_eq!(square.fill_opacity, Some(0.25));
+        assert!(square.even_odd);
+        assert!(
+            colored_drawing(
+                r#"<svg viewBox="0 0 1 1"><rect width="1" height="1" fill="red"/></svg>"#
+            )
+            .unwrap_err()
+            .contains("six hexadecimal digits")
+        );
+        assert!(
+            colored_drawing(
+                r#"<svg viewBox="0 0 1 1"><rect width="1" height="1" transform="scale(2)"/></svg>"#
+            )
+            .unwrap_err()
+            .contains("matrix")
+        );
     }
 
     #[test]

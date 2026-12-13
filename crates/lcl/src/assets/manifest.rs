@@ -95,6 +95,8 @@ pub(crate) enum Form {
     Https,
     /// `#` and six uppercase hexadecimal digits.
     Color,
+    /// `kept`: the drawings of the set keep the colors written in their files.
+    Colors,
 }
 
 impl Form {
@@ -114,6 +116,7 @@ impl Form {
             Self::Sha256 => "Sha256",
             Self::Https => "Https",
             Self::Color => "Color",
+            Self::Colors => "Colors",
         }
     }
 
@@ -133,6 +136,7 @@ impl Form {
             Self::Sha256 => "64 lowercase hexadecimal digits",
             Self::Https => "an address that starts with `https://`",
             Self::Color => "`#` and six uppercase hexadecimal digits, such as `#231F20`",
+            Self::Colors => "`kept`",
         }
     }
 
@@ -186,6 +190,7 @@ impl Form {
                         .bytes()
                         .all(|b| matches!(b, b'0'..=b'9' | b'A'..=b'F'))
             }
+            Self::Colors => value == "kept",
         }
     }
 
@@ -224,6 +229,7 @@ impl Form {
             Self::Sha256 => pattern("[0-9a-f]{64}"),
             Self::Https => pattern("https://\\S+"),
             Self::Color => pattern("#[0-9A-F]{6}"),
+            Self::Colors => words(&["kept"]),
         }
     }
 }
@@ -328,6 +334,11 @@ pub(crate) static ROOT: ElementDefinition = ElementDefinition {
             "license",
             Form::SetLicense,
             "The license of every asset that does not give its own: a license of decision record 9, or `LicenseRef-Trademark` for a set of logos (decision record 44).",
+        ),
+        optional(
+            "colors",
+            Form::Colors,
+            "`kept` for a set of logos whose drawings keep the colors their owners draw them in, written in their files, such as the icons of the services of a cloud (decision record 46).",
         ),
     ],
 };
@@ -504,6 +515,8 @@ pub(crate) struct Manifest {
     pub(crate) license: String,
     /// What the set holds.
     pub(crate) kind: Kind,
+    /// True when its drawings keep the colors written in their files: `colors="kept"`.
+    pub(crate) kept_colors: bool,
     /// Its entries, in their order.
     pub(crate) entries: Vec<Entry>,
 }
@@ -591,6 +604,7 @@ fn read_yaml(text: &str) -> Result<Manifest, String> {
     Ok(Manifest {
         license,
         kind,
+        kept_colors: field(&tree.root, "colors").as_deref() == Some("kept"),
         entries,
     })
 }
@@ -745,12 +759,13 @@ fn read_xml(text: &str) -> Result<Manifest, String> {
             ),
         ));
     }
-    let license = reader
-        .attributes(&root, &ROOT)?
-        .into_iter()
+    let head = reader.attributes(&root, &ROOT)?;
+    let license = head
+        .iter()
         .find(|(name, _)| *name == "license")
-        .map(|(_, value)| value.to_owned())
+        .map(|(_, value)| (*value).to_owned())
         .unwrap_or_default();
+    let kept_colors = head.iter().any(|(name, _)| *name == "colors");
     let mut kind = None;
     let mut entries = Vec::new();
     let mut ids = HashSet::new();
@@ -765,20 +780,7 @@ fn read_xml(text: &str) -> Result<Manifest, String> {
                 ),
             ));
         };
-        let this = match definition.name {
-            "asset" => Kind::Drawings,
-            "badge" => Kind::Badges,
-            _ => Kind::Logos,
-        };
-        if kind.is_some_and(|kind| kind != this) {
-            return Err(reader.at(
-                child,
-                &format!(
-                    "`<{}>` is in a manifest whose first entry is of another kind; a set holds drawings, badges or logos, not two of them.",
-                    child.name
-                ),
-            ));
-        }
+        let this = kind_of(&mut reader, child, definition, kind)?;
         kind = Some(this);
         let entry = entry(&mut reader, child, definition, this)?;
         if !ids.insert(entry.id.clone()) {
@@ -797,11 +799,42 @@ fn read_xml(text: &str) -> Result<Manifest, String> {
         }
         entries.push(entry);
     }
+    if kept_colors && kind != Some(Kind::Logos) {
+        return Err(reader.at(
+            &root,
+            "`colors` is `kept` in a manifest that holds no `<logo>`; only the trademarks of their owners keep the colors written in their files (decision record 46).",
+        ));
+    }
     Ok(Manifest {
         license,
         kind: kind.unwrap_or(Kind::Drawings),
+        kept_colors,
         entries,
     })
+}
+
+/// The kind of the entry `child`, refused when the manifest's first entry, of `kind`, is of another.
+fn kind_of(
+    reader: &mut Reader<'_>,
+    child: &Element,
+    definition: &ElementDefinition,
+    kind: Option<Kind>,
+) -> Result<Kind, String> {
+    let this = match definition.name {
+        "asset" => Kind::Drawings,
+        "badge" => Kind::Badges,
+        _ => Kind::Logos,
+    };
+    if kind.is_some_and(|kind| kind != this) {
+        return Err(reader.at(
+            child,
+            &format!(
+                "`<{}>` is in a manifest whose first entry is of another kind; a set holds drawings, badges or logos, not two of them.",
+                child.name
+            ),
+        ));
+    }
+    Ok(this)
 }
 
 /// One entry of a manifest of XML, checked against its definition.

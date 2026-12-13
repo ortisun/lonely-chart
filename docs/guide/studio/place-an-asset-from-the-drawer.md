@@ -73,12 +73,25 @@ A logo of `lonely-chart/logos` is drawn like a mark, in its brand color, and poi
 says that it is outside the project's licenses: `logos.postgresql, a trademark of its owner`,
 or `logos.apache-kafka, Apache-2.0, a mark of its owner` for one whose license Simple Icons
 records. Searching `postgres` finds the badge, the icon of SQL files and the logo, one under
-each set ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). The drawer's
-first opening fetches every set, the 6.1 MB of the logos among them, and takes about 400 ms
-on the computer of [the note](../../verification/2026-12-12-product-logos.md); the next ones
-take about 10 ms.
+each set ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+
+The icons of the services of AWS, Azure and Google Cloud, in `lonely-chart/aws`, `azure` and
+`gcp`, and the logos in color of `lonely-chart/brands` are drawn in the colors their owners
+draw them in, each path in its own, and pointing at one names its owner:
+`aws.aws-lambda, a trademark of Amazon Web Services`. Type what a service does, such as
+`functions`, to find it in every cloud: AWS Step Functions, the Azure Functions, the badges,
+and Google Cloud Functions among the logos of `brands`
+([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).
+
+![The asset drawer with the word functions in its search: lonely-chart/aws 0.1.0 with AWS Step Functions in pink and Amazon CloudFront Functions in purple, lonely-chart/azure 0.1.0 with two icons of Azure in blue, green and purple, two badges, and lonely-chart/brands 0.1.0 with AWS Step Functions and Google Cloud Functions in their colors; the code of fixture 110 on the left.](../../assets/libraries/cloud-drawer-search.jpg)
+
+The drawer's first opening fetches every set the document does not import yet, and shows
+them when all have arrived: about 865 ms for a document that imports none, most of it the
+logos of `logos` and `brands`, and about 455 ms for fixture 110, which imports the four sets
+in color, on the computer of [the note](../../verification/2026-12-13-the-icons-of-the-clouds.md).
+The next openings take about 20 ms.
 A set of more than 200 drawings shows only its first 60 until you type, and then the line
-"And 3,477 more. Type a name to find one.": the badges and the icons hold 4,967 drawings,
+"And 3,477 more. Type a name to find one.": the sets hold 12,188 drawings,
 which the drawer would take too long to draw at once. A word finds any of them. A badge is
 placed 48 pixels high and as wide as its name needs, so PostgreSQL is 182 by 48.
 
@@ -147,7 +160,7 @@ and the import it added back together, and the file is again what it was.
 ## Limits
 
 *   **Only the official sets.** The drawer offers the official sets, which the studio
-    fetches from `serve` the first time it opens, in about 100 ms; a set
+    fetches from `serve` the first time it opens; a set
     of your own is not read yet ([Place an asset on a canvas](../language/place-an-asset.md#limits)).
 *   **The drawer covers the left of the canvas.** Drop on the part of the canvas you see, or
     close the drawer to see the whole scene.
@@ -158,6 +171,9 @@ and the import it added back together, and the file is again what it was.
 *   **A large set shows 60 drawings until a word is typed.** Scrolling does not bring the
     others; type a word.
 *   **One drawing a placement.** Place several by pressing several times.
+*   **The first opening waits for every set.** Until the last one has arrived, the drawer
+    says "Reading the asset sets..." and shows none, which takes most of a second when the
+    document imports none of the large sets.
 
 ## What was measured
 
@@ -178,6 +194,7 @@ the golden file ([the note](../../verification/2026-12-12-the-asset-drawer.md)).
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | The drawer shows the icons of the three clouds and the logos in color, each in its owner's colors, and its first opening takes about 865 ms ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The drawer shows `lonely-chart/logos`, a logo as a trademark of its owner, and its first opening takes about 400 ms ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The drawer fetches the sets the first time it opens, and names a set that did not arrive ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The drawer shows the 3,537 badges of `lonely-chart/badges`, and the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

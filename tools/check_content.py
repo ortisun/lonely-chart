@@ -64,16 +64,22 @@ LARGEST = 16 * 1024
 # The folders whose drawings are trademarks of their owners, outside the project's licenses
 # (decision record 44): the set's license is this one, every entry is a mark and records the
 # license its source gives, if any, and a logo may be as large as its owner draws it.
-TRADEMARK_SETS = ("logos",)
+TRADEMARK_SETS = ("logos", "aws", "azure", "gcp", "brands")
 TRADEMARK_LICENSE = "LicenseRef-Trademark"
 TRADEMARK_LARGEST = 64 * 1024
 SPDX = re.compile(r"^[A-Za-z0-9.+-]+$")
+# A set of trademarks whose manifest says `colors: kept` keeps the colors its owners draw in,
+# written in its files (decision record 46): a fill or a stroke is then `#` and six hexadecimal
+# digits, and a shape may give its opacities.
+KEPT_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+KEPT_ATTRIBUTES = {"fill-opacity", "stroke-opacity"}
+KEPT_LARGEST = 128 * 1024
 SUFFIXES = (".svg",)
 
 SET_KEYS = ("set", "version", "license", "assets")
 # A set may say what kind of asset it holds: drawings, the default, or badges, each a product's
 # name on its color, with no file (decision record 41).
-OPTIONAL_SET_KEYS = ("kind",)
+OPTIONAL_SET_KEYS = ("kind", "colors")
 KINDS = ("drawings", "badges")
 BADGE_KEYS = ("id", "title", "color", "tags")
 ASSET_KEYS = ("id", "file", "title", "tags", "sha256", "license", "source", "author",
@@ -119,8 +125,11 @@ def load(path: Path, problems: list[str], where: str) -> object:
     return manifest
 
 
-def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGEST) -> None:
-    """Refuse an SVG that runs code, reaches outside, hard-codes a color or is too large."""
+def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGEST,
+              kept: bool = False) -> None:
+    """Refuse an SVG that runs code, reaches outside, hard-codes a color or is too large.
+
+    A drawing of a set that keeps its colors (``kept``) writes its colors as ``#RRGGBB``."""
     data = path.read_bytes()
     if len(data) > largest:
         problems.append(
@@ -151,8 +160,16 @@ def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGES
             )
             continue
         for attribute, value in element.attrib.items():
+            if kept and attribute in KEPT_ATTRIBUTES:
+                continue
             if attribute not in ATTRIBUTES:
                 problems.append(f"{where}: the attribute `{attribute}` of `{name}` is not allowed.")
+            elif kept and attribute in ("fill", "stroke"):
+                if value != "none" and not KEPT_COLOR.match(value):
+                    problems.append(
+                        f"{where}: `{attribute}` is `{value}`; a drawing that keeps its colors "
+                        "writes `#` and six hexadecimal digits, or `none` (decision record 46)."
+                    )
             elif attribute in ("fill", "stroke") and value not in COLORS:
                 problems.append(
                     f"{where}: `{attribute}` is `{value}`; an asset takes its color from the "
@@ -242,7 +259,7 @@ def check_badge(item: object, where: str, problems: list[str], xml: bool = False
 
 
 def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
-                where: str, problems: list[str], xml: bool = False) -> str | None:
+                where: str, problems: list[str], xml: bool = False, kept: bool = False) -> str | None:
     """Check one entry and its file. Returns the id, or None when the entry has none.
 
     An entry of a set of trademarks (``TRADEMARK_SETS``) records the license its source gives,
@@ -322,7 +339,8 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
                 f"{label}: the sha256 of `{file_name}` is {found}, not the one written. Write "
                 "the new sum if the change is meant."
             )
-        check_svg(path, f"{folder.name}/{file_name}", problems, TRADEMARK_LARGEST if trademarks else LARGEST)
+        largest = KEPT_LARGEST if kept else TRADEMARK_LARGEST if trademarks else LARGEST
+        check_svg(path, f"{folder.name}/{file_name}", problems, largest, kept)
     return name if isinstance(name, str) else None
 
 
@@ -350,6 +368,16 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
             )
     kind = manifest.get("kind", "drawings")
     trademarks = folder.name in TRADEMARK_SETS
+    kept = manifest.get("colors") == "kept"
+    if "colors" in manifest and not kept:
+        problems.append(f"{where}: `colors` is `{manifest['colors']}`; the one value is `kept`.")
+    elif kept and not trademarks:
+        problems.append(
+            f"{where}: only the folders {words(TRADEMARK_SETS)} keep the colors written in their "
+            "files, as the trademarks of their owners (decision record 46); a set here takes its "
+            "color from the theme."
+        )
+        kept = False
     if xml and kind == "logos" and not trademarks:
         problems.append(
             f"{where}: only the folders {words(TRADEMARK_SETS)} hold `<logo>`, the trademarks of "
@@ -398,7 +426,7 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
         if kind == "badges":
             name = check_badge(item, where, problems, xml)
         else:
-            name = check_asset(item, folder, allowed, set_license, where, problems, xml)
+            name = check_asset(item, folder, allowed, set_license, where, problems, xml, kept)
         if name in seen:
             problems.append(f"{where}: the id `{name}` is used by two assets.")
         if name is not None:

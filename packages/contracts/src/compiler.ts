@@ -580,9 +580,33 @@ export interface OfferedPath {
    */
   d: string;
   /**
+   * True when it is filled by the rule `evenodd`.
+   */
+  even_odd: boolean | null;
+  /**
+   * The color it is filled with, in a drawing that keeps its colors (decision record 46).
+   */
+  fill: string | null;
+  /**
+   * The opacity of its fill, when less than 1.
+   */
+  fill_opacity: number | null;
+  /**
    * True when the path is filled with the color of the drawing.
    */
   filled: boolean;
+  /**
+   * The color it is stroked with, in a drawing that keeps its colors.
+   */
+  stroke: string | null;
+  /**
+   * The opacity of its stroke, when less than 1.
+   */
+  stroke_opacity: number | null;
+  /**
+   * The width of its stroke in the units of the `viewBox`, in a drawing that keeps its colors.
+   */
+  stroke_width: number | null;
   /**
    * True when the path is stroked with the color of the drawing.
    */

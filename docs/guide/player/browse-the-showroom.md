@@ -168,7 +168,7 @@ pnpm showroom
 ```
 
 ```text
-Wrote showroom.html: 11.1 MiB. Open it in a browser.
+Wrote showroom.html: 33.8 MiB. Open it in a browser.
 ```
 
 `showroom.html` is at the root of the repository. Open it with a double click: it holds
@@ -269,9 +269,12 @@ a visible scope leave the showroom as it was.
 
 *   The golden presentations are compiled when the page is served or the file written, so
     both need cargo at that moment.
-*   The offline file is about 11 MiB, most of it MathJax and its fonts, and shows the
-    product as it was when it was written. On an Apple M3 Max in Chrome it paints in under
-    0.2 seconds ([the note](../../verification/2026-12-11-the-offline-showroom.md)).
+*   The offline file is about 34 MiB, most of it the 12,188 drawings of the asset sets with
+    MathJax and its fonts, and shows the product as it was when it was written. The logos and
+    the icons in color are images loaded as they come into view: with them loaded at once,
+    Chrome took 117 seconds to finish loading the file on an Apple M3 Max; loaded as they
+    come into view, it takes 2.2 seconds, and the page is ready to read after 1.3
+    ([the note](../../verification/2026-12-13-the-icons-of-the-clouds.md)).
 *   Recording a heavy tile still holds the page for a moment: the slowest, the solids of the
     gallery, takes about 0.15 seconds, and MathJax about 0.25 seconds to start, once.
 *   A still is drawn once; on a narrow screen, the small text of a still is hard to read.
@@ -296,6 +299,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The section Assets shows `aws`, `azure`, `gcp` and `brands`, each drawing in its owner's colors and on a plate only where none of its colors shows on the canvas; the logos load as they come into view, and the file grows to 33.8 MiB ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The section Assets shows the 3,477 logos of `lonely-chart/logos`, each in its brand color and captioned "A trademark of its owner", and the file grows to 20.1 MiB ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |
 | 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
