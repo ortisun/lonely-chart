@@ -47,7 +47,7 @@ describe("Add a box", () => {
     const { text, diagnostics, plan } = applied(BLANK, made.operations);
     expect(diagnostics).toEqual([]);
     expect(text).toContain('<entities>\n      <entity id="box" title="Box"/>\n    </entities>');
-    expect(text).toContain('<appearance entity="box" shape="rectangle" at="800, 440" size="320, 200" text="Box"/>');
+    expect(text).toContain('<appearance entity="box" shape="rectangle" at="800, 440" size="320, 200"/>');
     expect(text).toContain('<actions>\n            <reveal target="box"/>');
     expect(plan.views[0]?.appearances).toHaveLength(1);
   });

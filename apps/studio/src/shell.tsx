@@ -352,9 +352,16 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
-        {/* A box needs a canvas to go to, so Add a box is offered only once a scene is on screen. */}
+        {/* A box needs a canvas to go to, so Add a box is offered only once a scene is on screen.
+            The canvas then takes the focus, so Enter and A do what the status line says. */}
         {showsDocument && onAddBox && place ? (
-          <Button variant="secondary" onPress={onAddBox}>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              onAddBox();
+              canvas.current?.focus();
+            }}
+          >
             Add a box
           </Button>
         ) : null}

@@ -321,9 +321,14 @@ fn xmllint() -> bool {
     found
 }
 
-/// What `xmllint` says of `text` against the XSD this module writes.
+/// What `xmllint` says of `text` against the XSD this module writes. Each call writes the XSD
+/// into a folder of its own: the tests run on several threads, and an XSD written again over
+/// one that `xmllint` is reading leaves it a file cut short.
 fn xsd_accepts(text: &str, label: &str) -> Result<(), String> {
-    let folder: PathBuf = std::env::temp_dir().join(format!("lcl-manifest-{}", std::process::id()));
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let folder: PathBuf =
+        std::env::temp_dir().join(format!("lcl-manifest-{}-{call}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let schema = folder.join(SCHEMA_FILE);
     std::fs::write(&schema, xsd()).unwrap();
@@ -335,6 +340,7 @@ fn xsd_accepts(text: &str, label: &str) -> Result<(), String> {
         .arg(&file)
         .output()
         .expect("xmllint runs");
+    let _ = std::fs::remove_dir_all(&folder);
     if output.status.success() {
         Ok(())
     } else {

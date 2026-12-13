@@ -137,6 +137,7 @@ enters it when the tool is run.
 *   **Decided.** [0042: Asset sets reach the browser as bundles loaded on demand](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)
 *   **Decided.** [0043: Every file of LCL is written in XML and checked by a generated XSD](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)
 *   **Decided.** [0044: The logos of products are held as trademarks, outside the project's licenses](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)
+*   **Measured.** [A bundle opened in the studio](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)
 *   **Measured.** [Add a box and add a scene](../verification/2026-12-12-add-a-box-and-a-scene.md)
 *   **Measured.** [Adding a choice](../verification/2026-12-12-adding-a-choice.md)
 *   **Measured.** [Adding an action](../verification/2026-12-12-adding-an-action.md)
@@ -173,6 +174,7 @@ enters it when the tool is run.
 *   **Measured.** [The compiler's module across platforms: the same sources give 838,922 bytes on an Apple laptop and 839,679 on Linux, and arm64 and x86-64 Linux differ too, so the studio's check compares the fingerprint of the sources](../verification/2026-12-12-the-module-across-platforms.md)
 *   **Measured.** [The moments of a scene](../verification/2026-12-12-the-moments-of-a-scene.md)
 *   **Measured.** [The move on the canvas](../verification/2026-12-12-the-move-on-the-canvas.md)
+*   **Measured.** [The same story twice](../verification/2026-12-12-the-same-story-twice.md)
 *   **Measured.** [The sandbox of explore](../verification/2026-12-12-the-sandbox-of-explore.md)
 *   **Measured.** [The selection in the studio](../verification/2026-12-12-the-selection-in-the-studio.md)
 *   **Measured.** [The session of the compiler in WebAssembly](../verification/2026-12-12-the-session-of-the-compiler-in-webassembly.md)
@@ -184,6 +186,7 @@ enters it when the tool is run.
 *   **Measured.** [The tests that failed at random](../verification/2026-12-12-the-tests-that-failed-at-random.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
+*   **Measured.** [Two hundred bindings a frame](../verification/2026-12-12-two-hundred-bindings-a-frame.md)
 
 ## 2026-12-13
 

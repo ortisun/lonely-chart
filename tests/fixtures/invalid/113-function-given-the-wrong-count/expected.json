@@ -1,0 +1,21 @@
+{
+  "summary": "A function is given the number of values it takes, and the message writes the call in full.",
+  "diagnostics": [
+    {
+      "code": "LCL-V020",
+      "message": "`clamp` takes 3 values, and is given 2. Write it as `clamp(value, lowest, highest)`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 21,
+          "line": 12
+        },
+        "start": {
+          "column": 16,
+          "line": 12
+        },
+        "text": "clamp"
+      }
+    }
+  ]
+}

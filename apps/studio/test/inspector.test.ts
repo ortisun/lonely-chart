@@ -8,7 +8,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Operation, Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type InspectorField, fieldOperations, fieldsOf, inheritedOf, inspectedParts, itemLabel, itemOperations, shortcutsOf, startingText, wordsOf } from "../src/inspector.ts";
+import { type InspectorField, fieldOperations, fieldsOf, followedPlace, followedSelection, inheritedOf, inspectedParts, itemLabel, itemOperations, shortcutsOf, startingText, wordsOf } from "../src/inspector.ts";
 import { momentsOf } from "../src/moments.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -380,5 +380,32 @@ describe("a key that holds parts, in a document of XML", () => {
     expect(result).toContain("      - {entity: db, at: [700, 200]}\n");
     const moved = written(LAID_OUT, itemOperations(appearances, 1, "up"));
     expect(moved).toContain("      - {entity: db}\n      - {entity: web, at: [300, 200]}\n");
+  });
+});
+
+describe("what follows a new name", () => {
+  const identifier = (written: boolean) => ({ kind: "identifier", written, value: written ? "box" : "" }) as InspectorField;
+
+  test("a rename keeps the selection on the thing renamed, in every selected path", () => {
+    const rename: Operation[] = [{ op: "rename", from: "box", to: "kettle" }];
+    expect(followedSelection(["views/canvas/appearances/box", "views/canvas/appearances/cup"], "model/entities/box", identifier(true), rename)).toEqual(["views/canvas/appearances/kettle", "views/canvas/appearances/cup"]);
+  });
+
+  test("an identifier written for the first time renames the part edited, which a view then names it by", () => {
+    const set: Operation[] = [{ op: "set", path: "views/canvas/appearances/box/id", value: { source: "big-box" } }];
+    expect(followedSelection(["views/canvas/appearances/box"], "views/canvas/appearances/box", identifier(false), set)).toEqual(["views/canvas/appearances/big-box"]);
+  });
+
+  test("an edit that names nothing leaves the selection as it is", () => {
+    const set: Operation[] = [{ op: "set", path: "model/entities/box/title", value: { text: "Kettle" } }];
+    expect(followedSelection(["views/canvas/appearances/box"], "model/entities/box", { kind: "text", written: true, value: "Box" } as InspectorField, set)).toBeUndefined();
+  });
+
+  test("a rename of the scene on screen, or of its story, keeps the canvas on it", () => {
+    const place = { story: "main", scene: "scene-2" };
+    expect(followedPlace(place, [{ op: "rename", from: "scene-2", to: "brew" }])).toEqual({ story: "main", scene: "brew" });
+    expect(followedPlace(place, [{ op: "rename", from: "main", to: "tea" }])).toEqual({ story: "tea", scene: "scene-2" });
+    expect(followedPlace(place, [{ op: "rename", from: "kettle", to: "pot" }])).toBe(place);
+    expect(followedPlace(null, [{ op: "rename", from: "scene-2", to: "brew" }])).toBeNull();
   });
 });

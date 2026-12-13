@@ -236,7 +236,9 @@ pub(crate) fn check_with(
     resolver.collect(&tree.root);
     resolver.references(&tree.root);
     resolver.paths(&tree.root, package);
-    resolver.diagnostics
+    let mut diagnostics = resolver.diagnostics;
+    diagnostics.extend(crate::expression::resolve(tree));
+    diagnostics
 }
 
 /// Every place an identifier is written: where it is declared, each reference to it, and

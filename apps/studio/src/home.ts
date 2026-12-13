@@ -1,9 +1,10 @@
 // What the home page reads and writes through `lonely-chart serve`: the list of the documents
 // of the folder, the most recently changed first, and a new document made from a template
 // (design 10, build step 11). A new document is written only where no file is: `serve` refuses
-// a name that is taken, and the home page then tries the next one.
+// a name that is taken, and the home page then tries the next one. A bundle, `.lcpkg`, comes in
+// as a new folder that `serve` makes, with a report of what came in (design 2, contract 1).
 import { documentAddress, encodePath } from "./address.ts";
-import { nextFileName } from "./templates.ts";
+import { nameOf, nextFileName } from "./templates.ts";
 
 /** A document of the list. */
 export interface Listed {
@@ -94,6 +95,70 @@ export async function createDocument(fetcher: typeof fetch, root: string, path: 
     wanted = nextFileName(wanted);
   }
   return { kind: "failed", message: `Every name from ${path} on is taken. Choose another title.` };
+}
+
+/** A refusal or a warning about a bundle, as `serve` reports it. */
+export interface BundleProblem {
+  /** The stable code, such as `LCL-R024`, or null for a bundle the home page cannot use. */
+  readonly code: string | null;
+  readonly severity: "error" | "warning";
+  /** The entry of the archive it is about, or null for the whole bundle. */
+  readonly entry: string | null;
+  readonly message: string;
+}
+
+/** What importing a bundle gave: the report of what came in, or why nothing did. */
+export type Imported =
+  | {
+      readonly kind: "imported";
+      /** The new folder of the served folder that holds the story. */
+      readonly folder: string;
+      /** The document to open. */
+      readonly path: string;
+      /** Every file written, the document included, by its path in the folder. */
+      readonly files: readonly string[];
+      /** The title of the document, or null when it does not compile here. */
+      readonly title: string | null;
+      /** Its count of errors as this version of the compiler reads it. */
+      readonly errors: number;
+      readonly warnings: readonly BundleProblem[];
+      /** The program that wrote the bundle, such as `lonely-chart 0.1.0`. */
+      readonly writtenBy: string;
+    }
+  | { readonly kind: "refused"; readonly refusals: readonly BundleProblem[] }
+  | { readonly kind: "failed"; readonly message: string };
+
+/** The largest bundle the studio imports, in bytes: the limit of a body of `serve`. */
+export const IMPORT_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Import a bundle into a new folder of the served folder, named after the file: `serve`
+ * checks it whole before it writes a byte, and never writes into a folder that exists.
+ *
+ * @example
+ * await importBundle(fetch, "/abc/", file); // file is payments.lcpkg
+ * // { kind: "imported", folder: "payments", path: "payments/document.lcl", files: ["document.lcl"], title: "Payments", errors: 0, warnings: [], writtenBy: "lonely-chart 0.0.0" }
+ */
+export async function importBundle(fetcher: typeof fetch, root: string, file: Pick<File, "name" | "size" | "arrayBuffer">): Promise<Imported> {
+  if (file.size > IMPORT_MAX_BYTES) {
+    return { kind: "failed", message: `${file.name} has more than 8 MiB, the most the studio imports. Unpack it with lonely-chart unpack.` };
+  }
+  const name = nameOf(file.name.replace(/\.lcpkg$/i, ""));
+  let response: Response;
+  try {
+    response = await fetcher(`${root}api/bundles/?name=${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "X-Lonely-Chart": "1", "Content-Type": "application/zip" },
+      body: await file.arrayBuffer(),
+      cache: "no-store",
+    });
+  } catch {
+    return { kind: "failed", message: "The studio cannot reach lonely-chart serve, so nothing was imported. Start it again, then open the bundle again." };
+  }
+  if (response.status === 201) return { kind: "imported", ...((await response.json()) as Omit<Extract<Imported, { kind: "imported" }>, "kind">) };
+  if (response.status === 422) return { kind: "refused", refusals: ((await response.json()) as { refusals: BundleProblem[] }).refusals };
+  const said = (await response.text()).trim();
+  return { kind: "failed", message: said || `lonely-chart serve answered ${response.status}, so nothing was imported.` };
 }
 
 /** The address of the home page. */

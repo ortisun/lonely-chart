@@ -14,6 +14,7 @@
 //! [`written`] after [`source`] gives the text typed, in its canonical form.
 
 use crate::convert::yaml::inline;
+use crate::format::scalar_text;
 use crate::schema::definition::Type;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, Scalar, ScalarStyle, Syntax};
@@ -121,7 +122,9 @@ fn yaml_from_column_zero(text: &str) -> String {
 /// the field's attribute splits it, so `560, 270` is `[560, 270]`, `application message` is
 /// `[application, message]` and `#1f6feb` is `"#1f6feb"`; and the element of a field that
 /// holds parts read as the reader of a document reads it, so `<choices><choice label="Again"
-/// scene="one"/></choices>` is `[{label: Again, scene: one}]`.
+/// scene="one"/></choices>` is `[{label: Again, scene: one}]`. A value of one text is written
+/// as it reads inside `{ }`, where the YAML of the document may hold it, so an expression
+/// such as `=if(h < 5, 1, 0)` is quoted for its commas.
 ///
 /// The element of a field that holds parts is named by the field, except the actions of
 /// `together` and `then`, which their own element holds: `element` is the name it takes.
@@ -148,7 +151,10 @@ pub(crate) fn source(
             crate::xml::read::field(text.trim(), element, held)?
         }
     };
-    Ok(inline(&node))
+    Ok(match &node.kind {
+        NodeKind::Scalar(scalar) => scalar_text(&scalar.value, true),
+        _ => inline(&node),
+    })
 }
 
 /// What a value typed in the spelling `syntax` for one new item of the list `name` is as LCL
@@ -295,6 +301,14 @@ mod tests {
         ("easing", Type::Choice(EASINGS), "ease-in", "ease-in"),
         ("loop", Type::Boolean, "true", "true"),
         ("value", Type::Expression, "=h * 100", "=h * 100"),
+        (
+            "value",
+            Type::Expression,
+            "\"=if(h < 0.5, 1, 0)\"",
+            "=if(h < 0.5, 1, 0)",
+        ),
+        ("to", Type::NumberOrExpression, "=h / 4", "=h / 4"),
+        ("to", Type::NumberOrExpression, "0.05", "0.05"),
         ("title", Type::Text, "\"A: B\"", "A: B"),
     ];
 
