@@ -886,6 +886,36 @@ mod tests {
     }
 
     #[test]
+    fn a_bundle_of_xml_comes_in_under_the_name_of_its_spelling() {
+        let folder = import_folder("xml");
+        let session = Session::new(folder.clone(), String::new(), 4747);
+        let document = format!(
+            "<lcl xmlns=\"{}\" version=\"1.0\"><document id=\"order\" title=\"How an order is paid\"/></lcl>\n",
+            lcl::xml::NAMESPACE
+        );
+        let bundle = lcl_package::write(
+            &document,
+            &std::collections::BTreeMap::new(),
+            "lonely-chart 0.0.0",
+        )
+        .unwrap();
+        let reply = import(
+            &session,
+            &importing("/t/api/bundles/?name=order.lcpkg", &bundle),
+        );
+        assert_eq!(reply.status, 201);
+        let report = answered(&reply);
+        assert_eq!(report["path"], "order/document.lcl.xml");
+        assert_eq!(report["files"], serde_json::json!(["document.lcl.xml"]));
+        assert_eq!(report["title"], "How an order is paid");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("order/document.lcl.xml")).unwrap(),
+            document
+        );
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
     fn a_refused_bundle_writes_nothing_and_says_why() {
         let folder = import_folder("refused");
         let session = Session::new(folder.clone(), String::new(), 4747);
