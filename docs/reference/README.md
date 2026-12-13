@@ -28,6 +28,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The catalog of the clouds' icons](cloud-catalog.md) | Each of the 3,708 drawings of `lonely-chart/aws`, `azure`, `gcp` and `brands`, the clouds' icons and the logos in color, which keep their owners' colors, and what the import changed in them |
 | [The diagram gallery](diagram-gallery.md) | The files of a reference of `libraries/diagrams/`, the keys of its fidelity report, and each appearance of the three references |
 | [The inventory](inventory.md) | Every key of the inventory `discover` writes beside a document, every kind of file and every reason a file was not read |
+| [The facts](facts.md) | Every key of the facts `discover --facts` writes, what each analyzer reads, and what never enters a fact |
 | [The XML spelling and its XSD](xml.md) | How a document is written in XML, the mapping of every field, the XSD, what it does not check, the safe reader and the checks |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by pass, with its meaning, its reason, an example and the fix |
 | [Glossary](glossary.md) | The words of lonely-chart, each with one meaning, in alphabetical order |

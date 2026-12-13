@@ -543,3 +543,21 @@ from a comment; nothing is kept without the person's acceptance.
     found anything to write is refused with its coverage, rather than given an empty
     document the compiler refuses. The sweep of 100,001 files took 3.4 to 4.1 seconds
     ([the note](../../verification/2026-12-13-the-sweep-of-a-large-repository.md)).
+*   **Build step 3, the analyzers and the facts.** The trait of Contract 3 is in
+    `crates/lcl-discover/src/analyzers/`, with four analyzers compiled in: `typescript`,
+    `openapi`, `manifests` and `markdown`; `pom.xml` waits for the analyzer of Java. A fact
+    carries its `place`, a path and its lines, rather than a record of evidence: the record
+    is made when a document cites the fact, so the facts do not repeat the form of a record
+    a thousand times. The name of a test is the one text people wrote that a fact keeps, in
+    `quoted`, as Decision 7 asks; every other literal enters a fact only when it has the form
+    of a name, a code or a path, so `quoted` holds nothing else today. A call names the
+    blocks that hold it, the `then` and `else` of an `if` and each case of a `switch`, so the
+    tracer knows which calls share a branch without the tree. The reaches of a store and of
+    a system outside are one form, `Reach`, in two lists. A test gives the `requests` it
+    makes with a literal method and path, and the tracer, not the analyzer, matches them to
+    entry points. `from` of a transition is found after the link, from the facts alone, so
+    it holds for every language. `.tsx` stays unread: the grammar of TypeScript does not
+    read it, and its grammar enters with the first golden presentation of a page. The
+    budget of nodes is 50,000,000 nodes in all
+    ([the facts](../../reference/facts.md),
+    [the note](../../verification/2026-12-13-the-facts-of-a-repository.md)).

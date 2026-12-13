@@ -199,6 +199,7 @@ enters it when the tool is run.
 *   **Decided.** [0046: The icons of the clouds and the logos in color keep their owners' colors](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)
 *   **Decided.** [0047: Drawings are read by readers in the compiler, and their tags open hooks](../architecture/decisions/0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md)
 *   **Measured.** [The asset manifests in XML](../verification/2026-12-13-asset-manifests-in-xml.md)
+*   **Measured.** [The facts of a repository](../verification/2026-12-13-the-facts-of-a-repository.md)
 *   **Measured.** [The language fixtures in XML](../verification/2026-12-13-the-fixtures-in-xml.md)
 *   **Measured.** [The icons of the clouds and the logos in color](../verification/2026-12-13-the-icons-of-the-clouds.md)
 *   **Measured.** [The inspector edits lists of parts](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)

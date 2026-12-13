@@ -31,14 +31,14 @@ lonely-chart discover examples/repositories/payment-platform --revision 076d833c
   "scope": null,
   "source": "index",
   "files": [
-    { "path": "README.md", "kind": "document", "read": null, "reason": "no-analyzer" },
+    { "path": "README.md", "kind": "document", "read": "markdown" },
     { "path": "openapi.json", "kind": "interface", "read": "openapi" },
-    { "path": "package.json", "kind": "manifest", "read": null, "reason": "no-analyzer" },
+    { "path": "package.json", "kind": "manifest", "read": "manifests" },
     { "path": "src/config.ts", "kind": "source", "language": "typescript", "lines": 19, "read": "typescript" }
   ],
   "unread_by_folder": [],
   "coverage": {
-    "files": { "read": 12, "total": 15 },
+    "files": { "read": 14, "total": 15 },
     "source_lines": { "read": 620, "total": 620 },
     "kinds": [ { "kind": "source", "files": { "read": 8, "total": 8 } } ],
     "languages": [ { "language": "typescript", "files": { "read": 11, "total": 11 }, "lines": { "read": 620, "total": 620 } } ]
@@ -46,7 +46,8 @@ lonely-chart discover examples/repositories/payment-platform --revision 076d833c
 }
 ```
 
-The lists are shortened here; the file lists all 15 files and every kind.
+The lists are shortened here; the file lists all 15 files and every kind. `tsconfig.json`,
+of the kind `configuration`, is the one file no analyzer reads.
 
 ## The keys
 
@@ -69,7 +70,7 @@ The lists are shortened here; the file lists all 15 files and every kind.
 | `kind` | string | One of [the kinds](#kinds) |
 | `language` | string, absent | The language of a file of source or tests, from the ending of its name, such as `typescript`, `python` or `go`; `typescript-declarations` for `.d.ts` |
 | `lines` | number, absent | The lines of a file of source or tests whose text was read |
-| `read` | string or null | The analyzer that read it: `typescript` or `openapi` |
+| `read` | string or null | The analyzer that read it: `typescript`, `openapi`, `manifests` or `markdown` ([the analyzers](facts.md#the-analyzers)) |
 | `reason` | string, absent | Why no analyzer read it: one of [the reasons](#reasons) |
 | `modified` | `true`, absent | The content on disk differs from the content the index of Git holds, so its lines are cited as they are on disk and may not hold at the revision |
 
@@ -121,7 +122,7 @@ the first rule that holds wins.
 | `generated` | A tool wrote it |
 | `vendored` | `.gitattributes` at the repository's folder marks it `linguist-vendored` or `linguist-generated` |
 | `too-large` | It is larger than 1 MiB |
-| `budget` | A budget was spent before it: 100,000 files listed, 64 MiB read, or 32 folders deep. Counted by folder, not listed |
+| `budget` | A budget was spent before it: 100,000 files listed, 64 MiB read, or 32 folders deep, counted by folder and not listed; or 50,000,000 nodes of syntax trees read by the analyzers, listed |
 | `outside-scope` | It is outside the folder `--scope` names. Counted by folder, not listed |
 | `ignored` | It is in a folder of tools that a sweep from the disk does not enter: `.git`, `node_modules`, `dist`, `build`, `coverage`, `out`, `target`, `__pycache__`, `.venv`. Counted by folder, not listed |
 | `link` | It is a symbolic link, never followed |
@@ -143,4 +144,5 @@ counted, that the files of a revision add up, and each reason.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `manifests` and `markdown` read the manifests and the documents, and the budget of nodes of the analyzers marks a file `budget` ([the facts](facts.md)). |
 | 2026-12-13 | First written, with the sweep of design 29. |
