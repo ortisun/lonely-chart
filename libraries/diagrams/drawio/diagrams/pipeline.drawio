@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net" agent="lonely-chart gallery" version="24.7.17">
+  <diagram name="Pipeline" id="pipeline">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject label="Developer" tags="developer" id="developer">
+          <mxCell style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="20" y="200" width="120" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Repository" tags="repository" id="repository">
+          <mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="200" y="200" width="140" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="ci" value="Continuous integration" style="swimlane;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="120" width="420" height="220" as="geometry" />
+        </mxCell>
+        <UserObject label="Build the image" tags="build" id="build">
+          <mxCell style="whiteSpace=wrap;html=1;" vertex="1" parent="ci">
+            <mxGeometry x="30" y="80" width="120" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Tests pass?" tags="tests" id="tests">
+          <mxCell style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="ci">
+            <mxGeometry x="230" y="65" width="150" height="90" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Image registry" tags="registry" id="registry">
+          <mxCell style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" vertex="1" parent="1">
+            <mxGeometry x="900" y="190" width="100" height="110" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cd" value="Delivery" style="swimlane;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="400" width="420" height="180" as="geometry" />
+        </mxCell>
+        <UserObject label="Staging" tags="staging" id="staging">
+          <mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="cd">
+            <mxGeometry x="0.07" y="0.45" width="140" height="60" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="Production" tags="production" id="production">
+          <mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="cd">
+            <mxGeometry x="250" y="80" width="140" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="rule" value="Only a green build&lt;br&gt;is shipped." style="shape=note;whiteSpace=wrap;html=1;size=14;" vertex="1" parent="1">
+          <mxGeometry x="900" y="30" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="version" value="Release 2.4" style="text;html=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="420" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="monitoring" value="" style="group" vertex="1" parent="1">
+          <mxGeometry x="900" y="420" width="200" height="160" as="geometry" />
+        </mxCell>
+        <UserObject label="Metrics" tags="metrics" id="metrics">
+          <mxCell style="whiteSpace=wrap;html=1;" vertex="1" parent="monitoring">
+            <mxGeometry x="0" y="0" width="200" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Logs" tags="logs" id="logs">
+          <mxCell style="whiteSpace=wrap;html=1;" vertex="1" parent="monitoring">
+            <mxGeometry x="0" y="100" width="200" height="60" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="push" value="push" style="html=1;" edge="1" parent="1" source="developer" target="repository">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="trigger" value="trigger" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="repository" target="build">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="check" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;" edge="1" parent="ci" source="build" target="tests">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="publish" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;endArrow=block;endFill=0;" edge="1" parent="1" source="tests" target="registry">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="publish-label" value="yes" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="publish">
+          <mxGeometry x="0" y="10" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="reject" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;dashed=1;endArrow=cross;" edge="1" parent="1" source="tests" target="developer">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="705" y="360" /><mxPoint x="80" y="360" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="deploy" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="registry" target="staging">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="380" /><mxPoint x="380" y="380" /><mxPoint x="380" y="511" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="promote" value="promote" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;" edge="1" parent="cd" source="staging" target="production">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="observe" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=1 4;startArrow=oval;startFill=1;endArrow=diamondThin;endFill=0;" edge="1" parent="1" source="production" target="metrics">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="record" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=dash;endArrow=diamond;endFill=1;" edge="1" parent="1" source="production" target="logs">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="correlate" value="" style="html=1;startArrow=oval;startFill=0;endArrow=oval;endFill=0;" edge="1" parent="monitoring" source="metrics" target="logs">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="remark" value="" style="html=1;dashed=1;endArrow=none;" edge="1" parent="1" source="rule" target="tests">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

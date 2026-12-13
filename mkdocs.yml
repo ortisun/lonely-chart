@@ -39,6 +39,7 @@ nav:
           - "Bind a value to a signal": guide/language/bind-a-value-to-a-signal.md
           - "Build a plan": guide/language/build-a-plan.md
           - "Draw a view from a Mermaid file": guide/language/draw-a-view-from-a-mermaid-file.md
+          - "Draw a view from a Draw.io file": guide/language/draw-a-view-from-a-drawio-file.md
           - "Move a story to another machine": guide/language/move-a-story-to-another-machine.md
           - "Compile in the browser": guide/language/compile-in-the-browser.md
       - Player:

@@ -125,9 +125,11 @@ export function storyFeatures(plan: Plan): string[] {
   const actions = new Set(steps.map((step) => step.action));
   const effects = new Set(steps.flatMap((step) => (step.action === "transition" ? [step.effect] : [])));
   return [
-    ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
+    // A drawing's parts are placed by its file, not laid out by the compiler.
+    ...(plan.views.some((view) => view.kind !== "drawio" && view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.route)) ? ["routed connectors"] : []),
     ...(plan.views.some((view) => view.kind === "mermaid") ? ["Mermaid views"] : []),
+    ...(plan.views.some((view) => view.kind === "drawio") ? ["Draw.io views"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.members)) ? ["groups"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => Object.values(appearance.properties).some(bindingIn))) ? ["bindings"] : []),
     ...ACTIONS.filter(([action]) => actions.has(action as never)).map(([, words]) => words),

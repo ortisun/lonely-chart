@@ -11,6 +11,7 @@
       <entity id="payments" title="Payments"/>
       <entity id="ledger" title="Ledger"/>
       <entity id="shopper" title="Shopper"/>
+      <entity id="auditor" title="Auditor"/>
     </entities>
     <relations>
       <relation id="records" from="payments" to="ledger"/>
@@ -28,9 +29,10 @@
         <appearance id="money" tag="money"/>
         <!-- Two cells of the file have the id `routes`. -->
         <appearance id="route" part="routes"/>
+        <appearance entity="shopper" part="shopper"/>
         <!-- An entity on a line, and a relation on a box. -->
-        <appearance entity="shopper" part="calls"/>
-        <appearance relation="pays" part="shopper"/>
+        <appearance entity="auditor" part="calls"/>
+        <appearance relation="pays" part="ledger-db"/>
         <!-- The same part twice. -->
         <appearance id="gateway-again" tag="gateway"/>
         <!-- A relation on a line whose ends are not its entities. -->

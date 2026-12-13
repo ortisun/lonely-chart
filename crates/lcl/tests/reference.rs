@@ -4,8 +4,9 @@
 //! that follows it. A page whose examples drift from the compiler fails this test. Each
 //! example is compiled as a document alone in an empty folder, so a path names no file,
 //! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
-//! the example names. A block written ```` ```yaml title="<path>" ```` before it is the one
-//! file of its folder, at that path, such as a library of the author's own. The example of
+//! the example names. A block written ```` ```yaml title="<path>" ```` or
+//! ```` ```xml title="<path>" ```` before it is the one file of its folder, at that path, such
+//! as a library of the author's own or a Draw.io file. The example of
 //! `LCL-R063` is compiled as the WebAssembly module compiles it before a page gives it a set:
 //! with the sets compiled in hidden.
 
@@ -156,7 +157,8 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             .map(|(_, _, text)| text.as_str());
         let one = before.and_then(|(_, before_language, text)| {
             let path = before_language
-                .strip_prefix("yaml title=\"")?
+                .strip_prefix("yaml title=\"")
+                .or_else(|| before_language.strip_prefix("xml title=\""))?
                 .strip_suffix('"')?;
             Some(One { path, text })
         });

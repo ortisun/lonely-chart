@@ -239,7 +239,11 @@ fn bind(
     let mut bound: HashMap<&str, Span> = HashMap::new();
     let mut entity_of: HashMap<&str, &str> = HashMap::new();
     let mut lines: Vec<(&str, &str, Span)> = Vec::new();
+    // An appearance that binds nothing leaves its box without its entity; a line that joins
+    // such a box is then not checked against its relation, which would only repeat the error.
+    let mut unbound = 0usize;
     for appearance in list(view, "appearances") {
+        unbound += 1;
         let part = appearance.get("part");
         let tag = appearance.get("tag");
         let entity = text(appearance, "entity").map(|(name, _)| name);
@@ -289,7 +293,12 @@ fn bind(
                 None => {
                     let mut diagnostic = Diagnostic::error("LCL-R088", node.span, String::new());
                     let mut message = format!("`{path}` has no part tagged `{written}`.");
-                    if let Some(near) = nearest(written, tags_in_order.iter().copied()) {
+                    if addresses.contains(&written) {
+                        let _ = write!(
+                            message,
+                            " Its part with the identifier `{written}` is named with `part`: write `part` in place of `tag`."
+                        );
+                    } else if let Some(near) = nearest(written, tags_in_order.iter().copied()) {
                         let _ = write!(message, " Write `{near}`.");
                         diagnostic = diagnostic.with_fix(near);
                         diagnostic.span = inside(&tree.source, node);
@@ -319,7 +328,12 @@ fn bind(
                 .iter()
                 .copied()
                 .filter(|a| crate::drawing::nameable(a));
-            if let Some(near) = nearest(written, nameable) {
+            if tagged.contains_key(written) {
+                let _ = write!(
+                    message,
+                    " `{written}` is a tag of the drawing, which is named with `tag`: write `tag` in place of `part`."
+                );
+            } else if let Some(near) = nearest(written, nameable) {
                 let _ = write!(message, " Write `{near}`.");
                 diagnostic = diagnostic.with_fix(near);
                 diagnostic.span = inside(&tree.source, node);
@@ -360,6 +374,7 @@ fn bind(
         if let Some(relation) = relation {
             lines.push((address, relation, node.span));
         }
+        unbound -= 1;
     }
     // A relation is drawn by a line whose two ends are bound to the boxes of its entities,
     // either way round.
@@ -378,6 +393,9 @@ fn bind(
             entity_of.get(joins[0].as_str()),
             entity_of.get(joins[1].as_str()),
         );
+        if unbound > 0 && (ends.0.is_none() || ends.1.is_none()) {
+            continue;
+        }
         let fits = match ends {
             (Some(&a), Some(&b)) => (a, b) == (from, to) || (a, b) == (to, from),
             _ => false,

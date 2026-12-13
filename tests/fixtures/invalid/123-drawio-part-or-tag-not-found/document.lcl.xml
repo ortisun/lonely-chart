@@ -25,6 +25,8 @@
         <appearance entity="payments" tag="billing"/>
         <!-- A part nothing is near. -->
         <appearance entity="shopper" part="customer"/>
+        <!-- A tag written with `part`. -->
+        <appearance id="store" part="ledger"/>
       </appearances>
     </drawio>
   </views>

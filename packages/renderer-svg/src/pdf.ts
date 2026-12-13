@@ -196,10 +196,16 @@ class Writer {
     let out = this.paint(element, `${line}\n`);
     const marker = element.getAttribute("marker-end");
     if (marker) out += this.arrow(element, marker, points);
+    // A tip at the start faces away from the line, as `orient="auto-start-reverse"` draws it.
+    const start = element.getAttribute("marker-start");
+    if (start) out += this.arrow(element, start, [...points].reverse());
     return out;
   }
 
-  /** The tip of a connector, as SVG draws a marker with `orient="auto"` at the last point. */
+  /**
+   * The tip of a connector, as SVG draws a marker with `orient="auto"` at the last point. A
+   * tip with a stroke, a hollow one, is filled and outlined.
+   */
   private arrow(element: Element, reference: string, points: readonly [number, number][]): string {
     const id = /^url\(#([\w-]+)\)$/.exec(reference)?.[1];
     const marker = id ? this.svg.querySelector(`marker[id="${id}"]`) : null;
@@ -216,8 +222,14 @@ class Writer {
     const refX = number(marker, "refX", 0);
     const refY = number(marker, "refY", 0);
     const fill = color(tip.getAttribute("fill") ?? "#000000");
+    const stroke = color(tip.getAttribute("stroke") ?? "none");
     const place = `${num(cos * scale)} ${num(sin * scale)} ${num(-sin * scale)} ${num(cos * scale)} ${num(x2)} ${num(y2)} cm 1 0 0 1 ${num(-refX)} ${num(-refY)} cm`;
-    return fill === null ? "" : `q\n${place}\n${fill} rg\n${pathData(tip.getAttribute("d") ?? "")}f\nQ\n`;
+    if (fill === null) return "";
+    if (stroke !== null) {
+      const width = number(tip, "stroke-width", 1);
+      return `q\n${place}\n${fill} rg\n${stroke} RG\n${num(width)} w\n${pathData(tip.getAttribute("d") ?? "")}B\nQ\n`;
+    }
+    return `q\n${place}\n${fill} rg\n${pathData(tip.getAttribute("d") ?? "")}f\nQ\n`;
   }
 
   private text(element: Element): string {

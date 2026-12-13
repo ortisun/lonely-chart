@@ -186,6 +186,32 @@ describe("the PDF export", () => {
     expect(file).toMatch(/ rg\n[^Q]*f\nQ/);
   });
 
+  test("draws a store, a dotted line and the tips at both ends of a line of a drawing", () => {
+    const nodes = [
+      box("ledger", "Ledger", { shape: "cylinder", x: 600, width: 200, height: 240 }),
+      box("records", "records", {
+        shape: "connector",
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        points: [
+          [200, 300],
+          [600, 300],
+        ],
+        line: "dotted",
+        head: "hollow-diamond",
+        tail: "circle",
+      }),
+    ];
+    const svg = exportSvg(frame(nodes), theme, { title: "Draw.io", description: "" });
+    const file = text(pdfFromSvg(svg, { title: "Draw.io", producer: "test" }));
+    // The store's curves, the hollow diamond filled and outlined (B), and the filled circle at the start (f).
+    expect(file).toMatch(/ c\n/);
+    expect(file).toMatch(/ RG\n[^Q]*B\nQ/);
+    expect(file.match(/ rg\n[^Q]*f\nQ/g)?.length).toBeGreaterThanOrEqual(1);
+  });
+
   test("is the same file each time", () => {
     const make = () => text(pdfFromSvg(exportSvg(osiFrame(), theme, words), { title: words.title, producer: "test" }));
     expect(make()).toBe(make());

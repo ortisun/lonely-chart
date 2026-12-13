@@ -232,6 +232,9 @@ interface Drawn {
   last: string;
 }
 
+/** A circle as four cubic curves, which the PDF export reads where it reads no arc. */
+const CIRCLE = "M 2 5 C 2 3.067 3.567 1.5 5.5 1.5 C 7.433 1.5 9 3.067 9 5 C 9 6.933 7.433 8.5 5.5 8.5 C 3.567 8.5 2 6.933 2 5 Z";
+
 /**
  * The tips of a connector, each a path so that every exporter reads it the same way: an arrow,
  * an open arrow for an asynchronous message, and a cross (design 23), and the ends a drawing
@@ -247,9 +250,9 @@ const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string; h
   { id: "lc-triangle", head: "triangle", d: "M 0 0 L 10 5 L 0 10 L 1 5 z", refX: "9" },
   { id: "lc-hollow-triangle", head: "hollow-triangle", d: "M 1 1 L 9 5 L 1 9 z", refX: "9", hollow: true },
   { id: "lc-diamond", head: "diamond", d: "M 0 5 L 5 1.5 L 10 5 L 5 8.5 z", refX: "10" },
-  { id: "lc-hollow-diamond", head: "hollow-diamond", d: "M 1 5 L 5 2 L 9 5 L 5 8 z", refX: "9" , hollow: true },
-  { id: "lc-circle", head: "circle", d: "M 2 5 A 3.5 3.5 0 1 0 9 5 A 3.5 3.5 0 1 0 2 5 z", refX: "9" },
-  { id: "lc-hollow-circle", head: "hollow-circle", d: "M 2 5 A 3.5 3.5 0 1 0 9 5 A 3.5 3.5 0 1 0 2 5 z", refX: "9", hollow: true },
+  { id: "lc-hollow-diamond", head: "hollow-diamond", d: "M 1 5 L 5 2 L 9 5 L 5 8 z", refX: "9", hollow: true },
+  { id: "lc-circle", head: "circle", d: CIRCLE, refX: "9" },
+  { id: "lc-hollow-circle", head: "hollow-circle", d: CIRCLE, refX: "9", hollow: true },
   { id: "lc-bar", head: "bar", d: "M 7 0 L 8.5 0 L 8.5 10 L 7 10 z", refX: "8" },
   { id: "lc-slash", head: "slash", d: "M 4 10 L 8.5 0 L 10 0.7 L 5.5 10.7 z", refX: "7" },
 ];
@@ -1170,17 +1173,26 @@ export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "
 /**
  * The outline of a cylinder, a store of a drawing, in a box of `width` by `height`: a body
  * whose top and bottom are halves of an ellipse, and the front half of its top drawn again,
- * so the lid reads as open toward the viewer.
+ * so the lid reads as seen from above. Each half of an ellipse is two cubic curves, which
+ * every exporter reads.
  *
  * @example
- * cylinderPath(120, 90); // "M 0 15 A 60 15 0 0 1 120 15 L 120 75 A 60 15 0 0 1 0 75 Z M 0 15 A 60 15 0 0 0 120 15"
+ * cylinderPath(120, 90);
+ * // "M 0 15 C 0 6.716 26.862 0 60 0 C 93.138 0 120 6.716 120 15 L 120 75 C 120 83.285 93.138 90 60 90
+ * //  C 26.862 90 0 83.285 0 75 Z M 0 15 C 0 23.285 26.862 30 60 30 C 93.138 30 120 23.285 120 15"
  */
 export function cylinderPath(width: number, height: number): string {
   const w = round(width);
   const h = round(height);
-  const rx = round(w / 2);
+  const rx = w / 2;
   const ry = round(Math.min(h / 6, w / 4));
-  return `M 0 ${ry} A ${rx} ${ry} 0 0 1 ${w} ${ry} L ${w} ${h - ry} A ${rx} ${ry} 0 0 1 0 ${h - ry} Z M 0 ${ry} A ${rx} ${ry} 0 0 0 ${w} ${ry}`;
+  // The share of a radius at which a cubic curve's handles draw a quarter of an ellipse.
+  const k = 0.5523;
+  const half = (y: number, down: number): string =>
+    `C 0 ${round(y - down * k * ry)} ${round(rx - k * rx)} ${round(y - down * ry)} ${round(rx)} ${round(y - down * ry)} ` +
+    `C ${round(rx + k * rx)} ${round(y - down * ry)} ${w} ${round(y - down * k * ry)} ${w} ${y}`;
+  const bottom = `C ${w} ${round(h - ry + k * ry)} ${round(rx + k * rx)} ${h} ${round(rx)} ${h} C ${round(rx - k * rx)} ${h} 0 ${round(h - ry + k * ry)} 0 ${h - ry}`;
+  return `M 0 ${ry} ${half(ry, 1)} L ${w} ${h - ry} ${bottom} Z M 0 ${ry} ${half(ry, -1)}`;
 }
 
 /** The height of a line of a label of several lines, as a share of its size. */

@@ -270,37 +270,13 @@ impl Reader<'_> {
                     (Some(diagram), _) => Some(*diagram),
                     (None, [diagram]) => Some(**diagram),
                     (None, []) => {
-                        // A name two pages share is told apart by the pages' ids.
-                        fn name_of(d: &Element) -> &str {
-                            attribute(d, "name").unwrap_or_default()
-                        }
-                        let names: Vec<String> = diagrams
-                            .iter()
-                            .map(|d| {
-                                let name = name_of(d);
-                                if diagrams
-                                    .iter()
-                                    .filter(|other| name_of(other) == name)
-                                    .count()
-                                    > 1
-                                {
-                                    format!(
-                                        "`{}` (id `{}`)",
-                                        quoted(name),
-                                        quoted(attribute(d, "id").unwrap_or_default())
-                                    )
-                                } else {
-                                    format!("`{}`", quoted(name))
-                                }
-                            })
-                            .collect();
                         self.find(
                             0,
                             None,
                             Problem::Unreadable(format!(
                                 "it has no page `{}`; its pages are {}",
                                 quoted(asked),
-                                crate::resolution::join(&names, "and")
+                                crate::resolution::join(&page_names(&diagrams), "and")
                             )),
                         );
                         return None;
@@ -1271,5 +1247,32 @@ fn decode(text: &str) -> String {
     out
 }
 
+/// The names of the pages of a file, each written as an author reads it; a name two pages
+/// share is told apart by the pages' ids, as `` `Flow` (id `flow-a`) ``.
+fn page_names(diagrams: &[&Element]) -> Vec<String> {
+    fn name_of(diagram: &Element) -> &str {
+        attribute(diagram, "name").unwrap_or_default()
+    }
+    diagrams
+        .iter()
+        .map(|diagram| {
+            let name = name_of(diagram);
+            if diagrams
+                .iter()
+                .filter(|other| name_of(other) == name)
+                .count()
+                > 1
+            {
+                format!(
+                    "`{}` (id `{}`)",
+                    quoted(name),
+                    quoted(attribute(diagram, "id").unwrap_or_default())
+                )
+            } else {
+                format!("`{}`", quoted(name))
+            }
+        })
+        .collect()
+}
 #[cfg(test)]
 mod tests;

@@ -8,11 +8,11 @@
       "message": "Line 28 of `drawings/checkout.drawio`: two cells have the `id` `routes`, so a document cannot name either.",
       "span": {
         "start": {
-          "line": 22,
+          "line": 23,
           "column": 35
         },
         "end": {
-          "line": 22,
+          "line": 23,
           "column": 59
         },
         "text": "drawings/checkout.drawio"
@@ -24,11 +24,11 @@
       "message": "The tag `money` marks 2 parts of `drawings/checkout.drawio`, `payments` and `ledger-db`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.",
       "span": {
         "start": {
-          "line": 28,
+          "line": 29,
           "column": 37
         },
         "end": {
-          "line": 28,
+          "line": 29,
           "column": 42
         },
         "text": "money"
@@ -40,11 +40,11 @@
       "message": "Two parts of `drawings/checkout.drawio` have the identifier `routes`, so it does not say which one this appearance draws. Give one of them another identifier in the drawing's tool, or a tag.",
       "span": {
         "start": {
-          "line": 30,
+          "line": 31,
           "column": 38
         },
         "end": {
-          "line": 30,
+          "line": 31,
           "column": 44
         },
         "text": "routes"
@@ -56,11 +56,11 @@
       "message": "An entity is drawn by a box, and `calls` is a line of `drawings/checkout.drawio`: name a box, or write `relation` in place of `entity`.",
       "span": {
         "start": {
-          "line": 32,
+          "line": 34,
           "column": 44
         },
         "end": {
-          "line": 32,
+          "line": 34,
           "column": 49
         },
         "text": "calls"
@@ -69,17 +69,17 @@
     {
       "code": "LCL-R089",
       "severity": "error",
-      "message": "A relation is drawn by a line, and `shopper` is a box of `drawings/checkout.drawio`: name a line that joins the boxes of its entities.",
+      "message": "A relation is drawn by a line, and `ledger-db` is a box of `drawings/checkout.drawio`: name a line that joins the boxes of its entities.",
       "span": {
         "start": {
-          "line": 33,
+          "line": 35,
           "column": 43
         },
         "end": {
-          "line": 33,
-          "column": 50
+          "line": 35,
+          "column": 52
         },
-        "text": "shopper"
+        "text": "ledger-db"
       }
     },
     {
@@ -88,11 +88,11 @@
       "message": "The part `gateway` of `drawings/checkout.drawio` is drawn by another appearance already: one part is drawn once.",
       "span": {
         "start": {
-          "line": 35,
+          "line": 37,
           "column": 45
         },
         "end": {
-          "line": 35,
+          "line": 37,
           "column": 52
         },
         "text": "gateway"
@@ -102,11 +102,11 @@
           "message": "It is drawn here first.",
           "span": {
             "start": {
-              "line": 24,
+              "line": 25,
               "column": 44
             },
             "end": {
-              "line": 24,
+              "line": 25,
               "column": 51
             },
             "text": "gateway"
@@ -117,14 +117,14 @@
     {
       "code": "LCL-R089",
       "severity": "error",
-      "message": "The line `calls` joins `shopper` (no entity) and `gateway` (the entity `gateway`), but the relation `records` goes from `payments` to `ledger`: bind the two boxes to `payments` and `ledger`, or draw another relation.",
+      "message": "The line `calls` joins `shopper` (the entity `shopper`) and `gateway` (the entity `gateway`), but the relation `records` goes from `payments` to `ledger`: bind the two boxes to `payments` and `ledger`, or draw another relation.",
       "span": {
         "start": {
-          "line": 37,
+          "line": 39,
           "column": 46
         },
         "end": {
-          "line": 37,
+          "line": 39,
           "column": 51
         },
         "text": "calls"
@@ -136,11 +136,11 @@
       "message": "This appearance names a part both by `part` and by `tag`: write one of them.",
       "span": {
         "start": {
-          "line": 39,
+          "line": 41,
           "column": 52
         },
         "end": {
-          "line": 39,
+          "line": 41,
           "column": 60
         },
         "text": "payments"
@@ -152,11 +152,11 @@
       "message": "This appearance names no part of `drawings/checkout.drawio`: give it `part`, the identifier of a part in the file, or `tag`, a tag written on a part in the drawing's tool.",
       "span": {
         "start": {
-          "line": 40,
+          "line": 42,
           "column": 9
         },
         "end": {
-          "line": 40,
+          "line": 42,
           "column": 35
         },
         "text": "<appearance id=\"neither\"/>"
@@ -168,11 +168,11 @@
       "message": "This appearance of `records` has no name, so no action can reach it: give it `entity`, `relation` or `id`.",
       "span": {
         "start": {
-          "line": 41,
+          "line": 43,
           "column": 9
         },
         "end": {
-          "line": 41,
+          "line": 43,
           "column": 37
         },
         "text": "<appearance part=\"records\"/>"

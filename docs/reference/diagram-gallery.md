@@ -3,7 +3,7 @@ title: "The diagram gallery"
 type: reference
 area: reference
 date: 2026-12-12
-summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the three references with the part it maps."
+summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the four references with the part it maps."
 ---
 
 # The diagram gallery
@@ -20,7 +20,7 @@ appearance of each reference with what it draws.
 | File | Required | What it holds |
 |---|---|---|
 | `document.lcl.xml` | Yes | The story, in XML, which `make xml` validates against the XSD of LCL: a model, the view in the notation, and two or three scenes. It compiles in its folder with no diagnostic at all, not even an info |
-| `diagrams/<name>.mmd` | For a Mermaid notation | The native file. Every file of `diagrams/` is the `source` of a view of the document |
+| `diagrams/<name>.mmd` or `diagrams/<name>.drawio` | For a notation of a foreign file | The native file, a Mermaid file or an uncompressed Draw.io file. Every file of `diagrams/` is the `source` of a view of the document |
 | `fidelity.json` | Yes | The fidelity report below, which `crates/lcl/tests/gallery.rs` compares with what the compiler gives |
 | `README.md` | Yes | What the reference shows, how to start from it, and what the notation leaves out |
 
@@ -35,8 +35,8 @@ of the document, an object with these keys.
 | Key | What it holds |
 |---|---|
 | `id` | The view's identifier |
-| `kind` | `mermaid` or `canvas` |
-| `source` | For a Mermaid view, the path of its file |
+| `kind` | `mermaid`, `drawio` or `canvas` |
+| `source` | For a Mermaid or a Draw.io view, the path of its file |
 | `appearances` | Each appearance of the view, in the order of the plan, as below |
 
 An appearance:
@@ -45,7 +45,7 @@ An appearance:
 |---|---|
 | `name` | Its name in the plan: its `id`, its entity or its relation; `~` and the address for a backdrop part |
 | `draws` | `entity <id>`, `relation <id>`, or `its own` for a part with a name of its own or a backdrop part |
-| `part` | For a Mermaid view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line` and `head` the reader read |
+| `part` | For a Mermaid or a Draw.io view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line`, `head`, `tail` and `tags` the reader read |
 | `laid out` | For a canvas laid out by the compiler, `box` or `connector` |
 
 Positions and routes are left out: they belong to automatic layout, whose own tests check
@@ -83,6 +83,47 @@ left to right with `layout: right`, in three scenes. No foreign file.
 | `enqueues` | relation enqueues | connector |
 | `takes` | relation takes | connector |
 | `writes` | relation writes | connector |
+
+### `drawio`
+
+A delivery pipeline, from `diagrams/pipeline.drawio`, a Draw.io file of one page: seven
+entities and five relations bound to its cells, most by a tag written in Draw.io and the lines
+by the ids of their cells, eleven parts in the backdrop, in three scenes. It uses every shape
+the reader draws (ellipse, rounded box, rectangle, diamond, store, note, text and two lanes),
+a group, a box placed at fractions of its lane, orthogonal lines through points and from fixed
+sides, labels of a line of its own and of a label cell, and the lines and ends Draw.io gives:
+solid, dashed, dotted and thick; an arrow, a triangle filled and hollow, an open arrow, a cross,
+a diamond filled and hollow, a circle filled and hollow, and a bar. A line's start is written
+after "from"; a label's line break is written ` / `.
+
+#### View `pipeline`
+
+| Appearance | Draws | Part | Address | Shape or line | Tags | Text |
+|---|---|---|---|---|---|---|
+| `developer` | entity developer | node | `developer` | ellipse | `developer` | Developer |
+| `repository` | entity repository | node | `repository` | rounded | `repository` | Repository |
+| `~ci` | its own | node (backdrop) | `ci` | frame |  | Continuous integration |
+| `build` | entity build | node | `build` | rectangle | `build` | Build the image |
+| `tests` | its own | node | `tests` | diamond | `tests` | Tests pass? |
+| `registry` | entity registry | node | `registry` | cylinder | `registry` | Image registry |
+| `~cd` | its own | node (backdrop) | `cd` | frame |  | Delivery |
+| `staging` | entity staging | node | `staging` | rounded | `staging` | Staging |
+| `production` | entity production | node | `production` | rounded | `production` | Production |
+| `~rule` | its own | node (backdrop) | `rule` | note |  | Only a green build / is shipped. |
+| `~version` | its own | node (backdrop) | `version` | text |  | Release 2.4 |
+| `metrics` | entity metrics | node | `metrics` | rectangle | `metrics` | Metrics |
+| `~logs` | its own | node (backdrop) | `logs` | rectangle | `logs` | Logs |
+| `pushes` | relation pushes | edge | `push` | solid arrow |  | push |
+| `triggers` | relation triggers | edge | `trigger` | solid triangle |  | trigger |
+| `~check` | its own | edge (backdrop) | `check` | solid open |  |  |
+| `published` | its own | edge | `publish` | solid hollow-triangle |  | yes |
+| `rejected` | its own | edge | `reject` | dashed cross |  | no |
+| `deploys` | relation deploys | edge | `deploy` | solid arrow |  |  |
+| `promotes` | relation promotes | edge | `promote` | thick arrow |  | promote |
+| `observes` | relation observes | edge | `observe` | dotted hollow-diamond from circle |  |  |
+| `~record` | its own | edge (backdrop) | `record` | solid diamond from bar |  |  |
+| `~correlate` | its own | edge (backdrop) | `correlate` | solid hollow-circle from hollow-circle |  |  |
+| `~remark` | its own | edge (backdrop) | `remark` | dashed none |  |  |
 
 ### `flowchart`
 
@@ -148,5 +189,6 @@ to oneself and a note, and addresses messages between the same two with `#n`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The reference `drawio`, a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); the report records the `tail` and the `tags` of a part. |
 | 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `block-diagram`, `flowchart` and `sequence`. |

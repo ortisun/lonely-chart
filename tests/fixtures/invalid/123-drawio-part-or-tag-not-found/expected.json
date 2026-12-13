@@ -1,5 +1,5 @@
 {
-  "summary": "Appearances of a Draw.io view that name a part or a tag the drawing does not have: two misspelled, which the compiler fixes, and two the message explains",
+  "summary": "Appearances of a Draw.io view that name a part or a tag the drawing does not have: two misspelled, which the compiler fixes, two the message explains, and a tag written as a part",
   "xsd": "accepts",
   "diagnostics": [
     {
@@ -70,6 +70,22 @@
           "column": 52
         },
         "text": "customer"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part `ledger`. `ledger` is a tag of the drawing, which is named with `tag`: write `tag` in place of `part`.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 38
+        },
+        "end": {
+          "line": 29,
+          "column": 44
+        },
+        "text": "ledger"
       }
     }
   ]
