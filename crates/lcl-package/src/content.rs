@@ -99,6 +99,8 @@ pub enum Kind {
     Mermaid,
     /// A Draw.io drawing, `.drawio`, saved uncompressed (design 30).
     Drawio,
+    /// An Excalidraw drawing, `.excalidraw` (design 30).
+    Excalidraw,
     /// An SVG image, `.svg`.
     Svg,
     /// A PNG image, `.png`.
@@ -144,6 +146,7 @@ impl Kind {
         match path.rsplit_once('.').map(|(_, end)| end) {
             Some("mmd") => Some(Self::Mermaid),
             Some("drawio") => Some(Self::Drawio),
+            Some("excalidraw") => Some(Self::Excalidraw),
             Some("svg") => Some(Self::Svg),
             Some("png") => Some(Self::Png),
             _ => None,
@@ -158,7 +161,7 @@ impl Kind {
             Self::Library => lcl::library::MAX_BYTES,
             Self::Manifest | Self::Mermaid | Self::Svg => 1024 * 1024,
             Self::Drawio => 8 * 1024 * 1024,
-            Self::Png => 16 * 1024 * 1024,
+            Self::Excalidraw | Self::Png => 16 * 1024 * 1024,
         }
     }
 }
@@ -168,9 +171,12 @@ pub(crate) fn refused_content(kind: Kind, bytes: &[u8]) -> Option<(&'static str,
     match kind {
         // The compiler reports a document that is not UTF-8 with `LCL-P015`, where it is.
         Kind::Document => None,
-        Kind::Manifest | Kind::Mermaid | Kind::Drawio | Kind::Library | Kind::Layer => {
-            text(bytes).err().map(|problem| ("LCL-R027", problem))
-        }
+        Kind::Manifest
+        | Kind::Mermaid
+        | Kind::Drawio
+        | Kind::Excalidraw
+        | Kind::Library
+        | Kind::Layer => text(bytes).err().map(|problem| ("LCL-R027", problem)),
         Kind::Png => png(bytes).err().map(|problem| ("LCL-R027", problem)),
         Kind::Svg => match text(bytes) {
             Err(problem) => Some(("LCL-R027", problem)),

@@ -101,7 +101,7 @@ function textsOf(folder: string, files: readonly string[]): Record<string, strin
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const texts: Record<string, string> = {};
   const read = (name: string) =>
-    /\.(mmd|drawio)$/i.test(name) || /^libraries\/[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\/library\.lcl(\.xml)?$/.test(name);
+    /\.(mmd|drawio|excalidraw)$/i.test(name) || /^libraries\/[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\/library\.lcl(\.xml)?$/.test(name);
   for (const file of files.filter(read)) {
     try {
       texts[file] = decoder.decode(readFileSync(join(folder, file)));

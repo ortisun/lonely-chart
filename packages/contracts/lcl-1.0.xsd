@@ -150,6 +150,22 @@
                 <xs:field xpath="@relation"/>
               </xs:unique>
             </xs:element>
+            <xs:element name="excalidraw" type="lcl:ExcalidrawView">
+              <xs:unique name="excalidraw-entity-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each entity once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@entity"/>
+              </xs:unique>
+              <xs:unique name="excalidraw-relation-once">
+                <xs:annotation>
+                  <xs:documentation>A view shows each relation once (LCL-V017).</xs:documentation>
+                </xs:annotation>
+                <xs:selector xpath="lcl:appearances/lcl:appearance"/>
+                <xs:field xpath="@relation"/>
+              </xs:unique>
+            </xs:element>
             <xs:element name="image" type="lcl:ImageView">
               <xs:unique name="image-entity-once">
                 <xs:annotation>
@@ -599,6 +615,23 @@
     <xs:attribute name="id" type="lcl:Identifier" use="optional"/>
     <xs:attribute name="part" type="xs:string" use="optional"/>
     <xs:attribute name="tag" type="lcl:Identifier" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="ExcalidrawView">
+    <xs:annotation>
+      <xs:documentation>The fields of view; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="appearances" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="appearance" type="lcl:DrawnAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="source" type="xs:string" use="required"/>
   </xs:complexType>
 
   <xs:complexType name="ImageView">

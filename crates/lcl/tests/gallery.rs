@@ -30,7 +30,13 @@ fn references() -> Vec<(String, PathBuf)> {
     let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
         names,
-        ["block-diagram", "drawio", "flowchart", "sequence"],
+        [
+            "block-diagram",
+            "drawio",
+            "excalidraw",
+            "flowchart",
+            "sequence"
+        ],
         "design 25 lists one reference for each notation the compiler reads"
     );
     found

@@ -134,7 +134,7 @@ The compiler checks how a record is written, never whether it still holds.
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The identifier of the view |
-| `kind` | string | `canvas`, `mermaid`, `drawio` or `image` |
+| `kind` | string | `canvas`, `mermaid`, `drawio`, `excalidraw` or `image` |
 | `size` | array of two whole numbers, absent for a view of 1920 by 1080 | The size of a Mermaid or a Draw.io view whose drawing does not fit 1920 by 1080 with a margin of 40: the drawing and its margins at 16:9, in scene units. The player reads it when `properties` has no `size` ([design 23](../architecture/designs/23-mermaid-views.md), decision 14). Example: `[2304, 1296]` |
 | `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
@@ -201,15 +201,15 @@ The first path of the server of [fixture 60](https://github.com/ortisun/lonely-c
 
 ### A part of a diagram
 
-What an appearance of a Mermaid or a Draw.io view draws, placed by the compiler from the file
+What an appearance of a Mermaid, a Draw.io or an Excalidraw view draws, placed by the compiler from the file
 ([design 23](../architecture/designs/23-mermaid-views.md),
 [design 30](../architecture/designs/30-drawings-with-hooks.md)). A part of a Draw.io file
-stands where the file puts it, at twice its size.
+stands where the file puts it, at twice its size; a part of an Excalidraw file at its size.
 
 | Key | Type | Meaning |
 |---|---|---|
 | `kind` | string | `node` or `edge` in a flowchart and in a drawing; `participant`, `message` or `note` in a sequence diagram |
-| `address` | string | Its address in the file: a name, `from>to`, `from>to#n` for the n-th of several links between the same two, or `note-n`; in a drawing, the id of its cell, or the id and `~n` for the n-th cell of an id that several share |
+| `address` | string | Its address in the file: a name, `from>to`, `from>to#n` for the n-th of several links between the same two, or `note-n`; in a drawing, the id of its cell or element, or the id and `~n` for the n-th of an id that several share |
 | `backdrop` | `true`, absent when false | Drawn from the first frame of the view and out of reach of actions, because no appearance of the document names it. A backdrop link is drawn once both its ends are |
 | `text` | string, absent for a link with no label | Its label in the file, as plain text, or its name when it has none. With `autonumber`, a message's number comes first, as `3. No session`. A label of a drawing keeps its line breaks as `\n`, and the player wraps each line to its box |
 | `shape` | string, absent for a link | `rectangle`, `rounded`, `ellipse`, `diamond` or `note`; in a drawing also `text`, a label with no box, `frame`, a lane or a container with its label at its top, and `cylinder`, a store |
@@ -337,6 +337,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A view of kind `excalidraw` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `drawio`, and the keys `tail`, `tags` and `label` of a part of a diagram, with its new shapes, lines and ends ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The keys `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd` of a path of a drawing that keeps its owners' colors, with the first path of AWS Lambda ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

@@ -11,8 +11,8 @@ summary: "Excalidraw, Draw.io and BPMN files as views of a story, with tags writ
 # Design 30: Drawings with hooks
 
 *   **Status:** Drafted on 2026-12-13, after three independent reviews (section 8). Built
-    in part the same day: Build step 1, Draw.io views (section 9). Build steps 2 to 6 are
-    not built.
+    in part the same day: Build step 1, Draw.io views, and Build step 2, Excalidraw views
+    (section 9). Build steps 3 to 6 are not built.
 *   **Owner's request:** [the brief of 2026-12-13](../../project/briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md):
     tags in Excalidraw, Draw.io and BPMN drawings that, as the story moves over the
     drawing, pull hooks showing images, diagrams and sub-diagrams, as Prezi does; and the
@@ -612,7 +612,30 @@ and architecture. What each changed:
         draws no part for it, so a drawing reads as it does in the tool.
 *   **`LCL-R086` is spare.** The reader's warnings are one code, `LCL-R085`, with the kind
     in its words, so the number planned for a second kind of warning is not used.
-*   **Not built:** the Excalidraw reader (Build step 2), the BPMN reader (Build step 3),
+*   **Build step 2** is built on 2026-12-13: the Excalidraw reader, its fixtures 126 to 129,
+    the rounding of its boxes in the runtime, and the gallery's reference `excalidraw`
+    ([the guide](../../guide/language/draw-a-view-from-an-excalidraw-file.md),
+    [the note](../../verification/2026-12-13-excalidraw-views.md)). It changed five things:
+    *   **The hand-drawn look is not reported.** Decision 5 dropped `roughness`, `fillStyle`
+        and the colors with a warning. Every file Excalidraw writes has a roughness and a
+        fill style, so the warning would come with every sketch and teach authors to ignore
+        warnings, and no reference of the gallery could pass with no diagnostic. The
+        sketchiness, the fill patterns and the font are the tool's style, as the theme is the
+        player's, and are drawn clean without a word. Colors other than Excalidraw's black
+        and transparent, and an opacity below 100, are still reported.
+    *   **A curved arrow is reported only when it bends.** Excalidraw gives most arrows a
+        `roundness`; an arrow of two points is straight whatever its roundness, so only an
+        arrow of three points or more is reported as drawn with straight segments.
+    *   **A frame's title stands in a band above it.** Excalidraw writes a frame's name above
+        the frame. The player draws a frame's title inside its top, where it covered the
+        shapes at the top of the frame, so the reader grows a frame upward by 40
+        (`excalidraw::FRAME_TITLE`) and the title stands there.
+    *   **A text names its container by an `id` two shapes may share.** After a paste between
+        files, two shapes can share an `id`; the text is the label of the shape that holds its
+        middle, not of the first.
+    *   **A sketch is drawn at its own size.** Excalidraw writes text at 20 pixels, near the
+        player's 24, so `excalidraw::SCALE` is 1, where Draw.io's is 2.
+*   **Not built:** the BPMN reader (Build step 3),
     hooks and their codes `LCL-R090` to `LCL-R095` and `LCL-V023` to `LCL-V026` (Build steps
     4 and 5), and the golden presentation (Build step 6). A file saved by Draw.io itself was
     not read: the fixtures are written by hand in Draw.io's format (the note says how).

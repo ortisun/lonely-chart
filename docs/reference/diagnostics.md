@@ -3232,7 +3232,7 @@ error LCL-R071 at 7:33: `sqr` is not a function of an expression. Did you mean `
 
 ### `LCL-R080` The file of a drawn view cannot be read as text
 
-The file a Draw.io view names is in the package but cannot be read as its text: it is larger than 8 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it.
+The file a Draw.io or an Excalidraw view names is in the package but cannot be read as its text: it is larger than its limit, 8 MiB for a Draw.io file and 16 MiB for an Excalidraw file, whose pasted images make it large, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it.
 
 | | |
 |---|---|
@@ -3243,7 +3243,7 @@ The file a Draw.io view names is in the package but cannot be read as its text: 
 
 **Why.** The compiler reads a foreign file as data, and no more than its limit, before anything reads its XML. 8 MiB is far above a drawing of the 2,000 parts a page may have, and stops a hostile folder from making the compiler read a large file. It follows no link and reads each part of the path in the folder's case, as for a Mermaid file ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
 
-**What to do.** Save the file from Draw.io, which writes UTF-8, keep it under 8 MiB, and put the file itself in the folder in place of a link. Fixture 122 gives:
+**What to do.** Save the file from its tool, which writes UTF-8, keep it under its limit, and put the file itself in the folder in place of a link. Fixture 122 gives:
 
 ```text
 error[LCL-R080]: The Draw.io file `drawings/latin1.drawio` cannot be read: it is not UTF-8 from byte 26 on; save it as UTF-8.
@@ -3251,13 +3251,13 @@ error[LCL-R080]: The Draw.io file `drawings/latin1.drawio` cannot be read: it is
 
 ### `LCL-R081` A drawing holds something its reader does not read
 
-The file holds something the reader of its kind does not read and whose loss would change the drawing: for a Draw.io file, a page saved compressed, or an element among the cells of a page that is neither a cell nor a cell's wrapper.
+The file holds something the reader of its kind does not read and whose loss would change the drawing: for a Draw.io file, a page saved compressed, or an element among the cells of a page that is neither a cell nor a cell's wrapper; for an Excalidraw file, a library in place of a drawing, a version of the format other than 2, or an element of a type the reader does not draw.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read) |
 | **Since** | 2026-12-13 |
 
 **Why.** A compressed page is the page's XML deflated and encoded in Base64. Reading it would bring a decompressor into the compiler and a way for a small file to expand without bound; Draw.io writes the page plain when told to, so the compiler asks for that instead ([decision record 47](../architecture/decisions/0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md)).
@@ -3282,17 +3282,21 @@ The file holds something the reader of its kind does not read and whose loss wou
 error LCL-R081 at 5:31: Line 2 of `drawings/flow.drawio` holds a compressed page, which this reader does not read: in Draw.io, choose File, then Properties, turn off Compressed, and save the file again.
 ```
 
-**What to do.** In Draw.io, choose File, then Properties, turn off Compressed, and save the file again.
+**What to do.** In Draw.io, choose File, then Properties, turn off Compressed, and save the file again. For an Excalidraw file, save the drawing, not a library, from a current Excalidraw, and draw an element the reader refuses with a shape it draws. Fixture 128 gives:
+
+```text
+error[LCL-R081]: Line 76 of `drawings/selection.excalidraw` holds an element of type `selection`, which this reader does not draw.
+```
 
 ### `LCL-R082` A drawing or the page it names cannot be read
 
-The file is not a drawing its reader can read: its XML is broken, it declares a document type, its root element is not one of the kind, a cell names a parent that does not exist, or the page the view names with `page` is not in the file, or two pages share that name.
+The file is not a drawing its reader can read: its XML or its JSON is broken, an Excalidraw file writes a key twice in one object or is not of `"type": "excalidraw"`, it declares a document type, its root element is not one of the kind, a cell names a parent that does not exist, or the page the view names with `page` is not in the file, or two pages share that name.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read) |
 | **Since** | 2026-12-13 |
 
 **Why.** The reader takes the places, labels and links of a drawing as the file gives them, so a part it cannot read would leave a hole in the drawing or a line to nowhere. A document type is refused, since its entities can make a small file expand without bound or read other files of the machine, and Draw.io never writes one. A page is found by its id, then by its name; a name two pages share does not say which page is meant.
@@ -3318,7 +3322,11 @@ The file is not a drawing its reader can read: its XML is broken, it declares a 
 error LCL-R082 at 5:59: `drawings/flow.drawio` cannot be read: it has no page `Details`; its pages are `Overview` and `Detail`.
 ```
 
-**What to do.** Name a page the message lists, by its name or, when two pages share a name, by its id. For a file whose XML is broken, open it in Draw.io and save it again.
+**What to do.** Name a page the message lists, by its name or, when two pages share a name, by its id. For a file whose XML or JSON is broken, open it in its tool and save it again. Fixture 128 gives, for a key written twice:
+
+```text
+error[LCL-R082]: Line 6 of `drawings/twice.excalidraw` cannot be read: it writes the key `x` twice in one object.
+```
 
 ### `LCL-R083` A part or a tag of a drawing cannot be named
 
@@ -3328,7 +3336,7 @@ A part is drawn, but a document cannot name it: its id has a character other tha
 |---|---|
 | **Severity** | warning |
 | **Pass** | resolution |
-| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly) |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly), [fixture 127](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/127-excalidraw-labels-strokes-and-dropped-parts) |
 | **Since** | 2026-12-13 |
 
 **Why.** A drawing's ids are written by its tool, not by the author, and the document names a part by them. A part that cannot be named still belongs to the drawing, so it is drawn as backdrop, and the warning says why no appearance can reach it ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 6).
@@ -3357,17 +3365,17 @@ A part is drawn, but a document cannot name it: its id has a character other tha
 warning LCL-R083 at 5:31: Line 3 of `drawings/flow.drawio`: `Public_API` is not a tag a document can name: a tag has letters, digits and hyphens, and starts with a letter.
 ```
 
-**What to do.** In Draw.io, give the part an id of letters, digits and `-` with Edit Data, or write its tags in lowercase with `-` between words.
+**What to do.** In Draw.io, give the part an id of letters, digits and `-` with Edit Data, or write its tags in lowercase with `-` between words. In Excalidraw, two elements share an id after a paste between files: tag the one you mean with a link `#tag`, and name it by its tag.
 
 ### `LCL-R084` A drawing passes a limit of its reader
 
-The file passes a limit of its reader: 50,000 elements of XML, 2,000 shapes and lines a page, 64 pages, 500 points a line and 20,000 in a page, 500 characters a label, cells nested 32 deep, or a number farther than 1,000,000 from zero or not a number.
+The file passes a limit of its reader: 50,000 elements of XML, 2,000 shapes and lines a page or elements a sketch, 64 pages, 500 points a line, 10,000 points a stroke drawn by hand before it is thinned to 500, 20,000 points in all, 500 characters a label, cells nested 32 deep or elements in 32 groups inside one another, or a number farther than 1,000,000 from zero or not a number.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 125](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/125-drawio-past-a-limit) |
+| **Fixture** | [fixture 125](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/125-drawio-past-a-limit), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read) |
 | **Since** | 2026-12-13 |
 
 **Why.** Every limit is far above what a page a person reads holds, and each one stops a hostile file from making the compiler, the studio or the player work without bound. The limits are counted while the file is read, so a file of many small elements builds nothing past the limit ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
@@ -3398,13 +3406,13 @@ error LCL-R084 at 5:31: Line 3 of `drawings/flow.drawio`: the cell `there` has `
 
 ### `LCL-R085` Parts of a drawing have something the player draws otherwise
 
-Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. The warning is given once for each kind in a view, with the number of parts and up to three of them.
+Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. For an Excalidraw file: colors other than its black and transparent, an opacity, an angle, an arrow curved through three points or more, an image or an embedded page, drawn as an empty box, an arrowhead the reader does not draw, and a link that is more than tags. Excalidraw's hand-drawn look, its fill patterns and its font are its style, and are drawn in the theme without a warning. The warning is given once for each kind in a view, with the number of parts and up to three of them.
 
 | | |
 |---|---|
 | **Severity** | warning |
 | **Pass** | resolution |
-| **Fixture** | [fixture 121](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/121-drawio-pages-containers-and-routes) |
+| **Fixture** | [fixture 121](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/121-drawio-pages-containers-and-routes), [fixture 127](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/127-excalidraw-labels-strokes-and-dropped-parts) |
 | **Since** | 2026-12-13 |
 
 **Why.** A story draws every view in its theme, so the same entity looks the same in a drawing and on a canvas, and a morph between them keeps it. What is dropped does not change what the drawing says; what would is refused with `LCL-R081`. One warning a kind keeps a drawing of many colored parts from burying the other diagnostics ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 5).
@@ -3432,11 +3440,11 @@ Parts of the drawing have something the player does not draw as the file does: c
 warning LCL-R085 at 5:31: The parts `api` and `db` of `drawings/flow.drawio` have colors written in the file: they are drawn in the theme's colors.
 ```
 
-**What to do.** Nothing, if the view reads well in the theme. To silence the warning, remove what it names in Draw.io.
+**What to do.** Nothing, if the view reads well in the theme. To silence the warning, remove what it names in the drawing's tool.
 
 ### `LCL-R087` The file of a drawn view was not given to the compiler
 
-The compiler was given the path of a Draw.io file and not its text, as a browser that listed the files of a folder without reading them, so the view is drawn as a note and its `part` and `tag` are not checked.
+The compiler was given the path of a Draw.io or an Excalidraw file and not its text, as a browser that listed the files of a folder without reading them, so the view is drawn as a note and its `part` and `tag` are not checked.
 
 | | |
 |---|---|
@@ -3461,7 +3469,7 @@ An appearance of a drawn view names with `part` an id no part of the file has, o
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 123](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/123-drawio-part-or-tag-not-found) |
+| **Fixture** | [fixture 123](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/123-drawio-part-or-tag-not-found), [fixture 129](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/129-excalidraw-tag-not-found-or-bound-wrongly) |
 | **Since** | 2026-12-13 |
 
 **Why.** A story reveals and points at what its appearances name, so a name that binds nothing would leave a scene acting on nothing. The message offers the nearest tag or id when one is close, says when a tag was written with `part` or an id with `tag`, and lists the drawing's tags when it has ten or fewer.
@@ -3500,7 +3508,7 @@ error LCL-R088 at 12:43: `drawings/flow.drawio` has no part tagged `gatway`. Wri
   fix: replace it with `gateway`
 ```
 
-**What to do.** Accept the fix, or write a tag or an id the drawing has. Draw.io shows a shape's id and tags in Edit Data, Control-M on a selected shape.
+**What to do.** Accept the fix, or write a tag or an id the drawing has. Draw.io shows a shape's id and tags in Edit Data, Control-M on a selected shape; Excalidraw shows a shape's tags as its link, Control-K on a selected shape.
 
 ### `LCL-R089` An appearance binds a part of its drawing wrongly
 
@@ -3510,7 +3518,7 @@ An appearance binds a part of a drawn view in a way the view cannot draw: a tag 
 |---|---|
 | **Severity** | error |
 | **Pass** | resolution |
-| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly) |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly), [fixture 129](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/129-excalidraw-tag-not-found-or-bound-wrongly) |
 | **Since** | 2026-12-13 |
 
 **Why.** An appearance draws one part, an entity is a box and a relation a line between the boxes of its entities, either way round, so a morph carries each to its place in another view. A tag that marks several parts is a region, which a later step of [design 30](../architecture/designs/30-drawings-with-hooks.md) uses to open a hook, and not one thing an appearance can draw. A line whose box failed to bind is not checked against its relation, which would only repeat the first error.
@@ -4492,6 +4500,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from an Excalidraw file, with fixtures 126 to 129 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089`, for views drawn from a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); a bundle holds `.drawio` files, which the message of `LCL-R027` names. |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |

@@ -3,7 +3,7 @@ title: "The diagram gallery"
 type: reference
 area: reference
 date: 2026-12-12
-summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the four references with the part it maps."
+summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the five references with the part it maps."
 ---
 
 # The diagram gallery
@@ -20,7 +20,7 @@ appearance of each reference with what it draws.
 | File | Required | What it holds |
 |---|---|---|
 | `document.lcl.xml` | Yes | The story, in XML, which `make xml` validates against the XSD of LCL: a model, the view in the notation, and two or three scenes. It compiles in its folder with no diagnostic at all, not even an info |
-| `diagrams/<name>.mmd` or `diagrams/<name>.drawio` | For a notation of a foreign file | The native file, a Mermaid file or an uncompressed Draw.io file. Every file of `diagrams/` is the `source` of a view of the document |
+| `diagrams/<name>.mmd`, `.drawio` or `.excalidraw` | For a notation of a foreign file | The native file: a Mermaid file, an uncompressed Draw.io file or an Excalidraw file. Every file of `diagrams/` is the `source` of a view of the document |
 | `fidelity.json` | Yes | The fidelity report below, which `crates/lcl/tests/gallery.rs` compares with what the compiler gives |
 | `README.md` | Yes | What the reference shows, how to start from it, and what the notation leaves out |
 
@@ -35,8 +35,8 @@ of the document, an object with these keys.
 | Key | What it holds |
 |---|---|
 | `id` | The view's identifier |
-| `kind` | `mermaid`, `drawio` or `canvas` |
-| `source` | For a Mermaid or a Draw.io view, the path of its file |
+| `kind` | `mermaid`, `drawio`, `excalidraw` or `canvas` |
+| `source` | For a Mermaid, a Draw.io or an Excalidraw view, the path of its file |
 | `appearances` | Each appearance of the view, in the order of the plan, as below |
 
 An appearance:
@@ -45,7 +45,7 @@ An appearance:
 |---|---|
 | `name` | Its name in the plan: its `id`, its entity or its relation; `~` and the address for a backdrop part |
 | `draws` | `entity <id>`, `relation <id>`, or `its own` for a part with a name of its own or a backdrop part |
-| `part` | For a Mermaid or a Draw.io view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line`, `head`, `tail` and `tags` the reader read |
+| `part` | For a Mermaid, a Draw.io or an Excalidraw view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line`, `head`, `tail` and `tags` the reader read |
 | `laid out` | For a canvas laid out by the compiler, `box` or `connector` |
 
 Positions and routes are left out: they belong to automatic layout, whose own tests check
@@ -125,6 +125,41 @@ after "from"; a label's line break is written ` / `.
 | `~correlate` | its own | edge (backdrop) | `correlate` | solid hollow-circle from hollow-circle |  |  |
 | `~remark` | its own | edge (backdrop) | `remark` | dashed none |  |  |
 
+### `excalidraw`
+
+A support ticket, from `diagrams/ticket.excalidraw`, a sketch saved from Excalidraw: five
+entities and four relations bound to its elements, the shapes by a tag written as their link
+and the arrows by their ids, eleven parts in the backdrop, in three scenes. It uses every
+shape the reader draws (ellipse, rectangle, rounded rectangle, diamond, text and a frame), a
+stroke drawn by hand, labels bound to shapes and to arrows, the lines solid, dashed, dotted
+and thick, and every arrowhead Excalidraw draws. A line's start is written after "from"; a
+label's line break is written ` / `.
+
+#### View `support`
+
+| Appearance | Draws | Part | Address | Shape or line | Tags | Text |
+|---|---|---|---|---|---|---|
+| `~title` | its own | node (backdrop) | `title` | text |  | A support ticket, sketched |
+| `customer` | entity customer | node | `customer` | ellipse | `customer` | Customer |
+| `ticket` | entity ticket | node | `ticket` | rounded | `ticket` | Open a ticket |
+| `triage` | its own | node | `urgent` | diamond | `triage` | Urgent? |
+| `on-call` | entity on-call | node | `oncall` | rectangle | `on-call` | On-call engineer |
+| `queue` | entity queue | node | `queue` | rectangle | `queue` | Support queue |
+| `fix` | entity fix | node | `fix` | rounded | `fix` | Fix and reply |
+| `~customer-says` | its own | node (backdrop) | `customer-says` | rectangle |  | Customer / confirms |
+| `~sla` | its own | node (backdrop) | `sla` | text |  | Within an hour, / day or night |
+| `~support` | its own | node (backdrop) | `support` | frame | `support` | Support |
+| `~underline` | its own | edge (backdrop) | `underline` | solid none |  |  |
+| `opens` | relation opens | edge | `opens` | solid triangle |  |  |
+| `triaged` | its own | edge | `triages` | solid open from circle |  |  |
+| `paged` | its own | edge | `pages` | thick hollow-triangle |  | yes |
+| `queued` | its own | edge | `queues` | dashed open |  | no |
+| `fixes` | relation fixes | edge | `fixes` | solid hollow-circle |  |  |
+| `picks` | relation picks | edge | `picks` | solid diamond from bar |  |  |
+| `~replies` | its own | edge (backdrop) | `replies` | dotted hollow-diamond from hollow-circle |  |  |
+| `~closes` | its own | edge (backdrop) | `closes` | solid circle |  |  |
+| `~check-mark` | its own | edge (backdrop) | `check-mark` | solid none |  |  |
+
 ### `flowchart`
 
 A request to a web service, from `diagrams/request.mmd`, a flowchart laid out left to right:
@@ -189,6 +224,7 @@ to oneself and a note, and addresses messages between the same two with `#n`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The reference `excalidraw`, an Excalidraw sketch ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The reference `drawio`, a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); the report records the `tail` and the `tags` of a part. |
 | 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `block-diagram`, `flowchart` and `sequence`. |
