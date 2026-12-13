@@ -226,20 +226,38 @@ describe(path: string): Described;
 
 Gives [what the part at a path may hold](#the-answer-of-describe): every key its part of the
 schema allows, in the order of the canonical form, with its type, whether the part needs it,
-whether it is basic, and its value as the document writes it. The inspector of the studio
-shows the basic keys first and the others under "Advanced"; an agent sets the basic keys
-first ([design 2](../architecture/designs/02-the-studio-and-the-player.md), decision 4).
+whether it is basic, its value as the document writes it, and an example of its type. The
+inspector of the studio shows the basic keys first and the others under "Advanced"; an agent
+sets the basic keys first ([design 2](../architecture/designs/02-the-studio-and-the-player.md), decision 4).
 
+*   **A value is written in the document's own spelling**, which `spelling` names. YAML
+    gives the text of the value on its line, `[760, 490]`, `[application, message]` or
+    `"#1f6feb"`. XML gives the text of its attribute with its references replaced,
+    `760, 490`, `application message` or `#1f6feb`, or the text of its element for a
+    sentence such as `description`. A [`written` value](#an-operation) takes the same text
+    back, so what the inspector shows is what it sends
+    ([the XML spelling](xml.md#the-mapping)).
 *   **A view takes the keys of its `kind`**, so a canvas view and a Mermaid view differ.
 *   **An appearance with `members` is a group** and takes only the keys a group may have:
     `id`, `members`, `shape`, `fill`, `stroke` and `stroke-width`. Its `part` is `group`.
+*   **An action is described under its name**: `stories/main/scenes/down-the-sender/actions/#3/move`
+    gives the keys of `move`, each basic. An action written short, `<reveal target="message"/>`
+    or `reveal: message`, gives its target as the value and no value for its other keys.
 *   **The answer is `null`** when the path names nothing, names a single value such as
-    `document/title`, names an action or a record of evidence, or the text does not parse.
+    `document/title`, names an action by its place alone, `.../actions/#3`, or a record of
+    evidence, or the text does not parse.
 
 ```ts
 compiler.open("lcl: 1.0\ndocument: {id: layers, title: Layers}\n");
 compiler.describe("document").description?.keys.map((key) => [key.name, key.basic]);
 // [["id", false], ["title", true], ["version", false], ["language", false]]
+
+compiler.open(osi); // examples/golden/osi-model/document.lcl.xml
+const move = compiler.describe("stories/main/scenes/down-the-sender/actions/#3/move").description;
+[move?.part, move?.spelling]; // ["move", "xml"]
+move?.keys.map((key) => [key.name, key.value, key.example]);
+// [["target", "message", "application message"], ["to", "560, 270", "760, 490"],
+//  ["duration", "500ms", "400ms"], ["easing", null, "linear"]]
 ```
 
 The keys that are basic:
@@ -353,9 +371,33 @@ What `apply` takes, as `TransactionInput`.
 
 ### An operation
 
-Each operation is an object whose `op` says its kind. A `value` is `{"text": "..."}`, a
-scalar written with the quotes it needs, or `{"source": "..."}`, LCL written as it is, such
-as `"[100, 80]"` or `"{id: pod, title: Pod}"`.
+Each operation is an object whose `op` says its kind. A `value` is one of three:
+
+| Value | Holds | Example |
+|---|---|---|
+| `{"text": "..."}` | Words, written with the quotes they need | `{"text": "4 Transport: end to end"}` |
+| `{"source": "..."}` | LCL in YAML, written as it is, in a document of either spelling | `{"source": "[100, 80]"}`, `{"source": "{id: pod, title: Pod}"}` |
+| `{"written": "..."}` | The value of one field as the document's own spelling writes it, the text `describe` gives as its `value`; only `set` takes it | `{"written": "600, 270"}` in XML, `{"written": "[600, 270]"}` in YAML |
+
+A `written` value in XML is read as the field at the path splits its attribute: a point,
+a size, a region or a range by commas, a list of names and the targets of an action by
+spaces, anything else as one value, so `#1f6feb` is a color with no quotes. In YAML it is the
+same as `source`. A field that holds parts of the document, such as `appearances`, is
+refused in XML: it is changed in the code.
+
+```ts
+compiler.open(osi);
+compiler.apply({ operations: [{ op: "set", path: "stories/main/scenes/down-the-sender/actions/#3/move/to", value: { written: "600, 270" } }], acceptUnparsed: false });
+// the line becomes <move target="message" to="600, 270" duration="500ms"/>
+compiler.apply({ operations: [{ op: "set", path: "stories/main/scenes/down-the-sender/actions/#1/reveal/duration", value: { written: "300ms" } }], acceptUnparsed: false });
+// <reveal target="message"/> becomes <reveal target="message" duration="300ms"/>
+compiler.apply({ operations: [{ op: "set", path: "views/stack/appearances/transport/at", value: { written: "1, 2, 3" } }], acceptUnparsed: false });
+// applied, with LCL-S006 "`at` takes a point `x, y`, and `1, 2, 3` is not one."
+```
+
+A `set` of a key of an action written short, such as the duration of `reveal: message`,
+writes the action in full, `reveal: {target: message, duration: 300ms}`; in XML both are
+`<reveal target="message" duration="300ms"/>`.
 
 | `op` | Keys | What it does |
 |---|---|---|
@@ -485,8 +527,9 @@ an editable offline file carries under `sets`.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `part` | string | The name of the part, as a message says it: `entity`, `appearance`, `group`, `scene` |
+| `part` | string | The name of the part, as a message says it: `entity`, `appearance`, `group`, `scene`, or the name of an action, `move` |
 | `path` | string | The path, as it was asked for |
+| `spelling` | `"xml"` or `"yaml"` | The spelling of the document, in which every `value` and `example` is written and a `written` value is read |
 | `keys` | list of [a key](#a-key) | Every key the part allows, in the order of the canonical form |
 
 ### A key
@@ -497,8 +540,9 @@ an editable offline file carries under `sets`.
 | `kind` | string | The type of its value in one word: `text`, `identifier`, `name`, `reference`, `qualified`, `version`, `number`, `length`, `duration`, `angle`, `color`, `boolean`, `path`, `expression`, `number-or-expression`, `point`, `size`, `region`, `range`, `choice`, `targets`, `list`, `object`, `action`, `extensions`, `repository-path`, `revision`, `lines`, `operation`, `url`, `symbol` or `test-names` |
 | `choices` | list of strings | The words a `choice` takes, such as `rectangle`, `ellipse`, `text` and `line` for `shape`; empty for any other kind |
 | `required` | boolean | Whether the part needs it |
-| `basic` | boolean | Whether it is one of the few keys that matter first |
-| `value` | string or null | Its value as the document writes it, `[200, 120]` or `{id: app, title: App}`, or `null` when the part does not have it |
+| `basic` | boolean | Whether it is one of the few keys that matter first; every key of an action is |
+| `value` | string or null | Its value as the document writes it: in YAML `[200, 120]` or `{id: app, title: App}`; in XML the text of its attribute, `200, 120`, or the element as it is written for a part. `null` when the part does not have it |
+| `example` | string or null | A value of its type in the document's spelling, for the help of a field: `[760, 490]` in YAML and `760, 490` in XML for a point, `"#1f6feb"` and `#1f6feb` for a color, `400ms` for a duration. `null` for a text and for a part or a list of parts |
 
 ### A related place
 
@@ -627,6 +671,7 @@ After a change to the answers, write the schema again with
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
+| 2026-12-13 | `describe` gives each value in the document's own spelling, with `spelling` and `example`, and describes an action under its name; a `written` value takes the same text back ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The `owner` of an offered mark is null for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The module holds no drawing of an asset set: `createCompiler` takes `sets`, with `provideSet`, `missingSets`, `refresh`, their answers, a bundle of an asset set, `loaded` on an offered set, the exports `lcl_provide`, `lcl_missing` and `lcl_refresh`, and `@lonely-chart/compiler/folder` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

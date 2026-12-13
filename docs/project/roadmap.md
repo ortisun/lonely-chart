@@ -158,7 +158,9 @@ The XML spelling, decided by the owner on 2026-12-12
 named `.lcl.xml` and checked by the XSD `packages/contracts/lcl-1.0.xsd`, or in the subset of
 YAML, also accepted; `validate`, `fmt`, `build`, `serve`, the studio and the browser module
 take both; `convert --to xml|yaml` writes one from the other; the golden presentations and
-the templates of the studio are in XML ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
+the templates of the studio are in XML; the inspector of the studio shows and takes each
+value in the document's own spelling, `760, 490` in XML and `[760, 490]` in YAML
+([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md#values-in-xml-and-in-yaml)) ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
 [the XML spelling](../reference/xml.md)). What remains of it:
 
 The files of LCL beyond the document were moved on 2026-12-12 ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)): the
@@ -175,10 +177,6 @@ everywhere. What remains of it:
 *   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
     XML by the test `xml`; three valid fixtures, 02, 06 and 82, carry a twin of XML, and the
     fixtures of the reader of XML are in `tests/fixtures/xml/`.
-*   The inspector of the studio shows and takes the value of a field in the short form of
-    YAML, such as `[760, 490]`, for a document of either spelling. Showing it in the
-    document's own spelling, `760, 490` in XML, needs the description of a key and the
-    transactions to carry a value written as an attribute of XML.
 *   `discover --regenerate` rewrites a layer of YAML in YAML; it does not offer to convert it.
 *   The address on GitHub that a new document names for its XSD answers 404 until the
     repository is public and a release puts the XSD on `main`. LemMinX 0.40.1, the server
@@ -486,6 +484,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
+| 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the fields of the action chosen in a scene ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

@@ -27,6 +27,9 @@ export type Operation =
           }
         | {
             source: string;
+          }
+        | {
+            written: string;
           };
     }
   | {
@@ -48,6 +51,9 @@ export type Operation =
           }
         | {
             source: string;
+          }
+        | {
+            written: string;
           };
     }
   | {
@@ -186,6 +192,26 @@ export type PatchChange =
  */
 export type Level = "error" | "warning" | "info";
 /**
+ * The two spellings of LCL ([decision record 39]). Both read into the same tree.
+ *
+ * ```
+ * use lcl::Syntax;
+ *
+ * assert_eq!(Syntax::of_path("story/document.lcl.xml".as_ref()), Some(Syntax::Xml));
+ * assert_eq!(Syntax::of_path("story/document.lcl".as_ref()), Some(Syntax::Yaml));
+ * assert_eq!(Syntax::of_path("notes.xml".as_ref()), None);
+ * assert_eq!(Syntax::of_text("\u{feff}  <lcl/>"), Syntax::Xml);
+ * assert_eq!(Syntax::of_text("lcl: 1.0\n"), Syntax::Yaml);
+ * assert_eq!(Syntax::Xml.stem("document.lcl.xml"), Some("document"));
+ * ```
+ *
+ * [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "Syntax".
+ */
+export type Syntax = "yaml" | "xml";
+/**
  * A value an operation writes.
  *
  * This interface was referenced by `Compiled`'s JSON-Schema
@@ -197,6 +223,9 @@ export type Value =
     }
   | {
       source: string;
+    }
+  | {
+      written: string;
     };
 
 /**
@@ -604,13 +633,19 @@ export interface Description {
    */
   keys: KeyDescription[];
   /**
-   * The name of the part, as a message says it: `entity`, `appearance`, `scene`.
+   * The name of the part, as a message says it: `entity`, `appearance`, `scene`, or the
+   * name of an action, such as `move`.
    */
   part: string;
   /**
    * The path of the part, as it was asked for.
    */
   path: string;
+  /**
+   * The spelling of the document, in which every `value` and `example` is written, and in
+   * which a transaction's [`Value::Written`](crate::transaction::Value::Written) is read.
+   */
+  spelling: "yaml" | "xml";
 }
 /**
  * One key a part allows.
@@ -620,13 +655,20 @@ export interface Description {
  */
 export interface KeyDescription {
   /**
-   * Whether it is one of the few keys that matter first, shown before the others.
+   * Whether it is one of the few keys that matter first, shown before the others. Every
+   * key of an action is, since an action has few.
    */
   basic: boolean;
   /**
    * The words a `choice` takes; empty for any other type.
    */
   choices: string[];
+  /**
+   * A value of its type in the document's spelling, for the help of a field: `[760, 490]`
+   * in YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list
+   * of parts, which the code changes.
+   */
+  example: string | null;
   /**
    * The type of its value, in one word: `text`, `identifier`, `reference`, `number`,
    * `length`, `angle`, `color`, `boolean`, `point`, `size`, `choice`, `list`, `object` and
@@ -642,9 +684,11 @@ export interface KeyDescription {
    */
   required: boolean;
   /**
-   * Its value as the document writes it, or `null` when the part does not have it. A
-   * document of XML gives it as a transaction's `source` writes it, on one line of YAML,
-   * such as `[760, 490]`, so that the value shown is the value an edit sends back.
+   * Its value as the document writes it, or `null` when the part does not have it. YAML
+   * gives the text of the value on its line, such as `[760, 490]` or `"#1f6feb"`; XML gives
+   * the text of its attribute with its references replaced, such as `760, 490`,
+   * `application message` or `#1f6feb`, or the text of its element for a sentence. A
+   * transaction's `written` value takes the same text back.
    */
   value: string | null;
 }

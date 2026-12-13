@@ -259,13 +259,16 @@ export type DescribeIn = (source: string, path: string) => Described;
 
 /**
  * The inspector of a specimen, as the studio shows it for this surface and selection, with the
- * answers of the compiler; "Advanced" open when asked.
+ * answers of the compiler, each value in the document's spelling; "Advanced" open when asked,
+ * and the fields of the action `moment` when nothing is selected.
  */
 function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false, moment: string | null = null, scene: string | null = null): InspectorRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan, sceneOf(plan, scene)) : null;
-  const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, place) : null);
-  const timeMs = plan && place && moment ? (momentsOf(plan, place).find((each) => each.source === moment)?.endMs ?? null) : null;
+  const chosen = plan && place && moment ? (momentsOf(plan, place).find((each) => each.source === moment) ?? null) : null;
+  // With nothing selected, the action chosen in "In this scene" shows its fields, as in the studio.
+  const inspected = notDescribable(surface) ?? (plan ? inspectedParts(plan, selection, place, selection.length === 0 ? chosen : null) : null);
+  const timeMs = chosen?.endMs ?? null;
   const sections =
     plan && inspected && !("message" in inspected)
       ? inspected.parts.map((part) => ({

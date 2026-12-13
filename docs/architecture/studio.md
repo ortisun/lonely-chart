@@ -79,7 +79,7 @@ and, before a document is open, to the home page, which retitles a template with
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
-| The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene, as the compiler's `describe` gives them, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
+| The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene and the action chosen in it, as the compiler's `describe` gives them in the document's spelling, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
 | The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
@@ -139,8 +139,10 @@ and, before a document is open, to the home page, which retitles a template with
     Which keys a part may hold, their types, which are basic and their values come from
     `describe`, which reads the schema that checks the document, so a key added to the
     language shows in the inspector with no change to the studio. A field shows the value
-    as the text writes it, not as the plan computed it, so the inspector and the code always
-    agree; an empty field says what is used instead, the name or the theme. An edit is a
+    as the text writes it, in the text's own spelling, `760, 490` in XML and `[760, 490]`
+    in YAML, not as the plan computed it, so the inspector and the code always agree, and
+    it sends what was typed back as a `written` value in the same spelling; an empty field
+    says what is used instead, the name or the theme. An edit is a
     `set`, a `remove` or a `rename`, sent with `keepValid`, so a value that would add an
     error is refused with the compiler's words and changes nothing.
 *   **The canvas never leaves the document broken, and the compiler says what broken is.**
@@ -238,6 +240,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The inspector shows and sends each value in the document's spelling, and the fields of the action chosen ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The first steps of a blank canvas. |
 | 2026-12-12 | **Add a box** and **Add a scene**. |
 | 2026-12-12 | The home page, which starts a story from a template the compiler retitles ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md)). |

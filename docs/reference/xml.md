@@ -79,6 +79,13 @@ it, so the three cannot spell a field in two ways.
 
 **The rules beside the table.**
 
+*   *One value, as its attribute holds it.* The inspector of the studio and an agent read a
+    field through [`describe`](compiler.md#compilerdescribe), which gives the text of its
+    attribute with its references replaced, `760, 490`, and write it back with a
+    [`written` value](compiler.md#an-operation), which the compiler splits as the table
+    says. A diagnostic of the schema gives its hint in the same form: "`at` takes a point
+    `x, y`".
+
 *   *Order.* The writer puts the attributes and the elements of a part in the order of the
     schema, as the formatter orders keys in YAML. The reader accepts the elements of a part in
     any order, as `xs:all` does, and the items of a list in their order, which is meaningful.
@@ -178,6 +185,7 @@ part of the tree.
 | A layer gives one plan in both spellings | `cargo test -p lcl --test layers` | A document over the layer of fixture 46 in XML and over the same layer in YAML gives one plan |
 | A bundle keeps each spelling's name | `cargo test -p lcl-package --test hostile` | A document, a library and a layer travel under `.lcl.xml` or `.lcl` as the folder holds them, once; a bundle that keeps XML at `document.lcl` is still read |
 | The compiler and the XSD agree | the same test | Each invalid fixture written in XML is refused by the XSD exactly when its error is one the XSD says, as the list `XSD_REFUSES` names them; nothing the XSD refuses is accepted by the compiler |
+| A value of a field reads back in its spelling | `cargo test -p lcl --test spelled_values` | For a point, a size, a region, a range, targets, a list, a duration, a color, a choice, a boolean, an expression and an angle, `describe` gives the value as each spelling writes it, `760, 490` and `[760, 490]`, a `written` value of the same text sets it, the edit in YAML converted is the edit in XML, its inverse gives the document back, and a wrong value gives the same diagnostic with its hint in the document's spelling |
 | The goldens give one plan | the same test | Each golden presentation converted to YAML and back to XML gives a plan byte for byte the same |
 | The fixtures of XML | `tests/fixtures/xml/`, the same test | The reader gives the expected diagnostics on each, and `xmllint` agrees or disagrees as each `expected.json` says |
 | The safe reader | the same test | A billion laughs and an external entity are refused unread, the limits hold, every diagnostic has a place |
@@ -191,6 +199,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The manifests of the asset sets are XML, checked by an XSD of their own, and `make xml` validates them ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
+| 2026-12-13 | A field's value is shown and taken as its attribute holds it, and the hints of the schema's diagnostics are written in XML; the check `spelled_values`. |
 | 2026-12-12 | The libraries, the gallery, the generated layers and the twins of three fixtures are in XML and checked by this XSD; a folder that holds a file in both spellings is refused ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The row XSD: the address answers 404 today, and an editor needs a setting for a new document ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | First written, with the XML spelling, the XSD and the command `convert` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

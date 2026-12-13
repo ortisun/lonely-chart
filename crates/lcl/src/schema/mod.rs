@@ -14,7 +14,9 @@
 
 pub(crate) mod definition;
 mod describe;
+pub(crate) mod value;
 
+pub(crate) use describe::field_at;
 pub use describe::{Description, KeyDescription, describe};
 
 use std::fmt::Write as _;
@@ -26,7 +28,7 @@ use std::collections::HashMap;
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::evidence;
 use crate::span::Span;
-use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, SyntaxTree, is_name};
+use crate::syntax::{Entry, Node, NodeKind, ScalarStyle, Syntax, SyntaxTree, is_name};
 
 /// The versions of the language this compiler reads, as `lcl:` writes them.
 pub const SUPPORTED_VERSIONS: &[&str] = &["1.0"];
@@ -37,6 +39,7 @@ pub const SUPPORTED_VERSIONS: &[&str] = &["1.0"];
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
     let mut checker = Checker {
         source: &tree.source,
+        syntax: tree.syntax,
         diagnostics: Vec::new(),
         orders: HashMap::new(),
     };
@@ -49,6 +52,7 @@ pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
 pub(crate) fn key_orders(tree: &SyntaxTree) -> HashMap<usize, Vec<&'static str>> {
     let mut checker = Checker {
         source: &tree.source,
+        syntax: tree.syntax,
         diagnostics: Vec::new(),
         orders: HashMap::new(),
     };
@@ -58,6 +62,8 @@ pub(crate) fn key_orders(tree: &SyntaxTree) -> HashMap<usize, Vec<&'static str>>
 
 struct Checker<'a> {
     source: &'a str,
+    /// The spelling of the document, in which a message writes the values it gives as hints.
+    syntax: Syntax,
     diagnostics: Vec<Diagnostic>,
     orders: HashMap<usize, Vec<&'static str>>,
 }
@@ -418,22 +424,26 @@ impl Checker<'_> {
                 "a number or an expression",
                 is_number_or_expression,
             ),
-            Type::Point => self.tuple(node, field, 2, "a point `[x, y]`", is_number_or_expression),
-            Type::Size => self.tuple(
-                node,
-                field,
-                2,
-                "a size `[width, height]`",
-                is_number_or_expression,
-            ),
-            Type::Region => self.tuple(
-                node,
-                field,
-                4,
-                "a region `[x, y, width, height]`",
-                is_number_or_expression,
-            ),
-            Type::Range => self.tuple(node, field, 2, "a range `[lowest, highest]`", is_number),
+            Type::Point => {
+                let expected = self.spelled("a point `[x, y]`", "a point `x, y`");
+                self.tuple(node, field, 2, expected, is_number_or_expression);
+            }
+            Type::Size => {
+                let expected = self.spelled("a size `[width, height]`", "a size `width, height`");
+                self.tuple(node, field, 2, expected, is_number_or_expression);
+            }
+            Type::Region => {
+                let expected = self.spelled(
+                    "a region `[x, y, width, height]`",
+                    "a region `x, y, width, height`",
+                );
+                self.tuple(node, field, 4, expected, is_number_or_expression);
+            }
+            Type::Range => {
+                let expected =
+                    self.spelled("a range `[lowest, highest]`", "a range `lowest, highest`");
+                self.tuple(node, field, 2, expected, is_number);
+            }
             Type::Choice(words) => self.choice(node, field, words),
             Type::Targets => match &node.kind {
                 NodeKind::Sequence { items, .. } => {
@@ -465,11 +475,11 @@ impl Checker<'_> {
             Type::TestNames => {
                 let names = node.items().filter(|items| !items.is_empty());
                 if !names.is_some_and(|items| items.iter().all(|item| item.scalar().is_some())) {
-                    self.wrong_type(
-                        node,
-                        field,
+                    let expected = self.spelled(
                         "the names of a test, from the outermost group to the test, as a list such as `[payments, a captured payment cannot be captured again]`",
+                        "the names of a test, from the outermost group to the test, one `<name>` each, such as `<name>payments</name><name>a captured payment cannot be captured again</name>`",
                     );
+                    self.wrong_type(node, field, expected);
                 }
             }
         }
@@ -560,7 +570,10 @@ impl Checker<'_> {
             self.error(
                 "LCL-S032",
                 node.span,
-                format!("`{name}` takes `[first, last]`, whole numbers of lines from 1 with the first not after the last, and {problem}."),
+                format!(
+                    "`{name}` takes `{}`, whole numbers of lines from 1 with the first not after the last, and {problem}.",
+                    self.spelled("[first, last]", "first, last")
+                ),
             )
             .fix = fix;
         }
@@ -617,9 +630,25 @@ impl Checker<'_> {
     }
 
     /// Report a value whose shape is not the one its field takes.
+    /// The hint of a message in the document's spelling: `yaml` or `xml`.
+    const fn spelled(&self, yaml: &'static str, xml: &'static str) -> &'static str {
+        match self.syntax {
+            Syntax::Yaml => yaml,
+            Syntax::Xml => xml,
+        }
+    }
+
     fn wrong_type(&mut self, node: &Node, field: Field<'_>, expected: &str) {
         let found = match &node.kind {
             NodeKind::Mapping { .. } => "this is a mapping".to_owned(),
+            // In XML a list of values is the text of one attribute, which the message quotes.
+            NodeKind::Sequence { .. }
+                if self.syntax == Syntax::Xml && !self.text(node.span).contains('<') =>
+            {
+                let text = self.text(node.span);
+                let text = crate::xml::read::decode(text, true).unwrap_or_else(|_| text.to_owned());
+                format!("`{text}` is not one")
+            }
             NodeKind::Sequence { .. } => "this is a list".to_owned(),
             NodeKind::Scalar(scalar) => format!("`{}` is not one", scalar.value),
             NodeKind::Empty => "it has none".to_owned(),
@@ -749,7 +778,7 @@ impl Checker<'_> {
 
     fn color(&mut self, node: &Node, field: Field<'_>) {
         let Some(scalar) = node.scalar() else {
-            self.wrong_type(node, field, COLOR);
+            self.wrong_type(node, field, self.spelled(COLOR, COLOR_XML));
             return;
         };
         let quoted = matches!(
@@ -760,7 +789,7 @@ impl Checker<'_> {
             return;
         }
         if !is_name(&scalar.value) {
-            self.wrong_type(node, field, COLOR);
+            self.wrong_type(node, field, self.spelled(COLOR, COLOR_XML));
             return;
         }
         // A word that names no color of the theme would reach the drawing unchanged, where
@@ -771,7 +800,11 @@ impl Checker<'_> {
         self.error(
             "LCL-S014",
             node.span,
-            format!("`{name}` takes a color, and `{word}` is not a color of the theme. Write a quoted hexadecimal color such as `\"#6B7280\"`, or one of `{words}`."),
+            format!(
+                "`{name}` takes a color, and `{word}` is not a color of the theme. Write {} such as `{}`, or one of `{words}`.",
+                self.spelled("a quoted hexadecimal color", "a hexadecimal color"),
+                self.spelled("\"#6B7280\"", "#6B7280")
+            ),
         );
     }
 
@@ -920,7 +953,11 @@ impl Checker<'_> {
         let entries = match node.entries() {
             Some(entries) if entries.len() == 1 => entries,
             _ => {
-                self.wrong_type(node, field, "one action, such as `reveal: pod`");
+                let expected = self.spelled(
+                    "one action, such as `reveal: pod`",
+                    "one action, such as `<reveal target=\"pod\"/>`",
+                );
+                self.wrong_type(node, field, expected);
                 return;
             }
         };
@@ -1050,6 +1087,9 @@ const RENAMED: &[(&str, &str)] = &[("asset", "source")];
 
 /// What a color field takes, as a message says it.
 const COLOR: &str = "a color: a quoted hexadecimal color such as `\"#1F6FEB\"`, or a color of the theme such as `accent`";
+/// [`COLOR`] in XML, where an attribute holds a hexadecimal color with no quotes of its own.
+const COLOR_XML: &str =
+    "a color: a hexadecimal color such as `#1F6FEB`, or a color of the theme such as `accent`";
 
 /// How many more parentheses a text opens than it closes.
 fn parenthesis_depth(text: &str) -> i64 {

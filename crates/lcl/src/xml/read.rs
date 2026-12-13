@@ -833,7 +833,10 @@ impl<'a> Lexer<'a> {
 
 /// The text of a value with its references replaced. An error gives where it is, its
 /// length, its code and its message.
-fn decode(raw: &str, attribute: bool) -> Result<String, (usize, usize, &'static str, String)> {
+pub(crate) fn decode(
+    raw: &str,
+    attribute: bool,
+) -> Result<String, (usize, usize, &'static str, String)> {
     let mut out = String::with_capacity(raw.len());
     let mut at = 0;
     let bytes = raw.as_bytes();
@@ -1591,7 +1594,7 @@ impl Mapper<'_> {
 }
 
 /// The pieces of a text between white space, as ranges of bytes.
-fn words(raw: &str) -> Vec<(usize, usize)> {
+pub(crate) fn words(raw: &str) -> Vec<(usize, usize)> {
     let mut pieces = Vec::new();
     let mut start = None;
     for (at, byte) in raw.bytes().enumerate() {
@@ -1612,7 +1615,7 @@ fn words(raw: &str) -> Vec<(usize, usize)> {
 
 /// The pieces of a text between commas outside parentheses, each without the white space
 /// around it, as ranges of bytes. An empty text has no piece.
-fn commas(raw: &str) -> Vec<(usize, usize)> {
+pub(crate) fn commas(raw: &str) -> Vec<(usize, usize)> {
     if raw.bytes().all(is_space) {
         return Vec::new();
     }
