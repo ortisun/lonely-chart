@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="payment-lifecycle" title="Payment Lifecycle"/>
+
+  <generated>
+    <layer repository="payment-platform"/>
+  </generated>
+
+  <!-- `capture` is not an identifier of the generated layer, which writes `capture-payment`, and
+       its view `code` does not show the relation `refund-calls-capture`. -->
+  <overrides>
+    <model>
+      <entities>
+        <entity id="capture" title="Capture the payment"/>
+      </entities>
+    </model>
+    <views>
+      <view id="code">
+        <appearances>
+          <appearance relation="refund-calls-capture" hidden="true"/>
+        </appearances>
+      </view>
+    </views>
+  </overrides>
+</lcl>

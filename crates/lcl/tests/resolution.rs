@@ -263,7 +263,7 @@ fn a_path_written_in_another_case_than_the_folder_is_refused() {
 fn a_set_whose_drawings_have_not_arrived_is_reported_once_until_it_is_given() {
     let source = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"),
+            .join("../../tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"),
     )
     .expect("the fixture");
     assert!(lcl::check(&source).is_empty());

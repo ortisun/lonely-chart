@@ -4,7 +4,7 @@
      the version of the language -->
 <lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
      version="1.0">
   <!-- four spaces of indentation in this mapping -->
   <document id="comments-and-layout" title="Comments, quotes and layout" language="en"/>

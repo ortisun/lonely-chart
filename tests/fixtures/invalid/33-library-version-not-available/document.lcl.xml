@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="library-version-not-available" title="An import of a version the library does not have" language="en"/>
+
+  <!-- The library is at 0.1.0. While its major version is 0, a new minor version may break a
+       document, so 0.1.0 does not give what 0.2.0 asks for. -->
+  <imports>
+    <import library="lonely-chart/networking" version="0.2.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="message" title="The message" component="networking.packet"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="wire" size="1920, 1080">
+      <appearances>
+        <appearance entity="message" at="560, 480" size="800, 120"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="down-the-stack" audience="student">
+      <objectives>
+        <objective id="see-encapsulation">
+          <statement>See a header added at each layer on the way down.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="down" view="wire" covers="see-encapsulation">
+          <actions>
+            <reveal target="message"/>
+            <set-state target="message" state="segment" duration="600ms"/>
+            <set-state target="message" state="datagram" duration="600ms"/>
+            <set-state target="message" state="frame" duration="600ms"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

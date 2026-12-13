@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="name-badges" title="An order service and what it runs on" language="en"/>
+
+  <!-- The set `lonely-chart/badges` names a product by a badge: its name, in the theme's typeface,
+       on its brand color. A badge draws no logo, so it needs no license from the product's owner. -->
+  <imports>
+    <import assets="lonely-chart/badges" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="service" title="Orders service"/>
+      <entity id="store" title="Orders database"/>
+      <entity id="events" title="Order events"/>
+      <entity id="cloud" title="The cloud it runs in"/>
+    </entities>
+    <relations>
+      <relation id="writes" from="service" to="store" label="INSERT"/>
+      <relation id="publishes" from="service" to="events" label="OrderPlaced"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="stack" size="1000, 460">
+      <appearances>
+        <!-- A badge holds the product's name, so the box needs no `text`; a `text` stands under it. -->
+        <appearance entity="service" asset="badges.python" at="80, 190" size="200, 56" text="Orders service"/>
+        <appearance entity="store" asset="badges.postgresql" at="620, 80" size="240, 56"/>
+        <appearance entity="events" asset="badges.apache-kafka" at="620, 300" size="260, 56"/>
+        <appearance relation="writes"/>
+        <appearance relation="publishes"/>
+        <!-- A product the project names without a color, such as AWS, is drawn in the theme's colors. -->
+        <appearance entity="cloud" asset="badges.aws" at="80, 360" size="120, 56"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="An order is stored and announced">
+      <scenes>
+        <scene id="order" title="The service writes the order and publishes an event" view="stack">
+          <actions>
+            <reveal target="service cloud"/>
+            <reveal target="store writes"/>
+            <reveal target="events publishes"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -1,13 +1,14 @@
-"""Check the language fixtures in tests/fixtures before a compiler exists to run them.
+"""Check the language fixtures in tests/fixtures without running the compiler.
 
-A fixture is a folder with a document (document.lcl) and the diagnostics the compiler must
-give for it (expected.json). This script checks what can be checked without the compiler:
-the layout of the folders, the shape of every expected diagnostic, that each code is in the
-registry (codes.json) with the same severity, and that each span points at the text it
-claims. With --yaml it also loads every valid document with a YAML 1.2 parser, because
-every LCL file is valid YAML. With --reference it checks that the reference of diagnostics
-has an entry (a heading ``### `LCL-P001` ...``) for every code of the registry, and no
-entry for a code the registry does not have.
+A fixture is a folder with a document and the diagnostics the compiler must give for it
+(expected.json). The document is document.lcl.xml, in XML, or document.lcl for a fixture
+kept in YAML (tests/fixtures/README.md). This script checks what can be checked without the
+compiler: the layout of the folders, the shape of every expected diagnostic, that each code
+is in the registry (codes.json) with the same severity, and that each span points at the
+text it claims. With --yaml it also loads every valid document of YAML with a YAML 1.2
+parser, because every LCL file of YAML is valid YAML. With --reference it checks that the
+reference of diagnostics has an entry (a heading ``### `LCL-P001` ...``) for every code of
+the registry, and no entry for a code the registry does not have.
 
 Usage: python tools/check_fixtures.py [--root tests/fixtures] [--yaml] [--reference PAGE]
 Exits 1 when a problem is found. The rules are in design 3,
@@ -24,6 +25,8 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 DEFAULT_REFERENCE = Path(__file__).resolve().parent.parent / "docs" / "reference" / "diagnostics.md"
+YAML_DOCUMENT, XML_DOCUMENT = "document.lcl", "document.lcl.xml"
+XSD_VERDICTS = ("accepts", "refuses")
 ENTRY = re.compile(r"^### `(?P<code>LCL-[A-Z]\d{3})`", re.M)
 GROUPS = ("valid", "invalid")
 FOLDER = re.compile(r"^(?P<number>\d{2,3})-[a-z0-9]+(-[a-z0-9]+)*$")
@@ -130,10 +133,16 @@ def check_diagnostic(item: object, text: str, codes: dict, where: str, problems:
     return position, item["severity"], codes[code]["pass"]
 
 
+def document_of(folder: Path) -> Path:
+    """The document of a fixture: document.lcl when it is kept in YAML, else document.lcl.xml."""
+    yaml = folder / YAML_DOCUMENT
+    return yaml if yaml.is_file() else folder / XML_DOCUMENT
+
+
 def check_fixture(folder: Path, group: str, codes: dict, problems: list[str]) -> None:
-    document, expected_path = folder / "document.lcl", folder / "expected.json"
+    document, expected_path = document_of(folder), folder / "expected.json"
     if not document.is_file() or not expected_path.is_file():
-        problems.append(f"{folder}: a fixture has document.lcl and expected.json")
+        problems.append(f"{folder}: a fixture has {XML_DOCUMENT}, or {YAML_DOCUMENT} when it is kept in YAML, and expected.json")
         return
     try:
         text = document.read_bytes().decode("utf-8")
@@ -145,9 +154,15 @@ def check_fixture(folder: Path, group: str, codes: dict, problems: list[str]) ->
     except ValueError as error:
         problems.append(f"{expected_path}: cannot be read as JSON: {error}")
         return
-    if not isinstance(expected, dict) or set(expected) != {"summary", "diagnostics"}:
-        problems.append(f"{expected_path}: needs exactly summary and diagnostics")
+    # An invalid fixture of XML says whether the XSD accepts it or refuses it, as the
+    # fixtures of the reader of XML do: the XSD says some errors, the compiler all of them.
+    in_xml = document.name == XML_DOCUMENT
+    keys = {"summary", "xsd", "diagnostics"} if in_xml and group == "invalid" else {"summary", "diagnostics"}
+    if not isinstance(expected, dict) or set(expected) != keys:
+        problems.append(f"{expected_path}: needs exactly {', '.join(sorted(keys))}")
         return
+    if "xsd" in keys and expected["xsd"] not in XSD_VERDICTS:
+        problems.append(f"{expected_path}: xsd is one of {', '.join(XSD_VERDICTS)}")
     if not isinstance(expected["summary"], str) or not expected["summary"].strip():
         problems.append(f"{expected_path}: the summary says what the fixture tests")
     if not isinstance(expected["diagnostics"], list):
@@ -180,7 +195,7 @@ def check_yaml(root: Path, problems: list[str]) -> None:
         problems.append("--yaml needs ruamel.yaml: run it with `uv run --with ruamel.yaml python tools/check_fixtures.py --yaml`")
         return
     parser = YAML(typ="safe", pure=True)
-    for document in sorted((root / "valid").glob("*/document.lcl")):
+    for document in sorted((root / "valid").glob(f"*/{YAML_DOCUMENT}")):
         try:
             parser.load(document.read_text(encoding="utf-8"))
         except YAMLError as error:
@@ -241,8 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     problems = check(arguments.root, arguments.yaml, arguments.reference)
     for problem in problems:
         print(problem)
-    count = sum(len(list((arguments.root / group).glob("*/document.lcl"))) for group in GROUPS)
-    print(f"{count} fixtures, {len(problems)} problems")
+    folders = [folder for group in GROUPS for folder in (arguments.root / group).glob("*") if folder.is_dir()]
+    in_yaml = sum(1 for folder in folders if (folder / YAML_DOCUMENT).is_file())
+    print(f"{len(folders)} fixtures, {len(folders) - in_yaml} in XML and {in_yaml} in YAML, {len(problems)} problems")
     return 1 if problems else 0
 
 

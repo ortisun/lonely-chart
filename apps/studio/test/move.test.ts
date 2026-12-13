@@ -32,7 +32,7 @@ describe("what a drag moves", () => {
     expect(movable(plan, "stack", "main", "seven-layers", "no-such-node")).toMatchObject({ refused: expect.stringContaining("drawn by no appearance") });
     expect(movable(plan, "models", "main", "seven-layers", "covers-session")).toMatchObject({ refused: "A connector follows the boxes it joins. Move one of them." });
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
-    const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl"), "utf8"), Object.keys(texts), texts).plan as Plan;
+    const order = compiler.compile(readFileSync(resolve(ORDER, "document.lcl.xml"), "utf8"), Object.keys(texts), texts).plan as Plan;
     expect(movable(order, "order", "main", "the-steps", "cart")).toMatchObject({ refused: "A view of kind mermaid places its parts from its source. Change the source to move them." });
   });
 

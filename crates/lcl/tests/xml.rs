@@ -8,7 +8,6 @@
 //! sets it. `LCL_WRITE_SCHEMA=1` writes the XSD of LCL and the XSD of an asset manifest again; `LCL_WRITE_FIXTURES=1` writes the
 //! `expected.json` of the fixtures of XML, to be read before it is committed.
 
-use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -171,31 +170,76 @@ fn the_xsd_is_a_schema_xmllint_compiles() {
     xsd_verdict(&minimal, "minimal").expect("the XSD compiles and a minimal document validates");
 }
 
-/// Every valid fixture of YAML, written in XML, reads into the same plan with the same
-/// diagnostics, is written in the same XML again from its YAML, is in the canonical form,
-/// and validates against the XSD. A fixture that holds a twin of XML, `document.lcl.xml`
-/// beside its `document.lcl`, gives the same plan and diagnostics in both spellings.
+/// The location of the XSD that a document of `folder` names: the file of the checkout,
+/// relative to the folder, so that an editor finds it.
+fn local_location(folder: &Path) -> String {
+    let depth = folder
+        .strip_prefix(repository())
+        .expect("a folder of the repository")
+        .components()
+        .count();
+    format!(
+        "{}packages/contracts/{}",
+        "../".repeat(depth),
+        lcl::xml::SCHEMA_FILE
+    )
+}
+
+/// Write a document of a fixture in the other spelling, with the files of its folder. XML
+/// written from YAML names the XSD of the checkout, as the fixtures of XML do.
+fn written_in(source: &str, from: Syntax, folder: &Path) -> Result<String, Vec<Diagnostic>> {
+    let to = match from {
+        Syntax::Yaml => Syntax::Xml,
+        Syntax::Xml => Syntax::Yaml,
+    };
+    let written = lcl::convert::convert_in(source, from, to, Some(&Folder(folder.to_path_buf())))?;
+    Ok(written.replace(lcl::xml::SCHEMA_LOCATION, &local_location(folder)))
+}
+
+/// The document of a fixture and its spelling: `document.lcl` for a fixture kept in YAML,
+/// `document.lcl.xml` for every other.
+fn document_of(folder: &Path) -> (String, Syntax) {
+    match std::fs::read_to_string(folder.join("document.lcl")) {
+        Ok(yaml) => (yaml, Syntax::Yaml),
+        Err(_) => (
+            std::fs::read_to_string(folder.join("document.lcl.xml")).expect("a document"),
+            Syntax::Xml,
+        ),
+    }
+}
+
+/// Every valid fixture means the same in both spellings: its document, written in the other
+/// spelling, reads into the same plan with the same diagnostics, and its XML written in YAML
+/// and in XML again gives the same text. Its XML is in the canonical form, every byte of it in a token, and validates
+/// against the XSD. Fixture 2, kept in YAML for its layout, holds its twin of XML,
+/// `document.lcl.xml`, which is its YAML in XML, comments included.
 #[test]
-fn every_valid_fixture_means_the_same_in_xml() {
+fn every_valid_fixture_means_the_same_in_both_spellings() {
     let lint = xmllint();
     let mut failures = String::new();
     let mut twins = 0;
     for folder in folders(&repository().join("tests/fixtures/valid")) {
         let label = name(&folder);
-        let yaml = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let (source, syntax) = document_of(&folder);
         let package = Folder(folder.clone());
-        let xml = match lcl::convert::convert_in(&yaml, Syntax::Yaml, Syntax::Xml, Some(&package)) {
-            Ok(xml) => xml,
+        let other = match written_in(&source, syntax, &folder) {
+            Ok(other) => other,
             Err(errors) => {
                 let _ = writeln!(failures, "{label}: not converted: {errors:?}");
                 continue;
             }
         };
-        let from_yaml = lcl::compile_in(&yaml, &package);
+        let (yaml, xml) = match syntax {
+            Syntax::Yaml => (source.clone(), other.clone()),
+            Syntax::Xml => (other.clone(), source.clone()),
+        };
+        let from_yaml = lcl::compile_as(&yaml, Syntax::Yaml, &package);
         let from_xml = lcl::compile_as(&xml, Syntax::Xml, &package);
         if errors(&from_yaml.diagnostics) != errors(&from_xml.diagnostics) {
             let _ = writeln!(failures, "{label}: the diagnostics differ");
         }
+        // The pointers of a plan into its source differ where YAML lists the actions of a
+        // `together` under `actions` and XML holds them in the element itself.
         let plans = (
             from_yaml
                 .plan
@@ -205,17 +249,10 @@ fn every_valid_fixture_means_the_same_in_xml() {
         if plans.0 != plans.1 {
             let _ = writeln!(failures, "{label}: the plans differ");
         }
-        // A fixture whose spelling matters holds its twin of XML, committed so that `make xml`
-        // validates it and a reader sees both spellings side by side: it is the conversion of
-        // its YAML, comments included, and gives the same plan and diagnostics.
-        if let Ok(twin) = std::fs::read_to_string(folder.join("document.lcl.xml")) {
-            let from_twin = lcl::compile_as(&twin, Syntax::Xml, &package);
-            if errors(&from_twin.diagnostics) != errors(&from_xml.diagnostics) {
-                let _ = writeln!(failures, "{label}: the diagnostics of its twin differ");
-            }
-            if from_twin.plan.map(|plan| plan.to_json()) != plans.1 {
-                let _ = writeln!(failures, "{label}: the plan of its twin differs");
-            }
+        if let (Syntax::Yaml, Ok(twin)) = (
+            syntax,
+            std::fs::read_to_string(folder.join("document.lcl.xml")),
+        ) {
             if twin != xml {
                 let _ = writeln!(
                     failures,
@@ -224,16 +261,14 @@ fn every_valid_fixture_means_the_same_in_xml() {
             }
             twins += 1;
         }
-        let back = lcl::convert::convert(&xml, Syntax::Xml, Syntax::Yaml).expect("back to YAML");
-        let again = lcl::convert::convert(&back, Syntax::Yaml, Syntax::Xml).expect("again in XML");
-        if again != xml {
+        // The canonical XML, written in YAML and in XML again, is the same text.
+        let again = written_in(&xml, Syntax::Xml, &folder)
+            .and_then(|back| written_in(&back, Syntax::Yaml, &folder));
+        if again.as_ref() != Ok(&xml) {
             let _ = writeln!(failures, "{label}: XML, YAML and XML again differ");
         }
         if lcl::xml::format(&xml).as_deref() != Ok(xml.as_str()) {
-            let _ = writeln!(
-                failures,
-                "{label}: the XML written is not in the canonical form"
-            );
+            let _ = writeln!(failures, "{label}: its XML is not in the canonical form");
         }
         let tree = parse_as(&xml, Syntax::Xml);
         assert_eq!(tree.to_text(), xml, "{label}");
@@ -252,10 +287,7 @@ fn every_valid_fixture_means_the_same_in_xml() {
         }
     }
     assert!(failures.is_empty(), "{failures}");
-    assert_eq!(
-        twins, 4,
-        "the fixtures 02, 06, 10 and 82 hold a twin of XML"
-    );
+    assert_eq!(twins, 1, "fixture 02, kept in YAML, holds a twin of XML");
 }
 
 /// The golden presentations are written in XML. Each, written in YAML and read again, gives
@@ -303,66 +335,75 @@ fn every_golden_presentation_gives_the_same_plan_in_both_spellings() {
     }
 }
 
-/// The invalid fixtures whose error the XSD says too. Every other invalid fixture has an
-/// error that only the compiler sees: a reference, a file, a library, a layer, an expression
-/// or a rule of the story.
-const XSD_REFUSES: &[&str] = &[
-    "21-unknown-key",
-    "22-missing-unit",
-    "23-invalid-identifier",
-    "24-boolean-spelling",
-    "27-duplicate-identifier",
-    "42-color-not-of-the-theme",
-    "45-an-entity-twice-in-a-view",
-    "57-layout-on-a-mermaid-view",
-    "78-state-named-twice",
-    "79-state-not-declared",
-    "99-evidence-places",
-];
+/// What the `expected.json` of a fixture's folder says of the XSD: `"accepts"` or
+/// `"refuses"`, or nothing for a fixture of YAML.
+fn xsd_expected(folder: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(folder.join("expected.json")).ok()?;
+    let expected: Json = serde_json::from_str(&text).ok()?;
+    expected["xsd"].as_str().map(str::to_owned)
+}
 
-/// The compiler accepts exactly what the XSD accepts, where the XSD can say it: each invalid
-/// fixture written in XML is refused by the XSD when its error is one the XSD says, and
-/// accepted otherwise, and nothing the XSD refuses is accepted by the compiler.
+/// The compiler accepts exactly what the XSD accepts, where the XSD can say it. Each invalid
+/// fixture in XML is refused by the XSD when its `expected.json` says `"xsd": "refuses"`, an
+/// error the XSD says too, and accepted when it says `"accepts"`, an error only the compiler
+/// sees: a reference, a file, a library, a layer, an expression or a rule of the story. It
+/// means the same in YAML: written in YAML, it gives the same errors. Each invalid fixture
+/// kept in YAML is one whose error has no writing in XML, which the converter refuses.
 #[test]
 fn the_compiler_and_the_xsd_agree_on_every_invalid_fixture() {
-    if !xmllint() {
-        return;
-    }
-    let mut refused = BTreeSet::new();
+    let lint = xmllint();
     let mut failures = String::new();
+    let mut refused = 0;
     for folder in folders(&repository().join("tests/fixtures/invalid")) {
         let label = name(&folder);
-        let yaml = std::fs::read_to_string(folder.join("document.lcl")).unwrap();
+        let (source, syntax) = document_of(&folder);
         let package = Folder(folder.clone());
-        // A document the parser of YAML refuses, or whose meaning XML cannot keep, has no
-        // writing in XML: its error is of YAML.
-        let Ok(xml) = lcl::convert::convert_in(&yaml, Syntax::Yaml, Syntax::Xml, Some(&package))
-        else {
+        if syntax == Syntax::Yaml {
+            if written_in(&source, syntax, &folder).is_ok() {
+                let _ = writeln!(
+                    failures,
+                    "{label}: kept in YAML, and its error has a writing in XML: write it in XML with `lonely-chart convert --to xml`"
+                );
+            }
             continue;
-        };
-        let compiled = lcl::compile_as(&xml, Syntax::Xml, &package);
+        }
+        let compiled = lcl::compile_as(&source, Syntax::Xml, &package);
         assert!(
             !errors(&compiled.diagnostics).is_empty(),
-            "{label}: XML hides its error"
+            "{label}: it gives no error"
         );
-        if xsd_verdict(&xml, &label).is_err() {
-            refused.insert(label);
+        match written_in(&source, Syntax::Xml, &folder) {
+            Ok(yaml) => {
+                let in_yaml = lcl::compile_as(&yaml, Syntax::Yaml, &package);
+                if errors(&in_yaml.diagnostics) != errors(&compiled.diagnostics) {
+                    let _ = writeln!(failures, "{label}: written in YAML, its errors differ");
+                }
+            }
+            Err(errors) => {
+                let _ = writeln!(failures, "{label}: not written in YAML: {errors:?}");
+            }
+        }
+        let wanted = xsd_expected(&folder);
+        if wanted.as_deref() == Some("refuses") {
+            refused += 1;
+        }
+        if !lint {
+            continue;
+        }
+        let said = if xsd_verdict(&source, &label).is_ok() {
+            "accepts"
+        } else {
+            "refuses"
+        };
+        if wanted.as_deref() != Some(said) {
+            let _ = writeln!(
+                failures,
+                "{label}: the XSD {said} it, and its `expected.json` says `\"xsd\": {wanted:?}`"
+            );
         }
     }
-    let expected: BTreeSet<String> = XSD_REFUSES.iter().map(|name| (*name).to_owned()).collect();
-    for label in refused.difference(&expected) {
-        let _ = writeln!(
-            failures,
-            "{label}: the XSD refuses it, and XSD_REFUSES does not list it"
-        );
-    }
-    for label in expected.difference(&refused) {
-        let _ = writeln!(
-            failures,
-            "{label}: the XSD accepts it, and its error is one the XSD says"
-        );
-    }
     assert!(failures.is_empty(), "{failures}");
+    assert_eq!(refused, 11, "the XSD says the error of 11 invalid fixtures");
 }
 
 fn span_json(source: &str, index: &LineIndex, span: Span) -> Json {
@@ -481,7 +522,9 @@ fn every_fixture_of_xml_gives_its_expected_diagnostics() {
 }
 
 /// Every document of XML of the repository validates against the XSD, the fixtures that are
-/// invalid on purpose apart.
+/// invalid on purpose apart: those of `tests/fixtures/xml/invalid/`, and those whose
+/// `expected.json` says `"xsd": "refuses"`. Each names the XSD by a location that is a file
+/// of the checkout, relative to it, so that an editor finds it, or the published one.
 #[test]
 fn every_document_of_xml_in_the_repository_validates() {
     if !xmllint() {
@@ -509,6 +552,9 @@ fn every_document_of_xml_in_the_repository_validates() {
                     .unwrap()
                     .to_string_lossy()
                     .into_owned();
+                if xsd_expected(&folder).as_deref() == Some("refuses") {
+                    continue;
+                }
                 if let Err(message) = xsd_verdict(&text, &label) {
                     panic!("{label} does not validate against the XSD: {message}");
                 }

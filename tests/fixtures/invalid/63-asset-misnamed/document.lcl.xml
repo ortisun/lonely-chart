@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="asset-misnamed" title="Names that mix asset sets with libraries"/>
+
+  <imports>
+    <import library="lonely-chart/networking" version="0.1.0"/>
+    <import assets="lonely-chart/annotations" version="0.2.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="note" component="annotations.callout-rounded"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="board">
+      <appearances>
+        <appearance entity="note" asset="networking.packet" at="100, 100"/>
+        <appearance id="mark" asset="annotation.check" at="400, 100"/>
+        <appearance id="tick" asset="check" at="600, 100"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>

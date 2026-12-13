@@ -78,28 +78,28 @@ lonely-chart validate tests/fixtures/valid/80-objectives-and-new-things
 
 ```text
 info[LCL-D002]: A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:42:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:49:24
    |
-42 |       - id: name-the-cache
-   |             ^^^^^^^^^^^^^^
+49 |         <objective id="name-the-cache">
+   |                        ^^^^^^^^^^^^^^
 
 warning[LCL-D001]: No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:44:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:52:24
    |
-44 |       - id: background-work
-   |             ^^^^^^^^^^^^^^^
+52 |         <objective id="background-work">
+   |                        ^^^^^^^^^^^^^^^
 
 warning[LCL-D004]: The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:49:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:59:20
    |
-49 |       - id: everything
-   |             ^^^^^^^^^^
+59 |         <scene id="everything" view="system" covers="follow-a-request">
+   |                    ^^^^^^^^^^
 
 info[LCL-D003]: The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:65:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:76:20
    |
-65 |       - id: the-end
-   |             ^^^^^^^
+76 |         <scene id="the-end">
+   |                    ^^^^^^^
 
 Checked 1 file: 0 errors, 2 warnings, 2 info.
 ```

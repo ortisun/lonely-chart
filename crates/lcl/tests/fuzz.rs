@@ -113,16 +113,14 @@ fn corpus() -> Vec<(String, String)> {
             continue;
         };
         for entry in entries.flatten() {
-            let path = ["document.lcl.xml", "document.lcl"]
-                .iter()
-                .map(|name| entry.path().join(name))
-                .find(|path| path.is_file())
-                .unwrap_or_default();
-            if let Ok(text) = std::fs::read_to_string(&path) {
-                found.push((
-                    format!("{folder}/{}", entry.file_name().to_string_lossy()),
-                    text,
-                ));
+            // Both spellings: the fixtures kept in YAML, and the twin of XML of fixture 2.
+            for name in ["document.lcl", "document.lcl.xml"] {
+                if let Ok(text) = std::fs::read_to_string(entry.path().join(name)) {
+                    found.push((
+                        format!("{folder}/{}/{name}", entry.file_name().to_string_lossy()),
+                        text,
+                    ));
+                }
             }
         }
     }

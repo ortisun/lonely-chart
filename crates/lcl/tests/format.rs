@@ -7,14 +7,19 @@ use std::path::{Path, PathBuf};
 use lcl::format::format;
 use lcl::syntax::{Node, NodeKind, parse};
 
+/// Every document of the fixtures, in both spellings: `document.lcl.xml`, and `document.lcl`
+/// for the fixtures kept in YAML.
 fn fixtures() -> Vec<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
     let mut files = Vec::new();
     for kind in ["valid", "invalid"] {
         for entry in std::fs::read_dir(root.join(kind)).expect("the folder exists") {
-            let file = entry.expect("an entry").path().join("document.lcl");
-            if file.exists() {
-                files.push(file);
+            let folder = entry.expect("an entry").path();
+            for name in ["document.lcl", "document.lcl.xml"] {
+                let file = folder.join(name);
+                if file.exists() {
+                    files.push(file);
+                }
             }
         }
     }
@@ -119,8 +124,9 @@ fn every_fixture_that_parses_keeps_its_meaning_and_its_comments() {
         );
         formatted += 1;
     }
-    // The fixtures the parser refuses are not formatted: 13 to 19, and 41.
-    assert_eq!(formatted, 87);
+    // The fixtures the parser refuses are not formatted: 13 to 19, and 41, all of YAML. The
+    // others are 87 documents and the twin of XML of fixture 2.
+    assert_eq!(formatted, 88);
 }
 
 #[test]

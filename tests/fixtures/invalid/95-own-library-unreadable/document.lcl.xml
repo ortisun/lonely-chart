@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="own-library-unreadable" title="A library of the author's own that is not text" language="en"/>
+
+  <!-- The file of the library holds a byte that is not UTF-8, so it cannot be read. -->
+  <imports>
+    <import library="acme/billing" version="0.2.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="bill" title="The bill" component="billing.invoice"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="desk" size="1920, 1080">
+      <appearances>
+        <appearance entity="bill" at="760, 480" size="400, 120"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="a-bill-is-paid" audience="student">
+      <objectives>
+        <objective id="see-the-life-of-a-bill">
+          <statement>See a bill go from its draft to paid.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="paid" view="desk" covers="see-the-life-of-a-bill">
+          <actions>
+            <reveal target="bill"/>
+            <set-state target="bill" state="sent" duration="600ms"/>
+            <set-state target="bill" state="paid" duration="600ms"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

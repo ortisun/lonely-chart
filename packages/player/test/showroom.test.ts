@@ -307,7 +307,8 @@ describe("the stories of the showroom", () => {
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...BINDING_FIXTURES]);
     for (const document of documents) {
       expect(existsSync(document)).toBe(true);
-      expect(readFileSync(document, "utf8")).toMatch(/: \[=/);
+      // A place that is an expression: `at="=x, ..."` in XML, `at: [=x, ...]` in YAML.
+      expect(readFileSync(document, "utf8")).toMatch(/at="=|: \[=/);
     }
   });
 
@@ -316,7 +317,8 @@ describe("the stories of the showroom", () => {
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...ASSET_FIXTURES]);
     for (const document of documents) {
       expect(existsSync(document)).toBe(true);
-      expect(readFileSync(document, "utf8")).toMatch(/- assets: lonely-chart\//);
+      // The import of a set: `<import assets="lonely-chart/...">` in XML, `- assets: lonely-chart/...` in YAML.
+      expect(readFileSync(document, "utf8")).toMatch(/<import assets="lonely-chart\/|- assets: lonely-chart\//);
     }
   });
 });

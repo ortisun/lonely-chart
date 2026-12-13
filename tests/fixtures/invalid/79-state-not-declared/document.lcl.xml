@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="state-not-declared" title="A transition names a state the component does not declare" language="en"/>
+
+  <components>
+    <component id="packet" title="Network packet" initial="data">
+      <states>
+        <state name="data" text="DATA"/>
+        <state name="segment" text="TCP | DATA"/>
+      </states>
+      <transitions>
+        <transition from="data" to="segment"/>
+        <transition from="segment" to="segmnet"/>
+      </transitions>
+    </component>
+  </components>
+
+  <model>
+    <entities>
+      <entity id="message" title="The message" component="packet"/>
+    </entities>
+  </model>
+</lcl>

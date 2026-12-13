@@ -49,7 +49,7 @@ export const DIAGRAM_GALLERY = "libraries/diagrams";
  * platform, kept beside the test of discovery (design 26). Exploring an entity of either lists what it
  * rests on, with a link to the line.
  */
-export const REPOSITORY_DOCUMENTS: readonly string[] = ["tests/fixtures/valid/96-evidence/document.lcl", "crates/lcl-discover/tests/payment-platform/document.lcl.xml"];
+export const REPOSITORY_DOCUMENTS: readonly string[] = ["tests/fixtures/valid/96-evidence/document.lcl.xml", "crates/lcl-discover/tests/payment-platform/document.lcl.xml"];
 
 /** A finding of the didactic pass on a story, as the command line printed it. */
 export interface Finding {

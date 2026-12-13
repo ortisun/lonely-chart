@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="badge-recolored" title="A badge given a color and a width of line"/>
+
+  <imports>
+    <import assets="lonely-chart/badges" version="0.1.0"/>
+  </imports>
+
+  <views>
+    <canvas id="board">
+      <appearances>
+        <appearance id="db" asset="badges.postgresql" at="100, 100" size="240, 56" stroke="accent"/>
+        <appearance id="cloud" asset="badges.aws" at="400, 100" size="120, 56" stroke-width="4"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>

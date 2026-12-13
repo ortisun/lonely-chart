@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="automatic-layout" title="A control loop and a scheduler that the compiler lays out" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="desired" title="Desired state"/>
+      <entity id="observe" title="Observe"/>
+      <entity id="compare" title="Compare"/>
+      <entity id="act" title="Act"/>
+      <entity id="scheduler" title="Scheduler"/>
+      <entity id="node" title="Node"/>
+      <entity id="legend" title="Legend"/>
+    </entities>
+    <relations>
+      <relation id="reads" from="desired" to="compare"/>
+      <!-- The loop closes here: the search from the first box reaches Compare before Observe, so
+           the layout reverses this edge to draw the loop top down, and the arrow keeps its way. -->
+      <relation id="observed" from="observe" to="compare"/>
+      <relation id="decides" from="compare" to="act"/>
+      <relation id="changes" from="act" to="observe"/>
+      <relation id="binds" from="scheduler" to="node"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="loop">
+      <!-- No appearance writes `at`, so every box is laid out, from the top down. -->
+      <appearances>
+        <appearance entity="desired" shape="rectangle"/>
+        <appearance entity="observe" shape="rectangle"/>
+        <appearance entity="compare" shape="rectangle"/>
+        <appearance entity="act" shape="rectangle"/>
+        <appearance entity="scheduler" shape="rectangle" size="240, 80"/>
+        <appearance entity="node" shape="rectangle"/>
+        <appearance entity="legend" shape="text" size="160, 40"/>
+        <appearance relation="reads"/>
+        <appearance relation="observed"/>
+        <appearance relation="decides"/>
+        <appearance relation="changes"/>
+        <appearance relation="binds"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main">
+      <scenes>
+        <scene id="the-loop" view="loop">
+          <actions>
+            <reveal target="desired observe compare act"/>
+            <reveal target="reads observed decides changes"/>
+            <reveal target="scheduler node binds"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

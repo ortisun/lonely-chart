@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="asset-drawn-twice" title="An asset with a shape, a fill and the ends of a line, and an import of two things"/>
+
+  <imports>
+    <import assets="lonely-chart/shapes" version="0.1.0"/>
+    <import library="lonely-chart/networking" assets="lonely-chart/annotations" version="0.1.0"/>
+  </imports>
+
+  <views>
+    <canvas id="board">
+      <appearances>
+        <appearance id="store" shape="ellipse" asset="shapes.cylinder" at="100, 100"/>
+        <appearance id="page" asset="shapes.page" at="400, 100" fill="#ffffff"/>
+        <appearance id="arrow" asset="shapes.arrow-right" from="0, 0" to="100, 0"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>

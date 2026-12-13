@@ -139,3 +139,15 @@ def test_a_code_without_an_entry_and_an_entry_without_a_code_are_reported(tmp_pa
     assert any("LCL-S011" in problem and "no entry" in problem for problem in problems)
     assert any("LCL-X999" in problem for problem in problems)
     assert any("LCL-P001 has two entries" in problem for problem in problems)
+
+
+def test_an_invalid_fixture_of_xml_says_what_the_xsd_does(tmp_path: Path) -> None:
+    root = make(tmp_path, "invalid", "01-bad-identifier", [error()])
+    folder = root / "invalid" / "01-bad-identifier"
+    (folder / "document.lcl").rename(folder / "document.lcl.xml")
+    problems = check_fixtures.check(root)
+    assert any("needs exactly diagnostics, summary, xsd" in problem for problem in problems), problems
+    expected = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
+    expected["xsd"] = "refuses"
+    (folder / "expected.json").write_text(json.dumps(expected, ensure_ascii=False), encoding="utf-8")
+    assert check_fixtures.check(root) == []

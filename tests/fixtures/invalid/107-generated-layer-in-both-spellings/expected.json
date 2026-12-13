@@ -1,5 +1,6 @@
 {
   "summary": "The story's folder holds the generated layer of a repository in both spellings, `payment-platform.lcl.xml` and `payment-platform.lcl`: `LCL-R049` names both and asks to keep one.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R049",
@@ -7,12 +8,12 @@
       "message": "The story's folder holds the generated layer of `payment-platform` twice, as `generated/payment-platform.lcl.xml` and as `generated/payment-platform.lcl`. Keep the one the last discovery wrote, and remove the other.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 17
+          "line": 11,
+          "column": 24
         },
         "end": {
-          "line": 9,
-          "column": 33
+          "line": 11,
+          "column": 40
         },
         "text": "payment-platform"
       }

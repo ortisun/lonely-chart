@@ -13,17 +13,17 @@ const repository = resolve(import.meta.dirname, "../../..");
 const DOCUMENTS: Record<string, string> = {
   "osi-model": "examples/golden/osi-model/document.lcl.xml",
   "kubernetes-internals": "examples/golden/kubernetes-internals/document.lcl.xml",
-  "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl",
-  "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl",
-  "expressions-and-signals": "tests/fixtures/valid/10-expressions-and-signals/document.lcl",
-  "groups-and-pan": "tests/fixtures/valid/35-groups-and-pan/document.lcl",
-  "scene-title": "tests/fixtures/valid/44-scene-title/document.lcl",
-  "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl",
-  evidence: "tests/fixtures/valid/96-evidence/document.lcl",
-  "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl",
-  "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl",
-  "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl",
-  "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl",
+  "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl.xml",
+  "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl.xml",
+  "expressions-and-signals": "tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml",
+  "groups-and-pan": "tests/fixtures/valid/35-groups-and-pan/document.lcl.xml",
+  "scene-title": "tests/fixtures/valid/44-scene-title/document.lcl.xml",
+  "automatic-layout": "tests/fixtures/valid/55-automatic-layout/document.lcl.xml",
+  evidence: "tests/fixtures/valid/96-evidence/document.lcl.xml",
+  "asset-on-a-canvas": "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml",
+  "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl.xml",
+  "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl.xml",
+  "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl.xml",
 };
 
 declare module "vitest" {

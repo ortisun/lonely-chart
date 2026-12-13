@@ -7,12 +7,12 @@
       "message": "The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.",
       "span": {
         "start": {
-          "line": 67,
-          "column": 13
+          "line": 73,
+          "column": 20
         },
         "end": {
-          "line": 67,
-          "column": 20
+          "line": 73,
+          "column": 27
         },
         "text": "the-end"
       }
@@ -23,12 +23,12 @@
       "message": "No entity appears in both `tcp-ip` and `closing`, so this morph plays as a crossfade.",
       "span": {
         "start": {
-          "line": 69,
-          "column": 47
+          "line": 75,
+          "column": 46
         },
         "end": {
-          "line": 69,
-          "column": 52
+          "line": 75,
+          "column": 51
         },
         "text": "morph"
       }
