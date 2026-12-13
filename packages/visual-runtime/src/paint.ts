@@ -181,6 +181,42 @@ export function markPlate(color: string, behind: readonly string[], plates: read
   return best;
 }
 
+/**
+ * The contrast under which a color vanishes into what is behind it. A drawing that keeps its
+ * colors, such as the icon of a service of a cloud, carries its own contrasts inside, drawn by
+ * its owner for a white page or a dark one; it stands on a plate only where every one of its
+ * colors would vanish (decision record 46).
+ */
+export const VANISHING_CONTRAST = 1.5;
+
+/**
+ * The plate a drawing that keeps its colors stands on, or null when it needs none: a plate
+ * only when none of its `colors` has 1.5:1 against every color `behind` it, so that a black
+ * logo shows on the dark canvas while an orange icon of AWS stands on the light one as its
+ * owner draws it. The plate is the one of `plates` with the most contrast against `main`, the
+ * color the drawing shows most.
+ *
+ * @example
+ * keptPlate(["#ED7100", "#FFFFFF"], "#ED7100", ["#F5F5F0"], ["#1C1C1C", "#F5F5F0"]); // null
+ * keptPlate(["#181717"], "#181717", ["#16181D"], ["#E6E6E6", "#16181D"]); // "#E6E6E6"
+ */
+export function keptPlate(colors: readonly string[], main: string, behind: readonly string[], plates: readonly string[]): string | null {
+  if (colors.some((color) => behind.every((ground) => contrast(color, ground) >= VANISHING_CONTRAST))) return null;
+  let best: string | null = null;
+  for (const plate of plates) if (best === null || contrast(main, plate) > contrast(main, best)) best = plate;
+  return best;
+}
+
+/** The colors a drawing that keeps its colors paints with, each once, or none for a drawing in one color. */
+export function keptColors(paths: readonly { fill?: string | null; stroke?: string | null }[]): string[] {
+  const found = new Set<string>();
+  for (const path of paths) {
+    if (path.fill) found.add(path.fill);
+    if (path.stroke) found.add(path.stroke);
+  }
+  return [...found];
+}
+
 /** The contrast the name on a badge needs against the badge's color, as text (WCAG 1.4.3). */
 export const BADGE_CONTRAST = 4.5;
 

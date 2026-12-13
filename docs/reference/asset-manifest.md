@@ -74,7 +74,8 @@ with no entry.
 |---|---|---|---|
 | `set` | `SetName` | Yes | `lonely-chart/` and the name of the folder, such as `lonely-chart/shapes` |
 | `version` | `Version` | Yes | The version of the set, by [Semantic Versioning](https://semver.org/): a new asset raises the minor number, a changed drawing the patch number, a removed or renamed asset is a breaking change |
-| `license` | `SetLicense` | Yes | The license of every entry that gives none: a license of the list below, or `LicenseRef-Trademark` for the folder `logos` alone ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)) |
+| `license` | `SetLicense` | Yes | The license of every entry that gives none: a license of the list below, or `LicenseRef-Trademark` for the folders `logos`, `aws`, `azure`, `gcp` and `brands` alone ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)) |
+| `colors` | `Colors` | No | `kept` for a set of `<logo>` whose drawings keep the colors their owners draw them in, written in their files, such as the icons of the services of a cloud. Without it, a drawing is drawn in one color ([the sets that keep their owners' colors](assets.md#the-sets-that-keep-their-owners-colors), [decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)) |
 
 Two entries may not share an `id` (`xs:unique` named `id`), and two entries may not name the
 same `file` (`xs:unique` named `file`). The attributes `xmlns:xsi` and `xsi:schemaLocation`
@@ -185,6 +186,7 @@ outside the project's licenses, drawn in its color
 | `Sha256` | 64 lowercase hexadecimal digits | `580f3847…92d7` |
 | `Color` | `#` and six uppercase hexadecimal digits | `#231F20` |
 | `Https` | `https://` and no space | `https://www.apache.org/foundation/marks` |
+| `Colors` | `kept` | `kept` |
 
 ## What the XSD cannot check
 
@@ -198,7 +200,8 @@ by `make assets` ([the problems the check reports](assets.md#the-problems-the-ch
 | `set` names the folder the manifest is in | The XSD does not know the path of the file |
 | An asset from outside records `source` and `author`; a license `CC-BY-*` records `attribution` | A rule over two attributes |
 | A license that asks for its text, such as MIT, has it in the folder's `LICENSE` | Another file |
-| `LicenseRef-Trademark` and `<logo>` only in `logos`, where `LICENSE` is a notice | The path, and another file |
+| `LicenseRef-Trademark` and `<logo>` only in `logos`, `aws`, `azure`, `gcp` and `brands`, where `LICENSE` is a notice | The path, and another file |
+| `colors="kept"` only on a manifest of `<logo>`, and then the fills and strokes of its files are `#RRGGBB`; the compiler checks the first part too | The entries' kind, and another file |
 | A mark of an `<asset>` records the `source` of its asset | A rule over an element and its parent |
 
 ## The compiler's reader
@@ -251,4 +254,5 @@ shapes: the folder holds its manifest in both spellings, manifest.xml and manife
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The attribute `colors` of the root, its form `Colors`, and the five folders of trademarks ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | First written, with the format 1.0 and its XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

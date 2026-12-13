@@ -25,6 +25,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The icon catalog](icon-catalog.md) | Each of the 1,430 technology icons of `lonely-chart/icons`, with its title and tags |
 | [The badge catalog](badge-catalog.md) | Each of the 3,537 badges of `lonely-chart/badges`, with its name and color |
 | [The logo catalog](logo-catalog.md) | Each of the 3,477 logos of `lonely-chart/logos`, trademarks of their owners outside the project's licenses, and the 75 under restrictive terms |
+| [The catalog of the clouds' icons](cloud-catalog.md) | Each of the 3,708 drawings of `lonely-chart/aws`, `azure`, `gcp` and `brands`, the clouds' icons and the logos in color, which keep their owners' colors, and what the import changed in them |
 | [The diagram gallery](diagram-gallery.md) | The files of a reference of `libraries/diagrams/`, the keys of its fidelity report, and each appearance of the three references |
 | [The XML spelling and its XSD](xml.md) | How a document is written in XML, the mapping of every field, the XSD, what it does not check, the safe reader and the checks |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by pass, with its meaning, its reason, an example and the fix |

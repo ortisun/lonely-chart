@@ -179,7 +179,9 @@ class Writer {
       const dash = element.getAttribute("stroke-dasharray");
       if (dash) out += `[${dash.trim().split(/[\s,]+/).map(Number).map(num).join(" ")}] 0 d\n`;
     }
-    const operator = fill !== null && stroked ? "B" : fill !== null ? "f" : "S";
+    // A drawing that keeps its colors may fill a path by the rule `evenodd` (decision record 46).
+    const evenOdd = inherited(element, "fill-rule") === "evenodd" ? "*" : "";
+    const operator = fill !== null && stroked ? `B${evenOdd}` : fill !== null ? `f${evenOdd}` : "S";
     return `${out}${path}${operator}\nQ\n`;
   }
 

@@ -95,6 +95,68 @@ pub(crate) fn elements(source: &str, root: &'static str) -> Result<Element, Stri
     element.ok_or_else(|| format!("it has no root element `<{root}>`"))
 }
 
+/// One field of a part written alone, as the inspector of the studio gives it back: a text
+/// that is one element named by the field, such as `<choices>...</choices>`, read as the
+/// field's `spelling` says, its elements in the namespace of LCL unless it declares another.
+/// Gives the value, whose spans count from the start of `text`, or the first error with its
+/// line and its column.
+///
+/// The reader of a whole document reads the element the same way, so a field read here and
+/// written into its part means what it meant alone.
+pub(crate) fn field(text: &str, name: &'static str, spelling: Spelling) -> Result<Node, String> {
+    let mut lexer = Lexer::new(text);
+    lexer.root = name;
+    let element = if text.len() > MAX_FILE_BYTES {
+        lexer.diagnostics.push(file_too_large(text.len() as u64));
+        None
+    } else {
+        lexer.document()
+    };
+    let mut diagnostics = std::mem::take(&mut lexer.diagnostics);
+    let first_error = |diagnostics: &mut Vec<Diagnostic>| {
+        crate::diagnostic::sort(diagnostics);
+        diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.severity == crate::Severity::Error)
+            .map(|first| {
+                let at = crate::span::LineIndex::new(text).position(text, first.span.start);
+                format!("Line {}, column {}: {}", at.line, at.column, first.message)
+            })
+    };
+    if let Some(message) = first_error(&mut diagnostics) {
+        return Err(message);
+    }
+    let element = element.ok_or_else(|| format!("The text is not one element `<{name}>`."))?;
+    if element.local() != name {
+        return Err(format!(
+            "`{name}` is written as one element `<{name}>`, and this text is `<{}>`.",
+            element.name
+        ));
+    }
+    let mut mapper = Mapper {
+        source: text,
+        diagnostics: Vec::new(),
+        // The text stands where its part is, inside `<lcl>`, in the namespace of LCL.
+        scopes: vec![vec![(String::new(), NAMESPACE.to_owned())]],
+    };
+    let node = if mapper.in_language(&element) {
+        mapper.enter(&element);
+        let node = mapper.field_element(&element, spelling);
+        mapper.leave();
+        node
+    } else {
+        Node {
+            span: element.span,
+            kind: NodeKind::Empty,
+        }
+    };
+    let mut diagnostics = mapper.diagnostics;
+    match first_error(&mut diagnostics) {
+        Some(message) => Err(message),
+        None => Ok(node),
+    }
+}
+
 /// The value of `xsi:schemaLocation` on the root element, as written, when the text is XML
 /// that reads that far.
 pub(crate) fn schema_location(source: &str) -> Option<String> {

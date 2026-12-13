@@ -153,7 +153,11 @@ and, before a document is open, to the home page, which retitles a template with
     it sends what was typed back as a `written` value in the same spelling; an empty field
     says what is used instead, the name or the theme. An edit is a
     `set`, a `remove` or a `rename`, sent with `keepValid`, so a value that would add an
-    error is refused with the compiler's words and changes nothing.
+    error is refused with the compiler's words and changes nothing. A key that holds parts
+    is a list of the items `describe` gives: a button moves, copies or removes one item by
+    its path, an item opened shows its own fields, and **Edit as text** sends the whole key
+    as its element of XML or its lines of YAML, a `written` value the compiler reads as the
+    reader of a document does.
 *   **The canvas never leaves the document broken, and the compiler says what broken is.**
     Delete removes a drawing, the appearances and the connectors that would join nothing,
     never a fact of the model. It does not guess which references would break: it applies
@@ -249,6 +253,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A key that holds parts is a list of its items, each moved, copied, removed or opened, or the whole edited as text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The inspector shows and sends each value in the document's spelling, and the fields of the action chosen ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | A bundle opened on the home page comes in whole, into a folder of its own. |
 | 2026-12-12 | The first steps of a blank canvas. |

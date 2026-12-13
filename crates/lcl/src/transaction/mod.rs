@@ -25,6 +25,7 @@
 
 mod patch;
 mod session;
+mod xml;
 
 pub use patch::{Change, Patch, diff};
 pub(crate) use session::segment_of;
@@ -175,7 +176,11 @@ pub enum Value {
     /// [`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as
     /// [`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such
     /// as `560, 270`, `application message` or `#1f6feb`, read as the type of the field at
-    /// the path splits it. Only [`Operation::Set`] takes it.
+    /// the path splits it. For a field that holds parts it is the field's element in XML,
+    /// such as `<choices><choice label="Again" scene="one"/></choices>`, written where the
+    /// field stands with the comments typed in it. [`Operation::Set`] takes it, and
+    /// [`Operation::Add`] takes one item of a list of parts the same way, such as
+    /// `<choice label="On" scene="two"/>`, the `value` of an item that `describe` gives.
     Written(String),
 }
 
@@ -206,6 +211,16 @@ impl Value {
     /// let edit = Transaction::new(vec![Operation::set("views/v/appearances/box/at", Value::written("560, 270"))]);
     /// let applied = apply(&xml, &edit).expect("the edit applies");
     /// assert!(applied.source.contains(r#"<appearance id="box" at="560, 270"/>"#));
+    ///
+    /// // A field that holds parts is its element, laid out as the document lays it out.
+    /// let edit = Transaction::new(vec![Operation::set(
+    ///     "views/v/appearances",
+    ///     Value::written("<appearances>\n  <!-- two boxes -->\n  <appearance id=\"box\" at=\"560, 270\"/>\n  <appearance id=\"other\"/>\n</appearances>"),
+    /// )]);
+    /// let applied = apply(&applied.source, &edit).expect("the edit applies");
+    /// assert!(applied.source.contains(
+    ///     "      <appearances>\n        <!-- two boxes -->\n        <appearance id=\"box\" at=\"560, 270\"/>\n        <appearance id=\"other\"/>\n      </appearances>"
+    /// ));
     /// ```
     #[must_use]
     pub fn written(written: &str) -> Self {
@@ -329,9 +344,34 @@ pub(crate) fn apply_tree(
             ));
         }
         let resolved = resolve_written(&tree, operation).map_err(refusal)?;
+        let typed = typed_part(&tree, operation);
         let operation = resolved.as_ref().unwrap_or(operation);
         let text = if tree.syntax == Syntax::Xml && !matches!(operation, Operation::Splice { .. }) {
-            through_yaml(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?
+            let mut text = through_yaml(&tree, operation).map_err(refusal)?;
+            // A field of parts typed as its element keeps what was typed in it, comments
+            // included, where the edit put its value.
+            if let Some((path, typed)) = typed {
+                let path = match path {
+                    Typed::Field(path) => path,
+                    Typed::Item { list, position } => {
+                        let after = parse_as(&text, Syntax::Xml);
+                        let found = match (Editor { tree: &after }).find(&list) {
+                            Ok(Place::Entry { mapping, index }) => {
+                                Some(&mapping.entries().unwrap_or_default()[index].value)
+                            }
+                            Ok(Place::Item { list, index }) => {
+                                list.items().unwrap_or_default().get(index)
+                            }
+                            _ => None,
+                        };
+                        let count = found.and_then(Node::items).map_or(0, <[Node]>::len);
+                        format!("{list}/#{}", position.unwrap_or(count))
+                    }
+                };
+                text = xml::typed(&text, &path, typed).map_err(refusal)?;
+            }
+            record(&tree.source, &text, options, &mut done, &mut undo);
+            text
         } else {
             splice_one(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?
         };
@@ -388,7 +428,13 @@ fn resolve_written(tree: &SyntaxTree, operation: &Operation) -> Result<Option<Op
             value: Value::Written(text),
         } => {
             let source = match crate::schema::field_at(tree, path) {
-                Some((name, ty)) => crate::schema::value::source(text, name, &ty, tree.syntax)?,
+                Some((name, ty)) => crate::schema::value::source(
+                    text,
+                    name,
+                    crate::schema::element_at(path, name),
+                    &ty,
+                    tree.syntax,
+                )?,
                 // A key the schema does not know holds one value, as the reader of XML reads
                 // an attribute it does not know; the editor says what the path names. It is
                 // written as it reads inside `{ }`, where the YAML of the document may hold it.
@@ -401,12 +447,27 @@ fn resolve_written(tree: &SyntaxTree, operation: &Operation) -> Result<Option<Op
             }))
         }
         Operation::Add {
-            value: Value::Written(_),
-            ..
-        } => Err(
-            "A value written as the document writes one field is given to `set`, not to `add`. Give `add` its value as `source`."
-                .to_owned(),
-        ),
+            path,
+            value: Value::Written(text),
+            position,
+        } => {
+            let source = match crate::schema::field_at(tree, path) {
+                Some((name, ty)) => {
+                    crate::schema::value::item_source(text, name, &ty, tree.syntax)?
+                }
+                None if tree.syntax == Syntax::Xml => {
+                    return Err(format!(
+                        "`{path}` is not a list of parts, so an item is not added to it as an element."
+                    ));
+                }
+                None => text.clone(),
+            };
+            Ok(Some(Operation::Add {
+                path: path.clone(),
+                value: Value::Source(source),
+                position: *position,
+            }))
+        }
         _ => Ok(None),
     }
 }
@@ -476,28 +537,56 @@ fn splice_one(
     Ok(text)
 }
 
+/// Where the text typed for a field that holds parts goes, in a document of XML: the field
+/// at its path, or the item an `add` puts in a list.
+enum Typed {
+    Field(String),
+    Item {
+        list: String,
+        position: Option<usize>,
+    },
+}
+
+/// The text of XML an operation gives for a field that holds parts, or for an item of a list
+/// of parts, with where it goes; `None` for any other operation, and in YAML.
+fn typed_part<'o>(tree: &SyntaxTree, operation: &'o Operation) -> Option<(Typed, &'o str)> {
+    if tree.syntax != Syntax::Xml {
+        return None;
+    }
+    match operation {
+        Operation::Set {
+            path,
+            value: Value::Written(text),
+        } => crate::schema::field_at(tree, path)
+            .filter(|(name, ty)| crate::schema::value::holds_parts(name, ty))
+            .map(|_| (Typed::Field(path.clone()), text.as_str())),
+        Operation::Add {
+            path,
+            value: Value::Written(text),
+            position,
+        } => Some((
+            Typed::Item {
+                list: path.clone(),
+                position: *position,
+            },
+            text.as_str(),
+        )),
+        _ => None,
+    }
+}
+
 /// Apply an operation by path to a document of XML: the editor of YAML applies it to the
 /// same document written in YAML, which has the same paths, and the result is written in
-/// XML again, so its comments stay. The change is recorded as the one splice from the first
-/// byte that differs to the last, so on a document in the canonical form only the edited
-/// part changes; a document in another form is written in the canonical form by its first
-/// edit.
-fn through_yaml(
-    tree: &SyntaxTree,
-    operation: &Operation,
-    options: Options,
-    done: &mut Vec<Operation>,
-    undo: &mut Vec<Operation>,
-) -> Result<String, String> {
+/// XML again, so its comments stay. On a document in the canonical form only the edited part
+/// changes; on a document in another form, only the element that holds the change is
+/// written again, in the canonical form ([`xml::localized`]).
+fn through_yaml(tree: &SyntaxTree, operation: &Operation) -> Result<String, String> {
     let yaml = crate::convert::write(tree, Syntax::Yaml)?;
     let (mut ignored_done, mut ignored_undo) = (Vec::new(), Vec::new());
     let edited = splice_one(
         &parse_as(&yaml, Syntax::Yaml),
         operation,
-        Options {
-            utf16: false,
-            ..options
-        },
+        Options::default(),
         &mut ignored_done,
         &mut ignored_undo,
     )?;
@@ -513,27 +602,38 @@ fn through_yaml(
         &edited,
         location.as_deref().unwrap_or(crate::xml::SCHEMA_LOCATION),
     )?;
-    let old = tree.source.as_str();
+    Ok(xml::localized(tree, written))
+}
+
+/// Record the change from `old` to `new` as the one splice from the first byte that differs
+/// to the last, forward in `done` and backward in `undo`, counted as `options` says.
+fn record(
+    old: &str,
+    new: &str,
+    options: Options,
+    done: &mut Vec<Operation>,
+    undo: &mut Vec<Operation>,
+) {
     let mut start = old
         .bytes()
-        .zip(written.bytes())
+        .zip(new.bytes())
         .take_while(|(a, b)| a == b)
         .count();
-    while !old.is_char_boundary(start) || !written.is_char_boundary(start) {
+    while !old.is_char_boundary(start) || !new.is_char_boundary(start) {
         start -= 1;
     }
     let mut common_end = old[start..]
         .bytes()
         .rev()
-        .zip(written[start..].bytes().rev())
+        .zip(new[start..].bytes().rev())
         .take_while(|(a, b)| a == b)
         .count();
     while !old.is_char_boundary(old.len() - common_end)
-        || !written.is_char_boundary(written.len() - common_end)
+        || !new.is_char_boundary(new.len() - common_end)
     {
         common_end -= 1;
     }
-    let (old_end, new_end) = (old.len() - common_end, written.len() - common_end);
+    let (old_end, new_end) = (old.len() - common_end, new.len() - common_end);
     let count = |piece: &str| {
         if options.utf16 {
             piece.encode_utf16().count()
@@ -543,7 +643,7 @@ fn through_yaml(
     };
     let at = count(&old[..start]);
     let replaced = &old[start..old_end];
-    let inserted = &written[start..new_end];
+    let inserted = &new[start..new_end];
     undo.push(Operation::Splice {
         start: at,
         end: at + count(inserted),
@@ -554,7 +654,6 @@ fn through_yaml(
         end: at + count(replaced),
         text: inserted.to_owned(),
     });
-    Ok(written)
 }
 
 /// The byte where a count of UTF-16 units falls, or `None` past the end or inside a
@@ -749,11 +848,21 @@ impl<'t> Editor<'t> {
         if field == short_field {
             return self.set(action_path, value).map(Some);
         }
-        let old = written.span.text(self.source());
+        let mut old = written.span.text(self.source()).to_owned();
         if old.contains('\n') {
-            return Err(format!(
-                "`{action_path}` is written on several lines, so `{field}` is added to it in the code."
-            ));
+            // A short form over several lines, such as a list of targets one a line, goes on
+            // the one line of the full form, unless a comment inside it would be lost.
+            let commented = self.tree.tokens.iter().any(|token| {
+                token.kind == TokenKind::Comment
+                    && token.span.start >= written.span.start
+                    && token.span.end <= value_end(written)
+            });
+            if commented {
+                return Err(format!(
+                    "`{action_path}` is written on several lines with a comment inside, which one line cannot keep, so `{field}` is added to it in the code."
+                ));
+            }
+            old = crate::convert::yaml::inline(written);
         }
         let new = one_line(value, true)?;
         let parts: Vec<String> = action
@@ -1336,6 +1445,21 @@ fn after_colon(value: &Value, column: usize) -> String {
             if !source.trim().contains('\n') && !source.trim().starts_with("- ") =>
         {
             format!(" {}", source.trim())
+        }
+        // A block of lines, `|` or `>`, keeps its header after the colon and its lines below.
+        Value::Source(source) | Value::Written(source) if source.trim().starts_with(['|', '>']) => {
+            let trimmed = source.trim();
+            let (header, lines) = trimmed.split_once('\n').unwrap_or((trimmed, ""));
+            let indent = " ".repeat(column + 2);
+            let mut out = format!(" {}", header.trim_end());
+            for line in dedent(lines) {
+                out.push('\n');
+                if !line.is_empty() {
+                    out.push_str(&indent);
+                    out.push_str(&line);
+                }
+            }
+            out
         }
         Value::Source(source) | Value::Written(source) => {
             let indent = " ".repeat(column + 2);

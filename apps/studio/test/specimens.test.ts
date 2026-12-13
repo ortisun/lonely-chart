@@ -63,6 +63,8 @@ describe("the states of the shell in the showroom", () => {
       ["Last plan kept", 0, true],
       ["Not saved", 0, true],
       ["Changed on disk", 0, true],
+      ["A list of parts", 0, true],
+      ["A list of parts as text", 0, true],
       ["A Mermaid view", 1, true],
       ["Asset drawer", 0, true],
       ["Asset drawer, searched", 0, true],
@@ -89,7 +91,7 @@ describe("the states of the shell in the showroom", () => {
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
     // The drawer shows every set and the button Assets is pressed only in its own state.
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
-    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(216);
+    expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(456);
     expect(said("Asset drawer")).toContain("Placed Cylinder as cylinder");
     // With the word database, the badges named by it come first, Azure SQL Database among them,
     // and among the icons the icon Database, before those only tagged with it.
@@ -187,6 +189,21 @@ describe("the states of the shell in the showroom", () => {
     expect(zoomed?.selection?.camera).toEqual({ x: 720, y: 405, width: 480, height: 270 });
     expect(zoomed?.html).toContain("400% <span class=\"studio-zoom-hint\">Shift 1 shows the whole scene</span>");
     expect(said("Zoomed in")).toContain("Zoom 400%, on what is selected.");
+    // "A list of parts" opens the actions of Down the sender on its first together, with its
+    // tools and its own list of three actions; the other states keep every list closed.
+    const parts = said("A list of parts");
+    expect(parts).toContain("9 items");
+    expect(parts).toMatch(/aria-expanded="true"[^>]*>.*?Together/);
+    expect(parts).toContain('aria-label="Move Together up"');
+    expect(parts).toContain('aria-label="Remove Together"');
+    expect(parts).toContain("Move The message to 560, 490");
+    expect(parts).toContain("Set The message to the state segment");
+    expect(said("On the canvas")).not.toContain('aria-expanded="true"');
+    // "A list of parts as text" shows the appearances of the view stack as the element of XML.
+    const asText = said("A list of parts as text");
+    expect(asText).toContain("Appearances, as text");
+    expect(asText).toContain("&lt;appearances&gt;\n  &lt;appearance id=&quot;stack-title&quot;");
+    expect(asText).toContain("Ctrl or Cmd with Enter applies it; Escape cancels.");
   });
 
   test("show a move whose text compiles to the places its canvas draws", async () => {

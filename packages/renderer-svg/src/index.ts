@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
+import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, keptColors, keptPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -866,6 +866,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
    * The mark of a product is drawn in its owner's color whatever the stroke or the theme, and
    * stands on a plate of the theme's text color when its color has less than 3:1 against the
    * canvas (decision record 38). The plate is the group's first child, hidden when not needed.
+   * A drawing that keeps its colors, such as the icon of a service of a cloud, paints each path
+   * in its own, and its plate is measured by the color it shows most (decision record 46).
    */
   function drawAsset(group: SVGElement, node: NodeFrame, stroke: string): void {
     // A badge and a drawing hold different children: start again when the kind changes.
@@ -904,7 +906,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // A mark is drawn as its owner draws it: no width but its own either.
     const width = String((mark ? null : node.strokeWidth) ?? drawing.stroke_width);
     const color = mark ? mark.color : stroke;
-    const behind = mark ? markPlate(mark.color, [ground], [theme.text, theme.canvas]) : null;
+    const kept = keptColors(paths);
+    const behind = !mark ? null : kept.length > 0 ? keptPlate(kept, mark.color, [ground], [theme.text, theme.canvas]) : markPlate(mark.color, [ground], [theme.text, theme.canvas]);
     // The spotlight cannot recolor a mark, so it rings the mark's clear space instead.
     const ringed = mark !== undefined && node.focus;
     if (behind === null && !ringed) {
@@ -924,9 +927,14 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     paths.forEach((path, at) => {
       const element = group.children[at + 1] as SVGElement;
       setAttribute(element, "d", fitted(path.d, node.asset ?? "", scale, dx, dy));
-      setAttribute(element, "fill", path.filled ? color : "none");
-      setAttribute(element, "stroke", path.stroked ? color : "none");
-      setAttribute(element, "stroke-width", width);
+      // A drawing that keeps its colors paints each path as its file does (decision record
+      // 46); its strokes are as wide as the file draws them at this size.
+      setAttribute(element, "fill", path.filled ? (path.fill ?? color) : "none");
+      setAttribute(element, "stroke", path.stroked ? (path.stroke ?? color) : "none");
+      setAttribute(element, "stroke-width", path.stroke_width != null ? String(round(path.stroke_width * scale)) : width);
+      setAttribute(element, "fill-opacity", path.filled && path.fill_opacity != null ? String(path.fill_opacity) : "");
+      setAttribute(element, "stroke-opacity", path.stroked && path.stroke_opacity != null ? String(path.stroke_opacity) : "");
+      setAttribute(element, "fill-rule", path.even_odd ? "evenodd" : "");
     });
   }
 

@@ -527,6 +527,15 @@ when it is refused. Three rules make an edit feel like the author's own:
 *   **A rename changes every place the identifier is written**: its declaration, every
     reference including `view/name`, and every expression that reads it. The resolution
     pass lists these places, so a rename and the check of references cannot disagree.
+*   **An edit of a document of XML changes the element that holds it, and no other.** The
+    editor of transactions works on YAML, so an edit of XML is made on the document
+    converted to YAML and written back as canonical XML; the bytes that differ become one
+    splice. When the document is not in its canonical form, four spaces or attributes on
+    several lines, only the innermost element that holds the change is written in the
+    canonical form, at its own indentation, and the rest keeps its form. A field of parts
+    typed as its element is put in its place as typed, its comments kept, then that element
+    alone is formatted (`crates/lcl/src/transaction/xml.rs`, tested by
+    `crates/lcl/tests/parts_as_written.rs`).
 
 The inverse is the list of splices that puts back the bytes, the last first. Applying it
 gives back the exact bytes, and its own inverse is the edit again, so undo and redo are one
@@ -784,6 +793,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | An edit of a document of XML changes the element that holds it, and no other ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-12 | A library of the author's own and a generated layer are read in either spelling, and refused when the package holds both ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | The source of the player compiles its document with the browser build, once **Edit** is pressed ([design 28](designs/28-edit-a-presentation.md)). |

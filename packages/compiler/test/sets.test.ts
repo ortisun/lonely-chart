@@ -22,7 +22,11 @@ describe("a compiler given no set", () => {
     const sets = compiler.assetSets().sets;
     expect(sets.map((set) => set.name)).toEqual([
       "lonely-chart/annotations",
+      "lonely-chart/aws",
+      "lonely-chart/azure",
       "lonely-chart/badges",
+      "lonely-chart/brands",
+      "lonely-chart/gcp",
       "lonely-chart/icons",
       "lonely-chart/infrastructure",
       "lonely-chart/logos",
@@ -30,7 +34,7 @@ describe("a compiler given no set", () => {
       "lonely-chart/shapes",
     ]);
     expect(sets.every((set) => !set.loaded && set.assets.length === 0)).toBe(true);
-    expect(compiler.missingSets()).toHaveLength(7);
+    expect(compiler.missingSets()).toHaveLength(11);
     expect(compiler.missingSets(IMPORTS)).toEqual(["lonely-chart/shapes"]);
   });
 

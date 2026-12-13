@@ -215,16 +215,58 @@
       ]
     },
     "AssetPath": {
-      "description": "One path of a drawing, in the coordinates of its `viewBox`.",
+      "description": "One path of a drawing, in the coordinates of its `viewBox`.\n\nA drawing of a set whose manifest says `colors=\"kept\"` gives each path its own paint, as\nits file writes it (decision record 46): `fill` and `stroke` then hold its colors, and the\npath is drawn in them rather than in the color of the drawing.",
       "type": "object",
       "properties": {
         "d": {
           "description": "The path data, in the absolute commands `M`, `L`, `C` and `Z` only.",
           "type": "string"
         },
+        "even_odd": {
+          "description": "True when it is filled by the rule `evenodd` rather than `nonzero`.",
+          "type": "boolean"
+        },
+        "fill": {
+          "description": "The color it is filled with, `#` and six uppercase hexadecimal digits, in a drawing\nthat keeps its colors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fill_opacity": {
+          "description": "The opacity of its fill, from 0 to 1, when less than 1.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
         "filled": {
           "description": "True when the path is filled with the color of the drawing.",
           "type": "boolean"
+        },
+        "stroke": {
+          "description": "The color it is stroked with, in a drawing that keeps its colors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stroke_opacity": {
+          "description": "The opacity of its stroke, from 0 to 1, when less than 1.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "stroke_width": {
+          "description": "The width of its stroke in the units of the `viewBox`, in a drawing that keeps its\ncolors; the width of the drawing otherwise.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
         },
         "stroked": {
           "description": "True when the path is stroked with the color of the drawing.",

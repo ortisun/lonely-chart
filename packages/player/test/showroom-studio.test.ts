@@ -70,14 +70,14 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0"]);
-    // Every state with a document shows its code, in both themes: twenty-one states.
-    expect(coded).toHaveLength(42);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A list of parts", "A list of parts as text", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0"]);
+    // Every state with a document shows its code, in both themes: twenty-three states.
+    expect(coded).toHaveLength(46);
     // "A moment of the scene" draws the moment after the reveal of Transport, and "Moved by its
     // move" the moment after the first move of the message, in Down the sender, in both themes.
     expect(times).toEqual([2100, 2100, 1500, 1500]);
-    expect(scenes).toEqual(["down-the-sender", "down-the-sender", "into-a-pod", "into-a-pod"]);
+    expect(scenes).toEqual(["down-the-sender", "down-the-sender", "down-the-sender", "down-the-sender", "into-a-pod", "into-a-pod"]);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved.
     expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "transport", "transport", "message", "message", "transport", "transport", "transport", "transport", "transport", "transport"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
@@ -104,18 +104,18 @@ describe("the shell of the studio in the showroom", () => {
     expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements", "Kubernetes internals, from a Deployment to a running container", "How tea is made"]);
     // The first steps under way show one step of three done, and the OSI Model all three.
     const steps = (row: number) => [...(tile.querySelectorAll(`tbody tr:nth-child(${row}) td.lc-light .studio-step`) ?? [])].map((each) => each.hasAttribute("data-done"));
-    expect(steps(23)).toEqual([true, false, false]);
-    expect(tile.querySelector("tbody tr:nth-child(23) td.lc-dark .studio-steps")?.textContent).toContain("Add a second box, select the first, press A and choose the second.");
-    expect(steps(24)).toEqual([true, true, true]);
-    expect(tile.querySelector("tbody tr:nth-child(24) td.lc-dark .studio-steps")?.textContent).toContain("Close");
-    expect(tile.querySelector("tbody tr:nth-child(20) .studio-steps")).toBeNull();
+    expect(steps(25)).toEqual([true, false, false]);
+    expect(tile.querySelector("tbody tr:nth-child(25) td.lc-dark .studio-steps")?.textContent).toContain("Add a second box, select the first, press A and choose the second.");
+    expect(steps(26)).toEqual([true, true, true]);
+    expect(tile.querySelector("tbody tr:nth-child(26) td.lc-dark .studio-steps")?.textContent).toContain("Close");
+    expect(tile.querySelector("tbody tr:nth-child(22) .studio-steps")).toBeNull();
     // The fourth plan has the `to` of the first move of the message changed by the drag, and the appearance as written.
     const retargeted = JSON.parse(shell.plans[3] ?? "{}") as Plan;
     expect(retargeted.stories[0]?.scenes.find((scene) => scene.id === "down-the-sender")?.steps.find((step) => step.action === "move")).toMatchObject({ to: [720, 270] });
     // The command line read the Mermaid file, so the view's parts are in the plan, and no warning says it was not read.
     const order = JSON.parse(shell.plans[1] ?? "null");
     expect(order.views.find((view: { id: string }) => view.id === "order").appearances.some((appearance: { part?: unknown }) => appearance.part)).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(18) .studio-top")?.textContent).toContain("How an order is paid");
+    expect(tile.querySelector("tbody tr:nth-child(20) .studio-top")?.textContent).toContain("How an order is paid");
     expect(tile.querySelector("tbody tr:nth-child(16)")?.textContent).toContain("Not saved: The studio cannot reach lonely-chart serve.");
     expect(tile.querySelector("tbody tr:nth-child(17)")?.textContent).toContain("Keep my version");
     // The inspector stands beside the canvas in both themes; its own state opens "Advanced".
@@ -131,7 +131,7 @@ describe("the shell of the studio in the showroom", () => {
     expect([...(tile.querySelector("tbody tr:nth-child(5) td.lc-light .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Wait 1 second", "Zoom out to the whole view", "Add a choice"]);
     expect([...(tile.querySelector("tbody tr:nth-child(6) td.lc-dark .studio-adding")?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Hide it", "Put it in the spotlight", "Move it", "Zoom to it"]);
     // "Lanes of a choice" shows Kubernetes Internals: the two other ways of Into a Pod's choice in lanes, back to Every part is a loop.
-    const lanes = tile.querySelector("tbody tr:nth-child(19) td.lc-light .studio-filmstrip");
+    const lanes = tile.querySelector("tbody tr:nth-child(21) td.lc-light .studio-filmstrip");
     expect(lanes?.hasAttribute("data-lanes")).toBe(true);
     expect([...(lanes?.querySelectorAll(".studio-card[data-lane]") ?? [])].map((each) => each.getAttribute("data-card"))).toEqual(["a-container-crashes", "a-node-is-lost"]);
     expect(lanes?.querySelector(".studio-card[data-lane] .studio-card-then")?.textContent).toBe("then: Every part is a loop");
@@ -145,18 +145,18 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(5) td.lc-dark .studio-storyboard-head")?.textContent).toContain("Add a scene");
     // "Asset drawer" opens the drawer over the left of the canvas, with every drawing of the three sets, in both themes.
     for (const theme of ["lc-light", "lc-dark"]) {
-      const drawer = tile.querySelector(`tbody tr:nth-child(20) td.${theme} #studio-drawer`);
-      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(216);
+      const drawer = tile.querySelector(`tbody tr:nth-child(22) td.${theme} #studio-drawer`);
+      expect(drawer?.querySelectorAll(".studio-drawer-tile")).toHaveLength(456);
       expect(drawer?.querySelector(".studio-drawer-tile path")).not.toBeNull();
     }
-    expect(tile.querySelector("tbody tr:nth-child(19) #studio-drawer")).toBeNull();
+    expect(tile.querySelector("tbody tr:nth-child(21) #studio-drawer")).toBeNull();
     // "Asset drawer, searched" shows the word database, and the icon Database first of the icons.
-    const searched = tile.querySelector("tbody tr:nth-child(21) td.lc-light #studio-drawer");
+    const searched = tile.querySelector("tbody tr:nth-child(23) td.lc-light #studio-drawer");
     expect(searched?.querySelector("input")?.getAttribute("value")).toBe("database");
     expect(searched?.querySelector('[aria-label="lonely-chart/icons"] .studio-drawer-tile-title')?.textContent).toBe("Database");
     // "Asset drawer, a set that did not arrive" names the set, in both themes, and draws the others.
     for (const theme of ["lc-light", "lc-dark"]) {
-      const drawer = tile.querySelector(`tbody tr:nth-child(22) td.${theme} #studio-drawer`);
+      const drawer = tile.querySelector(`tbody tr:nth-child(24) td.${theme} #studio-drawer`);
       expect(drawer?.querySelector(".studio-drawer-absent")?.textContent).toContain("lonely-chart/icons did not arrive");
       expect(drawer?.querySelector('[aria-label="lonely-chart/icons"]')).toBeNull();
       expect(drawer?.querySelector('[aria-label="lonely-chart/shapes"] .studio-drawer-tile')).not.toBeNull();

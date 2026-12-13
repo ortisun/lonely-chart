@@ -55,6 +55,11 @@
         <xs:documentation>The license of every asset that does not give its own: a license of decision record 9, or `LicenseRef-Trademark` for a set of logos (decision record 44).</xs:documentation>
       </xs:annotation>
     </xs:attribute>
+    <xs:attribute name="colors" type="m:Colors">
+      <xs:annotation>
+        <xs:documentation>`kept` for a set of logos whose drawings keep the colors their owners draw them in, written in their files, such as the icons of the services of a cloud (decision record 46).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
   </xs:complexType>
 
   <xs:complexType name="Asset">
@@ -235,6 +240,15 @@
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="#[0-9A-F]{6}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Colors">
+    <xs:annotation>
+      <xs:documentation>`kept`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="kept"/>
     </xs:restriction>
   </xs:simpleType>
 

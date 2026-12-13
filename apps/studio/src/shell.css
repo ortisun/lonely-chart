@@ -287,10 +287,114 @@
   font-family: var(--lc-font-family-mono);
 }
 
-.studio-inspector-structure {
+/* A key that holds parts: its label and how many items, one row an item, the item opened under
+   its row with its tools and its fields, inset by a line in the accent, and the buttons that
+   show it as text. */
+.studio-inspector-parts {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
-  justify-items: start;
+  gap: var(--lc-space-2);
+  min-width: 0;
+}
+
+.studio-inspector-parts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lc-space-2);
+}
+
+.studio-inspector-parts-head .studio-muted {
+  font-size: var(--lc-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-inspector-parts-buttons,
+.studio-inspector-as-text-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-2);
+}
+
+.studio-inspector-items {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
   gap: var(--lc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-inspector-item {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--lc-space-2);
+  min-width: 0;
+}
+
+.studio-inspector-item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+  width: 100%;
+  min-height: var(--lc-size-target);
+  padding: var(--lc-space-1) var(--lc-space-2);
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: var(--lc-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-inspector-item-row:hover {
+  background: var(--lc-color-hover);
+}
+
+.studio-inspector-item-row[aria-expanded="true"] {
+  border-color: var(--lc-color-accent);
+  background: var(--lc-color-selected);
+}
+
+.studio-inspector-item-row:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
+.studio-inspector-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A list nested in an item narrows the column, so its tracks may shrink below their fields' own width. */
+.studio-inspector-item-body {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  display: grid;
+  gap: var(--lc-space-3);
+  margin-left: var(--lc-space-2);
+  padding-left: var(--lc-space-3);
+  border-left: var(--lc-stroke-ring) solid var(--lc-color-accent);
+}
+
+.studio-inspector-item-tools {
+  display: flex;
+  gap: var(--lc-space-1);
+}
+
+.studio-inspector-as-text {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--lc-space-2);
+}
+
+.studio-inspector-as-text .ds-input {
+  font-size: var(--lc-font-size-xs);
+  white-space: pre;
+  overflow-x: auto;
 }
 
 .studio-inspector-shortcut {

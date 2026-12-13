@@ -45,7 +45,11 @@ describe("the sets of the drawer", () => {
     const sets = setsFor(OSI);
     expect(sets.map((each) => [each.name, each.alias, each.imported, each.assets.length])).toEqual([
       ["lonely-chart/annotations", "annotations", false, 9],
+      ["lonely-chart/aws", "aws", false, 763],
+      ["lonely-chart/azure", "azure", false, 644],
       ["lonely-chart/badges", "badges", false, 3537],
+      ["lonely-chart/brands", "brands", false, 2085],
+      ["lonely-chart/gcp", "gcp", false, 216],
       ["lonely-chart/icons", "icons", false, 1430],
       ["lonely-chart/infrastructure", "infrastructure", false, 8],
       ["lonely-chart/logos", "logos", false, 3477],
@@ -59,7 +63,7 @@ describe("the sets of the drawer", () => {
 
   test("a search finds by the beginning of a word of the title, identifier, tags or set", () => {
     const sets = setsFor(OSI);
-    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(8480);
+    expect(searchAssets(sets, "").flatMap((found) => found.assets).length).toBe(12188);
     expect(searchAssets(sets, "data").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("cylinder");
     expect(searchAssets(sets, "ROUNDED call").flatMap((found) => found.assets.map((asset) => asset.id))).toEqual(["callout-rounded"]);
     expect(searchAssets(sets, "infra").map((found) => found.set.name)).toContain("lonely-chart/infrastructure");
@@ -125,6 +129,19 @@ describe("the sets of the drawer", () => {
     const kafka = logos.assets.find((each) => each.id === "apache-kafka");
     expect(tileTitle("logos", kafka as NonNullable<typeof kafka>)).toBe("logos.apache-kafka, Apache-2.0, a mark of its owner");
     expect(searchAssets([logos], "postgres").flatMap((found) => found.assets.map((asset) => asset.id))).toContain("postgresql");
+  });
+
+  test("offer the icon of a service of a cloud in its owner's colors, each path in its own", () => {
+    const sets = setsFor(OSI);
+    const lambda = named(sets, "lonely-chart/aws").assets.find((each) => each.id === "aws-lambda");
+    expect(lambda?.mark?.owner).toBe("Amazon Web Services");
+    expect(lambda?.drawing.paths.map((path) => path.fill)).toEqual(expect.arrayContaining(["#ED7100", "#FFFFFF"]));
+    expect(tileTitle("aws", lambda as NonNullable<typeof lambda>)).toBe("aws.aws-lambda, a trademark of Amazon Web Services");
+    // A word finds a service in every cloud that has one.
+    const found = searchAssets(sets, "functions").map((each) => each.set.name);
+    expect(found).toEqual(expect.arrayContaining(["lonely-chart/azure", "lonely-chart/gcp"]));
+    const python = named(sets, "lonely-chart/brands").assets.find((each) => each.id === "python");
+    expect(new Set(python?.drawing.paths.map((path) => path.fill)).size).toBeGreaterThanOrEqual(2);
   });
 });
 

@@ -24,6 +24,7 @@ const DOCUMENTS: Record<string, string> = {
   "product-mark": "tests/fixtures/valid/100-product-mark/document.lcl.xml",
   "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl.xml",
   "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl.xml",
+  "cloud-icons": "tests/fixtures/valid/116-cloud-icons/document.lcl.xml",
 };
 
 declare module "vitest" {

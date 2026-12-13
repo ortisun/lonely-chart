@@ -53,7 +53,24 @@ export interface ShowroomAsset {
   readonly url: string;
   /** For the mark of a product, its owner when its set records one, and the color the drawing is shown in. */
   readonly mark?: ShowroomMark;
+  /** For a drawing of a set that keeps its owners' colors, every color its file paints with (decision record 46). */
+  readonly colors?: readonly string[];
 }
+
+/**
+ * The colors a drawing that keeps its owners' colors paints with, each once, in the order of
+ * its file, read from its `fill` and `stroke` attributes.
+ *
+ * @example
+ * colorsOf('<svg><path fill="#ED7100" d="M0 0"/><path fill="#FFFFFF" stroke="#ED7100" d="M1 1"/></svg>');
+ * // ["#ED7100", "#FFFFFF"]
+ */
+export function colorsOf(svg: string): string[] {
+  return [...new Set([...svg.matchAll(/ (?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map((found) => (found[1] as string).toUpperCase()))];
+}
+
+/** True for a manifest whose drawings keep the colors of their files: `colors="kept"` on its root. */
+const keepsColors = (manifest: string): boolean => /<manifest\b[^>]*\scolors="kept"/.test(manifest);
 
 const assetFiles = import.meta.glob<string>("../../../../libraries/assets/*/*.svg", { query: "?raw", import: "default", eager: true });
 const manifestFiles = import.meta.glob<string>("../../../../libraries/assets/*/manifest.{xml,yaml}", { query: "?raw", import: "default", eager: true });
@@ -227,12 +244,14 @@ export const ASSETS: readonly ShowroomAsset[] = Object.entries(assetFiles)
     const set = parts.at(-2) as string;
     const file = parts.at(-1) as string;
     const mark = MARKS.get(set)?.get(file);
-    const svg = mark ? text.replaceAll("currentColor", mark.color) : text;
+    const kept = keepsColors(manifests.get(set) ?? "");
+    const svg = mark && !kept ? text.replaceAll("currentColor", mark.color) : text;
     return {
       set,
       id: file.replace(/\.svg$/, ""),
       url: `data:image/svg+xml,${encodeURIComponent(svg)}`,
       ...(mark ? { mark } : {}),
+      ...(kept ? { colors: colorsOf(text) } : {}),
     };
   })
   .sort((a, b) => a.set.localeCompare(b.set) || a.id.localeCompare(b.id));

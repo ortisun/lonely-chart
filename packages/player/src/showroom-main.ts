@@ -7,7 +7,7 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
+import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
 import { BOUND, DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
@@ -89,19 +89,22 @@ function applyTheme(): void {
  * `platesOfMarks` sets on a plate where the canvas would hide it (decision record 38).
  */
 function drawingOf(asset: (typeof ASSETS)[number]): HTMLElement {
-  if (asset.mark) return element("img", { class: "sr-mark", src: asset.url, alt: "", width: "96", height: "96", "data-mark": asset.mark.color });
+  if (asset.mark) return element("img", { class: "sr-mark", src: asset.url, alt: "", width: "96", height: "96", loading: "lazy", decoding: "async", "data-mark": asset.mark.color, ...(asset.colors ? { "data-colors": asset.colors.join(" ") } : {}) });
   return element("span", { class: "sr-concept", style: `mask-image: url("${asset.url}")` });
 }
 
 /**
  * Give each mark of the section Assets a plate when its color has less than 3:1 on the canvas,
+ * a drawing that keeps its colors one only when none of them has 1.5:1 (decision record 46),
  * and each badge an outline then, as the canvas of the player draws them.
  */
 function platesOfMarks(page: Record<string, string>): void {
   const canvas = page["--lc-canvas"] as string;
   const text = page["--lc-text"] as string;
   for (const mark of document.querySelectorAll<HTMLElement>("img.sr-mark")) {
-    mark.style.background = markPlate(mark.dataset.mark ?? "", [canvas], [text, canvas]) ?? "";
+    const main = mark.dataset.mark ?? "";
+    const colors = mark.dataset.colors?.split(" ");
+    mark.style.background = (colors ? keptPlate(colors, main, [canvas], [text, canvas]) : markPlate(main, [canvas], [text, canvas])) ?? "";
   }
   for (const badge of document.querySelectorAll<HTMLElement>(".sr-badge[data-color]")) {
     badge.classList.toggle("sr-badge-edged", badgeEdge(badge.dataset.color ?? "", [canvas]));
