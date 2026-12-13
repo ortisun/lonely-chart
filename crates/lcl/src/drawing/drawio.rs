@@ -8,7 +8,7 @@
 //!
 //! The reader takes the places the file holds: a child is placed from its parent's corner,
 //! a line through its points. Where Draw.io computes a route each time it draws, as for an
-//! orthogonal connector, the reader routes by the fixed rule of [`super::geometry`]. It draws
+//! orthogonal connector, the reader routes by a fixed rule (design 30, decision 3). It draws
 //! in the theme's colors, so the colors, the fonts and the shadows of the file are dropped,
 //! with a warning, and so is anything it does not know (design 30, decision 5).
 //!
