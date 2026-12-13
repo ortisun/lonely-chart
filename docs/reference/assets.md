@@ -3,13 +3,14 @@ title: "The asset sets"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every asset set under libraries/assets/: the keys of a manifest, what an SVG may hold, the check, the importers of Excalidraw libraries and of Tabler Icons, and each asset."
+summary: "Every asset set under libraries/assets/: its manifest in XML, what an SVG may hold, the check, the importers of Excalidraw libraries, Tabler Icons, badges and logos, and each asset."
 ---
 
 # The asset sets
 
-This page lists every asset set of the repository, with the keys of its manifest, the rules
-its files follow and each asset it holds. The list is complete: `make assets` compares the
+This page lists every asset set of the repository, with its manifest, the rules its files
+follow and each asset it holds. Every element and attribute of a manifest is in
+[the manifest of an asset set](asset-manifest.md). The list is complete: `make assets` compares the
 tables of this page with the manifests and fails when they differ. The 1,430 technology icons
 of `lonely-chart/icons` are listed on a page of their own, [the icon catalog](icon-catalog.md),
 the 3,537 badges of `lonely-chart/badges` on another, [the badge catalog](badge-catalog.md),
@@ -56,7 +57,7 @@ in white or black, whichever reads on that color
 
 The build script of `crates/lcl` writes the list of the sets from the folders of
 `libraries/assets/`. For the native binary it compiles in each set's manifest, without the
-keys only `make assets` reads, and its files, so `validate`, `build` and the tests read no
+attributes only `make assets` reads, and its files, so `validate`, `build` and the tests read no
 file of a set. For the WebAssembly module it compiles in each set's name and version only
 ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)):
 
@@ -88,18 +89,21 @@ page. A document that imports a set the module does not hold gets `LCL-R063` unt
 
 | Set | Bundle | In gzip |
 |---|---|---|
-| `lonely-chart/annotations` | 3,967 bytes | 910 bytes |
-| `lonely-chart/badges` | 235,287 bytes | 53,200 bytes |
-| `lonely-chart/icons` | 931,857 bytes | 111,856 bytes |
-| `lonely-chart/infrastructure` | 6,877 bytes | 1,593 bytes |
-| `lonely-chart/logos` | 6,106,876 bytes | 2,299,773 bytes |
-| `lonely-chart/messaging` | 12,762 bytes | 3,586 bytes |
-| `lonely-chart/shapes` | 4,781 bytes | 948 bytes |
+| `lonely-chart/annotations` | 4,102 bytes | 975 bytes |
+| `lonely-chart/badges` | 235,297 bytes | 53,385 bytes |
+| `lonely-chart/icons` | 919,691 bytes | 110,983 bytes |
+| `lonely-chart/infrastructure` | 7,020 bytes | 1,665 bytes |
+| `lonely-chart/logos` | 5,553,705 bytes | 2,090,579 bytes |
+| `lonely-chart/messaging` | 12,879 bytes | 3,625 bytes |
+| `lonely-chart/shapes` | 4,913 bytes | 1,001 bytes |
 
-The sizes were measured on 2026-12-12 ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md),
-and [the note of the logos](../verification/2026-12-12-product-logos.md)). The module reads the
-bundle of the logos in about 245 ms, so the drawer's first opening, which fetches every set,
-takes about 400 ms; the next takes about 10 ms.
+The sizes were measured on 2026-12-13 with the manifests in XML
+([the note](../verification/2026-12-13-asset-manifests-in-xml.md)). The module reads the bundle
+of the logos in about 225 ms, against 245 ms with the manifest in YAML. The drawer's first
+opening fetches every set and took about 400 ms when it was measured on 2026-12-12
+([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md),
+[the note of the logos](../verification/2026-12-12-product-logos.md)). The next opening takes
+about 10 ms.
 
 ## A set
 
@@ -107,16 +111,16 @@ A set is a folder of `libraries/assets/` with these files:
 
 | File | What it is |
 |---|---|
-| `manifest.yaml` | The name, version and license of the set, and one entry for every file |
+| `manifest.xml` | The name, version and license of the set, and one entry for every file or badge ([the manifest of an asset set](asset-manifest.md)) |
 | `README.md` | What the set is for and the history of its versions |
 | `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records. In `logos`, the notice that the logos are their owners' trademarks, with each listed by its license |
-| `<id>.svg` | One asset, listed in the manifest. A set of `kind: badges` has none |
+| `<id>.svg` | One asset, listed in the manifest. A set of badges has none |
 
 Any other file in the folder is a problem of the check. The compiler holds every folder of
 `libraries/assets/`: its build script, `crates/lcl/build.rs`, lists them in the order of their
 names into `lcl::assets::OFFICIAL`, so a new folder needs no line of code. The manifest it
-compiles in leaves out the keys `sha256`, `source` and `author` of each entry, which only the
-check reads. The version of a set is written by the build script, so a compilation reads no
+compiles in leaves out the comments and the attributes `sha256`, `source` and `author` of each
+entry, which only the check reads. The version of a set is written by the build script, so a compilation reads no
 manifest to know it: a compilation of a document that imports `lonely-chart/badges` takes
 0.13 ms in a release build, not the 26 ms it took when each one parsed the 3,537 entries of
 the manifest for the version
@@ -127,95 +131,66 @@ carries each set's `LICENSE` with the notices of what it bundles: the offline fi
 [Semantic Versioning](https://semver.org/): a new asset raises the minor version, a changed
 drawing the patch version, and a removed or renamed asset is a breaking change.
 
-## The keys of a manifest
+## The manifest
 
-| Key | Type | Required | What it is |
-|---|---|---|---|
-| `set` | Text | Yes | `lonely-chart/<folder>`, the name of the folder after `lonely-chart/` |
-| `version` | Version `MAJOR.MINOR.PATCH` | Yes | The version of the set |
-| `license` | SPDX identifier | Yes | The license of every asset that does not give its own. The project's own drawings are under `CC0-1.0`; `logos` alone is under `LicenseRef-Trademark`, the trademarks of their owners outside the project's licenses |
-| `kind` | `drawings` or `badges` | No | What the set holds: drawings, one SVG file for each entry, when absent; or badges, entries without files ([the keys of a badge](#lonely-chartbadges-a-product-by-its-name)) |
-| `assets` | List of entries | Yes | One entry for each file of the set, or for each badge |
+The manifest of a set is `manifest.xml`, checked by its own XSD,
+`packages/contracts/asset-manifest-1.0.xsd`. Every element and attribute, the form of each
+value and what the XSD cannot check are in [the manifest of an asset set](asset-manifest.md)
+([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)).
+The root `<manifest>` gives the set's name, version and license. Then comes one entry for each
+asset, all of one kind:
 
-## The keys of an entry
+| Entry | What it is | Sets |
+|---|---|---|
+| `<asset>` | A drawing, one SVG file | `annotations`, `icons`, `infrastructure`, `messaging`, `shapes` |
+| `<asset>` with a `<mark>` | The mark of a product, drawn in its owner's color | `messaging` |
+| `<badge>` | A product by its name, with no file | `badges` |
+| `<logo>` | The logo of a product, its owner's trademark | `logos` |
 
-| Key | Type | Required | What it is |
-|---|---|---|---|
-| `id` | Lowercase words joined by `-` | Yes | The name of the asset, unique in its set |
-| `file` | File name | Yes | The file in the set's folder, an `.svg` file |
-| `title` | Text | Yes | What the asset shows, for a person who searches or cannot see it |
-| `tags` | List of lowercase words | Yes | The words a search finds it by, at least one |
-| `sha256` | 64 hexadecimal digits | Yes | The checksum of the file, so a change to a file is a change to its manifest too |
-| `license` | SPDX identifier | No | The asset's own license, when it is not the set's |
-| `source` | Text | For an asset from outside | Where the file was taken from |
-| `author` | Text | For an asset from outside | Who made it |
-| `attribution` | Text | For a license `CC-BY-*` | The text a story that uses the asset must show |
-| `trademark` | `true` or `false` | No | Whether the asset is the mark of a product, a trademark of its owner. A mark is drawn in its owner's `color`, never the theme's |
-| `owner` | Text | With `trademark: true`, except in `logos` | The company or foundation that owns the mark, such as `The Apache Software Foundation`. Simple Icons, where the logos come from, does not record it |
-| `color` | `"#"` and six uppercase hexadecimal digits, quoted | With `trademark: true` | The color the owner draws the mark in, such as `"#231F20"` |
-| `guidelines` | An `https://` address | No, only with `trademark: true` | The owner's rules for the mark |
+A drawing of the project gives its `id`, `file`, `title`, `tags` and `sha256` and takes the
+set's license:
+
+```xml
+  <asset id="cylinder" file="cylinder.svg" title="Cylinder" tags="cylinder database storage" sha256="580f3847ce53aa588a764cc13684d29f6561fa630cbb6397ba3885fa6a0592d7"/>
+```
 
 An asset whose license is not `CC0-1.0`, or that gives a `source`, comes from outside and
 records `source` and `author`. An asset may be under `CC0-1.0`, `CC-BY-4.0` with its
-attribution, or a license of `deny.toml`; share-alike, non-commercial and no-derivatives
-terms are refused ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)),
-except in `logos`, whose entries record whatever license Simple Icons gives and no `author`
+`attribution`, or a license of `deny.toml`. Share-alike, non-commercial and no-derivatives
+terms are refused
+([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
+The exception is `logos`, whose entries record whatever license Simple Icons gives and no
+`author`
 ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
-A product mark also records `source`, `owner` and `color`, and a mark is taken only after
+A product mark also records its owner and color in its `<mark>`. A mark is taken only after
 its owner's rules were read
 ([design 27](../architecture/designs/27-technology-icons-and-brand-marks.md)):
 
-```yaml
-  - id: kafka
-    file: kafka.svg
-    title: Apache Kafka
-    tags: [kafka, apache, streaming, broker, product]
-    sha256: <the sum of kafka.svg>
-    license: Apache-2.0
-    source: https://apache.org/logos, as the path of Simple Icons 16.40.0
-    author: The Apache Software Foundation
-    trademark: true
-    owner: The Apache Software Foundation
-    color: "#231F20"
-    guidelines: https://www.apache.org/foundation/marks
+```xml
+  <asset id="kafka" file="kafka.svg" title="Apache Kafka" tags="kafka apache streaming broker product" sha256="a19cef4e31fcd15f19f340275cb94a2e4b08ddb1f2a2274c120c0a29ae417c9e" license="Apache-2.0" source="https://apache.org/logos/res/kafka/kafka.pdf, its paths written as SVG, unchanged" author="The Apache Software Foundation">
+    <mark owner="The Apache Software Foundation" color="#231F20" guidelines="https://www.apache.org/foundation/marks"/>
+  </asset>
 ```
 
-```yaml
-set: lonely-chart/shapes
-version: 0.1.0
-license: CC0-1.0
-assets:
-  - id: cylinder
-    file: cylinder.svg
-    title: Cylinder
-    tags: [cylinder, database, storage]
-    sha256: <the sum that shasum -a 256 cylinder.svg prints>
-```
+A set written before decision record 45 may still hold a `manifest.yaml`, which is read with
+the keys of the same names. A folder that holds both is refused
+([a manifest of YAML](asset-manifest.md#a-manifest-of-yaml)).
 
 ## lonely-chart/badges: a product by its name
 
-A set of `kind: badges` holds badges, each a product's name on its brand color, and no file
+A set of badges holds `<badge>` entries, each a product's name on its brand color, and no
+file
 ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)).
-`lonely-chart/badges` is the only one; its 3,537 badges are listed in
-[the badge catalog](badge-catalog.md). Its manifest writes each entry on one line, as
+`lonely-chart/badges` is the only one, and its 3,537 badges are listed in
+[the badge catalog](badge-catalog.md). Each badge gives its `id` and its `title`, the name it
+shows in at most 40 characters, and may give its `color` and `tags`
+([`<badge>`](asset-manifest.md#badge)). Its manifest writes each entry on one line, as
 `tools/import_badges.py` writes it:
 
-```yaml
-set: lonely-chart/badges
-version: 0.1.0
-license: CC0-1.0
-kind: badges
-assets:
-  - {id: "postgresql", title: "PostgreSQL", color: "#4169E1", tags: [postgres]}
-  - {id: "aws", title: "AWS", tags: [amazon-web-services, cloud]}
+```xml
+  <badge id="aws" title="AWS" tags="amazon-web-services cloud"/>
+  <badge id="postgresql" title="PostgreSQL" color="#4169E1"/>
 ```
-
-| Key | Type | Required | What it is |
-|---|---|---|---|
-| `id` | Lowercase words joined by `-` | Yes | The name of the badge, unique in its set, such as `node-js` for Node.js |
-| `title` | Text of at most 40 characters | Yes | The name the badge shows, which a screen reader says too |
-| `color` | `#` and six uppercase hexadecimal digits | No | The product's brand color. A badge without one is drawn in the theme's colors |
-| `tags` | List of lowercase words | No | Other names the drawer finds it by, such as `postgres` |
 
 The compiler gives a badge a frame 40 units high and wide enough for its name, at about 0.6 of
 half the height for each character and 0.4 of the height on each side, and no paths: the plan
@@ -235,19 +210,16 @@ their owners, outside the project's licenses**: the set is under `LicenseRef-Tra
 its `LICENSE` is a notice, not a license
 ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). Its
 identifiers are those of `lonely-chart/badges`, so `logos.postgresql` and `badges.postgresql`
-name one product. Its manifest writes each entry on one line, as `tools/import_logos.py`
-writes it:
+name one product. Its manifest writes each entry on one line, a `<logo>`
+([`<logo>`](asset-manifest.md#logo)), as `tools/import_logos.py` writes it:
 
-```yaml
-set: lonely-chart/logos
-version: 0.1.0
-license: LicenseRef-Trademark
-assets:
-  - {id: "postgresql", file: "postgresql.svg", title: "PostgreSQL", tags: [logo], sha256: "<the sum>", source: "https://wiki.postgresql.org/wiki/Logo", trademark: true, color: "#4169E1", guidelines: "https://www.postgresql.org/about/policies/trademarks/"}
+```xml
+  <logo id="postgresql" file="postgresql.svg" title="PostgreSQL" tags="logo" sha256="ca6d3e7be21ca2abe0eac3cf6e692b947b714538ccdae70b979b4e3bd46a14a9" source="https://wiki.postgresql.org/wiki/Logo" color="#4169E1" guidelines="https://www.postgresql.org/about/policies/trademarks/"/>
 ```
 
-`make assets` keeps the exception to this folder: it refuses `LicenseRef-Trademark` in any
-other set, asks every entry of `logos` to be a mark with its `color` and `source`, takes the
+`make assets` keeps the exception to this folder. It refuses `LicenseRef-Trademark` and
+`<logo>` in any other set, asks every entry of `logos` to be a `<logo>` with its `color` and
+`source`, takes the
 `license` Simple Icons records whatever it is, asks a logo under a license `CC-BY-*` for its
 `attribution`, and lets a logo weigh 64 KiB. 75 logos carry terms the project's own content
 never carries, share-alike, non-commercial, no-derivatives or the GPL; the catalog lists them
@@ -280,20 +252,30 @@ file it is in, and ends with 1 when there is one:
 
 | Problem | Message |
 |---|---|
-| A file without an entry | `shapes/stray.svg: the file has no entry in manifest.yaml. Add an entry with its id, title, tags and sha256, or remove the file.` |
-| An entry without a file | ``shapes/manifest.yaml: asset `box`: the file `box.svg` does not exist.`` |
-| A checksum that differs | ``shapes/manifest.yaml: asset `box`: the sha256 of `box.svg` is <sum>, not the one written. Write the new sum if the change is meant.`` |
-| A license outside the policy | ``shapes/manifest.yaml: the license `CC-BY-SA-4.0` is not allowed. An asset may be under CC0-1.0, CC-BY-4.0 with its attribution, or a license of deny.toml (decision record 9).`` |
-| An asset from outside without its origin | ``shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 comes from outside, so it records `source` and `author`.`` |
-| An attribution missing | ``shapes/manifest.yaml: asset `box`: an asset under CC-BY-4.0 records its `attribution`, the text a story that uses it must show.`` |
-| A set named after another folder | ``shapes/manifest.yaml: `set` is `lonely-chart/shape`; the set in the folder `shapes` is `lonely-chart/shapes`.`` |
-| An unknown key | ``shapes/manifest.yaml: asset `box`: the key `colour` is not part of an asset entry. The keys are id, file, title, tags, sha256, license, source, author, attribution, trademark, owner, color and guidelines.`` |
-| A mark without its owner, color or source | ``shapes/manifest.yaml: asset `box`: a product mark records owner, color and source: who owns it, the color it is drawn in, and where it was taken from.`` |
-| A key of a mark on a drawing that is not one | ``shapes/manifest.yaml: asset `box`: `color` belongs to a product mark; write `trademark: true`, or remove it.`` |
-| A color of a mark written another way | ``shapes/manifest.yaml: asset `box`: `color` is `#231f20`; it is written as `#` and six uppercase hexadecimal digits, such as `#231F20`.`` |
-| Guidelines that are not an address | ``shapes/manifest.yaml: asset `box`: `guidelines` is the https address of the owner's rules.`` |
-| Two entries with one id | ``shapes/manifest.yaml: the id `box` is used by two assets.`` |
-| A version that is not semantic | ``shapes/manifest.yaml: `version` is `1.0`, not a semantic version such as `0.1.0`.`` |
+| Both spellings of the manifest | ``shapes: the folder holds its manifest in both spellings, manifest.xml and manifest.yaml. Keep one: remove manifest.yaml once manifest.xml says the same (decision record 45).`` |
+| A manifest that is not well-formed | `shapes/manifest.xml: the manifest cannot be read: the manifest is not well-formed XML: not well-formed (invalid token): line 3, column 8` |
+| A root in another namespace | ``shapes/manifest.xml: the manifest cannot be read: the root element is `{https://github.com/ortisun/lonely-chart/asset-manifest/2.0}manifest`, not `manifest` in the namespace https://github.com/ortisun/lonely-chart/asset-manifest/1.0`` |
+| An element that is not an entry | ``shapes/manifest.xml: `<icon>` is not an entry of a manifest, which is `<asset>`, `<badge>` or `<logo>`.`` |
+| Entries of two kinds | `shapes/manifest.xml: the manifest holds entries of badges and drawings; a set holds one kind.` |
+| An unknown attribute | ``shapes/manifest.xml: `<asset>` `box`: the attribute `colour` is not part of `<asset>`. Its attributes are id, file, title, tags, sha256, license, source, author and attribution.`` |
+| An attribute missing | ``shapes/manifest.xml: `<asset>` `box`: the attribute `sha256` is missing.`` |
+| Text inside an entry | ``shapes/manifest.xml: `<asset>` `box`: it holds the text `A box`; a manifest holds its values in attributes.`` |
+| A file without an entry | `shapes/stray.svg: the file has no entry in manifest.xml. Add an entry with its id, title, tags and sha256, or remove the file.` |
+| An entry without a file | ``shapes/manifest.xml: asset `box`: the file `box.svg` does not exist.`` |
+| A checksum that differs | ``shapes/manifest.xml: asset `box`: the sha256 of `box.svg` is <sum>, not the one written. Write the new sum if the change is meant.`` |
+| A license outside the policy | ``shapes/manifest.xml: asset `box`: the license `CC-BY-SA-4.0` is not allowed.`` |
+| An asset from outside without its origin | ``shapes/manifest.xml: asset `box`: an asset under CC-BY-4.0 comes from outside, so it records `source` and `author`.`` |
+| An attribution missing | ``shapes/manifest.xml: asset `box`: an asset under CC-BY-4.0 records its `attribution`, the text a story that uses it must show.`` |
+| A set named after another folder | ``shapes/manifest.xml: `set` is `lonely-chart/shape`; the set in the folder `shapes` is `lonely-chart/shapes`.`` |
+| An id that is not lowercase words | ``shapes/manifest.xml: asset `Box`: the id is not lowercase words joined by `-`.`` |
+| A mark without its owner | ``shapes/manifest.xml: `<mark>`: the attribute `owner` is missing.`` |
+| A mark whose asset gives no source | ``shapes/manifest.xml: asset `box`: a product mark records its `source`, where it was taken from.`` |
+| A color of a mark written another way | ``shapes/manifest.xml: asset `box`: `color` is `#231f20`; it is written as `#` and six uppercase hexadecimal digits, such as `#231F20`.`` |
+| Guidelines that are not an address | ``shapes/manifest.xml: asset `box`: `guidelines` is the https address of the owner's rules.`` |
+| Two entries with one id | ``shapes/manifest.xml: the id `box` is used by two assets.`` |
+| A version that is not semantic | ``shapes/manifest.xml: `version` is `1.0`, not a semantic version such as `0.1.0`.`` |
+| A trademark outside `logos` | ``shapes/manifest.xml: only the folders logos hold trademarks outside the project's licenses (decision record 44); a set here is under a license of decision record 9.`` |
+| A `<logo>` outside `logos` | ``shapes/manifest.xml: only the folders logos hold `<logo>`, the trademarks of their owners outside the project's licenses (decision record 44); write each entry as `<asset>`.`` |
 | An element that is not a shape | ``shapes/box.svg: the element `script` is not allowed; an asset holds only shapes: svg, g, path, rect, circle, ellipse, line, polyline, polygon, title and desc.`` |
 | An attribute that is not allowed | ``shapes/box.svg: the attribute `onclick` of `rect` is not allowed.`` |
 | A license whose text is missing | `shapes: assets under MIT need the text of the license beside them. Add it to LICENSE, which a page the product builds carries.` |
@@ -306,17 +288,19 @@ file it is in, and ends with 1 when there is one:
 | This page has an asset too many | ``assets.md: the set `lonely-chart/shapes` has a row for `cube: Cube: cube`, which its manifest does not have.`` |
 | This page names another version | `assets.md: the sets are ['lonely-chart/shapes 0.2.0'], while the manifests give ['lonely-chart/shapes 0.1.0'].` |
 | A set in two pages | ``icon-catalog.md: the set `lonely-chart/icons 0.1.0` has a second section.`` |
-| A set of an unknown kind | ``badges/manifest.yaml: `kind` is `logos`; a set holds drawings and badges.`` |
-| A badge with a file | ``badges/manifest.yaml: badge `x`: the key `file` is not part of a badge. The keys are id, title, color and tags; a badge has no file.`` |
-| A badge without a name | ``badges/manifest.yaml: badge `x`: the title, the name the badge shows, is missing or empty.`` |
-| A name too long for a badge | ``badges/manifest.yaml: badge `x`: the name has 41 characters; a badge shows at most 40.`` |
-| A badge's color written another way | ``badges/manifest.yaml: badge `x`: `color` is `#4169e1`; it is written as `#` and six uppercase hexadecimal digits, such as `#4169E1`.`` |
+| A badge with a file | ``badges/manifest.xml: `<badge>` `x`: the attribute `file` is not part of `<badge>`. Its attributes are id, title, color and tags.`` |
+| A badge without a name | ``badges/manifest.xml: badge `x`: the title, the name the badge shows, is missing or empty.`` |
+| A name too long for a badge | ``badges/manifest.xml: badge `x`: the name has 41 characters; a badge shows at most 40.`` |
+| A badge's color written another way | ``badges/manifest.xml: badge `x`: `color` is `#4169e1`; it is written as `#` and six uppercase hexadecimal digits, such as `#4169E1`.`` |
 
-Each line of this table is a test of `tools/test_check_content.py`. A set with no problem
-gives:
+A manifest of YAML gives the same problems with its own name, and three of its own. An unknown
+key gives ``the key `colour` is not part of an asset entry``. A key of a mark on an entry
+without `trademark: true` gives ``write `trademark: true`, or remove it``. A `kind` other than
+`badges` gives ``a set holds drawings and badges``. The tests of `tools/test_check_content.py`
+cover each line of this table, in XML or YAML or both. The seven sets of the repository give:
 
 ```text
-Checked 6 asset sets with 5003 assets: no problems.
+Checked 7 asset sets with 8480 assets: no problems.
 ```
 
 `make assets` gives `--reference` once for each page that lists sets, this one, the icon
@@ -334,7 +318,7 @@ whose table says what the import changed in each item
 code, and the set it writes passes the check of this page before it is moved into place.
 
 ```bash
-uv run --with ruamel.yaml python tools/import_excalidrawlib.py <file> --set <folder> --license <spdx> [options]
+uv run python tools/import_excalidrawlib.py <file> --set <folder> --license <spdx> [options]
 ```
 
 | Option | Required | What it gives |
@@ -397,7 +381,7 @@ of `tests/conformance/excalidraw-library/`.
 that npm serves, after its integrity is checked against the one npm records:
 
 ```bash
-uv run --with ruamel.yaml python tools/import_tabler_icons.py <package folder> --version 3.57.0
+uv run python tools/import_tabler_icons.py <package folder> --version 3.57.0
 ```
 
 It keeps the outline icons of nine categories of Tabler (Development, Database, Computers,
@@ -429,7 +413,7 @@ in the category Brand, and check the set it writes with `make assets`.
 serves:
 
 ```bash
-uv run --with ruamel.yaml python tools/import_badges.py <package folder> --version 16.40.0
+uv run python tools/import_badges.py <package folder> --version 16.40.0
 ```
 
 It reads only the `title`, `slug`, `hex` and aliases of each entry of
@@ -458,7 +442,7 @@ npm serves: a drawing of each entry of `data/simple-icons.json`, as a `path` of 
 [the logo catalog](logo-catalog.md) between their markers.
 
 ```bash
-uv run --with ruamel.yaml python tools/import_logos.py <package folder> --version 16.40.0 \
+uv run python tools/import_logos.py <package folder> --version 16.40.0 \
     --catalog docs/reference/logo-catalog.md
 ```
 
@@ -571,6 +555,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The manifests are `manifest.xml`, checked by their own XSD: the section on the manifest, the examples, the messages of the check in XML, the sizes of the bundles, and the importers run without ruamel.yaml ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | `lonely-chart/logos`, the 3,477 logos of Simple Icons as trademarks outside the project's licenses, its importer, its bundle and the exception of `make assets` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | A compilation reads no manifest for the version of a set; each compilation of a document that imports the badges used to parse their manifest again ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | How a set reaches the compiler: compiled into the command line, and given to the WebAssembly module as a bundle when a document imports it ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

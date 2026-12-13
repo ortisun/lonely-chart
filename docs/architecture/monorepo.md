@@ -135,22 +135,20 @@ new set needs no line of code.
 | `screenshots/` | Captures used by examples | Captured by the project's own tools from its own sample applications, never mocked |
 | `audio/`, `animations/` | Sound cues, Lottie files | Added when a golden presentation needs one |
 
-Each set is a folder with a manifest that lists every file:
+Each set is a folder with a manifest, `manifest.xml`, that lists every file. It is checked by
+an XSD of its own, `packages/contracts/asset-manifest-1.0.xsd`, generated from the
+compiler's definition of a manifest ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md),
+[the manifest of an asset set](../reference/asset-manifest.md)):
 
-```yaml
-set: lonely-chart/shapes
-version: 0.1.0
-license: CC0-1.0
-assets:
-  - id: cylinder
-    file: cylinder.svg
-    title: Cylinder
-    tags: [cylinder, database, storage]
-    sha256: <checksum>
+```xml
+<manifest xmlns="https://github.com/ortisun/lonely-chart/asset-manifest/1.0"
+          set="lonely-chart/shapes" version="0.1.0" license="CC0-1.0">
+  <asset id="cylinder" file="cylinder.svg" title="Cylinder" tags="cylinder database storage" sha256="<checksum>"/>
+</manifest>
 ```
 
-An asset from outside also records `license`, `source`, `author`, `attribution` under CC BY
-4.0 and, for a product mark, `trademark: true`. A file of a set is an SVG that holds only
+An asset from outside also records `license`, `source`, `author`, and `attribution` under CC
+BY 4.0. A product mark holds a `<mark>` with its owner and color. A file of a set is an SVG that holds only
 shapes, with no script, link, style or color of its own, so the theme colors it and the
 studio can show it without sanitizing it again. `make assets` checks every set
 ([rule 2](#the-rules)). The studio's asset drawer reads these manifests through the compiler,
@@ -280,6 +278,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The manifest of a set is `manifest.xml`, with its own XSD ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | The set `logos/`, the one folder outside the project's licenses ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | A library of components and a reference of the gallery are written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

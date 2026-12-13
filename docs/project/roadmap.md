@@ -165,16 +165,13 @@ The files of LCL beyond the document were moved on 2026-12-12 ([decision record 
 official libraries (`library.lcl.xml`, at 0.1.1), a library of the author's own, the
 references of the diagram gallery, the generated layers and what `discover` writes are in
 XML and validated by `make xml`; a bundle keeps each file under the name of its spelling; a
-folder that holds a library or a layer in both spellings is refused. YAML is still read
+folder that holds a library or a layer in both spellings is refused. The manifests of the
+asset sets followed on 2026-12-13 ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)): each is `manifest.xml`, checked by its own XSD,
+`packages/contracts/asset-manifest-1.0.xsd`, which `make xml` validates every manifest with;
+the compiler, `make assets`, the importers, the showroom and the bundles of asset sets read it
+([the manifest of an asset set](../reference/asset-manifest.md)). YAML is still read
 everywhere. What remains of it:
 
-*   The asset manifests of `libraries/assets/` (`manifest.yaml`) are still in YAML. Their
-    move is decided and not built: an XSD of their own, generated from a definition in Rust,
-    in a namespace of their own, with `manifest.xml` read by `crates/lcl/build.rs`,
-    `crates/lcl/src/assets.rs`, `tools/check_content.py`, the three importers of
-    `tools/` and the readers of the player, including the bundles of asset sets that
-    [decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)
-    builds from the manifests.
 *   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
     XML by the test `xml`; three valid fixtures, 02, 06 and 82, carry a twin of XML, and the
     fixtures of the reader of XML are in `tests/fixtures/xml/`.
@@ -488,6 +485,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

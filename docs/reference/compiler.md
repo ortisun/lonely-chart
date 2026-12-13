@@ -301,8 +301,9 @@ the studio's worker calls it after it fetched one.
 | `setFile(name: string): string` | The file `serve` gives a set at under `studio/sets/`: `setFile("lonely-chart/icons")` is `"icons.json"` |
 | `waitsForSets(diagnostics): boolean` | True when the diagnostics hold `LCL-R063` |
 | `joinRefresh(first, refreshed): ApplyAnswer` | One answer of a transaction and the refresh after it: the splices and inverse of the first, the diagnostics and patch of the second |
-| `bundleOf(name, root?)` from `@lonely-chart/compiler/folder` | The bundle of a set from its folder in `libraries/assets/`, or `undefined` |
+| `bundleOf(name, root?)` from `@lonely-chart/compiler/folder` | The bundle of a set from its folder in `libraries/assets/`, with its `manifest.xml` or its `manifest.yaml`, or `undefined` when the folder holds neither. It throws when the folder holds both |
 | `folderSets(root?)` from `@lonely-chart/compiler/folder` | A source of every set of the folders, each read once |
+| `versionOf(manifest)` from `@lonely-chart/compiler/folder` | The version of a set from the text of its manifest: the attribute `version` of `<manifest>`, or the key `version` of YAML; `versionOf('<manifest set="lonely-chart/shapes" version="0.1.0"/>')` gives `"0.1.0"` |
 
 ### `Compiler.source`
 
@@ -464,7 +465,7 @@ an editable offline file carries under `sets`.
 | Key | Type | Meaning |
 |---|---|---|
 | `files` | object | Each SVG file of the set, by its name, such as `"cylinder.svg": "<svg …>"` |
-| `manifest` | string | The text of its `manifest.yaml`; `serve` leaves out the keys `sha256`, `source` and `author`, which only `make assets` reads |
+| `manifest` | string | The text of its manifest, `manifest.xml` ([the manifest of an asset set](asset-manifest.md)); `serve` leaves out the comments and the attributes `sha256`, `source`, `author` and `xsi:schemaLocation`, which only `make assets` and an editor read. The module also reads a `manifest.yaml`, the form of a set written before [decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md), so a bundle written then still works |
 | `set` | string | Its name, such as `lonely-chart/shapes` |
 | `version` | string | Its version, which must be the one the compiler knows |
 
@@ -625,6 +626,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | The `owner` of an offered mark is null for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The module holds no drawing of an asset set: `createCompiler` takes `sets`, with `provideSet`, `missingSets`, `refresh`, their answers, a bundle of an asset set, `loaded` on an offered set, the exports `lcl_provide`, `lcl_missing` and `lcl_refresh`, and `@lonely-chart/compiler/folder` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | `compile`, `format` and the session read a document in XML or in YAML, by its first character, and the answer of `locate` gives `text` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
