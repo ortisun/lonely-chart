@@ -33,7 +33,7 @@ import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, STOR
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { momentsOf, spokenMoment } from "./moments.ts";
 import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts";
-import { type FieldInput, type InspectedPart, type InspectorField, fieldOperations, inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
+import { type FieldInput, type InspectedPart, type InspectorField, type ItemAction, fieldOperations, inheritedOf, inspectedParts, itemOperations, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
@@ -720,18 +720,42 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               .selection.map((path) => path.split("/").map((segment) => (segment === rename.from ? rename.to : segment)).join("/"))
           : undefined;
       const outcome = await run(() => editor.edit(operations, { origin: "inspector", keepValid: true, ...(selectionAfter ? { selectionAfter } : {}) }));
-      // A field of an action is said with the action's name, the heading of its part.
-      const title = part.scope === "action" ? part.heading : inspected && !("message" in inspected) ? inspected.title : field.label;
+      // A field of an action, or of an item opened in a list, is said with its name, the
+      // heading of its part.
+      const title = part.scope === "action" || part.scope === "item" ? part.heading : inspected && !("message" in inspected) ? inspected.title : field.label;
       const value = typeof input === "string" ? input.trim() : `${input[0].trim()}, ${input[1].trim()}`;
       if (!outcome.applied) {
         setSpoken(`Not changed: ${outcome.message}`);
         return outcome.message;
       }
-      setSpoken(value === "" ? `Removed ${field.label.toLowerCase()} of ${title}.` : `Changed ${field.label.toLowerCase()} of ${title} to ${value}.`);
+      // A value of several lines is not read out; the change is.
+      const said = field.multiline ? "" : ` to ${value}`;
+      setSpoken(value === "" ? `Removed ${field.label.toLowerCase()} of ${title}.` : `Changed ${field.label.toLowerCase()} of ${title}${said}.`);
       return null;
     },
     [editor, run, inspected],
   );
+
+  // A row of a list of parts moves its item, copies it or removes it, as one step of undo.
+  const onInspectorItem = useCallback(
+    async (_part: InspectedPart, field: InspectorField, index: number, action: ItemAction, label: string): Promise<string | null> => {
+      if (!editor || !field.items?.[index]) return null;
+      const operations = itemOperations(field, index, action);
+      if (operations.length === 0) return null;
+      const outcome = await run(() => editor.edit(operations, { origin: "inspector", keepValid: true }));
+      if (!outcome.applied) {
+        setSpoken(`Not changed: ${outcome.message}`);
+        return outcome.message;
+      }
+      const where = field.label.toLowerCase();
+      setSpoken(
+        action === "up" ? `Moved ${label} up in ${where}.` : action === "down" ? `Moved ${label} down in ${where}.` : action === "copy" ? `Copied ${label} after itself in ${where}.` : `Removed ${label} from ${where}.`,
+      );
+      return null;
+    },
+    [editor, run],
+  );
+  const describeItem = useCallback((path: string) => (editor ? editor.describe(path) : Promise.reject(new Error("no editor"))), [editor]);
 
   const inspectorSections = useMemo((): InspectorSection[] => {
     if (!plan || !editor || !inspected || "message" in inspected) return [];
@@ -944,6 +968,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
 
   // The moments of the scene on screen, and the one shown while its action still exists.
   const moments = useMemo(() => (plan ? momentsOf(plan, place) : []), [plan, place?.story, place?.scene]);
+  // A row of a list of actions says what the action does, as "In this scene" says it.
+  const itemLabels = useMemo((): ReadonlyMap<string, string> => new Map(moments.map((each) => [each.source, each.label])), [moments]);
   const moment = moments.find((each) => each.source === momentSource) ?? null;
   momentTime.current = moment?.endMs ?? null;
   const onChooseMoment = useCallback(
@@ -1082,6 +1108,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                     sections={inspectorSections}
                     onCommit={onInspectorCommit}
                     onShowInCode={(path) => void showPath(path)}
+                    onDescribe={describeItem}
+                    onItem={onInspectorItem}
+                    labels={itemLabels}
                     moments={selected.length === 0 && place ? { moments, current: moment?.source ?? null, onChoose: onChooseMoment } : null}
                     adding={adding}
                   />

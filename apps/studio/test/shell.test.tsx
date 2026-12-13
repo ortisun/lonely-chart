@@ -1058,7 +1058,8 @@ describe("the inspector", () => {
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     expect(inspector().querySelector("h2")?.textContent).toBe("only-scene");
-    expect([...inspector().querySelectorAll("h3")].map((each) => each.textContent)).toEqual(["This scene", "In this scene"]);
+    // The scene, the view it shows, and under "Advanced" the keys of each that are not basic.
+    expect([...inspector().querySelectorAll("h3")].map((each) => each.textContent)).toEqual(["This scene", "The view wire", "In this scene", "This scene", "The view wire"]);
     expect(input("View").value).toBe("wire");
     // A value that would add an error is refused with the compiler's words, and changes nothing.
     await type(input("View"), "wir");
@@ -1149,6 +1150,176 @@ describe("the inspector", () => {
     const splitter = host.querySelector("[aria-label='Resize the inspector']");
     expect(splitter?.getAttribute("aria-valuemin")).toBe("240");
     expect(splitter?.getAttribute("aria-valuemax")).toBe("400");
+  });
+});
+
+describe("a key that holds parts, in the inspector", () => {
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
+  const inspector = () => host.querySelector("#studio-inspector") as HTMLElement;
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  /** The group of the key labelled `label` in the inspector, the last when nested ones share it. */
+  const group = (label: string) => {
+    const groups = [...inspector().querySelectorAll<HTMLElement>(".studio-inspector-parts")].filter((each) => each.querySelector(".studio-inspector-parts-head .ds-label")?.textContent === label);
+    return groups.at(-1) as HTMLElement;
+  };
+  const rows = (scope: HTMLElement) => [...scope.querySelectorAll<HTMLButtonElement>(":scope > ol > li > .studio-inspector-item-row")];
+  const button = (scope: HTMLElement, name: string) => [...scope.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent === name || each.getAttribute("aria-label") === name) as HTMLButtonElement;
+  const press = async (target: HTMLElement) =>
+    act(async () => {
+      target.click();
+    });
+  /** Type into a field of several lines and press a key in it, with Ctrl when asked. */
+  const typeArea = async (area: HTMLTextAreaElement, value: string, key: string, ctrlKey = false) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, value);
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+      area.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey, bubbles: true, cancelable: true }));
+    });
+  const chooseScene = async (id: string) => {
+    await act(async () => {
+      host.querySelector<HTMLElement>(`.studio-card[data-card='${id}']`)?.click();
+    });
+    await settle();
+  };
+
+  test("a row opens an item on its fields and tools; up, copy and remove change the list as one step of undo", async () => {
+    vi.useFakeTimers();
+    const disk = { text: OSI };
+    await render("osi/document.lcl", fakeServe(disk).fetcher);
+    await settle();
+    await chooseScene("down-the-sender");
+    const actions = group("Actions");
+    expect(actions.querySelector(".studio-inspector-parts-head .studio-muted")?.textContent).toBe("9 items");
+    expect(rows(actions).map((row) => row.textContent)).toEqual([
+      "Reveal The message",
+      "Spotlight Application and The message",
+      "Move The message to 560, 270",
+      "Move The message to 560, 380",
+      "Together",
+      "Checkpoint segment-built",
+      "Together",
+      "Together",
+      "Together",
+    ]);
+    // A row is a button that opens its item, with its tools and its own fields under it.
+    await press(rows(actions)[3] as HTMLElement);
+    await settle();
+    expect(rows(actions)[3]?.getAttribute("aria-expanded")).toBe("true");
+    const opened = actions.querySelector("[role='group'][aria-label='Move The message to 560, 380']") as HTMLElement;
+    expect([...opened.querySelectorAll(".studio-inspector-item-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual([
+      "Move Move The message to 560, 380 up",
+      "Move Move The message to 560, 380 down",
+      "Copy Move The message to 560, 380",
+      "Remove Move The message to 560, 380",
+    ]);
+    expect([...opened.querySelectorAll("label")].map((each) => each.textContent).slice(0, 4)).toEqual(["Target", "X", "Y", "Duration"]);
+    expect(opened.textContent).toContain("Easing");
+    await press(button(opened, "Move Move The message to 560, 380 up"));
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain('<spotlight target="application message"/>\n            <move target="message" to="560, 380" duration="500ms"/>\n            <move target="message" to="560, 270" duration="500ms"/>');
+    expect(said()).toBe("Moved Move The message to 560, 380 up in actions.");
+    // The item stays open in its new place.
+    expect(rows(group("Actions"))[2]?.getAttribute("aria-expanded")).toBe("true");
+    // A copy of a checkpoint would name it twice: the compiler says so, and nothing changes.
+    await press(rows(group("Actions"))[5] as HTMLElement);
+    await settle();
+    await press(button(group("Actions"), "Copy Checkpoint segment-built"));
+    await settle();
+    expect(group("Actions").textContent).toContain("The identifier `segment-built` already names a checkpoint.");
+    expect(codeView().state.doc.toString()).toBe(text);
+    await press(button(group("Actions"), "Remove Checkpoint segment-built"));
+    await settle();
+    expect(codeView().state.doc.toString()).not.toContain("segment-built");
+    expect(said()).toBe("Removed Checkpoint segment-built from actions.");
+    // Each is one step of undo, and the rest of the file is as it was.
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(OSI);
+  });
+
+  test("a together opened shows its own actions, as a list of its own", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await chooseScene("down-the-sender");
+    await press(rows(group("Actions"))[4] as HTMLElement);
+    await settle();
+    // The last group named Actions is the together's own, inside the item opened.
+    const inner = group("Actions");
+    expect(inner.closest(".studio-inspector-item-body")).not.toBeNull();
+    expect(rows(inner).map((row) => row.textContent)).toEqual(["Move The message to 560, 490", "Set The message to the state segment", "Spotlight Transport and The message"]);
+    await press(rows(inner)[2] as HTMLElement);
+    await settle();
+    await press(button(inner, "Move Spotlight Transport and The message up"));
+    await settle();
+    expect(codeView().state.doc.toString()).toContain('<move target="message" to="560, 490" duration="600ms"/>\n              <spotlight target="transport message"/>\n              <set-state target="message" state="segment" duration="600ms"/>');
+  });
+
+  test("Edit as text shows the key as its element of XML; Ctrl Enter writes it with its comments, a mistake is said where it is", async () => {
+    vi.useFakeTimers();
+    const disk = { text: OSI };
+    await render("osi/document.lcl", fakeServe(disk).fetcher);
+    await settle();
+    const appearances = () => group("Appearances");
+    // The key waits under "Advanced" of the view.
+    await act(async () => {
+      appearances().closest("details")?.setAttribute("open", "");
+    });
+    await press(button(appearances(), "Edit as text"));
+    await settle();
+    const area = () => appearances().querySelector("textarea") as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(area());
+    expect(area().value.split("\n")[0]).toBe("<appearances>");
+    expect(area().value).toContain('\n  <appearance entity="physical" shape="rectangle" at="760, 880" size="400, 100" text="1 Physical"/>\n');
+    const typed = area().value.replace('<appearance entity="physical" shape="rectangle" at="760, 880"', '<!-- The wire. -->\n  <appearance entity="physical" shape="rectangle" at="760, 900"');
+    // A mistake is said under the field, with its line and its column, and nothing changes.
+    await typeArea(area(), "<appearances><appearance entity=\"physical\"></appearances>", "Enter", true);
+    await settle();
+    expect(appearances().textContent).toContain("Line 1, column 44: `</appearances>` does not close `<appearance>`");
+    expect(codeView().state.doc.toString()).toBe(OSI);
+    await typeArea(area(), typed, "Enter", true);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain('        <!-- The wire. -->\n        <appearance entity="physical" shape="rectangle" at="760, 900" size="400, 100" text="1 Physical"/>');
+    expect(appearances().querySelector("textarea")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Edit as text");
+    expect(said()).toBe("Changed appearances of Seven layers.");
+    // Escape leaves the text as it was.
+    await press(button(appearances(), "Edit as text"));
+    await settle();
+    await typeArea(area(), "<appearances/>", "Escape");
+    await settle();
+    expect(appearances().querySelector("textarea")).toBeNull();
+    expect(codeView().state.doc.toString()).toContain("at=\"760, 900\"");
+  });
+
+  test("a description is written over several lines, Enter a line break, Ctrl Enter the change", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await act(async () => {
+      const target = host.querySelector("[data-key='transport']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    const label = [...inspector().querySelectorAll("label")].find((each) => each.textContent === "Description");
+    const area = document.getElementById(label?.getAttribute("for") ?? "") as HTMLTextAreaElement;
+    expect(area.tagName).toBe("TEXTAREA");
+    await typeArea(area, "Delivery from one program to another.\nIt numbers the segments.", "Enter");
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(OSI);
+    await typeArea(area, "Delivery from one program to another.\nIt numbers the segments.", "Enter", true);
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("<description>Delivery from one program to another.\nIt numbers the segments.</description>");
+    expect(said()).toBe("Changed description of Transport.");
   });
 });
 

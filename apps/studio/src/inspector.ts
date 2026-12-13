@@ -4,9 +4,12 @@
 // "Advanced". Each field shows the value as the document writes it, in its own spelling: a
 // point is `760, 490` in XML and `[760, 490]` in YAML. Its edit is one transaction that sets
 // the key with what was typed in that spelling, removes it when the field is emptied, or
-// renames an identifier everywhere. This module holds no state: it says which parts to
-// describe, how each key is shown, and what an edit writes.
-import type { Described, KeyDescription, Operation, Plan } from "@lonely-chart/contracts";
+// renames an identifier everywhere. A key that holds parts, such as the choices of a scene or
+// the appearances of a view, is a list of its items, each moved, copied, removed or opened on
+// its own fields, and the whole is its text in that spelling, an element of XML or lines of
+// YAML. This module holds no state: it says which parts to describe, how each key is shown,
+// and what an edit writes.
+import type { Described, ItemDescription, KeyDescription, Operation, Plan } from "@lonely-chart/contracts";
 
 import type { Moment } from "./moments.ts";
 import { titleOf } from "./selection.ts";
@@ -19,8 +22,11 @@ export interface InspectedPart {
   /** The path `describe` takes. */
   readonly path: string;
   readonly heading: string;
-  /** What an edit of it changes: this view only, the thing in every view, the scene, or the action chosen in the scene. */
-  readonly scope: "view" | "everywhere" | "scene" | "action";
+  /**
+   * What an edit of it changes: this view only, the thing in every view, the scene, the
+   * action chosen in the scene, or an item of a list opened in the inspector.
+   */
+  readonly scope: "view" | "everywhere" | "scene" | "action" | "item";
 }
 
 /** What the inspector shows: the parts, under a title, or a sentence when it shows none. */
@@ -44,13 +50,14 @@ export function notDescribable(surface: { readonly kind: string; readonly plan?:
 
 /**
  * The parts to describe for a selection: an appearance and the entity or relation it shows;
- * an entity or a relation alone; the scene on screen when nothing is selected, and the action
- * chosen in its "In this scene", under its name; or a sentence when several things are, since
- * one field cannot hold several values.
+ * an entity or a relation alone; the scene on screen when nothing is selected, with the view it
+ * shows and the action chosen in its "In this scene", under its name; or a sentence when
+ * several things are, since one field cannot hold several values.
  *
  * @example
  * inspectedParts(plan, [], place, moment);
  * // { title: "Down the sender", ..., parts: [{ path: "stories/main/scenes/down-the-sender", heading: "This scene", scope: "scene" },
+ * //   { path: "views/hosts", heading: "The view hosts", scope: "view" },
  * //   { path: "stories/main/scenes/down-the-sender/actions/#3/move", heading: "Move Message to 560, 270", scope: "action" }] }
  * inspectedParts(plan, ["views/stack/appearances/transport"], place);
  * // { title: "4 Transport", subtitle: "A box of the view stack", parts: [{ path: "views/stack/appearances/transport", heading: "In this view", scope: "view" },
@@ -72,6 +79,8 @@ export function inspectedParts(
       subtitle: "The scene on the canvas. Select a box to see its properties.",
       parts: [
         { path: `stories/${place.story}/scenes/${place.scene}`, heading: "This scene", scope: "scene" },
+        // The view the scene shows, whose appearances are a list of its own.
+        ...(scene?.view ? [{ path: `views/${scene.view}`, heading: `The view ${scene.view}`, scope: "view" as const }] : []),
         // The action is described under its name, whose keys `describe` gives.
         ...(moment ? [{ path: `${moment.source}/${moment.action}`, heading: moment.label, scope: "action" as const }] : []),
       ],
@@ -115,7 +124,9 @@ export type FieldKind =
   | "identifier"
   /** Any other value, written as the document writes it. */
   | "source"
-  /** A list or a mapping, changed in the code. */
+  /** A list of parts, of actions or of names: one row an item, and the whole as its text. */
+  | "parts"
+  /** A part, or the data of plugins: its text, an element of XML or lines of YAML. */
   | "structure";
 
 /** A key as the inspector shows it. */
@@ -139,6 +150,10 @@ export interface InspectorField {
   readonly help?: string;
   /** What the empty field says: the value used when none is written, or "Not set". */
   readonly placeholder?: string;
+  /** Whether the value is typed over several lines: a sentence that may hold line breaks, or the text of parts. */
+  readonly multiline?: boolean;
+  /** The items of a list of parts, in their order. */
+  readonly items?: readonly ItemDescription[];
 }
 
 const LABELS: Readonly<Record<string, string>> = {
@@ -185,6 +200,9 @@ function helpOf(name: string, spelling: Spelling, example: string | null): strin
       return undefined;
   }
 }
+
+/** The keys whose text is a sentence of its own, written in an element in XML, which may hold line breaks. */
+const PROSE: ReadonlySet<string> = new Set(["description", "statement", "note"]);
 
 /** The keys a box drawn by an asset does not take, since its drawing decides them (decision record 35, `LCL-S017`). */
 const NOT_WITH_AN_ASSET: ReadonlySet<string> = new Set(["shape", "fill"]);
@@ -253,9 +271,11 @@ export function fieldOf(key: KeyDescription, spelling: Spelling = "yaml"): Inspe
   };
   switch (key.kind) {
     case "text": {
-      // XML holds the words themselves; YAML may quote them, or write a block of lines.
-      const words = key.value === null ? "" : spelling === "xml" ? (written.includes("\n") ? null : written) : wordsOf(written);
-      return words === null ? { ...base, kind: "source", value: written } : { ...base, kind: "text", value: words };
+      // XML holds the words themselves, line breaks included; YAML may quote them, or write a
+      // block of lines, which is shown as it is written.
+      const words = key.value === null ? "" : spelling === "xml" ? written : wordsOf(written);
+      if (words === null) return { ...base, kind: "source", value: written, ...(written.includes("\n") ? { multiline: true } : {}) };
+      return { ...base, kind: "text", value: words, ...(PROSE.has(key.name) || words.includes("\n") ? { multiline: true } : {}) };
     }
     case "number":
     case "length":
@@ -273,12 +293,13 @@ export function fieldOf(key: KeyDescription, spelling: Spelling = "yaml"): Inspe
     case "identifier":
       return { ...base, kind: "identifier", value: written, help: "A change renames it everywhere the document names it." };
     case "list":
-      // A list of names is one value, `web database` in XML; a list of parts is the code's.
-      return key.example === null ? { ...base, kind: "structure", value: written } : { ...base, kind: "source", value: written };
+    case "test-names":
+      // A list of names is one value, `web database` in XML; a list of parts is its items.
+      return key.items ? { ...base, kind: "parts", value: written, items: key.items, multiline: true } : { ...base, kind: "source", value: written };
     case "object":
     case "action":
     case "extensions":
-      return { ...base, kind: "structure", value: written };
+      return { ...base, kind: "structure", value: written, multiline: true };
     default:
       return { ...base, kind: "source", value: written };
   }
@@ -376,10 +397,69 @@ export function fieldOperations(part: string, field: InspectorField, input: Fiel
     }
     case "choice":
     case "source":
-      return typed === field.value ? [] : [{ op: "set", path, value: { written: typed as string } }];
+    case "parts":
     case "structure":
-      return { refused: field.spelling === "xml" ? `${field.label} holds elements of its own. Change it in the code.` : `${field.label} is a list or a mapping. Change it in the code.` };
+      return typed === field.value ? [] : [{ op: "set", path, value: { written: typed as string } }];
   }
+}
+
+/** What a row of a list of parts does to its item. */
+export type ItemAction = "up" | "down" | "copy" | "remove";
+
+/**
+ * The operations that move an item of a list of parts up or down by one place, copy it after
+ * itself, or remove it; nothing when it cannot move further. A copy is the item's text, as
+ * the document writes it.
+ *
+ * @example
+ * itemOperations(choices, 1, "up"); // [{ op: "move", path: ".../choices/#2", to: ".../choices", position: 1 }]
+ * itemOperations(choices, 0, "copy"); // [{ op: "add", path: ".../choices", value: { written: '<choice label="Again" scene="one"/>' }, position: 2 }]
+ */
+export function itemOperations(field: InspectorField, index: number, action: ItemAction): readonly Operation[] {
+  const items = field.items ?? [];
+  const item = items[index];
+  if (!item) return [];
+  const list = item.path.slice(0, item.path.lastIndexOf("/"));
+  switch (action) {
+    case "up":
+      return index === 0 ? [] : [{ op: "move", path: item.path, to: list, position: index }];
+    case "down":
+      return index >= items.length - 1 ? [] : [{ op: "move", path: item.path, to: list, position: index + 2 }];
+    case "copy":
+      return [{ op: "add", path: list, value: { written: item.value }, position: index + 2 }];
+    case "remove":
+      return [{ op: "remove", path: item.path }];
+  }
+}
+
+/**
+ * What a row of a list of parts says of its item: what the canvas calls it when it knows, as
+ * "Move The message to 560, 270" for an action of the scene, or else its part and the name the
+ * document gives it, "Choice Again".
+ *
+ * @example
+ * itemLabel({ part: "choice", name: "Again", ... }); // "Choice Again"
+ * itemLabel({ part: "together", name: null, ... }); // "Together"
+ */
+export function itemLabel(item: ItemDescription, known: ReadonlyMap<string, string> = new Map()): string {
+  const said = known.get(item.path);
+  if (said) return said;
+  const part = labelOf(item.part);
+  return item.name ? `${part} ${item.name}` : part;
+}
+
+/**
+ * The text an empty list of parts starts from when it is typed: its element in XML, named by
+ * the key, or by the action whose element holds its actions; nothing in YAML.
+ *
+ * @example
+ * startingText("stories/main/scenes/one", choices); // "<choices>\n  \n</choices>" in XML
+ */
+export function startingText(part: string, field: InspectorField): string {
+  if (field.spelling !== "xml") return "";
+  const last = part.split("/").pop() ?? "";
+  const element = field.key === "actions" && (last === "together" || last === "then") ? last : field.key;
+  return `<${element}>\n  \n</${element}>`;
 }
 
 /**

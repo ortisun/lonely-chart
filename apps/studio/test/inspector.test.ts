@@ -8,7 +8,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Operation, Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type InspectorField, fieldOperations, fieldsOf, inheritedOf, inspectedParts, shortcutsOf, wordsOf } from "../src/inspector.ts";
+import { type InspectorField, fieldOperations, fieldsOf, inheritedOf, inspectedParts, itemLabel, itemOperations, shortcutsOf, startingText, wordsOf } from "../src/inspector.ts";
 import { momentsOf } from "../src/moments.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
@@ -81,7 +81,12 @@ describe("the parts the inspector shows", () => {
       ],
     });
     const nothing = inspectedParts(plan, [], place);
-    expect(nothing).toMatchObject({ parts: [{ path: `stories/${place.story}/scenes/${place.scene}`, heading: "This scene", scope: "scene" }] });
+    expect(nothing).toMatchObject({
+      parts: [
+        { path: `stories/${place.story}/scenes/${place.scene}`, heading: "This scene", scope: "scene" },
+        { path: "views/stack", heading: "The view stack", scope: "view" },
+      ],
+    });
     expect(inspectedParts(plan, ["views/hosts/appearances/sender-stack"], place)).toMatchObject({ subtitle: "A group of the view hosts", parts: [{ scope: "view" }] });
     expect(inspectedParts(plan, ["a", "b"], place)).toEqual({ message: "2 things are selected. Select one to see its properties." });
   });
@@ -139,7 +144,7 @@ describe("an edit of a field", () => {
     expect(fieldOperations(box, field(basic, "at"), ["760", "490"])).toEqual([]);
     expect(fieldOperations(box, field(basic, "at"), ["760", "far"])).toEqual({ refused: "Y of position takes a number, such as 120." });
     const view = fields(OSI, "views/stack");
-    expect(fieldOperations("views/stack", field(view.advanced, "appearances"), "x")).toEqual({ refused: "Appearances holds elements of its own. Change it in the code." });
+    expect(fieldOperations("views/stack", field(view.advanced, "appearances"), "x")).toEqual([{ op: "set", path: "views/stack/appearances", value: { written: "x" } }]);
     const entity = fields(OSI, "model/entities/transport");
     expect(fieldOperations("model/entities/transport", field(entity.advanced, "id"), "delivery")).toEqual([{ op: "rename", from: "transport", to: "delivery" }]);
     expect(fieldOperations("model/entities/transport", field(entity.advanced, "id"), "")).toEqual({ refused: "Identifier is required here, so it cannot be emptied." });
@@ -159,6 +164,7 @@ describe("a document of XML shows and takes each value as its attributes write i
     expect(inspected).toMatchObject({
       parts: [
         { path: "stories/main/scenes/down-the-sender", heading: "This scene", scope: "scene" },
+        { path: "views/hosts", heading: "The view hosts", scope: "view" },
         { path: MOVE, heading: "Move The message to 560, 270", scope: "action" },
       ],
     });
@@ -247,5 +253,132 @@ describe("the shortcuts of a box", () => {
     const db = fieldsOf(compiler.describe("views/v/appearances/db"), inheritedOf(laid, "views/v/appearances/db"));
     expect(field(db.basic, "text").placeholder).toBe("Database, the name");
     expect(field(db.basic, "shape").placeholder).toBe("Not set");
+  });
+});
+
+describe("a key that holds parts, in a document of XML", () => {
+  const SCENE = "stories/main/scenes/down-the-sender";
+  /** The text of the document outside the element that starts with `opening`, the first of it after `from`. */
+  const outside = (source: string, opening: string, from = 0): readonly [string, string] => {
+    const start = source.indexOf(opening, from);
+    const name = opening.slice(1).split(/[ >]/)[0] ?? "";
+    const end = source.indexOf(`</${name}>`, start) + name.length + 3;
+    return [source.slice(0, start), source.slice(end)];
+  };
+
+  test("a list of actions is its items, each said as the canvas says it, and its element from column 0", () => {
+    const plan = compiler.compile(OSI).plan as Plan;
+    const actions = field(fields(OSI, SCENE).advanced, "actions");
+    expect(actions).toMatchObject({ kind: "parts", multiline: true, spelling: "xml" });
+    expect(actions.value.startsWith("<actions>\n  <!-- The message is in every spotlight: it is what the scene follows. -->\n  <reveal target=\"message\"/>\n")).toBe(true);
+    expect(actions.value.endsWith("\n  </together>\n</actions>")).toBe(true);
+    const labels = new Map(momentsOf(plan, { story: "main", scene: "down-the-sender" }).map((each) => [each.source, each.label]));
+    expect((actions.items ?? []).slice(0, 6).map((item) => itemLabel(item, labels))).toEqual([
+      "Reveal The message",
+      "Spotlight Application and The message",
+      "Move The message to 560, 270",
+      "Move The message to 560, 380",
+      "Together",
+      "Checkpoint segment-built",
+    ]);
+    // An item opened shows its own fields: a together holds a list of its own.
+    const together = actions.items?.[4];
+    expect(together?.fields).toBe(`${SCENE}/actions/#5/together`);
+    const inner = field(fields(OSI, together?.fields ?? "").basic, "actions");
+    expect(inner).toMatchObject({ kind: "parts" });
+    expect((inner.items ?? []).map((item) => [item.path, itemLabel(item, labels)])).toEqual([
+      [`${SCENE}/actions/#5/together/#1`, "Move The message to 560, 490"],
+      [`${SCENE}/actions/#5/together/#2`, "Set The message to the state segment"],
+      [`${SCENE}/actions/#5/together/#3`, "Spotlight Transport and The message"],
+    ]);
+    expect(startingText(SCENE, { ...actions, written: false })).toBe("<actions>\n  \n</actions>");
+    expect(startingText(`${SCENE}/actions/#5/together`, inner)).toBe("<together>\n  \n</together>");
+  });
+
+  test("an item moves up and down, is copied after itself and is removed, and only the list changes", () => {
+    const actions = field(fields(OSI, SCENE).advanced, "actions");
+    const [before, after] = outside(OSI, "<actions>", OSI.indexOf('<scene id="down-the-sender"'));
+    const check = (written: string) => {
+      expect(written.startsWith(before)).toBe(true);
+      expect(written.endsWith(after)).toBe(true);
+      return written;
+    };
+    expect(itemOperations(actions, 3, "up")).toEqual([{ op: "move", path: `${SCENE}/actions/#4`, to: `${SCENE}/actions`, position: 3 }]);
+    expect(itemOperations(actions, 0, "up")).toEqual([]);
+    expect(itemOperations(actions, (actions.items?.length ?? 0) - 1, "down")).toEqual([]);
+    const up = check(written(OSI, itemOperations(actions, 3, "up")));
+    expect(up).toContain('<spotlight target="application message"/>\n            <move target="message" to="560, 380" duration="500ms"/>\n            <move target="message" to="560, 270" duration="500ms"/>');
+    const down = check(written(OSI, itemOperations(actions, 2, "down")));
+    expect(down).toBe(up);
+    const copied = check(written(OSI, itemOperations(actions, 2, "copy")));
+    expect(copied).toContain('<move target="message" to="560, 270" duration="500ms"/>\n            <move target="message" to="560, 270" duration="500ms"/>');
+    // A copy of a checkpoint names it twice, which the compiler says, so the studio keeps the document.
+    compiler.open(OSI);
+    const twice = compiler.apply({ operations: [...itemOperations(actions, 5, "copy")], acceptUnparsed: false });
+    expect(twice.applied?.diagnostics.map((each) => each.code)).toContain("LCL-R002");
+    const removed = check(written(OSI, itemOperations(actions, 5, "remove")));
+    expect(removed).not.toContain("segment-built");
+    // An action inside a together moves inside it.
+    const inner = field(fields(OSI, `${SCENE}/actions/#5/together`).basic, "actions");
+    const moved = written(OSI, itemOperations(inner, 2, "up"));
+    expect(moved).toContain('<together>\n              <move target="message" to="560, 490" duration="600ms"/>\n              <spotlight target="transport message"/>\n              <set-state target="message" state="segment" duration="600ms"/>\n            </together>');
+  });
+
+  test("the list as text is written back where it stands, with the comments typed in it", () => {
+    const view = field(fields(OSI, "views/stack").advanced, "appearances");
+    expect(view.value.split("\n")[0]).toBe("<appearances>");
+    // An appearance opened shows the fields of a box, by the path of its place in the list.
+    const second = view.items?.[1];
+    expect([second?.fields, itemLabel(second ?? (view.items?.[0] as never))]).toEqual(["views/stack/appearances/#2", "Appearance application"]);
+    expect(field(fields(OSI, second?.fields ?? "").basic, "at").value).toBe("760, 100");
+    expect(view.value.split("\n")[1]?.startsWith("  <")).toBe(true);
+    const typed = view.value.replace('<appearance entity="physical"', '<!-- The wire. -->\n  <appearance entity="physical"').replace('entity="physical" shape="rectangle" at="760, 880"', 'entity="physical" shape="rectangle" at="760, 900"');
+    expect(typed).not.toBe(view.value);
+    const [before, after] = outside(OSI, "<appearances>");
+    const result = written(OSI, fieldOperations("views/stack", view, typed));
+    expect(result.startsWith(before)).toBe(true);
+    expect(result.endsWith(after)).toBe(true);
+    expect(result).toContain('        <!-- The wire. -->\n        <appearance entity="physical" shape="rectangle" at="760, 900"');
+    // The text that does not read is refused with where and why, and nothing changes.
+    compiler.open(OSI);
+    const answer = compiler.apply({ operations: [{ op: "set", path: "views/stack/appearances", value: { written: "<appearances><appearance entity=\"physical\"></appearances>" } }], acceptUnparsed: false });
+    expect(answer.refused?.message).toBe("Line 1, column 44: `</appearances>` does not close `<appearance>`, which is open since line 1. Close `<appearance>` first.");
+    expect(compiler.source()).toBe(OSI);
+  });
+
+  test("a description is a field of several lines, its line breaks kept", () => {
+    const entity = fields(OSI, "model/entities/transport");
+    const description = field(entity.basic, "description");
+    expect(description).toMatchObject({ kind: "text", multiline: true, value: "Delivery from one program to another" });
+    const result = written(OSI, fieldOperations("model/entities/transport", description, "Delivery from one program to another.\nIt numbers the segments."));
+    expect(result).toContain("<description>Delivery from one program to another.\nIt numbers the segments.</description>");
+    compiler.open(result);
+    expect(field(fieldsOf(compiler.describe("model/entities/transport")).basic, "description").value).toBe("Delivery from one program to another.\nIt numbers the segments.");
+  });
+
+  test("a short action written over several lines shows its targets on one line and takes a field", () => {
+    const spread = OSI.replace('<spotlight target="application message"/>', '<spotlight\n                target="application\n                        message"/>');
+    const spotlight = `${SCENE}/actions/#2/spotlight`;
+    const { basic } = fields(spread, spotlight);
+    expect(field(basic, "target").value).toBe("application message");
+    const result = written(spread, fieldOperations(spotlight, field(basic, "duration"), "300ms"));
+    expect(result).toBe(OSI.replace('<spotlight target="application message"/>', '<spotlight target="application message" duration="300ms"/>'));
+  });
+
+  test("in YAML, a text written as a block of lines is a field of several lines that takes the block back", () => {
+    const block = "lcl: 1.0\ndocument:\n  id: d\n  title: D\nmodel:\n  entities:\n    - id: web\n      description: |\n        Serves the pages.\n        Behind a proxy.\n";
+    const description = field(fields(block, "model/entities/web").basic, "description");
+    expect(description).toMatchObject({ kind: "source", multiline: true, value: "|\n  Serves the pages.\n  Behind a proxy." });
+    const result = written(block, fieldOperations("model/entities/web", description, "|\n  Serves the pages.\n  Behind a cache."));
+    expect(result).toBe(block.replace("proxy", "cache"));
+  });
+
+  test("in YAML, a list of parts is its lines from column 0, and an item copies by its lines", () => {
+    const appearances = field(fields(LAID_OUT, "views/v").advanced, "appearances");
+    expect(appearances).toMatchObject({ kind: "parts", value: "- {entity: web, at: [300, 200]}\n- {entity: db}\n- {relation: reads}" });
+    const result = written(LAID_OUT, fieldOperations("views/v", appearances, "- {entity: web, at: [300, 200]}\n- {entity: db, at: [700, 200]}\n- {relation: reads}"));
+    expect(result).toContain("      - {entity: db, at: [700, 200]}\n");
+    const moved = written(LAID_OUT, itemOperations(appearances, 1, "up"));
+    expect(moved).toContain("      - {entity: db}\n      - {entity: web, at: [300, 200]}\n");
   });
 });

@@ -19,7 +19,7 @@ import { FirstSteps } from "./first-steps-panel.tsx";
 import { spokenReorder, storyboardOf } from "./storyboard.ts";
 import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
-import { Inspector, type SceneAdding } from "./inspector-panel.tsx";
+import { type InitialParts, Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
 import { DialogBody } from "@lonely-chart/design-system";
@@ -262,7 +262,16 @@ export type DescribeIn = (source: string, path: string) => Described;
  * answers of the compiler, each value in the document's spelling; "Advanced" open when asked,
  * and the fields of the action `moment` when nothing is selected.
  */
-function inspectorRegion(surface: Surface, source: string, selection: readonly string[], describe: DescribeIn, advancedOpen = false, moment: string | null = null, scene: string | null = null): InspectorRegion {
+function inspectorRegion(
+  surface: Surface,
+  source: string,
+  selection: readonly string[],
+  describe: DescribeIn,
+  advancedOpen = false,
+  moment: string | null = null,
+  scene: string | null = null,
+  parts: OpenParts | null = null,
+): InspectorRegion {
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan, sceneOf(plan, scene)) : null;
   const chosen = plan && place && moment ? (momentsOf(plan, place).find((each) => each.source === moment) ?? null) : null;
@@ -292,12 +301,40 @@ function inspectorRegion(surface: Surface, source: string, selection: readonly s
         sections={sections}
         onCommit={async () => null}
         advancedOpen={advancedOpen}
+        labels={new Map(plan ? momentsOf(plan, place).map((each) => [each.source, each.label]) : [])}
+        initial={parts ? initialParts(source, describe, parts) : undefined}
         moments={plan && selection.length === 0 ? { moments: momentsOf(plan, place), current: moment, onChoose: () => {} } : null}
         adding={plan && place ? addingOf(plan, place, selection, moment) : null}
       />
     ),
   };
 }
+
+/** A list of parts a state shows open: its part and key, the item opened, or the list as text. */
+interface OpenParts {
+  readonly part: string;
+  readonly key: string;
+  readonly item?: number;
+  readonly asText?: boolean;
+}
+
+/** The list of a state as the inspector stands at first, with the description of the item opened, which the studio would ask for. */
+function initialParts(source: string, describe: DescribeIn, parts: OpenParts): InitialParts {
+  const items = describe(source, parts.part).description?.keys.find((each) => each.name === parts.key)?.items ?? [];
+  const opened = parts.item === undefined ? undefined : items[parts.item];
+  return {
+    field: `${parts.part}/${parts.key}`,
+    ...(parts.item === undefined ? {} : { item: parts.item }),
+    ...(parts.asText ? { asText: true } : {}),
+    ...(opened ? { described: describe(source, opened.fields) } : {}),
+  };
+}
+
+/** The scene whose actions the state "A list of parts" opens, and the `together` it opens, the fifth action. */
+const PARTS_SCENE = "down-the-sender";
+export const OPENED_PARTS: OpenParts = { part: `stories/main/scenes/${PARTS_SCENE}`, key: "actions", item: 4 };
+/** The view whose appearances the state "A list of parts as text" shows as XML. */
+export const PARTS_AS_TEXT: OpenParts = { part: "views/stack", key: "appearances", asText: true };
 
 /** What "In this scene" offers to add in a state: for the one box selected, or for the scene. */
 function addingOf(plan: Plan, place: ScenePlace, selection: readonly string[], moment: string | null): SceneAdding | null {
@@ -415,6 +452,8 @@ export function renderShellStates(options: {
     drawerAbsent?: readonly string[];
     /** Whether the first steps show over the canvas. */
     steps?: boolean;
+    /** The list of parts the inspector shows open. */
+    parts?: OpenParts;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -522,6 +561,29 @@ export function renderShellStates(options: {
       code: { text: source, diagnostics: [] },
       save: { status: "not-saved", onRetry: () => {}, conflict: { message: "The file changed on disk since the studio read it.", onKeep: () => {}, onTake: () => {} } },
     },
+    ...(options.describe
+      ? [
+          {
+            name: "A list of parts",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            scene: PARTS_SCENE,
+            advanced: true,
+            parts: OPENED_PARTS,
+          },
+          {
+            name: "A list of parts as text",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            advanced: true,
+            parts: PARTS_AS_TEXT,
+          },
+        ]
+      : []),
     ...(options.mermaid
       ? [
           {
@@ -623,6 +685,7 @@ export function renderShellStates(options: {
                 state.advanced ?? false,
                 state.moment ?? null,
                 state.scene ?? null,
+                state.parts ?? null,
               )
             : undefined
         }
