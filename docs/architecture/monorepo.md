@@ -38,7 +38,7 @@ lonely-chart/
   apps/
     cli/                  the `lonely-chart` binary; `serve` hosts the studio locally
     studio/               the studio, served by `serve`: its shell today; later its home
-    mcp-server/           typed tools for agents
+    agent-kit/            the skills for agents and the manifests that start `lonely-chart mcp`
     api/                  the hosted server
   crates/
     lcl/                  readers of XML and YAML, model, transactions, compiler, expressions, the XSD
@@ -64,7 +64,8 @@ lonely-chart/
   plugins/
     diagram-adapters/     mermaid, excalidraw, drawio, bpmn
     domains/              math, finance
-    analyzers/            one for each language or framework
+    analyzers/            an analyzer of a language or a format whose dependency the others
+                          must not carry; until then a module of `crates/lcl-discover`
   libraries/
     assets/               the image bank
     components/           smart component libraries
@@ -93,7 +94,7 @@ lonely-chart/
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system`, `apps/studio` and `libraries/templates` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md), [the templates](../reference/studio.md#the-templates)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)). The Mermaid reader is the module `mermaid` of `crates/lcl` since 2026-12-12, because the compiler must read the file to check its bindings ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)); `plugins/diagram-adapters/` is created with a notation whose adapter is a plugin |
-| `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/mcp-server`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
+| `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/agent-kit`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
 | `apps/api`, `deploy/` | Phase 4 | |
 
@@ -282,6 +283,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `apps/mcp-server/` becomes `apps/agent-kit/`: the server is the command `lonely-chart mcp`, and the folder holds the skills and the manifests ([design 29](designs/29-presentations-of-the-flows.md), Decision 7). |
 | 2026-12-13 | The manifest of a set is `manifest.xml`, with its own XSD ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | The sets `aws/`, `azure/`, `gcp/` and `brands/`, which keep their owners' colors ([decision record 46](decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The set `logos/`, the one folder outside the project's licenses ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

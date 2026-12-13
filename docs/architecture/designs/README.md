@@ -29,9 +29,10 @@ summary: "The specification of each part of lonely-chart, in the order they were
 | 26 | [From a repository to a story](26-from-a-repository-to-a-story.md): milestone 4, a runnable sample repository with two planted traps, evidence records a story cites with a class that fits their kind, and the steps from discovery to a generated story that stays true. Partly built |
 | 27 | [Technology icons and brand marks](27-technology-icons-and-brand-marks.md): official sets by domain that hold concepts and the marks of products drawn as their owners draw them, a set of the author's own in the story's folder imported in the studio as Excalidraw does, a public catalog, and kits that join components with their drawings | Partly built |
 | 28 | [Edit a presentation](28-edit-a-presentation.md): the source of a story beside its stage in the player of `serve` and in the offline file, compiled as it is typed, saved to the folder or to a new copy of the file, the story going on at the same moment | Built |
+| 29 | [Presentations of the flows of a repository](29-presentations-of-the-flows.md): a sweep gives every file of a repository at its revision a kind and reports what no analyzer read; analyzers turn files into facts, a tracer follows each flow from an entry point the code declares, recipes draw the map, the record, its states, the shared path, each sequence and its decisions, a pattern orders the slides within a budget, and skills for agents propose words for an audience that only the person accepts | Drafted |
 
 The numbers 11 to 19 are kept for the designs of the studio and 20 to 29 for milestones 3
 and 4, which are built at the same time, so two branches never take one number.
 
 The next designs are written when their milestone starts: the visual runtime and the
-renderer contract, the agent tools.
+renderer contract. The tools for agents are specified in design 29.
