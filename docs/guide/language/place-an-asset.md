@@ -67,38 +67,43 @@ The names of every drawing, as a document writes them, are in the section Assets
 
 ## A worked example
 
-Fixture 60, `tests/fixtures/valid/60-asset-on-a-canvas/document.lcl`, draws a user asking a
-server, and a padlock of its own:
+Fixture 60, `tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml`, draws a user
+asking a server, and a padlock of its own. The fixture is written in XML, the primary
+spelling of LCL; the steps above are in YAML, the second spelling, which reads the same:
 
-```yaml
-imports:
-  - assets: lonely-chart/infrastructure
-    version: 0.1.0
+```xml
+<imports>
+  <import assets="lonely-chart/infrastructure" version="0.1.0"/>
+</imports>
 
-model:
-  entities:
-    - {id: user, title: User}
-    - {id: server, title: Server}
-  relations:
-    - {id: asks, from: user, to: server, label: GET /}
+<model>
+  <entities>
+    <entity id="user" title="User"/>
+    <entity id="server" title="Server"/>
+  </entities>
+  <relations>
+    <relation id="asks" from="user" to="server" label="GET /"/>
+  </relations>
+</model>
 
-views:
-  - id: request
-    kind: canvas
-    size: [960, 400]
-    appearances:
-      - {entity: user, asset: infrastructure.user, at: [120, 120], size: [120, 140], text: User}
-      - {entity: server, asset: infrastructure.server, at: [680, 110], size: [120, 140], text: Server}
-      - {relation: asks}
-      - {id: lock, asset: infrastructure.lock, at: [450, 40], size: [60, 70], stroke: accent}
+<views>
+  <canvas id="request" size="960, 400">
+    <appearances>
+      <appearance entity="user" asset="infrastructure.user" at="120, 120" size="120, 140" text="User"/>
+      <appearance entity="server" asset="infrastructure.server" at="680, 110" size="120, 140" text="Server"/>
+      <appearance relation="asks"/>
+      <appearance id="lock" asset="infrastructure.lock" at="450, 40" size="60, 70" stroke="accent"/>
+    </appearances>
+  </canvas>
+</views>
 ```
 
 Checked and built in a copy of its folder:
 
 ```console
-$ lonely-chart validate document.lcl
+$ lonely-chart validate document.lcl.xml
 Checked 1 file: no problems.
-$ lonely-chart build document.lcl
+$ lonely-chart build document.lcl.xml
 Wrote `document.plan.json`.
 Checked 1 file: no problems. Built 1 plan.
 ```
@@ -171,22 +176,23 @@ drawn on a grid of 24 by 24 with lines of width 2, in the theme's color.
     - {entity: store, asset: icons.database, at: [960, 140], size: [120, 120], text: Orders database}
     ```
 
-Fixture 102, `tests/fixtures/valid/102-technology-icons/document.lcl`, draws a request from a
-phone through an API gateway and a service to a database with four icons, and colors the
-gateway with `stroke: accent`:
+Fixture 102, `tests/fixtures/valid/102-technology-icons/document.lcl.xml`, draws a request
+from a phone through an API gateway and a service to a database with four icons, and colors
+the gateway with `stroke="accent"`:
 
-```yaml
-appearances:
-  - {entity: phone, asset: icons.device-mobile, at: [60, 140], size: [120, 120], text: Phone}
-  - {entity: gateway, asset: icons.api, at: [360, 140], size: [120, 120], text: API gateway, stroke: accent}
-  - {entity: service, asset: icons.server, at: [660, 140], size: [120, 120], text: Orders service}
-  - {entity: store, asset: icons.database, at: [960, 140], size: [120, 120], text: Orders database}
+```xml
+<appearances>
+  <appearance entity="phone" asset="icons.device-mobile" at="60, 140" size="120, 120" text="Phone"/>
+  <appearance entity="gateway" asset="icons.api" at="360, 140" size="120, 120" text="API gateway" stroke="accent"/>
+  <appearance entity="service" asset="icons.server" at="660, 140" size="120, 120" text="Orders service"/>
+  <appearance entity="store" asset="icons.database" at="960, 140" size="120, 120" text="Orders database"/>
+</appearances>
 ```
 
-Built, it gives:
+Copied as `technology-icons.lcl.xml` and built, it gives:
 
 ```text
-$ lonely-chart build technology-icons.lcl
+$ lonely-chart build technology-icons.lcl.xml
 Wrote `technology-icons.plan.json`.
 Checked 1 file: no problems. Built 1 plan.
 ```
@@ -247,12 +253,12 @@ text color when that color would not stand out from the canvas
     - {entity: orders, asset: messaging.topic, at: [440, 120], size: [160, 120], text: Orders, stroke: accent}
     ```
 
-Fixture 100, `tests/fixtures/valid/100-product-mark/document.lcl`, draws a checkout that
+Fixture 100, `tests/fixtures/valid/100-product-mark/document.lcl.xml`, draws a checkout that
 writes an order to a topic beside the Kafka mark. Copied into a folder of its own and built:
 
 ```bash
-lonely-chart validate document.lcl
-lonely-chart build document.lcl
+lonely-chart validate document.lcl.xml
+lonely-chart build document.lcl.xml
 ```
 
 ```text
@@ -322,13 +328,13 @@ product can have one ([decision record 41](../../architecture/decisions/0041-a-p
     owners asked Simple Icons to remove their logos, so the project gives them no color: their
     badges are drawn in the theme's colors.
 
-Fixture 103, `tests/fixtures/valid/103-name-badges/document.lcl`, names an orders service in
+Fixture 103, `tests/fixtures/valid/103-name-badges/document.lcl.xml`, names an orders service in
 Python that writes to PostgreSQL and publishes to Apache Kafka, on AWS. Copied into a folder
 of its own and built:
 
 ```bash
-lonely-chart validate document.lcl
-lonely-chart build document.lcl
+lonely-chart validate document.lcl.xml
+lonely-chart build document.lcl.xml
 ```
 
 ```text
@@ -394,13 +400,13 @@ before you publish a story that shows one.
     license with attribution, and check the 75 logos the catalog lists under restrictive
     terms.
 
-Fixture 108, `tests/fixtures/valid/108-product-logos/document.lcl`, is the order service of
+Fixture 108, `tests/fixtures/valid/108-product-logos/document.lcl.xml`, is the order service of
 fixture 103 drawn with logos: Python, PostgreSQL, Apache Kafka and Kubernetes. Copied into a
 folder of its own and built:
 
 ```bash
-lonely-chart validate document.lcl
-lonely-chart build document.lcl
+lonely-chart validate document.lcl.xml
+lonely-chart build document.lcl.xml
 ```
 
 ```text
@@ -481,25 +487,26 @@ before you publish a story that shows one.
     - {entity: handler, asset: aws.aws-lambda, at: [330, 80], size: [110, 110], text: AWS Lambda}
     ```
 
-Fixture 116, `tests/fixtures/valid/116-cloud-icons/document.lcl`, follows an order across
-the three clouds: Amazon API Gateway hands it to AWS Lambda, which stores it in Amazon
+Fixture 116, `tests/fixtures/valid/116-cloud-icons/document.lcl.xml`, follows an order
+across the three clouds: Amazon API Gateway hands it to AWS Lambda, which stores it in Amazon
 DynamoDB and announces it to Azure Event Hubs, and BigQuery counts it every hour. Its view:
 
-```yaml
-appearances:
-  - {entity: api, asset: aws.amazon-api-gateway, at: [60, 80], size: [110, 110], text: Amazon API Gateway}
-  - {entity: handler, asset: aws.aws-lambda, at: [330, 80], size: [110, 110], text: AWS Lambda}
-  - {entity: table, asset: aws.amazon-dynamodb, at: [620, 320], size: [110, 110], text: Amazon DynamoDB}
-  - {entity: hub, asset: azure.event-hubs, at: [620, 80], size: [110, 110], text: Azure Event Hubs}
-  - {entity: warehouse, asset: gcp.bigquery, at: [900, 80], size: [110, 110], text: BigQuery}
-  - {entity: code, asset: brands.python, at: [340, 330], size: [90, 90], text: Python}
+```xml
+<appearances>
+  <appearance entity="api" asset="aws.amazon-api-gateway" at="60, 80" size="110, 110" text="Amazon API Gateway"/>
+  <appearance entity="handler" asset="aws.aws-lambda" at="330, 80" size="110, 110" text="AWS Lambda"/>
+  <appearance entity="table" asset="aws.amazon-dynamodb" at="620, 320" size="110, 110" text="Amazon DynamoDB"/>
+  <appearance entity="hub" asset="azure.event-hubs" at="620, 80" size="110, 110" text="Azure Event Hubs"/>
+  <appearance entity="warehouse" asset="gcp.bigquery" at="900, 80" size="110, 110" text="BigQuery"/>
+  <appearance entity="code" asset="brands.python" at="340, 330" size="90, 90" text="Python"/>
+</appearances>
 ```
 
 Copied into a folder of its own and built:
 
 ```bash
-lonely-chart validate document.lcl
-lonely-chart build document.lcl
+lonely-chart validate document.lcl.xml
+lonely-chart build document.lcl.xml
 ```
 
 ```text
@@ -607,6 +614,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | The worked examples quote fixtures 60, 102 and 116 in XML, as the fixtures are now written, and check and build each fixture under its name of XML. |
 | 2026-12-13 | "Show a service of a cloud by its icon", with fixture 116 and the drawings in color of `aws`, `azure`, `gcp` and `brands`; the limit of one color a drawing names them ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | "Show a product by its logo", with fixtures 108 and 109 and the 3,477 logos of `lonely-chart/logos` ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

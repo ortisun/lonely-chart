@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="comparison-as-number" title="A comparison where a number is needed" language="en"/>
+
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <!-- A comparison is true or false, and a signal is a number. -->
+      <signal id="small" value="=h &lt; 0.5"/>
+    </signals>
+  </model>
+</lcl>

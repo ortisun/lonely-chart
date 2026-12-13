@@ -1,5 +1,6 @@
 {
   "summary": "A label longer than 500 characters passes a limit of the reader.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R037",
@@ -7,12 +8,12 @@
       "message": "Line 2 of `diagrams/flow.mmd`: a label has 519 characters, more than the 500 a label may have.",
       "span": {
         "start": {
-          "line": 8,
-          "column": 13
+          "line": 10,
+          "column": 32
         },
         "end": {
-          "line": 8,
-          "column": 30
+          "line": 10,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }

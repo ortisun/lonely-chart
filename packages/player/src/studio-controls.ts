@@ -24,7 +24,7 @@ export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
 export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl.xml";
 
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
-export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl";
+export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl.xml";
 
 /** The compiler the studio carries, which answers the inspector of the states. */
 export const STUDIO_COMPILER = "apps/cli/assets/studio/lcl_wasm.wasm";

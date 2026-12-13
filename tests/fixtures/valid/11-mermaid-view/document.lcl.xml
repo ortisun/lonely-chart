@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="payment-flow" title="How a payment moves" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="request" title="Payment request"/>
+      <entity id="validation" title="Validate payment"/>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+  </model>
+
+  <views>
+    <mermaid id="flow" source="diagrams/payment.mmd">
+      <appearances>
+        <appearance entity="request" node="request"/>
+        <appearance entity="validation" node="validation"/>
+        <appearance entity="ledger" node="ledger"/>
+      </appearances>
+    </mermaid>
+  </views>
+
+  <stories>
+    <story id="main" audience="engineer">
+      <objectives>
+        <objective id="find-validation">
+          <statement>Find the step that validates a payment.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="overview" view="flow" covers="find-validation">
+          <actions>
+            <reveal target="request validation ledger"/>
+            <spotlight target="validation"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="cloud-icons" title="An order travels across three clouds, drawn with their own icons" language="en"/>
+
+  <!-- The sets `aws`, `azure` and `gcp` hold the icons each cloud publishes for its services, and
+       `brands` the logos of products in their colors. Each drawing keeps the colors its owner
+       draws it in, and is a trademark of its owner, outside the project's licenses. -->
+  <imports>
+    <import assets="lonely-chart/aws" version="0.1.0"/>
+    <import assets="lonely-chart/azure" version="0.1.0"/>
+    <import assets="lonely-chart/gcp" version="0.1.0"/>
+    <import assets="lonely-chart/brands" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="api" title="Orders API"/>
+      <entity id="handler" title="Order handler"/>
+      <entity id="table" title="Orders table"/>
+      <entity id="hub" title="Order events"/>
+      <entity id="warehouse" title="Sales warehouse"/>
+      <entity id="code" title="The handler's code"/>
+    </entities>
+    <relations>
+      <relation id="calls" from="api" to="handler" label="POST /orders"/>
+      <relation id="stores" from="handler" to="table" label="PutItem"/>
+      <relation id="announces" from="handler" to="hub" label="OrderPlaced"/>
+      <relation id="loads" from="hub" to="warehouse" label="every hour"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="clouds" size="1100, 480">
+      <appearances>
+        <!-- An icon of a service draws no name, so its box names it in `text`, under the drawing. -->
+        <appearance entity="api" asset="aws.amazon-api-gateway" at="60, 80" size="110, 110" text="Amazon API Gateway"/>
+        <appearance entity="handler" asset="aws.aws-lambda" at="330, 80" size="110, 110" text="AWS Lambda"/>
+        <appearance entity="table" asset="aws.amazon-dynamodb" at="620, 320" size="110, 110" text="Amazon DynamoDB"/>
+        <appearance entity="hub" asset="azure.event-hubs" at="620, 80" size="110, 110" text="Azure Event Hubs"/>
+        <appearance entity="warehouse" asset="gcp.bigquery" at="900, 80" size="110, 110" text="BigQuery"/>
+        <!-- A logo of `brands` keeps its colors too: the blue and the yellow of Python. -->
+        <appearance entity="code" asset="brands.python" at="340, 330" size="90, 90" text="Python"/>
+        <appearance relation="calls"/>
+        <appearance relation="stores"/>
+        <appearance relation="announces"/>
+        <appearance relation="loads"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="An order is taken, stored, announced and counted">
+      <scenes>
+        <scene id="order" title="The API hands the order to a function, which stores it" view="clouds">
+          <actions>
+            <reveal target="api handler code calls"/>
+            <reveal target="table stores"/>
+          </actions>
+        </scene>
+        <scene id="events" title="The function announces the order, and the warehouse counts it" view="clouds">
+          <actions>
+            <reveal target="hub announces"/>
+            <reveal target="warehouse loads"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

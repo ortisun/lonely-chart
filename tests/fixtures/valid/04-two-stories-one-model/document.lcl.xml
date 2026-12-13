@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="request-and-response" title="A request and its response" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="browser" title="Browser"/>
+      <entity id="server" title="Web server"/>
+      <entity id="database" title="Database"/>
+    </entities>
+    <relations>
+      <relation id="request" from="browser" to="server" label="HTTP request"/>
+      <relation id="query" from="server" to="database" label="SQL query"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="system" size="1920, 1080">
+      <appearances>
+        <appearance entity="browser" shape="rectangle" at="160, 470" size="320, 140" text="Browser"/>
+        <appearance entity="server" shape="rectangle" at="800, 470" size="320, 140" text="Web server"/>
+        <appearance entity="database" shape="ellipse" at="1440, 470" size="320, 140" text="Database"/>
+        <appearance relation="request" connector="straight"/>
+        <appearance relation="query" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <!-- Two stories tell the same model to two audiences. They share every entity. -->
+  <stories>
+    <story id="for-engineers" audience="engineer">
+      <objectives>
+        <objective id="trace-the-query">
+          <statement>Trace a request down to the query it causes.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-path" view="system" covers="trace-the-query">
+          <actions>
+            <reveal target="browser server"/>
+            <reveal target="request"/>
+            <reveal target="database query"/>
+            <spotlight target="query"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+    <story id="for-managers" audience="manager">
+      <objectives>
+        <objective id="see-the-parts">
+          <statement>Name the three parts a page depends on.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-parts" view="system" covers="see-the-parts">
+          <actions>
+            <reveal target="browser server database"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

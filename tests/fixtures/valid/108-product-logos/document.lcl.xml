@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="product-logos" title="An order service and what it runs on, by their logos" language="en"/>
+
+  <!-- The set `lonely-chart/logos` holds the logo of each product of Simple Icons, drawn in its
+       brand color. The logos are trademarks of their owners, outside the project's licenses. -->
+  <imports>
+    <import assets="lonely-chart/logos" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="service" title="Orders service"/>
+      <entity id="store" title="Orders database"/>
+      <entity id="events" title="Order events"/>
+      <entity id="cluster" title="The cluster it runs in"/>
+    </entities>
+    <relations>
+      <relation id="writes" from="service" to="store" label="INSERT"/>
+      <relation id="publishes" from="service" to="events" label="OrderPlaced"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="stack" size="1000, 460">
+      <appearances>
+        <!-- A logo is square and draws no name, so its box names it in `text`, under the drawing. -->
+        <appearance entity="service" asset="logos.python" at="100, 170" size="120, 120" text="Orders service"/>
+        <appearance entity="store" asset="logos.postgresql" at="680, 50" size="120, 120" text="PostgreSQL"/>
+        <appearance entity="events" asset="logos.apache-kafka" at="680, 280" size="120, 120" text="Apache Kafka"/>
+        <appearance relation="writes"/>
+        <appearance relation="publishes"/>
+        <!-- The logo's identifier is the badge's: `logos.kubernetes` and `badges.kubernetes`. -->
+        <appearance entity="cluster" asset="logos.kubernetes" at="380, 330" size="100, 100" text="Kubernetes"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="An order is stored and announced">
+      <scenes>
+        <scene id="order" title="The service writes the order and publishes an event" view="stack">
+          <actions>
+            <reveal target="service cluster"/>
+            <reveal target="store writes"/>
+            <reveal target="events publishes"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="signing-in" title="How you sign in" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="you" title="You"/>
+      <entity id="app" title="App"/>
+      <entity id="sign-in" title="Sign-in service"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="app" to="sign-in"/>
+      <relation id="grants" from="sign-in" to="app"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The parts named here start hidden. The note and the messages not named are the backdrop:
+         a message is drawn once both its participants are. -->
+    <mermaid id="login" source="diagrams/login.mmd">
+      <appearances>
+        <appearance entity="you" node="you"/>
+        <appearance entity="app" node="app"/>
+        <appearance entity="sign-in" node="auth"/>
+        <appearance id="opens" edge="you>app"/>
+        <appearance relation="asks" edge="app>auth"/>
+        <appearance id="no-session" edge="auth>app#1"/>
+        <appearance id="shows-the-page" edge="app>app"/>
+      </appearances>
+    </mermaid>
+    <canvas id="answer" size="1920, 1080">
+      <appearances>
+        <appearance id="the-answer" shape="text" at="460, 490" size="1000, 100" text="The sign-in service checks it, never the app"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="user">
+      <objectives>
+        <objective id="who-checks">
+          <statement>Say which service checks the password.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-messages" view="login" covers="who-checks">
+          <actions>
+            <reveal target="you app sign-in"/>
+            <reveal target="opens"/>
+            <reveal target="asks no-session shows-the-page"/>
+            <spotlight target="sign-in"/>
+          </actions>
+        </scene>
+        <scene id="who-checks-it" covers="who-checks">
+          <actions>
+            <transition to="answer" effect="crossfade" duration="800ms"/>
+            <reveal target="the-answer"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

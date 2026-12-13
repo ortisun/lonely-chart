@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="payment-lifecycle" title="Payment Lifecycle" language="en"/>
+
+  <!-- The layer discover wrote, read from generated/payment-platform.lcl. Discovery rewrites that
+       file; this one is the author's, and a regeneration never writes it. -->
+  <generated>
+    <layer repository="payment-platform"/>
+  </generated>
+
+  <!-- What the author corrects in the generated layer, each object named by its identifier, with
+       only the keys it changes. -->
+  <overrides>
+    <evidence>
+      <record id="src-payments-capture-payment">
+        <note>Read by hand; the guard on the authorized amount is at line 60.</note>
+      </record>
+    </evidence>
+    <model>
+      <entities>
+        <entity id="capture-payment" title="Capture the payment">
+          <description>Takes at most the authorized amount, and only once.</description>
+        </entity>
+      </entities>
+      <relations>
+        <relation id="capture-payment-calls-authorize-payment" label="needs"/>
+      </relations>
+    </model>
+    <views>
+      <view id="code">
+        <appearances>
+          <appearance entity="capture-payment" text="Capture"/>
+          <appearance entity="get-payment" hidden="true"/>
+        </appearances>
+      </view>
+    </views>
+  </overrides>
+
+  <!-- The author's own story, told with the generated identifiers. -->
+  <stories>
+    <story id="payment-lifecycle" audience="developer">
+      <objectives>
+        <objective id="capture-after-authorize">
+          <statement>See that a payment is captured only after it is authorized.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="authorize-then-capture" title="Authorize, then capture" view="code" covers="capture-after-authorize">
+          <actions>
+            <reveal target="authorize-payment capture-payment capture-payment-calls-authorize-payment"/>
+            <spotlight target="capture-payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

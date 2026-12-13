@@ -67,19 +67,30 @@ function documentsOf(folder: string): string[] {
     .sort();
 }
 
+/**
+ * The document of a valid fixture of the language, by folder: its `document.lcl.xml`, or its
+ * `document.lcl` for a fixture kept in YAML (`tests/fixtures/README.md`), XML first as for
+ * the golden presentations.
+ */
+function fixtureDocument(repository: string, name: string): string {
+  const folder = join(repository, "tests", "fixtures", "valid", name);
+  const found = DOCUMENT_NAMES.map((file) => join(folder, file)).find((document) => lstatSync(document, { throwIfNoEntry: false })?.isFile());
+  return found ?? join(folder, DOCUMENT_NAMES[0]);
+}
+
 /** The documents of the fixtures the showroom shows laid out, in the order of `LAYOUT_FIXTURES`. */
 export function layoutDocuments(repository: string): string[] {
-  return LAYOUT_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
+  return LAYOUT_FIXTURES.map((name) => fixtureDocument(repository, name));
 }
 
 /** The documents of the fixtures the section Assets shows placed, in the order of `ASSET_FIXTURES`. */
 export function assetDocuments(repository: string): string[] {
-  return ASSET_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
+  return ASSET_FIXTURES.map((name) => fixtureDocument(repository, name));
 }
 
 /** The documents of the fixtures the section Signals and bindings plays, in the order of `BINDING_FIXTURES`. */
 export function bindingDocuments(repository: string): string[] {
-  return BINDING_FIXTURES.map((name) => join(repository, "tests", "fixtures", "valid", name, "document.lcl"));
+  return BINDING_FIXTURES.map((name) => fixtureDocument(repository, name));
 }
 
 /** The documents of the section Repositories, in the order of `REPOSITORY_DOCUMENTS`. */

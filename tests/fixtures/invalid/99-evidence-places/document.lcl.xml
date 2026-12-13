@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="evidence-places" title="Places in a repository that are not written plainly" language="en"/>
+
+  <repositories>
+    <!-- A branch moves, and a token in an address travels in every copy of the story. -->
+    <repository id="payment-platform" revision="main" url="https://ghp_token@github.com/ortisun/lonely-chart"/>
+  </repositories>
+
+  <evidence>
+    <source id="capture-source" claim="source-backed" repository="payment-platform" path="../secrets/payments.ts" symbol="capture payment" lines="65, 58"/>
+    <interface id="capture-operation" claim="documented" repository="payment-platform" path="openapi.json" operation="post /payments/{id}/capture"/>
+  </evidence>
+
+  <model>
+    <entities>
+      <entity id="capture" title="Capture the payment" evidence="capture-source capture-operation"/>
+    </entities>
+  </model>
+</lcl>

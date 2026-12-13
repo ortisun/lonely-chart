@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-flow" title="A flow" language="en"/>
+
+  <views>
+    <!-- What would run, link or style is dropped, and a label is shown as text: each kind is
+         reported once, with the first line and a count. -->
+    <mermaid id="flow" source="diagrams/flow.mmd">
+      <appearances>
+        <appearance id="asked" node="ask"/>
+      </appearances>
+    </mermaid>
+  </views>
+
+  <stories>
+    <story id="main" audience="author">
+      <objectives>
+        <objective id="see-what-is-drawn">
+          <statement>See what of a Mermaid file a view draws.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="drawn" view="flow" covers="see-what-is-drawn">
+          <actions>
+            <reveal target="asked"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

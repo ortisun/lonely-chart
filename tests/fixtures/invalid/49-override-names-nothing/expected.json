@@ -1,34 +1,35 @@
 {
   "summary": "An override names an entity the generated layer does not have, and an appearance its view does not show: `LCL-R050` for each.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R050",
-      "message": "No generated layer has the entity `capture`. Check the identifier in the generated layer, or remove this override.",
       "severity": "error",
+      "message": "No generated layer has the entity `capture`. Check the identifier in the generated layer, or remove this override.",
       "span": {
-        "end": {
-          "column": 20,
-          "line": 14
-        },
         "start": {
-          "column": 13,
-          "line": 14
+          "line": 17,
+          "column": 21
+        },
+        "end": {
+          "line": 17,
+          "column": 28
         },
         "text": "capture"
       }
     },
     {
       "code": "LCL-R050",
-      "message": "The generated view `code` shows no relation `refund-calls-capture`. Check the identifier, or remove this override.",
       "severity": "error",
+      "message": "The generated view `code` shows no relation `refund-calls-capture`. Check the identifier, or remove this override.",
       "span": {
-        "end": {
-          "column": 42,
-          "line": 19
-        },
         "start": {
-          "column": 22,
-          "line": 19
+          "line": 23,
+          "column": 33
+        },
+        "end": {
+          "line": 23,
+          "column": 53
         },
         "text": "refund-calls-capture"
       }

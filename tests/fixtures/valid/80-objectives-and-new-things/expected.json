@@ -7,12 +7,12 @@
       "message": "A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.",
       "span": {
         "start": {
-          "line": 42,
-          "column": 13
+          "line": 49,
+          "column": 24
         },
         "end": {
-          "line": 42,
-          "column": 27
+          "line": 49,
+          "column": 38
         },
         "text": "name-the-cache"
       }
@@ -23,12 +23,12 @@
       "message": "No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.",
       "span": {
         "start": {
-          "line": 44,
-          "column": 13
+          "line": 52,
+          "column": 24
         },
         "end": {
-          "line": 44,
-          "column": 28
+          "line": 52,
+          "column": 39
         },
         "text": "background-work"
       }
@@ -39,12 +39,12 @@
       "message": "The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.",
       "span": {
         "start": {
-          "line": 49,
-          "column": 13
+          "line": 59,
+          "column": 20
         },
         "end": {
-          "line": 49,
-          "column": 23
+          "line": 59,
+          "column": 30
         },
         "text": "everything"
       }
@@ -55,12 +55,12 @@
       "message": "The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.",
       "span": {
         "start": {
-          "line": 65,
-          "column": 13
+          "line": 76,
+          "column": 20
         },
         "end": {
-          "line": 65,
-          "column": 20
+          "line": 76,
+          "column": 27
         },
         "text": "the-end"
       }

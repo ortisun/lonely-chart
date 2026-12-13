@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="packet-states" title="A packet gains a header at each layer" language="en"/>
+
+  <!-- A component declared in the document. A library declares its components the same way. -->
+  <components>
+    <component id="packet" title="Network packet" initial="data">
+      <states>
+        <state name="data" text="DATA"/>
+        <state name="segment" text="TCP | DATA"/>
+        <state name="datagram" text="IP | TCP | DATA"/>
+        <state name="frame" text="ETH | IP | TCP | DATA"/>
+      </states>
+      <transitions>
+        <transition from="data" to="segment"/>
+        <transition from="segment" to="datagram"/>
+        <transition from="datagram" to="frame"/>
+        <transition from="frame" to="datagram"/>
+        <transition from="datagram" to="segment"/>
+        <transition from="segment" to="data"/>
+      </transitions>
+    </component>
+  </components>
+
+  <model>
+    <entities>
+      <entity id="message" title="The message" component="packet"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="wire" size="1920, 1080">
+      <appearances>
+        <appearance entity="message" at="560, 480" size="800, 120"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="down-and-up" audience="student">
+      <objectives>
+        <objective id="see-encapsulation">
+          <statement>See a header added at each layer on the way down and removed on the way up.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="down" view="wire" covers="see-encapsulation">
+          <actions>
+            <reveal target="message"/>
+            <set-state target="message" state="segment" duration="600ms"/>
+            <set-state target="message" state="datagram" duration="600ms"/>
+            <set-state target="message" state="frame" duration="600ms"/>
+          </actions>
+        </scene>
+        <scene id="up" covers="see-encapsulation">
+          <actions>
+            <set-state target="message" state="datagram" duration="600ms"/>
+            <set-state target="message" state="segment" duration="600ms"/>
+            <set-state target="message" state="data" duration="600ms"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

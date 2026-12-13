@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest xmlns="https://github.com/ortisun/lonely-chart/asset-manifest/1.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="https://github.com/ortisun/lonely-chart/asset-manifest/1.0 ../../../packages/contracts/asset-manifest-1.0.xsd"
+          xsi:schemaLocation="https://github.com/ortisun/lonely-chart/asset-manifest/1.0 ../../../../packages/contracts/asset-manifest-1.0.xsd"
           set="lonely-chart/every-case" version="0.1.0" license="CC0-1.0">
   <asset id="box" file="box.svg" title="Box" tags="box sample" sha256="76dd33df28f3a992e4cf8e9c72386e41937b0a6dfa75ca1629579ba5c81e5960"/>
   <asset id="decision" file="decision.svg" title="Decision" tags="decision sample" sha256="675862345fe593fd77203897f91a867b70585acefed97b19ae9152d091589a1c"/>

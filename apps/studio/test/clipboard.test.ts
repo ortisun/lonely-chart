@@ -130,7 +130,7 @@ describe("a paste", () => {
   test("refuses a view drawn from its source", () => {
     const order = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
     const texts = { "diagrams/order.mmd": readFileSync(resolve(order, "diagrams/order.mmd"), "utf8") };
-    const plan = compiler.compile(readFileSync(resolve(order, "document.lcl"), "utf8"), Object.keys(texts), texts).plan as Plan;
+    const plan = compiler.compile(readFileSync(resolve(order, "document.lcl.xml"), "utf8"), Object.keys(texts), texts).plan as Plan;
     expect(pasteOperations(plan, "order", { items: [] }, PASTE_OFFSET)).toEqual({ refused: "A view of kind mermaid draws its parts from its source. Paste into a canvas view." });
   });
 });

@@ -83,7 +83,8 @@ Add these rows to docs/reference/assets.md:
 Each line names an item and what the import changed in it; an item that changed nothing has
 no line. The item "Picture" held only an image, so nothing was left to draw and it was
 refused. The others are in `libraries/assets/every-case/`, with their entries in its
-`manifest.xml`, one `<asset>` a line
+`manifest.xml`, one `<asset>` a line, which names the XSD of the checkout relative to the
+folder of the set, so an editor checks it
 ([the manifest of an asset set](../../reference/asset-manifest.md)):
 
 ```xml
@@ -182,6 +183,7 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Correction: the manifest names the XSD relative to the folder the set is written in, wherever it is in the repository; it named the folder of a set of `libraries/assets/` whatever the folder. |
 | 2026-12-13 | The import writes `manifest.xml` and needs no ruamel.yaml; the example was run again ([decision record 45](../../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | `--license-file`, which a library under MIT or Apache 2.0 needs. |
 | 2026-12-12 | The asset drawer offers the official sets only. |

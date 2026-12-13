@@ -7,12 +7,12 @@
       "message": "The pan follows `network`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `network` first.",
       "span": {
         "start": {
-          "line": 31,
-          "column": 18
+          "line": 36,
+          "column": 26
         },
         "end": {
-          "line": 31,
-          "column": 25
+          "line": 36,
+          "column": 33
         },
         "text": "network"
       }
@@ -23,12 +23,12 @@
       "message": "This pan keeps the camera where it is: after a transition the whole view is shown, and a pan moves only a camera that a zoom has set. Zoom first, or remove the pan.",
       "span": {
         "start": {
-          "line": 31,
-          "column": 18
+          "line": 36,
+          "column": 26
         },
         "end": {
-          "line": 31,
-          "column": 25
+          "line": 36,
+          "column": 33
         },
         "text": "network"
       }

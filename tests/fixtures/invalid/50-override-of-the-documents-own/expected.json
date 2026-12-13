@@ -1,34 +1,35 @@
 {
   "summary": "An override names an entity the document writes itself, `LCL-R051`, and the same generated entity is overridden twice, `LCL-R002`.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R051",
-      "message": "The entity `issuer` is written in this document, not in a generated layer. Change it where it is written, and remove this override.",
       "severity": "error",
+      "message": "The entity `issuer` is written in this document, not in a generated layer. Change it where it is written, and remove this override.",
       "span": {
-        "end": {
-          "column": 19,
-          "line": 14
-        },
         "start": {
-          "column": 13,
-          "line": 14
+          "line": 17,
+          "column": 21
+        },
+        "end": {
+          "line": 17,
+          "column": 27
         },
         "text": "issuer"
       }
     },
     {
       "code": "LCL-R002",
-      "message": "The entity `capture-payment` is already overridden. Write its changes in one override.",
       "severity": "error",
+      "message": "The entity `capture-payment` is already overridden. Write its changes in one override.",
       "span": {
-        "end": {
-          "column": 28,
-          "line": 18
-        },
         "start": {
-          "column": 13,
-          "line": 18
+          "line": 19,
+          "column": 21
+        },
+        "end": {
+          "line": 19,
+          "column": 36
         },
         "text": "capture-payment"
       }

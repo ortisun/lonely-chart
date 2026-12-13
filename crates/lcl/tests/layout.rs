@@ -11,14 +11,23 @@ fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// The text of a fixture's document: `document.lcl.xml`, or `document.lcl` for a fixture
+/// kept in YAML (`tests/fixtures/README.md`).
+fn document_in(folder: &Path) -> std::io::Result<String> {
+    std::fs::read_to_string(folder.join("document.lcl"))
+        .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
+}
+
+/// A valid fixture in YAML, the spelling the edits of these tests are written in: a fixture
+/// written in XML is converted first.
 fn fixture(name: &str) -> String {
-    std::fs::read_to_string(
-        repository()
-            .join("tests/fixtures/valid")
-            .join(name)
-            .join("document.lcl"),
-    )
-    .expect("the fixture reads")
+    let source = document_in(&repository().join("tests/fixtures/valid").join(name))
+        .expect("the fixture reads");
+    match lcl::Syntax::of_text(&source) {
+        lcl::Syntax::Yaml => source,
+        lcl::Syntax::Xml => lcl::convert::convert(&source, lcl::Syntax::Xml, lcl::Syntax::Yaml)
+            .expect("the fixture is written in YAML"),
+    }
 }
 
 fn plan(source: &str) -> Plan {

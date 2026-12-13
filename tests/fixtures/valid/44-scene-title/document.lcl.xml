@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="scene-title" title="A scene with a title, a scene without, and a title that stays text" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="transport" title="Transport"/>
+      <entity id="network" title="Network"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="stack">
+      <appearances>
+        <appearance entity="transport" shape="rectangle" at="100, 100" size="300, 80"/>
+        <appearance entity="network" shape="rectangle" at="100, 200" size="300, 80"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main">
+      <scenes>
+        <!-- The title is what a viewer reads, written as the author spells it. -->
+        <scene id="what-tcp-ip-implements" title="What TCP/IP implements" view="stack">
+          <actions>
+            <reveal target="transport"/>
+          </actions>
+        </scene>
+        <!-- Without a title, the player names the scene after its identifier. -->
+        <scene id="the-network">
+          <actions>
+            <reveal target="network"/>
+          </actions>
+        </scene>
+        <!-- A title is text, so a word that YAML 1.1 reads as false stays a word. -->
+        <scene id="last" title="no">
+          <actions>
+            <spotlight target="network"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

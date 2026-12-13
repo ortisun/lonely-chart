@@ -1,34 +1,35 @@
 {
   "summary": "An expression that leaves a parenthesis open, and one that reads a property of a part, cannot be read: the message points at the place and says what to write.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-S040",
-      "message": "`(` is not closed. Close it with `)`.",
       "severity": "error",
+      "message": "`(` is not closed. Close it with `)`.",
       "span": {
-        "end": {
-          "column": 20,
-          "line": 12
-        },
         "start": {
-          "column": 19,
-          "line": 12
+          "line": 12,
+          "column": 38
+        },
+        "end": {
+          "line": 12,
+          "column": 39
         },
         "text": "("
       }
     },
     {
       "code": "LCL-S040",
-      "message": "`origin.x` reads a property of a part, which an expression cannot do in this version: it reads numbers and signals. Declare a signal for the value and read it.",
       "severity": "error",
+      "message": "`origin.x` reads a property of a part, which an expression cannot do in this version: it reads numbers and signals. Declare a signal for the value and read it.",
       "span": {
-        "end": {
-          "column": 23,
-          "line": 15
-        },
         "start": {
-          "column": 15,
-          "line": 15
+          "line": 14,
+          "column": 34
+        },
+        "end": {
+          "line": 14,
+          "column": 42
         },
         "text": "origin.x"
       }

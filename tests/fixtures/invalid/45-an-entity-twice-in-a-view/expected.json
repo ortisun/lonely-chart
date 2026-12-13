@@ -1,69 +1,70 @@
 {
   "summary": "A canvas view shows one entity twice and one relation twice; the player keys what it draws by the entity or the relation, so a view shows each once.",
+  "xsd": "refuses",
   "diagnostics": [
     {
       "code": "LCL-V017",
+      "severity": "error",
       "message": "The view `cluster` already shows the entity `pod`, and a view shows each entity once: the player would draw only one of them. Remove this appearance, or make it show an entity of its own.",
+      "span": {
+        "start": {
+          "line": 21,
+          "column": 29
+        },
+        "end": {
+          "line": 21,
+          "column": 32
+        },
+        "text": "pod"
+      },
       "related": [
         {
           "message": "`pod` first appears here.",
           "span": {
-            "end": {
-              "column": 21,
-              "line": 17
-            },
             "start": {
-              "column": 18,
-              "line": 17
+              "line": 19,
+              "column": 29
+            },
+            "end": {
+              "line": 19,
+              "column": 32
             },
             "text": "pod"
           }
         }
-      ],
-      "severity": "error",
-      "span": {
-        "end": {
-          "column": 21,
-          "line": 19
-        },
-        "start": {
-          "column": 18,
-          "line": 19
-        },
-        "text": "pod"
-      }
+      ]
     },
     {
       "code": "LCL-V017",
+      "severity": "error",
       "message": "The view `cluster` already shows the relation `runs-on`, and a view shows each relation once: the player would draw only one of them. Remove this appearance, or make it show a relation of its own.",
+      "span": {
+        "start": {
+          "line": 23,
+          "column": 31
+        },
+        "end": {
+          "line": 23,
+          "column": 38
+        },
+        "text": "runs-on"
+      },
       "related": [
         {
           "message": "`runs-on` first appears here.",
           "span": {
-            "end": {
-              "column": 27,
-              "line": 20
-            },
             "start": {
-              "column": 20,
-              "line": 20
+              "line": 22,
+              "column": 31
+            },
+            "end": {
+              "line": 22,
+              "column": 38
             },
             "text": "runs-on"
           }
         }
-      ],
-      "severity": "error",
-      "span": {
-        "end": {
-          "column": 27,
-          "line": 21
-        },
-        "start": {
-          "column": 20,
-          "line": 21
-        },
-        "text": "runs-on"
-      }
+      ]
     }
   ]
 }

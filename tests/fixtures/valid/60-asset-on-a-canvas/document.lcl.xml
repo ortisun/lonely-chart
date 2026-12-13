@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="asset-on-a-canvas" title="A request reaches a server" language="en"/>
+
+  <!-- The drawings come from the asset set `lonely-chart/infrastructure` of `libraries/assets/`,
+       which the compiler holds on the command line and a page gives it in a browser; its alias is
+       the last part of its name. -->
+  <imports>
+    <import assets="lonely-chart/infrastructure" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="user" title="User"/>
+      <entity id="server" title="Server"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="user" to="server" label="GET /"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="request" size="960, 400">
+      <appearances>
+        <!-- An asset draws an entity: the drawing is fitted in the box, its label under it. -->
+        <appearance entity="user" asset="infrastructure.user" at="120, 120" size="120, 140" text="User"/>
+        <appearance entity="server" asset="infrastructure.server" at="680, 110" size="120, 140" text="Server"/>
+        <appearance relation="asks"/>
+        <!-- An asset of its own, with no entity, in the accent color of the theme. -->
+        <appearance id="lock" asset="infrastructure.lock" at="450, 40" size="60, 70" stroke="accent"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="A request">
+      <scenes>
+        <scene id="ask" title="The user asks the server" view="request">
+          <actions>
+            <reveal target="user server"/>
+            <reveal target="asks"/>
+            <reveal target="lock"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

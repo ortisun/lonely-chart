@@ -98,16 +98,16 @@ fn refuses_a_command_that_is_not_built() {
 fn validate_shows_an_error_where_it_is_and_ends_with_status_1() {
     let output = run(&[
         "validate",
-        "tests/fixtures/invalid/26-dangling-reference/document.lcl",
+        "tests/fixtures/invalid/26-dangling-reference/document.lcl.xml",
     ]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
         "error[LCL-R001]: Nothing in this document is named `validaton`. Did you mean `validation`?
-  --> tests/fixtures/invalid/26-dangling-reference/document.lcl:28:21
+  --> tests/fixtures/invalid/26-dangling-reference/document.lcl.xml:32:29
    |
-28 |           - reveal: validaton
-   |                     ^^^^^^^^^
+32 |             <reveal target=\"validaton\"/>
+   |                             ^^^^^^^^^
    = fix: replace it with `validation`
 
 Checked 1 file: 1 error, 0 warnings, 0 info.
@@ -133,7 +133,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 40 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 37 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -1102,7 +1102,7 @@ fn serve_saves_a_document_byte_for_byte() {
 #[test]
 fn serve_gives_the_texts_a_document_reads_and_follows_them() {
     let fixture = root().join("tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
-    let document = std::fs::read(fixture.join("document.lcl")).unwrap();
+    let document = std::fs::read(fixture.join("document.lcl.xml")).unwrap();
     let mermaid = std::fs::read_to_string(fixture.join("diagrams/order.mmd")).unwrap();
     let file = scratch("serve-texts", &document);
     let folder = Path::new(&file).parent().unwrap().to_path_buf();
@@ -1115,7 +1115,7 @@ fn serve_gives_the_texts_a_document_reads_and_follows_them() {
     .unwrap();
     let served = Served::start(folder.to_str().unwrap());
     let read = |headers: &[Header]| {
-        let (status, body) = served.send("GET", &served.api("document.lcl"), headers, b"");
+        let (status, body) = served.send("GET", &served.api("document.lcl.xml"), headers, b"");
         (status, body)
     };
 
@@ -1418,10 +1418,10 @@ fn mermaid_story(name: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(folder.join("diagrams")).unwrap();
     let fixture = root().join("tests/fixtures/valid/11-mermaid-view");
-    for file in ["document.lcl", "diagrams/payment.mmd"] {
+    for file in ["document.lcl.xml", "diagrams/payment.mmd"] {
         std::fs::copy(fixture.join(file), folder.join(file)).unwrap();
     }
-    folder.join("document.lcl")
+    folder.join("document.lcl.xml")
 }
 
 #[test]
@@ -1457,7 +1457,7 @@ fn build_package_writes_a_bundle_that_validates_and_unpacks_on_another_machine()
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert!(stdout(&output).contains("Checked 1 bundle: no problems. Unpacked 2 files into"));
-    for file in ["document.lcl", "diagrams/payment.mmd"] {
+    for file in ["document.lcl.xml", "diagrams/payment.mmd"] {
         assert_eq!(
             std::fs::read(copy.join(file)).unwrap(),
             std::fs::read(folder.join(file)).unwrap(),
@@ -1674,7 +1674,11 @@ fn a_library_of_xml_packs_and_unpacks_under_its_xml_name() {
     let second = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-xml-second");
     let _ = std::fs::remove_dir_all(&second);
     std::fs::create_dir_all(&second).unwrap();
-    std::fs::copy(first.join("document.lcl"), second.join("document.lcl")).unwrap();
+    std::fs::copy(
+        first.join("document.lcl.xml"),
+        second.join("document.lcl.xml"),
+    )
+    .unwrap();
     let output = run(&["unpack", bundle.to_str().unwrap(), second.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(
@@ -1689,7 +1693,7 @@ fn a_library_of_xml_packs_and_unpacks_under_its_xml_name() {
     let output = run(&[
         "build",
         "--package",
-        second.join("document.lcl").to_str().unwrap(),
+        second.join("document.lcl.xml").to_str().unwrap(),
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
     let story = lcl_package::read(&std::fs::read(second.join("document.lcpkg")).unwrap())
@@ -1698,7 +1702,7 @@ fn a_library_of_xml_packs_and_unpacks_under_its_xml_name() {
     let held: Vec<&str> = story.files().map(|(path, _)| path).collect();
     assert_eq!(
         held,
-        ["document.lcl", "libraries/acme/billing/library.lcl.xml"]
+        ["document.lcl.xml", "libraries/acme/billing/library.lcl.xml"]
     );
 }
 
@@ -1715,7 +1719,11 @@ fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it()
     let second = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-second");
     let _ = std::fs::remove_dir_all(&second);
     std::fs::create_dir_all(&second).unwrap();
-    std::fs::copy(first.join("document.lcl"), second.join("document.lcl")).unwrap();
+    std::fs::copy(
+        first.join("document.lcl.xml"),
+        second.join("document.lcl.xml"),
+    )
+    .unwrap();
     let output = run(&["validate", second.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains("error[LCL-R005]: There is no library `acme/billing`"));
@@ -1743,7 +1751,7 @@ fn a_library_of_the_authors_own_packs_unpacks_into_a_story_and_travels_with_it()
     assert_eq!(stdout(&output), "Checked 1 file: no problems.\n");
 
     // The story's bundle carries the library to another machine.
-    let document = second.join("document.lcl");
+    let document = second.join("document.lcl.xml");
     let output = run(&["build", "--package", document.to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
     let elsewhere = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-library-elsewhere");
@@ -1804,7 +1812,10 @@ fn a_generated_layer_is_checked_has_no_plan_and_travels_in_the_bundle_of_its_sto
 
     // Without its layer, the document reports where it looked.
     std::fs::remove_file(elsewhere.join("generated/payment-platform.lcl.xml")).unwrap();
-    let output = run(&["validate", elsewhere.join("document.lcl").to_str().unwrap()]);
+    let output = run(&[
+        "validate",
+        elsewhere.join("document.lcl.xml").to_str().unwrap(),
+    ]);
     assert_eq!(output.status.code(), Some(1));
     assert!(
         stdout(&output).contains("error[LCL-R047]"),

@@ -7,12 +7,12 @@
       "message": "The connector `records` is revealed while its end `ledger` is hidden, so it points at nothing. Reveal `ledger` first, or in the same step.",
       "span": {
         "start": {
-          "line": 41,
-          "column": 31
+          "line": 48,
+          "column": 37
         },
         "end": {
-          "line": 41,
-          "column": 38
+          "line": 48,
+          "column": 44
         },
         "text": "records"
       }
@@ -23,12 +23,12 @@
       "message": "The zoom frames `ledger`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `ledger` first.",
       "span": {
         "start": {
-          "line": 42,
-          "column": 28
+          "line": 49,
+          "column": 27
         },
         "end": {
-          "line": 42,
-          "column": 34
+          "line": 49,
+          "column": 33
         },
         "text": "ledger"
       }
@@ -39,12 +39,12 @@
       "message": "The spotlight on `ledger` acts on something not shown on some of the paths that lead here, so the viewer sees nothing change there. Reveal `ledger` before it.",
       "span": {
         "start": {
-          "line": 53,
-          "column": 24
+          "line": 64,
+          "column": 32
         },
         "end": {
-          "line": 53,
-          "column": 30
+          "line": 64,
+          "column": 38
         },
         "text": "ledger"
       }
@@ -55,12 +55,12 @@
       "message": "The pan follows `bank`, which is not shown when the camera stops, so the viewer sees an empty area. Reveal `bank` first.",
       "span": {
         "start": {
-          "line": 55,
-          "column": 18
+          "line": 66,
+          "column": 26
         },
         "end": {
-          "line": 55,
-          "column": 22
+          "line": 66,
+          "column": 30
         },
         "text": "bank"
       }

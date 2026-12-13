@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="osi-and-tcp-ip" title="From the OSI model to TCP/IP" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="application" title="Application"/>
+      <entity id="presentation" title="Presentation"/>
+      <entity id="session" title="Session"/>
+      <entity id="transport" title="Transport"/>
+      <entity id="network" title="Network"/>
+      <entity id="data-link" title="Data link"/>
+      <entity id="physical" title="Physical"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="osi" size="1920, 1080">
+      <appearances>
+        <appearance entity="application" shape="rectangle" at="760, 100" size="400, 100" text="Application"/>
+        <appearance entity="presentation" shape="rectangle" at="760, 230" size="400, 100" text="Presentation"/>
+        <appearance entity="session" shape="rectangle" at="760, 360" size="400, 100" text="Session"/>
+        <appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="Transport"/>
+        <appearance entity="network" shape="rectangle" at="760, 620" size="400, 100" text="Network"/>
+        <appearance entity="data-link" shape="rectangle" at="760, 750" size="400, 100" text="Data link"/>
+        <appearance entity="physical" shape="rectangle" at="760, 880" size="400, 100" text="Physical"/>
+      </appearances>
+    </canvas>
+    <!-- The same entities, grouped into the four layers of TCP/IP. -->
+    <canvas id="tcp-ip" size="1920, 1080">
+      <appearances>
+        <appearance id="tcp-ip-application" shape="rectangle" at="700, 80" size="520, 400" text="Application"/>
+        <appearance entity="application" shape="rectangle" at="760, 120" size="400, 100" text="Application"/>
+        <appearance entity="presentation" shape="rectangle" at="760, 240" size="400, 100" text="Presentation"/>
+        <appearance entity="session" shape="rectangle" at="760, 360" size="400, 100" text="Session"/>
+        <appearance entity="transport" shape="rectangle" at="760, 510" size="400, 100" text="Transport"/>
+        <appearance entity="network" shape="rectangle" at="760, 640" size="400, 100" text="Internet"/>
+        <appearance id="tcp-ip-link" shape="rectangle" at="700, 770" size="520, 260" text="Link"/>
+        <appearance entity="data-link" shape="rectangle" at="760, 810" size="400, 90" text="Data link"/>
+        <appearance entity="physical" shape="rectangle" at="760, 920" size="400, 90" text="Physical"/>
+      </appearances>
+    </canvas>
+    <canvas id="closing" size="1920, 1080">
+      <appearances>
+        <appearance id="closing-text" shape="text" at="460, 490" size="1000, 100" text="Seven layers in the model, four in the protocols"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="student">
+      <objectives>
+        <objective id="map-the-models">
+          <statement>Say which OSI layers each TCP/IP layer covers.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="osi-layers" view="osi" covers="map-the-models">
+          <actions>
+            <reveal target="application presentation session transport network data-link physical"/>
+          </actions>
+        </scene>
+        <scene id="tcp-ip-layers" covers="map-the-models">
+          <actions>
+            <!-- Each entity moves from its place in osi to its place in tcp-ip. -->
+            <transition to="tcp-ip" effect="morph" duration="1.2s"/>
+            <reveal target="tcp-ip-application tcp-ip-link"/>
+          </actions>
+        </scene>
+        <scene id="the-end">
+          <actions>
+            <transition to="closing" effect="morph" duration="800ms"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

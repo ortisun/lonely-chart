@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="product-mark" title="A producer writes to a Kafka topic" language="en"/>
+
+  <!-- The set `lonely-chart/messaging` holds drawings of concepts, in the color of the theme, and
+       the marks of products, each drawn in the color of the company that owns it. -->
+  <imports>
+    <import assets="lonely-chart/messaging" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="checkout" title="Checkout"/>
+      <entity id="orders" title="Orders topic"/>
+      <entity id="broker" title="Apache Kafka"/>
+    </entities>
+    <relations>
+      <relation id="writes" from="checkout" to="orders" label="OrderPlaced"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="flow" size="960, 400">
+      <appearances>
+        <!-- A concept takes the line color of the theme, or the color its `stroke` gives. -->
+        <appearance entity="checkout" asset="messaging.producer" at="80, 130" size="160, 100" text="Checkout"/>
+        <appearance entity="orders" asset="messaging.topic" at="440, 120" size="160, 120" text="Orders" stroke="accent"/>
+        <appearance relation="writes"/>
+        <!-- A mark is drawn as its owner draws it, so it takes no `stroke`. The official logo of
+             Kafka holds its name, so the box needs no `text`. -->
+        <appearance entity="broker" asset="messaging.kafka" at="700, 130" size="200, 100"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="An order is written">
+      <scenes>
+        <scene id="write" title="Checkout writes the order to its topic" view="flow">
+          <actions>
+            <reveal target="checkout orders"/>
+            <reveal target="writes"/>
+            <reveal target="broker"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

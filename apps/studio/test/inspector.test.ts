@@ -112,12 +112,12 @@ describe("the fields of a part", () => {
   });
 
   test("a box drawn by an asset shows its asset first, and no shape or fill", () => {
-    const placed = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"), "utf8");
+    const placed = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"), "utf8");
     const { basic, advanced } = fields(placed, "views/request/appearances/lock");
     expect(basic.map((each) => [each.key, each.value])).toEqual([
       ["asset", "infrastructure.lock"],
-      ["at", "[450, 40]"],
-      ["size", "[60, 70]"],
+      ["at", "450, 40"],
+      ["size", "60, 70"],
       ["text", ""],
       ["stroke", "accent"],
     ]);

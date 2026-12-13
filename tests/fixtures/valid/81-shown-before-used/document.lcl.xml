@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-payment" title="A payment is captured"/>
+  <model>
+    <entities>
+      <entity id="shop"/>
+      <entity id="gateway"/>
+      <entity id="bank"/>
+      <entity id="ledger"/>
+    </entities>
+    <relations>
+      <relation id="charges" from="shop" to="gateway"/>
+      <relation id="asks" from="gateway" to="bank"/>
+      <relation id="records" from="gateway" to="ledger"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="flow">
+      <appearances>
+        <appearance entity="shop" shape="rectangle" at="40, 40" size="200, 80"/>
+        <appearance entity="gateway" shape="rectangle" at="320, 40" size="200, 80"/>
+        <appearance entity="bank" shape="rectangle" at="600, 40" size="200, 80"/>
+        <appearance entity="ledger" shape="rectangle" at="320, 200" size="200, 80"/>
+        <appearance relation="charges"/>
+        <appearance relation="asks"/>
+        <appearance relation="records"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <scenes>
+        <scene id="the-shop" view="flow">
+          <actions>
+            <reveal target="shop"/>
+            <!-- The gateway is revealed later in this scene, so the spotlight sets the stage. -->
+            <spotlight target="gateway"/>
+            <reveal target="gateway"/>
+            <!-- Both ends are shown in the same step as the connector. -->
+            <together>
+              <reveal target="bank"/>
+              <reveal target="asks"/>
+            </together>
+            <!-- The connector `charges` is fine; `records` points at the hidden ledger. -->
+            <reveal target="charges records"/>
+            <zoom target="ledger"/>
+          </actions>
+          <choices>
+            <choice label="Show the ledger" scene="the-ledger"/>
+            <choice label="Skip it" scene="the-bank"/>
+          </choices>
+        </scene>
+        <scene id="the-ledger" next="the-bank">
+          <actions>
+            <reveal target="ledger"/>
+          </actions>
+        </scene>
+        <!-- The ledger is shown on one path to this scene and not on the other. -->
+        <scene id="the-bank">
+          <actions>
+            <spotlight target="ledger"/>
+            <hide target="bank"/>
+            <pan target="bank"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

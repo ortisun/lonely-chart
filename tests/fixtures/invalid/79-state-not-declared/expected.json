@@ -1,5 +1,6 @@
 {
   "summary": "A transition, or the initial state, that names a state the component does not declare is an error. The fix is the nearest declared state.",
+  "xsd": "refuses",
   "diagnostics": [
     {
       "code": "LCL-V019",
@@ -8,11 +9,11 @@
       "span": {
         "start": {
           "line": 16,
-          "column": 29
+          "column": 40
         },
         "end": {
           "line": 16,
-          "column": 36
+          "column": 47
         },
         "text": "segmnet"
       },
