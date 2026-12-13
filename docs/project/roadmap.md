@@ -425,6 +425,9 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     analyzers as plugins behind one contract, flows traced from their entry points, a map,
     a sequence, the decisions and the states drawn by recipes, and one pattern of slides
     ([the brief](briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md)).
+    The sweep is built on 2026-12-13: every file the index of Git tracks given a kind, and
+    the inventory with the coverage beside the document
+    ([the inventory](../reference/inventory.md)).
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
     a presentation for an audience as overrides the author reviews; not built.
@@ -516,6 +519,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The sweep of design 29 is built ([the note](../verification/2026-12-13-the-sweep-of-a-large-repository.md)). |
 | 2026-12-13 | Milestone 7's drawings open first: design 30 plans Excalidraw, Draw.io and BPMN views with hooks ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)). |
 | 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | Milestone 4 gains the sweep of a whole repository and the presentation of its flows, with plugins and skills, specified by [design 29](../architecture/designs/29-presentations-of-the-flows.md). |

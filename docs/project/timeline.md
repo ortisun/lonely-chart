@@ -193,7 +193,7 @@ enters it when the tool is run.
 *   **Asked.** [The owner asks for a presentation of the flows of a repository](briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md)
 *   **Asked.** [The owner asks for drawings with hooks](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)
 *   **Asked.** [The owner asks for the icons of the clouds and takes the risk of their terms](briefs/2026-12-13-the-owner-asks-for-the-icons-of-the-clouds-and-takes-the-risk.md)
-*   **Specified.** [Design 29: Presentations of the flows of a repository](../architecture/designs/29-presentations-of-the-flows.md) (drafted)
+*   **Specified.** [Design 29: Presentations of the flows of a repository](../architecture/designs/29-presentations-of-the-flows.md)
 *   **Specified.** [Design 30: Drawings with hooks](../architecture/designs/30-drawings-with-hooks.md) (drafted)
 *   **Decided.** [0045: The manifest of an asset set is XML, checked by an XSD of its own](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)
 *   **Decided.** [0046: The icons of the clouds and the logos in color keep their owners' colors](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)
@@ -203,3 +203,4 @@ enters it when the tool is run.
 *   **Measured.** [The icons of the clouds and the logos in color](../verification/2026-12-13-the-icons-of-the-clouds.md)
 *   **Measured.** [The inspector edits lists of parts](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)
 *   **Measured.** [The inspector in the spelling of the document](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)
+*   **Measured.** [The sweep of a large repository](../verification/2026-12-13-the-sweep-of-a-large-repository.md)

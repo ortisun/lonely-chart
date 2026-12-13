@@ -1,7 +1,9 @@
 //! Discovery: a repository of TypeScript read into a document of LCL whose every entity and
 //! relation cites its evidence (design 26, Build step 3).
 //!
-//! [`discover`] walks a folder within [`Limits`], reads each file of TypeScript with
+//! [`discover`] sweeps every file of the repository first ([`sweep`]): in a working tree of
+//! Git the files the index tracks, each given a kind, and an [`sweep::Inventory`] that says
+//! which were read and why the others were not. It then reads each file of TypeScript with
 //! Tree-sitter ([`typescript`]) and the interface description `openapi.json`, and writes a
 //! document: one entity for each exported function and class, one relation for each direct
 //! call between them, and records of evidence that point at the source, the operations and
@@ -30,12 +32,13 @@ pub mod names;
 pub mod regenerate;
 pub mod sandbox;
 pub mod secrets;
+pub mod sweep;
 pub mod typescript;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 use std::time::Duration;
 
 use names::{identifier, plain, quoted, shortened};
@@ -43,18 +46,21 @@ use regenerate::{Kept, Pointer, Previous};
 use typescript::{Declaration, File, Unread};
 
 /// How much of a repository discovery reads. A repository is untrusted, so every count has
-/// a limit.
+/// a limit. The budgets of files, bytes and depth degrade: past one, the files left are
+/// counted in the inventory with the reason `budget`, and discovery goes on with what was
+/// read. The time of a parse is the one limit that refuses the whole run, so that whether a
+/// file is read never depends on the speed of the machine (design 29, Decision 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
-    /// The most bytes of one file; a larger file is skipped.
+    /// The most bytes of one file; a larger file is listed as `too-large`.
     pub file_bytes: u64,
-    /// The most bytes of all the files read; past it, discovery stops.
+    /// The most bytes of all the files read; past it, the files left are `budget`.
     pub total_bytes: u64,
-    /// The most files read; past it, discovery stops.
+    /// The most files listed; past it, the files left are counted as `budget`.
     pub files: usize,
-    /// The most folders deep under the repository's folder.
+    /// The most folders deep under the repository's folder; deeper files are `budget`.
     pub depth: usize,
-    /// The most time one file is parsed; a slower file is skipped.
+    /// The most time one file is parsed; a slower file refuses the run.
     pub parse_time: Duration,
     /// The most records of evidence in the document.
     pub records: usize,
@@ -65,7 +71,7 @@ impl Default for Limits {
         Self {
             file_bytes: 1024 * 1024,
             total_bytes: 64 * 1024 * 1024,
-            files: 5000,
+            files: 100_000,
             depth: 32,
             parse_time: Duration::from_secs(2),
             records: 10_000,
@@ -83,15 +89,9 @@ pub struct Options {
     pub revision: Option<String>,
     /// The `https` address of the repository's home page.
     pub url: Option<String>,
-}
-
-/// A file discovery did not read, and why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Skipped {
-    /// The path, relative to the repository's folder.
-    pub path: String,
-    /// Why, in words that finish "skipped: ...".
-    pub why: &'static str,
+    /// A folder of the repository that limits the files read, with `/`; the others are
+    /// counted as `outside-scope`.
+    pub scope: Option<String>,
 }
 
 /// What discovery found and the document it wrote.
@@ -108,8 +108,8 @@ pub struct Discovery {
     pub files: usize,
     /// The files read with a part the parser could not read.
     pub broken: Vec<String>,
-    /// The files not read.
-    pub skipped: Vec<Skipped>,
+    /// Every file of the repository, what read it, and why the others were not read.
+    pub inventory: sweep::Inventory,
     /// The entities written.
     pub entities: usize,
     /// The relations written.
@@ -165,6 +165,9 @@ pub enum Refusal {
     },
     /// The document written has an error: a fault of discovery.
     Invalid(Vec<lcl::Diagnostic>, String),
+    /// No file an analyzer reads gave an entity, so there is nothing to write: the coverage
+    /// of the sweep, in words.
+    Empty(String),
 }
 
 impl std::fmt::Display for Refusal {
@@ -174,14 +177,12 @@ impl std::fmt::Display for Refusal {
             Self::NoRevision => f.write_str("No revision: the folder is in no Git repository whose `HEAD` names a commit. Give the commit the files are at with `--revision <full hash>`."),
             Self::Secret { place, kind } => write!(f, "`{place}` holds text that looks like {kind}, and a document would carry it to everyone who reads the story. Nothing was written. Remove the secret from the repository, or rename what holds it."),
             Self::Invalid(diagnostics, _) => write!(f, "The document discovery wrote has {} problems, a fault of discovery. Nothing was written.", diagnostics.len()),
+            Self::Empty(coverage) => write!(f, "Discovery found no exported function or class and no operation to write. {coverage}. Nothing was written; give the folder that holds the code with `--scope`, or see which files have no analyzer in the inventory."),
         }
     }
 }
 
 impl std::error::Error for Refusal {}
-
-/// The folders never entered: what is installed, built or kept by tools.
-const SKIPPED_FOLDERS: &[&str] = &["node_modules", "dist", "build", "coverage", "out", "target"];
 
 /// The interface description discovery reads, at the repository's root.
 const OPENAPI: &str = "openapi.json";
@@ -299,9 +300,40 @@ fn run(
         )));
     }
 
-    let (paths, mut skipped) = walk(&folder, limits)?;
-    let (files, broken) = read_all(&folder, paths, limits, &mut skipped)?;
-    let operations = openapi(&folder, limits, &mut skipped);
+    if let Some(scope) = &options.scope
+        && lcl::evidence::path_problem(scope).is_some()
+    {
+        return Err(Refusal::Option(format!(
+            "`--scope` takes a folder of the repository, written with `/` from its top, and `{scope}` is not one."
+        )));
+    }
+    let swept = sweep::sweep(
+        &folder,
+        checkout.as_ref(),
+        root.as_deref(),
+        options.scope.as_deref(),
+        limits,
+    );
+    let mut inventory = sweep::Inventory {
+        version: sweep::VERSION,
+        repository: repository.clone(),
+        revision: revision.clone(),
+        scope: options.scope.clone(),
+        source: swept.source,
+        files: swept.files,
+        unread_by_folder: swept.unread_by_folder,
+        coverage: sweep::Coverage::default(),
+    };
+    let (files, broken) = read_all(&swept.texts, &mut inventory, limits)?;
+    let operations = openapi(&swept.texts, &mut inventory);
+    inventory.finish();
+    if files
+        .values()
+        .all(|file| file.declarations.iter().all(|d| !d.exported))
+        && operations.is_empty()
+    {
+        return Err(Refusal::Empty(inventory.summary()));
+    }
     let model = Model::build(&files);
     let written = write(
         &model,
@@ -351,7 +383,7 @@ fn run(
         revision,
         files: files.len(),
         broken,
-        skipped,
+        inventory,
         entities: written.entities,
         relations: written.relations,
         records: written.records,
@@ -360,61 +392,49 @@ fn run(
     })
 }
 
-/// Read and parse each file found, with the files read with a broken part.
+/// Whether the analyzer of TypeScript reads a file: source and tests of TypeScript, not
+/// declarations and not TSX, which its grammar of TypeScript does not read.
+fn is_typescript(path: &str) -> bool {
+    [".ts", ".mts", ".cts"]
+        .iter()
+        .any(|end| path.ends_with(end))
+        && ![".d.ts", ".d.mts", ".d.cts"]
+            .iter()
+            .any(|end| path.ends_with(end))
+}
+
+/// Read and parse each file of TypeScript the sweep gave the text of, with the files read
+/// with a broken part, and mark them read in the inventory.
 fn read_all(
-    folder: &Path,
-    paths: Vec<String>,
+    texts: &BTreeMap<String, String>,
+    inventory: &mut sweep::Inventory,
     limits: &Limits,
-    skipped: &mut Vec<Skipped>,
 ) -> Result<(BTreeMap<String, File>, Vec<String>), Refusal> {
     let mut files: BTreeMap<String, File> = BTreeMap::new();
     let mut broken = Vec::new();
-    let mut total = 0u64;
-    for path in paths {
-        let full = folder.join(&path);
-        let Ok(bytes) = fs::read(&full) else {
-            skipped.push(Skipped {
-                path,
-                why: "it cannot be read",
-            });
-            continue;
-        };
-        total += bytes.len() as u64;
-        if total > limits.total_bytes {
-            return Err(Refusal::Limit(format!(
-                "The files of TypeScript pass {} bytes in all, the most discovery reads. Give a smaller folder of the repository.",
-                limits.total_bytes
-            )));
-        }
-        if std::str::from_utf8(&bytes).is_err() {
-            skipped.push(Skipped {
-                path,
-                why: "it is not UTF-8",
-            });
-            continue;
-        }
-        match typescript::read(&bytes, limits.parse_time) {
+    for (path, text) in texts.iter().filter(|(path, _)| is_typescript(path)) {
+        match typescript::read(text.as_bytes(), limits.parse_time) {
             Ok(file) => {
                 if file.broken {
                     broken.push(path.clone());
                 }
-                files.insert(path, file);
+                files.insert(path.clone(), file);
+                inventory.mark_read(path, "typescript");
             }
-            Err(Unread::TooSlow) => skipped.push(Skipped {
-                path,
-                why: "it took longer to parse than discovery allows",
-            }),
-            Err(Unread::NoTree) => skipped.push(Skipped {
-                path,
-                why: "the parser gave no tree",
-            }),
+            Err(Unread::TooSlow) => {
+                return Err(Refusal::Limit(format!(
+                    "`{path}` took longer than {} seconds to parse, the most discovery allows. Whether a file is read must not depend on the machine, so nothing was written; give a smaller folder with `--scope`.",
+                    limits.parse_time.as_secs()
+                )));
+            }
+            Err(Unread::NoTree) => inventory.mark_unread(path, sweep::Reason::Unreadable),
         }
     }
     Ok((files, broken))
 }
 
 /// A relative path written with `/`, or `None` when a part is not UTF-8.
-fn slashed(path: &Path) -> Option<String> {
+pub(crate) fn slashed(path: &Path) -> Option<String> {
     let mut parts = Vec::new();
     for component in path.components() {
         match component {
@@ -423,80 +443,6 @@ fn slashed(path: &Path) -> Option<String> {
         }
     }
     Some(parts.join("/"))
-}
-
-/// The files of TypeScript under `folder`, sorted, with the files skipped. Links are never
-/// followed, and hidden folders and the folders of tools are never entered.
-fn walk(folder: &Path, limits: &Limits) -> Result<(Vec<String>, Vec<Skipped>), Refusal> {
-    let mut found = Vec::new();
-    let mut skipped = Vec::new();
-    let mut stack: Vec<(PathBuf, usize)> = vec![(folder.to_path_buf(), 0)];
-    while let Some((here, depth)) = stack.pop() {
-        let Ok(entries) = fs::read_dir(&here) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let Ok(meta) = fs::symlink_metadata(entry.path()) else {
-                continue;
-            };
-            let name = entry.file_name();
-            let Some(name) = name.to_str() else {
-                continue;
-            };
-            if meta.is_dir() {
-                if name.starts_with('.') || SKIPPED_FOLDERS.contains(&name) {
-                    continue;
-                }
-                if depth + 1 > limits.depth {
-                    return Err(Refusal::Limit(format!(
-                        "The folders go deeper than {} levels, the most discovery enters.",
-                        limits.depth
-                    )));
-                }
-                stack.push((entry.path(), depth + 1));
-                continue;
-            }
-            if !meta.is_file() {
-                continue;
-            }
-            let typescript = [".ts", ".mts", ".cts"]
-                .iter()
-                .any(|end| name.ends_with(end))
-                && ![".d.ts", ".d.mts", ".d.cts"]
-                    .iter()
-                    .any(|end| name.ends_with(end));
-            if !typescript {
-                continue;
-            }
-            let Some(path) = entry.path().strip_prefix(folder).ok().and_then(slashed) else {
-                continue;
-            };
-            if lcl::evidence::path_problem(&path).is_some() {
-                skipped.push(Skipped {
-                    path,
-                    why: "its path cannot be written plainly",
-                });
-                continue;
-            }
-            if meta.len() > limits.file_bytes {
-                skipped.push(Skipped {
-                    path,
-                    why: "it is larger than discovery reads",
-                });
-                continue;
-            }
-            found.push(path);
-            if found.len() > limits.files {
-                return Err(Refusal::Limit(format!(
-                    "The folder holds more than {} files of TypeScript, the most discovery reads. Give a smaller folder of the repository.",
-                    limits.files
-                )));
-            }
-        }
-    }
-    found.sort();
-    skipped.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok((found, skipped))
 }
 
 /// An operation of the interface description.
@@ -509,28 +455,15 @@ struct Operation {
 }
 
 /// The operations of `openapi.json` at the repository's root, in the order of the file.
-fn openapi(folder: &Path, limits: &Limits, skipped: &mut Vec<Skipped>) -> Vec<Operation> {
-    let path = folder.join(OPENAPI);
-    let Ok(meta) = fs::symlink_metadata(&path) else {
+fn openapi(texts: &BTreeMap<String, String>, inventory: &mut sweep::Inventory) -> Vec<Operation> {
+    let Some(text) = texts.get(OPENAPI) else {
         return Vec::new();
     };
-    if !meta.is_file() || meta.len() > limits.file_bytes {
-        skipped.push(Skipped {
-            path: OPENAPI.to_owned(),
-            why: "it is a link or larger than discovery reads",
-        });
-        return Vec::new();
-    }
-    let Ok(value) = fs::read(&path)
-        .map_err(|_| ())
-        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).map_err(|_| ()))
-    else {
-        skipped.push(Skipped {
-            path: OPENAPI.to_owned(),
-            why: "it is not JSON",
-        });
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        inventory.mark_unread(OPENAPI, sweep::Reason::Unreadable);
         return Vec::new();
     };
+    inventory.mark_read(OPENAPI, "openapi");
     let mut out = Vec::new();
     let Some(paths) = value.get("paths").and_then(serde_json::Value::as_object) else {
         return out;
@@ -576,7 +509,7 @@ struct Model {
 }
 
 /// Whether a path is a file of tests.
-fn is_test(path: &str) -> bool {
+pub(crate) fn is_test(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     [".test.", ".spec."].iter().any(|part| name.contains(part))
         || path
@@ -1188,4 +1121,24 @@ fn write(
         uncited_tests: total_tests - tested.len(),
         kept,
     })
+}
+
+/// The JSON Schema of what discovery writes beside a layer, kept in
+/// `packages/contracts/discovery.schema.json`: its root is the [`sweep::Inventory`]
+/// (design 29, Contract 1). A test fails when the committed schema differs.
+///
+/// # Panics
+///
+/// Never in practice: a schema is always written as JSON.
+///
+/// ```
+/// assert!(lcl_discover::schema().contains("\"Inventory\""));
+/// ```
+#[must_use]
+pub fn schema() -> String {
+    let generator = schemars::generate::SchemaSettings::default().into_generator();
+    let schema = generator.into_root_schema_for::<sweep::Inventory>();
+    let mut json = serde_json::to_string_pretty(&schema).expect("a schema is plain JSON");
+    json.push('\n');
+    json
 }

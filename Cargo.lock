@@ -283,6 +283,8 @@ name = "lcl-discover"
 version = "0.0.0"
 dependencies = [
  "lcl",
+ "schemars",
+ "serde",
  "serde_json",
  "tree-sitter",
  "tree-sitter-typescript",
