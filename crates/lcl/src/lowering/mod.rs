@@ -334,8 +334,8 @@ pub struct Appearance {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub route: Option<Vec<[i64; 2]>>,
     /// The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for
-    /// every appearance of a canvas or an image view. Boxed, since most appearances have
-    /// none and it is large.
+    /// every appearance of a canvas or an image view.
+    // Boxed, since most appearances have none and it is large.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub part: Option<Box<DiagramPart>>,
 }
