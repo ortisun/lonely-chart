@@ -25,7 +25,7 @@ flowchart LR
     lib["library.excalidrawlib<br/>items of elements"] --> read["read: limits,<br/>version 1 or 2"]
     read --> draw["draw each item:<br/>paths in currentColor,<br/>words and images dropped"]
     draw --> check["tools/check_content.py<br/>on a hidden folder"]
-    check --> set["libraries/assets/&lt;set&gt;/<br/>manifest, README, SVG files"]
+    check --> set["libraries/assets/&lt;set&gt;/<br/>manifest.xml, README, SVG files"]
     draw --> report["the report:<br/>what changed in each item"]
 ```
 
@@ -58,7 +58,7 @@ Give the file, the name of the new set, and the license. This run imports the li
 the tests, which holds one item of each case, into a set named `every-case`:
 
 ```bash
-uv run --with ruamel.yaml python tools/import_excalidrawlib.py \
+uv run python tools/import_excalidrawlib.py \
   tests/conformance/excalidraw-library/every-case.excalidrawlib \
   --set every-case --license CC0-1.0 --tag sample
 ```
@@ -82,8 +82,16 @@ Add these rows to docs/reference/assets.md:
 
 Each line names an item and what the import changed in it; an item that changed nothing has
 no line. The item "Picture" held only an image, so nothing was left to draw and it was
-refused. The others are in `libraries/assets/every-case/`. The diamond of "Decision", whose
-hachure fill became a pale fill, is this file:
+refused. The others are in `libraries/assets/every-case/`, with their entries in its
+`manifest.xml`, one `<asset>` a line
+([the manifest of an asset set](../../reference/asset-manifest.md)):
+
+```xml
+  <asset id="box" file="box.svg" title="Box" tags="box sample" sha256="76dd33df28f3a992e4cf8e9c72386e41937b0a6dfa75ca1629579ba5c81e5960"/>
+  <asset id="decision" file="decision.svg" title="Decision" tags="decision sample" sha256="675862345fe593fd77203897f91a867b70585acefed97b19ae9152d091589a1c"/>
+```
+
+The diamond of "Decision", whose hachure fill became a pale fill, is this file:
 
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 87" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -126,9 +134,11 @@ make assets
 ```
 
 ```text
-uv run --with ruamel.yaml==0.19.1 python tools/check_content.py --reference docs/reference/assets.md
-Checked 3 asset sets with 28 assets: no problems.
+uv run --with ruamel.yaml==0.19.1 python tools/check_content.py --reference docs/reference/assets.md --reference docs/reference/icon-catalog.md --reference docs/reference/badge-catalog.md --reference docs/reference/logo-catalog.md
+Checked 8 asset sets with 8489 assets: no problems.
 ```
+
+The count is the seven sets of the repository and the nine assets of `every-case`.
 
 The set `lonely-chart/infrastructure` was made this way, from a library drawn for the project
 that the tests keep, `tests/conformance/excalidraw-library/infrastructure.excalidrawlib`:
@@ -172,6 +182,7 @@ Every refusal is listed in [the reference](../../reference/assets.md#what-it-ref
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The import writes `manifest.xml` and needs no ruamel.yaml; the example was run again ([decision record 45](../../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | `--license-file`, which a library under MIT or Apache 2.0 needs. |
 | 2026-12-12 | The asset drawer offers the official sets only. |
 | 2026-12-12 | A document places the drawings of a set ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

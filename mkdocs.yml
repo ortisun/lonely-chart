@@ -86,6 +86,7 @@ nav:
       - "The animation engine": reference/engine.md
       - "The libraries": reference/libraries.md
       - "The asset sets": reference/assets.md
+      - "The manifest of an asset set": reference/asset-manifest.md
       - "The icon catalog": reference/icon-catalog.md
       - "The badge catalog": reference/badge-catalog.md
       - "The logo catalog": reference/logo-catalog.md

@@ -65,6 +65,36 @@ pub(crate) fn read(source: &str) -> SyntaxTree {
     }
 }
 
+/// A text of XML read into its elements by this reader, with its refusals and its limits, for
+/// a kind of file that is not a document of LCL and has a reader of its own, such as the
+/// manifest of an asset set (`assets::manifest`). `root` is the name the file's root element
+/// has, for the messages. The first error is given with its line and column.
+pub(crate) fn elements(source: &str, root: &'static str) -> Result<Element, String> {
+    let mut lexer = Lexer::new(source);
+    lexer.root = root;
+    if source.len() > MAX_FILE_BYTES {
+        lexer.diagnostics.push(file_too_large(source.len() as u64));
+    }
+    let element = if lexer.diagnostics.is_empty() {
+        lexer.document()
+    } else {
+        None
+    };
+    let mut diagnostics = std::mem::take(&mut lexer.diagnostics);
+    crate::diagnostic::sort(&mut diagnostics);
+    if let Some(first) = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.severity == crate::Severity::Error)
+    {
+        let at = crate::span::LineIndex::new(source).position(source, first.span.start);
+        return Err(format!(
+            "line {}, column {}: {}",
+            at.line, at.column, first.message
+        ));
+    }
+    element.ok_or_else(|| format!("it has no root element `<{root}>`"))
+}
+
 /// The value of `xsi:schemaLocation` on the root element, as written, when the text is XML
 /// that reads that far.
 pub(crate) fn schema_location(source: &str) -> Option<String> {
@@ -80,33 +110,33 @@ pub(crate) fn schema_location(source: &str) -> Option<String> {
 // ---------------------------------------------------------------------- the tree of XML
 
 #[derive(Debug)]
-struct Attribute {
+pub(crate) struct Attribute {
     /// The name as written, with its prefix.
-    name: String,
+    pub(crate) name: String,
     name_span: Span,
     /// The value with its references replaced and its white space normalized, as XML reads
     /// an attribute.
-    value: String,
+    pub(crate) value: String,
     /// The bytes between the quotes.
     value_span: Span,
 }
 
 #[derive(Debug)]
-enum Child {
+pub(crate) enum Child {
     Element(Element),
     Text { value: String, span: Span },
     Comment(Span),
 }
 
 #[derive(Debug)]
-struct Element {
+pub(crate) struct Element {
     /// The name as written, with its prefix.
-    name: String,
+    pub(crate) name: String,
     name_span: Span,
     /// From `<` to the `>` of the end tag.
-    span: Span,
-    attributes: Vec<Attribute>,
-    children: Vec<Child>,
+    pub(crate) span: Span,
+    pub(crate) attributes: Vec<Attribute>,
+    pub(crate) children: Vec<Child>,
 }
 
 impl Element {
@@ -114,13 +144,13 @@ impl Element {
         self.name.split_once(':').map(|(prefix, _)| prefix)
     }
 
-    fn local(&self) -> &str {
+    pub(crate) fn local(&self) -> &str {
         self.name
             .split_once(':')
             .map_or(self.name.as_str(), |(_, local)| local)
     }
 
-    fn elements(&self) -> impl Iterator<Item = &Element> {
+    pub(crate) fn elements(&self) -> impl Iterator<Item = &Element> {
         self.children.iter().filter_map(|child| match child {
             Child::Element(element) => Some(element),
             _ => None,
@@ -129,7 +159,7 @@ impl Element {
 
     /// The attributes that are fields: neither a declaration of a namespace nor one of the
     /// attributes of XML Schema, such as `xsi:schemaLocation`.
-    fn fields(&self) -> impl Iterator<Item = &Attribute> {
+    pub(crate) fn fields(&self) -> impl Iterator<Item = &Attribute> {
         self.attributes.iter().filter(|attribute| {
             attribute.name != "xmlns"
                 && !attribute.name.starts_with("xmlns:")
@@ -150,6 +180,8 @@ struct Lexer<'a> {
     failed: bool,
     /// Stop after the start tag of the root element.
     head_only: bool,
+    /// The name of the root element, for the messages: `lcl` for a document of LCL.
+    root: &'static str,
 }
 
 /// True for a character that XML 1.0 allows in a document.
@@ -179,6 +211,7 @@ impl<'a> Lexer<'a> {
             diagnostics: Vec::new(),
             failed: false,
             head_only: false,
+            root: "lcl",
         }
     }
 
@@ -273,12 +306,17 @@ impl<'a> Lexer<'a> {
                 let end = self.src[start..]
                     .find(['<', '\n'])
                     .map_or(self.src.len(), |at| start + at);
+                let name = self.root;
                 let message = if root.is_some() {
-                    "A document has one root element, and this is after its end. Remove it, or move it inside `<lcl>`."
+                    format!(
+                        "A document has one root element, and this is after its end. Remove it, or move it inside `<{name}>`."
+                    )
                 } else if self.starts("<") {
-                    "A document has one root element, `<lcl>`."
+                    format!("A document has one root element, `<{name}>`.")
                 } else {
-                    "A document in XML starts with `<?xml version=\"1.0\" encoding=\"UTF-8\"?>` or with its root element, `<lcl>`."
+                    format!(
+                        "A document in XML starts with `<?xml version=\"1.0\" encoding=\"UTF-8\"?>` or with its root element, `<{name}>`."
+                    )
                 };
                 self.fail(
                     Span::new(start, end.max(start + 1).min(self.src.len())),
@@ -289,7 +327,15 @@ impl<'a> Lexer<'a> {
         if root.is_none() && !self.failed {
             self.fail(
                 Span::empty(self.src.len()),
-                "The document has no root element. A document of LCL is one element `<lcl>`.",
+                if self.root == "lcl" {
+                    "The document has no root element. A document of LCL is one element `<lcl>`."
+                        .to_owned()
+                } else {
+                    format!(
+                        "The document has no root element. It is one element `<{}>`.",
+                        self.root
+                    )
+                },
             );
         }
         root

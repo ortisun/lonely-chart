@@ -1,12 +1,14 @@
 // The asset sets reach the compiler in WebAssembly as bundles (decision record 42): the module
 // knows each set by its name and version, and a page gives it the drawings of the sets a
 // document imports. Each test makes its own compiler, so no set given in one is seen in another.
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, inject, test } from "vitest";
 
 import { createCompiler, joinRefresh, setFile, waitsForSets } from "../src/index.ts";
-import { bundleOf, folderSets } from "../src/folder.ts";
+import { SETS_FOLDER, bundleOf, folderSets, versionOf } from "../src/folder.ts";
 
 const module = () => readFileSync(inject("compilerModule"));
 
@@ -108,5 +110,33 @@ describe("the helpers of the sets", () => {
     expect(refreshed.applied?.patch?.[0]?.change).toBe("plan");
     const first = { applied: { splices: [], inverse: { operations: [] }, diagnostics: [], patch: null }, refused: null };
     expect(joinRefresh(first, refreshed).applied?.patch).toEqual(refreshed.applied?.patch);
+  });
+});
+
+describe("the manifest of a set in its folder", () => {
+  test("is read in XML, and in the YAML of a set written before decision record 45", async () => {
+    const shapes = JSON.parse(bundleOf("lonely-chart/shapes") as string) as { manifest: string; version: string };
+    expect(shapes.manifest).toContain('<manifest xmlns="https://github.com/ortisun/lonely-chart/asset-manifest/1.0"');
+    expect(shapes.version).toBe("0.1.0");
+    expect(versionOf("set: lonely-chart/shapes\nversion: 0.2.0\n")).toBe("0.2.0");
+    expect(versionOf('<!-- version="9.9.9" -->\n<manifest set="lonely-chart/shapes" version=\'0.3.0\'/>')).toBe("0.3.0");
+    // A folder whose manifest is YAML gives a bundle the module reads as it reads one of XML.
+    const root = mkdtempSync(join(tmpdir(), "sets-"));
+    try {
+      cpSync(join(SETS_FOLDER, "shapes"), join(root, "shapes"), { recursive: true });
+      const entries = [...shapes.manifest.matchAll(/<asset id="([^"]+)" file="([^"]+)" title="([^"]+)" tags="([^"]+)"/g)];
+      const yaml = `set: lonely-chart/shapes\nversion: 0.1.0\nlicense: CC0-1.0\nassets:\n${entries.map(([, id, file, title, tags]) => `  - id: ${id}\n    file: ${file}\n    title: ${title}\n    tags: [${(tags ?? "").split(" ").join(", ")}]\n`).join("")}`;
+      renameSync(join(root, "shapes", "manifest.xml"), join(root, "shapes", "manifest.yaml"));
+      writeFileSync(join(root, "shapes", "manifest.yaml"), yaml);
+      const compiler = await createCompiler(module(), { sets: folderSets(root) });
+      compiler.open(PLACED);
+      expect(compiler.provideSet(bundleOf("lonely-chart/shapes", root) as string)).toEqual({ provided: "lonely-chart/shapes", refused: null });
+      expect(compiler.compile(PLACED).diagnostics).toEqual([]);
+      // Both spellings in one folder are refused: the two may say different things.
+      writeFileSync(join(root, "shapes", "manifest.xml"), shapes.manifest);
+      expect(() => bundleOf("lonely-chart/shapes", root)).toThrow(/in both spellings/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

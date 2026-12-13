@@ -187,4 +187,6 @@ enters it when the tool is run.
 
 ## 2026-12-13
 
+*   **Decided.** [0045: The manifest of an asset set is XML, checked by an XSD of its own](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)
+*   **Measured.** [The asset manifests in XML](../verification/2026-12-13-asset-manifests-in-xml.md)
 *   **Measured.** [The inspector in the spelling of the document](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)

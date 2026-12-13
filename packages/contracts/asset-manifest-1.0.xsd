@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The XSD of the manifest of an asset set, format 1.0 (decision record 45). It is generated
+     from crates/lcl/src/assets/manifest.rs by lcl::assets::manifest::xsd, so the reader of the
+     compiler and this file say the same; do not edit it. The test `xml` of the crate `lcl` fails
+     when the two differ, and writes the file again when the variable LCL_WRITE_SCHEMA is set.
+     What XSD 1.0 cannot say is checked by `make assets`, and docs/reference/asset-manifest.md
+     lists it. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:m="https://github.com/ortisun/lonely-chart/asset-manifest/1.0"
+           targetNamespace="https://github.com/ortisun/lonely-chart/asset-manifest/1.0"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:element name="manifest" type="m:Manifest">
+    <xs:annotation>
+      <xs:documentation>The manifest of an asset set: its name, its version and its license, then one entry for each asset, all of one kind: `&lt;asset&gt;` for a drawing, `&lt;badge&gt;` for a product named by its name, or `&lt;logo&gt;` for the logo of a product held as its owner's trademark.</xs:documentation>
+    </xs:annotation>
+    <xs:unique name="id">
+      <xs:annotation>
+        <xs:documentation>Every entry has an id of its own in the set.</xs:documentation>
+      </xs:annotation>
+      <xs:selector xpath="m:asset|m:badge|m:logo"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="file">
+      <xs:annotation>
+        <xs:documentation>Every file of the set has one entry.</xs:documentation>
+      </xs:annotation>
+      <xs:selector xpath="m:asset|m:logo"/>
+      <xs:field xpath="@file"/>
+    </xs:unique>
+  </xs:element>
+
+  <xs:complexType name="Manifest">
+    <xs:annotation>
+      <xs:documentation>The manifest of an asset set: its name, its version and its license, then one entry for each asset, all of one kind: `&lt;asset&gt;` for a drawing, `&lt;badge&gt;` for a product named by its name, or `&lt;logo&gt;` for the logo of a product held as its owner's trademark.</xs:documentation>
+    </xs:annotation>
+    <xs:choice minOccurs="0">
+      <xs:element name="asset" type="m:Asset" maxOccurs="unbounded"/>
+      <xs:element name="badge" type="m:Badge" maxOccurs="unbounded"/>
+      <xs:element name="logo" type="m:Logo" maxOccurs="unbounded"/>
+    </xs:choice>
+    <xs:attribute name="set" type="m:SetName" use="required">
+      <xs:annotation>
+        <xs:documentation>The name of the set: `lonely-chart/` and the name of its folder.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="version" type="m:Version" use="required">
+      <xs:annotation>
+        <xs:documentation>The version of the set.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="license" type="m:SetLicense" use="required">
+      <xs:annotation>
+        <xs:documentation>The license of every asset that does not give its own: a license of decision record 9, or `LicenseRef-Trademark` for a set of logos (decision record 44).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Asset">
+    <xs:annotation>
+      <xs:documentation>A drawing: one SVG file of the set's folder, which takes its color from the theme, or, with `&lt;mark&gt;`, the mark of a product drawn in its owner's color.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="mark" type="m:Mark" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="m:Identifier" use="required">
+      <xs:annotation>
+        <xs:documentation>The name of the asset, unique in its set.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="file" type="m:FileName" use="required">
+      <xs:annotation>
+        <xs:documentation>The SVG file in the set's folder.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="title" type="m:Text" use="required">
+      <xs:annotation>
+        <xs:documentation>What the asset shows, for a person who searches or cannot see it.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="tags" type="m:Tags" use="required">
+      <xs:annotation>
+        <xs:documentation>The words a search finds it by, separated by spaces.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="sha256" type="m:Sha256" use="required">
+      <xs:annotation>
+        <xs:documentation>The SHA-256 of the file.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="license" type="m:License">
+      <xs:annotation>
+        <xs:documentation>The asset's own license, when it is not the set's.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="source" type="m:Text">
+      <xs:annotation>
+        <xs:documentation>Where the file was taken from, for an asset from outside.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="author" type="m:Text">
+      <xs:annotation>
+        <xs:documentation>Who made it, for an asset from outside.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="attribution" type="m:Text">
+      <xs:annotation>
+        <xs:documentation>The text a story that shows the asset must show, for a license CC-BY-*.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Mark">
+    <xs:annotation>
+      <xs:documentation>The drawing is the mark of a product, a trademark of its owner, drawn in its owner's color and never in the theme's (decision record 38).</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="owner" type="m:Text" use="required">
+      <xs:annotation>
+        <xs:documentation>The company or foundation that owns the mark.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="m:Color" use="required">
+      <xs:annotation>
+        <xs:documentation>The color the owner draws the mark in.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="guidelines" type="m:Https">
+      <xs:annotation>
+        <xs:documentation>The address of the owner's rules for the mark.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Badge">
+    <xs:annotation>
+      <xs:documentation>A badge: a product shown by its name on its brand color, with no file (decision record 41).</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="m:Identifier" use="required">
+      <xs:annotation>
+        <xs:documentation>The name of the badge, unique in its set.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="title" type="m:BadgeName" use="required">
+      <xs:annotation>
+        <xs:documentation>The name the badge shows, at most 40 characters.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="m:Color">
+      <xs:annotation>
+        <xs:documentation>The product's brand color. A badge without one is drawn in the theme's colors.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="tags" type="m:Tags">
+      <xs:annotation>
+        <xs:documentation>Other names the drawer finds it by, separated by spaces.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Logo">
+    <xs:annotation>
+      <xs:documentation>The logo of a product: one SVG file, a trademark of its owner held outside the project's licenses, drawn in its color (decision record 44).</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="m:Identifier" use="required">
+      <xs:annotation>
+        <xs:documentation>The name of the logo, unique in its set.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="file" type="m:FileName" use="required">
+      <xs:annotation>
+        <xs:documentation>The SVG file in the set's folder.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="title" type="m:Text" use="required">
+      <xs:annotation>
+        <xs:documentation>The name of the product.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="tags" type="m:Tags" use="required">
+      <xs:annotation>
+        <xs:documentation>The words a search finds it by, separated by spaces.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="sha256" type="m:Sha256" use="required">
+      <xs:annotation>
+        <xs:documentation>The SHA-256 of the file.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="license" type="m:SpdxIdentifier">
+      <xs:annotation>
+        <xs:documentation>The license its source records, whatever it is.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="source" type="m:Text" use="required">
+      <xs:annotation>
+        <xs:documentation>Where the logo was taken from.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="attribution" type="m:Text">
+      <xs:annotation>
+        <xs:documentation>The text a story that shows the logo must show, for a license CC-BY-*.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="owner" type="m:Text">
+      <xs:annotation>
+        <xs:documentation>The company or foundation that owns the logo, when it is known.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="m:Color" use="required">
+      <xs:annotation>
+        <xs:documentation>The color the owner draws the logo in.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="guidelines" type="m:Https">
+      <xs:annotation>
+        <xs:documentation>The address of the owner's rules for the logo.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:simpleType name="BadgeName">
+    <xs:annotation>
+      <xs:documentation>A text of one line of at most 40 characters.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="40"/>
+      <xs:pattern value=".*\S.*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Color">
+    <xs:annotation>
+      <xs:documentation>`#` and six uppercase hexadecimal digits, such as `#231F20`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="#[0-9A-F]{6}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FileName">
+    <xs:annotation>
+      <xs:documentation>The name of an `.svg` file of the set's folder.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^/\\\.][^/\\]*\.svg"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Https">
+    <xs:annotation>
+      <xs:documentation>An address that starts with `https://`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="https://\S+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Identifier">
+    <xs:annotation>
+      <xs:documentation>Lowercase words joined by `-`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9]*(-[a-z0-9]+)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="License">
+    <xs:annotation>
+      <xs:documentation>A license of decision record 9.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="0BSD"/>
+      <xs:enumeration value="Apache-2.0"/>
+      <xs:enumeration value="Apache-2.0 WITH LLVM-exception"/>
+      <xs:enumeration value="BSD-2-Clause"/>
+      <xs:enumeration value="BSD-3-Clause"/>
+      <xs:enumeration value="BSL-1.0"/>
+      <xs:enumeration value="CC-BY-4.0"/>
+      <xs:enumeration value="CC0-1.0"/>
+      <xs:enumeration value="ISC"/>
+      <xs:enumeration value="MIT"/>
+      <xs:enumeration value="MIT-0"/>
+      <xs:enumeration value="Unicode-3.0"/>
+      <xs:enumeration value="Zlib"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SetLicense">
+    <xs:annotation>
+      <xs:documentation>A license of decision record 9, or `LicenseRef-Trademark`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="0BSD"/>
+      <xs:enumeration value="Apache-2.0"/>
+      <xs:enumeration value="Apache-2.0 WITH LLVM-exception"/>
+      <xs:enumeration value="BSD-2-Clause"/>
+      <xs:enumeration value="BSD-3-Clause"/>
+      <xs:enumeration value="BSL-1.0"/>
+      <xs:enumeration value="CC-BY-4.0"/>
+      <xs:enumeration value="CC0-1.0"/>
+      <xs:enumeration value="ISC"/>
+      <xs:enumeration value="MIT"/>
+      <xs:enumeration value="MIT-0"/>
+      <xs:enumeration value="Unicode-3.0"/>
+      <xs:enumeration value="Zlib"/>
+      <xs:enumeration value="LicenseRef-Trademark"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SetName">
+    <xs:annotation>
+      <xs:documentation>`lonely-chart/` and the name of the folder.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="lonely-chart/[a-z][a-z0-9]*(-[a-z0-9]+)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Sha256">
+    <xs:annotation>
+      <xs:documentation>64 lowercase hexadecimal digits.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{64}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpdxIdentifier">
+    <xs:annotation>
+      <xs:documentation>An identifier of SPDX.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9.+\-]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Tags">
+    <xs:annotation>
+      <xs:documentation>Lowercase words separated by spaces, at least one.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction>
+      <xs:simpleType>
+        <xs:list itemType="m:Tag"/>
+      </xs:simpleType>
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Text">
+    <xs:annotation>
+      <xs:documentation>A text of one line.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value=".*\S.*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Version">
+    <xs:annotation>
+      <xs:documentation>A semantic version such as `0.1.0`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+\.[0-9]+\.[0-9]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Tag">
+    <xs:annotation>
+      <xs:documentation>A tag: lowercase words and digits joined by `-`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z0-9]+(-[a-z0-9]+)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

@@ -1,22 +1,26 @@
 """Check the asset sets of ``libraries/assets/`` against rule 2 of the monorepo.
 
-Each folder of ``libraries/assets/`` is a set: a ``manifest.yaml``, a ``README.md``, the files
+Each folder of ``libraries/assets/`` is a set: a manifest, ``manifest.xml``, or
+``manifest.yaml`` as sets were written before decision record 45, a ``README.md``, the files
 the manifest lists, and a ``LICENSE`` when an asset's license asks for its text to travel with
-it. The check fails for a file without an entry, an entry without a file, a checksum that
+it. ``tools/asset_manifest.py`` reads both spellings into the same data. The check fails for a
+folder that holds both, an element or an attribute a manifest of XML does not have, a file
+without an entry, an entry without a file, a checksum that
 differs, a license outside the policy of decision record 9, a set under MIT, Apache 2.0 or
 another such license without its ``LICENSE``, a key it does not know, and an SVG that could run
-code, reach the network or ignore the theme. A set of ``kind: badges`` holds no files: each
-entry is a product's name and, when it has one, its brand color, which the renderer draws as a
-badge (decision record 41). The folders of ``TRADEMARK_SETS``, ``logos`` alone, hold the
-trademarks of their owners outside the project's licenses (decision record 44): their set is
-under ``LicenseRef-Trademark``, every entry is a mark with its source and color, records the
+code, reach the network or ignore the theme. A set of badges, ``<badge>`` or
+``kind: badges``, holds no files: each entry is a product's name and, when it has one, its brand
+color, which the renderer draws as a badge (decision record 41). The folders of
+``TRADEMARK_SETS``, ``logos`` alone, hold the trademarks of their owners outside the project's
+licenses (decision record 44): their set is under ``LicenseRef-Trademark``, every entry is a
+mark with its source and color, ``<logo>`` in XML, records the
 license its source gives whatever it is, may weigh 64 KiB, and the folder carries its notice in
 ``LICENSE``. With ``--reference``, given once for each page, it also compares the sets with the
 tables of ``docs/reference/assets.md``, ``icon-catalog.md``, ``badge-catalog.md`` and
 ``logo-catalog.md``, where every set has its section.
 
-It needs ruamel.yaml, which ``make content`` provides, and ends with 1 when a set breaks a
-rule.
+It needs ruamel.yaml, which ``make assets`` provides, for a manifest of YAML, and ends with 1
+when a set breaks a rule.
 
     uv run --with ruamel.yaml python tools/check_content.py
     uv run --with ruamel.yaml python tools/check_content.py --reference docs/reference/assets.md \\
@@ -33,6 +37,10 @@ import sys
 import tomllib
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import asset_manifest  # noqa: E402  (the reader of both spellings of a manifest)
 
 ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
@@ -78,7 +86,7 @@ IDENTIFIER = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 SEMANTIC = re.compile(r"^\d+\.\d+\.\d+$")
 TAG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SUM = re.compile(r"^[0-9a-f]{64}$")
-KNOWN_FILES = ("manifest.yaml", "README.md", "LICENSE")
+KNOWN_FILES = (asset_manifest.XML_FILE, asset_manifest.YAML_FILE, "README.md", "LICENSE")
 # The licenses whose text a set need not carry: CC0 asks for none, and CC BY 4.0 asks for the
 # attribution each asset records. Any other license travels with its text, in `LICENSE`.
 NO_TEXT_LICENSES = ("CC0-1.0", "CC-BY-4.0")
@@ -99,15 +107,16 @@ def words(items: tuple[str, ...]) -> str:
 
 
 def load(path: Path, problems: list[str], where: str) -> object:
-    """The manifest as plain data, or None after recording why it cannot be read."""
-    from ruamel.yaml import YAML
-    from ruamel.yaml.error import YAMLError
-
+    """The manifest as plain data, in either spelling, or None after recording why it cannot be
+    read. The problems of the structure of a manifest of XML are recorded, each after ``where``."""
+    found: list[str] = []
     try:
-        return YAML(typ="safe", pure=True).load(path.read_text(encoding="utf-8"))
-    except (YAMLError, UnicodeDecodeError) as error:
+        manifest = asset_manifest.read(path, found)
+    except (asset_manifest.ManifestError, UnicodeDecodeError) as error:
         problems.append(f"{where}: the manifest cannot be read: {error}".replace("\n", " "))
         return None
+    problems.extend(f"{where}: {problem}" for problem in found)
+    return manifest
 
 
 def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGEST) -> None:
@@ -151,22 +160,28 @@ def check_svg(path: Path, where: str, problems: list[str], largest: int = LARGES
                 )
 
 
-def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = False) -> None:
+def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = False,
+               xml: bool = False) -> None:
     """Check the keys of a product mark: its owner, its color and its guidelines.
 
     In a set of trademarks the owner may be left out: Simple Icons, where those logos come
-    from, does not record who owns each.
+    from, does not record who owns each. In XML the element of the entry already asks for what
+    it needs, `owner` and `color` of a `<mark>`, `source` and `color` of a `<logo>`.
     """
     mark = item.get("trademark") is True
     if trademarks and not mark:
         problems.append(
             f"{label}: every asset of this set is the trademark of its owner; write "
-            "`trademark: true` (decision record 44)."
+            + ("it as `<logo>`" if xml else "`trademark: true`") + " (decision record 44)."
         )
     if mark:
         needed = ("color", "source") if trademarks else ("owner", "color", "source")
+        if xml:
+            needed = () if trademarks else ("source",)
         missing = [key for key in needed if not item.get(key)]
-        if missing:
+        if missing and xml:
+            problems.append(f"{label}: a product mark records its `source`, where it was taken from.")
+        elif missing:
             problems.append(
                 f"{label}: a product mark records {words(tuple(missing))}: who owns it, the "
                 "color it is drawn in, and where it was taken from."
@@ -191,14 +206,14 @@ def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = F
         problems.append(f"{label}: `guidelines` is the https address of the owner's rules.")
 
 
-def check_badge(item: object, where: str, problems: list[str]) -> str | None:
+def check_badge(item: object, where: str, problems: list[str], xml: bool = False) -> str | None:
     """Check one entry of a set of badges: an id, the product's name, and its color if any."""
     if not isinstance(item, dict):
         problems.append(f"{where}: a badge is a mapping of keys, not `{item}`.")
         return None
     name = item.get("id")
     label = f"{where}: badge `{name}`"
-    for key in item:
+    for key in () if xml else item:
         if key not in BADGE_KEYS:
             problems.append(
                 f"{label}: the key `{key}` is not part of a badge. The keys are "
@@ -227,7 +242,7 @@ def check_badge(item: object, where: str, problems: list[str]) -> str | None:
 
 
 def check_asset(item: object, folder: Path, allowed: set[str], set_license: object,
-                where: str, problems: list[str]) -> str | None:
+                where: str, problems: list[str], xml: bool = False) -> str | None:
     """Check one entry and its file. Returns the id, or None when the entry has none.
 
     An entry of a set of trademarks (``TRADEMARK_SETS``) records the license its source gives,
@@ -239,13 +254,14 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
         return None
     name = item.get("id")
     label = f"{where}: asset `{name}`"
-    for key in item:
+    # In XML the reader of the manifest reports an attribute out of place or missing.
+    for key in () if xml else item:
         if key not in ASSET_KEYS:
             problems.append(
                 f"{label}: the key `{key}` is not part of an asset entry. The keys are "
                 f"{words(ASSET_KEYS)}."
             )
-    for key in REQUIRED:
+    for key in () if xml else REQUIRED:
         if key not in item:
             problems.append(f"{label}: the key `{key}` is missing.")
     if not isinstance(name, str) or not IDENTIFIER.match(name):
@@ -261,7 +277,7 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
         problems.append(f"{label}: `tags` is a list of lowercase words, at least one.")
     if "trademark" in item and not isinstance(item["trademark"], bool):
         problems.append(f"{label}: `trademark` is true or false.")
-    check_mark(item, label, problems, trademarks)
+    check_mark(item, label, problems, trademarks, xml)
     license_name = item.get("license", set_license)
     if trademarks:
         if "license" in item and not (isinstance(item["license"], str) and SPDX.match(item["license"])):
@@ -297,7 +313,9 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
     else:
         found = hashlib.sha256(path.read_bytes()).hexdigest()
         written = item.get("sha256")
-        if not isinstance(written, str) or not SUM.match(written):
+        if xml and written is None:
+            pass  # The reader of the manifest reported the missing attribute.
+        elif not isinstance(written, str) or not SUM.match(written):
             problems.append(f"{label}: `sha256` is 64 lowercase hexadecimal digits.")
         elif found != written:
             problems.append(
@@ -311,25 +329,36 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
 def check_set(folder: Path, allowed: set[str]) -> list[str]:
     """Every problem of one set, each prefixed with the file it is in."""
     problems: list[str] = []
-    where = f"{folder.name}/manifest.yaml"
-    manifest_path = folder / "manifest.yaml"
-    if not manifest_path.is_file():
-        return [f"{folder.name}: the set has no manifest.yaml."]
+    try:
+        manifest_path = asset_manifest.path_of(folder)
+    except asset_manifest.ManifestError as error:
+        return [f"{folder.name}: {error}"]
+    if manifest_path is None:
+        return [f"{folder.name}: the set has no {asset_manifest.XML_FILE}."]
+    where = f"{folder.name}/{manifest_path.name}"
+    xml = manifest_path.name == asset_manifest.XML_FILE
     manifest = load(manifest_path, problems, where)
     if manifest is None:
         return problems
     if not isinstance(manifest, dict):
         return [f"{where}: the manifest is a mapping with the keys {words(SET_KEYS)}."]
-    for key in manifest:
+    for key in () if xml else manifest:
         if key not in SET_KEYS + OPTIONAL_SET_KEYS:
             problems.append(
                 f"{where}: the key `{key}` is not part of a manifest. The keys are "
                 f"{words(SET_KEYS + OPTIONAL_SET_KEYS)}."
             )
     kind = manifest.get("kind", "drawings")
-    if kind not in KINDS:
+    trademarks = folder.name in TRADEMARK_SETS
+    if xml and kind == "logos" and not trademarks:
+        problems.append(
+            f"{where}: only the folders {words(TRADEMARK_SETS)} hold `<logo>`, the trademarks of "
+            "their owners outside the project's licenses (decision record 44); write each entry "
+            "as `<asset>`."
+        )
+    elif not xml and kind not in KINDS:
         problems.append(f"{where}: `kind` is `{kind}`; a set holds {words(KINDS)}.")
-    for key in SET_KEYS:
+    for key in () if xml else SET_KEYS:
         if key not in manifest:
             problems.append(f"{where}: the key `{key}` is missing.")
     expected = f"lonely-chart/{folder.name}"
@@ -342,7 +371,6 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     if "version" in manifest and not (isinstance(version, str) and SEMANTIC.match(version)):
         problems.append(f"{where}: `version` is `{version}`, not a semantic version such as `0.1.0`.")
     set_license = manifest.get("license")
-    trademarks = folder.name in TRADEMARK_SETS
     if trademarks and set_license != TRADEMARK_LICENSE:
         problems.append(
             f"{where}: `license` is `{TRADEMARK_LICENSE}`: the drawings of this set are the "
@@ -368,9 +396,9 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
     listed: set[str] = set()
     for item in assets:
         if kind == "badges":
-            name = check_badge(item, where, problems)
+            name = check_badge(item, where, problems, xml)
         else:
-            name = check_asset(item, folder, allowed, set_license, where, problems)
+            name = check_asset(item, folder, allowed, set_license, where, problems, xml)
         if name in seen:
             problems.append(f"{where}: the id `{name}` is used by two assets.")
         if name is not None:
@@ -393,8 +421,8 @@ def check_set(folder: Path, allowed: set[str]) -> list[str]:
         if path.name in KNOWN_FILES or path.name in listed:
             continue
         problems.append(
-            f"{folder.name}/{path.name}: the file has no entry in manifest.yaml. Add an entry "
-            "with its id, title, tags and sha256, or remove the file."
+            f"{folder.name}/{path.name}: the file has no entry in {manifest_path.name}. Add an "
+            "entry with its id, title, tags and sha256, or remove the file."
         )
     return problems
 
@@ -403,7 +431,11 @@ def manifests(root: Path) -> dict[str, dict]:
     """The readable manifests of the sets under ``root``, by set name."""
     found = {}
     for folder in sorted(path for path in root.iterdir() if path.is_dir()):
-        manifest = load(folder / "manifest.yaml", [], "")
+        try:
+            path = asset_manifest.path_of(folder)
+        except asset_manifest.ManifestError:
+            continue
+        manifest = load(path, [], "") if path else None
         if isinstance(manifest, dict) and isinstance(manifest.get("set"), str):
             found[manifest["set"]] = manifest
     return found

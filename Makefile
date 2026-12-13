@@ -88,10 +88,13 @@ content: ## Validate and format-check every document under libraries/ and exampl
 
 # Decision record 39: the XSD of LCL is the normative contract of a document of XML. Every
 # document of XML of the repository validates against it with xmllint of libxml2 (MIT
-# license), the fixtures that are invalid on purpose apart.
-xml: ## Validate every document of XML of the repository against the XSD of LCL with xmllint
+# license), the fixtures that are invalid on purpose apart. Decision record 45: every manifest
+# of an asset set validates against the XSD of a manifest, its own.
+xml: ## Validate every file of XML of the repository against its XSD with xmllint: documents of LCL and asset manifests
 	git ls-files -z -- '*.lcl.xml' ':!tests/fixtures/xml/invalid/' | \
 		xargs -0 xmllint --noout --nonet --schema packages/contracts/lcl-1.0.xsd
+	git ls-files -z -- '*/manifest.xml' | \
+		xargs -0 xmllint --noout --nonet --schema packages/contracts/asset-manifest-1.0.xsd
 
 # The sample repositories that the analyzers read run and check: their tests pass and their
 # types check with the workspace's TypeScript (design 26).

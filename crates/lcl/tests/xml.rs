@@ -5,7 +5,7 @@
 //!
 //! The checks against the XSD run `xmllint` (libxml2, MIT license) when it is installed, and
 //! are skipped when it is not, unless `LCL_REQUIRE_XMLLINT` is set, as continuous integration
-//! sets it. `LCL_WRITE_SCHEMA=1` writes the XSD again; `LCL_WRITE_FIXTURES=1` writes the
+//! sets it. `LCL_WRITE_SCHEMA=1` writes the XSD of LCL and the XSD of an asset manifest again; `LCL_WRITE_FIXTURES=1` writes the
 //! `expected.json` of the fixtures of XML, to be read before it is committed.
 
 use std::collections::BTreeSet;
@@ -101,6 +101,62 @@ fn the_committed_xsd_is_the_one_the_schema_gives() {
         "packages/contracts/{} differs from the schema of the compiler. Write it again with `LCL_WRITE_SCHEMA=1 cargo test -p lcl --test xml`.",
         lcl::xml::SCHEMA_FILE
     );
+}
+
+fn manifest_xsd_file() -> PathBuf {
+    repository()
+        .join("packages/contracts")
+        .join(lcl::assets::manifest::SCHEMA_FILE)
+}
+
+/// The XSD of an asset manifest is generated from its definition in
+/// `crates/lcl/src/assets/manifest.rs`, as the XSD of LCL from the schema (decision record 45).
+#[test]
+fn the_committed_xsd_of_a_manifest_is_the_one_its_definition_gives() {
+    let generated = lcl::assets::manifest::xsd();
+    if std::env::var_os("LCL_WRITE_SCHEMA").is_some() {
+        std::fs::write(manifest_xsd_file(), &generated).expect("the XSD is written");
+    }
+    let committed = std::fs::read_to_string(manifest_xsd_file()).expect("the XSD is committed");
+    assert!(
+        committed == generated,
+        "packages/contracts/{} differs from the definition of a manifest. Write it again with `LCL_WRITE_SCHEMA=1 cargo test -p lcl --test xml`.",
+        lcl::assets::manifest::SCHEMA_FILE
+    );
+}
+
+/// Every manifest of `libraries/assets/` is in XML, alone in its folder, and validates against
+/// its XSD, as `make xml` checks it.
+#[test]
+fn every_asset_manifest_is_in_xml_and_validates() {
+    let lint = xmllint();
+    let root = repository().join("libraries/assets");
+    let mut found = 0;
+    for folder in folders(&root) {
+        let label = format!("libraries/assets/{}", name(&folder));
+        assert!(
+            !folder.join(lcl::assets::manifest::YAML_FILE).exists(),
+            "{label} holds a manifest.yaml: convert it with `uv run --with ruamel.yaml python tools/asset_manifest.py convert {label}`"
+        );
+        let file = folder.join(lcl::assets::manifest::FILE);
+        assert!(file.is_file(), "{label} has no manifest.xml");
+        found += 1;
+        if !lint {
+            continue;
+        }
+        let output = Command::new("xmllint")
+            .args(["--noout", "--nonet", "--schema"])
+            .arg(manifest_xsd_file())
+            .arg(&file)
+            .output()
+            .expect("xmllint runs");
+        assert!(
+            output.status.success(),
+            "{label}/manifest.xml does not validate against the XSD of a manifest: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    assert_eq!(found, lcl::assets::OFFICIAL.len());
 }
 
 #[test]

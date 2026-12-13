@@ -143,13 +143,16 @@ describe("the showroom", () => {
   });
 
   test("has every badge of the set of badges, each with its color or none", () => {
-    const manifest = readFileSync(`${repository}libraries/assets/badges/manifest.yaml`, "utf8");
-    expect(BADGES).toHaveLength(manifest.split("\n").filter((line) => line.startsWith("  - ")).length);
+    const manifest = readFileSync(`${repository}libraries/assets/badges/manifest.xml`, "utf8");
+    expect(BADGES).toHaveLength(manifest.split("\n").filter((line) => line.startsWith("  <badge ")).length);
     expect(BADGES.find((badge) => badge.id === "postgresql")).toEqual({ id: "postgresql", name: "PostgreSQL", color: "#4169E1" });
     expect(BADGES.find((badge) => badge.id === "aws")).toEqual({ id: "aws", name: "AWS" });
     // A name with a quote or a backslash is read back as written.
     expect(badgesOf('kind: badges\nassets:\n  - {id: "a", title: "Say \\"hi\\" \\\\ bye", color: "#000000", tags: [x, y]}\n')).toEqual([{ id: "a", name: 'Say "hi" \\ bye', color: "#000000" }]);
     expect(() => badgesOf("kind: badges\nassets:\n  - {id: a}\n")).toThrow(/not written in the form/);
+    // In XML, the five entities and the references of a character are read back.
+    expect(badgesOf('<manifest>\n  <!-- <badge id="gone" title="Gone"/> -->\n  <badge id="a" title="Say &quot;hi&quot; &amp; &#x2192;" color="#000000" tags="x y"/>\n</manifest>\n')).toEqual([{ id: "a", name: 'Say "hi" & \u2192', color: "#000000" }]);
+    expect(() => badgesOf('<manifest><badge id="a" color="#000"/></manifest>')).toThrow(/gives no id or name/);
   });
 
   test("shows a product mark in its owner's color, and a concept in the theme's", () => {
@@ -162,6 +165,10 @@ describe("the showroom", () => {
     expect(decodeURIComponent(postgres?.url ?? "")).toContain('fill="#4169E1"');
     expect(marksOf('assets:\n  - {id: "a", file: "a.svg", title: "A", trademark: true, color: "#000000", owner: "Say \\"hi\\""}\n').get("a.svg")).toEqual({ owner: 'Say \\"hi\\"', color: "#000000" });
     expect(() => marksOf('assets:\n  - {id: "a", file: "a.svg", trademark: true}\n')).toThrow(/gives no file or color/);
+    // In XML a mark is the `<mark>` of an `<asset>`, or a `<logo>`, which records no owner.
+    const xml = '<manifest>\n  <asset id="k" file="k.svg" title="K">\n    <mark owner="Say &quot;hi&quot;" color="#231F20"/>\n  </asset>\n  <asset id="t" file="t.svg"/>\n  <logo id="g" file="g.svg" color="#00ADD8"/>\n</manifest>\n';
+    expect([...marksOf(xml)]).toEqual([["k.svg", { owner: 'Say "hi"', color: "#231F20" }], ["g.svg", { color: "#00ADD8" }]]);
+    expect(() => marksOf('<manifest><logo id="g" file="g.svg" color="#00add8"/></manifest>')).toThrow(/gives no file or color/);
     const topic = ASSETS.find((asset) => asset.set === "messaging" && asset.id === "topic");
     expect(topic?.mark).toBeUndefined();
     expect(decodeURIComponent(topic?.url ?? "")).toContain("currentColor");

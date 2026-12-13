@@ -69,7 +69,7 @@ def test_two_imports_give_the_same_bytes(tmp_path: Path) -> None:
     run(tmp_path, EVERY_CASE, "second")
     first = files_of(tmp_path / "sets" / "first")
     second = files_of(tmp_path / "sets" / "second")
-    for name in ("README.md", "manifest.yaml"):
+    for name in ("README.md", "manifest.xml"):
         first[name] = first[name].replace(b"lonely-chart/first", b"lonely-chart/second")
     assert first == second
 
@@ -153,7 +153,7 @@ def test_a_refused_item_leaves_the_others_and_strict_writes_nothing(tmp_path: Pa
     data = library([box()], [box(x=1e9)])
     result = run(tmp_path, data, "kept")
     assert result.written
-    assert sorted(files_of(tmp_path / "sets" / "kept")) == ["README.md", "item-1.svg", "manifest.yaml"]
+    assert sorted(files_of(tmp_path / "sets" / "kept")) == ["README.md", "item-1.svg", "manifest.xml"]
     strict = run(tmp_path, data, "strict", strict=True)
     assert not strict.written
     assert strict.lines[-1] == "library.excalidrawlib: nothing written: --strict refuses a library with a refused item."
@@ -187,8 +187,8 @@ def test_names_become_identifiers_that_are_safe_as_file_names(tmp_path: Path) ->
     assert result.written
     names = sorted(files_of(tmp_path / "sets" / "names"))
     assert names == ["README.md", "con-asset.svg", "etc-passwd.svg", "item-42.svg", "item-5.svg",
-                     "manifest.yaml", "unicode-evil.svg"]
-    manifest = (tmp_path / "sets" / "names" / "manifest.yaml").read_text(encoding="utf-8")
+                     "manifest.xml", "unicode-evil.svg"]
+    manifest = (tmp_path / "sets" / "names" / "manifest.xml").read_text(encoding="utf-8")
     assert "\u202e" not in manifest
 
 
@@ -220,9 +220,9 @@ def test_a_library_from_outside_records_its_source_and_author(tmp_path: Path) ->
     result = run(tmp_path, library([box()]), "outside", license="MIT", source="https://example.com/lib",
                  author="Someone", license_file=text)
     assert result.written
-    manifest = (tmp_path / "sets" / "outside" / "manifest.yaml").read_text(encoding="utf-8")
-    assert "source: https://example.com/lib" in manifest
-    assert "author: Someone" in manifest
+    manifest = (tmp_path / "sets" / "outside" / "manifest.xml").read_text(encoding="utf-8")
+    assert ' source="https://example.com/lib"' in manifest
+    assert ' author="Someone"' in manifest
     assert (tmp_path / "sets" / "outside" / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
 
 

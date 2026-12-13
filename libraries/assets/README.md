@@ -1,10 +1,15 @@
 # Asset sets
 
 The asset bank: drawings an author drags onto a canvas from the studio's asset drawer.
-Each folder is a set with a `manifest.yaml` that lists every file with its title, tags,
+Each folder is a set with a `manifest.xml` that lists every file with its title, tags,
 license and checksum, a `README.md` with its history, a `LICENSE` when a license asks for its
 text to travel with the drawings, and the files themselves
-([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)).
+([the monorepo, the asset bank](../../docs/architecture/monorepo.md#the-asset-bank)). The
+manifest is checked by its own XSD, `packages/contracts/asset-manifest-1.0.xsd`, in `make xml`,
+and against the files by `make assets`
+([the manifest of an asset set](../../docs/reference/asset-manifest.md)). A folder may not hold
+a `manifest.yaml` beside it, the spelling of the sets before
+[decision record 45](../../docs/architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md).
 
 A document imports a set and places its drawings with `asset`, as `asset:
 infrastructure.server` ([Place an asset on a canvas](../../docs/guide/language/place-an-asset.md)).
@@ -25,7 +30,8 @@ receives a set's files as a bundle when a document imports it
 | [`messaging/`](messaging/README.md) | 0.1.0 | Messaging and streaming: a queue, a topic, a partition, an event, a stream, a producer and a consumer, and the official logo of Apache Kafka |
 
 Every asset and every rule are listed in
-[the reference of the asset sets](../../docs/reference/assets.md), and how to add one is in
+[the reference of the asset sets](../../docs/reference/assets.md), every element of a manifest
+in [the manifest of an asset set](../../docs/reference/asset-manifest.md), and how to add one is in
 [Add an asset to a set](../../docs/guide/libraries/add-an-asset.md).
 
 ## The checks

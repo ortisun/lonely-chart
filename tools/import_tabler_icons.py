@@ -13,7 +13,7 @@ changes three things in each file, the same for every icon, and nothing in a pat
     renderer does not read;
 *   it adds a ``<title>``, the name of the icon in words.
 
-    uv run --with ruamel.yaml python tools/import_tabler_icons.py <package folder> \\
+    uv run python tools/import_tabler_icons.py <package folder> \\
         --version 3.57.0 [--root libraries/assets] [--catalog docs/reference/icon-catalog.md]
 
 ``<package folder>`` is the ``package`` folder of the archive that npm serves, already checked
@@ -37,6 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import asset_manifest  # noqa: E402  (the writer of a manifest)
 import check_content  # noqa: E402  (the rules an asset must meet live there)
 
 ROOT = check_content.ROOT
@@ -186,35 +187,6 @@ def convert(text: str, title: str) -> str:
     return f'<svg xmlns="{SVG}" {head}><title>{title_text}</title>{"".join(kept)}</svg>\n'
 
 
-def _yaml_text(manifest: dict) -> str:
-    from io import StringIO
-
-    from ruamel.yaml import YAML
-    from ruamel.yaml.comments import CommentedMap, CommentedSeq
-
-    document = CommentedMap()
-    for key in ("set", "version", "license"):
-        document[key] = manifest[key]
-    entries = CommentedSeq()
-    for asset in manifest["assets"]:
-        entry = CommentedMap()
-        for key, value in asset.items():
-            if key == "tags":
-                tags = CommentedSeq(value)
-                tags.fa.set_flow_style()
-                entry[key] = tags
-            else:
-                entry[key] = value
-        entries.append(entry)
-    document["assets"] = entries
-    writer = YAML()
-    writer.width = 4096
-    writer.indent(mapping=2, sequence=4, offset=2)
-    stream = StringIO()
-    writer.dump(document, stream)
-    return stream.getvalue()
-
-
 def _readme(version: str, counts: dict[str, int], total: int) -> str:
     rows = "\n".join(f"| {category}{' (the files of a type and of code)' if category in PARTS else ''} | {counts.get(category, 0)} |" for category in CATEGORIES)
     return f"""# lonely-chart/icons
@@ -303,7 +275,7 @@ def import_icons(package: Path, version: str, root: Path, catalog: Path | None) 
                 "author": AUTHOR,
             })
         manifest = {"set": SET, "version": "0.1.0", "license": "MIT", "assets": assets}
-        (folder / "manifest.yaml").write_text(_yaml_text(manifest), encoding="utf-8")
+        (folder / asset_manifest.XML_FILE).write_text(asset_manifest.write_xml(manifest), encoding="utf-8")
         (folder / "README.md").write_text(_readme(version, counts, len(assets)), encoding="utf-8")
         (folder / "LICENSE").write_text(license_text, encoding="utf-8")
         target = root / FOLDER

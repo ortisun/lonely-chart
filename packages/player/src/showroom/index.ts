@@ -56,7 +56,68 @@ export interface ShowroomAsset {
 }
 
 const assetFiles = import.meta.glob<string>("../../../../libraries/assets/*/*.svg", { query: "?raw", import: "default", eager: true });
-const manifests = import.meta.glob<string>("../../../../libraries/assets/*/manifest.yaml", { query: "?raw", import: "default", eager: true });
+const manifestFiles = import.meta.glob<string>("../../../../libraries/assets/*/manifest.{xml,yaml}", { query: "?raw", import: "default", eager: true });
+
+/**
+ * The manifest of each set, by the name of its folder: `manifest.xml`, or `manifest.yaml` as a
+ * set was written before decision record 45. A folder that holds both is refused, as the build
+ * of the compiler and `make assets` refuse it.
+ */
+const manifests = new Map<string, string>();
+for (const [path, text] of Object.entries(manifestFiles)) {
+  const set = path.split("/").at(-2) as string;
+  if (manifests.has(set)) throw new Error(`libraries/assets/${set} holds its manifest in both spellings, manifest.xml and manifest.yaml. Keep one (decision record 45).`);
+  manifests.set(set, text);
+}
+
+/** True for a manifest of XML, which starts with `<`. */
+const isXml = (manifest: string): boolean => manifest.trimStart().startsWith("<");
+
+/** An entry of a manifest of XML: its element, its attributes, and the attributes of its `<mark>`. */
+export interface ManifestEntry {
+  readonly element: string;
+  readonly attributes: Readonly<Record<string, string>>;
+  readonly mark?: Readonly<Record<string, string>>;
+}
+
+const ENTITIES: Readonly<Record<string, string>> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+
+/** The value of an attribute as XML reads it: its five entities and its references replaced. */
+const decoded = (value: string): string =>
+  value.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-z]+);/g, (whole, name: string) =>
+    name.startsWith("#x") ? String.fromCodePoint(parseInt(name.slice(2), 16)) : name.startsWith("#") ? String.fromCodePoint(Number(name.slice(1))) : (ENTITIES[name] ?? whole),
+  );
+
+const attributesOf = (text: string): Record<string, string> =>
+  Object.fromEntries([...text.matchAll(/([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map((match) => [match[1] as string, decoded(match[2] ?? match[3] ?? "")]));
+
+/**
+ * The entries of a manifest of XML, in their order: each `<asset>`, `<badge>` or `<logo>`, with
+ * the `<mark>` an `<asset>` holds. The file is checked by its XSD in `make xml`; this reads what
+ * the showroom shows.
+ *
+ * @example
+ * entriesOf('<manifest><asset id="kafka" file="kafka.svg"><mark owner="The ASF" color="#231F20"/></asset></manifest>');
+ * // [{ element: "asset", attributes: { id: "kafka", file: "kafka.svg" }, mark: { owner: "The ASF", color: "#231F20" } }]
+ */
+export function entriesOf(manifest: string): ManifestEntry[] {
+  const text = manifest.replace(/<!--[\s\S]*?-->/g, "");
+  const tag = /<(asset|badge|logo)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+  const entries: ManifestEntry[] = [];
+  for (let found = tag.exec(text); found; found = tag.exec(text)) {
+    const [, element = "", attributes = "", closed] = found;
+    let mark: Record<string, string> | undefined;
+    if (!closed) {
+      const end = text.indexOf(`</${element}>`, tag.lastIndex);
+      const inside = text.slice(tag.lastIndex, end < 0 ? text.length : end);
+      const written = /<mark\b((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/.exec(inside)?.[1];
+      if (written !== undefined) mark = attributesOf(written);
+      tag.lastIndex = end < 0 ? text.length : end;
+    }
+    entries.push({ element, attributes: attributesOf(attributes), ...(mark ? { mark } : {}) });
+  }
+  return entries;
+}
 
 /** The mark of a product as the showroom shows it: in its color, with its owner when known. */
 export interface ShowroomMark {
@@ -68,17 +129,32 @@ export interface ShowroomMark {
 /**
  * The marks of products of a manifest, by the file of each: its owner and its color. A mark is
  * shown as its owner draws it (decision record 38), and `make assets` checks that a mark gives
- * its color, and its owner outside a set of trademarks (decision record 44). An entry is
- * written as a block, as in `messaging`, or on one line, as `tools/import_logos.py` writes it.
+ * its color, and its owner outside a set of trademarks (decision record 44). In XML a mark is
+ * the `<mark>` of an `<asset>`, or a `<logo>`. In YAML an entry is written as a block or on one
+ * line, as the tools wrote them before decision record 45.
  *
  * @example
- * marksOf('assets:\n  - id: kafka\n    file: kafka.svg\n    trademark: true\n    owner: The ASF\n    color: "#231F20"\n').get("kafka.svg");
+ * marksOf('<manifest><asset id="kafka" file="kafka.svg"><mark owner="The ASF" color="#231F20"/></asset></manifest>').get("kafka.svg");
  * // { owner: "The ASF", color: "#231F20" }
+ * marksOf('<manifest><logo id="go" file="go.svg" color="#00ADD8"/></manifest>').get("go.svg");
+ * // { color: "#00ADD8" }
  * marksOf('assets:\n  - {id: "go", file: "go.svg", trademark: true, color: "#00ADD8"}\n').get("go.svg");
  * // { color: "#00ADD8" }
  */
 export function marksOf(manifest: string): Map<string, ShowroomMark> {
   const marks = new Map<string, ShowroomMark>();
+  if (isXml(manifest)) {
+    for (const entry of entriesOf(manifest)) {
+      const mark = entry.element === "logo" ? entry.attributes : entry.mark;
+      if (!mark) continue;
+      const { file } = entry.attributes;
+      const { owner, color } = mark;
+      // `make xml` refuses such an entry; the showroom refuses to show the mark in another color.
+      if (!file || !color || !/^#[0-9A-F]{6}$/.test(color)) throw new Error(`A product mark of a manifest gives no file or color in the form \`color="#231F20"\`: ${entry.attributes.id ?? "an entry"}`);
+      marks.set(file, owner ? { owner, color } : { color });
+    }
+    return marks;
+  }
   for (const entry of manifest.replaceAll("\r\n", "\n").split(/\n {2}- /).slice(1)) {
     const line = entry.startsWith("{");
     if (!(line ? /[{,] trademark: true[,}]/ : /\n {4}trademark: true\b/).test(entry)) continue;
@@ -92,9 +168,7 @@ export function marksOf(manifest: string): Map<string, ShowroomMark> {
   return marks;
 }
 
-const MARKS = new Map(
-  Object.entries(manifests).map(([path, text]) => [path.split("/").at(-2) as string, marksOf(text)]),
-);
+const MARKS = new Map([...manifests].map(([set, text]) => [set, marksOf(text)]));
 
 /** A badge of the set `lonely-chart/badges`: a product's name on its color (decision record 41). */
 export interface ShowroomBadge {
@@ -105,15 +179,26 @@ export interface ShowroomBadge {
 }
 
 /**
- * The badges of a manifest of `kind: badges`, whose entries are written one to a line by
- * `tools/import_badges.py`, in its order. A line that names no badge in that form is refused,
- * so that the showroom never leaves a badge out.
+ * The badges of a manifest of badges, in its order: each `<badge>` in XML, or in YAML each
+ * entry of a set of `kind: badges`, written one to a line as `tools/import_badges.py` wrote it.
+ * An entry that names no badge in that form is refused, so that the showroom never leaves a
+ * badge out.
  *
  * @example
+ * badgesOf('<manifest><badge id="aws" title="AWS"/><badge id="c-sharp" title="C#" color="#512BD4"/></manifest>');
+ * // [{ id: "aws", name: "AWS" }, { id: "c-sharp", name: "C#", color: "#512BD4" }]
  * badgesOf('kind: badges\nassets:\n  - {id: "aws", title: "AWS"}\n  - {id: "c-sharp", title: "C#"}\n');
  * // [{ id: "aws", name: "AWS" }, { id: "c-sharp", name: "C#" }]
  */
 export function badgesOf(manifest: string): ShowroomBadge[] {
+  if (isXml(manifest)) {
+    return entriesOf(manifest)
+      .filter((entry) => entry.element === "badge")
+      .map(({ attributes: { id, title, color } }) => {
+        if (!id || !title || (color !== undefined && !/^#[0-9A-F]{6}$/.test(color))) throw new Error(`A badge of the manifest gives no id or name, or a color in another form: ${id ?? title ?? "an entry"}`);
+        return { id, name: title, ...(color ? { color } : {}) };
+      });
+  }
   const quoted = '"((?:[^"\\\\]|\\\\.)*)"';
   const form = new RegExp(`^ {2}- \\{id: ${quoted}, title: ${quoted}(?:, color: "(#[0-9A-F]{6})")?(?:, tags: \\[[^\\]]*\\])?\\}$`);
   const unescape = (text: string): string => text.replace(/\\(.)/g, "$1");
@@ -129,10 +214,11 @@ export function badgesOf(manifest: string): ShowroomBadge[] {
     });
 }
 
-/** Every badge of the asset sets of `kind: badges`, in the order of their manifest. */
-export const BADGES: readonly ShowroomBadge[] = Object.entries(manifests)
-  .filter(([, text]) => /^kind: badges$/m.test(text))
-  .flatMap(([, text]) => badgesOf(text));
+/** True for a manifest of a set of badges: `<badge>` entries, or `kind: badges` in YAML. */
+const holdsBadges = (manifest: string): boolean => (isXml(manifest) ? entriesOf(manifest)[0]?.element === "badge" : /^kind: badges$/m.test(manifest));
+
+/** Every badge of the asset sets of badges, in the order of their manifest. */
+export const BADGES: readonly ShowroomBadge[] = [...manifests.values()].filter(holdsBadges).flatMap((text) => badgesOf(text));
 
 /** Every SVG file of the asset sets, set by set, in the order of their names; a mark in its owner's color. */
 export const ASSETS: readonly ShowroomAsset[] = Object.entries(assetFiles)

@@ -8,7 +8,7 @@ trademark with its source, its color, its owner's rules when Simple Icons gives 
 license when Simple Icons records one (decision record 44). The identifiers are those of
 `lonely-chart/badges`, so that `logos.postgresql` and `badges.postgresql` name one product.
 
-    uv run --with ruamel.yaml python tools/import_logos.py <package folder> --version 16.40.0 \\
+    uv run python tools/import_logos.py <package folder> --version 16.40.0 \\
         [--root libraries/assets] [--catalog docs/reference/logo-catalog.md]
 
 ``<package folder>`` is the ``package`` folder of the archive ``simple-icons`` that npm serves.
@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import asset_manifest  # noqa: E402  (the writer of a manifest)
 import check_content  # noqa: E402  (the rules an asset must meet live there)
 import import_badges  # noqa: E402  (the identifiers of the products live there)
 
@@ -140,33 +141,31 @@ def read_logos(package: Path) -> list[Logo]:
     return sorted(logos, key=lambda logo: logo.id)
 
 
-def entry_line(logo: Logo) -> str:
-    """One line of the manifest, a flow mapping, so that 3,500 entries stay small.
+def entry(logo: Logo) -> dict:
+    """The entry of a logo, as the manifest holds it: a `<logo>`, the trademark of its owner.
 
-    >>> line = entry_line(Logo("go", "Go", "#00ADD8", "https://go.dev", "<svg/>", ["logo"], "BSD-3-Clause"))
-    >>> line.startswith('  - {id: "go", file: "go.svg", title: "Go", tags: [logo], sha256: "')
+    >>> line = asset_manifest.entry_line("logo", entry(Logo("go", "Go", "#00ADD8", "https://go.dev", "<svg/>", ["logo"], "BSD-3-Clause")))
+    >>> line.startswith('  <logo id="go" file="go.svg" title="Go" tags="logo" sha256="')
     True
-    >>> line.split('", ', 4)[-1]
-    'license: "BSD-3-Clause", source: "https://go.dev", trademark: true, color: "#00ADD8"}'
+    >>> line.split('" ', 5)[-1]
+    'license="BSD-3-Clause" source="https://go.dev" color="#00ADD8"/>'
     """
-    quoted = import_badges.quoted
-    digest = hashlib.sha256(logo.svg.encode("utf-8")).hexdigest()
-    parts = [
-        f"id: {quoted(logo.id)}",
-        f"file: {quoted(logo.file)}",
-        f"title: {quoted(logo.title)}",
-        f"tags: [{', '.join(logo.tags)}]",
-        f"sha256: {quoted(digest)}",
-    ]
+    found: dict = {
+        "id": logo.id,
+        "file": logo.file,
+        "title": logo.title,
+        "tags": logo.tags,
+        "sha256": hashlib.sha256(logo.svg.encode("utf-8")).hexdigest(),
+    }
     if logo.license:
-        parts.append(f"license: {quoted(logo.license)}")
-    parts.append(f"source: {quoted(logo.source)}")
+        found["license"] = logo.license
+    found["source"] = logo.source
     if logo.license and logo.license.startswith("CC-BY"):
-        parts.append(f"attribution: {quoted(attribution(logo))}")
-    parts += ["trademark: true", f"color: {quoted(logo.color)}"]
+        found["attribution"] = attribution(logo)
+    found.update({"trademark": True, "color": logo.color})
     if logo.guidelines:
-        parts.append(f"guidelines: {quoted(logo.guidelines)}")
-    return "  - {" + ", ".join(parts) + "}"
+        found["guidelines"] = logo.guidelines
+    return found
 
 
 def attribution(logo: Logo) -> str:
@@ -180,14 +179,15 @@ def attribution(logo: Logo) -> str:
 
 
 def manifest_text(logos: list[Logo], version: str) -> str:
-    """The manifest of the set."""
-    head = (
-        f"# The logos of {len(logos)} products, written by tools/import_logos.py from Simple\n"
-        f"# Icons {version}. Each is a trademark of its owner, outside the project's licenses:\n"
-        "# read LICENSE before using one (decision record 44).\n"
-        f"set: {SET}\nversion: {VERSION}\nlicense: {check_content.TRADEMARK_LICENSE}\nassets:\n"
-    )
-    return head + "\n".join(entry_line(logo) for logo in logos) + "\n"
+    """The manifest of the set, ``manifest.xml``, one line a logo."""
+    comment = [
+        f"The logos of {len(logos)} products, written by tools/import_logos.py from Simple",
+        f"Icons {version}. Each is a trademark of its owner, outside the project's licenses:",
+        "read LICENSE before using one (decision record 44).",
+    ]
+    manifest = {"set": SET, "version": VERSION, "license": check_content.TRADEMARK_LICENSE,
+                "assets": [entry(logo) for logo in logos]}
+    return asset_manifest.write_xml(manifest, comment)
 
 
 def licenses_of(logos: list[Logo]) -> dict[str, list[Logo]]:
@@ -304,7 +304,7 @@ def import_logos(package: Path, version: str, root: Path, catalog: Path | None) 
         folder.mkdir()
         for logo in logos:
             (folder / logo.file).write_text(logo.svg, encoding="utf-8")
-        (folder / "manifest.yaml").write_text(manifest_text(logos, version), encoding="utf-8")
+        (folder / asset_manifest.XML_FILE).write_text(manifest_text(logos, version), encoding="utf-8")
         (folder / "README.md").write_text(readme_text(logos, version), encoding="utf-8")
         (folder / "LICENSE").write_text(license_text(logos, version), encoding="utf-8")
         problems = check_content.check_set(folder, check_content.allowed_licenses(ROOT / "deny.toml"))

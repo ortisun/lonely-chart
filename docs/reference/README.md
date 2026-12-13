@@ -19,7 +19,8 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The player](player.md) | Every address, control, key and message of the player, the offline file, and every public function of its three packages |
 | [The animation engine](engine.md) | Every object, animation, rate function, paint and error of the animation engine, and its ports |
 | [The libraries](libraries.md) | Every official library a document can import, its version, and each component with its states and transitions |
-| [The asset sets](assets.md) | The keys of a manifest, what an SVG of a set may hold, every problem of the content check, the importers, and each asset of the sets but the icons and the badges |
+| [The asset sets](assets.md) | The manifest of each set, what an SVG of a set may hold, every problem of the content check, the importers, and each asset of the sets but the icons and the badges |
+| [The manifest of an asset set](asset-manifest.md) | Every element and attribute of `manifest.xml`, the form of each value, its XSD, and what the XSD cannot check |
 | [The icon catalog](icon-catalog.md) | Each of the 1,430 technology icons of `lonely-chart/icons`, with its title and tags |
 | [The badge catalog](badge-catalog.md) | Each of the 3,537 badges of `lonely-chart/badges`, with its name and color |
 | [The logo catalog](logo-catalog.md) | Each of the 3,477 logos of `lonely-chart/logos`, trademarks of their owners outside the project's licenses, and the 75 under restrictive terms |
