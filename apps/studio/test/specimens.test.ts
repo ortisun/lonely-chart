@@ -151,6 +151,12 @@ describe("the states of the shell in the showroom", () => {
     expect(said("A moment of the scene")).toContain("The canvas shows the moment after Reveal Transport, at 2.1 seconds.");
     expect(said("A moment of the scene")).toMatch(/aria-selected="true"[^>]*data-moment="stories\/main\/scenes\/seven-layers\/actions\/#5"/);
     expect(states.find((state) => state.name === "A moment of the scene")?.timeMs).toBe(2100);
+    // Under the list stand the fields of the action chosen, as the XML of the document writes
+    // them: its target, its duration and its easing; a box shows its place as two numbers.
+    expect(said("A moment of the scene")).toMatch(/aria-label="Reveal Transport".*value="transport".*value="400ms".*Easing/);
+    expect(said("A moment of the scene").indexOf('aria-label="Reveal Transport"')).toBeGreaterThan(said("A moment of the scene").indexOf('aria-label="The actions of this scene"'));
+    expect(said("A selection")).toMatch(/Position.*value="760".*value="490"/);
+    expect(said("A selection")).toContain("A color of the theme, such as accent, or a hexadecimal color, such as #1f6feb.");
     expect(states.find((state) => state.name === "On the canvas")?.timeMs).toBeNull();
     // "Moved by its move" stands in Down the sender after the first move of the message, which
     // its drag changed: the text has the new `to`, selected, and the appearance keeps its `at`.

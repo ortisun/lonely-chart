@@ -3,7 +3,7 @@
 // other keys. A field keeps what is typed until Enter or the focus leaving it commits it, and
 // Escape puts back the value; a refused edit shows its reason under the field. With nothing
 // selected, "In this scene" lists the actions of the scene, and choosing one shows the moment
-// after it on the canvas (design 10, decision 21).
+// after it on the canvas (design 10, decision 21) and the action's own fields under the list.
 import type { Described } from "@lonely-chart/contracts";
 import { Button, ChoiceField, Field } from "@lonely-chart/design-system";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -277,30 +277,34 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
     const fields = section.described ? fieldsOf(section.described, section.inherited).advanced : [];
     return fields.length > 0 ? [{ section, fields }] : [];
   });
+  const part = (section: InspectorSection) => {
+    const fields = section.described ? fieldsOf(section.described, section.inherited).basic : [];
+    return (
+      <section key={section.part.path} className="studio-inspector-part" aria-label={section.part.heading}>
+        <h3 className="studio-inspector-heading">{section.part.heading}</h3>
+        {section.described && !section.described.description ? <p className="studio-muted">This part is not in the document as it is now.</p> : null}
+        {section.shortcuts.map((shortcut) => (
+          <div key={shortcut.label} className="studio-inspector-shortcut">
+            <p>{shortcut.note}</p>
+            <Button variant="secondary" onPress={shortcut.run}>
+              {shortcut.label}
+            </Button>
+          </div>
+        ))}
+        <Fields part={section.part} fields={fields} onCommit={onCommit} onShowInCode={onShowInCode} />
+      </section>
+    );
+  };
+  // The action chosen in "In this scene" shows its fields under the list, so that choosing a
+  // row never moves the rows below it.
+  const action = sections.filter((section) => section.part.scope === "action");
   return (
     <div className="studio-inspector-body">
       <header className="studio-inspector-head">
         <h2 className="studio-inspector-title">{inspected.title}</h2>
         <p className="studio-muted">{inspected.subtitle}</p>
       </header>
-      {sections.map((section) => {
-        const fields = section.described ? fieldsOf(section.described, section.inherited).basic : [];
-        return (
-          <section key={section.part.path} className="studio-inspector-part" aria-label={section.part.heading}>
-            <h3 className="studio-inspector-heading">{section.part.heading}</h3>
-            {section.described && !section.described.description ? <p className="studio-muted">This part is not in the document as it is now.</p> : null}
-            {section.shortcuts.map((shortcut) => (
-              <div key={shortcut.label} className="studio-inspector-shortcut">
-                <p>{shortcut.note}</p>
-                <Button variant="secondary" onPress={shortcut.run}>
-                  {shortcut.label}
-                </Button>
-              </div>
-            ))}
-            <Fields part={section.part} fields={fields} onCommit={onCommit} onShowInCode={onShowInCode} />
-          </section>
-        );
-      })}
+      {sections.filter((section) => section.part.scope !== "action").map(part)}
       {moments ? (
         <InScene {...moments} adding={adding ?? null} />
       ) : adding ? (
@@ -309,6 +313,7 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
           <Adding {...adding} />
         </section>
       ) : null}
+      {action.map(part)}
       {advanced.length > 0 ? (
         <details className="studio-inspector-advanced" open={advancedOpen}>
           <summary>Advanced</summary>

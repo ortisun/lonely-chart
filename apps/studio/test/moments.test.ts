@@ -31,7 +31,7 @@ describe("the moments of a scene", () => {
       "Reveal Data link",
       "Reveal Physical",
     ]);
-    expect(moments[1]).toEqual({ source: "stories/main/scenes/seven-layers/actions/#2", label: "Reveal Application", startMs: 500, durationMs: 400, endMs: 900 });
+    expect(moments[1]).toEqual({ source: "stories/main/scenes/seven-layers/actions/#2", action: "reveal", label: "Reveal Application", startMs: 500, durationMs: 400, endMs: 900 });
     expect(timingLabel(moments[1] as (typeof moments)[number])).toBe("at 0.5 s · 400 ms");
     expect(spokenMoment(moments[1] ?? null)).toBe("The canvas shows the moment after Reveal Application, at 0.9 seconds.");
     expect(spokenMoment(null)).toBe("The canvas shows the end of the scene.");
