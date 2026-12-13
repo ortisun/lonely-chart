@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use lcl_discover::regenerate::Previous;
+use lcl_discover::sweep::Reason;
 use lcl_discover::{Limits, Options, Refusal, discover, regenerate};
 
 /// The commit the sample was added at, so the document does not change with each commit.
@@ -56,7 +57,7 @@ fn the_sample_gives_the_document_kept_beside_this_test() {
         (found.files, found.entities, found.relations, found.records),
         (11, 15, 18, 35)
     );
-    assert!(found.skipped.is_empty() && found.broken.is_empty());
+    assert!(found.broken.is_empty());
 }
 
 #[test]
@@ -148,15 +149,18 @@ fn the_revision_is_read_from_git_through_packed_references() {
 }
 
 #[test]
-fn links_tools_folders_and_large_files_are_not_read() {
+fn every_file_is_swept_and_each_unread_one_says_why() {
     let folder = repository(
-        "skipped",
+        "swept",
         &[
             ("src/a.ts", "export function a() {}\n"),
             ("node_modules/b/index.ts", "export function b() {}\n"),
             (".hidden/c.ts", "export function c() {}\n"),
             ("types.d.ts", "export declare function d(): void;\n"),
             ("big.ts", &"// x\n".repeat(400)),
+            ("README.md", "# A\n"),
+            ("logo.png", "\u{89}PNG\0\0"),
+            ("package-lock.json", "{}"),
         ],
     );
     #[cfg(unix)]
@@ -166,9 +170,29 @@ fn links_tools_folders_and_large_files_are_not_read() {
         ..Limits::default()
     };
     let found = discover(&folder, &options(), &limits).unwrap();
-    assert_eq!(found.files, 1);
-    assert_eq!(found.skipped.len(), 1);
-    assert_eq!(found.skipped[0].path, "big.ts");
+    assert_eq!(found.files, 2, "hidden folders are swept like any other");
+    let reason = |path: &str| {
+        let file = found
+            .inventory
+            .files
+            .iter()
+            .find(|f| f.path == path)
+            .unwrap();
+        (file.read, file.reason)
+    };
+    assert_eq!(reason("src/a.ts"), (Some("typescript"), None));
+    assert_eq!(reason(".hidden/c.ts"), (Some("typescript"), None));
+    assert_eq!(reason("big.ts"), (None, Some(Reason::TooLarge)));
+    assert_eq!(reason("types.d.ts"), (None, Some(Reason::NoAnalyzer)));
+    assert_eq!(reason("README.md"), (None, Some(Reason::NoAnalyzer)));
+    assert_eq!(reason("logo.png"), (None, Some(Reason::Binary)));
+    assert_eq!(reason("package-lock.json"), (None, Some(Reason::Generated)));
+    #[cfg(unix)]
+    assert_eq!(reason("linked.ts"), (None, Some(Reason::Link)));
+    assert_eq!(found.inventory.source, "disk");
+    assert_eq!(found.inventory.unread_by_folder.len(), 1);
+    assert_eq!(found.inventory.unread_by_folder[0].folder, "node_modules");
+    assert_eq!(found.inventory.unread_by_folder[0].reason, Reason::Ignored);
     assert!(
         !found.document.contains("capturePayment"),
         "a link is never followed"
@@ -176,7 +200,40 @@ fn links_tools_folders_and_large_files_are_not_read() {
 }
 
 #[test]
-fn a_repository_past_a_limit_is_refused() {
+fn the_sample_is_swept_from_the_index_of_git_and_adds_up() {
+    let found = discover(&sample(), &options(), &Limits::default()).unwrap();
+    let inventory = &found.inventory;
+    assert_eq!(inventory.source, "index");
+    // Verification 1 of design 29: what is listed and what is counted add up to the files.
+    let on_disk = count(&sample());
+    let counted: usize = inventory.unread_by_folder.iter().map(|f| f.files).sum();
+    assert_eq!(inventory.files.len() + counted, on_disk);
+    assert_eq!(inventory.coverage.files.total, on_disk);
+    assert_eq!(
+        inventory.coverage.files.read, 12,
+        "11 of TypeScript and openapi.json"
+    );
+    assert!(inventory.files.iter().all(|file| !file.modified));
+    let json = inventory.to_json();
+    assert!(json.contains("\"read\": \"openapi\""));
+}
+
+fn count(folder: &Path) -> usize {
+    std::fs::read_dir(folder)
+        .unwrap()
+        .flatten()
+        .map(|entry| {
+            if entry.file_type().unwrap().is_dir() {
+                count(&entry.path())
+            } else {
+                1
+            }
+        })
+        .sum()
+}
+
+#[test]
+fn a_repository_past_a_budget_is_read_in_part() {
     let files: Vec<(String, &str)> = (0..5)
         .map(|n| (format!("f{n}.ts"), "export function f() {}\n"))
         .collect();
@@ -186,10 +243,68 @@ fn a_repository_past_a_limit_is_refused() {
         files: 3,
         ..Limits::default()
     };
+    let found = discover(&folder, &options(), &limits).unwrap();
+    assert_eq!(found.files, 3);
+    let budget = &found.inventory.unread_by_folder;
+    assert_eq!(budget.len(), 1);
+    assert_eq!((budget[0].folder.as_str(), budget[0].files), (".", 2));
+    assert_eq!(
+        found.inventory.coverage.files,
+        lcl_discover::sweep::Share { read: 3, total: 5 }
+    );
+}
+
+#[test]
+fn a_scope_limits_the_files_read_and_counts_the_others() {
+    let folder = repository(
+        "scoped",
+        &[
+            ("api/a.ts", "export function a() {}\n"),
+            ("web/b.ts", "export function b() {}\n"),
+            ("web/c.ts", "export function c() {}\n"),
+        ],
+    );
+    let options = Options {
+        scope: Some("api".to_owned()),
+        ..options()
+    };
+    let found = discover(&folder, &options, &Limits::default()).unwrap();
+    assert_eq!(found.files, 1);
+    assert_eq!(found.inventory.scope.as_deref(), Some("api"));
+    assert_eq!(found.inventory.unread_by_folder[0].files, 2);
+    let wrong = Options {
+        scope: Some("../api".to_owned()),
+        ..options
+    };
     assert!(matches!(
-        discover(&folder, &options(), &limits),
-        Err(Refusal::Limit(_))
+        discover(&folder, &wrong, &Limits::default()),
+        Err(Refusal::Option(_))
     ));
+}
+
+#[test]
+fn gitattributes_marks_files_vendored() {
+    let folder = repository(
+        "vendored",
+        &[
+            (
+                ".gitattributes",
+                "third_party/** linguist-vendored\n*.gen.ts linguist-generated\n",
+            ),
+            ("third_party/x.ts", "export function x() {}\n"),
+            ("src/api.gen.ts", "export function y() {}\n"),
+            ("src/z.ts", "export function z() {}\n"),
+        ],
+    );
+    let found = discover(&folder, &options(), &Limits::default()).unwrap();
+    assert_eq!(found.files, 1);
+    let vendored = found
+        .inventory
+        .files
+        .iter()
+        .filter(|f| f.reason == Some(Reason::Vendored))
+        .count();
+    assert_eq!(vendored, 2);
 }
 
 #[test]

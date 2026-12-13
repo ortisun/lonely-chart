@@ -52,6 +52,26 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
         return ExitCode::from(UNUSABLE_INPUT);
     }
     println!("{}", summary(&found, "Wrote", &target));
+    write_inventory(&found, &target)
+}
+
+/// The path of the inventory beside a layer: `<repository>.inventory.json` in its folder.
+fn inventory_path(found: &lcl_discover::Discovery, layer: &Path) -> std::path::PathBuf {
+    layer
+        .parent()
+        .unwrap_or_else(|| Path::new(""))
+        .join(format!("{}.inventory.json", found.repository))
+}
+
+/// Write the inventory beside the layer, replacing the one an earlier discovery wrote
+/// (design 29, Contract 1).
+fn write_inventory(found: &lcl_discover::Discovery, layer: &Path) -> ExitCode {
+    let path = inventory_path(found, layer);
+    if let Err(error) = crate::replace_file(&path, found.inventory.to_json().as_bytes()) {
+        eprintln!("error: `{}` cannot be written: {error}.", path.display());
+        return ExitCode::from(UNUSABLE_INPUT);
+    }
+    println!("Wrote the inventory of every file to `{}`.", path.display());
     ExitCode::SUCCESS
 }
 
@@ -119,7 +139,7 @@ pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitC
     if let Some(regeneration) = &found.regeneration {
         tell(regeneration, &documents);
     }
-    ExitCode::SUCCESS
+    write_inventory(&found, target)
 }
 
 /// Tell the author what a regeneration kept, dropped and changed under an override.
@@ -301,10 +321,29 @@ fn summary(found: &lcl_discover::Discovery, verb: &str, target: &Path) -> String
     )
 }
 
-/// The notes of the files skipped or read in part.
+/// The coverage of the sweep, the files changed since Git tracked them, and the files read
+/// in part.
 fn notes(found: &lcl_discover::Discovery) {
-    for skipped in &found.skipped {
-        println!("note: `{}` skipped: {}.", skipped.path, skipped.why);
+    println!("{}.", found.inventory.summary());
+    let modified: Vec<&str> = found
+        .inventory
+        .files
+        .iter()
+        .filter(|file| file.modified)
+        .map(|file| file.path.as_str())
+        .collect();
+    if !modified.is_empty() {
+        println!(
+            "note: {} files differ from what Git tracks, so their lines are cited as they are on disk and may not hold at {}: {}. Commit them and run discovery again.",
+            modified.len(),
+            &found.revision[..7],
+            joined(
+                &modified
+                    .iter()
+                    .map(|path| format!("`{path}`"))
+                    .collect::<Vec<_>>()
+            )
+        );
     }
     for path in &found.broken {
         println!(

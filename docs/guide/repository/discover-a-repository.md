@@ -3,22 +3,34 @@ title: "Discover a repository"
 type: guide
 area: repository
 date: 2026-12-12
-summary: "Run lonely-chart discover on a repository of TypeScript, read the document it writes, play it, and correct what it refuses."
+summary: "Run lonely-chart discover on a repository, read the inventory of every file and the document it writes, play it, and correct what it refuses."
 ---
 
 # Discover a repository
 
-`lonely-chart discover` reads a repository of TypeScript and writes a document of LCL that
-maps its code: each exported function and class becomes a box, and each call between them
+`lonely-chart discover` sweeps every file of a repository, reads the ones it understands,
+TypeScript and an OpenAPI description today, and writes a document of LCL that maps its
+code: each exported function and class becomes a box, and each call between them
 an arrow. Every box and every arrow cites the evidence it rests on: the lines of the source,
-the operation of the interface description, the tests that call it. This page runs
-discovery on the sample payment platform, reads what it writes, plays it, and shows what the
-command refuses and why.
+the operation of the interface description, the tests that call it. Beside the document it writes an inventory of every file, with the analyzer that read it
+or the reason none did. This page runs discovery on the sample payment platform, reads what
+it writes, plays it, and shows what the command refuses and why.
 
 ## What it does
 
-Discovery reads each file of TypeScript with Tree-sitter, and the interface description
-`openapi.json` at the folder's root. It writes:
+Discovery first **sweeps** the repository. In a working tree of Git it takes the files the
+index tracks, which it reads from `.git/index` without running `git`; in a folder outside
+Git, every file under the folder, counting and not entering the folders of tools such as
+`node_modules`. Hidden folders, such as `.github/workflows`, are swept like any other. Each
+file gets a kind from its path and its first 8,000 bytes: source of a language, test,
+interface description, build manifest, infrastructure, configuration, migration, document,
+asset, binary, pointer of Git LFS, generated, or unknown
+([the inventory](../../reference/inventory.md#kinds)).
+
+Then it reads each file of TypeScript with Tree-sitter, and the interface description
+`openapi.json` at the folder's root. Every other file stays in the inventory with the reason
+it was not read, so a reader of the story knows what the story does not cover
+([design 29](../../architecture/designs/29-presentations-of-the-flows.md#decision-1-a-sweep-of-the-revision-before-any-analyzer)). It writes:
 
 *   **An entity for each exported function and class** outside the tests, named after it,
     such as `capture-payment` for `capturePayment`.
@@ -38,17 +50,20 @@ person or test has checked a claim yet ([decision record 32](../../architecture/
 
 ```mermaid
 flowchart LR
-    repo["repository<br/>.ts files, openapi.json"] --> reader["read with Tree-sitter<br/>names, lines, calls, tests"]
+    repo["repository<br/>every file Git tracks"] --> sweep["sweep<br/>a kind for each file"]
+    sweep --> inventory["&lt;repository&gt;.inventory.json<br/>read, or why not"]
+    sweep --> reader["read with Tree-sitter<br/>names, lines, calls, tests"]
     git[".git/HEAD"] --> revision["the revision"]
     reader --> model["entities, relations,<br/>records of evidence"]
     revision --> model
     model --> scan{"a secret<br/>in any text?"}
     scan -- "yes" --> refused["refused,<br/>nothing written"]
     scan -- "no" --> check["formatted and compiled:<br/>no problem allowed"]
-    check --> file["&lt;repository&gt;.lcl"]
+    check --> file["&lt;repository&gt;.lcl.xml"]
 ```
 
-Each box is a step of discovery; the diamond is the scan that can stop it.
+Each box is a step of discovery or a file it writes; the diamond is the scan that can stop
+it.
 
 ## Discover the sample
 
@@ -61,10 +76,14 @@ lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
 ```
 
 ```text
-Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 12 of 15 files and 620 of 620 lines of source; not read: 3 with no analyzer.
+Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote the inventory of every file to `payment-platform.inventory.json`.
 ```
 
-The status is 0. Without `--revision`, discovery reads the commit from the files of Git,
+The status is 0. The first line is the coverage: the 11 files of TypeScript and
+`openapi.json` were read; `README.md`, `package.json` and `tsconfig.json` have no analyzer
+yet. Without `--revision`, discovery reads the commit from the files of Git,
 `.git/HEAD` and the references, without running `git`: a repository's own settings can make
 `git` run a command. The folder may be inside a repository, as here; the document then gives
 the repository a `root`, the folder its paths start from.
@@ -75,12 +94,39 @@ helper of the test file that calls `fetch`, not an exported function.
 The file is checked like any other document:
 
 ```bash
-lonely-chart validate payment-platform.lcl
+lonely-chart validate payment-platform.lcl.xml
 ```
 
 ```text
 Checked 1 file: no problems.
 ```
+
+## Read the inventory
+
+`payment-platform.inventory.json` lists every file of the sample with its kind and what
+happened to it. Its first entries:
+
+```json
+[
+  { "path": "README.md", "kind": "document", "read": null, "reason": "no-analyzer" },
+  { "path": "openapi.json", "kind": "interface", "read": "openapi" },
+  { "path": "package.json", "kind": "manifest", "read": null, "reason": "no-analyzer" }
+]
+```
+
+`"source": "index"` says the files are those the index of Git tracks. The coverage counts
+what was read, by kind and by language:
+
+```json
+"files": { "read": 12, "total": 15 },
+"source_lines": { "read": 620, "total": 620 },
+"languages": [ { "language": "typescript", "files": { "read": 11, "total": 11 }, "lines": { "read": 620, "total": 620 } } ]
+```
+
+A file whose content on disk differs from what Git tracks carries `"modified": true`, and
+discovery prints a note naming it: its lines are cited as they are on disk, and may not hold
+at the revision. [The inventory](../../reference/inventory.md) gives every key and every
+reason.
 
 ## Read what it wrote
 
@@ -155,7 +201,8 @@ no function of that name.
 | `` error: No revision: the folder is in no Git repository whose `HEAD` names a commit. ... `` | The folder is in no Git repository, or `HEAD` names nothing | Give `--revision <full hash>` |
 | `` error: `--revision` takes the full hash of a commit, and `main` is not the full hash of a commit. `` | A branch or a short hash | Give the 40 characters `git rev-parse HEAD` prints |
 | `` error: `payment-platform.lcl` exists, and discovery never overwrites a file. ... `` | The file was written before | Remove it, give another with `--out`, or replace a generated layer with `--regenerate` |
-| `` error: The folder holds more than 5000 files of TypeScript, the most discovery reads. ... `` | A limit | Give a smaller folder of the repository |
+| `` error: Discovery found no exported function or class and no operation to write. Read 0 of 100001 files ... `` | No file an analyzer reads gave an entity: a repository with no TypeScript, or the code past the budget | Give the folder that holds the code with `--scope`, and read the inventory for the files with no analyzer |
+| `` error: `<file>` took longer than 2 seconds to parse, the most discovery allows. ... `` | One file is pathological for the parser | Give a folder without it with `--scope` |
 
 A secret stops the command. Here a test of a small repository holds a token in its name:
 
@@ -166,31 +213,42 @@ error: `test/pay.test.ts:2` holds text that looks like a GitHub token, and a doc
 The status is 1, and the message never repeats the secret. The refusals of input, such as a
 missing revision or a file that exists, go to the standard error with the status 2.
 
-A file is also skipped, with a note and no refusal, when it is larger than 1 MiB, is not
-UTF-8, has a path that cannot be written plainly, or takes longer than 2 seconds to parse. A
-file the parser cannot read in full is kept with what it could read, with a note.
+A file is not read, and the inventory says why, when it is larger than 1 MiB, is not UTF-8,
+is a link or a submodule, has a path that cannot be written plainly, or is marked
+`linguist-vendored` or `linguist-generated` by `.gitattributes`. Past 100,000 files, 64 MiB
+read or 32 folders deep, the files left are counted by folder with the reason `budget`, and
+discovery goes on with what it read: a large repository is read in part, never refused. The
+one limit that refuses is the time of a parse, so that whether a file is read never depends
+on the speed of the machine. A file the parser cannot read in full is kept with what it could
+read, with a note.
 
 ## What it writes
 
-One file, `<repository>.lcl` in the current folder, or the file `--out` names, whose folder
-it makes when missing. It never writes over a file, and it writes nothing into the
-repository. To correct the story without editing this file, write it as a generated layer,
+The document, `<repository>.lcl.xml` in the current folder or the file `--out` names, whose
+folder it makes when missing, and the inventory, `<repository>.inventory.json`, beside it. It
+never writes the document over a file; the inventory replaces the one an earlier discovery
+wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
 `--out generated/<repository>.lcl.xml`, beside a document of your own that reads it
 ([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
 
 ## Limits
 
-*   **TypeScript and one interface description.** Files ending in `.ts`, `.mts` and `.cts`,
-    not `.d.ts`, `.tsx` or JavaScript, and `openapi.json` at the folder's root, in JSON.
+*   **TypeScript and one interface description are read.** Files ending in `.ts`, `.mts`
+    and `.cts`, not `.d.ts`, `.tsx` or JavaScript, and `openapi.json` at the folder's root,
+    in JSON. Every other file is swept and listed in the inventory, not read.
 *   **Direct calls by name only.** A call through an object, a callback, or an import that
     is not a relative path (`paths` of `tsconfig.json`, a package) is not followed.
 *   **Tests are named only when their names are literal.** `test(\`with ${x}\`)` is left
     out. `describe` and `suite` give the groups, `test` and `it` the tests.
 *   **Nothing is checked by running.** Running the tests, which would make a claim
     `test-backed`, is the work of `explore`, not built yet.
-*   **Uncommitted changes are not seen.** The revision is the commit of `HEAD`; a file
-    changed since is read as it is on disk. Commit before discovering.
+*   **Uncommitted changes are named, not hidden.** The revision is the commit of `HEAD`; a
+    file changed since Git tracked it is read as it is on disk, marked `modified` in the
+    inventory and named in a note. A change staged in the index and not committed is not
+    seen as a change. Commit before discovering.
+*   **A narrower sweep.** `--scope <folder>` reads one folder of a large repository, and
+    counts the others as outside the scope.
 *   **A second discovery into the same file is refused** unless the file is a generated
     layer and `--regenerate` is given: then identifiers are kept and what the author's
     document names is kept while its code is gone
@@ -210,6 +268,7 @@ repository. To correct the story without editing this file, write it as a genera
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Discovery sweeps every file Git tracks, hidden folders included, writes the inventory beside the document, reads a large repository in part rather than refusing it, and takes `--scope`. |
 | 2026-12-12 | `--regenerate` replaces a generated layer. |
 | 2026-12-12 | `--out` makes its folder, and the file can be a generated layer that an author's document corrects. |
 | 2026-12-12 | The player shows the evidence of a selected box, with a link to its lines when `--url` names a known host. |

@@ -3,7 +3,7 @@ title: "Design 29: Presentations of the flows of a repository"
 type: design
 area: architecture
 number: 29
-status: drafted
+status: partly-built
 date: 2026-12-13
 summary: "The specification of the structure of plugins and skills with which lonely-chart sweeps a whole repository, finds its flows, and defines the drawings and the slides of a presentation of them."
 ---
@@ -12,11 +12,15 @@ summary: "The specification of the structure of plugins and skills with which lo
 
 *   **Status:** Drafted on 2026-12-13, reviewed the same day by an expert in program analysis
     and the security of tools for agents and by one in teaching software through diagrams,
-    and rewritten with their recommendations (the brief says which). Nothing of it is built.
-*   **What works:** nothing yet. Today `lonely-chart discover` reads TypeScript and an
-    OpenAPI description and writes one canvas of every entity, revealed in order
-    ([design 26](26-from-a-repository-to-a-story.md)); this design replaces that story with
-    a presentation of the flows, and keeps everything else discovery writes.
+    and rewritten with their recommendations (the brief says which). Build step 2 is built on
+    2026-12-13; the other steps are not.
+*   **What works:** `lonely-chart discover` sweeps every file the index of Git tracks, gives
+    each a kind and writes `<repository>.inventory.json` with the analyzer that read it or
+    the reason none did, and the coverage; past a budget it reads in part, and `--scope`
+    limits it ([the inventory](../../reference/inventory.md)). It still reads only TypeScript
+    and an OpenAPI description, and writes one canvas of every entity, revealed in order
+    ([design 26](26-from-a-repository-to-a-story.md)); the later steps replace that story
+    with a presentation of the flows.
 *   **Owner's request:** [the brief](../../project/briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md),
     "Quero definir uma estrutura de skills e plugins para que através da estrutura do
     projeto, essa ferramenta seja capaz de definir os desenhos", "Definir os desenhos e
@@ -523,4 +527,19 @@ from a comment; nothing is kept without the person's acceptance.
 
 ## 7. What the build changed
 
-Written after the build.
+*   **Build step 2, the sweep.** The files of the revision are read from the index of Git,
+    `.git/index` of version 2, 3 or 4, not from the objects of the commit: the index is a
+    plain list with the hash of each file, while the objects need the reading of packs and
+    their deltas, a reader of zlib and its own limits. The two differ only by a change staged
+    and not committed. The hash of each file read is compared with the index's, by a SHA-1
+    of a few lines in `git.rs`, so a file changed on disk is marked `modified` and named in a
+    note rather than cited silently; an index of SHA-256 or a sparse index sends the sweep to
+    the disk, and so does a folder Git ignores, such as a copy under `target`, whose index
+    tracks nothing under it. Three reasons were added to Decision 1's list: `ignored`, for the folders of
+    tools a sweep of the disk does not enter, `unreadable`, and `pointer`; and `secret` was
+    left out, since the sweep lists paths, which pass the scan for secrets as `path`, and an
+    analyzer that reads a file never writes its literals. The budget of files rose from 5,000
+    files of TypeScript to 100,000 files of any kind, and a repository in which no analyzer
+    found anything to write is refused with its coverage, rather than given an empty
+    document the compiler refuses. The sweep of 100,001 files took 3.4 to 4.1 seconds
+    ([the note](../../verification/2026-12-13-the-sweep-of-a-large-repository.md)).

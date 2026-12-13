@@ -1,0 +1,381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Inventory",
+  "description": "Every file of a repository at a revision and what happened to it (design 29, Contract 1).",
+  "type": "object",
+  "properties": {
+    "coverage": {
+      "description": "The shares read.",
+      "$ref": "#/$defs/Coverage"
+    },
+    "files": {
+      "description": "Each file listed, by path.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    },
+    "repository": {
+      "description": "The identifier of the repository.",
+      "type": "string"
+    },
+    "revision": {
+      "description": "The commit the files are at.",
+      "type": "string"
+    },
+    "scope": {
+      "description": "The folder `--scope` limits the sweep to, or `null`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "description": "Where the files came from: `index`, the files the index of Git tracks, or `disk`.",
+      "type": "string"
+    },
+    "unread_by_folder": {
+      "description": "The files not listed, by folder.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Folder"
+      }
+    },
+    "version": {
+      "description": "The version of this form, [`VERSION`].",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "repository",
+    "revision",
+    "source",
+    "files",
+    "unread_by_folder",
+    "coverage"
+  ],
+  "$defs": {
+    "Coverage": {
+      "description": "How much of the repository an analyzer read.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "The files, listed and counted by folder.",
+          "$ref": "#/$defs/Share"
+        },
+        "kinds": {
+          "description": "By kind, in the order of [`Kind`].",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KindShare"
+          }
+        },
+        "languages": {
+          "description": "By language, by name.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Language"
+          }
+        },
+        "source_lines": {
+          "description": "The lines of source and tests.",
+          "$ref": "#/$defs/Share"
+        }
+      },
+      "required": [
+        "files",
+        "source_lines",
+        "kinds",
+        "languages"
+      ]
+    },
+    "File": {
+      "description": "One file of the inventory.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "Its kind.",
+          "$ref": "#/$defs/Kind"
+        },
+        "language": {
+          "description": "Its language, for source and tests.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lines": {
+          "description": "Its lines, for source and tests whose text was read.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "modified": {
+          "description": "Whether its content on disk differs from the content Git tracks, so its lines are cited\nas they are on disk and may not hold at the revision.",
+          "type": "boolean"
+        },
+        "path": {
+          "description": "The path from the repository's folder, with `/`.",
+          "type": "string"
+        },
+        "read": {
+          "description": "The analyzer that read it, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why no analyzer read it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "modified"
+      ]
+    },
+    "Folder": {
+      "description": "Files not listed one by one: those of one folder, not read for one reason.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "How many files it holds that were not listed.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "folder": {
+          "description": "The folder, from the repository's folder.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why.",
+          "$ref": "#/$defs/Reason"
+        }
+      },
+      "required": [
+        "folder",
+        "files",
+        "reason"
+      ]
+    },
+    "Kind": {
+      "description": "What a file is, from its path and its first bytes.",
+      "oneOf": [
+        {
+          "description": "Code of a language.",
+          "type": "string",
+          "const": "source"
+        },
+        {
+          "description": "Code of a language that tests the rest.",
+          "type": "string",
+          "const": "test"
+        },
+        {
+          "description": "A description of an interface: `OpenAPI`, `AsyncAPI`, `GraphQL`, Protocol Buffers.",
+          "type": "string",
+          "const": "interface"
+        },
+        {
+          "description": "A manifest of a build: `package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`.",
+          "type": "string",
+          "const": "manifest"
+        },
+        {
+          "description": "How the project is built, shipped or run: containers, Kubernetes, Terraform, workflows.",
+          "type": "string",
+          "const": "infrastructure"
+        },
+        {
+          "description": "Settings read by a tool or by the code.",
+          "type": "string",
+          "const": "configuration"
+        },
+        {
+          "description": "A change of the schema of a database.",
+          "type": "string",
+          "const": "migration"
+        },
+        {
+          "description": "Words for people: Markdown, reStructuredText, plain text.",
+          "type": "string",
+          "const": "document"
+        },
+        {
+          "description": "A picture, a font, a sound or another file a person sees or hears.",
+          "type": "string",
+          "const": "asset"
+        },
+        {
+          "description": "Bytes that are not text.",
+          "type": "string",
+          "const": "binary"
+        },
+        {
+          "description": "A pointer of Git LFS: the content is stored elsewhere.",
+          "type": "string",
+          "const": "pointer"
+        },
+        {
+          "description": "Text a tool wrote: a lockfile, a minified file.",
+          "type": "string",
+          "const": "generated"
+        },
+        {
+          "description": "None of the others.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
+    "KindShare": {
+      "description": "The coverage of one kind.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "Its files.",
+          "$ref": "#/$defs/Share"
+        },
+        "kind": {
+          "description": "The kind.",
+          "$ref": "#/$defs/Kind"
+        }
+      },
+      "required": [
+        "kind",
+        "files"
+      ]
+    },
+    "Language": {
+      "description": "The coverage of one language.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "Its files.",
+          "$ref": "#/$defs/Share"
+        },
+        "language": {
+          "description": "The language.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "Its lines of source and tests.",
+          "$ref": "#/$defs/Share"
+        }
+      },
+      "required": [
+        "language",
+        "files",
+        "lines"
+      ]
+    },
+    "Reason": {
+      "description": "Why no analyzer read a file.",
+      "oneOf": [
+        {
+          "description": "The file is not text.",
+          "type": "string",
+          "const": "binary"
+        },
+        {
+          "description": "No analyzer of discovery reads its kind or its language.",
+          "type": "string",
+          "const": "no-analyzer"
+        },
+        {
+          "description": "It is larger than one file may be.",
+          "type": "string",
+          "const": "too-large"
+        },
+        {
+          "description": "A budget of the sweep was spent before it.",
+          "type": "string",
+          "const": "budget"
+        },
+        {
+          "description": "It is a symbolic link, never followed.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "It is a submodule: another repository.",
+          "type": "string",
+          "const": "submodule"
+        },
+        {
+          "description": "A tool wrote it.",
+          "type": "string",
+          "const": "generated"
+        },
+        {
+          "description": "`.gitattributes` marks it `linguist-vendored` or `linguist-generated`.",
+          "type": "string",
+          "const": "vendored"
+        },
+        {
+          "description": "It is outside the folder `--scope` names.",
+          "type": "string",
+          "const": "outside-scope"
+        },
+        {
+          "description": "Its path cannot be written plainly, or looks like a secret.",
+          "type": "string",
+          "const": "path"
+        },
+        {
+          "description": "It cannot be read, or its text is not UTF-8.",
+          "type": "string",
+          "const": "unreadable"
+        },
+        {
+          "description": "It is in a folder of tools, which a sweep from the disk does not enter.",
+          "type": "string",
+          "const": "ignored"
+        },
+        {
+          "description": "It is a pointer of Git LFS, whose content is not in the repository.",
+          "type": "string",
+          "const": "pointer"
+        }
+      ]
+    },
+    "Share": {
+      "description": "A count of what was read out of all there was.",
+      "type": "object",
+      "properties": {
+        "read": {
+          "description": "What an analyzer read.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "total": {
+          "description": "All there was.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "read",
+        "total"
+      ]
+    }
+  }
+}

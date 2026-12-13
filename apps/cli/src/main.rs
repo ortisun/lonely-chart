@@ -101,6 +101,10 @@ enum Command {
     /// `--out` that ends in `.lcl` gives it in YAML. With `--regenerate`, the layer
     /// `--out` names is replaced: identifiers are kept for what they point at, and what the
     /// author's documents beside its folder `generated` name is kept while its code is gone.
+    ///
+    /// Every file of the repository is swept first, the files Git tracks in a working tree,
+    /// and given a kind; `<repository>.inventory.json`, written beside the document, lists
+    /// each with the analyzer that read it or the reason none did, and the coverage.
     Discover {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
@@ -120,6 +124,10 @@ enum Command {
         /// author's documents name.
         #[arg(long)]
         regenerate: bool,
+        /// A folder of the repository, from its top with `/`, that limits the files read;
+        /// the others are counted in the inventory as outside the scope.
+        #[arg(long)]
+        scope: Option<String>,
     },
     /// Run a repository's own tests inside the sandbox of the operating system, and mark
     /// `test-backed` each record of the generated layer whose test passed.
@@ -231,8 +239,14 @@ fn main() -> ExitCode {
             revision,
             url,
             regenerate,
+            scope,
         } => {
-            let options = lcl_discover::Options { id, revision, url };
+            let options = lcl_discover::Options {
+                id,
+                revision,
+                url,
+                scope,
+            };
             if regenerate {
                 discover::regenerate(&folder, out.as_deref(), &options)
             } else {
