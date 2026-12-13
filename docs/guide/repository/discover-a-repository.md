@@ -289,7 +289,8 @@ inventory and the facts replace the ones an earlier discovery wrote. It writes n
 *   **The document draws direct calls by name only.** A call through an object, a
     callback, or an import that is not a relative path (`paths` of `tsconfig.json`, a
     package) is not drawn. The facts follow a call through an object whose type the code
-    writes or makes with `new`; the others are `unresolved` there.
+    writes, makes with `new`, or returns from a function, and through the fields of a class
+    or an interface; the others are `unresolved` there.
 *   **Tests are named only when their names are literal.** `test(\`with ${x}\`)` is left
     out. `describe` and `suite` give the groups, `test` and `it` the tests.
 *   **Nothing is checked by running.** Running the tests, which would make a claim
@@ -319,6 +320,7 @@ inventory and the facts replace the ones an earlier discovery wrote. It writes n
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The facts follow a call through a value a function returns and through the fields of a class or an interface. |
 | 2026-12-13 | The analyzers read the manifests and the documents too, and `--facts` writes the call sites, entry points, dispatches, guards, transitions and tests they read. |
 | 2026-12-13 | Discovery sweeps every file Git tracks, hidden folders included, writes the inventory beside the document, reads a large repository in part rather than refusing it, and takes `--scope`. |
 | 2026-12-12 | `--regenerate` replaces a generated layer. |

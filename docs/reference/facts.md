@@ -245,8 +245,14 @@ Each file is read by the first analyzer that claims it, and the inventory names 
 The analyzer of TypeScript reads each file in two phases. `read` walks its tree with an
 explicit stack, never by recursion, so a file nested deeply cannot overflow the stack.
 `link` resolves each name through the file's own declarations and its relative imports, and
-a member through the type of its receiver: a parameter or a variable with a written type, a
-value made with `new`, or a field of the class made with `new`. A name of a package gives a
+a member through the type of its receiver. A name is typed by its annotation, by the class
+`new` makes it with, or by the type the function it is the result of returns
+(`const app = createApp(library)` is a `Router`); `this` by its class; and each part of a
+chain by the type of its field in the class or the interface that declares it
+(`request.query` is a `URLSearchParams`, `this.#books` a `Map`). A type is found in the file
+that names it or through a relative import; a method of a class of the repository is the
+target, and a method of a class of a package or of the language, such as `Map.get`, a
+`library` target. A method of an interface, or one a class inherits, stays `unresolved`. A name of a package gives a
 `library` target, as does a global of the language such as `JSON` or `fetch`. A method of a
 value of unknown type is `library` when no class of the repository has a method of that
 name, and `unresolved` otherwise.
@@ -282,4 +288,5 @@ routes a framework registers, manifests and a document on a small repository.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A receiver is typed by the function that returns it and by the fields of a class or an interface, and a route registered on a router of the repository is an entry point. |
 | 2026-12-13 | First written, with the analyzers of design 29, Build step 3. |
