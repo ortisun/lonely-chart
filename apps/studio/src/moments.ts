@@ -9,6 +9,8 @@ import type { Plan, Step } from "@lonely-chart/contracts";
 export interface Moment {
   /** The path of the action in the document, as a transaction names it. */
   readonly source: string;
+  /** The name of the action, such as `move`: under it, `describe` gives the action's keys. */
+  readonly action: string;
   /** What the action does, in words: "Reveal Application". */
   readonly label: string;
   readonly startMs: number;
@@ -73,13 +75,13 @@ export function actionLabel(plan: Plan, step: Step): string {
  * without text has no source and is left out.
  *
  * @example
- * momentsOf(plan, { story: "main", scene: "seven-layers" })[1]; // { source: "stories/main/scenes/seven-layers/actions/#2", label: "Reveal Application", startMs: 500, durationMs: 400, endMs: 900 }
+ * momentsOf(plan, { story: "main", scene: "seven-layers" })[1]; // { source: "stories/main/scenes/seven-layers/actions/#2", action: "reveal", label: "Reveal Application", startMs: 500, durationMs: 400, endMs: 900 }
  */
 export function momentsOf(plan: Plan, place: { readonly story: string; readonly scene: string } | null): Moment[] {
   if (!place) return [];
   const scene = plan.stories.find((story) => story.id === place.story)?.scenes.find((each) => each.id === place.scene);
   return (scene?.steps ?? []).flatMap((step) =>
-    step.source ? [{ source: step.source, label: actionLabel(plan, step), startMs: step.startMs, durationMs: step.durationMs, endMs: step.startMs + step.durationMs }] : [],
+    step.source ? [{ source: step.source, action: step.action, label: actionLabel(plan, step), startMs: step.startMs, durationMs: step.durationMs, endMs: step.startMs + step.durationMs }] : [],
   );
 }
 

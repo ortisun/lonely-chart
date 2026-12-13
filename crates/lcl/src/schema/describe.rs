@@ -1,6 +1,7 @@
 //! What a part of a document may hold, for the inspector of the studio and for an agent: the
 //! keys its part of the schema allows, the type of each, which are required, which are basic,
-//! and the value each has now (design 10, contract 1; design 2, decision 4).
+//! and the value each has now, written in the document's own spelling (design 10, contract 1;
+//! design 2, decision 4; design 1, contract 6).
 //!
 //! ```
 //! let tree = lcl::parse("lcl: 1.0\nmodel:\n  entities:\n    - {id: pod, title: Pod}\n");
@@ -8,21 +9,38 @@
 //! assert_eq!(pod.part, "entity");
 //! let title = pod.keys.iter().find(|key| key.name == "title").expect("an entity has a title");
 //! assert_eq!((title.kind, title.basic, title.value.as_deref()), ("text", true, Some("Pod")));
+//!
+//! // In XML a value is the text of its attribute: a point is `760, 490`, not `[760, 490]`.
+//! let xml = lcl::convert::convert(
+//!     "lcl: 1.0\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {id: box, at: [760, 490]}\n",
+//!     lcl::Syntax::Yaml,
+//!     lcl::Syntax::Xml,
+//! )
+//! .expect("it converts");
+//! let found = lcl::schema::describe(&lcl::parse(&xml), "views/v/appearances/box").expect("the box");
+//! let at = found.keys.iter().find(|key| key.name == "at").expect("a box has a place");
+//! assert_eq!(found.spelling, lcl::Syntax::Xml);
+//! assert_eq!((at.value.as_deref(), at.example.as_deref()), (Some("760, 490"), Some("760, 490")));
 //! ```
 
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::definition::{self, ObjectSchema, Type};
-use crate::syntax::{Node, SyntaxTree};
+use super::definition::{self, ActionSchema, ObjectSchema, Type};
+use super::value;
+use crate::syntax::{Node, Syntax, SyntaxTree};
 
 /// What a part of a document may hold: the answer of [`describe`].
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct Description {
-    /// The name of the part, as a message says it: `entity`, `appearance`, `scene`.
+    /// The name of the part, as a message says it: `entity`, `appearance`, `scene`, or the
+    /// name of an action, such as `move`.
     pub part: &'static str,
     /// The path of the part, as it was asked for.
     pub path: String,
+    /// The spelling of the document, in which every `value` and `example` is written, and in
+    /// which a transaction's [`Value::Written`](crate::transaction::Value::Written) is read.
+    pub spelling: Syntax,
     /// Every key the part allows, in the order of the canonical form.
     pub keys: Vec<KeyDescription>,
 }
@@ -40,12 +58,123 @@ pub struct KeyDescription {
     pub choices: Vec<&'static str>,
     /// Whether the part needs it.
     pub required: bool,
-    /// Whether it is one of the few keys that matter first, shown before the others.
+    /// Whether it is one of the few keys that matter first, shown before the others. Every
+    /// key of an action is, since an action has few.
     pub basic: bool,
-    /// Its value as the document writes it, or `null` when the part does not have it. A
-    /// document of XML gives it as a transaction's `source` writes it, on one line of YAML,
-    /// such as `[760, 490]`, so that the value shown is the value an edit sends back.
+    /// Its value as the document writes it, or `null` when the part does not have it. YAML
+    /// gives the text of the value on its line, such as `[760, 490]` or `"#1f6feb"`; XML gives
+    /// the text of its attribute with its references replaced, such as `760, 490`,
+    /// `application message` or `#1f6feb`, or the text of its element for a sentence. A
+    /// transaction's `written` value takes the same text back.
     pub value: Option<String>,
+    /// A value of its type in the document's spelling, for the help of a field: `[760, 490]`
+    /// in YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list
+    /// of parts, which the code changes.
+    pub example: Option<&'static str>,
+}
+
+/// Where a path leads in the schema: to a value of a type, or into an action, whose fields
+/// depend on its name.
+#[derive(Clone, Copy)]
+enum Place {
+    Value(Type),
+    Action(&'static ActionSchema),
+}
+
+/// The end of a walk along a path: the node there, when the document writes it, its place in
+/// the schema, and the name of the field that holds it.
+struct Walk<'t> {
+    node: Option<&'t Node>,
+    place: Place,
+    name: &'static str,
+}
+
+/// Walk a path through the tree and the schema together, by the rule of transactions. A key
+/// the document does not write is reached with no node, so that a transaction can learn the
+/// type of a key it adds.
+fn walk<'t>(tree: &'t SyntaxTree, path: &str) -> Option<Walk<'t>> {
+    let mut at = Walk {
+        node: Some(&tree.root),
+        place: Place::Value(Type::Object(&definition::ROOT)),
+        name: "",
+    };
+    for segment in path.split('/').filter(|segment| !segment.is_empty()) {
+        at = step(&at, segment)?;
+    }
+    Some(at)
+}
+
+fn step<'t>(at: &Walk<'t>, segment: &str) -> Option<Walk<'t>> {
+    match at.place {
+        Place::Value(Type::List(inner)) => {
+            let items = at.node?.items()?;
+            Some(Walk {
+                node: Some(&items[item_index(items, segment)?]),
+                place: Place::Value(*inner),
+                name: at.name,
+            })
+        }
+        // An action is a mapping of one key, its name: `{move: {target: pod, to: [1, 2]}}`.
+        Place::Value(Type::Action) => {
+            let entries = at.node?.entries()?;
+            let [entry] = entries else { return None };
+            let action =
+                definition::action_schema(segment).filter(|_| entry.key.name == segment)?;
+            Some(Walk {
+                node: Some(&entry.value),
+                place: Place::Action(action),
+                name: action.name,
+            })
+        }
+        Place::Value(ty) => {
+            let field = object_schema(ty, at.node)?.field(segment)?;
+            Some(Walk {
+                node: at.node.and_then(|node| node.get(segment)),
+                place: Place::Value(field.ty),
+                name: field.name,
+            })
+        }
+        Place::Action(action) => {
+            let node = at.node?;
+            let short = is_short(node);
+            if let Some(field) = action.object.field(segment) {
+                // The short form, `reveal: pod`, is the value of the field it fills.
+                let node = if short {
+                    (action.short == Some(field.name)).then_some(node)
+                } else {
+                    node.get(segment)
+                };
+                return Some(Walk {
+                    node,
+                    place: Place::Value(field.ty),
+                    name: field.name,
+                });
+            }
+            // `together: [...]` names its actions by their places, `together/#1`.
+            let items = node.items().filter(|_| action.short == Some("actions"))?;
+            Some(Walk {
+                node: Some(&items[item_index(items, segment)?]),
+                place: Place::Value(Type::Action),
+                name: "actions",
+            })
+        }
+    }
+}
+
+/// Whether the value of an action is its short form: a value, not a mapping of fields.
+fn is_short(node: &Node) -> bool {
+    node.entries().is_none() && !node.is_empty()
+}
+
+/// The name and the type of the field a path names, when the schema knows it, whether or not
+/// the document writes it: what a transaction needs to read a value in the document's
+/// spelling.
+pub(crate) fn field_at(tree: &SyntaxTree, path: &str) -> Option<(&'static str, Type)> {
+    let at = walk(tree, path)?;
+    match at.place {
+        Place::Value(ty) => Some((at.name, ty)),
+        Place::Action(_) => None,
+    }
 }
 
 /// What the part at `path` may hold, or `None` when the path names nothing or names a single
@@ -53,57 +182,73 @@ pub struct KeyDescription {
 /// `id`, its `entity`, its `relation` or `#n`.
 ///
 /// A view takes the keys of its `kind`, an appearance with `members` the keys of a group, and
-/// an action or a record of evidence is not described.
+/// an action is described under its name, as `stories/main/scenes/one/actions/#2/move`, with
+/// the keys of that action. A record of evidence is not described.
 #[must_use]
 pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
-    let mut node = &tree.root;
-    let mut ty = Type::Object(&definition::ROOT);
-    for segment in path.split('/').filter(|segment| !segment.is_empty()) {
-        if let Type::List(inner) = ty {
-            let items = node.items()?;
-            node = &items[item_index(items, segment)?];
-            ty = *inner;
-        } else {
-            let schema = object_schema(ty, node)?;
-            let field = schema.field(segment)?;
-            node = node.get(segment)?;
-            ty = field.ty;
-        }
+    let at = walk(tree, path)?;
+    let node = at.node?;
+    let spelling = tree.syntax;
+    let key = |field: &definition::Field, value: Option<&Node>, basic: bool| KeyDescription {
+        name: field.name,
+        kind: kind_of(field.ty),
+        choices: match field.ty {
+            Type::Choice(words) => words.to_vec(),
+            _ => Vec::new(),
+        },
+        required: field.required,
+        basic,
+        value: value
+            .map(|value| value::written(value, field.name, &field.ty, spelling, &tree.source)),
+        example: value::example(&field.ty, spelling),
+    };
+    if let Place::Action(action) = at.place {
+        let short = is_short(node);
+        let keys = action
+            .object
+            .fields
+            .iter()
+            .map(|field| {
+                let value = if short {
+                    (action.short == Some(field.name)).then_some(node)
+                } else {
+                    node.get(field.name)
+                };
+                key(field, value, true)
+            })
+            .collect();
+        return Some(Description {
+            part: action.name,
+            path: path.to_owned(),
+            spelling,
+            keys,
+        });
     }
-    let schema = object_schema(ty, node)?;
+    let Place::Value(ty) = at.place else {
+        return None;
+    };
+    let schema = object_schema(ty, Some(node))?;
     node.entries()?;
     let group = schema.name == "appearance" && node.get("members").is_some();
     let keys = schema
         .fields
         .iter()
         .filter(|field| !group || definition::GROUP_KEYS.contains(&field.name))
-        .map(|field| KeyDescription {
-            name: field.name,
-            kind: kind_of(field.ty),
-            choices: match field.ty {
-                Type::Choice(words) => words.to_vec(),
-                _ => Vec::new(),
-            },
-            required: field.required,
-            basic: field.basic,
-            value: node.get(field.name).map(|value| match tree.syntax {
-                crate::Syntax::Yaml => value.span.text(&tree.source).trim_end().to_owned(),
-                crate::Syntax::Xml => crate::convert::yaml::inline(value),
-            }),
-        })
+        .map(|field| key(field, node.get(field.name), field.basic))
         .collect();
     Some(Description {
         part: if group { "group" } else { schema.name },
         path: path.to_owned(),
+        spelling,
         keys,
     })
 }
 
 /// The part of the schema a node takes: an object's own, or a view's by its `kind`.
-fn object_schema(ty: Type, node: &Node) -> Option<&'static ObjectSchema> {
+fn object_schema(ty: Type, node: Option<&Node>) -> Option<&'static ObjectSchema> {
     match ty {
         Type::Object(schema) => Some(schema),
-        Type::View => node
+        Type::View => node?
             .get("kind")
             .and_then(Node::scalar)
             .and_then(|kind| definition::view_schema(&kind.value)),
@@ -192,10 +337,7 @@ mod tests {
             .iter()
             .find(|key| key.name == "at")
             .expect("an appearance has at");
-        assert_eq!(
-            (at.kind, at.value.as_deref()),
-            ("point", Some("[760, 490]"))
-        );
+        assert_eq!((at.kind, at.value.as_deref()), ("point", Some("760, 490")));
         let shape = transport
             .keys
             .iter()

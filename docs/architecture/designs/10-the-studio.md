@@ -660,3 +660,18 @@ Each is one branch, with its test or fixture first.
     canvas, clear of the drawer on the left and the zoom at the bottom right, folds to one
     button rather than vanishing, is hidden while the document has an error, and is kept by
     document in the browser, the 50 most recent.
+*   **2026-12-13.** The inspector shows and takes each value in the document's own spelling
+    ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)),
+    the last piece of [decision record 43](../decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)
+    left to the studio. Decided by an agent under the owner's instruction, each a two-way
+    door. Contract 1's `describe` gives a value as the document writes it, the text of the
+    attribute in XML with its references replaced, since that is what the author reads in
+    the code beside it; it adds the spelling and an example of the type in it, from the same
+    function that writes the hints of the schema's diagnostics, so the help and the errors
+    cannot disagree. A new kind of value, `written`, carries back what was typed, read by
+    the type of the field at the path; `source` keeps meaning YAML, so the other edits of
+    the studio did not change. The action chosen in "In this scene" (decision 21) shows its
+    own fields, every key basic since an action has few, below the list so that choosing a
+    row never moves the rows under it: its targets, its point and its duration had no other
+    field. Setting a key of an action written short makes it the full form. A list of names
+    is one field, as XML writes it in one attribute; a list of parts stays in the code.

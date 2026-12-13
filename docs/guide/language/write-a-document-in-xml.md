@@ -292,8 +292,6 @@ document of XML back as `document.lcl.xml`.
 *   The libraries of `libraries/components/`, the asset manifests, the diagram gallery and
     generated layers are still written in YAML; the compiler reads either spelling for them,
     and their move is on [the roadmap](../../project/roadmap.md).
-*   The inspector of the studio shows the value of a field in the short form of YAML, such as
-    `[760, 490]`, for a document of either spelling.
 
 ## Related pages
 
@@ -308,6 +306,7 @@ document of XML back as `document.lcl.xml`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The limit of the inspector is gone: it shows a value as the XML writes it ([Change properties in the inspector](../studio/change-properties-in-the-inspector.md#values-in-xml-and-in-yaml)). |
 | 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The editor's setup as LemMinX 0.40.1 answered it: the address on GitHub answers 404, the association of the files makes a new document checked, and what the server gives ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | First written. |

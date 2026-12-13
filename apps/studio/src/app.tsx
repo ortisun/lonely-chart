@@ -685,8 +685,12 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // latest asked.
   const inspected = useMemo(() => {
     if (!editor) return null;
-    return notDescribable(surface) ?? (plan ? inspectedParts(plan, selected, placeOf(plan, chosen.current)) : null);
-  }, [plan, selected, editor, surface, scene]);
+    if (!plan) return notDescribable(surface);
+    // With nothing selected, the action chosen in "In this scene" shows its fields too.
+    const shown = placeOf(plan, chosen.current);
+    const chosenMoment = momentSource === null ? null : (momentsOf(plan, shown).find((each) => each.source === momentSource) ?? null);
+    return notDescribable(surface) ?? inspectedParts(plan, selected, shown, chosenMoment);
+  }, [plan, selected, editor, surface, scene, momentSource]);
   const [described, setDescribed] = useState<ReadonlyMap<string, Described>>(new Map());
   const asked = useRef(0);
   useEffect(() => {
@@ -716,7 +720,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               .selection.map((path) => path.split("/").map((segment) => (segment === rename.from ? rename.to : segment)).join("/"))
           : undefined;
       const outcome = await run(() => editor.edit(operations, { origin: "inspector", keepValid: true, ...(selectionAfter ? { selectionAfter } : {}) }));
-      const title = inspected && !("message" in inspected) ? inspected.title : field.label;
+      // A field of an action is said with the action's name, the heading of its part.
+      const title = part.scope === "action" ? part.heading : inspected && !("message" in inspected) ? inspected.title : field.label;
       const value = typeof input === "string" ? input.trim() : `${input[0].trim()}, ${input[1].trim()}`;
       if (!outcome.applied) {
         setSpoken(`Not changed: ${outcome.message}`);

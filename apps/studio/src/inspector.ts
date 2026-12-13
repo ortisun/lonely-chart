@@ -1,20 +1,26 @@
 // The inspector (design 2, decision 4; design 10, step 8): the properties of what is selected,
-// or of the scene when nothing is, as the compiler's `describe` gives them. The keys a part
-// marks basic show first, the others under "Advanced". Each field shows the value as the
-// document writes it, and its edit is one transaction that sets the key, removes it when the
-// field is emptied, or renames an identifier everywhere. This module holds no state: it says
-// which parts to describe, how each key is shown, and what an edit writes.
+// or of the scene when nothing is, and of the action chosen in it, as the compiler's
+// `describe` gives them. The keys a part marks basic show first, the others under
+// "Advanced". Each field shows the value as the document writes it, in its own spelling: a
+// point is `760, 490` in XML and `[760, 490]` in YAML. Its edit is one transaction that sets
+// the key with what was typed in that spelling, removes it when the field is emptied, or
+// renames an identifier everywhere. This module holds no state: it says which parts to
+// describe, how each key is shown, and what an edit writes.
 import type { Described, KeyDescription, Operation, Plan } from "@lonely-chart/contracts";
 
+import type { Moment } from "./moments.ts";
 import { titleOf } from "./selection.ts";
+
+/** The spelling of a document, in which the inspector shows and takes every value. */
+export type Spelling = "yaml" | "xml";
 
 /** A part the inspector describes, under its heading. */
 export interface InspectedPart {
   /** The path `describe` takes. */
   readonly path: string;
   readonly heading: string;
-  /** What an edit of it changes: this view only, the thing in every view, or the scene. */
-  readonly scope: "view" | "everywhere" | "scene";
+  /** What an edit of it changes: this view only, the thing in every view, the scene, or the action chosen in the scene. */
+  readonly scope: "view" | "everywhere" | "scene" | "action";
 }
 
 /** What the inspector shows: the parts, under a title, or a sentence when it shows none. */
@@ -38,15 +44,24 @@ export function notDescribable(surface: { readonly kind: string; readonly plan?:
 
 /**
  * The parts to describe for a selection: an appearance and the entity or relation it shows;
- * an entity or a relation alone; the scene on screen when nothing is selected; or a sentence
- * when several things are, since one field cannot hold several values.
+ * an entity or a relation alone; the scene on screen when nothing is selected, and the action
+ * chosen in its "In this scene", under its name; or a sentence when several things are, since
+ * one field cannot hold several values.
  *
  * @example
+ * inspectedParts(plan, [], place, moment);
+ * // { title: "Down the sender", ..., parts: [{ path: "stories/main/scenes/down-the-sender", heading: "This scene", scope: "scene" },
+ * //   { path: "stories/main/scenes/down-the-sender/actions/#3/move", heading: "Move Message to 560, 270", scope: "action" }] }
  * inspectedParts(plan, ["views/stack/appearances/transport"], place);
  * // { title: "4 Transport", subtitle: "A box of the view stack", parts: [{ path: "views/stack/appearances/transport", heading: "In this view", scope: "view" },
  * //   { path: "model/entities/transport", heading: "Transport, in every view", scope: "everywhere" }] }
  */
-export function inspectedParts(plan: Plan, selection: readonly string[], place: { readonly story: string; readonly scene: string } | null): Inspected {
+export function inspectedParts(
+  plan: Plan,
+  selection: readonly string[],
+  place: { readonly story: string; readonly scene: string } | null,
+  moment: Pick<Moment, "source" | "action" | "label"> | null = null,
+): Inspected {
   if (selection.length > 1) return { message: `${selection.length} things are selected. Select one to see its properties.` };
   const [path] = selection;
   if (path === undefined) {
@@ -55,7 +70,11 @@ export function inspectedParts(plan: Plan, selection: readonly string[], place: 
     return {
       title: scene?.title ?? place.scene,
       subtitle: "The scene on the canvas. Select a box to see its properties.",
-      parts: [{ path: `stories/${place.story}/scenes/${place.scene}`, heading: "This scene", scope: "scene" }],
+      parts: [
+        { path: `stories/${place.story}/scenes/${place.scene}`, heading: "This scene", scope: "scene" },
+        // The action is described under its name, whose keys `describe` gives.
+        ...(moment ? [{ path: `${moment.source}/${moment.action}`, heading: moment.label, scope: "action" as const }] : []),
+      ],
     };
   }
   const parts = path.split("/");
@@ -94,7 +113,7 @@ export type FieldKind =
   | "choice"
   /** An identifier: a change renames it everywhere the document names it. */
   | "identifier"
-  /** Any other value, written as LCL. */
+  /** Any other value, written as the document writes it. */
   | "source"
   /** A list or a mapping, changed in the code. */
   | "structure";
@@ -106,6 +125,8 @@ export interface InspectorField {
   readonly kind: FieldKind;
   /** The value to show: the words of a text, the two numbers of a pair, or the text written. */
   readonly value: string;
+  /** The spelling of the document, in which the value is shown and an edit is written. */
+  readonly spelling: Spelling;
   readonly pair?: readonly [string, string];
   /** The labels of the two numbers of a pair. */
   readonly pairLabels?: readonly [string, string];
@@ -136,13 +157,34 @@ const PAIR_LABELS: Readonly<Record<string, readonly [string, string]>> = {
   range: ["Lowest", "Highest"],
 };
 
-const HELP: Readonly<Record<string, string>> = {
-  fill: "A color of the theme, such as accent, or a color in quotes, such as \"#1f6feb\".",
-  stroke: "A color of the theme, such as accent, or a color in quotes, such as \"#1f6feb\".",
-  rotate: "Degrees, such as 15deg.",
-  view: "The identifier of a view.",
-  asset: "A drawing of an imported asset set, as its alias and its identifier, such as shapes.cylinder. Its color is the stroke.",
-};
+/** The help under a field of this key, in the document's spelling, where its type's example is not enough. */
+function helpOf(name: string, spelling: Spelling, example: string | null): string | undefined {
+  const xml = spelling === "xml";
+  switch (name) {
+    case "fill":
+    case "stroke":
+    case "background":
+      return xml ? "A color of the theme, such as accent, or a hexadecimal color, such as #1f6feb." : 'A color of the theme, such as accent, or a color in quotes, such as "#1f6feb".';
+    case "target":
+      return example && example.includes(" ")
+        ? xml
+          ? `What it acts on: one name, or several separated by spaces, such as ${example}.`
+          : `What it acts on: one name, or several in brackets, such as ${example}.`
+        : undefined;
+    case "members":
+      return xml ? `The names of the boxes it frames, separated by spaces, such as ${example ?? "web database"}.` : `The names of the boxes it frames, in brackets, such as ${example ?? "[web, database]"}.`;
+    case "duration":
+      return "A time with its unit, such as 400ms or 1.5s.";
+    case "rotate":
+      return "Degrees, such as 15deg.";
+    case "view":
+      return "The identifier of a view.";
+    case "asset":
+      return "A drawing of an imported asset set, as its alias and its identifier, such as shapes.cylinder. Its color is the stroke.";
+    default:
+      return undefined;
+  }
+}
 
 /** The keys a box drawn by an asset does not take, since its drawing decides them (decision record 35, `LCL-S017`). */
 const NOT_WITH_AN_ASSET: ReadonlySet<string> = new Set(["shape", "fill"]);
@@ -174,21 +216,31 @@ export function wordsOf(written: string): string | null {
   return written;
 }
 
-/** The two numbers of a pair written `[x, y]`, or null when one is not a number. */
-function pairOf(written: string): readonly [string, string] | null {
-  const match = /^\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]$/.exec(written);
+/** The two numbers of a pair, written `[x, y]` in YAML and `x, y` in XML, or null when one is not a number. */
+function pairOf(written: string, spelling: Spelling): readonly [string, string] | null {
+  const number = String.raw`\s*(-?\d+(?:\.\d+)?)\s*`;
+  const pattern = spelling === "xml" ? new RegExp(`^${number},${number}$`) : new RegExp(`^\\[${number},${number}\\]$`);
+  const match = pattern.exec(written);
   return match?.[1] !== undefined && match[2] !== undefined ? [match[1], match[2]] : null;
 }
 
+/** A pair of numbers as the document's spelling writes it. */
+function pairText(first: string, second: string, spelling: Spelling): string {
+  return spelling === "xml" ? `${first}, ${second}` : `[${first}, ${second}]`;
+}
+
 /**
- * How the inspector shows one key that `describe` gave. A value written as an expression, or
- * on several lines, is shown as the text written, to be changed as LCL.
+ * How the inspector shows one key that `describe` gave, in the spelling of its document. A
+ * value written as an expression, or on several lines, is shown as the text written, to be
+ * changed as the document writes it.
  *
  * @example
- * fieldOf({ name: "at", kind: "point", value: "[760, 490]", basic: true, ... }); // { kind: "pair", pair: ["760", "490"], pairLabels: ["X", "Y"], ... }
+ * fieldOf({ name: "at", kind: "point", value: "760, 490", example: "760, 490", ... }, "xml"); // { kind: "pair", pair: ["760", "490"], pairLabels: ["X", "Y"], ... }
+ * fieldOf({ name: "at", kind: "point", value: "[760, 490]", example: "[760, 490]", ... }, "yaml"); // the same pair
  */
-export function fieldOf(key: KeyDescription): InspectorField {
+export function fieldOf(key: KeyDescription, spelling: Spelling = "yaml"): InspectorField {
   const written = key.value ?? "";
+  const help = helpOf(key.name, spelling, key.example);
   const base = {
     key: key.name,
     label: labelOf(key.name),
@@ -196,11 +248,13 @@ export function fieldOf(key: KeyDescription): InspectorField {
     required: key.required,
     basic: key.basic,
     written: key.value !== null,
-    ...(HELP[key.name] ? { help: HELP[key.name] } : {}),
+    spelling,
+    ...(help ? { help } : {}),
   };
   switch (key.kind) {
     case "text": {
-      const words = key.value === null ? "" : wordsOf(written);
+      // XML holds the words themselves; YAML may quote them, or write a block of lines.
+      const words = key.value === null ? "" : spelling === "xml" ? (written.includes("\n") ? null : written) : wordsOf(written);
       return words === null ? { ...base, kind: "source", value: written } : { ...base, kind: "text", value: words };
     }
     case "number":
@@ -209,7 +263,7 @@ export function fieldOf(key: KeyDescription): InspectorField {
     case "point":
     case "size":
     case "range": {
-      const pair = key.value === null ? (["", ""] as const) : pairOf(written);
+      const pair = key.value === null ? (["", ""] as const) : pairOf(written, spelling);
       return pair ? { ...base, kind: "pair", value: written, pair, pairLabels: PAIR_LABELS[key.name] ?? ["First", "Second"] } : { ...base, kind: "source", value: written };
     }
     case "choice":
@@ -219,10 +273,11 @@ export function fieldOf(key: KeyDescription): InspectorField {
     case "identifier":
       return { ...base, kind: "identifier", value: written, help: "A change renames it everywhere the document names it." };
     case "list":
+      // A list of names is one value, `web database` in XML; a list of parts is the code's.
+      return key.example === null ? { ...base, kind: "structure", value: written } : { ...base, kind: "source", value: written };
     case "object":
     case "action":
     case "extensions":
-    case "targets":
       return { ...base, kind: "structure", value: written };
     default:
       return { ...base, kind: "source", value: written };
@@ -263,12 +318,13 @@ export function inheritedOf(plan: Plan, part: string): Readonly<Record<string, s
  */
 export function fieldsOf(described: Described, inherited: Readonly<Record<string, string>> = {}): { readonly basic: readonly InspectorField[]; readonly advanced: readonly InspectorField[] } {
   const keys = described.description?.keys ?? [];
+  const spelling = described.description?.spelling ?? "yaml";
   // A box drawn by an asset shows its asset first among the basic keys, and no shape or fill.
   const drawn = keys.some((key) => key.name === "asset" && key.value !== null);
   const fields = keys
     .filter((key) => !drawn || !NOT_WITH_AN_ASSET.has(key.name))
     .map((key) => {
-      const field = fieldOf(key);
+      const field = fieldOf(key, spelling);
       const placed = drawn && field.key === "asset" ? { ...field, basic: true } : field;
       if (placed.written) return placed;
       return { ...placed, placeholder: inherited[placed.key] ?? "Not set" };
@@ -286,7 +342,8 @@ export type FieldInput = string | readonly [string, string];
  * when the value cannot be written.
  *
  * @example
- * fieldOperations("views/stack/appearances/transport", field, ["700", "490"]); // [{ op: "set", path: ".../at", value: { source: "[700, 490]" } }]
+ * fieldOperations("views/stack/appearances/transport", field, ["700", "490"]); // in XML: [{ op: "set", path: ".../at", value: { written: "700, 490" } }]
+ * // in YAML the same edit writes { written: "[700, 490]" }
  */
 export function fieldOperations(part: string, field: InspectorField, input: FieldInput): readonly Operation[] | { readonly refused: string } {
   const path = `${part}/${field.key}`;
@@ -302,7 +359,7 @@ export function fieldOperations(part: string, field: InspectorField, input: Fiel
       return typed === field.value ? [] : [{ op: "set", path, value: { text: typed as string } }];
     case "number":
       if (!/^-?\d+(\.\d+)?$/.test(typed as string)) return { refused: `${field.label} takes a number, such as 4.` };
-      return typed === field.value ? [] : [{ op: "set", path, value: { source: typed as string } }];
+      return typed === field.value ? [] : [{ op: "set", path, value: { written: typed as string } }];
     case "pair": {
       const [first, second] = typed as readonly [string, string];
       const labels = field.pairLabels ?? ["First", "Second"];
@@ -310,18 +367,18 @@ export function fieldOperations(part: string, field: InspectorField, input: Fiel
         if (!/^-?\d+(\.\d+)?$/.test(each)) return { refused: `${labels[at]} of ${field.label.toLowerCase()} takes a number, such as 120.` };
       }
       if (field.pair && first === field.pair[0] && second === field.pair[1]) return [];
-      return [{ op: "set", path, value: { source: `[${first}, ${second}]` } }];
+      return [{ op: "set", path, value: { written: pairText(first, second, field.spelling) } }];
     }
     case "identifier": {
       if (typed === field.value) return [];
-      if (!field.written) return [{ op: "set", path, value: { source: typed as string } }];
+      if (!field.written) return [{ op: "set", path, value: { written: typed as string } }];
       return [{ op: "rename", from: field.value, to: typed as string }];
     }
     case "choice":
     case "source":
-      return typed === field.value ? [] : [{ op: "set", path, value: { source: typed as string } }];
+      return typed === field.value ? [] : [{ op: "set", path, value: { written: typed as string } }];
     case "structure":
-      return { refused: `${field.label} is a list or a mapping. Change it in the code.` };
+      return { refused: field.spelling === "xml" ? `${field.label} holds elements of its own. Change it in the code.` : `${field.label} is a list or a mapping. Change it in the code.` };
   }
 }
 
