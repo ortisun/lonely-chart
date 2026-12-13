@@ -35,6 +35,7 @@ YAML_FILE = "manifest.yaml"
 # A manifest of `libraries/assets/<folder>/` names the committed XSD by its relative path, so
 # an editor finds it offline.
 SCHEMA_LOCATION = f"{NAMESPACE} ../../../packages/contracts/{SCHEMA_FILE}"
+REPOSITORY = Path(__file__).resolve().parent.parent
 TRADEMARK_LICENSE = "LicenseRef-Trademark"
 
 # The attributes of each element, in the order the tools write them, and those it requires.
@@ -240,9 +241,27 @@ def entry_line(name: str, entry: dict) -> str:
     return f"  {_tag(name, entry)}"
 
 
-def write_xml(manifest: dict, comment: list[str] | None = None) -> str:
+def schema_location_for(folder: Path) -> str:
+    """The ``xsi:schemaLocation`` of a manifest written in ``folder``: the XSD of the checkout,
+    relative to the folder, when the folder is in the repository, so that an editor finds it
+    at any depth; the location of a folder of ``libraries/assets/`` otherwise.
+
+    >>> schema_location_for(REPOSITORY / "libraries" / "assets" / "shapes") == SCHEMA_LOCATION
+    True
+    >>> schema_location_for(REPOSITORY / "tests" / "conformance" / "excalidraw-library" / "every-case").split()[1]
+    '../../../../packages/contracts/asset-manifest-1.0.xsd'
+    """
+    folder = folder.resolve()
+    if not folder.is_relative_to(REPOSITORY):
+        return SCHEMA_LOCATION
+    depth = len(folder.relative_to(REPOSITORY).parts)
+    return f"{NAMESPACE} {'../' * depth}packages/contracts/{SCHEMA_FILE}"
+
+
+def write_xml(manifest: dict, comment: list[str] | None = None, location: str = SCHEMA_LOCATION) -> str:
     """The text of ``manifest.xml`` for a manifest given as the data its YAML gives, with the
-    lines of ``comment`` before the root.
+    lines of ``comment`` before the root, naming its XSD by ``location``
+    (:func:`schema_location_for`).
 
     >>> print(write_xml({"set": "lonely-chart/shapes", "version": "0.1.0", "license": "CC0-1.0",
     ...     "assets": [{"id": "box", "file": "box.svg", "title": "Box", "tags": ["box"], "sha256": "0"}]}))
@@ -266,7 +285,7 @@ def write_xml(manifest: dict, comment: list[str] | None = None) -> str:
     lines += [
         f'<manifest xmlns="{NAMESPACE}"',
         f'          xmlns:xsi="{XSI}"',
-        f'          xsi:schemaLocation="{SCHEMA_LOCATION}"',
+        f'          xsi:schemaLocation="{location}"',
         f"          {head}>",
     ]
     name = element_of(manifest)

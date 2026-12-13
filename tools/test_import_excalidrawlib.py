@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import asset_manifest
 import check_content
 import import_excalidrawlib as importer
 from import_excalidrawlib import Item, Options, Refusal, convert, import_library, read_library
@@ -44,7 +45,15 @@ def files_of(folder: Path) -> dict[str, bytes]:
 def test_the_fixture_imports_into_the_set_written_beside_it(tmp_path: Path) -> None:
     result = run(tmp_path, EVERY_CASE, "every-case", tags=["sample"])
     assert result.written
-    assert files_of(tmp_path / "sets" / "every-case") == files_of(FIXTURES / "every-case")
+    imported = files_of(tmp_path / "sets" / "every-case")
+    # Outside the repository the importer names the XSD as from a folder of libraries/assets/;
+    # beside the library, one folder deeper, it names the XSD of the checkout from there.
+    located = asset_manifest.schema_location_for(FIXTURES / "every-case")
+    imported["manifest.xml"] = imported["manifest.xml"].replace(
+        asset_manifest.SCHEMA_LOCATION.encode(), located.encode()
+    )
+    assert located.endswith(" ../../../../packages/contracts/asset-manifest-1.0.xsd")
+    assert imported == files_of(FIXTURES / "every-case")
     assert result.lines[-1] == (
         f"Imported 9 of 10 items into {tmp_path / 'sets' / 'every-case'}: 1 refused, 4 changed."
     )

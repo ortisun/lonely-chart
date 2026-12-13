@@ -785,7 +785,7 @@ def import_library(path: Path, root: Path, options: Options) -> Result:
             with (staging / f"{row['id']}.svg").open("x", encoding="utf-8", newline="\n") as file:
                 file.write(row["svg"])
         with (staging / asset_manifest.XML_FILE).open("x", encoding="utf-8", newline="\n") as file:
-            file.write(asset_manifest.write_xml(manifest))
+            file.write(asset_manifest.write_xml(manifest, location=asset_manifest.schema_location_for(target)))
         with (staging / "README.md").open("x", encoding="utf-8", newline="\n") as file:
             file.write(_readme(options, name, digest, rows, refused))
         if options.license_file is not None:
