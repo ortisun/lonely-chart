@@ -424,4 +424,16 @@ Build steps 1 to 8 belong to milestone 1, 9 and 11 to milestones 2 and 3, 10 to 
     ([decision record 39](../decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)).
     Each of the 27 valid fixtures, written in XML, gives the same diagnostics and plan, and
     each golden presentation converted to YAML and back gives the same plan byte for byte.
+*   **Build step 9** is built in the compiler on 2026-12-12 (`lcl::expression`): the
+    reader of expressions, the names checked against the signals, the number of values of
+    each function, the two types, a number and a comparison, the limits of 32 levels and 500
+    operations with the derived signals read, and the evaluation in Rust. The plan carries
+    the signals and each expression as its tree, which the runtime does not evaluate yet
+    ([the expressions](../../reference/expressions.md)). Decided by an agent under the
+    owner's instruction: the functions are the sixteen of the reference, in radians, with
+    no named constants and no reading of a part's properties, which wait for a golden
+    presentation that needs them; `round` rounds a half up, as the browser does. The same day the
+    runtime evaluates the trees at every frame, at a median of 0.44 ms for 200 bindings at
+    the cost limit, and an expression has at most 1,000 parts
+    ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)).
 *   Nothing else is built.

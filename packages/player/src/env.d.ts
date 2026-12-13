@@ -17,6 +17,8 @@ declare module "virtual:golden-stories" {
   export const REPOSITORIES: ReadonlyArray<Compiled>;
   /** The canvases drawn with assets of an imported set, `ASSET_FIXTURES`, compiled with the stories. */
   export const PLACED: ReadonlyArray<Compiled>;
+  /** The canvases whose places are expressions of signals, `BINDING_FIXTURES`, compiled with the stories. */
+  export const BOUND: ReadonlyArray<Compiled>;
 }
 
 declare module "virtual:studio-controls" {

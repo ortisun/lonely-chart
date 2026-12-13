@@ -22,6 +22,7 @@ pub mod convert;
 pub mod diagnostic;
 pub mod didactic;
 pub mod evidence;
+pub mod expression;
 pub mod format;
 pub mod layers;
 pub mod layout;

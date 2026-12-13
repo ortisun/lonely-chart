@@ -1,0 +1,11 @@
+lcl: 1.0
+document:
+  id: unknown-function
+  title: A function that expressions do not have
+  language: en
+
+model:
+  signals:
+    - {id: area, initial: 4}
+    # The square root is `sqrt`.
+    - {id: side, value: =sqr(area)}

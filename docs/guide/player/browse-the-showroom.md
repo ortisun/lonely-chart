@@ -25,6 +25,7 @@ flowchart TB
     page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> diagrams["Diagram gallery<br/>3 references, one for each notation"]
     page --> repositories["Repositories<br/>2 stories whose claims cite evidence"]
+    page --> bindings["Signals and bindings<br/>1 view bound to signals"]
     page --> edits["Edits<br/>the editor of a presentation,<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
@@ -34,7 +35,7 @@ flowchart TB
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
-The diagram lists the eleven sections of the page with what they held when this page was
+The diagram lists the twelve sections of the page with what they held when this page was
 written. The counts change by themselves when a golden presentation, a component, an asset
 or a token is added, and the line under the title of the page gives the counts of the day.
 
@@ -300,6 +301,8 @@ a visible scope leave the showroom as it was.
 | 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |
 | 2026-12-12 | The section Edits opens with the editor of a presentation: an edit that compiles and one with an error ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | The tile The slide show, in six states and both themes ([the note](../../verification/2026-12-12-the-slide-show.md)). |
+| 2026-12-12 | The section Signals and bindings plays fixture 10, whose places follow its signals; the page has twelve sections. |
+| 2026-12-12 | The states First steps and First steps, all done. |
 | 2026-12-12 | The states of the shell show **Add a box** and **Add a scene**. |
 | 2026-12-12 | The tile The home page, in six states, with the picture of each template ([the note](../../verification/2026-12-12-the-home-page.md)). |
 | 2026-12-12 | The shell shows "Asset drawer", in twenty states, and **Assets** in its top bar ([the note](../../verification/2026-12-12-the-asset-drawer.md)). |

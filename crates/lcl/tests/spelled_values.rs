@@ -163,6 +163,20 @@ const CASES: &[Case] = &[
         xml: ("=h * 100", "=(h + 1) * 50"),
     },
     Case {
+        ty: "expression that compares, with commas",
+        part: "model/signals/width",
+        key: "value",
+        yaml: ("=h * 100", "\"=if(h < 5, 100, max(h, 50))\""),
+        xml: ("=h * 100", "=if(h < 5, 100, max(h, 50))"),
+    },
+    Case {
+        ty: "point with a function",
+        part: "views/graph/appearances/db",
+        key: "at",
+        yaml: ("[=width + 400, 200]", "[\"=max(width, 10)\", 200]"),
+        xml: ("=width + 400, 200", "=max(width, 10), 200"),
+    },
+    Case {
         ty: "number or expression",
         part: "stories/main/scenes/both/actions/#4/set",
         key: "to",

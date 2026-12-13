@@ -224,7 +224,7 @@ note. The roadmap then states the measured figure.
 | Apply one transaction and return a patch, in the browser | Under 16 milliseconds at 1,000 objects | A drag must not drop frames |
 | Lay out one view in the compiler, in the browser | Under 4 milliseconds at 200 boxes: what the transaction budget leaves. Measured at 2.9 ms with the routes of the connectors ([the note](../verification/2026-12-12-connector-routing.md)) | The studio shows where a box lands inside the frame of the edit |
 | Check what a story teaches, in the browser | Under 1 millisecond for a story of 500 entities and 100 scenes: it runs on every edit. Measured at about 0.6 ms ([the note](../verification/2026-12-12-the-didactic-pass.md)) | The studio shows the didactic findings as the author types |
-| Evaluate 200 bindings for one frame | Under 2 milliseconds | Expressions run every frame |
+| Evaluate 200 bindings for one frame | Under 2 milliseconds. Measured at a median of 0.02 ms for bindings like fixture 10's, and 0.44 ms when each costs 479 operations, in Node 26 ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)) | Expressions run every frame |
 | Pan and zoom a scene of 2,000 visible nodes in SVG | 60 frames a second on a mid-range laptop | Below this, culling and level of detail come first, a GPU renderer second |
 | Player download, compressed, without content | Under 500 kilobytes including the WebAssembly module | An exported story opens on a phone |
 | The compiler's WebAssembly module, compressed | Holds no drawing of an asset set: a page fetches the sets its documents import. Measured at 370 KB in gzip, 179 KB less than with every set compiled in ([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md)) | Every page that edits carries it, and an editable offline file in base 64 |
@@ -331,6 +331,7 @@ Each kind of test guards one rule of this page.
 | 2026-12-12 | The compiler's module holds no drawing of an asset set, with its measured size ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL: the parser row names both spellings, and `@codemirror/lang-xml` and `xmllint` are adopted, the crates of XML not ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | CodeMirror enters the player for the editor of a presentation; the offline file carries its notices and those of the crates of the compiler ([design 28](designs/28-edit-a-presentation.md)). |
+| 2026-12-12 | The budget of 200 bindings a frame is measured. |
 | 2026-12-12 | Storage: generated layers and overrides ([decision record 34](decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | Tree-sitter enters for discovery, in `crates/lcl-discover`, which writes the first records of evidence ([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)). |
 | 2026-12-12 | Evidence and the knowledge graph: records of four kinds, classes that fit their kind, `stale` a key and not a class, built in the language and the plan ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

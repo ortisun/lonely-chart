@@ -18,6 +18,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The editor's core](editor.md) | Every function and type of `@lonely-chart/editor`: its state, its edits, the history and the selection |
 | [The player](player.md) | Every address, control, key and message of the player, the offline file, and every public function of its three packages |
 | [The animation engine](engine.md) | Every object, animation, rate function, paint and error of the animation engine, and its ports |
+| [Expressions](expressions.md) | Every operator, function, type and limit of an expression, what the compiler checks in it, and the tree the plan carries |
 | [The libraries](libraries.md) | Every official library a document can import, its version, and each component with its states and transitions |
 | [The asset sets](assets.md) | The manifest of each set, what an SVG of a set may hold, every problem of the content check, the importers, and each asset of the sets but the icons and the badges |
 | [The manifest of an asset set](asset-manifest.md) | Every element and attribute of `manifest.xml`, the form of each value, its XSD, and what the XSD cannot check |

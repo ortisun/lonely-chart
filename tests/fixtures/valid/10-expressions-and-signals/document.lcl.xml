@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="secant-slope" title="The secant line of x² at x = 1" language="en"/>
+
+  <model>
+    <signals>
+      <!-- An input signal has an initial value. A slider or an action changes it. -->
+      <signal id="h" initial="1" range="0.05, 1"/>
+      <signal id="unit" initial="100"/>
+      <!-- A derived signal is an expression. A minus sign between names has spaces around
+           it, so secant-end-x is one name and x - h is a subtraction. -->
+      <signal id="secant-end-x" value="=960 + h * unit"/>
+      <signal id="secant-end-y" value="=540 - (2 * h + h * h) * unit"/>
+    </signals>
+  </model>
+
+  <views>
+    <canvas id="graph" size="1920, 1080">
+      <appearances>
+        <appearance id="start-point" shape="ellipse" at="950, 530" size="20, 20"/>
+        <appearance id="end-point" shape="ellipse" at="=secant-end-x - 10, =secant-end-y - 10" size="20, 20"/>
+        <appearance id="secant-line" shape="line" from="960, 540" to="=secant-end-x, =secant-end-y"/>
+        <appearance id="h-label" shape="text" at="1400, 100" size="300, 60" text="h shrinks toward 0"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="student">
+      <objectives>
+        <objective id="see-the-limit">
+          <statement>See the secant line approach the tangent as h shrinks.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="shrink" view="graph" covers="see-the-limit">
+          <actions>
+            <reveal target="start-point end-point secant-line"/>
+            <reveal target="h-label"/>
+            <set signal="h" to="0.05" duration="3s" easing="ease-in-out"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

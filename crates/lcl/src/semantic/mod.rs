@@ -39,6 +39,7 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
     claims(&tree.root, &mut diagnostics);
     signals(&tree.root, &mut diagnostics);
     declared::check(&tree.root, &mut diagnostics);
+    diagnostics.extend(crate::expression::check(tree));
     for view in list(&tree.root, "views") {
         once(view, &mut diagnostics);
         groups(view, &mut diagnostics);

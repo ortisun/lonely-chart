@@ -141,3 +141,39 @@
   margin: var(--lc-space-3) 0 0;
   color: var(--lc-color-status-danger);
 }
+
+/* Open a bundle, under the templates, and the report of an import. */
+.studio-home-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lc-space-2) var(--lc-space-3);
+  margin-top: var(--lc-space-4);
+}
+
+.studio-home-import .studio-home-lead {
+  margin: 0;
+}
+
+.studio-import-report {
+  display: grid;
+  gap: var(--lc-space-2);
+}
+
+.studio-import-report p {
+  margin: 0;
+}
+
+.studio-import-heading {
+  margin: var(--lc-space-2) 0 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.studio-import-files,
+.studio-import-problems {
+  margin: 0;
+  padding-left: var(--lc-space-4);
+  max-height: 12rem;
+  overflow: auto;
+}

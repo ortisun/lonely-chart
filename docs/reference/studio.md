@@ -32,6 +32,7 @@ opened at, so it needs no other knowledge of the server.
 |---|---|
 | `/<secret>/studio/?path=<path>` | Its own page; `<path>` is the document, from the folder, as the list links it |
 | `/<secret>/studio/` | [The home page](#the-home-page), where **All documents** and **Choose a document** go |
+| `/<secret>/api/bundles/?name=<name>` | Imports a bundle from the home page: `POST` with the header `X-Lonely-Chart: 1`, `Content-Type: application/zip` and the bundle's bytes, at most 8 MiB. `201` with the report `{"folder", "path", "files", "title", "errors", "warnings", "writtenBy"}`; `422` with `{"refusals"}`, each `{"code", "severity", "entry", "message"}`, when the bundle is refused and nothing was written; any other answer a failure whose body is the message ([Open a bundle](#open-a-bundle)) |
 | `/<secret>/api/documents/` | The list of the home page, read with the header `X-Lonely-Chart: 1`: `{"folder", "creates", "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}` |
 | `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
 | `/<secret>/studio/sets/<folder>.json` | The bundle of an official asset set, such as `sets/icons.json`, which the worker fetches before it opens a document that imports the set, when the drawer opens, and after a transaction that imports it, each once a session ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). `application/json; charset=utf-8` under the studio's policy; a folder that is not lowercase words joined by `-`, or not a set, answers `404` |
@@ -521,7 +522,7 @@ field. Each key is a field of the kind its type takes:
 | `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `at="700, 490"`; a value that is not a number is refused: "Y of position takes a number, such as 120." | `at: [700, 490]` |
 | `targets`, a list of names such as `members` or `covers` | A line of text in the monospaced font, with help such as "What it acts on: one name, or several separated by spaces, such as application message." | `target="message application"` | `target: [message, application]`, the help saying "in brackets" |
 | `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key | The same |
-| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name | The same |
+| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it; an identifier not yet written, such as the `id` of an appearance, is a `set`. Either way the selection, and the scene on screen when it or its story is renamed, follow the new name | The same |
 | A list of parts or a mapping, such as `appearances` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: refused with "Appearances holds elements of its own. Change it in the code." | "... is a list or a mapping. Change it in the code." |
 | `color` | A line of text in the monospaced font, with help "A color of the theme, such as accent, or a hexadecimal color, such as #1f6feb." | `fill="#1f6feb"` | `fill: "#1f6feb"`, the help saying "a color in quotes" |
 | `duration` | A line of text in the monospaced font, with help "A time with its unit, such as 400ms or 1.5s." | `duration="1.5s"` | `duration: 1.5s` |
@@ -615,7 +616,7 @@ step 11). Each is one transaction of the editor's core, so one step of undo.
 
 | Command | Where | What it writes | What it says |
 |---|---|---|---|
-| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `{entity: box, shape: rectangle, at: [x, y], size: [320, 200], text: Box}`, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `reveal: box` at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, which writes no `text` so that it says the title of its thing, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
 | **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
 
 | Refusal | Why |
@@ -710,6 +711,7 @@ product and the folder `serve` serves.
 |---|---|
 | **Start a story** | A card a template, in the order of `libraries/templates/templates.json`: the end of the scene its manifest names, framed on what that scene draws at 16 by 9 and drawn by the renderer in the theme of the page, then its title, its pattern and number of scenes, and what it shows, which a screen reader hears as the card's description |
 | The dialog **Start from `<template>`** | Opened by a card. **Title**, focused, holds the template's title, or nothing for Blank; under it "Saved as `<file>` in `<folder>`." **Create**, or Enter, makes the story; **Cancel** or Escape closes the dialog and gives the focus back to the card. Create waits while the title is empty, and a field that was typed in says why |
+| **Open a bundle…** | Under the templates, with "Or open a bundle, a .lcpkg file someone sent you: it comes in as a new folder, and nothing of yours is changed." Opens the system's picker for `.lcpkg` files ([Open a bundle](#open-a-bundle)) |
 | **Your documents** | The documents of the folder, the most recently changed first, at most 500: the title, or the path of one that does not compile, as a link to the studio over it; the path, when it changed in words such as "changed 5 minutes ago" inside a `<time>` with the exact time, said again every minute, and its count of errors or "cannot be read"; **Play** when it compiles |
 
 | State | Shown when | What it says |
@@ -739,6 +741,38 @@ lowercase, joined by hyphens, cut at a hyphen to at most 60 characters, with `st
 a name that does not start with a letter and `story` for a title with neither; then the first
 of `<name>.lcl`, `<name>-2.lcl` that no document of the folder has. A title has at most 120
 characters.
+
+## Open a bundle
+
+**Open a bundle…** of the home page imports a bundle, `.lcpkg`, the way
+`lonely-chart unpack` does, into a folder of the served folder that `serve` makes for it
+(`apps/studio/src/home.ts` `importBundle`, `apps/cli/src/api.rs` `import`, tested by
+`apps/studio/test/home.test.tsx` and the tests of `apps/cli/src/api.rs`; design 2, contract
+1).
+
+1.  The page sends the file's bytes with `POST /<secret>/api/bundles/?name=<name>`,
+    `<name>` being the file's name without `.lcpkg`, made as a title names a file
+    ([the home page](#the-home-page)). A file of more than 8 MiB is not sent.
+2.  `serve` reads the bundle whole with the checks of `lcl-package`, `LCL-R020` to
+    `LCL-R031`, and refuses it with `422` before it writes anything, as it refuses the
+    bundle of a library.
+3.  It makes a new folder named `<name>`, or `<name>-2` to `<name>-100` when the name is
+    taken, never one that exists, keeping only lowercase letters, digits and hyphens of the
+    name; and writes each file of the bundle as a new file in it, the document under the name
+    of its spelling, `document.lcl.xml` for XML, as `unpack` does. When a write fails, it
+    removes the folder.
+4.  It compiles the document, as the list does, and answers the report.
+
+| The report | What it says |
+|---|---|
+| The title | "Imported `<title>`", or "Imported `<file>`" when the story does not compile here; "Nothing was imported from `<file>`" for a refusal |
+| **What came in** | "`<count>` files, into the new folder `<folder>`:" and each file's path |
+| **What did not** | "Nothing was left out: every file the bundle lists came in, checked against its SHA-256.", or each warning with its code |
+| The errors | "The story has `<count>` errors as this version of lonely-chart reads it. Open it to see them in the code.", when it has some |
+| The program | "Written by `<program>`.", from the bundle's manifest |
+| A refusal | "The bundle was checked whole before anything was written, and refused, so the folder is as it was:" and each refusal with its code and entry |
+| **Open in the studio** | Opens the studio over the document, after an import |
+| **Close** | Closes the report; the list already shows the new document |
 
 ## The templates
 
@@ -843,9 +877,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     only, and the storyboard adds, removes and renames no scene.
 *   A color is typed as LCL; there is no color picker.
 *   The home page makes a story in the folder `serve` serves, never in a folder under it, and
-    neither renames, moves nor deletes a document. It starts a story from a template or a
-    blank canvas; a prompt and a package, the two other ways of design 2, contract 1, are not
-    built.
+    neither renames, moves nor deletes a document. It starts a story from a template, a
+    blank canvas or a bundle; a prompt, the fourth way of design 2, contract 1, is not
+    built. It imports a bundle of at most 8 MiB, and not the bundle of a library.
 *   The asset drawer offers the official sets only, covers the left of the canvas while it
     is open, places one drawing at a time, and puts its reveal at the end of the scene.
 *   A resize does not snap to other boxes or to the grid.
@@ -870,10 +904,14 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | **Add a box** in XML; an imported bundle writes its document as `document.lcl.xml` when it is in XML, and the report's `path` names that file. |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the action chosen in "In this scene" shows its fields ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The address `sets/<folder>.json`, which gives the worker the bundle of an asset set, the drawer's line for a set that did not arrive, and the sizes of the files without the drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | Open a bundle on the home page, with the import report and `/<secret>/api/bundles/` ([the note](../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |
+| 2026-12-12 | **Add a box** writes no `text`, so the words written on the box name its thing; the canvas takes the focus after it. |
+| 2026-12-12 | The selection and the scene on screen follow an identifier changed in the inspector, also one written for the first time. |
 | 2026-12-12 | The first steps of a blank canvas, a checklist that ticks itself ([the note](../verification/2026-12-12-the-first-steps.md)). |
 | 2026-12-12 | **Add a box**, in the top bar and with R, and **Add a scene**, in the storyboard ([the note](../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | The home page and the templates; **All documents** leads to the home page ([the note](../verification/2026-12-12-the-home-page.md)). |
