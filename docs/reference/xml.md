@@ -32,7 +32,7 @@ document as `lonely-chart convert --to yaml` writes it.
 | **Name** | `<name>.lcl.xml`. A document of YAML is `<name>.lcl` |
 | **Spelling** | On disk the extension decides: `.lcl.xml` is read as XML and `.lcl` as YAML. A text with no name, such as the text the studio or the browser module compiles, is XML when its first character, after a byte order mark and white space, is `<` |
 | **Encoding** | UTF-8, with or without the declaration `<?xml version="1.0" encoding="UTF-8"?>`, which the writer always puts first |
-| **Root** | `<lcl version="1.0">` in the namespace of LCL 1.0. `version` is the version of the language, as `lcl: 1.0` is in YAML |
+| **Root** | `<lcl version="1.0">` in the namespace of LCL 1.0. `version` is the version of the language, as `lcl: 1.0` is in YAML. A root without it gives `LCL-S001`, and the formatter and the converter write it without one, so the error stays where the author left it |
 | **Namespace** | `https://github.com/ortisun/lonely-chart/lcl/1.0`. The last part is the version of the language: a document of LCL 2.0 would have another namespace, so an editor never checks it against the wrong XSD |
 | **Plugins** | The data of a plugin, under `<ext>`, is in `https://github.com/ortisun/lonely-chart/lcl/plugin/<name>` |
 | **XSD** | `packages/contracts/lcl-1.0.xsd`, named by `xsi:schemaLocation`. A new document names `https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd`; a document of the repository names the file by its relative path. The writer keeps the location a document already names. The address answers 404 until the repository is public and a release puts the XSD on `main`, so an editor finds the XSD of a new document only through a setting, such as `xml.fileAssociations` of the Red Hat extension ([the note](../verification/2026-12-12-editor-checks-from-the-xsd.md), [Write a document in XML](../guide/language/write-a-document-in-xml.md#have-an-editor-check-it-as-you-type)) |
@@ -67,8 +67,8 @@ it, so the three cannot spell a field in two ways.
 | A list of identifiers or of references | An attribute, the names separated by spaces | `covers: [name-the-layers]` | `covers="name-the-layers"` |
 | The targets of an action | An attribute, the names separated by spaces | `reveal: [writer, reader]` | `<reveal target="writer reader"/>` |
 | A point, a size, a region, a range, lines | An attribute, the numbers separated by commas | `at: [760, 490]` | `at="760, 490"` |
-| A view | An element named by its `kind`, inside `<views>` | `- {id: stack, kind: canvas, ...}` | `<canvas id="stack" ...>` |
-| A record of evidence | An element named by its `kind`, inside `<evidence>` | `- {id: capture-test, kind: test, ...}` | `<test id="capture-test" ...>` |
+| A view | An element named by its `kind`, inside `<views>`, which never writes `kind` again as an attribute, also when the kind is one the schema does not know and the compiler refuses | `- {id: stack, kind: canvas, ...}` | `<canvas id="stack" ...>` |
+| A record of evidence | An element named by its `kind`, inside `<evidence>`, as a view is | `- {id: capture-test, kind: test, ...}` | `<test id="capture-test" ...>` |
 | An action | An element named by the action. Its short form, `reveal: x`, is the attribute it stands for | `- reveal: {target: application, duration: 400ms}` | `<reveal target="application" duration="400ms"/>` |
 | An action with no field | An empty element | `- zoom: {}` | `<zoom/>` |
 | `together`, `then` | An element holding its actions, in order | `- together: [...]` | `<together>...</together>` |
@@ -198,6 +198,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Correction: the formatter and the converter wrote `version="1.0"` on a root that had none, which hid `LCL-S001`; and an element inside `<views>` or `<evidence>` of a kind the schema does not know was written back with `kind` as an attribute too, so each formatting added one more. The fuzzer found both on the fixtures in XML. |
 | 2026-12-13 | The row An expression says where a comma and `<` go; fixture 10, of expressions, holds a twin of XML. |
 | 2026-12-13 | The manifests of the asset sets are XML, checked by an XSD of their own, and `make xml` validates them ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | A field's value is shown and taken as its attribute holds it, and the hints of the schema's diagnostics are written in XML; the check `spelled_values`. |

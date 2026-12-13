@@ -349,6 +349,10 @@ fn xsd_expected(folder: &Path) -> Option<String> {
 /// sees: a reference, a file, a library, a layer, an expression or a rule of the story. It
 /// means the same in YAML: written in YAML, it gives the same errors. Each invalid fixture
 /// kept in YAML is one whose error has no writing in XML, which the converter refuses.
+/// The one invalid fixture kept in YAML although its error has a writing in XML: its subject
+/// is the fix of `LCL-S001`, the line `lcl: 1.0` before the first key.
+const MISSING_VERSION: &str = "20-missing-version";
+
 #[test]
 fn the_compiler_and_the_xsd_agree_on_every_invalid_fixture() {
     let lint = xmllint();
@@ -359,7 +363,27 @@ fn the_compiler_and_the_xsd_agree_on_every_invalid_fixture() {
         let (source, syntax) = document_of(&folder);
         let package = Folder(folder.clone());
         if syntax == Syntax::Yaml {
-            if written_in(&source, syntax, &folder).is_ok() {
+            let written = written_in(&source, syntax, &folder);
+            if label == MISSING_VERSION {
+                // Kept in YAML for its fix, the line `lcl: 1.0`. Written in XML, the root
+                // has no `version` and the error stays, in the words of XML and with no fix.
+                match written {
+                    Ok(xml) => {
+                        let compiled = lcl::compile_as(&xml, Syntax::Xml, &package);
+                        let codes = errors(&compiled.diagnostics);
+                        if codes != ["LCL-S001"]
+                            || !xml.contains("<lcl ")
+                            || xml.contains("\n     version=")
+                        {
+                            let _ =
+                                writeln!(failures, "{label}: in XML it gives {codes:?}:\n{xml}");
+                        }
+                    }
+                    Err(errors) => {
+                        let _ = writeln!(failures, "{label}: not written in XML: {errors:?}");
+                    }
+                }
+            } else if written.is_ok() {
                 let _ = writeln!(
                     failures,
                     "{label}: kept in YAML, and its error has a writing in XML: write it in XML with `lonely-chart convert --to xml`"
@@ -724,6 +748,21 @@ fn the_formatter_keeps_the_comments_of_xml() {
         lcl::format::format(&formatted).as_deref(),
         Ok(formatted.as_str())
     );
+}
+
+/// Found by the fuzzer on fixture 94 in XML: an element inside `<views>` whose name is no
+/// kind of view is read as a view of that kind, and was written back with `kind` as an
+/// attribute as well, which the next reading read twice, so each formatting added one more.
+#[test]
+fn a_view_of_a_kind_the_schema_does_not_know_formats_to_itself() {
+    let source = format!(
+        "<lcl xmlns=\"{}\" version=\"1.0\">\n  <document id=\"x\" title=\"y\"/>\n  <views>\n    <imports>\n      <import library=\"acme/billing\" version=\"0.2.0\"/>\n    </imports>\n  </views>\n</lcl>\n",
+        lcl::xml::NAMESPACE
+    );
+    let once = lcl::format::format(&source).expect("it formats");
+    assert!(once.contains("<imports>\n"), "{once}");
+    assert!(!once.contains("kind="), "{once}");
+    assert_eq!(lcl::format::format(&once).as_deref(), Ok(once.as_str()));
 }
 
 #[test]
