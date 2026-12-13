@@ -684,6 +684,10 @@ fn the_limits_of_the_reader_of_yaml_hold_for_xml() {
     // Depth: 65 elements inside each other.
     let deep = format!("{}{}", "<a>".repeat(70), "</a>".repeat(70));
     assert!(codes(&document(&format!("  <ext>{deep}</ext>\n"))).contains(&"LCL-P011"));
+    // The element past the limit is passed over a character at a time: text of several bytes
+    // inside it, found by the fuzzer, is no place to cut the file.
+    let deep = format!("{}é{}", "<a>".repeat(70), "</a>".repeat(70));
+    assert!(codes(&document(&format!("  <ext>{deep}</ext>\n"))).contains(&"LCL-P011"));
     // Size.
     let large = " ".repeat(lcl::syntax::MAX_FILE_BYTES + 1);
     assert!(codes(&large).contains(&"LCL-P012"));
@@ -763,6 +767,29 @@ fn a_view_of_a_kind_the_schema_does_not_know_formats_to_itself() {
     assert!(once.contains("<imports>\n"), "{once}");
     assert!(!once.contains("kind="), "{once}");
     assert_eq!(lcl::format::format(&once).as_deref(), Ok(once.as_str()));
+}
+
+/// Found by the fuzzer on fixture 84 in XML: a view whose kind is no name, `<mermaXd>`, is
+/// written `<view kind="mermaXd">`, which must read back as that kind and not as `view`.
+#[test]
+fn a_view_whose_kind_is_no_name_formats_to_itself() {
+    let source = format!(
+        "<lcl xmlns=\"{}\" version=\"1.0\">\n  <document id=\"x\" title=\"y\"/>\n  <views>\n    <mermaXd id=\"flow\" source=\"flow.mmd\"/>\n  </views>\n</lcl>\n",
+        lcl::xml::NAMESPACE
+    );
+    let once = lcl::format::format(&source).expect("it formats");
+    assert!(
+        once.contains("<view kind=\"mermaXd\" id=\"flow\""),
+        "{once}"
+    );
+    assert_eq!(lcl::format::format(&once).as_deref(), Ok(once.as_str()));
+    let codes = |text: &str| {
+        lcl::check(text)
+            .into_iter()
+            .map(|diagnostic| diagnostic.code)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(codes(&once), codes(&source));
 }
 
 #[test]
