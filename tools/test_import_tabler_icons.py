@@ -94,7 +94,7 @@ def test_the_set_it_writes_passes_make_assets_and_carries_the_license(tmp_path):
     count = import_icons(package(tmp_path / "package", THREE), "3.57.0", root, catalog)
     assert count == 3
     folder = root / "icons"
-    assert sorted(path.name for path in folder.iterdir()) == ["LICENSE", "README.md", "database.svg", "file-type-ts.svg", "manifest.yaml", "server.svg"]
+    assert sorted(path.name for path in folder.iterdir()) == ["LICENSE", "README.md", "database.svg", "file-type-ts.svg", "manifest.xml", "server.svg"]
     assert (folder / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
     assert check_content.check_set(folder, check_content.allowed_licenses(importer.ROOT / "deny.toml")) == []
     text = catalog.read_text(encoding="utf-8")

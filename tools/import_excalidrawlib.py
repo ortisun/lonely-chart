@@ -7,7 +7,7 @@ hand-drawn wobble. An item with nothing left to draw, or past a limit, is refuse
 that is broken or past a limit of the whole file is refused before anything is written
 (design 24, decision record 30).
 
-    uv run --with ruamel.yaml python tools/import_excalidrawlib.py <file> --set <folder> \\
+    uv run python tools/import_excalidrawlib.py <file> --set <folder> \\
         --license CC0-1.0 [--author <who>] [--source <where>] [--tag <word>]... \\
         [--license-file <the license's text>]
 
@@ -33,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import asset_manifest  # noqa: E402  (the writer of a manifest)
 import check_content  # noqa: E402  (the rules an asset must meet live there)
 
 ROOT = check_content.ROOT
@@ -645,35 +646,6 @@ class Result:
     written: bool
 
 
-def _yaml_text(manifest: dict) -> str:
-    from io import StringIO
-
-    from ruamel.yaml import YAML
-    from ruamel.yaml.comments import CommentedMap, CommentedSeq
-
-    document = CommentedMap()
-    for key in ("set", "version", "license"):
-        document[key] = manifest[key]
-    entries = CommentedSeq()
-    for asset in manifest["assets"]:
-        entry = CommentedMap()
-        for key, value in asset.items():
-            if key == "tags":
-                tags = CommentedSeq(value)
-                tags.fa.set_flow_style()
-                entry[key] = tags
-            else:
-                entry[key] = value
-        entries.append(entry)
-    document["assets"] = entries
-    writer = YAML()
-    writer.width = 4096
-    writer.indent(mapping=2, sequence=4, offset=2)
-    stream = StringIO()
-    writer.dump(document, stream)
-    return stream.getvalue()
-
-
 def _cell(text: str) -> str:
     """Text for a cell of a Markdown table: no markup, no break of the table."""
     escaped = text.replace("\\", "\\\\")
@@ -812,8 +784,8 @@ def import_library(path: Path, root: Path, options: Options) -> Result:
         for row in rows:
             with (staging / f"{row['id']}.svg").open("x", encoding="utf-8", newline="\n") as file:
                 file.write(row["svg"])
-        with (staging / "manifest.yaml").open("x", encoding="utf-8", newline="\n") as file:
-            file.write(_yaml_text(manifest))
+        with (staging / asset_manifest.XML_FILE).open("x", encoding="utf-8", newline="\n") as file:
+            file.write(asset_manifest.write_xml(manifest))
         with (staging / "README.md").open("x", encoding="utf-8", newline="\n") as file:
             file.write(_readme(options, name, digest, rows, refused))
         if options.license_file is not None:
@@ -837,9 +809,7 @@ def _relative(path: Path) -> str:
 
 def reference_rows(manifest_path: Path) -> list[str]:
     """The heading and rows of ``docs/reference/assets.md`` for a set, to paste there."""
-    from ruamel.yaml import YAML
-
-    manifest = YAML(typ="safe", pure=True).load(manifest_path.read_text(encoding="utf-8"))
+    manifest = asset_manifest.read(manifest_path)
     rows = [f"### {manifest['set']} {manifest['version']}", "", "| Id | Title | Tags |", "|---|---|---|"]
     rows += [f"| `{asset['id']}` | {asset['title']} | {', '.join(asset['tags'])} |" for asset in manifest["assets"]]
     return rows
@@ -868,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
         arguments.report.write_text(json.dumps(result.report, indent=2) + "\n", encoding="utf-8")
     if result.written:
         print("Add these rows to docs/reference/assets.md:")
-        for row in reference_rows(arguments.root / options.folder / "manifest.yaml"):
+        for row in reference_rows(arguments.root / options.folder / asset_manifest.XML_FILE):
             print(row)
     return 0 if result.written else 1
 

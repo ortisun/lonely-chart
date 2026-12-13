@@ -71,6 +71,6 @@ def test_the_set_written_passes_make_assets_and_its_catalog_lists_every_badge(tm
     allowed = check_content.allowed_licenses(check_content.ROOT / "deny.toml")
     assert check_content.check_set(root / "badges", allowed) == []
     assert check_content.check_reference(page, root) == []
-    manifest = (root / "badges" / "manifest.yaml").read_text(encoding="utf-8")
-    assert '  - {id: "say-hi", title: "Say \\"Hi\\"", color: "#000000"}' in manifest
+    manifest = (root / "badges" / "manifest.xml").read_text(encoding="utf-8")
+    assert '  <badge id="say-hi" title="Say &quot;Hi&quot;" color="#000000"/>' in manifest
     assert words_of("Say \"Hi\"") == "say-hi"

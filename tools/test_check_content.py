@@ -422,3 +422,130 @@ def test_a_logo_may_weigh_64_kib_and_a_drawing_of_the_project_16(tmp_path):
     manifest = (folder / "manifest.yaml").read_text().replace(digest(LOGO), digest(large))
     (folder / "manifest.yaml").write_text(manifest)
     assert problems_of(folder) == []
+
+
+# A manifest of XML, `manifest.xml`, the spelling of decision record 45. The rules are those of
+# YAML; the reader of the manifest reports what is out of place in the structure, in the words
+# of XML.
+
+NAMESPACE = "https://github.com/ortisun/lonely-chart/asset-manifest/1.0"
+
+
+def xml_set(folder: Path, entries: str | None = None, license_name: str = "CC0-1.0",
+            files: dict | None = None) -> Path:
+    """A set whose manifest is XML; by default one box, as the set of YAML above."""
+    if entries is None:
+        entries = (f'  <asset id="box" file="box.svg" title="Box" tags="box container" '
+                   f'sha256="{digest(SHAPE)}"/>\n')
+    files = {"box.svg": SHAPE} if files is None else files
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (folder / name).write_text(text)
+    (folder / "manifest.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<manifest xmlns="{NAMESPACE}" '
+        f'set="lonely-chart/{folder.name}" version="0.1.0" license="{license_name}">\n{entries}</manifest>\n'
+    )
+    return folder
+
+
+def test_a_set_in_xml_passes(tmp_path):
+    assert problems_of(xml_set(tmp_path / "shapes")) == []
+
+
+def test_a_folder_with_its_manifest_in_both_spellings_fails(tmp_path):
+    folder = write_set(tmp_path / "shapes")
+    xml_set(folder)
+    assert problems_of(folder) == [
+        "shapes: the folder holds its manifest in both spellings, manifest.xml and manifest.yaml. "
+        "Keep one: remove manifest.yaml once manifest.xml says the same (decision record 45)."
+    ]
+
+
+def test_a_folder_without_a_manifest_fails(tmp_path):
+    (tmp_path / "shapes").mkdir()
+    assert problems_of(tmp_path / "shapes") == ["shapes: the set has no manifest.xml."]
+
+
+def test_a_stray_file_beside_a_manifest_of_xml_names_it(tmp_path):
+    folder = xml_set(tmp_path / "shapes")
+    (folder / "stray.svg").write_text(SHAPE)
+    assert problems_of(folder) == [
+        "shapes/stray.svg: the file has no entry in manifest.xml. Add an entry with its id, "
+        "title, tags and sha256, or remove the file."
+    ]
+
+
+BOX = f'id="box" file="box.svg" title="Box" tags="box" sha256="{digest(SHAPE)}"'
+
+
+@pytest.mark.parametrize(
+    ("entries", "problem"),
+    [
+        (f'  <asset {BOX} colour="red"/>\n',
+         "shapes/manifest.xml: `<asset>` `box`: the attribute `colour` is not part of `<asset>`. Its "
+         "attributes are id, file, title, tags, sha256, license, source, author and attribution."),
+        ('  <asset id="box" file="box.svg" title="Box" tags="box"/>\n',
+         "shapes/manifest.xml: `<asset>` `box`: the attribute `sha256` is missing."),
+        (f'  <asset {BOX}>\n    <mark color="#231F20"/>\n  </asset>\n',
+         "shapes/manifest.xml: `<mark>`: the attribute `owner` is missing."),
+        (f'  <asset {BOX}>\n    <mark owner="Someone" color="#231F20"/>\n  </asset>\n',
+         "shapes/manifest.xml: asset `box`: a product mark records source: who owns it, the color it "
+         "is drawn in, and where it was taken from."),
+        (f'  <asset {BOX}/>\n  <badge id="aws" title="AWS"/>\n',
+         "shapes/manifest.xml: the manifest holds entries of badges and drawings; a set holds one kind."),
+        (f'  <icon {BOX}/>\n',
+         "shapes/manifest.xml: `<icon>` is not an entry of a manifest, which is `<asset>`, `<badge>` or `<logo>`."),
+        (f'  <asset {BOX}>A box</asset>\n',
+         "shapes/manifest.xml: `<asset>` `box`: it holds the text `A box`; a manifest holds its values in attributes."),
+        (f'  <asset {BOX}/>\n  <asset {BOX}/>\n', "shapes/manifest.xml: the id `box` is used by two assets."),
+        (f'  <asset {BOX} license="CC-BY-SA-4.0"/>\n',
+         "shapes/manifest.xml: asset `box`: the license `CC-BY-SA-4.0` is not allowed."),
+        (f'  <asset {BOX.replace(digest(SHAPE), "0" * 64)}/>\n',
+         f"shapes/manifest.xml: asset `box`: the sha256 of `box.svg` is {digest(SHAPE)}, not the one "
+         "written. Write the new sum if the change is meant."),
+    ],
+)
+def test_a_manifest_of_xml_breaking_a_rule_fails(tmp_path, entries, problem):
+    problems = problems_of(xml_set(tmp_path / "shapes", entries))
+    assert problem in problems, problems
+
+
+def test_a_manifest_of_xml_that_cannot_be_read_fails(tmp_path):
+    folder = xml_set(tmp_path / "shapes")
+    (folder / "manifest.xml").write_text("<manifest>")
+    [problem] = problems_of(folder)
+    assert problem.startswith("shapes/manifest.xml: the manifest cannot be read: the manifest is not well-formed XML")
+    (folder / "manifest.xml").write_text('<!DOCTYPE m [<!ENTITY a "a">]><manifest/>')
+    assert problems_of(folder) == [
+        "shapes/manifest.xml: the manifest cannot be read: the manifest declares a document type "
+        "or an entity; a manifest has neither"
+    ]
+
+
+LOGO_ENTRY = f'  <logo id="go" file="go.svg" title="Go" tags="logo" sha256="{digest(LOGO)}" source="https://go.dev" color="#00ADD8"/>\n'
+
+
+def test_a_set_of_logos_in_xml_holds_logo_entries(tmp_path):
+    folder = xml_set(tmp_path / "logos", LOGO_ENTRY, "LicenseRef-Trademark", {"go.svg": LOGO})
+    (folder / "LICENSE").write_text("The logos are trademarks of their owners.\n")
+    assert problems_of(folder) == []
+    as_asset = LOGO_ENTRY.replace("<logo", "<asset").replace(' source="https://go.dev" color="#00ADD8"', "")
+    folder = xml_set(tmp_path / "b" / "logos", as_asset, "LicenseRef-Trademark", {"go.svg": LOGO})
+    (folder / "LICENSE").write_text("notice\n")
+    assert any("write it as `<logo>`" in problem for problem in problems_of(folder))
+
+
+def test_a_logo_outside_the_folder_of_logos_fails(tmp_path):
+    problems = problems_of(xml_set(tmp_path / "shapes", LOGO_ENTRY, files={"go.svg": LOGO}))
+    assert any("only the folders logos hold `<logo>`" in problem for problem in problems), problems
+
+
+def test_a_set_of_badges_in_xml_passes_and_gives_its_rows(tmp_path):
+    root = tmp_path / "assets"
+    xml_set(root / "badges", '  <badge id="postgresql" title="PostgreSQL" color="#4169E1" tags="postgres"/>\n'
+            '  <badge id="aws" title="AWS"/>\n', files={})
+    assert problems_of(root / "badges") == []
+    page = tmp_path / "badge-catalog.md"
+    page.write_text("### lonely-chart/badges 0.1.0\n\n| Identifier | Name | Color |\n|---|---|---|\n"
+                    "| `postgresql` | PostgreSQL | `#4169E1` |\n| `aws` | AWS | none |\n")
+    assert check_content.check_reference(page, root) == []

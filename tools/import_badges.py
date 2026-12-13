@@ -13,7 +13,7 @@ Products that Simple Icons does not hold, because their owners asked it to remov
 such as Amazon Web Services, Microsoft Azure, Java and OpenAI, are listed in ``ADDED`` below:
 the project names them in words, without a color, so they are drawn in the theme's colors.
 
-    uv run --with ruamel.yaml python tools/import_badges.py <package folder> --version 16.40.0 \\
+    uv run python tools/import_badges.py <package folder> --version 16.40.0 \\
         [--root libraries/assets] [--catalog docs/reference/badge-catalog.md]
 
 ``<package folder>`` is the ``package`` folder of the archive ``simple-icons`` that npm serves.
@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import asset_manifest  # noqa: E402  (the writer of a manifest)
 import check_content  # noqa: E402  (the rules an asset must meet live there)
 
 ROOT = check_content.ROOT
@@ -226,39 +227,31 @@ def read_badges(package: Path) -> list[Badge]:
     return sorted(badges, key=lambda badge: badge.id)
 
 
-def quoted(text: str) -> str:
-    """A double-quoted scalar of YAML.
+def entry(badge: Badge) -> dict:
+    """The entry of a badge, as the manifest holds it.
 
-    >>> quoted('say "hi"')
-    '"say \\\\"hi\\\\""'
+    >>> asset_manifest.entry_line("badge", entry(Badge("postgresql", "PostgreSQL", "#4169E1", ["postgres"])))
+    '  <badge id="postgresql" title="PostgreSQL" color="#4169E1" tags="postgres"/>'
+    >>> asset_manifest.entry_line("badge", entry(Badge("aws", "AWS", None, [])))
+    '  <badge id="aws" title="AWS"/>'
     """
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def entry_line(badge: Badge) -> str:
-    """One line of the manifest, a flow mapping, so that 3,500 entries stay small.
-
-    >>> entry_line(Badge("postgresql", "PostgreSQL", "#4169E1", ["postgres"]))
-    '  - {id: "postgresql", title: "PostgreSQL", color: "#4169E1", tags: [postgres]}'
-    >>> entry_line(Badge("aws", "AWS", None, []))
-    '  - {id: "aws", title: "AWS"}'
-    """
-    parts = [f"id: {quoted(badge.id)}", f"title: {quoted(badge.title)}"]
+    found: dict = {"id": badge.id, "title": badge.title}
     if badge.color:
-        parts.append(f"color: {quoted(badge.color)}")
+        found["color"] = badge.color
     if badge.tags:
-        parts.append(f"tags: [{', '.join(badge.tags)}]")
-    return "  - {" + ", ".join(parts) + "}"
+        found["tags"] = badge.tags
+    return found
 
 
 def manifest_text(badges: list[Badge], version: str) -> str:
-    """The manifest of the set."""
-    head = (
-        f"# The badges of {len(badges)} products, written by tools/import_badges.py from the\n"
-        f"# data of Simple Icons {version}, under CC0 1.0, and the products it lists in ADDED.\n"
-        f"set: {SET}\nversion: {VERSION}\nlicense: CC0-1.0\nkind: badges\nassets:\n"
-    )
-    return head + "\n".join(entry_line(badge) for badge in badges) + "\n"
+    """The manifest of the set, ``manifest.xml``, one line a badge."""
+    comment = [
+        f"The badges of {len(badges)} products, written by tools/import_badges.py from the",
+        f"data of Simple Icons {version}, under CC0 1.0, and the products it lists in ADDED.",
+    ]
+    manifest = {"set": SET, "version": VERSION, "license": "CC0-1.0", "kind": "badges",
+                "assets": [entry(badge) for badge in badges]}
+    return asset_manifest.write_xml(manifest, comment)
 
 
 def readme_text(badges: list[Badge], version: str) -> str:
@@ -315,7 +308,7 @@ def import_badges(package: Path, version: str, root: Path, catalog: Path | None)
     with tempfile.TemporaryDirectory(dir=root) as scratch:
         folder = Path(scratch) / FOLDER
         folder.mkdir()
-        (folder / "manifest.yaml").write_text(manifest_text(badges, version), encoding="utf-8")
+        (folder / asset_manifest.XML_FILE).write_text(manifest_text(badges, version), encoding="utf-8")
         (folder / "README.md").write_text(readme_text(badges, version), encoding="utf-8")
         problems = check_content.check_set(folder, check_content.allowed_licenses(ROOT / "deny.toml"))
         if problems:
