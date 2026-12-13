@@ -838,8 +838,8 @@ export interface Appearance {
    */
   name: string;
   /**
-   * The part of a Mermaid file it draws (design 23). Absent for every appearance of a
-   * canvas or an image view.
+   * The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for
+   * every appearance of a canvas or an image view.
    */
   part?: DiagramPart | null;
   /**
@@ -869,17 +869,18 @@ export interface Appearance {
   route?: [number, number][] | null;
 }
 /**
- * The part of a Mermaid file an appearance draws (design 23): what it is, its address in
- * the file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in
- * [`Appearance::route`] for a link.
+ * The part of a Mermaid file or of a drawing an appearance draws (designs 23 and 30): what
+ * it is, its address in the file, and how it is drawn. Its place is in
+ * [`Appearance::placed`] for a box, and in [`Appearance::route`] for a link.
  *
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "DiagramPart".
  */
 export interface DiagramPart {
   /**
-   * Its address in the file: the name of a node or a participant, `from>to` or
-   * `from>to#n` for an edge or a message, `note-n` for the n-th note.
+   * Its address in the file: in a Mermaid file the name of a node or a participant,
+   * `from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a
+   * drawing the identifier its file gives it.
    */
   address: string;
   /**
@@ -889,7 +890,9 @@ export interface DiagramPart {
    */
   backdrop: boolean;
   /**
-   * For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.
+   * For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,
+   * `hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,
+   * `slash`, `cross` or `none`.
    */
   head?: string | null;
   /**
@@ -904,17 +907,32 @@ export interface DiagramPart {
    */
   kind: string;
   /**
+   * For a link of a drawing whose label stands along it, the box of its label.
+   */
+  label?: Placed | null;
+  /**
    * For a participant, the length of its lifeline under its box, in scene units.
    */
   lifeline?: number | null;
   /**
-   * For a link, how its line is drawn: `solid`, `dashed` or `thick`.
+   * For a link, how its line is drawn: `solid`, `dashed`, `dotted` or `thick`.
    */
   line?: string | null;
   /**
-   * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.
+   * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,
+   * `frame` or `cylinder`.
    */
   shape?: string | null;
+  /**
+   * The tags the drawing gives the part, in lowercase (design 30, decision 8); absent
+   * when it has none.
+   */
+  tags?: string[];
+  /**
+   * For a link of a drawing, what its first end is drawn with, in the words of `head`;
+   * absent when it is drawn with nothing.
+   */
+  tail?: string | null;
   /**
    * The text it shows: its label in the file, cleaned, otherwise its name. Absent for a
    * link with no label.

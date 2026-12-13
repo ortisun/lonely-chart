@@ -233,17 +233,32 @@ interface Drawn {
 }
 
 /**
- * The tips of a connector, each a filled path so that every exporter reads it the same way:
- * an arrow, an open arrow for an asynchronous message, and a cross (design 23).
+ * The tips of a connector, each a path so that every exporter reads it the same way: an arrow,
+ * an open arrow for an asynchronous message, and a cross (design 23), and the ends a drawing
+ * adds (design 30). A hollow tip is filled with the ground and outlined in the line's color,
+ * so the line does not show through it. Each serves both ends: `auto-start-reverse` turns a
+ * tip at the start of a line to face away from it.
  */
-const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string }> = [
+const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string; hollow?: true }> = [
   { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 z", refX: "9" },
   { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9" },
   { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5" },
+  // A block: a wider triangle than the arrow, as Draw.io draws `block` beside `classic`.
+  { id: "lc-triangle", head: "triangle", d: "M 0 0 L 10 5 L 0 10 L 1 5 z", refX: "9" },
+  { id: "lc-hollow-triangle", head: "hollow-triangle", d: "M 1 1 L 9 5 L 1 9 z", refX: "9", hollow: true },
+  { id: "lc-diamond", head: "diamond", d: "M 0 5 L 5 1.5 L 10 5 L 5 8.5 z", refX: "10" },
+  { id: "lc-hollow-diamond", head: "hollow-diamond", d: "M 1 5 L 5 2 L 9 5 L 5 8 z", refX: "9" , hollow: true },
+  { id: "lc-circle", head: "circle", d: "M 2 5 A 3.5 3.5 0 1 0 9 5 A 3.5 3.5 0 1 0 2 5 z", refX: "9" },
+  { id: "lc-hollow-circle", head: "hollow-circle", d: "M 2 5 A 3.5 3.5 0 1 0 9 5 A 3.5 3.5 0 1 0 2 5 z", refX: "9", hollow: true },
+  { id: "lc-bar", head: "bar", d: "M 7 0 L 8.5 0 L 8.5 10 L 7 10 z", refX: "8" },
+  { id: "lc-slash", head: "slash", d: "M 4 10 L 8.5 0 L 10 0.7 L 5.5 10.7 z", refX: "7" },
 ];
 
 /** The dashes of a dashed connector and of a lifeline, in scene units. */
 export const DASH = "10 6";
+
+/** The dots of a dotted connector, in scene units, drawn with round ends. */
+export const DOTS = "0.1 8";
 
 /** Make a renderer that draws into an `<svg>` element, which it owns from now on. */
 export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
@@ -266,7 +281,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     marker.setAttribute("orient", "auto-start-reverse");
     const tip = make("path");
     tip.setAttribute("d", kind.d);
-    tip.setAttribute("fill", theme.connector);
+    tip.setAttribute("fill", kind.hollow ? theme.canvas : theme.connector);
+    if (kind.hollow) {
+      tip.setAttribute("stroke", theme.connector);
+      tip.setAttribute("stroke-width", "1.2");
+    }
     marker.append(tip);
     defs.append(marker);
     tips.push(tip);
@@ -334,6 +353,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     svg.setAttribute("viewBox", `${camera.x} ${camera.y} ${camera.width} ${camera.height}`);
     ground = frame.background === null ? theme.canvas : paint(frame.background);
     background.setAttribute("fill", ground);
+    TIPS.forEach((kind, at) => {
+      if (kind.hollow) setAttribute(tips[at] as SVGPathElement, "fill", ground);
+    });
     // Pixels for one scene unit; 0 when the size on screen is not known, and then every
     // label is drawn.
     const scale = pixelWidth > 0 ? pixelWidth / camera.width : 0;
@@ -788,7 +810,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
           ? make("rect")
           : kind === "ellipse"
             ? make("ellipse")
-            : kind === "diamond"
+            : kind === "diamond" || kind === "cylinder"
               ? make("path")
               : kind === "connector"
                 ? make("polyline")
@@ -817,15 +839,24 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       if (kind === "rectangle" || kind === "rounded" || kind === "note") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
-        // A rounded box of a Mermaid file is a pill; a note has square corners and the canvas
-        // behind it, so it reads as a remark and not as a part.
-        const radius = kind === "rounded" ? Math.min(node.width, node.height) / 2 : kind === "note" ? 0 : theme.radius;
+        // A rounded box of a Mermaid file is a pill, and one of a drawing has the corners its
+        // tool gives it; a note has square corners and the canvas behind it, so it reads as a
+        // remark and not as a part.
+        const radius =
+          kind === "rounded"
+            ? Math.min(node.width, node.height) * (node.rounding ?? 0.5)
+            : kind === "note"
+              ? 0
+              : theme.radius;
         setAttribute(shape, "rx", radius > 0 ? String(round(radius)) : "");
         setAttribute(shape, "fill", fill ?? (kind === "note" ? theme.canvas : theme.nodeFill));
       } else if (kind === "diamond") {
         const w = round(node.width);
         const h = round(node.height);
         setAttribute(shape, "d", `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
+        setAttribute(shape, "fill", fill ?? theme.nodeFill);
+      } else if (kind === "cylinder") {
+        setAttribute(shape, "d", cylinderPath(node.width, node.height));
         setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "frame") {
         setAttribute(shape, "width", String(node.width));
@@ -844,9 +875,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       } else {
         setAttribute(shape, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
         setAttribute(shape, "fill", "none");
-        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : "");
+        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : node.line === "dotted" ? DOTS : "");
+        setAttribute(shape, "stroke-linecap", node.line === "dotted" ? "round" : "");
         const tip = TIPS.find((each) => each.head === (node.head ?? "arrow"));
         setAttribute(shape, "marker-end", node.shape === "connector" && tip ? `url(#${tip.id})` : "");
+        const tail = TIPS.find((each) => each.head === node.tail);
+        setAttribute(shape, "marker-start", node.shape === "connector" && tail ? `url(#${tail.id})` : "");
       }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
@@ -1012,9 +1046,17 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 
   function labels(entry: Drawn, node: NodeFrame, scale: number): void {
     const connector = node.shape === "connector" || node.shape === "line";
-    const size = labelSize(node);
+    // A label of a drawing keeps its lines, and a box of a drawing wraps its label to its
+    // width (design 30): each line is a text of its own, so that every export reads it.
+    const broken = node.wrap === true || node.labelAt !== undefined;
+    const fitted = node.wrap && !connector ? wrappedLabel(node) : undefined;
+    const size = fitted?.size ?? labelSize(node);
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
-    const wanted = readable ? node.labels.filter((label) => label.text !== "") : [];
+    const kept = readable ? node.labels.filter((label) => label.text !== "") : [];
+    const wanted = kept.flatMap((label) => {
+      const lines = fitted && kept.length === 1 ? fitted.lines : broken ? label.text.split("\n") : [label.text];
+      return lines.map((text, row) => ({ text, opacity: label.opacity, shift: (row - (lines.length - 1) / 2) * size * LINE_HEIGHT }));
+    });
     while (entry.labels.length > wanted.length) entry.labels.pop()?.remove();
     while (entry.labels.length < wanted.length) {
       const label = make("text");
@@ -1023,18 +1065,24 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.group.append(label);
       entry.labels.push(label);
     }
-    // The label of an asset stands under its drawing, which fills the box.
+    // The label of an asset stands under its drawing, which fills the box; the label of a
+    // container of a drawing at its top; the label of a line of a drawing where the drawing
+    // puts it, on the line, over a halo of the ground.
     const [cx, cy] = connector
-      ? node.line !== undefined
-        ? linkLabelAt(node)
-        : middle(node)
+      ? (node.labelAt ?? (node.line !== undefined ? linkLabelAt(node) : middle(node)))
       : node.shape === "asset"
         ? [node.width / 2, node.height + size * 0.8]
-        : [node.width / 2, node.height / 2];
+        : node.titled
+          ? [node.width / 2, size * 0.9]
+          : [node.width / 2, node.height / 2];
+    const above = connector && !node.labelAt;
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
       setAttribute(element, "x", String(round(cx)));
-      setAttribute(element, "y", String(round(connector ? cy - 18 : cy)));
+      setAttribute(element, "y", String(round((above ? cy - 18 : cy) + label.shift)));
+      setAttribute(element, "stroke", node.labelAt ? ground : "");
+      setAttribute(element, "stroke-width", node.labelAt ? "8" : "");
+      setAttribute(element, "paint-order", node.labelAt ? "stroke" : "");
       setAttribute(element, "font-size", String(round(size)));
       setAttribute(element, "font-family", theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
@@ -1055,7 +1103,11 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     },
     setTheme(next: Theme): void {
       theme = next;
-      for (const tip of tips) tip.setAttribute("fill", theme.connector);
+      TIPS.forEach((kind, at) => {
+        const tip = tips[at] as SVGPathElement;
+        tip.setAttribute("fill", kind.hollow ? theme.canvas : theme.connector);
+        if (kind.hollow) tip.setAttribute("stroke", theme.connector);
+      });
       for (const entry of drawn.values()) entry.last = "";
       for (const entry of drawnMarks.values()) entry.last = "";
     },
@@ -1113,6 +1165,67 @@ export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "
     // The middle of a diamond or an ellipse is narrower than its box.
     (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
   );
+}
+
+/**
+ * The outline of a cylinder, a store of a drawing, in a box of `width` by `height`: a body
+ * whose top and bottom are halves of an ellipse, and the front half of its top drawn again,
+ * so the lid reads as open toward the viewer.
+ *
+ * @example
+ * cylinderPath(120, 90); // "M 0 15 A 60 15 0 0 1 120 15 L 120 75 A 60 15 0 0 1 0 75 Z M 0 15 A 60 15 0 0 0 120 15"
+ */
+export function cylinderPath(width: number, height: number): string {
+  const w = round(width);
+  const h = round(height);
+  const rx = round(w / 2);
+  const ry = round(Math.min(h / 6, w / 4));
+  return `M 0 ${ry} A ${rx} ${ry} 0 0 1 ${w} ${ry} L ${w} ${h - ry} A ${rx} ${ry} 0 0 1 0 ${h - ry} Z M 0 ${ry} A ${rx} ${ry} 0 0 0 ${w} ${ry}`;
+}
+
+/** The height of a line of a label of several lines, as a share of its size. */
+export const LINE_HEIGHT = 1.2;
+
+/**
+ * The label of a box of a drawing, wrapped to the box as its tool wraps it (design 30): its
+ * own lines kept, each broken between words to the width the shape leaves, at the largest
+ * size from 28 down to 12 scene units whose lines fit its height. 28 units is a little more
+ * than Draw.io's 12 pixels at twice the size a drawing is drawn at, so a label reads
+ * from across a room. Past 12 the lines overflow rather than shrink.
+ *
+ * @example
+ * wrappedLabel({ shape: "note", width: 320, height: 160, labels: [{ text: "Only paid orders are refunded.", opacity: 1 }] });
+ * // { size: 28, lines: ["Only paid orders", "are refunded."] }
+ */
+export function wrappedLabel(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): { size: number; lines: string[] } {
+  const text = node.labels.find((label) => label.text !== "")?.text ?? "";
+  // The middle of a diamond or an ellipse is narrower and lower than its box.
+  const across = node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9);
+  const down = node.height * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : node.shape === "cylinder" ? 0.6 : 0.85);
+  let lines: string[] = [];
+  for (let size = 28; size >= 12; size -= 1) {
+    const most = Math.max(1, Math.floor(across / (size * 0.56)));
+    lines = text.split("\n").flatMap((paragraph) => wrapWords(paragraph, most));
+    const longest = Math.max(0, ...lines.map((line) => line.length));
+    if (lines.length * size * LINE_HEIGHT <= down && longest <= most) return { size, lines };
+  }
+  return { size: 12, lines };
+}
+
+/** The words of `text` in lines of at most `most` letters; a longer word has a line alone. */
+function wrapWords(text: string, most: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ").filter((each) => each !== "")) {
+    if (line === "") line = word;
+    else if (line.length + 1 + word.length <= most) line = `${line} ${word}`;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line !== "" || lines.length === 0) lines.push(line);
+  return lines;
 }
 
 /** The path data of a drawing in the absolute commands `M`, `L`, `C` and `Z`, the only ones a plan holds. */

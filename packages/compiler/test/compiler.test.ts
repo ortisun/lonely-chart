@@ -16,9 +16,9 @@ beforeAll(async () => {
 describe("the compiler in WebAssembly", () => {
   test("gives the native answer on every fixture and on the OSI Model", () => {
     const documents = inject("documents");
-    // The 96 fixtures, most in XML and 13 in YAML, the twin of XML of fixture 2, and the OSI
+    // The 102 fixtures, most in XML and 13 in YAML, the twin of XML of fixture 2, and the OSI
     // Model.
-    expect(documents).toHaveLength(98);
+    expect(documents).toHaveLength(104);
     for (const document of documents) {
       const compiled = compiler.compile(document.source, document.files, document.texts);
       expect(compiled, document.path).toStrictEqual(JSON.parse(document.native.compile));

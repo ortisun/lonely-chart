@@ -31,21 +31,66 @@ export interface Label {
 
 /**
  * How the line of a connector is drawn: solid, as every connector of a canvas view; dashed,
- * as a reply or a dotted edge of a Mermaid file; or thick (design 23).
+ * as a reply or a dotted edge of a Mermaid file; dotted, as a line of a drawing whose dashes
+ * are dots; or thick (designs 23 and 30).
  */
-export type LineStyle = "solid" | "dashed" | "thick";
+export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
-/** What the end of a connector is drawn with (design 23). */
-export type HeadStyle = "arrow" | "open" | "cross" | "none";
+/**
+ * What an end of a connector is drawn with (designs 23 and 30): the ends of a Mermaid file,
+ * `arrow`, `open` and `cross`, and the ends a drawing adds, each filled or hollow where it
+ * has both forms.
+ */
+export type HeadStyle =
+  | "arrow"
+  | "open"
+  | "triangle"
+  | "hollow-triangle"
+  | "diamond"
+  | "hollow-diamond"
+  | "circle"
+  | "hollow-circle"
+  | "bar"
+  | "slash"
+  | "cross"
+  | "none";
+
+/** Every end of a connector, in the order of the plan's words. */
+export const HEAD_STYLES: readonly HeadStyle[] = [
+  "arrow",
+  "open",
+  "triangle",
+  "hollow-triangle",
+  "diamond",
+  "hollow-diamond",
+  "circle",
+  "hollow-circle",
+  "bar",
+  "slash",
+  "cross",
+  "none",
+];
 
 /** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
 export interface NodeFrame {
   readonly key: string;
   /**
-   * A `frame` is the rectangle drawn around the members of a group. `rounded`, `diamond` and
-   * `note` are boxes of a Mermaid file (design 23).
+   * A `frame` is the rectangle drawn around the members of a group, or a container of a
+   * drawing. `rounded`, `diamond` and `note` are boxes of a Mermaid file (design 23), and
+   * `cylinder` a store of a drawing (design 30).
    */
-  readonly shape: "rectangle" | "rounded" | "ellipse" | "diamond" | "note" | "text" | "line" | "connector" | "frame" | "asset";
+  readonly shape:
+    | "rectangle"
+    | "rounded"
+    | "ellipse"
+    | "diamond"
+    | "note"
+    | "cylinder"
+    | "text"
+    | "line"
+    | "connector"
+    | "frame"
+    | "asset";
   /** The corner of the node, in scene units. */
   readonly x: number;
   readonly y: number;
@@ -74,6 +119,26 @@ export interface NodeFrame {
   readonly line?: LineStyle;
   /** For a connector, what its end is drawn with; an arrow when absent. */
   readonly head?: HeadStyle;
+  /** For a connector of a drawing, what its start is drawn with; nothing when absent. */
+  readonly tail?: HeadStyle;
+  /**
+   * For a connector of a drawing, the middle of its label, where the drawing puts it, in
+   * scene units; absent when the label stands over the middle of the line.
+   */
+  readonly labelAt?: Point;
+  /** For a container of a drawing, true: its label stands at its top, over what it holds. */
+  readonly titled?: boolean;
+  /**
+   * For a `rounded` box of a drawing, the radius of its corners as a share of its shorter
+   * side, as the drawing's tool rounds it; absent for a rounded box of a Mermaid file, which
+   * is a pill.
+   */
+  readonly rounding?: number;
+  /**
+   * For a box of a drawing, true: its label keeps its lines and wraps to its width, as the
+   * drawing's tool draws it, rather than shrinking to one line.
+   */
+  readonly wrap?: boolean;
   /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
   readonly lifeline?: number;
   /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
@@ -193,6 +258,10 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
     width: lerp(from.width, to.width, p),
     height: lerp(from.height, to.height, p),
     rotate: lerp(from.rotate, to.rotate, p),
+    // The label of a line of a drawing slides with it when both views place it.
+    ...(from.labelAt && to.labelAt
+      ? { labelAt: [lerp(from.labelAt[0], to.labelAt[0], p), lerp(from.labelAt[1], to.labelAt[1], p)] as Point }
+      : {}),
     // A lifeline grows from nothing, or shrinks to nothing, when only one view draws it.
     ...(from.lifeline !== undefined || to.lifeline !== undefined
       ? { lifeline: lerp(from.lifeline ?? 0, to.lifeline ?? 0, p) }
@@ -311,8 +380,9 @@ function linkNode(
   nodes: ReadonlyMap<string, NodeFrame>,
 ): NodeFrame | undefined {
   const part = appearance.part;
-  const joins = part?.joins;
-  if (!part || !joins) return undefined;
+  if (!part) return undefined;
+  const joins = part.joins;
+  if (!joins) return freeLink(state, key, appearance);
   const fromKey = named.get(joins[0]);
   const toKey = named.get(joins[1]);
   const from = fromKey ? nodes.get(fromKey) : undefined;
@@ -337,23 +407,83 @@ function linkNode(
     fill: null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    line: lineStyle(part.line),
-    head: headStyle(part.head),
+    ...linkStyle(part),
     ...(part.backdrop ? { backdrop: true } : {}),
   };
 }
 
+/**
+ * A line of a drawing with an end that joins no box: drawn along the route its file gives,
+ * which no move changes, since it follows no box.
+ */
+function freeLink(state: WorldState, key: string, appearance: Appearance): NodeFrame | undefined {
+  const part = appearance.part;
+  if (!part || !appearance.route) return undefined;
+  const properties = appearance.properties;
+  return {
+    key,
+    shape: "connector",
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    points: appearance.route.map(([x, y]) => [x, y] as Point),
+    rotate: 0,
+    labels: part.text ? [{ text: part.text, opacity: 1 }] : [],
+    opacity: part.backdrop ? 1 : presence(state, key),
+    dimmed: dimming(state, key),
+    focus: focused(state, key),
+    fill: null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...linkStyle(part),
+    ...(part.backdrop ? { backdrop: true } : {}),
+  };
+}
+
+/** How a link of a file is drawn: its line, its two ends, and where its label stands. */
+function linkStyle(part: NonNullable<Appearance["part"]>): Pick<NodeFrame, "line" | "head" | "tail" | "labelAt"> {
+  const tail = headStyle(part.tail ?? "none");
+  return {
+    line: lineStyle(part.line),
+    head: headStyle(part.head),
+    ...(tail !== "none" ? { tail } : {}),
+    ...(part.label
+      ? { labelAt: [part.label.at[0] + part.label.size[0] / 2, part.label.at[1] + part.label.size[1] / 2] as Point }
+      : {}),
+  };
+}
+
 function lineStyle(word: string | null | undefined): LineStyle {
-  return word === "dashed" || word === "thick" ? word : "solid";
+  return word === "dashed" || word === "dotted" || word === "thick" ? word : "solid";
 }
 
 function headStyle(word: string | null | undefined): HeadStyle {
-  return word === "open" || word === "cross" || word === "none" ? word : "arrow";
+  return HEAD_STYLES.find((style) => style === word) ?? "arrow";
 }
 
-/** The shape a box of a Mermaid file is drawn with. */
+/**
+ * The corners of a rounded box of a Draw.io view: 15% of its shorter side, Draw.io's
+ * `RECTANGLE_ROUNDING_FACTOR` for a box whose style sets no `arcSize`.
+ */
+export const DRAWIO_ROUNDING = 0.15;
+
+/** True for a view drawn from a drawing (design 30). */
+function drawn(index: PlanIndex, view: string): boolean {
+  return index.view(view)?.kind === "drawio";
+}
+
+/** The shape a box of a Mermaid file or of a drawing is drawn with. */
 function partShape(word: string | null | undefined): NodeFrame["shape"] {
-  return word === "rounded" || word === "ellipse" || word === "diamond" || word === "note" ? word : "rectangle";
+  return word === "rounded" ||
+    word === "ellipse" ||
+    word === "diamond" ||
+    word === "note" ||
+    word === "cylinder" ||
+    word === "text" ||
+    word === "frame"
+    ? word
+    : "rectangle";
 }
 
 function shapeNode(index: PlanIndex, state: WorldState, view: string, key: string, appearance: Appearance): NodeFrame {
@@ -380,6 +510,9 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
       stroke: null,
       strokeWidth: null,
       ...(typeof part.lifeline === "number" ? { lifeline: part.lifeline } : {}),
+      ...(part.shape === "frame" ? { titled: true } : {}),
+      ...(drawn(index, view) && part.shape !== "frame" ? { wrap: true } : {}),
+      ...(part.shape === "rounded" && drawn(index, view) ? { rounding: DRAWIO_ROUNDING } : {}),
       ...(part.backdrop ? { backdrop: true } : {}),
     };
   }

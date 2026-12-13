@@ -19,6 +19,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod drawing;
 pub(crate) mod mermaid;
 
 use std::fmt::Write as _;
@@ -1137,7 +1138,7 @@ fn join_or(words: &[String]) -> String {
 }
 
 /// The words joined by commas, and the last one by `conjunction`.
-fn join(words: &[String], conjunction: &str) -> String {
+pub(crate) fn join(words: &[String], conjunction: &str) -> String {
     match words {
         [] => String::new(),
         [one] => one.clone(),

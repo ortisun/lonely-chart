@@ -1,0 +1,5 @@
+<mxfile host="app.diagrams.net"><diagram name="Map" id="map"><mxGraphModel><root>
+  <mxCell id="0" /><mxCell id="1" parent="0" />
+  <mxCell id="here" value="Here" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry" /></mxCell>
+  <mxCell id="there" value="There" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="2500000" y="0" width="120" height="60" as="geometry" /></mxCell>
+</root></mxGraphModel></diagram></mxfile>

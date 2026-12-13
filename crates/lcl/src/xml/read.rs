@@ -70,8 +70,38 @@ pub(crate) fn read(source: &str) -> SyntaxTree {
 /// manifest of an asset set (`assets::manifest`). `root` is the name the file's root element
 /// has, for the messages. The first error is given with its line and column.
 pub(crate) fn elements(source: &str, root: &'static str) -> Result<Element, String> {
+    elements_at_most(source, root, usize::MAX).map_err(|refusal| {
+        format!(
+            "line {}, column {}: {}",
+            refusal.line, refusal.column, refusal.message
+        )
+    })
+}
+
+/// Why a text of XML was refused by [`elements_at_most`]: the first error, where it is, and
+/// its code, so that a reader of another kind of file can say it in its own words.
+#[derive(Debug)]
+pub(crate) struct Refusal {
+    /// The line and the column of the error, counted from 1; 0 when it concerns the whole
+    /// file, such as its size or the lack of a root element.
+    pub(crate) line: usize,
+    pub(crate) column: usize,
+    /// The code of the error, such as `LCL-P019` for a document type.
+    pub(crate) code: &'static str,
+    /// The message of the error, as this reader gives it for a document of LCL.
+    pub(crate) message: String,
+}
+
+/// The same as [`elements`], stopping with an error past `most` elements, counted while the
+/// file is read, so a file of many small elements builds no tree past the limit.
+pub(crate) fn elements_at_most(
+    source: &str,
+    root: &'static str,
+    most: usize,
+) -> Result<Element, Refusal> {
     let mut lexer = Lexer::new(source);
     lexer.root = root;
+    lexer.most_elements = most;
     if source.len() > MAX_FILE_BYTES {
         lexer.diagnostics.push(file_too_large(source.len() as u64));
     }
@@ -87,12 +117,19 @@ pub(crate) fn elements(source: &str, root: &'static str) -> Result<Element, Stri
         .find(|diagnostic| diagnostic.severity == crate::Severity::Error)
     {
         let at = crate::span::LineIndex::new(source).position(source, first.span.start);
-        return Err(format!(
-            "line {}, column {}: {}",
-            at.line, at.column, first.message
-        ));
+        return Err(Refusal {
+            line: at.line,
+            column: at.column,
+            code: first.code,
+            message: first.message.clone(),
+        });
     }
-    element.ok_or_else(|| format!("it has no root element `<{root}>`"))
+    element.ok_or_else(|| Refusal {
+        line: 0,
+        column: 0,
+        code: MALFORMED,
+        message: format!("it has no root element `<{root}>`"),
+    })
 }
 
 /// One field of a part written alone, as the inspector of the studio gives it back: a text
@@ -194,7 +231,7 @@ pub(crate) enum Child {
 pub(crate) struct Element {
     /// The name as written, with its prefix.
     pub(crate) name: String,
-    name_span: Span,
+    pub(crate) name_span: Span,
     /// From `<` to the `>` of the end tag.
     pub(crate) span: Span,
     pub(crate) attributes: Vec<Attribute>,
@@ -244,6 +281,11 @@ struct Lexer<'a> {
     head_only: bool,
     /// The name of the root element, for the messages: `lcl` for a document of LCL.
     root: &'static str,
+    /// The most elements to read, past which the reading stops with an error, before the
+    /// rest of the tree is built: for a file of a tool, whose parts are counted.
+    most_elements: usize,
+    /// The elements read so far.
+    elements_read: usize,
 }
 
 /// True for a character that XML 1.0 allows in a document.
@@ -274,6 +316,8 @@ impl<'a> Lexer<'a> {
             failed: false,
             head_only: false,
             root: "lcl",
+            most_elements: usize::MAX,
+            elements_read: 0,
         }
     }
 
@@ -556,6 +600,22 @@ impl<'a> Lexer<'a> {
                 format!("This element is nested {depth} levels deep, and the limit is {MAX_DEPTH}. Flatten the structure."),
             ));
             self.pass_over();
+            return None;
+        }
+        self.elements_read += 1;
+        if self.elements_read > self.most_elements {
+            // A file of too many elements is too large for this reader, as one of too many
+            // bytes is.
+            self.diagnostics.push(Diagnostic::error(
+                "LCL-P012",
+                Span::new(start, start + 1),
+                format!(
+                    "The file holds more than {} elements, the most this reader reads.",
+                    self.most_elements
+                ),
+            ));
+            self.failed = true;
+            self.pos = self.bytes.len();
             return None;
         }
         let (mut element, closed) = self.start_tag(start, depth)?;

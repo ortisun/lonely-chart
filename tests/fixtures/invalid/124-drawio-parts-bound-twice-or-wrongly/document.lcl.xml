@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="checkout-bound-wrongly" title="Parts bound wrongly" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="gateway" title="API gateway"/>
+      <entity id="payments" title="Payments"/>
+      <entity id="ledger" title="Ledger"/>
+      <entity id="shopper" title="Shopper"/>
+    </entities>
+    <relations>
+      <relation id="records" from="payments" to="ledger"/>
+      <relation id="pays" from="shopper" to="payments"/>
+    </relations>
+  </model>
+
+  <views>
+    <drawio id="services" source="drawings/checkout.drawio">
+      <appearances>
+        <appearance entity="gateway" part="gateway"/>
+        <appearance entity="payments" part="payments"/>
+        <appearance entity="ledger" part="ledger-db"/>
+        <!-- The tag `money` marks two parts. -->
+        <appearance id="money" tag="money"/>
+        <!-- Two cells of the file have the id `routes`. -->
+        <appearance id="route" part="routes"/>
+        <!-- An entity on a line, and a relation on a box. -->
+        <appearance entity="shopper" part="calls"/>
+        <appearance relation="pays" part="shopper"/>
+        <!-- The same part twice. -->
+        <appearance id="gateway-again" tag="gateway"/>
+        <!-- A relation on a line whose ends are not its entities. -->
+        <appearance relation="records" part="calls"/>
+        <!-- Both `part` and `tag`, then neither, then no name. -->
+        <appearance id="both" part="payments" tag="payments"/>
+        <appearance id="neither"/>
+        <appearance part="records"/>
+      </appearances>
+    </drawio>
+  </views>
+</lcl>

@@ -1,0 +1,345 @@
+//! The parts of a drawing a view is drawn from, and the readers of the files of drawing tools
+//! (design 30, decision record 47).
+//!
+//! A view of kind `mermaid`, `drawio`, `excalidraw` or `bpmn` is drawn from a file of its
+//! package. Each format has a reader that gives the same thing: [`Placed`], the [`Part`]s of
+//! the drawing with their places, their addresses and their tags, so that binding, lowering
+//! and drawing are shared. A Mermaid file is placed by [`crate::mermaid::place`]; the other
+//! formats hold their own places, which their readers take from the file.
+//!
+//! Every reader works from an allowlist: what it knows is drawn, what is on its list of
+//! things to drop is dropped with a [`Finding`], and anything else is refused. No text of a
+//! file reaches markup or a style sheet: a label is plain text, which the player writes with
+//! `textContent`.
+//!
+//! ```
+//! let file = r#"<mxfile><diagram name="Page-1" id="p1"><mxGraphModel><root>
+//!   <mxCell id="0"/><mxCell id="1" parent="0"/>
+//!   <UserObject label="Gateway" tags="gateway edge-service" id="gw">
+//!     <mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+//!       <mxGeometry x="100" y="100" width="120" height="60" as="geometry"/>
+//!     </mxCell>
+//!   </UserObject>
+//! </root></mxGraphModel></diagram></mxfile>"#;
+//! let reading = lcl::drawing::drawio::read(file, None);
+//! let placed = reading.placed.expect("a page");
+//! assert_eq!(placed.parts[0].address, "gw");
+//! assert_eq!(placed.parts[0].tags, ["gateway", "edge-service"]);
+//! assert_eq!(placed.parts[0].shape.map(lcl::drawing::Shape::word), Some("rounded"));
+//! ```
+
+pub mod drawio;
+mod geometry;
+pub(crate) mod tags;
+
+/// The shapes of the parts of a diagram, as the player draws them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// A rectangle: Mermaid's `id` and `[text]`, a Draw.io vertex, and the shapes a reader
+    /// does not draw, drawn as rectangles with a warning.
+    Rectangle,
+    /// A box with rounded corners: Mermaid's `(text)` and `([text])`, Draw.io's `rounded=1`.
+    Rounded,
+    /// An ellipse: Mermaid's `((text))` and an `actor`, Draw.io's `ellipse`.
+    Ellipse,
+    /// A diamond, a decision: Mermaid's `{text}`, Draw.io's `rhombus`.
+    Diamond,
+    /// A note: of a sequence diagram, or Draw.io's `shape=note`.
+    Note,
+    /// Text with no shape around it.
+    Text,
+    /// A frame that holds other parts, with its title: a Draw.io container or swimlane.
+    Frame,
+    /// A cylinder, a store of data: Draw.io's `shape=cylinder3` or `shape=datastore`.
+    Cylinder,
+}
+
+impl Shape {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Rectangle => "rectangle",
+            Self::Rounded => "rounded",
+            Self::Ellipse => "ellipse",
+            Self::Diamond => "diamond",
+            Self::Note => "note",
+            Self::Text => "text",
+            Self::Frame => "frame",
+            Self::Cylinder => "cylinder",
+        }
+    }
+}
+
+/// How the line of a link is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Line {
+    /// A solid line: `-->` in a flowchart, `->>` in a sequence diagram.
+    #[default]
+    Solid,
+    /// A dashed line: `-.->` in a flowchart, a reply `-->>` in a sequence diagram, Draw.io's
+    /// `dashed=1`.
+    Dashed,
+    /// A dotted line: Draw.io's `dashed=1` with a pattern of short dashes.
+    Dotted,
+    /// A thick line: `==>`, or a Draw.io line of a width of 3 or more.
+    Thick,
+}
+
+impl Line {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Solid => "solid",
+            Self::Dashed => "dashed",
+            Self::Dotted => "dotted",
+            Self::Thick => "thick",
+        }
+    }
+}
+
+/// What an end of a link is drawn with (design 30, contract 2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Head {
+    /// A filled arrowhead: `-->`, `->>`, Draw.io's `classic`.
+    Arrow,
+    /// An open arrowhead, two strokes: `-)`, Draw.io's `open`.
+    Open,
+    /// A filled triangle: Draw.io's `block`.
+    Triangle,
+    /// A hollow triangle, as UML's inheritance: Draw.io's `block` with no fill.
+    HollowTriangle,
+    /// A filled diamond, as UML's composition.
+    Diamond,
+    /// A hollow diamond, as UML's aggregation.
+    HollowDiamond,
+    /// A filled circle.
+    Circle,
+    /// A hollow circle.
+    HollowCircle,
+    /// A bar across the line.
+    Bar,
+    /// A slash across the line.
+    Slash,
+    /// A cross: `-x`.
+    Cross,
+    /// Nothing: `---`, `->`.
+    #[default]
+    None,
+}
+
+impl Head {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Arrow => "arrow",
+            Self::Open => "open",
+            Self::Triangle => "triangle",
+            Self::HollowTriangle => "hollow-triangle",
+            Self::Diamond => "diamond",
+            Self::HollowDiamond => "hollow-diamond",
+            Self::Circle => "circle",
+            Self::HollowCircle => "hollow-circle",
+            Self::Bar => "bar",
+            Self::Slash => "slash",
+            Self::Cross => "cross",
+            Self::None => "none",
+        }
+    }
+}
+
+/// The kinds of part of a diagram.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PartKind {
+    /// A box: a node of a flowchart, a shape of a drawing.
+    #[default]
+    Node,
+    /// A line between parts: an edge of a flowchart, a connector of a drawing.
+    Edge,
+    /// A participant of a sequence diagram.
+    Participant,
+    /// A message of a sequence diagram.
+    Message,
+    /// A note of a sequence diagram.
+    Note,
+}
+
+impl PartKind {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Node => "node",
+            Self::Edge => "edge",
+            Self::Participant => "participant",
+            Self::Message => "message",
+            Self::Note => "note",
+        }
+    }
+
+    /// True for a link between two other parts: an edge or a message.
+    #[must_use]
+    pub const fn is_link(self) -> bool {
+        matches!(self, Self::Edge | Self::Message)
+    }
+}
+
+/// One part of a diagram, with its place.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Part {
+    /// What it is.
+    pub kind: PartKind,
+    /// Its address in the source: in a Mermaid file the name of a node or a participant,
+    /// `from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a
+    /// drawing, the file's own identifier of the part.
+    pub address: String,
+    /// The text it shows: its label, otherwise its name; empty for a link with no label.
+    pub text: String,
+    /// The shape of a box; `None` for a link.
+    pub shape: Option<Shape>,
+    /// The top-left corner of a box, from the top-left corner of the diagram.
+    pub at: [i64; 2],
+    /// The width and the height of a box; zero for a link.
+    pub size: [i64; 2],
+    /// The points a link passes through, from its first end to its last.
+    pub route: Vec<[i64; 2]>,
+    /// The addresses of the two parts a link joins, from and to; `None` for a box, and for a
+    /// line of a drawing with an end that joins no part.
+    pub joins: Option<[String; 2]>,
+    /// How the line of a link is drawn.
+    pub line: Line,
+    /// What the last end of a link is drawn with.
+    pub head: Head,
+    /// What the first end of a link is drawn with.
+    pub tail: Head,
+    /// For a participant, the length of its lifeline under its box.
+    pub lifeline: Option<i64>,
+    /// The tags its file gives it, in lowercase, in the order written (design 30,
+    /// decision 8).
+    pub tags: Vec<String>,
+    /// The box of its label when the label stands apart from the part: the label of a line
+    /// of a drawing, as `at` and `size`.
+    pub label: Option<([i64; 2], [i64; 2])>,
+}
+
+/// The parts of a diagram with their places, and the size of the drawing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    /// The boxes first, in the order of the source, then the links, in the order of the
+    /// source.
+    pub parts: Vec<Part>,
+    /// The width and the height of the drawing.
+    pub extent: [i64; 2],
+}
+
+/// One thing a reader of a drawing refused, dropped or changed (design 30, decision 5).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    /// The line of the file it is about, from 1, or 0 for the file as a whole.
+    pub line: usize,
+    /// The address of the part it is about, if it is about one.
+    pub address: Option<String>,
+    /// What it is.
+    pub problem: Problem,
+}
+
+/// The kinds of finding of a reader of a drawing, each reported with its own code by the
+/// resolution pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Problem {
+    /// Something the reader does not draw and whose loss would change what the drawing says
+    /// (`LCL-R081`, an error).
+    Unsupported(String),
+    /// A file or a part the reader cannot read (`LCL-R082`, an error).
+    Unreadable(String),
+    /// An identifier or a tag a document cannot name (`LCL-R083`, a warning): the part is
+    /// drawn, and the words say why it cannot be named.
+    Name(String),
+    /// A limit passed (`LCL-R084`, an error).
+    Limit(String),
+    /// Something dropped, which the drawing does not need to say what it says (`LCL-R085`,
+    /// a warning, one for each kind in a view): what the part has, which finishes "The part
+    /// has …", and how it is drawn, which finishes "It is …".
+    Dropped(&'static str, &'static str),
+}
+
+impl Problem {
+    /// True for a finding that refuses the file.
+    #[must_use]
+    pub const fn is_error(&self) -> bool {
+        matches!(
+            self,
+            Self::Unsupported(_) | Self::Unreadable(_) | Self::Limit(_)
+        )
+    }
+}
+
+/// What a reader gives for a file: the parts, unless a finding is an error, and every
+/// finding.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reading {
+    /// The parts of the page or the diagram read, with their places.
+    pub placed: Option<Placed>,
+    /// What the reader refused, dropped or changed.
+    pub findings: Vec<Finding>,
+    /// The addresses two parts share: a document that names one is refused, since it could
+    /// not say which part it means (design 30, decision 6).
+    pub shared: Vec<String>,
+}
+
+/// The longest address of a part a document can name, in bytes.
+pub const MAX_ADDRESS_BYTES: usize = 128;
+/// The most parts a page or a diagram may have.
+pub const MAX_PARTS: usize = 2_000;
+/// The most points a line may pass through.
+pub const MAX_LINE_POINTS: usize = 500;
+/// The most points a whole drawing may hold.
+pub const MAX_POINTS: usize = 20_000;
+/// The longest label, in characters, after it is cleaned.
+pub const MAX_LABEL_CHARS: usize = 500;
+/// The deepest nesting of parts inside parts.
+pub const MAX_NESTING: usize = 32;
+/// The most pages or diagrams a file may have.
+pub const MAX_PAGES: usize = 64;
+/// The farthest a coordinate, a width or a height may be from zero.
+pub const MAX_COORDINATE: f64 = 1_000_000.0;
+/// The most elements a file of XML may hold, counted while it is read.
+pub const MAX_ELEMENTS: usize = 50_000;
+
+/// True when `address` is one a document can write: at most [`MAX_ADDRESS_BYTES`] bytes of
+/// letters, digits, `_`, `.`, `:` and `-`.
+///
+/// ```
+/// assert!(lcl::drawing::nameable("WIyWlLk6GJQsqaUBKTNV-1"));
+/// assert!(lcl::drawing::nameable("Activity_0x9k2"));
+/// assert!(!lcl::drawing::nameable("a cell"));
+/// assert!(!lcl::drawing::nameable(""));
+/// ```
+#[must_use]
+pub fn nameable(address: &str) -> bool {
+    !address.is_empty()
+        && address.len() <= MAX_ADDRESS_BYTES
+        && address
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b':' | b'-'))
+}
+
+/// An identifier of a file as a message may quote it: its control characters escaped and at
+/// most 64 characters of it, so a hostile identifier cannot write to a terminal.
+pub(crate) fn quoted(identifier: &str) -> String {
+    let mut out = String::new();
+    for (count, c) in identifier.chars().enumerate() {
+        if count == 64 {
+            out.push('…');
+            break;
+        }
+        if c.is_control() || crate::mermaid::label::hidden(c) {
+            out.extend(c.escape_unicode());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}

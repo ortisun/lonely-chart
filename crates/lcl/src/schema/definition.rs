@@ -133,7 +133,7 @@ pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
 pub const CONNECTORS: &[&str] = &["straight", "elbow"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
-pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
+pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "image"];
 /// The kinds of evidence (decision record 32).
 pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document"];
 /// How strong a claim is (decision record 32); which classes fit which kind is a rule of the
@@ -449,6 +449,33 @@ pub static MERMAID_APPEARANCE: ObjectSchema = ObjectSchema {
     ],
 };
 
+/// A view drawn from a Draw.io file (design 30): `source` names the file, `page` one of its
+/// pages by its name or its `id`, the first page when it writes none.
+pub static DRAWIO: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional("page", Type::Text),
+        optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+    ],
+};
+
+/// An appearance of a view drawn from a drawing binds one part of its file (design 30,
+/// decision 10): `part` names it by the file's own identifier, `tag` by a tag written in the
+/// drawing's tool. `id` names a part that shows no entity or relation.
+pub static DRAWN_APPEARANCE: ObjectSchema = ObjectSchema {
+    name: "appearance",
+    fields: &[
+        optional("entity", Type::Reference),
+        optional("relation", Type::Reference),
+        optional("id", Type::Identifier),
+        optional("part", Type::Text),
+        optional("tag", Type::Identifier),
+    ],
+};
+
 pub static IMAGE: ObjectSchema = ObjectSchema {
     name: "view",
     fields: &[
@@ -655,6 +682,7 @@ pub fn view_schema(kind: &str) -> Option<&'static ObjectSchema> {
     match kind {
         "canvas" => Some(&CANVAS),
         "mermaid" => Some(&MERMAID),
+        "drawio" => Some(&DRAWIO),
         "image" => Some(&IMAGE),
         _ => None,
     }

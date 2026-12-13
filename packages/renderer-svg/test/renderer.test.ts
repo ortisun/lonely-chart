@@ -6,7 +6,19 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, HANDLES, PORTS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, fitted, themeFromTokens } from "../src/index.ts";
+import {
+  CURSOR_GAP,
+  DOTS,
+  HANDLES,
+  PORTS,
+  ROTATE_HANDLE_PIXELS,
+  SMALLEST_LABEL_PIXELS,
+  createRenderer,
+  cylinderPath,
+  fitted,
+  themeFromTokens,
+  wrappedLabel,
+} from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -383,6 +395,41 @@ describe("the SVG renderer", () => {
     const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);
     expect(texts).toContain("Internet: IP");
     expect(texts).toContain("covers");
+  });
+
+  test("draws a Draw.io view as its file draws it: a store, rounded corners, wrapped labels, the ends and the dots of its lines", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["drawio-routes"] as string) as Plan);
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(1920, 1080);
+    renderer.render(frameAt(index, { story: "main", path: ["the-request", "the-payment"], timeMs: 5000 }));
+    // The ledger is a store: a body and a lid.
+    expect(element.querySelector('[data-key="ledger"] path')?.getAttribute("d")).toBe(cylinderPath(200, 240));
+    // A rounded box of Draw.io has corners of 15% of its shorter side, not a pill's.
+    expect(element.querySelector('[data-key="payment"] rect')?.getAttribute("rx")).toBe("18");
+    // The line to the ledger is dotted, with a round start and a hollow diamond at its end.
+    const records = element.querySelector('[data-key="records"] polyline');
+    expect(records?.getAttribute("stroke-dasharray")).toBe(DOTS);
+    expect(records?.getAttribute("marker-start")).toBe("url(#lc-circle)");
+    expect(records?.getAttribute("marker-end")).toBe("url(#lc-hollow-diamond)");
+    // The note's label wraps to its box, a text a line; the lane's title stands at its top.
+    const note = [...element.querySelectorAll('[data-key="refunds/~note"] text')].map((text) => text.textContent);
+    expect(note).toEqual(["Only paid orders", "are refunded."]);
+    const title = element.querySelector('[data-key="refunds/~support-lane"] text');
+    expect(Number(title?.getAttribute("y"))).toBeLessThan(60);
+    // A label of a line keeps the line under it, on a halo of the ground.
+    const yes = element.querySelector('[data-key="approves"] text');
+    expect(yes?.textContent).toBe("yes");
+    expect(yes?.getAttribute("paint-order")).toBe("stroke");
+  });
+
+  test("wraps the label of a box of a drawing between words, at the largest size that fits", () => {
+    const note = { shape: "note" as const, width: 320, height: 160, labels: [{ text: "Only paid orders are refunded.", opacity: 1 }] };
+    expect(wrappedLabel(note)).toEqual({ size: 28, lines: ["Only paid orders", "are refunded."] });
+    // Its own lines are kept, and a small box shrinks the text before it overflows.
+    expect(wrappedLabel({ ...note, labels: [{ text: "Ask for\na refund", opacity: 1 }] }).lines).toEqual(["Ask for", "a refund"]);
+    const small = wrappedLabel({ ...note, width: 120, height: 40 });
+    expect(small.size).toBeLessThan(28);
   });
 
   test("draws an asset fitted into its box, in its stroke, with its label under it", () => {
