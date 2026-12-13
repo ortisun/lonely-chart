@@ -616,7 +616,7 @@ step 11). Each is one transaction of the editor's core, so one step of undo.
 
 | Command | Where | What it writes | What it says |
 |---|---|---|---|
-| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}`, which writes no `text` so that it says the title of its thing, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `reveal: box` at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, which writes no `text` so that it says the title of its thing, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
 | **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
 
 | Refusal | Why |
@@ -758,7 +758,8 @@ characters.
     bundle of a library.
 3.  It makes a new folder named `<name>`, or `<name>-2` to `<name>-100` when the name is
     taken, never one that exists, keeping only lowercase letters, digits and hyphens of the
-    name; and writes each file of the bundle as a new file in it. When a write fails, it
+    name; and writes each file of the bundle as a new file in it, the document under the name
+    of its spelling, `document.lcl.xml` for XML, as `unpack` does. When a write fails, it
     removes the folder.
 4.  It compiles the document, as the list does, and answers the report.
 
@@ -903,6 +904,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | **Add a box** in XML; an imported bundle writes its document as `document.lcl.xml` when it is in XML, and the report's `path` names that file. |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the action chosen in "In this scene" shows its fields ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The address `sets/<folder>.json`, which gives the worker the bundle of an asset set, the drawer's line for a set that did not arrive, and the sizes of the files without the drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
