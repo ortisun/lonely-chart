@@ -24,7 +24,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 | 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Started on 2026-12-12, when milestone 3 closed on its side ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)): the sample repository runs and tests itself, with two traps planted for the analyzers, a story cites the evidence behind its claims, checked by the compiler and carried in the plan ([Cite the evidence behind a story](../guide/language/cite-evidence.md)), `discover` reads the sample into such a story ([Discover a repository](../guide/repository/discover-a-repository.md)), and the player lists what an entity rests on, with a link to the line ([Read what a claim rests on](../guide/player/play-a-story.md#read-what-a-claim-rests-on)) |
 | 3. Domains | 5. Mathematics | Essence of Derivatives | Not started as a milestone. Its drawing and motion are built ahead of it, at the owner's request: the animation engine records timelines of shapes, plots, formulas typeset by MathJax and solids, after Manim, played by the page of timelines ([Animate with a timeline](../guide/engine/animate-with-a-timeline.md), [decision record 13](../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). The language does not hold a timeline yet |
 | | 6. Markets | Market Structure and Trading | Not started |
-| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Not started |
+| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Its drawings opened on 2026-12-13, ahead of the rest, at the owner's request ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)): [design 30](../architecture/designs/30-drawings-with-hooks.md) plans Excalidraw, Draw.io and BPMN files as views, with tags that open hooks; nothing of it is built yet |
 | 4. Teams | 8. A shared server | Collaboration, permissions, registries, traces | Not started |
 
 The planning pages exist: [the product](../overview/product.md),
@@ -483,9 +483,14 @@ YAML ([the expressions](../reference/expressions.md)).
 
 ### Milestone 7: more notations and tools
 
-*   BPMN imports with its semantics, and Payment Lifecycle gains its BPMN view.
-*   Excalidraw and Draw.io drawings open in their hosted editors and appear in stories as
-    regions, each with a fidelity report.
+*   BPMN, Excalidraw and Draw.io files are views of a story, read with their notation kept,
+    each with a fidelity report; tags written in each tool open hooks, an image, a diagram
+    or a sub-diagram entered by a dive, as Prezi does
+    ([design 30](../architecture/designs/30-drawings-with-hooks.md)); "A refund, from the
+    sketch to the process" tells a story over all three. Opened first, on 2026-12-13.
+*   Payment Lifecycle gains its BPMN view.
+*   The tools' hosted editors open inside the studio, if the usability sessions ask for it
+    (design 30, question 1).
 *   Documentation mode shows text with embedded live scenes.
 *   A story exports to video from the deterministic clock.
 
@@ -511,6 +516,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Milestone 7's drawings open first: design 30 plans Excalidraw, Draw.io and BPMN views with hooks ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)). |
 | 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | Milestone 4 gains the sweep of a whole repository and the presentation of its flows, with plugins and skills, specified by [design 29](../architecture/designs/29-presentations-of-the-flows.md). |
 | 2026-12-13 | The inspector edits a list of parts, in XML and in YAML, item by item or as its text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
