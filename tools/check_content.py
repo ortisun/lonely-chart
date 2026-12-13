@@ -179,7 +179,9 @@ def check_mark(item: dict, label: str, problems: list[str], trademarks: bool = F
         if xml:
             needed = () if trademarks else ("source",)
         missing = [key for key in needed if not item.get(key)]
-        if missing:
+        if missing and xml:
+            problems.append(f"{label}: a product mark records its `source`, where it was taken from.")
+        elif missing:
             problems.append(
                 f"{label}: a product mark records {words(tuple(missing))}: who owns it, the "
                 "color it is drawn in, and where it was taken from."
@@ -311,7 +313,9 @@ def check_asset(item: object, folder: Path, allowed: set[str], set_license: obje
     else:
         found = hashlib.sha256(path.read_bytes()).hexdigest()
         written = item.get("sha256")
-        if not isinstance(written, str) or not SUM.match(written):
+        if xml and written is None:
+            pass  # The reader of the manifest reported the missing attribute.
+        elif not isinstance(written, str) or not SUM.match(written):
             problems.append(f"{label}: `sha256` is 64 lowercase hexadecimal digits.")
         elif found != written:
             problems.append(

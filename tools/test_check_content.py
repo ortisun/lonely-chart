@@ -489,8 +489,7 @@ BOX = f'id="box" file="box.svg" title="Box" tags="box" sha256="{digest(SHAPE)}"'
         (f'  <asset {BOX}>\n    <mark color="#231F20"/>\n  </asset>\n',
          "shapes/manifest.xml: `<mark>`: the attribute `owner` is missing."),
         (f'  <asset {BOX}>\n    <mark owner="Someone" color="#231F20"/>\n  </asset>\n',
-         "shapes/manifest.xml: asset `box`: a product mark records source: who owns it, the color it "
-         "is drawn in, and where it was taken from."),
+         "shapes/manifest.xml: asset `box`: a product mark records its `source`, where it was taken from."),
         (f'  <asset {BOX}/>\n  <badge id="aws" title="AWS"/>\n',
          "shapes/manifest.xml: the manifest holds entries of badges and drawings; a set holds one kind."),
         (f'  <icon {BOX}/>\n',
