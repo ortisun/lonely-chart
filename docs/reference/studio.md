@@ -424,7 +424,7 @@ the document or of the selection.
 
 | Selected | Title, then the parts |
 |---|---|
-| Nothing | The scene on the canvas, then **This scene**: its keys, such as `title` and `view` |
+| Nothing | The scene on the canvas, then **This scene**: its keys, such as `title` and `view`; then **The view stack**: the keys of the view the scene shows, such as its `appearances` |
 | One box, group or connector | Its name and "A box of the view stack", then **In this view**: the keys of its appearance; then **Transport, in every view**: the keys of the entity or the relation it shows |
 | An entity or a relation, from the cursor of the code | Its name, then **In every view** |
 | Several things | "3 things are selected. Select one to see its properties." |
@@ -465,7 +465,7 @@ the scene" chosen there is no such part.
 | `set` | **Signal**, **To**, **Duration**, **Easing** |
 | `transition` | **To**, **Effect**, **Duration** |
 | `checkpoint` | **Identifier**, which renames it |
-| `together`, `then` | **Actions**, written in the code |
+| `together`, `then` | **Actions**, a [list of parts](#a-list-of-parts) of their own |
 
 An action written short, `<reveal target="message"/>`, shows its target and empty fields for
 the rest; a duration typed there writes `<reveal target="message" duration="300ms"/>`, or
@@ -516,19 +516,21 @@ field. Each key is a field of the kind its type takes:
 
 | Type of the key | Field | What an edit writes, in XML | In YAML |
 |---|---|---|---|
-| `text` | A line of text, the words without the quotes of YAML | `set` with the words, escaped by the compiler: `text="A &amp; B"` | Quoted when they need it |
+| `text` | A line of text, the words without the quotes of YAML; a field of several lines for `description`, `statement` and `note`, and for any text that holds a line break | `set` with the words, escaped by the compiler: `text="A &amp; B"`; the line breaks of a description kept in its element | Quoted when they need it; a block, `\|` and its lines, shown and taken as written |
 | `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." | The same |
 | `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `at="700, 490"`; a value that is not a number is refused: "Y of position takes a number, such as 120." | `at: [700, 490]` |
 | `targets`, a list of names such as `members` or `covers` | A line of text in the monospaced font, with help such as "What it acts on: one name, or several separated by spaces, such as application message." | `target="message application"` | `target: [message, application]`, the help saying "in brackets" |
 | `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key | The same |
 | `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name | The same |
-| A list of parts or a mapping, such as `appearances` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: refused with "Appearances holds elements of its own. Change it in the code." | "... is a list or a mapping. Change it in the code." |
+| A list of parts, such as `appearances`, `actions`, `choices` or `entities` | A [list of parts](#a-list-of-parts): a row an item, **Edit as text** and **Show in the code** | Each button one `move`, `add` or `remove` of the item; the text, its element: `<choices>` and one `<choice .../>` a line | The same, its lines: `- {label: Again, scene: one}` |
+| One part, such as the `data` of a plugin, or an action of `then` | The key's name, "Written" or "Not written", **Edit as text** and **Show in the code** | `set` with its element, such as `<data status="draft"/>` | `set` with its lines |
 | `color` | A line of text in the monospaced font, with help "A color of the theme, such as accent, or a hexadecimal color, such as #1f6feb." | `fill="#1f6feb"` | `fill: "#1f6feb"`, the help saying "a color in quotes" |
 | `duration` | A line of text in the monospaced font, with help "A time with its unit, such as 400ms or 1.5s." | `duration="1.5s"` | `duration: 1.5s` |
 | Any other type, such as `angle` or a value written as an expression | A line of text in the monospaced font | The text as the attribute holds it, such as `15deg` or `=width + 20, 490` | The text as LCL, such as `15deg` or `[=width + 20, 490]` |
 
 *   **Enter or leaving the field writes it**, as one entry of the history with origin
-    `inspector`, and the save follows. **Escape** puts back the value. A field emptied
+    `inspector`, and the save follows. In a field of several lines Enter starts a new line,
+    and Ctrl Enter, Cmd Enter on a Mac, writes it. **Escape** puts back the value. A field emptied
     removes its key; an empty required key is refused: "Identifier is required here, so it
     cannot be emptied."
 *   **An edit that would add an error is refused** and changes nothing, the compiler's
@@ -549,6 +551,56 @@ Two shortcuts stand above the fields of a box when they apply:
 |---|---|---|---|
 | **Use the name everywhere** | The view writes its own `text` for a box whose entity has a different title: "This view says it differently: "4 Transport", where the name is "Transport"." | Removes the view's `text`, so the box says the entity's title | "This view now says the name, Transport." |
 | **Return to automatic layout** | A box of a view with `layout` writes its own `at` | Removes its `at`, so the compiler places it | "Web returns to the automatic layout." |
+
+### A list of parts
+
+A key whose value is parts of the document, rather than one value, is a group named by the
+key, with the number of its items, "9 items", or "None yet", then one row an item
+(`apps/studio/src/inspector-panel.tsx`, `PartsField`). The items come from
+[`describe`](compiler.md#compilerdescribe), `items` of the key; a row says the item as
+"In this scene" says it when the canvas has a moment for it, such as "Move The message to
+560, 270", or else by its part and its name: "Together", "Checkpoint segment-built",
+"Appearance transport", "Choice Again".
+
+| Control | What it does | The operation | Said |
+|---|---|---|---|
+| A row | A button with `aria-expanded`; pressed, it opens the item under it and closes the one open; pressed again, closes it | Nothing | Nothing |
+| **Move up**, **Move down** | Move the item before the one above it, or after the one below; Move up is disabled at the first place, Move down at the last | `move` of `<key>/#<n>` to `<key>` at the position | "Moved Move The message to 560, 380 up in actions." |
+| **Copy** | Writes the item again after itself, its text as written | `add` of the item's text at the next position | "Copied Checkpoint segment-built after itself in actions." |
+| **Remove** | Takes the item out | `remove` of `<key>/#<n>` | "Removed Checkpoint segment-built from actions." |
+| The fields of the item | The keys of the item, or of its action, as the other fields; a `together` or a `then` shows its own **Actions** as a list of parts | As the fields | As the fields |
+| **Edit as text** | Shows the whole key in a field of several lines, from its first column, with the focus in it: its element in XML, its lines in YAML, with the comments in it, or `<actions>` and an empty line when it is not written | Ctrl Enter, Cmd Enter, or **Apply**: one `set` with what was typed, as a `written` value; **Escape** or **Cancel** leaves it. The focus goes back to Edit as text | "Changed appearances of Seven layers." |
+| **Show in the code** | Selects the key's text in the code | Nothing | Nothing |
+
+The item opened stays open in its new place after a move. Each button is one entry of the
+history. An edit that would add an error is refused and changes nothing, the compiler's
+message under the list, such as "The identifier `segment-built` already names a checkpoint.
+Give this checkpoint another identifier." after Copy. A text that does not read as the key
+is refused with its line and its column, in the reader's words:
+
+| Typed for `choices` | Refused with |
+|---|---|
+| `<choices><choice label="Again" scene="one"></choices>` | "Line 1, column 44: `</choices>` does not close `<choice>`, which is open since line 1. Close `<choice>` first." |
+| `<actions><reveal target="web"/></actions>` | "`choices` is written as one element `<choices>`, and this text is `<actions>`." |
+| `<choices><reveal target="web"/></choices>` | "Line 1, column 11: `<choices>` holds `<choice>` elements, and this is `<reveal>`." |
+
+In XML, the element typed takes the place of the one in the file, indented as it was, and
+only that element changes, comments typed in it included; in a document laid out in a form
+of its own, the edit rewrites the element that holds the change and no other
+([`apply`](compiler.md#an-operation)). An item opened over a document that changed under it
+says "This item is not in the document as it is now."
+
+An action written short over several lines, such as `<spotlight` with its `target` on the
+next lines, shows its target on one line, `application message`, and a key typed for it
+writes the action on one line, `<spotlight target="application message" duration="300ms"/>`.
+In YAML, `spotlight:` with `- web` and `- db` under it becomes
+`spotlight: {target: [web, db], duration: 300ms}`; with a comment inside it, the edit is
+refused: "`stories/main/scenes/one/actions/#2/reveal` is written on several lines with a
+comment inside, which one line cannot keep, so `duration` is added to it in the code."
+
+The showroom shows the list in two states of the shell, "A list of parts", with the first
+`together` of Down the sender open, and "A list of parts as text", with the appearances of
+the view stack as their element.
 
 The inspector is 288 pixels wide at first, from 240 to 400; the divider moves by 8 pixels a
 press of an arrow, and **Enter** folds it. Keys typed in a field stay in it, Ctrl Z
@@ -797,6 +849,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Space, then the arrows, then Space or Enter; Escape | On a card of the storyboard | Pick the card up, move it, put it down; put it back |
 | The arrows up and down, Home, End | On a row of "In this scene" | Choose the action before or after, the first action, or the end of the scene |
 | Enter, Escape | In a field of the inspector | Write the field; put back its value |
+| Enter, Ctrl Enter, Cmd Enter on a Mac | In a field of several lines of the inspector, and in Edit as text | Start a new line; write the field, or apply the text |
+| Enter, Space | On a row of a list of parts | Open the item, or close it |
 | The arrows, Enter, a letter | On a choice of the inspector | Open the list, choose a word, go to the word that starts with the letter |
 | Tab, Shift Tab | On the canvas | Select the next object of the canvas, or the one before |
 | The arrows, Shift and the arrows | On the canvas, with a selection | Move it by 1 scene unit, or by 10 |
@@ -837,7 +891,9 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     field. It does not name the action that placed a box ("Position set by Move in ..."),
     does not lock a value written as an expression, and its "In this scene" adds actions
     without removing or changing one, and offers nothing for several boxes (design 10,
-    decisions 15 and 21).
+    decisions 15 and 21). A list of parts moves an item one place a press, with no drag,
+    and has no button that adds an empty item; an item is added in its text. In YAML, a
+    short action over several lines with a comment inside takes no new key.
 *   A lane follows the first `next` of its scenes, so a choice inside a lane has no lane of
     its own; a card of a lane is not moved by the keyboard. A card moves by the keyboard
     only, and the storyboard adds, removes and renames no scene.
@@ -870,6 +926,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A list of parts: its rows, Move up, Move down, Copy, Remove, Edit as text; the view under the scene; fields of several lines; an action written over several lines ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the action chosen in "In this scene" shows its fields ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The address `sets/<folder>.json`, which gives the worker the bundle of an asset set, the drawer's line for a set that did not arrive, and the sizes of the files without the drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

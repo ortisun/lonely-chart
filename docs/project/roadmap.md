@@ -159,7 +159,8 @@ named `.lcl.xml` and checked by the XSD `packages/contracts/lcl-1.0.xsd`, or in 
 YAML, also accepted; `validate`, `fmt`, `build`, `serve`, the studio and the browser module
 take both; `convert --to xml|yaml` writes one from the other; the golden presentations and
 the templates of the studio are in XML; the inspector of the studio shows and takes each
-value in the document's own spelling, `760, 490` in XML and `[760, 490]` in YAML
+value in the document's own spelling, `760, 490` in XML and `[760, 490]` in YAML, and edits
+a key that holds parts, such as the actions of a scene, item by item or as its element
 ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md#values-in-xml-and-in-yaml)) ([Write a document in XML](../guide/language/write-a-document-in-xml.md),
 [the XML spelling](../reference/xml.md)). What remains of it:
 
@@ -483,6 +484,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The inspector edits a list of parts, in XML and in YAML, item by item or as its text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the fields of the action chosen in a scene ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

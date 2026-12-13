@@ -88,6 +88,7 @@ synonyms for them. The entries are in alphabetical order.
 | Layer | A file that contributes to a document. A generated layer is one; the author's document reads it and corrects it with overrides ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | LemMinX | The language server of XML of the Eclipse Foundation that the extension *XML* by Red Hat runs in Visual Studio Code: it validates and completes a document of LCL in XML from the XSD that `xsi:schemaLocation` or a setting names ([Write a document in XML](../guide/language/write-a-document-in-xml.md#have-an-editor-check-it-as-you-type)). |
 | Letterbox | The black bands a slide show leaves around a canvas whose shape differs from the screen's, so the canvas is as large as the screen holds and never cropped ([Present a story](../guide/player/present-a-story.md)). |
+| List of parts | A key whose value is parts of the document rather than one value, such as the `actions` of a scene or the `appearances` of a view. The inspector shows it as a row an item, each opened on its own fields with Move up, Move down, Copy and Remove, and **Edit as text**, which shows the whole key as its element of XML or its lines of YAML ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md#change-a-list-of-parts)). |
 | LCL | Lonely Chart Language, the text form of a document, written in XML, the primary spelling, or in a subset of YAML ([the XML spelling](xml.md)). |
 | Library | A versioned set of components, assets, themes or motions. A library of components is one LCL document, `library.lcl.xml` in XML or `library.lcl` in YAML, with only `document` and `components`; a set of assets has a manifest. |
 | Library of the author's own | A library of components named `<owner>/<name>` with an owner other than `lonely-chart`, such as `acme/billing`, that lives in the folder of a story at `libraries/<owner>/<name>/library.lcl.xml` and is imported like an official one; its bundle, `library.lcpkg`, unpacks into another story's folder ([Make and share a library of your own](../guide/libraries/make-and-share-a-library.md)). |
@@ -174,6 +175,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | List of parts. |
 | 2026-12-13 | Manifest, Product mark and XSD: the manifest of an asset set is `manifest.xml`, with its own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | "Written value"; Inspector and Spelling say that a value is shown as its document spells it. |
 | 2026-12-12 | "Logo", the 3,477 of `lonely-chart/logos`; a product mark may leave out its owner ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
