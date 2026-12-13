@@ -606,6 +606,10 @@ and architecture. What each changed:
     *   **A line's label stands on a halo.** A label the drawing puts on its line is drawn
         over the line, so the renderer gives it a stroke of the canvas color behind its
         letters.
+*   **A group of Draw.io is not a part.** Decision 5 drew `group` as a frame with a title.
+        Draw.io draws a group as nothing: it is the invisible box that holds shapes selected
+        together, with no label. The reader places the group's children from its corner and
+        draws no part for it, so a drawing reads as it does in the tool.
 *   **`LCL-R086` is spare.** The reader's warnings are one code, `LCL-R085`, with the kind
     in its words, so the number planned for a second kind of warning is not used.
 *   **Not built:** the Excalidraw reader (Build step 2), the BPMN reader (Build step 3),
