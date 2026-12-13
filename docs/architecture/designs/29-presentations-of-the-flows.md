@@ -561,3 +561,13 @@ from a comment; nothing is kept without the person's acceptance.
     budget of nodes is 50,000,000 nodes in all
     ([the facts](../../reference/facts.md),
     [the note](../../verification/2026-12-13-the-facts-of-a-repository.md)).
+*   **Build step 4, a sample with many entry points.** `examples/repositories/lending-library`
+    registers 40 routes over three records, books, members and loans, on a router of its
+    own in `src/router.ts` rather than a framework's package, since the samples carry no
+    dependency; the calls `app.get(path, handler)` have the form of Express and Fastify.
+    Reading it taught the analyzer of TypeScript two things the payment platform did not
+    need: a route registered on a router of the repository reaches a method of the
+    repository, and was skipped as an entry point; and a receiver is typed by the function
+    that returns it and by the fields of a class or an interface, so the server's
+    `app.handle` reaches `Router.handle` and the library's `this.#books.get` is `Map.get`. No call of its code is
+    `unresolved`.

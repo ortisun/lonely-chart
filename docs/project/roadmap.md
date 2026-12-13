@@ -430,7 +430,8 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     ([the inventory](../reference/inventory.md)). The analyzers are built the same day:
     TypeScript, OpenAPI, manifests and Markdown behind one contract, and `discover --facts`
     writes the call sites, entry points, dispatches, guards, transitions and tests they read
-    ([the facts](../reference/facts.md)).
+    ([the facts](../reference/facts.md)). A second sample, the lending library, registers 40
+    routes over three records, for the grouping and the budget of a presentation.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
     a presentation for an audience as overrides the author reviews; not built.
@@ -522,6 +523,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The second sample repository, the lending library, has 40 routes over three records. |
 | 2026-12-13 | The analyzers of design 29 are built, and `discover --facts` writes what they read ([the note](../verification/2026-12-13-the-facts-of-a-repository.md)). |
 | 2026-12-13 | The sweep of design 29 is built ([the note](../verification/2026-12-13-the-sweep-of-a-large-repository.md)). |
 | 2026-12-13 | Milestone 7's drawings open first: design 30 plans Excalidraw, Draw.io and BPMN views with hooks ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)). |

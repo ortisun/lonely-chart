@@ -152,9 +152,30 @@ struct Read {
     /// The spans of the tests of the file, with their names and lines.
     tests: Vec<(Vec<String>, usize, usize)>,
     /// The variables whose type is known, by the symbol whose body declares them.
-    types: BTreeMap<(String, String), String>,
-    /// The fields of a class made with `new`, by class and field.
+    types: BTreeMap<(String, String), Typed>,
+    /// The type of each field of a class or an interface whose type is known, by the name of
+    /// the class or interface and the field.
     fields: BTreeMap<(String, String), String>,
+    /// The names of the classes, interfaces and aliases of types the file declares.
+    declared: BTreeSet<String>,
+}
+
+/// What the type of a variable is known from.
+#[derive(Debug, Clone)]
+enum Typed {
+    /// A type the code names: an annotation, or the class a value is made by with `new`.
+    Named(String),
+    /// The type the function a value is the result of returns: `const app = createApp()`.
+    ReturnOf(String),
+}
+
+/// A type, once known: one a file of the repository declares, or one of a library.
+#[derive(Debug, Clone)]
+enum Type {
+    /// The file that declares it and its name there.
+    Repository(String, String),
+    /// A class of a package or of the language, by the name it is called by.
+    Library(String),
 }
 
 /// The analyzer of TypeScript. It keeps the legacy reading of each file, which the first
@@ -633,9 +654,30 @@ fn walk(tree: &Tree, text: &[u8], path: &str, of_tests: bool, facts: &mut Facts)
                     when: None,
                 };
             }
+            "interface_declaration" | "type_alias_declaration" => {
+                if let Some(name) = node.child_by_field_name("name") {
+                    let name = text_of(name, text).to_owned();
+                    if let Some(body) = node.child_by_field_name("body") {
+                        let mut cursor = body.walk();
+                        for property in body.named_children(&mut cursor) {
+                            if property.kind() == "property_signature"
+                                && let Some(field) = property.child_by_field_name("name")
+                                && let Some(kind) =
+                                    type_name(property.child_by_field_name("type"), text)
+                            {
+                                read.fields
+                                    .insert((name.clone(), text_of(field, text).to_owned()), kind);
+                            }
+                        }
+                    }
+                    read.declared.insert(name);
+                }
+                continue;
+            }
             "class_declaration" | "abstract_class_declaration" => {
                 if let Some(name_node) = node.child_by_field_name("name") {
                     let name = text_of(name_node, text).to_owned();
+                    read.declared.insert(name.clone());
                     let id = unique(&mut seen_ids, format!("{path}#{name}"), node);
                     read.top.insert(name.clone(), id.clone());
                     facts.symbols.push(Symbol {
@@ -662,17 +704,19 @@ fn walk(tree: &Tree, text: &[u8], path: &str, of_tests: bool, facts: &mut Facts)
                 }
             }
             "public_field_definition" => {
-                if let (Some(class), Some(name), Some(value)) = (
-                    &context.class,
-                    node.child_by_field_name("name"),
-                    node.child_by_field_name("value"),
-                ) && value.kind() == "new_expression"
-                    && let Some(made) = value.child_by_field_name("constructor")
+                if let (Some(class), Some(name)) =
+                    (&context.class, node.child_by_field_name("name"))
                 {
-                    read.fields.insert(
-                        (class.to_string(), text_of(name, text).to_owned()),
-                        text_of(made, text).to_owned(),
-                    );
+                    let made = node
+                        .child_by_field_name("value")
+                        .filter(|value| value.kind() == "new_expression")
+                        .and_then(|value| value.child_by_field_name("constructor"))
+                        .map(|made| text_of(made, text).to_owned());
+                    if let Some(kind) = type_name(node.child_by_field_name("type"), text).or(made) {
+                        let class = class.rsplit('#').next().unwrap_or(class).to_owned();
+                        read.fields
+                            .insert((class, text_of(name, text).to_owned()), kind);
+                    }
                 }
             }
             "variable_declarator" => {
@@ -719,12 +763,21 @@ fn walk(tree: &Tree, text: &[u8], path: &str, of_tests: bool, facts: &mut Facts)
                         }
                         continue;
                     }
-                    let typed = type_name(node.child_by_field_name("type"), text).or_else(|| {
-                        (value.kind() == "new_expression")
-                            .then(|| value.child_by_field_name("constructor"))
-                            .flatten()
-                            .map(|c| text_of(c, text).to_owned())
-                    });
+                    let typed = type_name(node.child_by_field_name("type"), text)
+                        .or_else(|| {
+                            (value.kind() == "new_expression")
+                                .then(|| value.child_by_field_name("constructor"))
+                                .flatten()
+                                .map(|c| text_of(c, text).to_owned())
+                        })
+                        .map(Typed::Named)
+                        .or_else(|| {
+                            (value.kind() == "call_expression")
+                                .then(|| value.child_by_field_name("function"))
+                                .flatten()
+                                .filter(|f| f.kind() == "identifier")
+                                .map(|f| Typed::ReturnOf(text_of(f, text).to_owned()))
+                        });
                     if let Some(typed) = typed {
                         read.types.insert((context.symbol.to_string(), name), typed);
                     }
@@ -1027,11 +1080,11 @@ fn remember_types(
     node: Node<'_>,
     symbol: &str,
     text: &[u8],
-    types: &mut BTreeMap<(String, String), String>,
+    types: &mut BTreeMap<(String, String), Typed>,
 ) {
     for parameter in parameters(node, text) {
         if let Some(kind) = parameter.kind {
-            types.insert((symbol.to_owned(), parameter.name), kind);
+            types.insert((symbol.to_owned(), parameter.name), Typed::Named(kind));
         }
     }
 }
@@ -1325,7 +1378,7 @@ fn link(reads: &BTreeMap<String, Read>, facts: &mut Facts) {
     };
     // The type of a name inside a symbol: its parameter or variable, one of an enclosing
     // symbol, or one of the top of its file.
-    let type_of = |path: &str, symbol: &str, name: &str| -> Option<String> {
+    let type_of = |path: &str, symbol: &str, name: &str| -> Option<Typed> {
         let types = &reads.get(path)?.types;
         let mut here = Some(symbol.to_owned());
         while let Some(s) = here {
@@ -1349,18 +1402,63 @@ fn link(reads: &BTreeMap<String, Read>, facts: &mut Facts) {
         let id = format!("{class}.{method}");
         symbols.contains_key(&id).then_some(id)
     };
-    // A class named in a file, by its identifier.
-    let class_named = |path: &str, name: &str| -> Option<String> {
-        match name_in(path, name)? {
-            Target::Symbol(id)
-                if symbols
-                    .get(&id)
-                    .is_some_and(|s| s.kind == SymbolKind::Class) =>
-            {
-                Some(id)
-            }
-            _ => None,
+    // A type as a file names it: the file that declares it, following relative imports, or
+    // a class of a package or of the language.
+    let interpret = |path: &str, name: &str| -> Option<Type> {
+        let read = reads.get(path)?;
+        if read.declared.contains(name) {
+            return Some(Type::Repository(path.to_owned(), name.to_owned()));
         }
+        if let Some((_, imported, from)) = read.imports.iter().find(|(local, _, _)| local == name) {
+            if let Some(target) = crate::relative(path, from, &|c: &str| paths.contains(c)) {
+                return reads
+                    .get(&target)?
+                    .declared
+                    .contains(imported)
+                    .then(|| Type::Repository(target, imported.clone()));
+            }
+            return Some(Type::Library(if imported == "default" || imported == "*" {
+                from.clone()
+            } else {
+                format!("{from}.{imported}")
+            }));
+        }
+        GLOBALS
+            .contains(&name)
+            .then(|| Type::Library(name.to_owned()))
+    };
+    // The type of what a call is made on: the class of `this`, or the type of a name, then
+    // the type of each field of the chain.
+    let receiver_type = |path: &str, within: &str, receiver: &str| -> Option<Type> {
+        let mut parts = receiver.split('.');
+        let first = parts.next()?;
+        let mut here = if first == "this" {
+            let class = class_of(within)?;
+            let (module, name) = class.split_once('#')?;
+            Type::Repository(module.to_owned(), name.to_owned())
+        } else {
+            match type_of(path, within, first)? {
+                Typed::Named(name) => interpret(path, &name)?,
+                Typed::ReturnOf(function) => match name_in(path, &function)? {
+                    Target::Symbol(id) => {
+                        let symbol = symbols.get(&id)?;
+                        interpret(&symbol.module, symbol.returns.as_deref()?)?
+                    }
+                    _ => return None,
+                },
+            }
+        };
+        for field in parts {
+            let Type::Repository(module, name) = &here else {
+                return None;
+            };
+            let kind = reads
+                .get(module)?
+                .fields
+                .get(&(name.clone(), field.to_owned()))?;
+            here = interpret(module, kind)?;
+        }
+        Some(here)
     };
     let mut keep = vec![true; facts.calls.len()];
     for (index, call) in facts.calls.iter_mut().enumerate() {
@@ -1407,34 +1505,13 @@ fn link(reads: &BTreeMap<String, Read>, facts: &mut Facts) {
             (_, Some(receiver)) => {
                 let first = receiver.split('.').next().unwrap_or(receiver);
                 let rest = receiver.split_once('.').map(|(_, r)| r);
-                let class = if first == "this" {
-                    let class = class_of(&call.within);
-                    match (class, rest) {
-                        (Some(class), None) => Some(class),
-                        (Some(class), Some(field)) => {
-                            let made = reads
-                                .get(&path)
-                                .and_then(|r| r.fields.get(&(class.clone(), field.to_owned())));
-                            made.and_then(|m| class_named(&path, m))
-                        }
-                        (None, _) => None,
-                    }
-                } else if rest.is_none() {
-                    type_of(&path, &call.within, first).and_then(|t| class_named(&path, &t))
-                } else {
-                    None
-                };
-                // A value made by a class of a package: `new Pool()` from `pg`.
-                let made_by_library = (first != "this" && rest.is_none())
-                    .then(|| type_of(&path, &call.within, first))
-                    .flatten()
-                    .and_then(|t| match name_in(&path, &t) {
-                        Some(Target::Library(library)) => Some(library),
-                        _ => None,
-                    });
-                if let Some(class) = class {
-                    method_of(&class, &call.callee).map_or(Target::Unresolved, Target::Symbol)
-                } else if let Some(library) = made_by_library {
+                let known = receiver_type(&path, &call.within, receiver);
+                if let Some(Type::Repository(module, name)) = known {
+                    // A method of a class of the repository; an interface's has no body to
+                    // reach, and a method a class inherits is not followed.
+                    method_of(&format!("{module}#{name}"), &call.callee)
+                        .map_or(Target::Unresolved, Target::Symbol)
+                } else if let Some(Type::Library(library)) = known {
                     Target::Library(format!("{library}.{}", call.callee))
                 } else if rest.is_none()
                     && let Some(Target::Library(module)) = name_in(&path, first)
@@ -1458,7 +1535,9 @@ fn link(reads: &BTreeMap<String, Read>, facts: &mut Facts) {
     });
 
     // The entry points the code declares: every request a server of `node:http` receives,
-    // and the routes a framework registers.
+    // and the routes a framework registers, the framework a package or the repository's own
+    // router: a call of `get`, `post`, `put`, `patch`, `delete`, `options` or `head` on a
+    // value, with a literal path and a function.
     let tests: BTreeSet<String> = facts
         .modules
         .iter()
@@ -1471,20 +1550,19 @@ fn link(reads: &BTreeMap<String, Read>, facts: &mut Facts) {
         .iter()
         .filter(|c| c.analyzer == NAME && !tests.contains(&c.place.path))
     {
-        let Target::Library(library) = &call.target else {
-            continue;
-        };
         let handler = call.arguments.iter().find_map(|a| match a {
             Argument::Function(id) => Some(id.clone()),
             _ => None,
         });
-        if matches!(
-            library.as_str(),
-            "node:http.createServer"
-                | "http.createServer"
-                | "node:https.createServer"
-                | "https.createServer"
-        ) {
+        if let Target::Library(library) = &call.target
+            && matches!(
+                library.as_str(),
+                "node:http.createServer"
+                    | "http.createServer"
+                    | "node:https.createServer"
+                    | "https.createServer"
+            )
+        {
             entries.push(Entry {
                 id: format!("{}~server", call.id),
                 kind: EntryKind::Http,
