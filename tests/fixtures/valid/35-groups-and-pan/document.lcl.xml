@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="groups-and-pan" title="Two hosts, each stack one group, and a message the camera follows" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="sender-transport" title="Transport"/>
+      <entity id="sender-network" title="Network"/>
+      <entity id="receiver-transport" title="Transport"/>
+      <entity id="receiver-network" title="Network"/>
+      <entity id="message" title="The message"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="hosts" size="1920, 1080">
+      <appearances>
+        <!-- A group with a frame comes before its members, so its frame is drawn under them. -->
+        <appearance id="sender" members="sender-transport sender-network" shape="rectangle" stroke="muted"/>
+        <appearance entity="sender-transport" shape="rectangle" at="160, 300" size="360, 90"/>
+        <appearance entity="sender-network" shape="rectangle" at="160, 420" size="360, 90"/>
+        <appearance entity="receiver-transport" shape="rectangle" at="1400, 300" size="360, 90"/>
+        <appearance entity="receiver-network" shape="rectangle" at="1400, 420" size="360, 90"/>
+        <!-- A group without a shape draws nothing: it is a name for its members. -->
+        <appearance id="receiver" members="receiver-transport receiver-network"/>
+        <!-- A group may hold a group, and an appearance may belong to several groups. -->
+        <appearance id="both-hosts" members="sender receiver"/>
+        <appearance id="networks" members="sender-network receiver-network"/>
+        <appearance entity="message" shape="rectangle" at="200, 440" size="280, 50"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main">
+      <scenes>
+        <scene id="the-hosts" view="hosts">
+          <actions>
+            <!-- Revealing a group reveals its members and its frame. -->
+            <reveal target="both-hosts"/>
+            <spotlight target="networks"/>
+            <zoom target="sender"/>
+            <reveal target="message"/>
+          </actions>
+        </scene>
+        <scene id="across">
+          <actions>
+            <!-- The camera keeps its size and follows the message to the other host. -->
+            <together>
+              <move target="message" to="1440, 440" duration="1s" easing="linear"/>
+              <pan target="message" duration="1s" easing="linear"/>
+            </together>
+            <zoom/>
+            <!-- The top-left corner of the group's bounds goes to `to`; each member keeps its place in it. -->
+            <move target="receiver" to="1400, 600"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

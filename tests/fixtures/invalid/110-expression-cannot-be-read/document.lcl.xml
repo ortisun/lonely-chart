@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="unreadable-expressions" title="Two expressions the compiler cannot read" language="en"/>
+
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <!-- The parenthesis opened before `2` is never closed. -->
+      <signal id="slope" value="=h * (2 + h"/>
+      <!-- An expression reads numbers and signals, not the properties of a part. -->
+      <signal id="right" value="=origin.x + 10"/>
+    </signals>
+  </model>
+</lcl>

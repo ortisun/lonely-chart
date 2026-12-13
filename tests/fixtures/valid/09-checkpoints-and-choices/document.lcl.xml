@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="pod-scheduling" title="A Pod is scheduled, fails and is replaced" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="scheduler" title="Scheduler"/>
+      <entity id="worker" title="Worker node"/>
+      <entity id="pod" title="Pod"/>
+      <entity id="replacement" title="Replacement Pod"/>
+    </entities>
+    <relations>
+      <relation id="binds" from="scheduler" to="pod" label="binds to a node"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="cluster" size="1920, 1080">
+      <appearances>
+        <appearance entity="scheduler" shape="rectangle" at="160, 120" size="360, 140" text="Scheduler"/>
+        <appearance entity="worker" shape="rectangle" at="1000, 300" size="760, 600" text="Worker node"/>
+        <appearance entity="pod" shape="ellipse" at="200, 600" size="240, 120" text="Pod"/>
+        <appearance entity="replacement" shape="ellipse" at="1260, 560" size="240, 120" text="Pod"/>
+        <appearance relation="binds" connector="elbow"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="engineer">
+      <objectives>
+        <objective id="follow-scheduling">
+          <statement>Follow a Pod from its creation to a node.</statement>
+        </objective>
+        <objective id="see-recovery">
+          <statement>See a failed Pod replaced by a new one.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="scheduling" view="cluster" covers="follow-scheduling">
+          <actions>
+            <reveal target="scheduler worker"/>
+            <reveal target="pod"/>
+            <!-- A checkpoint inside a scene: the player can seek to it. -->
+            <checkpoint id="pod-created"/>
+            <reveal target="binds"/>
+            <move target="pod" to="1260, 560" duration="800ms"/>
+          </actions>
+          <choices>
+            <choice label="What if the Pod fails?" scene="failure"/>
+            <choice label="Continue" scene="summary"/>
+          </choices>
+        </scene>
+        <scene id="failure" covers="see-recovery" next="summary">
+          <actions>
+            <fade target="pod" to="0" duration="600ms"/>
+            <reveal target="replacement"/>
+          </actions>
+        </scene>
+        <!-- Every scene ends at a checkpoint named after it. This scene starts from the end
+             of scheduling, so the failure branch leaves no trace. -->
+        <scene id="summary" from-checkpoint="scheduling">
+          <actions>
+            <spotlight target="pod"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

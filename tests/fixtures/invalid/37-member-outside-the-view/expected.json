@@ -1,5 +1,6 @@
 {
   "summary": "A group holds appearances of its own view: a member that names what another view shows is an error.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R007",
@@ -7,12 +8,12 @@
       "message": "The view `lower` does not show `transport`, so its group `layers` cannot hold it. A group holds appearances of its own view.",
       "span": {
         "start": {
-          "line": 22,
-          "column": 41
+          "line": 25,
+          "column": 50
         },
         "end": {
-          "line": 22,
-          "column": 50
+          "line": 25,
+          "column": 59
         },
         "text": "transport"
       }

@@ -6,11 +6,18 @@ use lcl::lowering::{Action, DEFAULT_DURATION_MS, Easing, Effect, Plan, PropertyV
 
 const HEAD: &str = "lcl: 1.0\ndocument:\n  id: example\n  title: An example\n";
 
+/// The text of a fixture's document: `document.lcl.xml`, or `document.lcl` for a fixture
+/// kept in YAML (`tests/fixtures/README.md`).
+fn document_in(folder: &Path) -> std::io::Result<String> {
+    std::fs::read_to_string(folder.join("document.lcl"))
+        .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
+}
+
 fn fixture(name: &str) -> Plan {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/valid")
         .join(name);
-    let source = std::fs::read_to_string(folder.join("document.lcl")).expect("the fixture exists");
+    let source = document_in(&folder).expect("the fixture exists");
     let compilation = lcl::compile_in(&source, &lcl::resolution::Folder(folder));
     compilation.plan.expect("a valid fixture has a plan")
 }
@@ -34,7 +41,7 @@ fn every_valid_fixture_has_a_plan_and_every_invalid_one_has_none() {
     for (kind, has_plan) in [("valid", true), ("invalid", false)] {
         for folder in std::fs::read_dir(root.join(kind)).expect("the folder exists") {
             let folder = folder.expect("an entry").path();
-            let Ok(source) = std::fs::read_to_string(folder.join("document.lcl")) else {
+            let Ok(source) = document_in(&folder) else {
                 continue;
             };
             let compilation = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone()));
@@ -172,9 +179,7 @@ fn the_source_of_every_step_of_every_valid_fixture_and_golden_presentation_locat
     let mut steps = 0;
     for folder in folders {
         let folder = folder.expect("an entry").path();
-        let Ok(source) = std::fs::read_to_string(folder.join("document.lcl"))
-            .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
-        else {
+        let Ok(source) = document_in(&folder) else {
             continue;
         };
         let Some(plan) = lcl::compile_in(&source, &lcl::resolution::Folder(folder.clone())).plan

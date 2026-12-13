@@ -869,7 +869,11 @@ impl<'a> Lexer<'a> {
                     break;
                 }
             } else {
-                self.pos += 1;
+                // A whole character, so that the position stays on a boundary of UTF-8.
+                self.pos += self.src[self.pos..]
+                    .chars()
+                    .next()
+                    .map_or(1, char::len_utf8);
             }
         }
         self.emit(TokenKind::Skipped, start, self.pos);
@@ -1434,9 +1438,15 @@ impl Mapper<'_> {
     }
 
     /// A view or a record of evidence: its element is named by its kind, which comes first.
+    /// The writer names the element `<view>` or `<record>` when the kind is no name, `kind`
+    /// then an attribute; read back, that attribute is the kind.
     fn kinded(&mut self, element: &Element, schema: Option<&'static ObjectSchema>) -> Node {
         let mut node = self.object(element, schema);
+        let generic = schema.is_none() && matches!(element.local(), "view" | "record");
         if let NodeKind::Mapping { entries, .. } = &mut node.kind {
+            if generic && entries.iter().any(|entry| entry.key.name == "kind") {
+                return node;
+            }
             entries.insert(
                 0,
                 entry(

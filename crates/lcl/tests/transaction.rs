@@ -6,12 +6,29 @@ use std::path::Path;
 use lcl::syntax::{Node, NodeKind, parse};
 use lcl::transaction::{Operation, Transaction, Value, apply};
 
+/// The text of a fixture's document: `document.lcl.xml`, or `document.lcl` for a fixture
+/// kept in YAML (`tests/fixtures/README.md`).
+fn document_in(folder: &Path) -> std::io::Result<String> {
+    std::fs::read_to_string(folder.join("document.lcl"))
+        .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
+}
+
+/// A valid fixture in YAML: the tests of this file edit YAML, the second spelling, so a
+/// fixture written in XML is converted first. The test `xml` edits XML.
 fn fixture(name: &str) -> String {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/valid")
-        .join(name)
-        .join("document.lcl");
-    std::fs::read_to_string(file).expect("the fixture reads")
+        .join(name);
+    in_yaml(&document_in(&folder).expect("the fixture reads"))
+}
+
+/// A document in YAML: itself, or its XML written in YAML.
+fn in_yaml(source: &str) -> String {
+    match lcl::Syntax::of_text(source) {
+        lcl::Syntax::Yaml => source.to_owned(),
+        lcl::Syntax::Xml => lcl::convert::convert(source, lcl::Syntax::Xml, lcl::Syntax::Yaml)
+            .expect("the fixture is written in YAML"),
+    }
 }
 
 fn valid_fixtures() -> Vec<(String, String)> {
@@ -21,10 +38,7 @@ fn valid_fixtures() -> Vec<(String, String)> {
         .map(|entry| {
             let folder = entry.expect("an entry").path();
             let name = folder.file_name().unwrap().to_string_lossy().into_owned();
-            (
-                name,
-                std::fs::read_to_string(folder.join("document.lcl")).expect("the fixture reads"),
-            )
+            (name, document_in(&folder).expect("the fixture reads"))
         })
         .collect();
     found.sort();
@@ -62,76 +76,95 @@ fn paths(node: &Node, prefix: &str, out: &mut Vec<(String, bool)>) {
     }
 }
 
-#[test]
-fn every_operation_on_every_fixture_parses_or_is_refused_and_its_inverse_is_exact() {
+/// Apply every operation of the test below to one document: the counts applied, refused, and
+/// refused because the result would not parse.
+fn every_operation_on(name: &str, source: &str) -> (usize, usize, usize) {
     let mut applied = 0;
     let mut refused = 0;
     let mut unparseable = 0;
-    for (name, source) in valid_fixtures() {
-        let mut all = Vec::new();
-        paths(&parse(&source).root, "", &mut all);
-        let mut operations = Vec::new();
-        for (path, is_list) in &all {
-            operations.push(Operation::set(path, Value::text("changed value")));
-            operations.push(Operation::set(
-                path,
-                Value::source("{id: added, title: Added}"),
-            ));
-            operations.push(Operation::set(
-                path,
-                Value::source("first: 1\nsecond:\n  - a\n  - b"),
-            ));
-            operations.push(Operation::remove(path));
-            if *is_list {
-                operations.push(Operation::add(path, Value::text("an item")));
-                operations.push(Operation::Add {
-                    path: path.clone(),
-                    value: Value::source("{id: new-item}"),
-                    position: Some(1),
-                });
-                operations.push(Operation::Move {
-                    path: format!("{path}/#1"),
-                    to: path.clone(),
-                    position: None,
-                });
-                operations.push(Operation::Move {
-                    path: format!("{path}/#2"),
-                    to: path.clone(),
-                    position: Some(1),
-                });
-            }
-            operations.push(Operation::set(
-                &format!("{path}/brand-new-key"),
-                Value::text("new"),
-            ));
+    let mut all = Vec::new();
+    paths(&parse(source).root, "", &mut all);
+    let mut operations = Vec::new();
+    for (path, is_list) in &all {
+        operations.push(Operation::set(path, Value::text("changed value")));
+        operations.push(Operation::set(
+            path,
+            Value::source("{id: added, title: Added}"),
+        ));
+        operations.push(Operation::set(
+            path,
+            Value::source("first: 1\nsecond:\n  - a\n  - b"),
+        ));
+        operations.push(Operation::remove(path));
+        if *is_list {
+            operations.push(Operation::add(path, Value::text("an item")));
+            operations.push(Operation::Add {
+                path: path.clone(),
+                value: Value::source("{id: new-item}"),
+                position: Some(1),
+            });
+            operations.push(Operation::Move {
+                path: format!("{path}/#1"),
+                to: path.clone(),
+                position: None,
+            });
+            operations.push(Operation::Move {
+                path: format!("{path}/#2"),
+                to: path.clone(),
+                position: Some(1),
+            });
         }
-        for operation in operations {
-            match one(&source, operation.clone()) {
-                Ok(result) => {
-                    let tree = parse(&result.source);
-                    assert!(
-                        !tree
-                            .diagnostics
-                            .iter()
-                            .any(|d| d.severity == lcl::Severity::Error),
-                        "{name}: {operation:?} gave a text that does not parse:\n{}",
-                        result.source
-                    );
-                    let undone =
-                        apply(&result.source, &result.inverse).expect("an inverse applies");
-                    assert_eq!(
-                        undone.source, source,
-                        "{name}: the inverse of {operation:?} is not exact"
-                    );
-                    applied += 1;
-                }
-                Err(refusal) => {
-                    refused += 1;
-                    unparseable += usize::from(refusal.operation == 0);
-                }
+        operations.push(Operation::set(
+            &format!("{path}/brand-new-key"),
+            Value::text("new"),
+        ));
+    }
+    for operation in operations {
+        match one(source, operation.clone()) {
+            Ok(result) => {
+                let tree = parse(&result.source);
+                assert!(
+                    !tree
+                        .diagnostics
+                        .iter()
+                        .any(|d| d.severity == lcl::Severity::Error),
+                    "{name}: {operation:?} gave a text that does not parse:\n{}",
+                    result.source
+                );
+                let undone = apply(&result.source, &result.inverse).expect("an inverse applies");
+                assert_eq!(
+                    undone.source, source,
+                    "{name}: the inverse of {operation:?} is not exact"
+                );
+                applied += 1;
+            }
+            Err(refusal) => {
+                refused += 1;
+                unparseable += usize::from(refusal.operation == 0);
             }
         }
     }
+    (applied, refused, unparseable)
+}
+
+/// Every fixture in its own spelling, most of them in XML: each fixture on a thread of its
+/// own, since an edit of XML is applied to its YAML and written in XML again.
+#[test]
+fn every_operation_on_every_fixture_parses_or_is_refused_and_its_inverse_is_exact() {
+    let fixtures = valid_fixtures();
+    let counts: Vec<(usize, usize, usize)> = std::thread::scope(|scope| {
+        let running: Vec<_> = fixtures
+            .iter()
+            .map(|(name, source)| scope.spawn(move || every_operation_on(name, source)))
+            .collect();
+        running
+            .into_iter()
+            .map(|thread| thread.join().expect("a fixture's operations"))
+            .collect()
+    });
+    let applied: usize = counts.iter().map(|count| count.0).sum();
+    let refused: usize = counts.iter().map(|count| count.1).sum();
+    let unparseable: usize = counts.iter().map(|count| count.2).sum();
     println!(
         "{applied} applied, {refused} refused, {unparseable} of them because the result would not parse"
     );

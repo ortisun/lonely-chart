@@ -1,5 +1,6 @@
 {
   "summary": "The Mermaid file of a view is not UTF-8, so the compiler reads no part of it and says where the text stops being UTF-8.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R033",
@@ -7,12 +8,12 @@
       "message": "The Mermaid file `diagrams/flow.mmd` cannot be read: it is not UTF-8 from byte 20 on; save it as UTF-8.",
       "span": {
         "start": {
-          "line": 8,
-          "column": 13
+          "line": 10,
+          "column": 32
         },
         "end": {
-          "line": 8,
-          "column": 30
+          "line": 10,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }

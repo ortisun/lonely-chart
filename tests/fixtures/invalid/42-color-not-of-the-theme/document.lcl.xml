@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="unknown-color" title="A color word the theme does not have" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="box" title="Box"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="board" size="1920, 1080">
+      <appearances>
+        <!-- The theme has gray, spelled the American way. Any other word would be drawn as
+             written, and the browser draws nothing for it. -->
+        <appearance entity="box" shape="rectangle" at="860, 490" size="200, 100" stroke="grey"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>

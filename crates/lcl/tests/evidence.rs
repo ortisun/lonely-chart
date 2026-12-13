@@ -3,10 +3,11 @@
 
 use std::path::Path;
 
+/// The document of a fixture, written in XML.
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("../../tests/fixtures/{name}/document.lcl")),
+            .join(format!("../../tests/fixtures/{name}/document.lcl.xml")),
     )
     .expect("the fixture reads")
 }

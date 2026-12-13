@@ -1,5 +1,6 @@
 {
   "summary": "A document imports a library of the author's own that its folder does not hold: `LCL-R005` names the file it looked for and how to get it, and the reference to the library's component is not reported again.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R005",
@@ -7,12 +8,12 @@
       "message": "There is no library `acme/billing`: the story's folder holds no `libraries/acme/billing/library.lcl.xml`, nor `libraries/acme/billing/library.lcl` in YAML. Unpack the library's bundle into the folder with `lonely-chart unpack`, or write the library there.",
       "span": {
         "start": {
-          "line": 10,
-          "column": 14
+          "line": 11,
+          "column": 22
         },
         "end": {
-          "line": 10,
-          "column": 26
+          "line": 11,
+          "column": 34
         },
         "text": "acme/billing"
       }

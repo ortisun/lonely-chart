@@ -7,12 +7,12 @@
       "message": "No installed plugin declares `acme-review`, so its data is kept and not checked.",
       "span": {
         "start": {
-          "line": 13,
-          "column": 3
+          "line": 16,
+          "column": 6
         },
         "end": {
-          "line": 13,
-          "column": 14
+          "line": 16,
+          "column": 17
         },
         "text": "acme-review"
       }

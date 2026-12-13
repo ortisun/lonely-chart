@@ -17,7 +17,7 @@ const DOCUMENTS = [
   "examples/golden/osi-model/document.lcl.xml",
   "examples/golden/kubernetes-internals/document.lcl.xml",
   "tests/fixtures/valid/02-comments-and-layout/document.lcl",
-  "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl",
+  "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl.xml",
 ];
 
 let compiler: Compiler;

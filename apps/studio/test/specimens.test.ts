@@ -36,7 +36,7 @@ describe("the states of the shell in the showroom", () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
     const plan = compiler.compile(OSI).plan as Plan;
     const texts = { "diagrams/order.mmd": readFileSync(resolve(ORDER, "diagrams/order.mmd"), "utf8") };
-    const orderSource = readFileSync(resolve(ORDER, "document.lcl"), "utf8");
+    const orderSource = readFileSync(resolve(ORDER, "document.lcl.xml"), "utf8");
     const order = compiler.compile(orderSource, Object.keys(texts), texts);
     expect(order.diagnostics).toEqual([]);
     const describeIn = (source: string, path: string) => {

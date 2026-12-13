@@ -78,28 +78,28 @@ lonely-chart validate tests/fixtures/valid/80-objectives-and-new-things
 
 ```text
 info[LCL-D002]: A viewer can finish the story without meeting the objective `name-the-cache`: only the scene `the-cache` covers it, on a path not every viewer takes. Cover it on every path if every viewer needs it.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:42:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:49:24
    |
-42 |       - id: name-the-cache
-   |             ^^^^^^^^^^^^^^
+49 |         <objective id="name-the-cache">
+   |                        ^^^^^^^^^^^^^^
 
 warning[LCL-D001]: No scene covers the objective `background-work`. Add it to the `covers` of the scene that teaches it, or remove the objective.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:44:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:52:24
    |
-44 |       - id: background-work
-   |             ^^^^^^^^^^^^^^^
+52 |         <objective id="background-work">
+   |                        ^^^^^^^^^^^^^^^
 
 warning[LCL-D004]: The scene `everything` shows 11 new things, more than the 7 a viewer can take in at once. Split the scene, or show some of them in an earlier scene. New here: `browser`, `dns`, `balancer`, `web`, `cache`, `database`, `queue`, `worker`, `mailer`, `resolves` and `sends`.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:49:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:59:20
    |
-49 |       - id: everything
-   |             ^^^^^^^^^^
+59 |         <scene id="everything" view="system" covers="follow-a-request">
+   |                    ^^^^^^^^^^
 
 info[LCL-D003]: The scene `the-end` covers no objective. Name the objective it serves in `covers`, or ask whether the story needs it.
-  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl:65:13
+  --> tests/fixtures/valid/80-objectives-and-new-things/document.lcl.xml:76:20
    |
-65 |       - id: the-end
-   |             ^^^^^^^
+76 |         <scene id="the-end">
+   |                    ^^^^^^^
 
 Checked 1 file: 0 errors, 2 warnings, 2 info.
 ```
@@ -476,6 +476,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The example of `validate` points into fixture 80 in XML, `document.lcl.xml`, as the fixtures are now written. |
 | 2026-12-12 | Correction: `explore` names the folder of a run by a count of the runs of its process; the clock, which counts microseconds on macOS, gave two runs started together one folder ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | `convert` writes a document in the other spelling; `validate`, `fmt` and `build` read documents in XML, `.lcl.xml`, and in YAML, `.lcl`; `unpack` writes a document of XML as `document.lcl.xml` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `build --html` writes an editable offline file, with the text of its document and the compiler, and `--play-only` one without them; `serve` answers a document with errors with the player and its source ([design 28](../architecture/designs/28-edit-a-presentation.md)). |

@@ -1,5 +1,6 @@
 {
   "summary": "Mermaid names are ASCII letters, digits and `_`, and two names that differ only in case are refused, so a look-alike letter or a case slip cannot name the wrong part.",
+  "xsd": "accepts",
   "diagnostics": [
     {
       "code": "LCL-R036",
@@ -7,12 +8,12 @@
       "message": "Line 2 of `diagrams/flow.mmd`: the name `api-server` has a character other than an ASCII letter, a digit or `_`; give it an ASCII name and put the text in its label.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }
@@ -23,12 +24,12 @@
       "message": "Line 4 of `diagrams/flow.mmd`: `Etcd` and `etcd` differ only in case, so a document could name the wrong one; rename one of them.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }
@@ -39,12 +40,12 @@
       "message": "Line 5 of `diagrams/flow.mmd`: the name `аpi` has a character other than an ASCII letter, a digit or `_`; give it an ASCII name and put the text in its label.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-flow" title="A flow" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="request" title="Request"/>
+    </entities>
+  </model>
+
+  <views>
+    <!-- A node name with a typo, which has a near name to offer, and an edge that two links of
+         the file could be: the one link the other way round is no answer. -->
+    <mermaid id="flow" source="diagrams/flow.mmd">
+      <appearances>
+        <appearance entity="request" node="requets"/>
+        <appearance id="written" edge="validation>ledger"/>
+      </appearances>
+    </mermaid>
+  </views>
+</lcl>

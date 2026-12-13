@@ -10,7 +10,7 @@ import { FREE_STEP, PLACED_SIDE, SAMPLE, freePlace, placedSize, placement, searc
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
-const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl"), "utf8");
+const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"), "utf8");
 const BARE = "lcl: 1.0\ndocument: {id: bare, title: Bare}\nviews:\n  - id: board\n    kind: canvas\nstories:\n  - id: main\n    scenes:\n      - id: one\n        actions:\n          - wait: 1s\n";
 let compiler: Compiler;
 

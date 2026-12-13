@@ -1,5 +1,6 @@
 {
   "summary": "An identifier is lowercase ASCII letters, digits and hyphens. The span is counted in characters, after accented letters on the same line.",
+  "xsd": "refuses",
   "diagnostics": [
     {
       "code": "LCL-S009",
@@ -7,12 +8,12 @@
       "message": "`Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 38
+          "line": 10,
+          "column": 19
         },
         "end": {
-          "line": 9,
-          "column": 48
+          "line": 10,
+          "column": 29
         },
         "text": "Introdução"
       },

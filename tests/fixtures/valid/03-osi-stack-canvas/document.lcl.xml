@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="osi-stack" title="The seven layers of the OSI model" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="application" title="Application"/>
+      <entity id="presentation" title="Presentation"/>
+      <entity id="session" title="Session"/>
+      <entity id="transport" title="Transport"/>
+      <entity id="network" title="Network"/>
+      <entity id="data-link" title="Data link"/>
+      <entity id="physical" title="Physical"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="stack" size="1920, 1080">
+      <appearances>
+        <appearance id="stack-title" shape="text" at="760, 20" size="400, 60" text="The OSI model"/>
+        <appearance entity="application" shape="rectangle" at="760, 100" size="400, 100" text="7 Application"/>
+        <appearance entity="presentation" shape="rectangle" at="760, 230" size="400, 100" text="6 Presentation"/>
+        <appearance entity="session" shape="rectangle" at="760, 360" size="400, 100" text="5 Session"/>
+        <appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>
+        <appearance entity="network" shape="rectangle" at="760, 620" size="400, 100" text="3 Network"/>
+        <appearance entity="data-link" shape="rectangle" at="760, 750" size="400, 100" text="2 Data link"/>
+        <appearance entity="physical" shape="rectangle" at="760, 880" size="400, 100" text="1 Physical"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="top-down" audience="student">
+      <objectives>
+        <objective id="name-the-layers">
+          <statement>Name the seven layers in order, from the top.</statement>
+        </objective>
+        <objective id="see-two-groups">
+          <statement>Tell the layers that serve the application from the layers that move the bits.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-stack" view="stack" covers="name-the-layers">
+          <actions>
+            <reveal target="stack-title"/>
+            <reveal target="application" duration="400ms"/>
+            <reveal target="presentation" duration="400ms"/>
+            <reveal target="session" duration="400ms"/>
+            <together>
+              <reveal target="transport"/>
+              <then>
+                <wait duration="200ms"/>
+                <reveal target="network"/>
+                <reveal target="data-link physical"/>
+              </then>
+            </together>
+          </actions>
+        </scene>
+        <scene id="two-groups" covers="see-two-groups">
+          <actions>
+            <spotlight target="application presentation session"/>
+            <wait duration="1s"/>
+            <spotlight target="transport network data-link physical"/>
+            <together>
+              <zoom target="transport network data-link physical" duration="1s"/>
+              <fade target="stack-title" to="0" duration="600ms"/>
+            </together>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

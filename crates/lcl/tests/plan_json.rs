@@ -108,7 +108,7 @@ fn the_plan_carries_the_document_the_model_and_the_choices_the_player_needs() {
     );
 
     let source = std::fs::read_to_string(
-        repository().join("tests/fixtures/valid/09-checkpoints-and-choices/document.lcl"),
+        repository().join("tests/fixtures/valid/09-checkpoints-and-choices/document.lcl.xml"),
     )
     .unwrap();
     let plan: Value = serde_json::from_str(&lcl::compile(&source).plan.unwrap().to_json()).unwrap();

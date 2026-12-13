@@ -12,7 +12,10 @@ fn answers() -> Vec<(PathBuf, String, Value)> {
     for kind in ["valid", "invalid"] {
         for entry in std::fs::read_dir(fixtures.join(kind)).expect("the fixtures are listed") {
             let folder = entry.expect("an entry is read").path();
-            let Ok(source) = std::fs::read_to_string(folder.join("document.lcl")) else {
+            // A fixture's document is in XML, or in YAML for the fixtures kept in YAML.
+            let Ok(source) = std::fs::read_to_string(folder.join("document.lcl"))
+                .or_else(|_| std::fs::read_to_string(folder.join("document.lcl.xml")))
+            else {
                 continue;
             };
             let answer = lcl_wasm::compile_in(&source, &lcl::resolution::Folder(folder.clone()));

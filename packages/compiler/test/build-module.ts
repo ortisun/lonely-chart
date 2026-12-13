@@ -54,9 +54,11 @@ function filesUnder(folder: string, base = folder): string[] {
 export default function setup(project: TestProject): void {
   // The module the studio embeds, built the same way (packages/compiler/scripts/wasm.mjs).
   const module = buildWasm();
+  // Each fixture's document: in XML, or in YAML for the fixtures kept in YAML, and fixture 2
+  // in both spellings (tests/fixtures/README.md).
   const paths = ["valid", "invalid"].flatMap((kind) =>
     readdirSync(join(repository, "tests/fixtures", kind))
-      .map((name) => `tests/fixtures/${kind}/${name}/document.lcl`)
+      .flatMap((name) => ["document.lcl", "document.lcl.xml"].map((file) => `tests/fixtures/${kind}/${name}/${file}`))
       .filter((path) => {
         try {
           readFileSync(join(repository, path));

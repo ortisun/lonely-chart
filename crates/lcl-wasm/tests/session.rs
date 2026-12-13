@@ -14,7 +14,11 @@ fn documents() -> Vec<PathBuf> {
         .flat_map(|kind| {
             std::fs::read_dir(root.join("tests/fixtures").join(kind)).expect("fixtures")
         })
-        .map(|entry| entry.expect("an entry").path().join("document.lcl"))
+        // Both spellings: the fixtures in XML, those kept in YAML, and fixture 2 in both.
+        .flat_map(|entry| {
+            let folder = entry.expect("an entry").path();
+            [folder.join("document.lcl"), folder.join("document.lcl.xml")]
+        })
         .chain(
             std::fs::read_dir(root.join("examples/golden"))
                 .expect("golden presentations")

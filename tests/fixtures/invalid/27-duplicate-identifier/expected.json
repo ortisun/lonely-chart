@@ -1,5 +1,6 @@
 {
   "summary": "An identifier is unique in its document, across entities, views, stories, scenes and every other kind of thing.",
+  "xsd": "refuses",
   "diagnostics": [
     {
       "code": "LCL-R002",
@@ -7,12 +8,12 @@
       "message": "The identifier `overview` already names an entity. Give this scene another identifier.",
       "span": {
         "start": {
-          "line": 24,
-          "column": 13
+          "line": 30,
+          "column": 20
         },
         "end": {
-          "line": 24,
-          "column": 21
+          "line": 30,
+          "column": 28
         },
         "text": "overview"
       },
@@ -21,12 +22,12 @@
           "message": "The entity `overview` is here.",
           "span": {
             "start": {
-              "line": 9,
-              "column": 12
+              "line": 10,
+              "column": 19
             },
             "end": {
-              "line": 9,
-              "column": 20
+              "line": 10,
+              "column": 27
             },
             "text": "overview"
           }

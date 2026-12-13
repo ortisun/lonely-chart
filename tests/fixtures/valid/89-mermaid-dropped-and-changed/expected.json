@@ -7,12 +7,12 @@
       "message": "Line 1 of `diagrams/flow.mmd`: a `%%{init}%%` directive is dropped. The player draws the diagram without it, and nothing of it reaches the page.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }
@@ -23,12 +23,12 @@
       "message": "Line 4 of `diagrams/flow.mmd`: `click` is dropped, and on 1 more line. The player draws the diagram without it, and nothing of it reaches the page.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }
@@ -39,12 +39,12 @@
       "message": "Line 6 of `diagrams/flow.mmd`: a style: `classDef`, `style` or `linkStyle` is dropped, and on 1 more line. The player draws the diagram without it, and nothing of it reaches the page.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }
@@ -55,12 +55,12 @@
       "message": "Line 3 of `diagrams/flow.mmd`: a label holds a tag other than `<br>`, `<b>`, `<i>`, `<strong>`, `<em>` or `<u>`, shown as the letters it is written with.",
       "span": {
         "start": {
-          "line": 9,
-          "column": 13
+          "line": 11,
+          "column": 32
         },
         "end": {
-          "line": 9,
-          "column": 30
+          "line": 11,
+          "column": 49
         },
         "text": "diagrams/flow.mmd"
       }

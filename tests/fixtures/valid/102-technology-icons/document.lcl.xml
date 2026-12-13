@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="technology-icons" title="A request through an API to a database" language="en"/>
+
+  <!-- The set `lonely-chart/icons` holds the technology icons of Tabler Icons, under the MIT
+       license, drawn in the color of the theme or of the appearance's `stroke`. -->
+  <imports>
+    <import assets="lonely-chart/icons" version="0.1.0"/>
+  </imports>
+
+  <model>
+    <entities>
+      <entity id="phone" title="Phone"/>
+      <entity id="gateway" title="API gateway"/>
+      <entity id="service" title="Orders service"/>
+      <entity id="store" title="Orders database"/>
+    </entities>
+    <relations>
+      <relation id="calls" from="phone" to="gateway" label="HTTPS"/>
+      <relation id="routes" from="gateway" to="service"/>
+      <relation id="writes" from="service" to="store" label="INSERT"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="path" size="1200, 400">
+      <appearances>
+        <appearance entity="phone" asset="icons.device-mobile" at="60, 140" size="120, 120" text="Phone"/>
+        <appearance entity="gateway" asset="icons.api" at="360, 140" size="120, 120" text="API gateway" stroke="accent"/>
+        <appearance entity="service" asset="icons.server" at="660, 140" size="120, 120" text="Orders service"/>
+        <appearance entity="store" asset="icons.database" at="960, 140" size="120, 120" text="Orders database"/>
+        <appearance relation="calls"/>
+        <appearance relation="routes"/>
+        <appearance relation="writes"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="A request is stored">
+      <scenes>
+        <scene id="request" title="The phone's request reaches the database" view="path">
+          <actions>
+            <reveal target="phone gateway"/>
+            <reveal target="calls"/>
+            <reveal target="service routes"/>
+            <reveal target="store writes"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

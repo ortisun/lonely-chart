@@ -2,7 +2,8 @@
 //! language.
 //!
 //! The canonical form: the XML declaration; the root element with the namespace of LCL, the
-//! namespace of XML Schema, its `xsi:schemaLocation` and its `version`, one on a line; two
+//! namespace of XML Schema, its `xsi:schemaLocation` and its `version` when the tree has one,
+//! one on a line; two
 //! spaces of indentation a level; the attributes of an element in the order of the fields of
 //! its part, on the line of its start tag; an element with nothing inside written `<a/>`; a
 //! comment on its own lines before the element it belongs to, a comment that belongs to an
@@ -103,11 +104,13 @@ impl Writer {
         let Some(entries) = root.entries() else {
             return;
         };
+        // A document that does not say its version is written without one, so that it still
+        // gives `LCL-S001`: the writer never adds what the author did not write.
         let version = entries
             .iter()
             .find(|entry| entry.key.name == "lcl")
             .and_then(|entry| entry.value.scalar())
-            .map_or_else(|| "1.0".to_owned(), |scalar| scalar.value.clone());
+            .map(|scalar| scalar.value.clone());
         let mut hoisted = Vec::new();
         for entry in entries {
             if entry.key.name == "lcl" {
@@ -119,10 +122,16 @@ impl Writer {
         let pad = " ".repeat("<lcl ".len());
         let _ = write!(
             self.out,
-            "<lcl xmlns=\"{NAMESPACE}\"\n{pad}xmlns:xsi=\"{XSI}\"\n{pad}xsi:schemaLocation=\"{}\"\n{pad}version=\"{}\"",
+            "<lcl xmlns=\"{NAMESPACE}\"\n{pad}xmlns:xsi=\"{XSI}\"\n{pad}xsi:schemaLocation=\"{}\"",
             escape_attribute(&format!("{NAMESPACE} {location}")),
-            escape_attribute(&version),
         );
+        if let Some(version) = version {
+            let _ = write!(
+                self.out,
+                "\n{pad}version=\"{}\"",
+                escape_attribute(&version)
+            );
+        }
         let children: Vec<&Entry> = ordered(entries, Some(&definition::ROOT))
             .into_iter()
             .filter(|entry| entry.key.name != "lcl")
@@ -190,13 +199,23 @@ impl Writer {
         extra: Vec<Vec<String>>,
     ) {
         let entries = node.entries().unwrap_or_default();
-        let kinded = schema.is_some_and(|schema| {
-            definition::VIEW_KINDS.iter().any(|kind| {
-                definition::view_schema(kind).is_some_and(|view| std::ptr::eq(view, schema))
-            }) || definition::EVIDENCE_KINDS.iter().any(|kind| {
-                definition::evidence_schema(kind).is_some_and(|record| std::ptr::eq(record, schema))
-            })
-        });
+        // The element of a view or a record of evidence is named by its kind, so its `kind` is
+        // not written again as an attribute: the reader takes it from the name. A kind the
+        // schema does not know, such as `<imports>` inside `<views>`, names its element too.
+        let kinded = match schema {
+            Some(schema) => {
+                definition::VIEW_KINDS.iter().any(|kind| {
+                    definition::view_schema(kind).is_some_and(|view| std::ptr::eq(view, schema))
+                }) || definition::EVIDENCE_KINDS.iter().any(|kind| {
+                    definition::evidence_schema(kind)
+                        .is_some_and(|record| std::ptr::eq(record, schema))
+                })
+            }
+            None => node
+                .get("kind")
+                .and_then(Node::scalar)
+                .is_some_and(|kind| kind.value == name),
+        };
         let mut attributes = Vec::new();
         let mut elements = Vec::new();
         let mut hoisted = extra;

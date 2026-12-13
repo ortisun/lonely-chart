@@ -12,7 +12,7 @@ import { type Rotatable, rotatable, rotateOperations, rotatedPlan, turned } from
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
-const UNITS = readFileSync(resolve(repository, "tests/fixtures/valid/06-units/document.lcl"), "utf8");
+const UNITS = readFileSync(resolve(repository, "tests/fixtures/valid/06-units/document.lcl.xml"), "utf8");
 
 let compiler: Compiler;
 let osi: Plan;

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="evidence" title="A capture and what it rests on" language="en"/>
+
+  <!-- The repository is declared once, at the commit its claims were read at. Each record of
+       evidence points into it; the compiler checks how they are written, and never opens it. -->
+  <repositories>
+    <repository id="payment-platform" title="The payment platform" revision="076d833c88aebe2da6ed245dddd7b36daf2badcd" url="https://github.com/ortisun/lonely-chart" root="examples/repositories/payment-platform"/>
+  </repositories>
+
+  <evidence>
+    <source id="capture-source" claim="source-backed" repository="payment-platform" path="src/payments.ts" symbol="capturePayment" lines="58, 65"/>
+    <interface id="capture-operation" claim="documented" repository="payment-platform" path="openapi.json" operation="POST /payments/{id}/capture"/>
+    <test id="capture-test" claim="unverified" repository="payment-platform" path="test/payments.test.ts">
+      <test>
+        <name>a captured payment cannot be captured again</name>
+      </test>
+      <note>Read in the file, not run.</note>
+    </test>
+    <source id="authorize-source" claim="source-backed" repository="payment-platform" path="src/payments.ts" symbol="authorizePayment"/>
+    <document id="life-of-a-payment" claim="documented" repository="payment-platform" path="README.md"/>
+  </evidence>
+
+  <model>
+    <entities>
+      <entity id="authorize" title="Authorize the payment" evidence="authorize-source"/>
+      <entity id="capture" title="Capture the payment" evidence="capture-source capture-operation capture-test"/>
+    </entities>
+    <relations>
+      <relation id="then" from="authorize" to="capture" label="then" evidence="life-of-a-payment"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="flow" size="1920, 1080">
+      <appearances>
+        <appearance entity="authorize" at="460, 480" size="400, 120"/>
+        <appearance entity="capture" at="1060, 480" size="400, 120"/>
+        <appearance relation="then"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="a-payment-is-captured" audience="student">
+      <objectives>
+        <objective id="see-a-capture">
+          <statement>See that a payment is captured after it is authorized.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="captured" view="flow" covers="see-a-capture">
+          <actions>
+            <reveal target="authorize capture then"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

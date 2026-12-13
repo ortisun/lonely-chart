@@ -203,8 +203,8 @@ describe("the document", () => {
     vi.useFakeTimers();
     const fixture = resolve(repository, "tests/fixtures/valid/82-mermaid-flowchart-and-canvas");
     const mermaid = readFileSync(resolve(fixture, "diagrams/order.mmd"), "utf8");
-    const document = { text: readFileSync(resolve(fixture, "document.lcl"), "utf8"), texts: { "diagrams/order.mmd": mermaid } };
-    await render("document.lcl", fakeServe(document).fetcher);
+    const document = { text: readFileSync(resolve(fixture, "document.lcl.xml"), "utf8"), texts: { "diagrams/order.mmd": mermaid } };
+    await render("document.lcl.xml", fakeServe(document).fetcher);
     await settle();
     // With the text, the view is drawn from the Mermaid file: no LCL-R042, no problem at all.
     const count = () => host.querySelector("header .ds-problems")?.getAttribute("aria-label");
@@ -1677,9 +1677,9 @@ describe("in this scene", () => {
   test("says that a scene of a generated layer is told in a scene of the author's own", async () => {
     vi.useFakeTimers();
     const folder = resolve(repository, "tests/fixtures/valid/46-generated-layer");
-    const text = readFileSync(resolve(folder, "document.lcl"), "utf8");
+    const text = readFileSync(resolve(folder, "document.lcl.xml"), "utf8");
     const layer = readFileSync(resolve(folder, "generated/payment-platform.lcl.xml"), "utf8");
-    await render("pay/document.lcl", fakeServe({ text, texts: { "generated/payment-platform.lcl.xml": layer } }).fetcher);
+    await render("pay/document.lcl.xml", fakeServe({ text, texts: { "generated/payment-platform.lcl.xml": layer } }).fetcher);
     await settle();
     const story = [...host.querySelectorAll<HTMLElement>(".studio-storyboard [role='option']")];
     expect(story.length).toBeGreaterThan(0);

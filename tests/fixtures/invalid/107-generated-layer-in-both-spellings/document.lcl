@@ -1,9 +1,0 @@
-lcl: 1.0
-document:
-  id: payment-lifecycle
-  title: Payment Lifecycle
-
-# The folder holds the layer of `payment-platform` twice, as `payment-platform.lcl.xml` and
-# as `payment-platform.lcl`: the compiler does not choose between them.
-generated:
-  - repository: payment-platform
