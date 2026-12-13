@@ -690,9 +690,15 @@ export interface KeyDescription {
   /**
    * A value of its type in the document's spelling, for the help of a field: `[760, 490]`
    * in YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list
-   * of parts, which the code changes.
+   * of parts, which has no value of one line.
    */
   example: string | null;
+  /**
+   * The items of a list of parts, of actions or of texts, in their order, each with its
+   * path and its name, so a list can be shown one item a row; empty when the part does not
+   * write the list, and `null` for any other key.
+   */
+  items: ItemDescription[] | null;
   /**
    * The type of its value, in one word: `text`, `identifier`, `reference`, `number`,
    * `length`, `angle`, `color`, `boolean`, `point`, `size`, `choice`, `list`, `object` and
@@ -715,6 +721,40 @@ export interface KeyDescription {
    * transaction's `written` value takes the same text back.
    */
   value: string | null;
+}
+/**
+ * One item of a list of parts, as [`KeyDescription::items`] gives it.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "ItemDescription".
+ */
+export interface ItemDescription {
+  /**
+   * The path whose description gives the item's fields: the path of the item, or for an
+   * action the path with the action's name, `stories/main/scenes/one/actions/#2/move`.
+   */
+  fields: string;
+  /**
+   * What names it, in the document's spelling: its `id`, `entity`, `relation`, `name`,
+   * `label` or `title`; for an action, its target or the value of its first field, such as
+   * `message` or `1s`; for a text, the text. `null` when nothing names it, as for
+   * `together`.
+   */
+  name: string | null;
+  /**
+   * The name of its part, such as `choice` or `appearance`, or of its action, such as
+   * `move`.
+   */
+  part: string;
+  /**
+   * The path of the item, which `move` and `remove` take: `stories/main/scenes/one/choices/#1`.
+   */
+  path: string;
+  /**
+   * The item as the document writes it, from column 0: its lines in YAML, its element in
+   * XML. A transaction's `add` takes it back as a `written` value, to copy the item.
+   */
+  value: string;
 }
 /**
  * The answer of [`format()`].

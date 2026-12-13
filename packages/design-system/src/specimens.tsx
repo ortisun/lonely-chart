@@ -149,6 +149,7 @@ export const SPECIMENS: readonly Specimen[] = [
       { name: "invalid", element: <Field label="Identifier" defaultValue="control plane" isInvalid errorMessage="An identifier has no space: write control-plane." /> },
       { name: "disabled", element: <Field label="Title" defaultValue="The control plane" isDisabled /> },
       { name: "empty", element: <Field label="Text" placeholder="Transport, the name" /> },
+      { name: "several lines", element: <Field label="Description" lines={3} defaultValue={"Carries the segments between two hosts.\nIt numbers them so they arrive in order."} /> },
     ],
   },
   {

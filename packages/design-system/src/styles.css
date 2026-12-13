@@ -276,6 +276,14 @@
   outline: none;
 }
 
+/* A field of several lines: the same box, its lines spaced like the text around it, made
+   taller by the person who needs more. */
+.ds-textarea {
+  padding: var(--lc-space-1) var(--lc-space-2);
+  line-height: var(--lc-font-line-height-normal);
+  resize: vertical;
+}
+
 .ds-input::placeholder {
   color: var(--lc-color-text-muted);
   opacity: 1;

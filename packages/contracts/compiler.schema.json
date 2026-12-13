@@ -163,6 +163,42 @@
       ],
       "type": "object"
     },
+    "ItemDescription": {
+      "description": "One item of a list of parts, as [`KeyDescription::items`] gives it.",
+      "properties": {
+        "fields": {
+          "description": "The path whose description gives the item's fields: the path of the item, or for an\naction the path with the action's name, `stories/main/scenes/one/actions/#2/move`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What names it, in the document's spelling: its `id`, `entity`, `relation`, `name`,\n`label` or `title`; for an action, its target or the value of its first field, such as\n`message` or `1s`; for a text, the text. `null` when nothing names it, as for\n`together`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part": {
+          "description": "The name of its part, such as `choice` or `appearance`, or of its action, such as\n`move`.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The path of the item, which `move` and `remove` take: `stories/main/scenes/one/choices/#1`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The item as the document writes it, from column 0: its lines in YAML, its element in\nXML. A transaction's `add` takes it back as a `written` value, to copy the item.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "name",
+        "part",
+        "path",
+        "value"
+      ],
+      "type": "object"
+    },
     "KeyDescription": {
       "description": "One key a part allows.",
       "properties": {
@@ -178,9 +214,19 @@
           "type": "array"
         },
         "example": {
-          "description": "A value of its type in the document's spelling, for the help of a field: `[760, 490]`\nin YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list\nof parts, which the code changes.",
+          "description": "A value of its type in the document's spelling, for the help of a field: `[760, 490]`\nin YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list\nof parts, which has no value of one line.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "items": {
+          "description": "The items of a list of parts, of actions or of texts, in their order, each with its\npath and its name, so a list can be shown one item a row; empty when the part does not\nwrite the list, and `null` for any other key.",
+          "items": {
+            "$ref": "#/$defs/ItemDescription"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -208,6 +254,7 @@
         "basic",
         "choices",
         "example",
+        "items",
         "kind",
         "name",
         "required",
@@ -1138,7 +1185,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "The value of one field as the document's own spelling writes it, the text that\n[`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as\n[`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such\nas `560, 270`, `application message` or `#1f6feb`, read as the type of the field at\nthe path splits it. Only [`Operation::Set`] takes it.",
+          "description": "The value of one field as the document's own spelling writes it, the text that\n[`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as\n[`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such\nas `560, 270`, `application message` or `#1f6feb`, read as the type of the field at\nthe path splits it. For a field that holds parts it is the field's element in XML,\nsuch as `<choices><choice label=\"Again\" scene=\"one\"/></choices>`, written where the\nfield stands with the comments typed in it. [`Operation::Set`] takes it, and\n[`Operation::Add`] takes one item of a list of parts the same way, such as\n`<choice label=\"On\" scene=\"two\"/>`, the `value` of an item that `describe` gives.",
           "properties": {
             "written": {
               "type": "string"

@@ -4,11 +4,15 @@
 // Escape puts back the value; a refused edit shows its reason under the field. With nothing
 // selected, "In this scene" lists the actions of the scene, and choosing one shows the moment
 // after it on the canvas (design 10, decision 21) and the action's own fields under the list.
+// A key that holds parts is a list of its items: a row opens an item on its own fields, with
+// the buttons that move it, copy it and remove it, and "Edit as text" shows the whole key as
+// the document writes it, an element of XML or lines of YAML, to change in place.
 import type { Described } from "@lonely-chart/contracts";
-import { Button, ChoiceField, Field } from "@lonely-chart/design-system";
+import { Button, ChoiceField, Field, IconButton } from "@lonely-chart/design-system";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
-import { type FieldInput, type Inspected, type InspectedPart, type InspectorField, fieldsOf } from "./inspector.ts";
+import { type FieldInput, type Inspected, type InspectedPart, type InspectorField, type ItemAction, fieldsOf, itemLabel, startingText } from "./inspector.ts";
 import { type Moment, timingLabel } from "./moments.ts";
 
 /** The actions of the scene on the canvas, the moment shown, and the choice of another. */
@@ -59,7 +63,30 @@ export interface InspectorProps {
   readonly moments?: SceneMoments | null | undefined;
   /** The actions to add, under "In this scene": for the box selected, or for the scene. */
   readonly adding?: SceneAdding | null | undefined;
+  /** Describe an item of a list of parts, to show its own fields when its row is opened. */
+  readonly onDescribe?: ((path: string) => Promise<Described>) | undefined;
+  /** Move, copy or remove an item of a list of parts, said by its label; gives the reason when the edit was refused, or null. */
+  readonly onItem?: ((part: InspectedPart, field: InspectorField, index: number, action: ItemAction, label: string) => Promise<string | null>) | undefined;
+  /** What the canvas calls an item, by its path, such as the words of an action of the scene. */
+  readonly labels?: ReadonlyMap<string, string> | undefined;
+  /** A list of parts shown open at first, as the showroom shows it: an item opened, or the list as text. */
+  readonly initial?: InitialParts | undefined;
 }
+
+/** A list of parts as it stands at first, for the showroom. */
+export interface InitialParts {
+  /** The key, by the path of its part and its name: `stories/main/scenes/one/actions`. */
+  readonly field: string;
+  /** The item opened, counted from 0. */
+  readonly item?: number;
+  /** Whether the list is shown as its text. */
+  readonly asText?: boolean;
+  /** The description of the item opened, which the studio asks for when the row is opened. */
+  readonly described?: Described;
+}
+
+/** What the fields of a part may do beyond their own value. */
+type FieldActions = Pick<InspectorProps, "onCommit" | "onShowInCode" | "onDescribe" | "onItem" | "labels" | "initial">;
 
 /** The buttons that add an action, with where it goes. */
 function Adding({ where, offered }: SceneAdding) {
@@ -133,7 +160,15 @@ function reachesPage(event: { readonly key: string; readonly ctrlKey: boolean; r
   return event.key === "F6" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s");
 }
 
-/** A field of one value, committed by Enter or by leaving it. */
+/** The lines a field of several lines shows at first: as many as it holds, between 3 and 12. */
+function linesOf(value: string): number {
+  return Math.min(12, Math.max(3, value.split("\n").length + 1));
+}
+
+/**
+ * A field of one value, committed by Enter or by leaving it. A field of several lines takes
+ * Enter as a line break, and is committed by Ctrl or Cmd with Enter, or by leaving it.
+ */
 function OneValue({ field, mono, onCommit }: { readonly field: InspectorField; readonly mono: boolean; readonly onCommit: (input: FieldInput) => Promise<string | null> }) {
   const [draft, setDraft] = useState(field.value);
   const [error, setError] = useState<string | null>(null);
@@ -141,18 +176,21 @@ function OneValue({ field, mono, onCommit }: { readonly field: InspectorField; r
     if (draft === field.value && error === null) return;
     void onCommit(draft).then((refused) => setError(refused));
   };
+  const multiline = field.multiline === true;
+  const help = multiline && !field.help ? "Enter starts a new line; Ctrl or Cmd with Enter writes it." : field.help;
   return (
     <div className={mono ? "studio-inspector-mono" : undefined}>
       <Field
         label={field.label}
         value={draft}
+        {...(multiline ? { lines: linesOf(field.value) } : {})}
         onChange={(value) => {
           setDraft(value);
           setError(null);
         }}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
+          if (event.key === "Enter" && (!multiline || event.ctrlKey || event.metaKey)) commit();
           else if (event.key === "Escape") {
             setDraft(field.value);
             setError(null);
@@ -160,7 +198,7 @@ function OneValue({ field, mono, onCommit }: { readonly field: InspectorField; r
         }}
         isInvalid={error !== null}
         {...(error ? { errorMessage: error } : {})}
-        {...(field.help && !error ? { description: field.help } : {})}
+        {...(help && !error ? { description: help } : {})}
         {...(field.kind === "number" ? { inputMode: "decimal" as const } : {})}
         {...(field.placeholder ? { placeholder: field.placeholder } : {})}
       />
@@ -209,8 +247,213 @@ function TwoValues({ field, onCommit }: { readonly field: InspectorField; readon
   );
 }
 
+/**
+ * The text of a key that holds parts, as the document writes it, changed in place: Apply, or
+ * Ctrl or Cmd with Enter, writes it; Cancel, or Escape, leaves it as it was. A refusal, such
+ * as an element that does not close, is said under it, with its line and its column.
+ */
+function AsText({ part, field, onCommit, onDone }: { readonly part: InspectedPart; readonly field: InspectorField; readonly onCommit: (input: FieldInput) => Promise<string | null>; readonly onDone: () => void }) {
+  const [draft, setDraft] = useState(field.written ? field.value : startingText(part.path, field));
+  const [error, setError] = useState<string | null>(null);
+  const own = useRef<HTMLDivElement>(null);
+  // The text takes the focus when it opens, so the keyboard goes on from the button pressed.
+  useEffect(() => {
+    own.current?.querySelector("textarea")?.focus();
+  }, []);
+  const apply = () => {
+    void onCommit(draft).then((refused) => {
+      setError(refused);
+      if (refused === null) onDone();
+    });
+  };
+  const spelling = field.spelling === "xml" ? "its element of XML" : "its lines of YAML";
+  return (
+    <div ref={own} className="studio-inspector-mono studio-inspector-as-text">
+      <Field
+        label={`${field.label}, as text`}
+        value={draft}
+        lines={linesOf(draft)}
+        onChange={(value) => {
+          setDraft(value);
+          setError(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) apply();
+          else if (event.key === "Escape") onDone();
+          else if (reachesPage(event)) event.continuePropagation();
+        }}
+        isInvalid={error !== null}
+        {...(error ? { errorMessage: error } : { description: `The whole of ${field.label.toLowerCase()} as the code writes it, ${spelling}. Ctrl or Cmd with Enter applies it; Escape cancels.` })}
+      />
+      <div className="studio-inspector-as-text-buttons">
+        <Button variant="primary" onPress={apply}>
+          Apply
+        </Button>
+        <Button variant="secondary" onPress={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Whether a key is shown as its text, and the setter that, on leaving the text, gives the focus
+ * back to the button "Edit as text" inside `group`, so the keyboard stays where it was.
+ */
+function useAsText(initial: boolean) {
+  const group = useRef<HTMLDivElement>(null);
+  const [asText, setAsText] = useState(initial);
+  const left = useRef(false);
+  useEffect(() => {
+    if (asText || !left.current) return;
+    left.current = false;
+    group.current?.querySelector<HTMLElement>("[data-edit-as-text-wrap] button")?.focus();
+  }, [asText]);
+  const show = (shown: boolean) => {
+    if (!shown) left.current = true;
+    setAsText(shown);
+  };
+  return { group, asText, show };
+}
+
+/** The button that shows a key as its text. */
+function EditAsText({ onPress }: { readonly onPress: () => void }) {
+  return (
+    <span data-edit-as-text-wrap="" className="studio-inspector-edit-as-text">
+      <Button variant="secondary" onPress={onPress}>
+        Edit as text
+      </Button>
+    </span>
+  );
+}
+
+/** The fields of an item of a list, opened from its row: what `describe` gives for its path. */
+function ItemFields({ path, label, version, actions, initial }: { readonly path: string; readonly label: string; readonly version: string; readonly actions: FieldActions; readonly initial?: Described | undefined }) {
+  const [described, setDescribed] = useState<Described | null>(initial ?? null);
+  useEffect(() => {
+    let current = true;
+    void actions.onDescribe?.(path).then((answer) => {
+      if (current) setDescribed(answer);
+    });
+    return () => {
+      current = false;
+    };
+  }, [path, version, actions.onDescribe]);
+  if (!described) return null;
+  if (!described.description) return <p className="studio-muted">This item is not in the document as it is now.</p>;
+  const { basic, advanced } = fieldsOf(described);
+  return <Fields part={{ path, heading: label, scope: "item" }} fields={[...basic, ...advanced]} {...actions} />;
+}
+
+/**
+ * A key that holds parts, such as the choices of a scene or the appearances of a view: one row
+ * an item, each opening its own fields under it with the buttons that move it up or down, copy
+ * it after itself and remove it; "Edit as text" shows the whole key as the document writes it.
+ */
+function PartsField({ part, field, actions }: { readonly part: InspectedPart; readonly field: InspectorField; readonly actions: FieldActions }) {
+  const initial = actions.initial?.field === `${part.path}/${field.key}` ? actions.initial : undefined;
+  const [open, setOpen] = useState<number | null>(initial?.item ?? null);
+  const { group, asText, show } = useAsText(initial?.asText ?? false);
+  const [error, setError] = useState<string | null>(null);
+  const title = useId();
+  const items = field.items ?? [];
+  const commit = (input: FieldInput) => actions.onCommit(part, field, input);
+  const act = (index: number, action: ItemAction, label: string) => {
+    void actions.onItem?.(part, field, index, action, label).then((refused) => {
+      setError(refused);
+      if (refused !== null) return;
+      // The opened item stays open where it goes; a copy opens, a removed item closes.
+      setOpen(action === "up" ? index - 1 : action === "down" || action === "copy" ? index + 1 : null);
+    });
+  };
+  const count = items.length === 1 ? "1 item" : `${items.length} items`;
+  return (
+    <div ref={group} className="studio-inspector-parts" role="group" aria-labelledby={title}>
+      <div className="studio-inspector-parts-head">
+        <span id={title} className="ds-label">
+          {field.label}
+        </span>
+        <span className="studio-muted">{field.written ? count : "None yet"}</span>
+      </div>
+      {asText ? (
+        <AsText part={part} field={field} onCommit={commit} onDone={() => show(false)} />
+      ) : (
+        <>
+          {items.length > 0 ? (
+            <ol className="studio-inspector-items">
+              {items.map((item, index) => {
+                const label = itemLabel(item, actions.labels);
+                const expanded = open === index;
+                return (
+                  <li key={item.path} className="studio-inspector-item" data-open={expanded ? "" : undefined}>
+                    <button type="button" className="studio-inspector-item-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : index)}>
+                      {expanded ? <ChevronDown aria-hidden="true" className="ds-icon" /> : <ChevronRight aria-hidden="true" className="ds-icon" />}
+                      <span className="studio-inspector-item-label">{label}</span>
+                    </button>
+                    {expanded ? (
+                      <div className="studio-inspector-item-body" role="group" aria-label={label}>
+                        <div className="studio-inspector-item-tools">
+                          <IconButton label={`Move ${label} up`} icon={ArrowUp} isDisabled={index === 0} onPress={() => act(index, "up", label)} />
+                          <IconButton label={`Move ${label} down`} icon={ArrowDown} isDisabled={index === items.length - 1} onPress={() => act(index, "down", label)} />
+                          <IconButton label={`Copy ${label}`} icon={Copy} onPress={() => act(index, "copy", label)} />
+                          <IconButton label={`Remove ${label}`} icon={Trash2} onPress={() => act(index, "remove", label)} />
+                        </div>
+                        <ItemFields path={item.fields} label={label} version={field.value} actions={actions} initial={initial?.item === index ? initial.described : undefined} />
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+          {error ? (
+            <p className="ds-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="studio-inspector-parts-buttons">
+            <EditAsText onPress={() => show(true)} />
+            {field.written && actions.onShowInCode ? (
+              <Button variant="quiet" onPress={() => actions.onShowInCode?.(`${part.path}/${field.key}`)}>
+                Show in the code
+              </Button>
+            ) : null}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A part, or the data of plugins: its text, changed in place with "Edit as text". */
+function StructureField({ part, field, actions }: { readonly part: InspectedPart; readonly field: InspectorField; readonly actions: FieldActions }) {
+  const { group, asText, show } = useAsText(false);
+  const title = useId();
+  return (
+    <div ref={group} className="studio-inspector-parts" role="group" aria-labelledby={title}>
+      <div className="studio-inspector-parts-head">
+        <span id={title} className="ds-label">
+          {field.label}
+        </span>
+        <span className="studio-muted">{field.written ? "Written" : "Not written"}</span>
+      </div>
+      {asText ? <AsText part={part} field={field} onCommit={(input) => actions.onCommit(part, field, input)} onDone={() => show(false)} /> : null}
+      <div className="studio-inspector-parts-buttons" hidden={asText}>
+        <EditAsText onPress={() => show(true)} />
+        {field.written && actions.onShowInCode ? (
+          <Button variant="quiet" onPress={() => actions.onShowInCode?.(`${part.path}/${field.key}`)}>
+            Show in the code
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /** One field of whatever kind its key takes. */
-function FieldOf({ part, field, onCommit, onShowInCode }: { readonly part: InspectedPart; readonly field: InspectorField } & Pick<InspectorProps, "onCommit" | "onShowInCode">) {
+function FieldOf({ part, field, ...actions }: { readonly part: InspectedPart; readonly field: InspectorField } & FieldActions) {
+  const { onCommit } = actions;
   const [error, setError] = useState<string | null>(null);
   const commit = (input: FieldInput) => onCommit(part, field, input);
   switch (field.kind) {
@@ -236,26 +479,21 @@ function FieldOf({ part, field, onCommit, onShowInCode }: { readonly part: Inspe
         </div>
       );
     }
+    case "parts":
+      return <PartsField part={part} field={field} actions={actions} />;
     case "structure":
-      return (
-        <div className="studio-inspector-structure">
-          <span className="ds-label">{field.label}</span>
-          <span className="studio-muted">{field.written ? "Written in the code" : "Not written"}</span>
-          {field.written && onShowInCode ? (
-            <Button variant="quiet" onPress={() => onShowInCode(`${part.path}/${field.key}`)}>
-              Show in the code
-            </Button>
-          ) : null}
-        </div>
-      );
+      return <StructureField part={part} field={field} actions={actions} />;
     default:
       return <OneValue field={field} mono={field.kind === "source" || field.kind === "identifier"} onCommit={commit} />;
   }
 }
 
-/** The fields of a list, each remade when its value changes, so a draft never outlives an edit. */
-function Fields({ part, fields, onCommit, onShowInCode }: { readonly part: InspectedPart; readonly fields: readonly InspectorField[] } & Pick<InspectorProps, "onCommit" | "onShowInCode">): ReactNode {
-  return fields.map((field) => <FieldOf key={`${part.path}/${field.key}=${field.value}`} part={part} field={field} onCommit={onCommit} onShowInCode={onShowInCode} />);
+/**
+ * The fields of a list, each remade when its value changes, so a draft never outlives an edit.
+ * A list of parts keeps its place, so the item opened stays open through an edit of it.
+ */
+function Fields({ part, fields, ...actions }: { readonly part: InspectedPart; readonly fields: readonly InspectorField[] } & FieldActions): ReactNode {
+  return fields.map((field) => <FieldOf key={field.kind === "parts" ? `${part.path}/${field.key}` : `${part.path}/${field.key}=${field.value}`} part={part} field={field} {...actions} />);
 }
 
 /**
@@ -264,7 +502,8 @@ function Fields({ part, fields, onCommit, onShowInCode }: { readonly part: Inspe
  * @example
  * <Inspector inspected={inspectedParts(plan, selection, place)} sections={sections} onCommit={write} />
  */
-export function Inspector({ inspected, sections, onCommit, onShowInCode, advancedOpen = false, moments = null, adding = null }: InspectorProps) {
+export function Inspector({ inspected, sections, onCommit, onShowInCode, onDescribe, onItem, labels, initial, advancedOpen = false, moments = null, adding = null }: InspectorProps) {
+  const actions: FieldActions = { onCommit, onShowInCode, onDescribe, onItem, labels, initial };
   if (!inspected) return null;
   if ("message" in inspected) {
     return (
@@ -291,7 +530,7 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
             </Button>
           </div>
         ))}
-        <Fields part={section.part} fields={fields} onCommit={onCommit} onShowInCode={onShowInCode} />
+        <Fields part={section.part} fields={fields} {...actions} />
       </section>
     );
   };
@@ -320,7 +559,7 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, advance
           {advanced.map(({ section, fields }) => (
             <section key={section.part.path} className="studio-inspector-part" aria-label={`${section.part.heading}, advanced`}>
               {advanced.length > 1 ? <h3 className="studio-inspector-heading">{section.part.heading}</h3> : null}
-              <Fields part={section.part} fields={fields} onCommit={onCommit} onShowInCode={onShowInCode} />
+              <Fields part={section.part} fields={fields} {...actions} />
             </section>
           ))}
         </details>

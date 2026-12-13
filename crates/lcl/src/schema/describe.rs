@@ -69,8 +69,33 @@ pub struct KeyDescription {
     pub value: Option<String>,
     /// A value of its type in the document's spelling, for the help of a field: `[760, 490]`
     /// in YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list
-    /// of parts, which the code changes.
+    /// of parts, which has no value of one line.
     pub example: Option<&'static str>,
+    /// The items of a list of parts, of actions or of texts, in their order, each with its
+    /// path and its name, so a list can be shown one item a row; empty when the part does not
+    /// write the list, and `null` for any other key.
+    pub items: Option<Vec<ItemDescription>>,
+}
+
+/// One item of a list of parts, as [`KeyDescription::items`] gives it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ItemDescription {
+    /// The path of the item, which `move` and `remove` take: `stories/main/scenes/one/choices/#1`.
+    pub path: String,
+    /// The path whose description gives the item's fields: the path of the item, or for an
+    /// action the path with the action's name, `stories/main/scenes/one/actions/#2/move`.
+    pub fields: String,
+    /// The name of its part, such as `choice` or `appearance`, or of its action, such as
+    /// `move`.
+    pub part: String,
+    /// What names it, in the document's spelling: its `id`, `entity`, `relation`, `name`,
+    /// `label` or `title`; for an action, its target or the value of its first field, such as
+    /// `message` or `1s`; for a text, the text. `null` when nothing names it, as for
+    /// `together`.
+    pub name: Option<String>,
+    /// The item as the document writes it, from column 0: its lines in YAML, its element in
+    /// XML. A transaction's `add` takes it back as a `written` value, to copy the item.
+    pub value: String,
 }
 
 /// Where a path leads in the schema: to a value of a type, or into an action, whose fields
@@ -177,6 +202,17 @@ pub(crate) fn field_at(tree: &SyntaxTree, path: &str) -> Option<(&'static str, T
     }
 }
 
+/// The name of the element that holds the field at `path` in XML: the field's own name, or
+/// for the actions of `together` and `then` the name of the action, whose element holds them.
+pub(crate) fn element_at(path: &str, name: &'static str) -> &'static str {
+    let parent = path
+        .rsplit('/')
+        .nth(1)
+        .and_then(definition::action_schema)
+        .filter(|action| action.short == Some("actions") && name == "actions");
+    parent.map_or(name, |action| action.name)
+}
+
 /// What the part at `path` may hold, or `None` when the path names nothing or names a single
 /// value. Paths are written as a transaction writes them; an item of a list is named by its
 /// `id`, its `entity`, its `relation` or `#n`.
@@ -201,6 +237,7 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
         value: value
             .map(|value| value::written(value, field.name, &field.ty, spelling, &tree.source)),
         example: value::example(&field.ty, spelling),
+        items: items_of(tree, path, field, value),
     };
     if let Place::Action(action) = at.place {
         let short = is_short(node);
@@ -242,6 +279,106 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
         spelling,
         keys,
     })
+}
+
+/// The items of the field `field` of the part at `path`, when it is a list of parts, of
+/// actions or of texts.
+fn items_of(
+    tree: &SyntaxTree,
+    path: &str,
+    field: &definition::Field,
+    value: Option<&Node>,
+) -> Option<Vec<ItemDescription>> {
+    let inner = match field.ty {
+        Type::List(inner @ (Type::Object(_) | Type::View | Type::Evidence | Type::Action)) => {
+            Some(*inner)
+        }
+        Type::TestNames => None,
+        _ => return None,
+    };
+    let items = value.and_then(Node::items).unwrap_or_default();
+    let spelling = tree.syntax;
+    let source = tree.source.as_str();
+    Some(
+        items
+            .iter()
+            .enumerate()
+            .map(|(at, item)| {
+                // The actions of `together` are named by their places in it, `together/#1`.
+                let item_path =
+                    if element_at(&format!("{path}/{}", field.name), field.name) == field.name {
+                        format!("{path}/{}/#{}", field.name, at + 1)
+                    } else {
+                        format!("{path}/#{}", at + 1)
+                    };
+                let shown = |node: &Node, name: &str, ty: &Type| {
+                    value::written(node, name, ty, spelling, source)
+                };
+                let whole = match spelling {
+                    Syntax::Yaml => shown(item, field.name, &field.ty),
+                    Syntax::Xml => crate::xml::lines::dedent(
+                        item.span.text(source),
+                        &crate::xml::lines::prefix_at(source, item.span.start),
+                    ),
+                };
+                match inner {
+                    Some(Type::Action) => {
+                        let entry = item.entries().and_then(|entries| entries.first());
+                        let name = entry.map_or("action", |entry| entry.key.name.as_str());
+                        let schema = definition::action_schema(name);
+                        let named = entry.zip(schema).and_then(|(entry, action)| {
+                            let body = &entry.value;
+                            if is_short(body) {
+                                let short =
+                                    action.short.and_then(|short| action.object.field(short))?;
+                                if short.name == "actions" {
+                                    return None;
+                                }
+                                return Some(shown(body, short.name, &short.ty));
+                            }
+                            action
+                                .object
+                                .fields
+                                .iter()
+                                .filter(|each| each.name != "actions")
+                                .find_map(|each| {
+                                    body.get(each.name)
+                                        .map(|node| shown(node, each.name, &each.ty))
+                                })
+                        });
+                        ItemDescription {
+                            fields: format!("{item_path}/{name}"),
+                            path: item_path,
+                            part: name.to_owned(),
+                            name: named,
+                            value: whole,
+                        }
+                    }
+                    Some(ty) => {
+                        let schema = object_schema(ty, Some(item));
+                        let named = ["id", "entity", "relation", "name", "label", "title"]
+                            .iter()
+                            .find_map(|key| item.get(key).and_then(Node::scalar))
+                            .map(|scalar| scalar.value.clone());
+                        ItemDescription {
+                            fields: item_path.clone(),
+                            path: item_path,
+                            part: schema.map_or("item", |schema| schema.name).to_owned(),
+                            name: named,
+                            value: whole,
+                        }
+                    }
+                    None => ItemDescription {
+                        fields: item_path.clone(),
+                        path: item_path,
+                        part: "name".to_owned(),
+                        name: item.scalar().map(|scalar| scalar.value.clone()),
+                        value: whole,
+                    },
+                }
+            })
+            .collect(),
+    )
 }
 
 /// The part of the schema a node takes: an object's own, or a view's by its `kind`.

@@ -234,9 +234,17 @@ sets the basic keys first ([design 2](../architecture/designs/02-the-studio-and-
     gives the text of the value on its line, `[760, 490]`, `[application, message]` or
     `"#1f6feb"`. XML gives the text of its attribute with its references replaced,
     `760, 490`, `application message` or `#1f6feb`, or the text of its element for a
-    sentence such as `description`. A [`written` value](#an-operation) takes the same text
-    back, so what the inspector shows is what it sends
-    ([the XML spelling](xml.md#the-mapping)).
+    sentence such as `description`, line breaks included. A
+    [`written` value](#an-operation) takes the same text back, so what the inspector shows
+    is what it sends ([the XML spelling](xml.md#the-mapping)).
+*   **A key that holds parts is given from its first column.** In XML its element, the
+    indentation it shares taken off, `<choices>` then `  <choice label="Again" scene="one"/>`;
+    in YAML its lines, with the comments on the lines just above it, `- {label: Again,
+    scene: one}`. A text of YAML over several lines is given the same way, a block as `|`
+    and its lines two spaces in.
+*   **A list of parts has its items**, in `items`: for each, its path, the path of its
+    fields, its part, what names it and its own text ([an item](#an-item)). The actions of a
+    `together` or a `then` are its items too, `.../actions/#5/together/#2`.
 *   **A view takes the keys of its `kind`**, so a canvas view and a Mermaid view differ.
 *   **An appearance with `members` is a group** and takes only the keys a group may have:
     `id`, `members`, `shape`, `fill`, `stroke` and `stroke-width`. Its `part` is `group`.
@@ -382,8 +390,20 @@ Each operation is an object whose `op` says its kind. A `value` is one of three:
 A `written` value in XML is read as the field at the path splits its attribute: a point,
 a size, a region or a range by commas, a list of names and the targets of an action by
 spaces, anything else as one value, so `#1f6feb` is a color with no quotes. In YAML it is the
-same as `source`. A field that holds parts of the document, such as `appearances`, is
-refused in XML: it is changed in the code.
+same as `source`. A field that holds parts of the document, such as `appearances`, takes
+its element, read as the reader of a document reads it: `<choices><choice label="Again"
+scene="one"/></choices>`. The element typed takes the place of the one in the file,
+indented as it was, its comments kept, and nothing outside it changes; a text that does not
+read is refused with its line and its column, "Line 1, column 44: `</choices>` does not
+close `<choice>`, which is open since line 1. Close `<choice>` first.", and a text of
+another element with "`choices` is written as one element `<choices>`, and this text is
+`<actions>`." An `add` takes a `written` value too, one item as its element,
+`<choice label="Again" scene="one"/>`; two are refused, "An item of `choices` is one
+element, and this text holds 2.", and so is a key that is not a list.
+
+A change of a document of XML rewrites only the element that holds it. A document laid out
+in a form of its own, four spaces, attributes on several lines, keeps that form everywhere
+else; only the element changed is written in the canonical form.
 
 ```ts
 compiler.open(osi);
@@ -397,12 +417,16 @@ compiler.apply({ operations: [{ op: "set", path: "views/stack/appearances/transp
 
 A `set` of a key of an action written short, such as the duration of `reveal: message`,
 writes the action in full, `reveal: {target: message, duration: 300ms}`; in XML both are
-`<reveal target="message" duration="300ms"/>`.
+`<reveal target="message" duration="300ms"/>`. An action written short over several lines
+is written in full on one line, `spotlight: {target: [web, db], duration: 300ms}`; in YAML,
+with a comment inside it, the `set` is refused: "`stories/main/scenes/one/actions/#2/reveal`
+is written on several lines with a comment inside, which one line cannot keep, so
+`duration` is added to it in the code."
 
 | `op` | Keys | What it does |
 |---|---|---|
 | `set` | `path`, `value` | Sets the value of a key, adding the key when its mapping lacks it |
-| `add` | `path`, `value`, `position` optional | Adds an item to a list, at `position` counted from 1 or at the end. An empty `[]` that ends the line of its key becomes a block list, so `actions: []` takes `- reveal: box` on the line below; in a list in brackets, a pair such as `reveal: box` is written in braces, `{reveal: box}`, the way a pair reads there |
+| `add` | `path`, `value`, `position` optional | Adds an item to a list, at `position` counted from 1 or at the end; a `written` value is one item as the document writes it. An empty `[]` that ends the line of its key becomes a block list, so `actions: []` takes `- reveal: box` on the line below; in a list in brackets, a pair such as `reveal: box` is written in braces, `{reveal: box}`, the way a pair reads there |
 | `remove` | `path` | Removes a key or an item, with the comments just above it |
 | `move` | `path`, `to`, `position` optional | Moves an item to a list |
 | `rename` | `from`, `to` | Gives a thing another identifier and changes every reference to it |
@@ -542,7 +566,18 @@ an editable offline file carries under `sets`.
 | `required` | boolean | Whether the part needs it |
 | `basic` | boolean | Whether it is one of the few keys that matter first; every key of an action is |
 | `value` | string or null | Its value as the document writes it: in YAML `[200, 120]` or `{id: app, title: App}`; in XML the text of its attribute, `200, 120`, or the element as it is written for a part. `null` when the part does not have it |
-| `example` | string or null | A value of its type in the document's spelling, for the help of a field: `[760, 490]` in YAML and `760, 490` in XML for a point, `"#1f6feb"` and `#1f6feb` for a color, `400ms` for a duration. `null` for a text and for a part or a list of parts |
+| `example` | string or null | A value of its type in the document's spelling, for the help of a field: `[760, 490]` in YAML and `760, 490` in XML for a point, `"#1f6feb"` and `#1f6feb` for a color, `400ms` for a duration. `null` for a type that has no value of one line, such as a text, a part or a list of parts |
+| `items` | list of [an item](#an-item), or null | The items of a list of parts, such as `actions`, `choices`, `appearances` or `entities`, in the order written; empty when the list is not written. `null` for any other key |
+
+### An item
+
+| Key | Type | Meaning |
+|---|---|---|
+| `path` | string | The path of the item, which `move` and `remove` take: `stories/main/scenes/one/choices/#1` |
+| `fields` | string | The path whose description gives its fields: the item's path, or for an action the path with its name, `stories/main/scenes/one/actions/#2/move` |
+| `part` | string | The name of its part, `choice` or `appearance`, or of its action, `move` |
+| `name` | string or null | What names it, in the document's spelling: its `id`, `entity`, `relation`, `name`, `label` or `title`; for an action, its target or the value of its first field, `message` or `1s`. `null` when nothing names it, as for `together` |
+| `value` | string | The item as the document writes it, from its first column: `<choice label="Again" scene="one"/>`, or `- {label: Again, scene: one}` in YAML. An `add` of it as a `written` value copies it |
 
 ### A related place
 
@@ -672,6 +707,7 @@ After a change to the answers, write the schema again with
 |---|---|
 | 2026-12-13 | An offered path carries the colors of a drawing that keeps its owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
+| 2026-12-13 | `describe` gives a key that holds parts from its first column, with its `items`; a `written` value sets a list of parts as its element and adds an item; an edit of XML rewrites only its element; an action written short over several lines takes a key ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | `describe` gives each value in the document's own spelling, with `spelling` and `example`, and describes an action under its name; a `written` value takes the same text back ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The `owner` of an offered mark is null for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The module holds no drawing of an asset set: `createCompiler` takes `sets`, with `provideSet`, `missingSets`, `refresh`, their answers, a bundle of an asset set, `loaded` on an offered set, the exports `lcl_provide`, `lcl_missing` and `lcl_refresh`, and `@lonely-chart/compiler/folder` ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
