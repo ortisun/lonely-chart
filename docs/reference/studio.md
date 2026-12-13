@@ -448,6 +448,30 @@ moment writes nothing. Another scene opens at its end, and a selection hides the
 while the canvas keeps its moment. A `wait` has no row, being time, and a step that no text
 wrote has none either.
 
+The action chosen shows its own fields after "In this scene" and its buttons, under its row's
+words as a heading, such as **Move The message to 560, 270**: the part
+`<source>/<action>` of [`describe`](compiler.md#compilerdescribe), every key basic. They
+stand below the list, so that choosing a row never moves the rows under it. With "The end of
+the scene" chosen there is no such part.
+
+| Action | Its fields |
+|---|---|
+| `reveal`, `hide`, `pan` | **Target**, **Duration**, **Easing** |
+| `spotlight` | **Target**, **Duration** |
+| `move` | **Target**, **To** with **X** and **Y**, **Duration**, **Easing** |
+| `fade` | **Target**, **To**, **Duration**, **Easing** |
+| `zoom` | **Target**, **Duration**, **Easing** |
+| `set-state` | **Target**, **State**, **Duration** |
+| `set` | **Signal**, **To**, **Duration**, **Easing** |
+| `transition` | **To**, **Effect**, **Duration** |
+| `checkpoint` | **Identifier**, which renames it |
+| `together`, `then` | **Actions**, written in the code |
+
+An action written short, `<reveal target="message"/>`, shows its target and empty fields for
+the rest; a duration typed there writes `<reveal target="message" duration="300ms"/>`, or
+in YAML `reveal: {target: message, duration: 300ms}`. The status line names the action:
+"Changed duration of Move The message to 560, 270 to 1.5s."
+
 Under the list, or alone with one box selected, a group named "Add an action" says where a
 new action goes, "New actions go after <action>." or "New actions go at the end of the
 scene.", and holds one button an action:
@@ -484,24 +508,34 @@ comes from a generated layer; tell the story in a scene of your own." under "In 
 with no button.
 
 Each part shows its [basic keys](glossary.md) first; the others wait under **Advanced**,
-folded. Each key is a field of the kind its type takes:
+folded. Every value is shown and taken in the document's own [spelling](glossary.md): the
+text of its attribute in XML, `760, 490`, and its text on its line in YAML, `[760, 490]`
+([the XML spelling](xml.md#the-mapping)). An edit sends what was typed as a
+[`written` value](compiler.md#an-operation), which the compiler reads by the type of the
+field. Each key is a field of the kind its type takes:
 
-| Type of the key | Field | What an edit writes |
-|---|---|---|
-| `text` | A line of text, the words without their quotes | `set` with the words, escaped or quoted by the compiler when the document's spelling needs it |
-| `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." |
-| `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `set` with `[x, y]`; a value that is not a number is refused: "Y of position takes a number, such as 120." |
-| `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key |
-| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name |
-| A list or a mapping, such as `members` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: changed in the code |
-| Any other type, such as `color`, `angle` or a value written as an expression | A line of text in the monospaced font | `set` with the text as LCL, such as `accent` or `15deg` |
+| Type of the key | Field | What an edit writes, in XML | In YAML |
+|---|---|---|---|
+| `text` | A line of text, the words without the quotes of YAML | `set` with the words, escaped by the compiler: `text="A &amp; B"` | Quoted when they need it |
+| `number`, `length` | A line of text for a number | `set` with the number; anything else is refused: "Stroke width takes a number, such as 4." | The same |
+| `point`, `size`, `range` | Two lines under one name, such as **Position** with **X** and **Y**, **Size** with **Width** and **Height** | `at="700, 490"`; a value that is not a number is refused: "Y of position takes a number, such as 120." | `at: [700, 490]` |
+| `targets`, a list of names such as `members` or `covers` | A line of text in the monospaced font, with help such as "What it acts on: one name, or several separated by spaces, such as application message." | `target="message application"` | `target: [message, application]`, the help saying "in brackets" |
+| `choice`, `boolean` | A [choice](design-system.md) of the words of the schema, with "(not set)" first when the key is optional | `set` with the word; "(not set)" removes the key | The same |
+| `identifier` | A line of text in the monospaced font | `rename` everywhere the document names it, so the selection follows the new name | The same |
+| A list of parts or a mapping, such as `appearances` or `actions` | "Written in the code" and **Show in the code**, which selects its text in the code | Nothing: refused with "Appearances holds elements of its own. Change it in the code." | "... is a list or a mapping. Change it in the code." |
+| `color` | A line of text in the monospaced font, with help "A color of the theme, such as accent, or a hexadecimal color, such as #1f6feb." | `fill="#1f6feb"` | `fill: "#1f6feb"`, the help saying "a color in quotes" |
+| `duration` | A line of text in the monospaced font, with help "A time with its unit, such as 400ms or 1.5s." | `duration="1.5s"` | `duration: 1.5s` |
+| Any other type, such as `angle` or a value written as an expression | A line of text in the monospaced font | The text as the attribute holds it, such as `15deg` or `=width + 20, 490` | The text as LCL, such as `15deg` or `[=width + 20, 490]` |
 
 *   **Enter or leaving the field writes it**, as one entry of the history with origin
     `inspector`, and the save follows. **Escape** puts back the value. A field emptied
     removes its key; an empty required key is refused: "Identifier is required here, so it
     cannot be emptied."
 *   **An edit that would add an error is refused** and changes nothing, the compiler's
-    message under the field, as a delete on the canvas is.
+    message under the field, as a delete on the canvas is. The message is the same in both
+    spellings, and a value it gives as a hint is written in the document's: "`at` takes a
+    point `x, y`, and `1, 2, 3` is not one." in XML, "`at` takes a point `[x, y]`, and this
+    is a list." in YAML.
 *   **An empty field says what is used instead**, in the muted color: "Transport, the name"
     for the text of a box that shows an entity, "From the theme" for its colors, "hosts, from
     before" for the **View** of a scene that names none, "Not set"
@@ -836,6 +870,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the action chosen in "In this scene" shows its fields ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The address `sets/<folder>.json`, which gives the worker the bundle of an asset set, the drawer's line for a set that did not arrive, and the sizes of the files without the drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The asset drawer draws a badge as the canvas does, places it 48 high, and shows the first 60 drawings of a set of more than 200 until a word is typed ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document; the templates and the goldens it opens are in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

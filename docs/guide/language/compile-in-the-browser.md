@@ -278,6 +278,13 @@ others: entity, relation, id, members, asset, from, to, stroke-width, rotate, co
 a single value: {"description":null}
 ```
 
+*   **A value is written as the document writes it.** The same box in XML,
+    `<appearance entity="app" at="200, 120" size="240, 80"/>`, gives the text of each
+    attribute, and `spelling` says which: from a run on 2026-12-13,
+    `["at", "200, 120", "760, 490"]` for the name, the value and the `example` of `at`,
+    where YAML gives `[200, 120]` and `[760, 490]`. Send an edit back as
+    `{ written: "220, 120" }`, and the compiler reads it as that field takes it
+    ([the operations](../../reference/compiler.md#an-operation)).
 *   **The box is named by its entity**, `app`, as a transaction names it.
 *   **A key the box does not write has the value `null`**, so an inspector shows it empty
     and an edit adds it with an `add` or a `set`.
@@ -297,7 +304,7 @@ a single value: {"description":null}
 | `refused` with "The document does not parse, so nothing can be found by its path" | An edit by path came while the text has an error of the parse | Send splices until the text parses, or undo the typing first |
 | `refused` with "The document would not parse after this transaction" | A transaction without `acceptUnparsed`, or with an operation that is not a splice, would leave the text unreadable | Send typing from a code editor with `acceptUnparsed: true`; an edit by path must leave the text readable |
 | `refused` with "No document is open. Open one first." | `apply` came before `open` | Call `open` with the document |
-| `describe` gives `{"description": null}` for a part that is there | The path names a single value, an action or a record of evidence, or the text does not parse | Name the part that holds the value, such as `document` for `document/title`; correct the text first |
+| `describe` gives `{"description": null}` for a part that is there | The path names a single value, an action by its place alone, or a record of evidence, or the text does not parse | Name the part that holds the value, such as `document` for `document/title`, or an action under its name, `.../actions/#3/move`; correct the text first |
 
 ## Limits
 
@@ -341,6 +348,7 @@ since it was added.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `describe` gives a value in the document's spelling, and a `written` value takes it back ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | `describe` lists `asset` among the other keys of a box ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `describe` gives the keys a part may hold, their types, which are basic and their values, for the inspector ([design 10](../../architecture/designs/10-the-studio.md)). |
 | 2026-12-12 | The studio gets the texts of Mermaid files from `serve` ([the note](../../verification/2026-12-12-mermaid-views-in-the-studio.md)). |

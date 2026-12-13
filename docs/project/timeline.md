@@ -184,3 +184,7 @@ enters it when the tool is run.
 *   **Measured.** [The tests that failed at random](../verification/2026-12-12-the-tests-that-failed-at-random.md)
 *   **Measured.** [The turn on the canvas](../verification/2026-12-12-the-turn-on-the-canvas.md)
 *   **Measured.** [The write of serve](../verification/2026-12-12-the-write-of-serve.md)
+
+## 2026-12-13
+
+*   **Measured.** [The inspector in the spelling of the document](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)
