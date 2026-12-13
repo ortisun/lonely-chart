@@ -1,0 +1,21 @@
+lcl: 1.0
+document:
+  id: unknown-names
+  title: Names an expression reads that are not signals
+  language: en
+
+model:
+  signals:
+    - {id: h, initial: 1}
+    - {id: unit, initial: 100}
+    - {id: secant-end-x, value: =960 + h * 100}
+
+views:
+  - id: graph
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      # A minus sign between names has spaces around it, so this reads one name.
+      - {id: end-point, shape: ellipse, at: [=secant-end-x-10, 530], size: [20, 20]}
+      # `units` is a misspelling of `unit`.
+      - {id: label, shape: text, at: [=h * units, 100], size: [300, 60], text: h}

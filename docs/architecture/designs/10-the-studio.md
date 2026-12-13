@@ -660,6 +660,31 @@ Each is one branch, with its test or fixture first.
     canvas, clear of the drawer on the left and the zoom at the bottom right, folds to one
     button rather than vanishing, is hidden while the document has an error, and is kept by
     document in the browser, the 50 most recent.
+*   **2026-12-12.** Build step 12 is done
+    ([the note](../../verification/2026-12-12-the-same-story-twice.md)): How tea is made, made on the canvas and
+    written in code, compiles to the same plan, and
+    [Run the usability sessions](../../operations/run-the-usability-sessions.md) is
+    rewritten for the built studio, with six tasks and a folder and a browser profile for
+    each person. Decided by an agent under the owner's instruction, each a two-way door.
+    **Add a box** writes no `text`, so the box says its thing's title and the words typed
+    on it name the thing, by decision 18; a box that said its own words kept the thing as
+    Box 2 in the player and in the list of A. The canvas takes the focus after **Add a
+    box**, so the Enter and the A of its message work. The selection and the scene on
+    screen follow a new identifier. The sessions keep the filmstrip of decision 20 for every
+    person and check it with a reading task on Kubernetes Internals, task 6, rather than
+    half the people on a graph, which is not built. Every build step of this design is
+    done; what the sessions find enters as corrections.
+*   **2026-12-12.** The home page opens a bundle, the way "package" of design 2, contract 1
+    ([the note](../../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). Decided by an agent under the owner's
+    instruction, each a two-way door. `serve` imports it, not the page: the checks of
+    `lcl-package` stay in one place, in Rust, and the page does not carry the reader of
+    archives. The bundle goes into a folder `serve` makes new, named after the file, the
+    next free `-2` when it is taken, because a bundle's `document.lcl` would collide with any
+    other bundle's; an import never writes over anything. The limit is 8 MiB, the body
+    `serve` reads, which holds every bundle of the goldens many times over; a larger one is
+    unpacked by the command. The bundle of a library is refused here, since it goes into the
+    folder of a story, which the home page does not choose. The report is a dialog with
+    "What came in" and "What did not", the words of contract 1, and **Open in the studio**.
 *   **2026-12-13.** The inspector shows and takes each value in the document's own spelling
     ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)),
     the last piece of [decision record 43](../decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)

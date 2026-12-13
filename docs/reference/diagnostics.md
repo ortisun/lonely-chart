@@ -1718,6 +1718,37 @@ error LCL-S035 at 14:13: `symbol` takes names joined by `.`, such as `PaymentSto
 
 **What to do.** Write the name of the declaration, and of the class or the object it belongs to, joined by `.`.
 
+### `LCL-S040` An expression cannot be read
+
+A value that starts with `=` is not an expression the compiler can read: a parenthesis is left open, an operator has no value after it, two values follow each other with no operator, a comparison is chained, it nests deeper than 32 levels or holds more than 1,000 numbers, names and signs, or the expression reads a property of a part.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | schema |
+| **Fixture** | [fixture 110](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/110-expression-cannot-be-read) |
+| **Since** | 2026-12-12 |
+
+**Why.** The player evaluates an expression at every frame from the tree the compiler writes into the plan, so an expression the compiler cannot read would leave its part with no value. In this version an expression reads numbers and signals; reading the property of a part, such as `origin.x`, is not built, and the message says so rather than reading nothing.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: h, initial: 1}
+    - id: slope
+      value: =h * (2 + h
+```
+
+```text
+error LCL-S040 at 9:19: `(` is not closed. Close it with `)`.
+```
+
+**What to do.** Do what the message says at the place it points to: close the parenthesis, write the missing value or operator, or declare a signal for a value the expression meant to read. The [reference of expressions](expressions.md) gives every operator and function.
+
 ## Resolution: `LCL-R`
 
 The resolution pass collects the identifiers of the document, finds each imported library,
@@ -3130,6 +3161,68 @@ error LCL-R063 at 6:13: The drawings of the asset set `lonely-chart/shapes` have
 file, build the file again with `lonely-chart build --html` after writing the import: the file
 makes no request, so it holds only the sets its document imported when it was built.
 
+### `LCL-R070` An expression reads a name that is not a signal
+
+A name in an expression is not the identifier of a signal of the document.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 111](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/111-expression-reads-an-unknown-name) |
+| **Since** | 2026-12-12 |
+
+**Why.** An expression reads signals by their identifiers, and an identifier may hold hyphens, so `secant-end-x-10` is one name, not `secant-end-x` minus 10. When the name splits at its hyphens into signals and numbers, the fix writes the spaces of a minus sign around them; otherwise it offers the nearest signal.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: h, initial: 1}
+    - {id: twice, value: =h-2 * 2}
+```
+
+```text
+error LCL-R070 at 8:27: `h-2` is not a signal of this document. A minus sign between names has spaces around it, so `h-2` is one name. Write `h - 2`.
+  fix: replace it with `h - 2`
+```
+
+**What to do.** Write a minus sign with a space on each side, as `h - 2`, correct the spelling of the name, or declare the signal under `model: signals:`.
+
+### `LCL-R071` An expression calls a function that expressions do not have
+
+A name followed by `(` is not one of the functions of an expression.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 112](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/112-expression-calls-an-unknown-function) |
+| **Since** | 2026-12-12 |
+
+**Why.** The functions of an expression are a fixed list, compiled into the compiler and the player, so that an expression cannot run code of its own (design 1, decision 5). The message lists them, and offers the nearest when the name is misspelled.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: area, initial: 4}
+    - {id: side, value: =sqr(area)}
+```
+
+```text
+error LCL-R071 at 8:26: `sqr` is not a function of an expression. Did you mean `sqrt`? The functions are `abs`, `atan2`, `ceil`, `clamp`, `cos`, `exp`, `floor`, `if`, `lerp`, `ln`, `max`, `min`, `round`, `sin`, `sqrt`, `tan`.
+  fix: replace it with `sqrt`
+```
+
+**What to do.** Call one of the [functions of an expression](expressions.md#the-functions), or write the value with the operators.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -3517,6 +3610,99 @@ error LCL-V019 at 11:37: `segmnet` is not a state of the component `packet`, who
 ```
 
 **What to do.** Correct the name to one of the states listed, or declare the state.
+
+### `LCL-V020` A function of an expression is given the wrong number of values
+
+A function is called with fewer or more values than it takes.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 113](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/113-function-given-the-wrong-count) |
+| **Since** | 2026-12-12 |
+
+**Why.** Each function takes a fixed number of values, or at least two for `min` and `max`. A missing value has no default, since a guess would draw a part where the author did not mean it.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: h, initial: 1}
+    - id: kept
+      value: "=clamp(h, 0)"
+```
+
+```text
+error LCL-V020 at 9:16: `clamp` takes 3 values, and is given 2. Write it as `clamp(value, lowest, highest)`.
+```
+
+**What to do.** Give the function the values the message names, in the order of its written form.
+
+### `LCL-V021` A comparison stands where a number is needed, or a number where a comparison is
+
+A comparison, which gives true or false, is the value of a field or of an operator that needs a number; or the first value of `if` is a number, not a comparison.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 114](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/114-comparison-where-a-number-is-needed) |
+| **Since** | 2026-12-12 |
+
+**Why.** A position, a size or a signal is a number, and true or false is not one. Taking true as 1 without saying so would draw a part at a place the author did not write.
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: h, initial: 1}
+    - id: small
+      value: =h < 0.5
+```
+
+```text
+error LCL-V021 at 9:15: `h < 0.5` is a comparison, which gives true or false, where a number is needed. Choose a number with it, as `if(h < 0.5, 1, 0)`.
+```
+
+**What to do.** Choose a number with the comparison, as `if(h < 0.5, 1, 0)`, or compare the number that `if` takes first.
+
+### `LCL-V022` An expression costs more than a binding may
+
+An expression costs more than 500 operations, counting one for each number, name, operator and call, and the cost of each derived signal it reads, each time it reads it.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 115](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/115-expression-costs-too-much) |
+| **Since** | 2026-12-12 |
+
+**Why.** The player evaluates every binding at every frame, and a frame has 16 milliseconds. A limit known when compiling keeps a story that plays on one machine playing on every other: 200 bindings of 479 operations each take a median of 0.44 milliseconds a frame in Node on an Apple M3 Max ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)).
+
+```yaml
+lcl: 1.0
+document:
+  id: example
+  title: An example
+model:
+  signals:
+    - {id: h, initial: 1}
+    - {id: a, value: =h * h * h * h * h * h * h * h * h * h * h * h * h * h * h * h}
+    - {id: b, value: =a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a}
+```
+
+```text
+error LCL-V022 at 9:22: This expression costs 527 operations with the signals it reads, more than the 500 a binding may cost, since the player evaluates it at every frame. Write it more simply.
+```
+
+**What to do.** Write the expression more simply, or read a derived signal fewer times: a value read in several places costs each time it is read.
 
 ## Didactic: `LCL-D`
 
@@ -3977,6 +4163,8 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 | 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `LCL-R062`, a `stroke` or a `stroke-width` on a badge ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | `LCL-R061`, a `stroke` or a `stroke-width` on the mark of a product ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |
+| 2026-12-12 | `LCL-S040` refuses an expression of more than 1,000 parts; `LCL-V022` gives the measured time of the limit. |
+| 2026-12-12 | The codes of expressions: `LCL-S040`, `LCL-R070`, `LCL-R071`, `LCL-V020`, `LCL-V021` and `LCL-V022`. |
 | 2026-12-12 | `LCL-R047` to `LCL-R051`, for generated layers and overrides, and `LCL-R002` for a layer named twice and an object overridden twice ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). |
 | 2026-12-12 | `LCL-V017`, a view that shows an entity or a relation twice. |
 | 2026-12-12 | `LCL-S030` to `LCL-S035`, `LCL-V016` and `LCL-R046`, the codes of evidence ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |

@@ -20,8 +20,8 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { assetDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
-import { ASSET_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
+import { assetDocuments, bindingDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
+import { ASSET_FIXTURES, BINDING_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -259,6 +259,11 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
   });
 
+  test("name bindings when a place of a view is an expression of signals", () => {
+    const bound = JSON.parse(inject("plans")["expressions-and-signals"] ?? "null") as Plan;
+    expect(storyFeatures(bound)).toEqual(["bindings", "reveal", "signals"]);
+  });
+
   test("name evidence last when the story's claims cite records", () => {
     const cited = JSON.parse(inject("plans")["evidence"] ?? "null") as Plan;
     expect(storyFeatures(cited)).toEqual(["reveal", "evidence"]);
@@ -295,6 +300,15 @@ describe("the stories of the showroom", () => {
     const documents = layoutDocuments(repository);
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...LAYOUT_FIXTURES]);
     for (const document of documents) expect(existsSync(document)).toBe(true);
+  });
+
+  test("show a canvas bound to signals, from a fixture that exists and writes expressions", () => {
+    const documents = bindingDocuments(repository);
+    expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...BINDING_FIXTURES]);
+    for (const document of documents) {
+      expect(existsSync(document)).toBe(true);
+      expect(readFileSync(document, "utf8")).toMatch(/: \[=/);
+    }
   });
 
   test("show a canvas drawn with assets, from a fixture that exists and imports a set", () => {

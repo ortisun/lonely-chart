@@ -1,0 +1,21 @@
+{
+  "summary": "A comparison gives true or false, so it cannot be the value of a signal, which is a number.",
+  "diagnostics": [
+    {
+      "code": "LCL-V021",
+      "message": "`h < 0.5` is a comparison, which gives true or false, where a number is needed. Choose a number with it, as `if(h < 0.5, 1, 0)`.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 22,
+          "line": 12
+        },
+        "start": {
+          "column": 15,
+          "line": 12
+        },
+        "text": "h < 0.5"
+      }
+    }
+  ]
+}
