@@ -26,7 +26,9 @@
 //! # Ok::<(), lcl_discover::Refusal>(())
 //! ```
 
+pub mod analyzers;
 pub mod explore;
+pub mod facts;
 pub mod git;
 pub mod names;
 pub mod regenerate;
@@ -43,7 +45,7 @@ use std::time::Duration;
 
 use names::{identifier, plain, quoted, shortened};
 use regenerate::{Kept, Pointer, Previous};
-use typescript::{Declaration, File, Unread};
+use typescript::{Declaration, File};
 
 /// How much of a repository discovery reads. A repository is untrusted, so every count has
 /// a limit. The budgets of files, bytes and depth degrade: past one, the files left are
@@ -64,6 +66,9 @@ pub struct Limits {
     pub parse_time: Duration,
     /// The most records of evidence in the document.
     pub records: usize,
+    /// The most nodes of syntax trees the analyzers read, in all; past it, the files left
+    /// are `budget`.
+    pub nodes: usize,
 }
 
 impl Default for Limits {
@@ -75,6 +80,7 @@ impl Default for Limits {
             depth: 32,
             parse_time: Duration::from_secs(2),
             records: 10_000,
+            nodes: 50_000_000,
         }
     }
 }
@@ -110,6 +116,8 @@ pub struct Discovery {
     pub broken: Vec<String>,
     /// Every file of the repository, what read it, and why the others were not read.
     pub inventory: sweep::Inventory,
+    /// What the analyzers read, in the vocabulary of design 29.
+    pub facts: facts::Facts,
     /// The entities written.
     pub entities: usize,
     /// The relations written.
@@ -324,8 +332,22 @@ fn run(
         unread_by_folder: swept.unread_by_folder,
         coverage: sweep::Coverage::default(),
     };
-    let (files, broken) = read_all(&swept.texts, &mut inventory, limits)?;
-    let operations = openapi(&swept.texts, &mut inventory);
+    let mut budget = analyzers::Budget {
+        nodes: limits.nodes,
+        parse_time: limits.parse_time,
+    };
+    let analyzed = analyzers::run(&swept.texts, &mut inventory, &mut budget).map_err(
+        |(path, _)| {
+            Refusal::Limit(format!(
+                "`{path}` took longer than {} seconds to parse, the most discovery allows. Whether a file is read must not depend on the machine, so nothing was written; give a smaller folder with `--scope`.",
+                limits.parse_time.as_secs()
+            ))
+        },
+    )?;
+    let files = analyzed.typescript.files;
+    let broken = analyzed.typescript.broken;
+    let facts = analyzed.facts;
+    let operations = openapi(&swept.texts);
     inventory.finish();
     if files
         .values()
@@ -384,6 +406,7 @@ fn run(
         files: files.len(),
         broken,
         inventory,
+        facts,
         entities: written.entities,
         relations: written.relations,
         records: written.records,
@@ -394,43 +417,13 @@ fn run(
 
 /// Whether the analyzer of TypeScript reads a file: source and tests of TypeScript, not
 /// declarations and not TSX, which its grammar of TypeScript does not read.
-fn is_typescript(path: &str) -> bool {
+pub(crate) fn is_typescript(path: &str) -> bool {
     [".ts", ".mts", ".cts"]
         .iter()
         .any(|end| path.ends_with(end))
         && ![".d.ts", ".d.mts", ".d.cts"]
             .iter()
             .any(|end| path.ends_with(end))
-}
-
-/// Read and parse each file of TypeScript the sweep gave the text of, with the files read
-/// with a broken part, and mark them read in the inventory.
-fn read_all(
-    texts: &BTreeMap<String, String>,
-    inventory: &mut sweep::Inventory,
-    limits: &Limits,
-) -> Result<(BTreeMap<String, File>, Vec<String>), Refusal> {
-    let mut files: BTreeMap<String, File> = BTreeMap::new();
-    let mut broken = Vec::new();
-    for (path, text) in texts.iter().filter(|(path, _)| is_typescript(path)) {
-        match typescript::read(text.as_bytes(), limits.parse_time) {
-            Ok(file) => {
-                if file.broken {
-                    broken.push(path.clone());
-                }
-                files.insert(path.clone(), file);
-                inventory.mark_read(path, "typescript");
-            }
-            Err(Unread::TooSlow) => {
-                return Err(Refusal::Limit(format!(
-                    "`{path}` took longer than {} seconds to parse, the most discovery allows. Whether a file is read must not depend on the machine, so nothing was written; give a smaller folder with `--scope`.",
-                    limits.parse_time.as_secs()
-                )));
-            }
-            Err(Unread::NoTree) => inventory.mark_unread(path, sweep::Reason::Unreadable),
-        }
-    }
-    Ok((files, broken))
 }
 
 /// A relative path written with `/`, or `None` when a part is not UTF-8.
@@ -454,16 +447,15 @@ struct Operation {
     id: Option<String>,
 }
 
-/// The operations of `openapi.json` at the repository's root, in the order of the file.
-fn openapi(texts: &BTreeMap<String, String>, inventory: &mut sweep::Inventory) -> Vec<Operation> {
+/// The operations of `openapi.json` at the repository's root, in the order of the file, for
+/// the first story of discovery; the analyzer `openapi` gives them as facts.
+fn openapi(texts: &BTreeMap<String, String>) -> Vec<Operation> {
     let Some(text) = texts.get(OPENAPI) else {
         return Vec::new();
     };
     let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
-        inventory.mark_unread(OPENAPI, sweep::Reason::Unreadable);
         return Vec::new();
     };
-    inventory.mark_read(OPENAPI, "openapi");
     let mut out = Vec::new();
     let Some(paths) = value.get("paths").and_then(serde_json::Value::as_object) else {
         return out;
@@ -533,7 +525,7 @@ impl Model {
                 return Some((path.to_owned(), name.to_owned()));
             }
             let import = files.get(path)?.imports.iter().find(|i| i.local == name)?;
-            let target = relative(path, &import.from, files)?;
+            let target = relative(path, &import.from, &|c: &str| files.contains_key(c))?;
             declared(&target, &import.imported)
                 .filter(|d| d.exported)
                 .map(|_| (target, import.imported.clone()))
@@ -600,7 +592,7 @@ impl Model {
 
 /// The file a relative import names, among the files read: `./x.ts`, `./x.js` for
 /// `./x.ts`, `./x` for `./x.ts` or `./x/index.ts`.
-fn relative(from: &str, module: &str, files: &BTreeMap<String, File>) -> Option<String> {
+pub(crate) fn relative(from: &str, module: &str, files: &dyn Fn(&str) -> bool) -> Option<String> {
     if !module.starts_with("./") && !module.starts_with("../") {
         return None;
     }
@@ -629,7 +621,7 @@ fn relative(from: &str, module: &str, files: &BTreeMap<String, File>) -> Option<
         format!("{base}/index.ts"),
     ]
     .into_iter()
-    .find(|candidate| files.contains_key(candidate))
+    .find(|candidate| files(candidate))
 }
 
 /// What the document says about the repository.
@@ -1125,7 +1117,8 @@ fn write(
 
 /// The JSON Schema of what discovery writes beside a layer, kept in
 /// `packages/contracts/discovery.schema.json`: its root is the [`sweep::Inventory`]
-/// (design 29, Contract 1). A test fails when the committed schema differs.
+/// (design 29, Contract 1), and [`facts::Facts`] is among its definitions (Contract 2). A
+/// test fails when the committed schema differs.
 ///
 /// # Panics
 ///
@@ -1136,7 +1129,8 @@ fn write(
 /// ```
 #[must_use]
 pub fn schema() -> String {
-    let generator = schemars::generate::SchemaSettings::default().into_generator();
+    let mut generator = schemars::generate::SchemaSettings::default().into_generator();
+    generator.subschema_for::<facts::Facts>();
     let schema = generator.into_root_schema_for::<sweep::Inventory>();
     let mut json = serde_json::to_string_pretty(&schema).expect("a schema is plain JSON");
     json.push('\n');

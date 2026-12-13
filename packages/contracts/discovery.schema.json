@@ -58,6 +58,402 @@
     "coverage"
   ],
   "$defs": {
+    "Argument": {
+      "description": "An argument of a call.",
+      "oneOf": [
+        {
+          "description": "A literal string that has the form of a token ([`token`]).",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "A literal number, as written.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "number"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "A name or a chain of names: `payment`, `body.amount`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "name"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "A function written in place, by the identifier of its symbol.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "function"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "A string made of literal parts and values: each value written `*`, as\n`/payments/*/capture`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pattern"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ]
+        },
+        {
+          "description": "Anything else.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "other"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "Call": {
+      "description": "One place where code calls code.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "arguments": {
+          "description": "The arguments, in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Argument"
+          }
+        },
+        "blocks": {
+          "description": "The blocks that hold it, from the body of its symbol in: a `then` of an `if`, an\n`else`, a case of a `switch`. The tracer reads them to know which calls share a branch.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "callee": {
+          "description": "The name called: a function, or the property of a member.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its identifier: `<path>:<line>:<column>`, with a `~<n>` after it for a second call\nthe same place gives, such as a callback.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol whose body holds it.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "How the code calls.",
+          "$ref": "#/$defs/CallKind"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "receiver": {
+          "description": "What the member is called on, as written, when it is a name or a chain of names:\n`store`, `this.#payments`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "What it reaches, once the analyzer linked the names.",
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "id",
+        "in",
+        "callee",
+        "arguments",
+        "kind",
+        "target",
+        "blocks",
+        "analyzer",
+        "place"
+      ]
+    },
+    "CallKind": {
+      "description": "How code calls.",
+      "oneOf": [
+        {
+          "description": "By a name: `capturePayment(payment)`.",
+          "type": "string",
+          "const": "direct"
+        },
+        {
+          "description": "On a value: `store.save(payment)`.",
+          "type": "string",
+          "const": "member"
+        },
+        {
+          "description": "A class made with `new`.",
+          "type": "string",
+          "const": "constructor"
+        },
+        {
+          "description": "A function passed as a value, which the one that receives it calls:\n`.catch(answerError)`.",
+          "type": "string",
+          "const": "callback"
+        }
+      ]
+    },
+    "Case": {
+      "description": "A case of a dispatch.",
+      "type": "object",
+      "properties": {
+        "block": {
+          "description": "The block of the case, which the calls it holds name in their `blocks`.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "line": {
+          "description": "Its line.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "value": {
+          "description": "The literal value, when it is a token.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "block",
+        "line"
+      ]
+    },
+    "Catch": {
+      "description": "A function that turns errors into answers.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "cases": {
+          "description": "Each kind of error and the answers it gives.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatchCase"
+          }
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol it is.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "id",
+        "in",
+        "cases",
+        "analyzer",
+        "place"
+      ]
+    },
+    "CatchCase": {
+      "description": "One kind of error a catch answers.",
+      "type": "object",
+      "properties": {
+        "answers": {
+          "description": "The statuses of HTTP it answers with.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0
+          }
+        },
+        "error": {
+          "description": "The class of the error, or `null` for every other error.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "description": "Its line.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "answers",
+        "line"
+      ]
+    },
+    "Comparison": {
+      "description": "A comparison of a condition.",
+      "type": "object",
+      "properties": {
+        "left": {
+          "description": "The left side: a name or a chain of names.",
+          "type": "string"
+        },
+        "operator": {
+          "description": "The operator, as written: `===`, `!==`, `>`, `instanceof`.",
+          "type": "string"
+        },
+        "right": {
+          "description": "The right side.",
+          "$ref": "#/$defs/Argument"
+        }
+      },
+      "required": [
+        "left",
+        "operator",
+        "right"
+      ]
+    },
+    "Component": {
+      "description": "A part of the project that a manifest, a folder or an author names.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "dependencies": {
+          "description": "The names of the packages it depends on, as its manifest lists them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "folder": {
+          "description": "The folder it holds, with `/`; `.` for the repository's folder.",
+          "type": "string"
+        },
+        "from": {
+          "description": "What named it.",
+          "$ref": "#/$defs/From"
+        },
+        "id": {
+          "description": "Its identifier among the facts.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it is.",
+          "$ref": "#/$defs/ComponentKind"
+        },
+        "name": {
+          "description": "Its name, as the manifest gives it.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "from",
+        "folder",
+        "dependencies",
+        "analyzer",
+        "place"
+      ]
+    },
+    "ComponentKind": {
+      "description": "What a component is.",
+      "oneOf": [
+        {
+          "description": "Code that runs and answers.",
+          "type": "string",
+          "const": "service"
+        },
+        {
+          "description": "Code that others call.",
+          "type": "string",
+          "const": "library"
+        },
+        {
+          "description": "A page a person sees.",
+          "type": "string",
+          "const": "page"
+        },
+        {
+          "description": "Where data is kept.",
+          "type": "string",
+          "const": "store"
+        },
+        {
+          "description": "A system outside the repository.",
+          "type": "string",
+          "const": "outside"
+        }
+      ]
+    },
     "Coverage": {
       "description": "How much of the repository an analyzer read.",
       "type": "object",
@@ -90,6 +486,307 @@
         "source_lines",
         "kinds",
         "languages"
+      ]
+    },
+    "DeclaredBy": {
+      "description": "What declares an entry point.",
+      "oneOf": [
+        {
+          "description": "The code, such as a route a framework registers.",
+          "type": "string",
+          "const": "code"
+        },
+        {
+          "description": "An interface description, such as an operation of `OpenAPI`.",
+          "type": "string",
+          "const": "description"
+        }
+      ]
+    },
+    "Dispatch": {
+      "description": "A `switch` on a value, or a chain of comparisons of one value with literals.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "cases": {
+          "description": "Each case with a literal value.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Case"
+          }
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol whose body holds it.",
+          "type": "string"
+        },
+        "on": {
+          "description": "The value switched on, as written, when it is a name or a chain of names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "id",
+        "in",
+        "cases",
+        "analyzer",
+        "place"
+      ]
+    },
+    "Documented": {
+      "description": "A page of documents that names a component.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "component": {
+          "description": "The component, by identifier.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests: the heading.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "component",
+        "analyzer",
+        "place"
+      ]
+    },
+    "Entry": {
+      "description": "A place where something enters the system.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "declared_by": {
+          "description": "What declares it.",
+          "$ref": "#/$defs/DeclaredBy"
+        },
+        "handler": {
+          "description": "The symbol that handles it, when the code names one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What enters.",
+          "$ref": "#/$defs/EntryKind"
+        },
+        "method": {
+          "description": "The method of a request of HTTP.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name: an `operationId`, a command, a topic.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "The path of a request, as a template: `/payments/{id}/capture`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "declared_by",
+        "analyzer",
+        "place"
+      ]
+    },
+    "EntryKind": {
+      "description": "What enters.",
+      "oneOf": [
+        {
+          "description": "A request of HTTP; with no method and no path, every request a server receives.",
+          "type": "string",
+          "const": "http"
+        },
+        {
+          "description": "A command of a command line.",
+          "type": "string",
+          "const": "command"
+        },
+        {
+          "description": "A message of a topic.",
+          "type": "string",
+          "const": "message"
+        },
+        {
+          "description": "A job a schedule starts.",
+          "type": "string",
+          "const": "job"
+        },
+        {
+          "description": "An event of a page.",
+          "type": "string",
+          "const": "event"
+        }
+      ]
+    },
+    "Facts": {
+      "description": "Every fact of a repository (design 29, Contract 2).",
+      "type": "object",
+      "properties": {
+        "calls": {
+          "description": "The places where code calls code.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Call"
+          }
+        },
+        "catches": {
+          "description": "The catches.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Catch"
+          }
+        },
+        "components": {
+          "description": "The components.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Component"
+          }
+        },
+        "dispatches": {
+          "description": "The dispatches.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Dispatch"
+          }
+        },
+        "documented": {
+          "description": "The pages that name a component.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Documented"
+          }
+        },
+        "entries": {
+          "description": "The entry points.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          }
+        },
+        "guards": {
+          "description": "The guards.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Guard"
+          }
+        },
+        "modules": {
+          "description": "The files of code.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Module"
+          }
+        },
+        "outsides": {
+          "description": "The calls that reach a system outside.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reach"
+          }
+        },
+        "repository": {
+          "description": "The identifier of the repository.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The commit the facts were read at.",
+          "type": "string"
+        },
+        "stores": {
+          "description": "The calls that keep data.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reach"
+          }
+        },
+        "symbols": {
+          "description": "The functions, methods and classes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          }
+        },
+        "tests": {
+          "description": "The tests.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestFact"
+          }
+        },
+        "transitions": {
+          "description": "The transitions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Transition"
+          }
+        },
+        "version": {
+          "description": "The version of this form, [`VERSION`].",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "repository",
+        "revision",
+        "components",
+        "modules",
+        "symbols",
+        "calls",
+        "entries",
+        "dispatches",
+        "guards",
+        "transitions",
+        "catches",
+        "stores",
+        "outsides",
+        "tests",
+        "documented"
       ]
     },
     "File": {
@@ -172,6 +869,100 @@
         "folder",
         "files",
         "reason"
+      ]
+    },
+    "From": {
+      "description": "What named a component, a store or a system outside.",
+      "oneOf": [
+        {
+          "description": "A manifest of a build.",
+          "type": "string",
+          "const": "manifest"
+        },
+        {
+          "description": "A folder of the repository.",
+          "type": "string",
+          "const": "folder"
+        },
+        {
+          "description": "A table of known libraries an analyzer carries.",
+          "type": "string",
+          "const": "library"
+        },
+        {
+          "description": "An author, through an override.",
+          "type": "string",
+          "const": "override"
+        }
+      ]
+    },
+    "Guard": {
+      "description": "A condition that stops or turns a path: `if (...) throw ...`, `if (...) return ...`.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "block": {
+          "description": "The block the condition opens, which the calls and transitions it holds name.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "blocks": {
+          "description": "The blocks that hold the condition.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "compares": {
+          "description": "The comparison the condition makes, when it is one of a name with a literal or a name.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol whose body holds it.",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "What happens when the condition holds.",
+          "$ref": "#/$defs/Outcome"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "reads": {
+          "description": "The names and chains of names the condition reads.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "in",
+        "reads",
+        "outcome",
+        "block",
+        "blocks",
+        "analyzer",
+        "place"
       ]
     },
     "Kind": {
@@ -285,6 +1076,176 @@
         "lines"
       ]
     },
+    "Module": {
+      "description": "A file of code.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "description": "The component that holds it, by identifier.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "description": "Its language.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Its path.",
+          "type": "string"
+        },
+        "test": {
+          "description": "Whether it is a file of tests.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "language",
+        "test"
+      ]
+    },
+    "Outcome": {
+      "description": "What a guard does when its condition holds.",
+      "oneOf": [
+        {
+          "description": "The path ends in an error: thrown, or returned by a call of a function that builds\none.",
+          "type": "object",
+          "properties": {
+            "code": {
+              "description": "The first token among its arguments: `invalid_transition`, `not_found`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "error": {
+              "description": "The class thrown, or the function called to build the answer.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "error"
+            },
+            "status": {
+              "description": "The status of HTTP among its arguments, when there is a number from 100 to 599.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "The path ends early with a value, not an error: `return { ...payment, status:\n\"failed\" }`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "branch"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "Parameter": {
+      "description": "A parameter of a symbol.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type, when the code writes one that is a name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Place": {
+      "description": "Where a fact rests: a file and its lines, from 1.",
+      "type": "object",
+      "properties": {
+        "end": {
+          "description": "The last line.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "line": {
+          "description": "The first line.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "path": {
+          "description": "The path from the repository's folder, with `/`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "line",
+        "end"
+      ]
+    },
+    "Reach": {
+      "description": "A call that keeps data, or that reaches a system outside, by a library an analyzer knows.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "call": {
+          "description": "The call.",
+          "type": "string"
+        },
+        "from": {
+          "description": "What named it.",
+          "$ref": "#/$defs/From"
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "target": {
+          "description": "What it reaches: the library and what it names.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "call",
+        "target",
+        "from",
+        "analyzer",
+        "place"
+      ]
+    },
     "Reason": {
       "description": "Why no analyzer read a file.",
       "oneOf": [
@@ -355,6 +1316,24 @@
         }
       ]
     },
+    "Request": {
+      "description": "A request a test makes.",
+      "type": "object",
+      "properties": {
+        "method": {
+          "description": "The method.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The path, each value written `*`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ]
+    },
     "Share": {
       "description": "A count of what was read out of all there was.",
       "type": "object",
@@ -375,6 +1354,266 @@
       "required": [
         "read",
         "total"
+      ]
+    },
+    "Symbol": {
+      "description": "A function, a method, a class or a function with no name.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "exported": {
+          "description": "Whether its module exports it, or the class that holds it.",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "Its identifier: `<path>#<name>`, `<path>#<Class>.<method>`, or\n`<path>#anonymous@<line>:<column>`.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it is.",
+          "$ref": "#/$defs/SymbolKind"
+        },
+        "module": {
+          "description": "The path of its module.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name; for a method, `<Class>.<method>`.",
+          "type": "string"
+        },
+        "parameters": {
+          "description": "Its parameters, in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          }
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "returns": {
+          "description": "The type it returns, when the code writes one that is a name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within": {
+          "description": "The symbol that holds it: the class of a method, the function of a function with no\nname.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "module",
+        "kind",
+        "exported",
+        "parameters",
+        "analyzer",
+        "place"
+      ]
+    },
+    "SymbolKind": {
+      "description": "What a symbol is.",
+      "oneOf": [
+        {
+          "description": "A function with a name.",
+          "type": "string",
+          "const": "function"
+        },
+        {
+          "description": "A method of a class.",
+          "type": "string",
+          "const": "method"
+        },
+        {
+          "description": "A class.",
+          "type": "string",
+          "const": "class"
+        },
+        {
+          "description": "A function with no name, such as a callback.",
+          "type": "string",
+          "const": "anonymous"
+        }
+      ]
+    },
+    "Target": {
+      "description": "What a call reaches.",
+      "oneOf": [
+        {
+          "description": "A symbol of the repository, by identifier.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "symbol"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ]
+        },
+        {
+          "description": "A function of a package or of the language, by the name it is called by:\n`node:http.createServer`, `JSON.parse`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "library"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ]
+        },
+        {
+          "description": "Nothing the analyzer could resolve.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "unresolved"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "TestFact": {
+      "description": "A test.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "covers": {
+          "description": "The symbols it calls, through the functions of its own file.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "quoted": {
+          "description": "The names of its groups, then its own, as written: text people wrote, held apart in\na field named `quoted` (design 29, Decision 7), cleaned of the characters that hide\nor reorder text, at most 200 characters each.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requests": {
+          "description": "The requests it makes through an interface: a method and a pattern of the path.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Request"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "quoted",
+        "covers",
+        "requests",
+        "analyzer",
+        "place"
+      ]
+    },
+    "Transition": {
+      "description": "A field of a record set to a literal: `{ ...payment, status: \"captured\" }`.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "blocks": {
+          "description": "The blocks that hold it.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "field": {
+          "description": "The field.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The value the field must hold before, when a guard of the same function fixes it:\none that throws unless the field equals a literal, directly or through a function\ncalled with that literal (`requireStatus(payment, \"authorized\", ...)`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol whose body holds it.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "The type of the record, when the code says it: the type the function returns.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "to": {
+          "description": "The value it takes.",
+          "type": "string"
+        },
+        "when": {
+          "description": "The line of the condition it takes the value under, when it is inside an `if` or a\nconditional expression.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "in",
+        "field",
+        "to",
+        "blocks",
+        "analyzer",
+        "place"
       ]
     }
   }

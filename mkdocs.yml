@@ -95,6 +95,7 @@ nav:
       - "The catalog of the clouds' icons": reference/cloud-catalog.md
       - "The diagram gallery": reference/diagram-gallery.md
       - "The inventory": reference/inventory.md
+      - "The facts": reference/facts.md
       - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md

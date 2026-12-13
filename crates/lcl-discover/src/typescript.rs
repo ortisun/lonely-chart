@@ -9,7 +9,7 @@
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
-use tree_sitter::{Node, ParseOptions, Parser, TreeCursor};
+use tree_sitter::{Node, ParseOptions, Parser, Tree, TreeCursor};
 
 use crate::names::plain;
 
@@ -78,6 +78,8 @@ pub enum Unread {
     TooSlow,
     /// The parser gave no tree.
     NoTree,
+    /// The budget of nodes of discovery was spent before this file.
+    Budget,
 }
 
 /// Read a file of TypeScript within `time`.
@@ -90,6 +92,20 @@ pub enum Unread {
 ///
 /// Never: the grammar is compiled into this crate, so setting it cannot fail.
 pub fn read(text: &[u8], time: Duration) -> Result<File, Unread> {
+    parse(text, time).map(|(_, file)| file)
+}
+
+/// Parse a file of TypeScript within `time`, and give its tree with what [`read`] gives, so an
+/// analyzer reads the tree once for both.
+///
+/// # Errors
+///
+/// [`Unread`] when parsing stops before the end of the file.
+///
+/// # Panics
+///
+/// Never: the grammar is compiled into this crate, so setting it cannot fail.
+pub fn parse(text: &[u8], time: Duration) -> Result<(Tree, File), Unread> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into())
@@ -114,25 +130,28 @@ pub fn read(text: &[u8], time: Duration) -> Result<File, Unread> {
         return Err(Unread::TooSlow);
     }
     let tree = tree.ok_or(Unread::NoTree)?;
-    let root = tree.root_node();
-    let mut file = File {
-        broken: root.has_error(),
-        ..File::default()
-    };
-    let mut top = root.walk();
-    for node in root.named_children(&mut top) {
-        match node.kind() {
-            "import_statement" => imports(node, text, &mut file.imports),
-            "export_statement" => {
-                if let Some(inner) = node.child_by_field_name("declaration") {
-                    declaration(inner, text, true, &mut file.declarations);
+    let file = {
+        let root = tree.root_node();
+        let mut file = File {
+            broken: root.has_error(),
+            ..File::default()
+        };
+        let mut top = root.walk();
+        for node in root.named_children(&mut top) {
+            match node.kind() {
+                "import_statement" => imports(node, text, &mut file.imports),
+                "export_statement" => {
+                    if let Some(inner) = node.child_by_field_name("declaration") {
+                        declaration(inner, text, true, &mut file.declarations);
+                    }
                 }
+                _ => declaration(node, text, false, &mut file.declarations),
             }
-            _ => declaration(node, text, false, &mut file.declarations),
         }
-    }
-    file.tests = tests(root, text);
-    Ok(file)
+        file.tests = tests(root, text);
+        file
+    };
+    Ok((tree, file))
 }
 
 fn line(node: Node<'_>) -> usize {

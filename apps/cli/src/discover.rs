@@ -12,8 +12,14 @@ use crate::UNUSABLE_INPUT;
 /// Read the repository in `folder` and write its document to `out`, making its folder when
 /// missing, or to `<repository>.lcl.xml` in the current folder. An existing file is never
 /// overwritten. The document is written in XML, the primary spelling, unless `out` ends in
-/// `.lcl`, which names a document of YAML (decision record 43).
-pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
+/// `.lcl`, which names a document of YAML (decision record 43). With `facts`, the facts the
+/// analyzers read are written to that file too.
+pub fn discover(
+    folder: &Path,
+    out: Option<&Path>,
+    facts: Option<&Path>,
+    options: &Options,
+) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
         Ok(found) => found,
         Err(refusal) => return refused(&refusal),
@@ -52,7 +58,7 @@ pub fn discover(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCod
         return ExitCode::from(UNUSABLE_INPUT);
     }
     println!("{}", summary(&found, "Wrote", &target));
-    write_inventory(&found, &target)
+    write_inventory(&found, &target, facts)
 }
 
 /// The path of the inventory beside a layer: `<repository>.inventory.json` in its folder.
@@ -64,14 +70,36 @@ fn inventory_path(found: &lcl_discover::Discovery, layer: &Path) -> std::path::P
 }
 
 /// Write the inventory beside the layer, replacing the one an earlier discovery wrote
-/// (design 29, Contract 1).
-fn write_inventory(found: &lcl_discover::Discovery, layer: &Path) -> ExitCode {
-    let path = inventory_path(found, layer);
-    if let Err(error) = crate::replace_file(&path, found.inventory.to_json().as_bytes()) {
-        eprintln!("error: `{}` cannot be written: {error}.", path.display());
-        return ExitCode::from(UNUSABLE_INPUT);
+/// (design 29, Contract 1), and the facts to `facts` when it is given (Contract 2).
+fn write_inventory(
+    found: &lcl_discover::Discovery,
+    layer: &Path,
+    facts: Option<&Path>,
+) -> ExitCode {
+    let inventory = inventory_path(found, layer);
+    let mut files = vec![(
+        inventory,
+        found.inventory.to_json(),
+        "the inventory of every file",
+    )];
+    if let Some(facts) = facts {
+        files.push((
+            facts.to_path_buf(),
+            found.facts.to_json(),
+            "the facts the analyzers read",
+        ));
     }
-    println!("Wrote the inventory of every file to `{}`.", path.display());
+    for (path, text, what) in files {
+        let made = path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .map_or(Ok(()), std::fs::create_dir_all);
+        if let Err(error) = made.and_then(|()| crate::replace_file(&path, text.as_bytes())) {
+            eprintln!("error: `{}` cannot be written: {error}.", path.display());
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+        println!("Wrote {what} to `{}`.", path.display());
+    }
     ExitCode::SUCCESS
 }
 
@@ -80,8 +108,13 @@ fn write_inventory(found: &lcl_discover::Discovery, layer: &Path) -> ExitCode {
 /// gives: XML for `.lcl.xml`, YAML for a layer of `.lcl` written before decision record 43.
 /// The author's documents are the documents, `.lcl.xml` or `.lcl`, beside the layer's folder
 /// `generated` that name its repository under `generated`; what they name is kept while its
-/// code is gone.
-pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitCode {
+/// code is gone. With `facts`, the facts the analyzers read are written to that file too.
+pub fn regenerate(
+    folder: &Path,
+    out: Option<&Path>,
+    facts: Option<&Path>,
+    options: &Options,
+) -> ExitCode {
     let Some(target) = out else {
         eprintln!("error: `--regenerate` replaces a generated layer: name it with `--out`.");
         return ExitCode::from(UNUSABLE_INPUT);
@@ -139,7 +172,7 @@ pub fn regenerate(folder: &Path, out: Option<&Path>, options: &Options) -> ExitC
     if let Some(regeneration) = &found.regeneration {
         tell(regeneration, &documents);
     }
-    write_inventory(&found, target)
+    write_inventory(&found, target, facts)
 }
 
 /// Tell the author what a regeneration kept, dropped and changed under an override.

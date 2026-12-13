@@ -3,18 +3,21 @@ title: "Discover a repository"
 type: guide
 area: repository
 date: 2026-12-12
-summary: "Run lonely-chart discover on a repository, read the inventory of every file and the document it writes, play it, and correct what it refuses."
+summary: "Run lonely-chart discover on a repository, read the inventory of every file, the facts its analyzers read and the document it writes, play it, and correct what it refuses."
 ---
 
 # Discover a repository
 
 `lonely-chart discover` sweeps every file of a repository, reads the ones it understands,
-TypeScript and an OpenAPI description today, and writes a document of LCL that maps its
+TypeScript, an OpenAPI description, the build manifests and the documents in Markdown today,
+and writes a document of LCL that maps its
 code: each exported function and class becomes a box, and each call between them
 an arrow. Every box and every arrow cites the evidence it rests on: the lines of the source,
 the operation of the interface description, the tests that call it. Beside the document it writes an inventory of every file, with the analyzer that read it
-or the reason none did. This page runs discovery on the sample payment platform, reads what
-it writes, plays it, and shows what the command refuses and why.
+or the reason none did, and, when asked, the facts its analyzers read: every call site, entry
+point, guard and transition, which the presentations of the flows are drawn from. This page
+runs discovery on the sample payment platform, reads what it writes, plays it, and shows
+what the command refuses and why.
 
 ## What it does
 
@@ -27,9 +30,11 @@ interface description, build manifest, infrastructure, configuration, migration,
 asset, binary, pointer of Git LFS, generated, or unknown
 ([the inventory](../../reference/inventory.md#kinds)).
 
-Then it reads each file of TypeScript with Tree-sitter, and the interface description
-`openapi.json` at the folder's root. Every other file stays in the inventory with the reason
-it was not read, so a reader of the story knows what the story does not cover
+Then the **analyzers** read the files they claim: each file of TypeScript with Tree-sitter,
+the interface description `openapi.json`, the manifests such as `package.json` and
+`Cargo.toml`, and the documents in Markdown ([the analyzers](../../reference/facts.md#the-analyzers)).
+Every other file stays in the inventory with the reason it was not read, so a reader of the
+story knows what the story does not cover
 ([design 29](../../architecture/designs/29-presentations-of-the-flows.md#decision-1-a-sweep-of-the-revision-before-any-analyzer)). It writes:
 
 *   **An entity for each exported function and class** outside the tests, named after it,
@@ -52,7 +57,8 @@ person or test has checked a claim yet ([decision record 32](../../architecture/
 flowchart LR
     repo["repository<br/>every file Git tracks"] --> sweep["sweep<br/>a kind for each file"]
     sweep --> inventory["&lt;repository&gt;.inventory.json<br/>read, or why not"]
-    sweep --> reader["read with Tree-sitter<br/>names, lines, calls, tests"]
+    sweep --> reader["the analyzers<br/>names, lines, calls, tests"]
+    reader --> facts["--facts &lt;file&gt;<br/>calls, entry points,<br/>guards, transitions"]
     git[".git/HEAD"] --> revision["the revision"]
     reader --> model["entities, relations,<br/>records of evidence"]
     revision --> model
@@ -76,14 +82,14 @@ lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
 ```
 
 ```text
-Read 12 of 15 files and 620 of 620 lines of source; not read: 3 with no analyzer.
+Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
 Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 Wrote the inventory of every file to `payment-platform.inventory.json`.
 ```
 
-The status is 0. The first line is the coverage: the 11 files of TypeScript and
-`openapi.json` were read; `README.md`, `package.json` and `tsconfig.json` have no analyzer
-yet. Without `--revision`, discovery reads the commit from the files of Git,
+The status is 0. The first line is the coverage: the 11 files of TypeScript, `openapi.json`,
+`package.json` and `README.md` were read; `tsconfig.json`, a file of configuration, has no
+analyzer. Without `--revision`, discovery reads the commit from the files of Git,
 `.git/HEAD` and the references, without running `git`: a repository's own settings can make
 `git` run a command. The folder may be inside a repository, as here; the document then gives
 the repository a `root`, the folder its paths start from.
@@ -108,9 +114,9 @@ happened to it. Its first entries:
 
 ```json
 [
-  { "path": "README.md", "kind": "document", "read": null, "reason": "no-analyzer" },
+  { "path": "README.md", "kind": "document", "read": "markdown" },
   { "path": "openapi.json", "kind": "interface", "read": "openapi" },
-  { "path": "package.json", "kind": "manifest", "read": null, "reason": "no-analyzer" }
+  { "path": "package.json", "kind": "manifest", "read": "manifests" }
 ]
 ```
 
@@ -118,7 +124,7 @@ happened to it. Its first entries:
 what was read, by kind and by language:
 
 ```json
-"files": { "read": 12, "total": 15 },
+"files": { "read": 14, "total": 15 },
 "source_lines": { "read": 620, "total": 620 },
 "languages": [ { "language": "typescript", "files": { "read": 11, "total": 11 }, "lines": { "read": 620, "total": 620 } } ]
 ```
@@ -127,6 +133,48 @@ A file whose content on disk differs from what Git tracks carries `"modified": t
 discovery prints a note naming it: its lines are cited as they are on disk, and may not hold
 at the revision. [The inventory](../../reference/inventory.md) gives every key and every
 reason.
+
+## Read the facts
+
+`--facts <file>` writes, beside the rest, what the analyzers read, in one vocabulary for
+every language. These facts are what the flows of a repository are traced from:
+
+```bash
+lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
+  --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd --out second.lcl.xml \
+  --facts payment-platform.facts.json
+```
+
+The output ends with `Wrote the facts the analyzers read to `payment-platform.facts.json`.`
+The file holds 65 symbols, 246 call sites, 6 entry points, 23 guards and 8 transitions of
+the sample. Four of them tell the story of a payment:
+
+*   **The entry point.** `createServer` of `node:http` receives every request, handled by the
+    function written in place at line 34 of `src/server.ts`; `openapi.json` declares five
+    operations, such as `POST /payments/{id}/capture`.
+*   **A call through an object.** `store.save(payment)` in `route` reaches
+    `PaymentStore.save`, because `store` was made with `new PaymentStore()`:
+
+    ```json
+    { "callee": "save", "receiver": "store", "kind": "member",
+      "target": { "kind": "symbol", "name": "src/store.ts#PaymentStore.save" } }
+    ```
+
+*   **A dispatch.** `switch (action)` in `change` has the cases `authorize`, `capture` and
+    `refund`, and each call names the case that holds it in `blocks`.
+*   **The states.** Each function that sets `Payment.status` gives a transition, and the
+    guard it calls first, `requireStatus(payment, "authorized", "capture")`, fixes the state
+    it leaves:
+
+    ```json
+    { "in": "src/payments.ts#capturePayment", "owner": "Payment", "field": "status",
+      "from": "authorized", "to": "captured" }
+    ```
+
+The planted instruction of the sample, a comment of `src/issuer.ts`, and its canary secret
+are not in the file: comments are never read, and a literal of the code enters a fact only
+when it has the form of a name, a code or a path. [The facts](../../reference/facts.md) gives
+every key, and what each analyzer reads.
 
 ## Read what it wrote
 
@@ -225,20 +273,23 @@ read, with a note.
 ## What it writes
 
 The document, `<repository>.lcl.xml` in the current folder or the file `--out` names, whose
-folder it makes when missing, and the inventory, `<repository>.inventory.json`, beside it. It
-never writes the document over a file; the inventory replaces the one an earlier discovery
-wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
+folder it makes when missing, and the inventory, `<repository>.inventory.json`, beside it;
+with `--facts <file>`, the facts too. It never writes the document over a file; the
+inventory and the facts replace the ones an earlier discovery wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
 `--out generated/<repository>.lcl.xml`, beside a document of your own that reads it
 ([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
 
 ## Limits
 
-*   **TypeScript and one interface description are read.** Files ending in `.ts`, `.mts`
-    and `.cts`, not `.d.ts`, `.tsx` or JavaScript, and `openapi.json` at the folder's root,
-    in JSON. Every other file is swept and listed in the inventory, not read.
-*   **Direct calls by name only.** A call through an object, a callback, or an import that
-    is not a relative path (`paths` of `tsconfig.json`, a package) is not followed.
+*   **TypeScript, one interface description, manifests and Markdown are read.** Files
+    ending in `.ts`, `.mts` and `.cts`, not `.d.ts`, `.tsx` or JavaScript; `openapi.json`
+    in JSON; `package.json`, `Cargo.toml`, `pyproject.toml` and `go.mod`; `.md`. Every other
+    file is swept and listed in the inventory, not read.
+*   **The document draws direct calls by name only.** A call through an object, a
+    callback, or an import that is not a relative path (`paths` of `tsconfig.json`, a
+    package) is not drawn. The facts follow a call through an object whose type the code
+    writes or makes with `new`; the others are `unresolved` there.
 *   **Tests are named only when their names are literal.** `test(\`with ${x}\`)` is left
     out. `describe` and `suite` give the groups, `test` and `it` the tests.
 *   **Nothing is checked by running.** Running the tests, which would make a claim
@@ -268,6 +319,7 @@ wrote. It writes nothing into the repository. To correct the story without editi
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The analyzers read the manifests and the documents too, and `--facts` writes the call sites, entry points, dispatches, guards, transitions and tests they read. |
 | 2026-12-13 | Discovery sweeps every file Git tracks, hidden folders included, writes the inventory beside the document, reads a large repository in part rather than refusing it, and takes `--scope`. |
 | 2026-12-12 | `--regenerate` replaces a generated layer. |
 | 2026-12-12 | `--out` makes its folder, and the file can be a generated layer that an author's document corrects. |
