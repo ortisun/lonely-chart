@@ -175,9 +175,16 @@ the compiler, `make assets`, the importers, the showroom and the bundles of asse
 ([the manifest of an asset set](../reference/asset-manifest.md)). YAML is still read
 everywhere. What remains of it:
 
-*   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
-    XML by the test `xml`; four valid fixtures, 02, 06, 10 and 82, carry a twin of XML, and the
-    fixtures of the reader of XML are in `tests/fixtures/xml/`.
+*   The language fixtures are in XML since 2026-12-13, but the 13 whose subject is YAML:
+    fixture 02, of the layout of a file of YAML, with its twin of XML, fixture 07, of scalars
+    typed by their field, and 11 invalid fixtures whose error is one of YAML. The
+    test `xml` writes every other fixture in YAML and checks the same plan, so the reader of
+    YAML still reads them all ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)).
+    The libraries and layers that fixtures 48 to 50, 92, 94 and 95 read stay in YAML, and many
+    examples of the guides and of the reference of diagnostics are still written in YAML.
+    A long run of the fuzzer, `make fuzz`, can fail on fixture 43: a mutant in a list on one
+    line gives `LCL-S006` once formatted instead of `LCL-S015`, a fault of the formatter of
+    YAML.
 *   `discover --regenerate` rewrites a layer of YAML in YAML; it does not offer to convert it.
 *   The address on GitHub that a new document names for its XSD answers 404 until the
     repository is public and a release puts the XSD on `main`. LemMinX 0.40.1, the server
@@ -495,6 +502,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The inspector edits a list of parts, in XML and in YAML, item by item or as its text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The expressions are read, pointed at and edited in a document of XML as in YAML, and fixture 10 holds a twin of XML ([the expressions](../reference/expressions.md#where-an-expression-is-written)). |
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

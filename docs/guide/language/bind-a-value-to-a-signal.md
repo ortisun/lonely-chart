@@ -84,8 +84,7 @@ second spelling, which means the same
 ## A worked example
 
 Fixture 10, `tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml`, is the secant
-line of x² at x = 1, written as above; beside it, `document.lcl` is the same document in
-YAML. Check the XML:
+line of x² at x = 1, written as above. Check it:
 
 ```bash
 lonely-chart validate tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml
@@ -123,8 +122,8 @@ of it, so `secant-end-x` is written:
 
 and the first number of the `at` of `end-point` is the binding
 `{"expression": "=secant-end-x - 10", "tree": {"op": "-", "args": [{"signal": "secant-end-x"}, {"number": 10}]}}`.
-The `to` of the `set` is the number `0.05`. The YAML of the fixture gives the same plan, byte
-for byte.
+The `to` of the `set` is the number `0.05`. Written in YAML with `lonely-chart convert --to
+yaml secant.lcl.xml`, the document gives the same plan, byte for byte.
 
 ## Play it
 
@@ -154,23 +153,22 @@ picture at the same time.
 ## Correct a name the compiler does not know
 
 Fixture 111 writes `=secant-end-x-10` without the spaces of a minus sign, and misspells
-`unit`. It is in YAML; write it in XML as `typo.lcl.xml` and check that:
+`unit`. Check it:
 
 ```bash
-lonely-chart convert --to xml --stdout tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl > typo.lcl.xml
-lonely-chart validate typo.lcl.xml
+lonely-chart validate tests/fixtures/invalid/111-expression-reads-an-unknown-name
 ```
 
 ```text
 error[LCL-R070]: `secant-end-x-10` is not a signal of this document. A minus sign between names has spaces around it, so `secant-end-x-10` is one name. Write `secant-end-x - 10`.
-  --> typo.lcl.xml:20:57
+  --> tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl.xml:20:57
    |
 20 |         <appearance id="end-point" shape="ellipse" at="=secant-end-x-10, 530" size="20, 20"/>
    |                                                         ^^^^^^^^^^^^^^^
    = fix: replace it with `secant-end-x - 10`
 
 error[LCL-R070]: `units` is not a signal of this document. Did you mean `unit`?
-  --> typo.lcl.xml:22:54
+  --> tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl.xml:22:54
    |
 22 |         <appearance id="label" shape="text" at="=h * units, 100" size="300, 60" text="h"/>
    |                                                      ^^^^^
@@ -225,6 +223,7 @@ it is about in either spelling, also after a reference such as `&lt;` in XML.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Fixtures 10 and 111 are in XML alone: the worked example converts fixture 10 to YAML to compare the plans, and the correction checks fixture 111 as it is. |
 | 2026-12-13 | The examples are in XML, the primary spelling, with their YAML; the worked example checks the twin of XML of fixture 10, and the correction converts fixture 111 to XML first; `LCL-P018` and `LCL-S006` for an expression in XML. |
 | 2026-12-12 | "Play it": the player evaluates the bindings, and the limit that said it did not is gone ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | First written, with the expressions the compiler checks and writes into the plan. |

@@ -998,16 +998,15 @@ A key is not one the schema knows in this place.
 
 **Why.** A misspelled key would otherwise be ignored without a word. The message proposes the nearest known key when one is close.
 
-```yaml
-lcl: 1.0
-document:
-  id: unknown-key
-  title: A misspelled key
-  langauge: en
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="unknown-key" title="A misspelled key" langauge="en"/>
+</lcl>
 ```
 
 ```text
-error LCL-S004 at 5:3: `document` has no key `langauge`. Did you mean `language`?
+error LCL-S004 at 3:55: `document` has no key `langauge`. Did you mean `language`?
   fix: replace it with `language`
 ```
 
@@ -1172,18 +1171,20 @@ A value that names something is not an identifier: lowercase letters from a to z
 
 **Why.** Identifiers are typed in references and in addresses, so they keep to letters every keyboard has ([design 3, decision 6](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)). The fix proposes the identifier without accents and in lowercase.
 
-```yaml
-lcl: 1.0
-document:
-  id: rede-local
-  title: Como um pacote atravessa a rede
-model:
-  entities:
-    - {title: Introdução à rede, id: Introdução}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="rede-local" title="Como um pacote atravessa a rede"/>
+  <model>
+    <entities>
+      <entity id="Introdução" title="Introdução à rede"/>
+    </entities>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-S009 at 7:38: `Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.
+error LCL-S009 at 6:19: `Introdução` is not an identifier. An identifier has lowercase letters from a to z, digits and hyphens, and starts with a letter. Write `introducao`.
   fix: replace it with `introducao`
 ```
 
@@ -4167,6 +4168,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |
 | 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | `LCL-R044`, `LCL-R049` and `LCL-R023` refuse a library or a layer held in both spellings; `LCL-R047` names the layer of XML that discovery writes ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |

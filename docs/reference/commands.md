@@ -476,6 +476,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The example of `validate` points into fixture 80 in XML, `document.lcl.xml`, as the fixtures are now written. |
 | 2026-12-12 | Correction: `explore` names the folder of a run by a count of the runs of its process; the clock, which counts microseconds on macOS, gave two runs started together one folder ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | `convert` writes a document in the other spelling; `validate`, `fmt` and `build` read documents in XML, `.lcl.xml`, and in YAML, `.lcl`; `unpack` writes a document of XML as `document.lcl.xml` ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | `build --html` writes an editable offline file, with the text of its document and the compiler, and `--play-only` one without them; `serve` answers a document with errors with the player and its source ([design 28](../architecture/designs/28-edit-a-presentation.md)). |

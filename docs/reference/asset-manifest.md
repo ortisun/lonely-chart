@@ -30,7 +30,11 @@ of their assets are in [the asset sets](assets.md). How to add an asset is in
 | **Since** | 2026-12-13. Before, the manifest was `manifest.yaml`, which is still read |
 
 A manifest opens with the XML declaration and names its XSD in `xsi:schemaLocation`, so an
-editor that reads it checks the file as it is typed. Each entry is one line. A comment may
+editor that reads it checks the file as it is typed. The location is the file of
+`packages/contracts/`, relative to the manifest: `../../../packages/contracts/` from a folder
+of `libraries/assets/`. The importers write it from the folder they write into, so a set
+imported deeper in the repository names the XSD from there, and `make fixtures` refuses a
+manifest under `tests/` or `examples/` whose location misses the file. Each entry is one line. A comment may
 say where the set came from:
 
 ```xml
@@ -254,5 +258,6 @@ shapes: the folder holds its manifest in both spellings, manifest.xml and manife
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Correction: the location of the XSD is relative to the folder the manifest is written in; the manifest of the conformance set of the Excalidraw importer named a folder one level too shallow, and `make fixtures` now checks every location under `tests/` and `examples/`. |
 | 2026-12-13 | The attribute `colors` of the root, its form `Colors`, and the five folders of trademarks ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | First written, with the format 1.0 and its XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

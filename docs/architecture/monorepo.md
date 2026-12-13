@@ -258,7 +258,7 @@ is the runnable sample application that the repository analyzers read in Phase 2
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
-| Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` until a compiler runs them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
+| Language fixtures | `tools/check_fixtures.py`, which checks the spans and codes of `tests/fixtures/` and that every file of XML under `tests/` and `examples/` names the XSD of the checkout, beside the tests of `crates/lcl` that run the compiler on them ([design 3](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md)) |
 | Content | `make content`: `validate` and `fmt --check` on `libraries/` and `examples/`, and a test of `crates/lcl` that compiles every official library. `make assets`: `tools/check_content.py`, which checks the manifests and files of `libraries/assets/` and compares them with [the reference of the asset sets](../reference/assets.md) |
 | Licenses of dependencies | `cargo deny check`, with the allowed list in `deny.toml`, and `tools/check_npm_licenses.py` for npm packages, with the same list and three more permissive licenses |
 | Continuous integration | `.github/workflows/ci.yml`: format, lint, tests of Rust, of the tools and of TypeScript, licenses, documents, fixtures, the content of `libraries/` and `examples/`, commit messages, and the branches a pull request may merge. The check of asset manifests and the golden presentations played in a browser join it when they exist |
@@ -282,6 +282,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The language fixtures are in XML, and `tools/check_fixtures.py` checks the location of the XSD in every file of XML under `tests/` and `examples/`. |
 | 2026-12-13 | The manifest of a set is `manifest.xml`, with its own XSD ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | The sets `aws/`, `azure/`, `gcp/` and `brands/`, which keep their owners' colors ([decision record 46](decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The set `logos/`, the one folder outside the project's licenses ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

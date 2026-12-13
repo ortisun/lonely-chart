@@ -17,16 +17,16 @@ the second spelling stays tested by documents written for it. There are 13 such 
 | `valid/02-comments-and-layout` | Its subject is the layout a person leaves in a file of YAML: comments, blank lines, mixed indentation, quotes, block scalars and flow collections. The formatter of YAML and the code editor of the studio are tested on it. It also holds a twin of XML, `document.lcl.xml`, its YAML in XML with its comments, which the test `xml` holds to the same plan and diagnostics |
 | `valid/07-scalars-typed-by-schema` | Its subject is the rule of [decision record 3](../../docs/architecture/decisions/0003-lcl-is-a-strict-subset-of-yaml.md) that a scalar of YAML takes its type from its field, never from its spelling. An attribute of XML is always text |
 | `invalid/13` to `invalid/19`, `invalid/41` | Errors of the parser of YAML: an anchor and an alias, a tag, several documents, a key twice, a tab, a text over two lines without a block, a collection too deep, a marker before the document. XML has its own fixtures for the reader of XML, in `xml/` |
-| `invalid/20-missing-version` | A document of YAML can leave out the line `lcl: 1.0`. Written in XML, the root `<lcl version="1.0">` always says it, so the error has no writing in XML |
+| `invalid/20-missing-version` | Its subject is the fix of `LCL-S001` in YAML: the line `lcl: 1.0`, written before the first key. In XML the same error asks for the attribute `version` and has no fix. The test `xml` converts the fixture and checks that the error stays |
 | `invalid/25-color-read-as-comment` | In YAML `#` after a space starts a comment, so `fill: #1F6FEB` has no value (`LCL-S012`). In XML the same color is text |
 | `invalid/43-expression-split-by-a-comma` | In YAML a comma ends an element of a list on one line, so an expression is split (`LCL-S015`). In XML a point is the text of one attribute |
 
 The converter, `lonely-chart convert --to xml`, refuses to write each of these invalid
-fixtures in XML, since their meaning would change (`LCL-P026`). The test `fixtures` of
-`crates/lcl` holds the list, and the test `xml` refuses an invalid fixture kept in YAML that
-the converter could write in XML.
+fixtures in XML but fixture 20, since their meaning would change (`LCL-P026`). The test
+`fixtures` of `crates/lcl` holds the list, and the test `xml` refuses an invalid fixture kept
+in YAML that the converter could write in XML, fixture 20 apart.
 
-Every other fixture, 82 of them, is in XML, and the YAML reader still reads each one: the test
+Every other fixture, 83 of them, is in XML, and the YAML reader still reads each one: the test
 `xml` writes each in YAML, checks that it gives the same plan and the same errors, and that
 its XML written in YAML and in XML again is the same text.
 
