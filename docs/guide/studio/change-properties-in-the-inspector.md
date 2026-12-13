@@ -154,6 +154,7 @@ a field is the value you can type back:
 | Fill, Stroke | `#1f6feb` or `accent` | `"#1f6feb"`, in quotes, or `accent` |
 | Duration | `1.5s` | `1.5s` |
 | A place written as an expression | `=width + 20, 490` | `[=width + 20, 490]` |
+| The value of a signal, an expression with a comparison and commas | `=if(h < 5, 100, 0)`, which the file writes `value="=if(h &lt; 5, 100, 0)"` | `"=if(h < 5, 100, 0)"`, in quotes for its commas |
 | Text | The words, escaped by the compiler: `A &amp; B` in the file | The words, quoted when they need it |
 
 The help under a field follows the spelling too: a color says "or a hexadecimal color,
@@ -212,6 +213,7 @@ milliseconds later, and the file held `to="600, 270" duration="1.5s"` and
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | An expression with a comparison and commas, typed in a document of XML, is taken as typed; it was refused as leaving the document unreadable. |
 | 2026-12-13 | Every value in the document's own spelling, XML in the examples; "Change an action of the scene" and "Values in XML and in YAML" ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | Rename a thing or a scene: the selection and the scene on screen follow the new name. |
 | 2026-12-12 | "In this scene" offers actions for the box selected. |
