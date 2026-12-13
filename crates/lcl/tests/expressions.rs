@@ -4,6 +4,9 @@
 //!
 //! After a change to the evaluation, write the cases again and review them with the change:
 //! `LCL_WRITE_CASES=1 cargo test -p lcl --test expressions`.
+//!
+//! A document of expressions in XML, the primary spelling, gives the plan of its YAML, and a
+//! diagnostic of an expression in XML points at the part it is about.
 
 use std::path::Path;
 
@@ -93,4 +96,136 @@ fn the_cases_the_runtime_evaluates_again_are_the_compilers() {
         committed == generated,
         "packages/visual-runtime/test/expressions.json differs from the evaluation of the compiler. Write it again with LCL_WRITE_CASES=1 cargo test -p lcl --test expressions, and review the change."
     );
+}
+
+/// A document of expressions in YAML: a derived signal that compares, functions whose commas
+/// sit inside a point, and a `set` whose `to` is an expression.
+const IN_YAML: &str = r#"lcl: 1.0
+document:
+  id: bound
+  title: Bound to a signal
+
+model:
+  signals:
+    - {id: h, initial: 1, range: [0.05, 1]}
+    - {id: small, value: "=if(h < 0.5, 1, 0)"}
+
+views:
+  - id: graph
+    kind: canvas
+    size: [1920, 1080]
+    appearances:
+      - {id: point, shape: ellipse, at: ["=max(h, 0.5) * 100", "=clamp(h, 0, 1) * 10 + small"], size: [20, 20]}
+
+stories:
+  - id: main
+    scenes:
+      - id: shrink
+        view: graph
+        actions:
+          - reveal: point
+          - set: {signal: h, to: =h / 4, duration: 3s}
+"#;
+
+/// The same document in XML, the primary spelling: `<` is written `&lt;`, and a comma inside
+/// the parentheses of a function belongs to its expression, not to the point.
+const IN_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="bound" title="Bound to a signal"/>
+
+  <model>
+    <signals>
+      <signal id="h" initial="1" range="0.05, 1"/>
+      <signal id="small" value="=if(h &lt; 0.5, 1, 0)"/>
+    </signals>
+  </model>
+
+  <views>
+    <canvas id="graph" size="1920, 1080">
+      <appearances>
+        <appearance id="point" shape="ellipse" at="=max(h, 0.5) * 100, =clamp(h, 0, 1) * 10 + small" size="20, 20"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main">
+      <scenes>
+        <scene id="shrink" view="graph">
+          <actions>
+            <reveal target="point"/>
+            <set signal="h" to="=h / 4" duration="3s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+"#;
+
+#[test]
+fn a_document_of_expressions_in_xml_gives_the_plan_of_its_yaml() {
+    let from_yaml = lcl::compile(IN_YAML);
+    let from_xml = lcl::compile(IN_XML);
+    assert_eq!(from_yaml.diagnostics, vec![]);
+    assert_eq!(from_xml.diagnostics, vec![]);
+    let plan = from_xml.plan.expect("a plan").to_json();
+    assert_eq!(
+        Some(&plan),
+        from_yaml.plan.map(|plan| plan.to_json()).as_ref()
+    );
+    assert!(
+        plan.contains("\"expression\": \"=if(h < 0.5, 1, 0)\""),
+        "{plan}"
+    );
+    assert!(
+        plan.contains("\"expression\": \"=max(h, 0.5) * 100\""),
+        "{plan}"
+    );
+    // `convert` writes each spelling from the other, both ways.
+    let to_xml = lcl::convert::convert(IN_YAML, lcl::Syntax::Yaml, lcl::Syntax::Xml);
+    assert_eq!(to_xml.as_deref(), Ok(IN_XML));
+    let to_yaml = lcl::convert::convert(IN_XML, lcl::Syntax::Xml, lcl::Syntax::Yaml);
+    assert_eq!(to_yaml.as_deref(), Ok(IN_YAML));
+}
+
+#[test]
+fn a_diagnostic_of_an_expression_in_xml_points_at_its_part() {
+    // After `&lt;`, a reference of six bytes for one character, and inside a point.
+    let source = IN_XML
+        .replace("=if(h &lt; 0.5, 1, 0)", "=if(h &lt; 0.5, 1, 0) + unit")
+        .replace("* 10 + small", "* 10 + smal");
+    let diagnostics = lcl::compile(&source).diagnostics;
+    let shown: Vec<(&str, &str, Option<&str>)> = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            let text = diagnostic.span.text(&source);
+            (diagnostic.code, text, diagnostic.fix.as_deref())
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("LCL-R070", "unit", None),
+            ("LCL-R070", "smal", Some("small"))
+        ]
+    );
+    assert!(
+        diagnostics[0].message.ends_with(
+            "Declare it as a `<signal>` of the `<model>`, or read one that is declared."
+        ),
+        "{}",
+        diagnostics[0].message
+    );
+    // Once the names are known, the count of values of `clamp` is checked, at its name.
+    let source = IN_XML.replace("=clamp(h, 0, 1)", "=clamp(h, 0)");
+    let diagnostics = lcl::compile(&source).diagnostics;
+    let shown: Vec<(&str, &str)> = diagnostics
+        .iter()
+        .map(|diagnostic| (diagnostic.code, diagnostic.span.text(&source)))
+        .collect();
+    assert_eq!(shown, [("LCL-V020", "clamp")]);
 }

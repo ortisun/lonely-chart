@@ -1382,7 +1382,7 @@ views:
 error LCL-S015 at 9:42: `=max(400` opens a parenthesis that it does not close: in a list, a comma ends an element, so the expression was split. Quote the expression, as `"=max(400, 120)"`.
 ```
 
-**What to do.** Quote the expression, as the message writes it: `at: ["=max(400, 120)", 490]`. When the parenthesis is never closed, close it as well.
+**What to do.** Quote the expression, as the message writes it: `at: ["=max(400, 120)", 490]`. When the parenthesis is never closed, close it as well. Only YAML gives this code: in XML a comma inside the parentheses of a function belongs to the expression, so `at="=max(400, 120), 490"` is a point of two numbers.
 
 ### `LCL-S016` A view that is not a canvas asks for a layout
 
@@ -1731,20 +1731,21 @@ A value that starts with `=` is not an expression the compiler can read: a paren
 
 **Why.** The player evaluates an expression at every frame from the tree the compiler writes into the plan, so an expression the compiler cannot read would leave its part with no value. In this version an expression reads numbers and signals; reading the property of a part, such as `origin.x`, is not built, and the message says so rather than reading nothing.
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: h, initial: 1}
-    - id: slope
-      value: =h * (2 + h
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <signal id="slope" value="=h * (2 + h"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-S040 at 9:19: `(` is not closed. Close it with `)`.
+error LCL-S040 at 7:38: `(` is not closed. Close it with `)`.
 ```
 
 **What to do.** Do what the message says at the place it points to: close the parenthesis, write the missing value or operator, or declare a signal for a value the expression meant to read. The [reference of expressions](expressions.md) gives every operator and function.
@@ -3174,23 +3175,25 @@ A name in an expression is not the identifier of a signal of the document.
 
 **Why.** An expression reads signals by their identifiers, and an identifier may hold hyphens, so `secant-end-x-10` is one name, not `secant-end-x` minus 10. When the name splits at its hyphens into signals and numbers, the fix writes the spaces of a minus sign around them; otherwise it offers the nearest signal.
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: h, initial: 1}
-    - {id: twice, value: =h-2 * 2}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <signal id="twice" value="=h-2 * 2"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-R070 at 8:27: `h-2` is not a signal of this document. A minus sign between names has spaces around it, so `h-2` is one name. Write `h - 2`.
+error LCL-R070 at 7:34: `h-2` is not a signal of this document. A minus sign between names has spaces around it, so `h-2` is one name. Write `h - 2`.
   fix: replace it with `h - 2`
 ```
 
-**What to do.** Write a minus sign with a space on each side, as `h - 2`, correct the spelling of the name, or declare the signal under `model: signals:`.
+**What to do.** Write a minus sign with a space on each side, as `h - 2`, correct the spelling of the name, or declare the signal: a `<signal>` of the `<model>` in XML, under `model: signals:` in YAML. With no name near, the message says the same in the spelling of the document.
 
 ### `LCL-R071` An expression calls a function that expressions do not have
 
@@ -3205,19 +3208,21 @@ A name followed by `(` is not one of the functions of an expression.
 
 **Why.** The functions of an expression are a fixed list, compiled into the compiler and the player, so that an expression cannot run code of its own (design 1, decision 5). The message lists them, and offers the nearest when the name is misspelled.
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: area, initial: 4}
-    - {id: side, value: =sqr(area)}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="area" initial="4"/>
+      <signal id="side" value="=sqr(area)"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-R071 at 8:26: `sqr` is not a function of an expression. Did you mean `sqrt`? The functions are `abs`, `atan2`, `ceil`, `clamp`, `cos`, `exp`, `floor`, `if`, `lerp`, `ln`, `max`, `min`, `round`, `sin`, `sqrt`, `tan`.
+error LCL-R071 at 7:33: `sqr` is not a function of an expression. Did you mean `sqrt`? The functions are `abs`, `atan2`, `ceil`, `clamp`, `cos`, `exp`, `floor`, `if`, `lerp`, `ln`, `max`, `min`, `round`, `sin`, `sqrt`, `tan`.
   fix: replace it with `sqrt`
 ```
 
@@ -3624,20 +3629,21 @@ A function is called with fewer or more values than it takes.
 
 **Why.** Each function takes a fixed number of values, or at least two for `min` and `max`. A missing value has no default, since a guess would draw a part where the author did not mean it.
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: h, initial: 1}
-    - id: kept
-      value: "=clamp(h, 0)"
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <signal id="kept" value="=clamp(h, 0)"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-V020 at 9:16: `clamp` takes 3 values, and is given 2. Write it as `clamp(value, lowest, highest)`.
+error LCL-V020 at 7:33: `clamp` takes 3 values, and is given 2. Write it as `clamp(value, lowest, highest)`.
 ```
 
 **What to do.** Give the function the values the message names, in the order of its written form.
@@ -3655,20 +3661,21 @@ A comparison, which gives true or false, is the value of a field or of an operat
 
 **Why.** A position, a size or a signal is a number, and true or false is not one. Taking true as 1 without saying so would draw a part at a place the author did not write.
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: h, initial: 1}
-    - id: small
-      value: =h < 0.5
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <signal id="small" value="=h &lt; 0.5"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-V021 at 9:15: `h < 0.5` is a comparison, which gives true or false, where a number is needed. Choose a number with it, as `if(h < 0.5, 1, 0)`.
+error LCL-V021 at 7:34: `h < 0.5` is a comparison, which gives true or false, where a number is needed. Choose a number with it, as `if(h < 0.5, 1, 0)`.
 ```
 
 **What to do.** Choose a number with the comparison, as `if(h < 0.5, 1, 0)`, or compare the number that `if` takes first.
@@ -3686,20 +3693,22 @@ An expression costs more than 500 operations, counting one for each number, name
 
 **Why.** The player evaluates every binding at every frame, and a frame has 16 milliseconds. A limit known when compiling keeps a story that plays on one machine playing on every other: 200 bindings of 479 operations each take a median of 0.44 milliseconds a frame in Node on an Apple M3 Max ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)).
 
-```yaml
-lcl: 1.0
-document:
-  id: example
-  title: An example
-model:
-  signals:
-    - {id: h, initial: 1}
-    - {id: a, value: =h * h * h * h * h * h * h * h * h * h * h * h * h * h * h * h}
-    - {id: b, value: =a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <signals>
+      <signal id="h" initial="1"/>
+      <signal id="a" value="=h * h * h * h * h * h * h * h * h * h * h * h * h * h * h * h"/>
+      <signal id="b" value="=a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a"/>
+    </signals>
+  </model>
+</lcl>
 ```
 
 ```text
-error LCL-V022 at 9:22: This expression costs 527 operations with the signals it reads, more than the 500 a binding may cost, since the player evaluates it at every frame. Write it more simply.
+error LCL-V022 at 8:29: This expression costs 527 operations with the signals it reads, more than the 500 a binding may cost, since the player evaluates it at every frame. Write it more simply.
 ```
 
 **What to do.** Write the expression more simply, or read a derived signal fewer times: a value read in several places costs each time it is read.
@@ -4158,6 +4167,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |
 | 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | `LCL-R044`, `LCL-R049` and `LCL-R023` refuse a library or a layer held in both spellings; `LCL-R047` names the layer of XML that discovery writes ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The reader of XML: `LCL-P018` to `LCL-P025`, and `LCL-P026` for a conversion; `LCL-V018` and `LCL-V019` for the states of a component; the examples may be written in XML ([decision record 39](../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

@@ -33,7 +33,7 @@ use serde::Serialize;
 
 use crate::diagnostic::Diagnostic;
 use crate::span::Span;
-use crate::syntax::{Node, ScalarStyle, SyntaxTree};
+use crate::syntax::{Node, ScalarStyle, Syntax, SyntaxTree};
 
 /// How deep an expression may nest, in parentheses, calls and operators, so that reading it
 /// and evaluating it stay within a small stack.
@@ -711,53 +711,115 @@ fn binary(op: &'static str, left: Parsed, right: Parsed) -> Parsed {
 
 // ---------------------------------------------------------------------- in a document
 
-/// An expression written in a document: its text after the `=`, and where that text
-/// starts in the source, or where the whole scalar is when its text is escaped.
+/// An expression written in a document: its text after the `=`, and where each byte of that
+/// text is in the source, or where the whole scalar is when its text cannot be traced back.
 #[derive(Clone, Debug)]
 pub(crate) struct Written {
     /// The text after the `=`.
     pub body: String,
     /// The span of the scalar that holds it.
     pub span: Span,
-    /// The offset in the source of the first byte of `body`, when each byte of the body is
-    /// written as it is.
-    pub body_start: Option<usize>,
+    /// The offset in the source of each byte of `body`, and of its end, when the body is
+    /// written as it is or, in XML, with references such as `&lt;` for some characters.
+    offsets: Option<Vec<usize>>,
 }
 
 impl Written {
-    /// The expression of a scalar that starts with `=`.
+    /// The expression of a scalar that starts with `=`. In YAML the span of a quoted scalar
+    /// starts at its quote; in XML the span of an attribute's value, or of one number of a
+    /// point, starts inside the quotes of the attribute, at the `=`, and a reference such as
+    /// `&lt;` stands for one character of the body.
     pub(crate) fn of(node: &Node, source: &str) -> Option<Self> {
         let scalar = node.scalar()?;
         let body = scalar.value.strip_prefix('=')?.to_owned();
+        let start = node.span.start;
         let inside = match scalar.style {
-            ScalarStyle::Plain => Some(node.span.start),
-            ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted => Some(node.span.start + 1),
+            ScalarStyle::Plain => Some(start),
+            ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted => {
+                let quoted = matches!(source.as_bytes().get(start), Some(b'"' | b'\''));
+                Some(start + usize::from(quoted))
+            }
             _ => None,
         };
-        let body_start = inside
-            .filter(|start| {
-                source.get(*start..*start + scalar.value.len()) == Some(scalar.value.as_str())
-            })
-            .map(|start| start + 1);
+        let offsets = inside.and_then(|inside| {
+            let value = scalar.value.as_str();
+            if source.get(inside..inside + value.len()) == Some(value) {
+                return Some((inside + 1..=inside + value.len()).collect());
+            }
+            let raw = source.get(inside..node.span.end.max(inside))?;
+            referenced(raw, value)
+                .map(|offsets| offsets[1..].iter().map(|offset| inside + offset).collect())
+        });
         Some(Self {
             body,
             span: node.span,
-            body_start,
+            offsets,
         })
     }
 
     /// Where a part of the body is in the source.
     pub(crate) fn span_of(&self, at: (usize, usize)) -> Span {
-        self.body_start.map_or(self.span, |start| {
-            Span::new(start + at.0, start + at.1.max(at.0))
-        })
+        self.offsets
+            .as_ref()
+            .and_then(|offsets| {
+                let start = *offsets.get(at.0)?;
+                let end = *offsets.get(at.1.max(at.0))?;
+                Some(Span::new(start, end))
+            })
+            .unwrap_or(self.span)
     }
+
+    /// Whether [`Written::span_of`] gives the place of each part rather than the scalar.
+    fn traced(&self) -> bool {
+        self.offsets.is_some()
+    }
+}
+
+/// The offset in `raw` of each byte of the text it gives once its references of XML, such
+/// as `&lt;` and `&#60;`, are replaced, and the offset of its end, when that text begins with
+/// `value`; `None` when it does not. A character given by a reference has the offset of the
+/// reference's `&`.
+fn referenced(raw: &str, value: &str) -> Option<Vec<usize>> {
+    let mut text = String::with_capacity(value.len());
+    let mut offsets = Vec::with_capacity(value.len() + 1);
+    let mut at = 0;
+    while text.len() < value.len() && at < raw.len() {
+        let rest = &raw[at..];
+        let (character, length) = if rest.starts_with('&') {
+            let end = rest.find(';')?;
+            let character = match &rest[1..end] {
+                "lt" => '<',
+                "gt" => '>',
+                "amp" => '&',
+                "quot" => '"',
+                "apos" => '\'',
+                name => {
+                    let number = match name.strip_prefix("#x") {
+                        Some(hexadecimal) => u32::from_str_radix(hexadecimal, 16).ok(),
+                        None => name
+                            .strip_prefix('#')
+                            .and_then(|decimal| decimal.parse().ok()),
+                    };
+                    number.and_then(char::from_u32)?
+                }
+            };
+            (character, end + 1)
+        } else {
+            let character = rest.chars().next()?;
+            (character, character.len_utf8())
+        };
+        offsets.extend(std::iter::repeat_n(at, character.len_utf8()));
+        text.push(character);
+        at += length;
+    }
+    offsets.push(at);
+    (text == value).then_some(offsets)
 }
 
 /// The diagnostic `LCL-S040` of an expression that cannot be read, or `None`.
 pub(crate) fn syntax(written: &Written) -> Option<Diagnostic> {
     let error = parse(&written.body).err()?;
-    let span = if error.at.0 == error.at.1 && written.body_start.is_some() {
+    let span = if error.at.0 == error.at.1 && written.traced() {
         // The end of the expression: point at its last character.
         let end = written.span_of(error.at).end;
         Span::new(end.saturating_sub(1).max(written.span.start), end)
@@ -800,7 +862,12 @@ pub(crate) fn resolve(tree: &SyntaxTree) -> Vec<Diagnostic> {
         };
         parsed.walk(&mut |part| match &part.kind {
             Kind::Name(name) if !signals.contains_key(name) => {
-                diagnostics.push(unknown_name(name, written.span_of(part.at), &signals));
+                diagnostics.push(unknown_name(
+                    name,
+                    written.span_of(part.at),
+                    &signals,
+                    tree.syntax,
+                ));
             }
             Kind::Call(name, at, _) if function_named(name).is_none() => {
                 let names = FUNCTIONS.iter().map(|function| function.name);
@@ -822,7 +889,12 @@ pub(crate) fn resolve(tree: &SyntaxTree) -> Vec<Diagnostic> {
     diagnostics
 }
 
-fn unknown_name(name: &str, span: Span, signals: &HashMap<String, Option<String>>) -> Diagnostic {
+fn unknown_name(
+    name: &str,
+    span: Span,
+    signals: &HashMap<String, Option<String>>,
+    syntax: Syntax,
+) -> Diagnostic {
     let mut message = format!("`{name}` is not a signal of this document.");
     let fix = if let Some(spaced) = split_by_minus(name, signals) {
         let _ = write!(
@@ -834,7 +906,12 @@ fn unknown_name(name: &str, span: Span, signals: &HashMap<String, Option<String>
         let _ = write!(message, " Did you mean `{nearest}`?");
         Some(nearest.to_owned())
     } else {
-        message.push_str(" Declare it under `model: signals:`, or read one that is declared.");
+        message.push_str(match syntax {
+            Syntax::Yaml => " Declare it under `model: signals:`, or read one that is declared.",
+            Syntax::Xml => {
+                " Declare it as a `<signal>` of the `<model>`, or read one that is declared."
+            }
+        });
         None
     };
     let mut diagnostic = Diagnostic::error("LCL-R070", span, message);
