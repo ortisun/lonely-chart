@@ -441,7 +441,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `HEAD_STYLES` | `"arrow"`, `"open"`, `"triangle"`, `"hollow-triangle"`, `"diamond"`, `"hollow-diamond"`, `"circle"`, `"hollow-circle"`, `"bar"`, `"slash"`, `"cross"`, `"none"` | Every tip a link may end with |
 | `NodeFrame.labelAt` | `[number, number]` | Where the label of a line of a drawing stands, the center of its text, which the drawing gives; it moves with a morph |
 | `NodeFrame.titled` | `boolean` | A lane or a container of a drawing, whose label stands at its top rather than in its middle |
-| `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, as Draw.io draws them; a pill's `0.5` when absent |
+| `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, and `EXCALIDRAW_ROUNDING`, `0.25`, in an Excalidraw view, as each tool draws them; a pill's `0.5` when absent |
 | `NodeFrame.wrap` | `boolean` | A label of a drawing, wrapped between words to its box at the largest size that fits, its line breaks kept |
 | `NodeFrame.lifeline` | `number` | How far below its box a participant's lifeline reaches, in scene units |
 | `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
@@ -760,6 +760,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `EXCALIDRAW_ROUNDING`, the corners of a rounded box of an Excalidraw view ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The fixtures the showroom compiles are read in XML, `document.lcl.xml`, or in YAML for a fixture kept in YAML; `REPOSITORY_DOCUMENTS` names fixture 96 and the document of discovery by their names of XML. |
 | 2026-12-12 | `commandLine`: the golden presentations and the other documents of the showroom are compiled by one `cargo build` and the program it names, not by `cargo run` for each document ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | The offline file carries under `sets` the bundles of the asset sets its document imports, and the editor gives them to the compiler, which holds no drawing ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

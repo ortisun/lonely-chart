@@ -172,7 +172,9 @@ box, keeping the breaks the drawing wrote (`wrap`). A line may be `dotted`, has 
 start as well as at its end (`tail`), from twelve kinds of which three are hollow, and its
 label stands where the drawing put it (`labelAt`), on a halo of the canvas color. The places
 come from the file, so the player lays nothing out
-([design 30](designs/30-drawings-with-hooks.md)).
+([design 30](designs/30-drawings-with-hooks.md)). A part of an Excalidraw view is drawn the
+same way, with corners of a quarter of a rounded box's shorter side, as Excalidraw rounds
+them, and in the theme's clean lines and font rather than Excalidraw's hand-drawn ones.
 
 ```mermaid
 flowchart LR
@@ -752,6 +754,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The parts of an Excalidraw view, with Excalidraw's corners ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of a Draw.io view: the store, the text, the titled frame, Draw.io's rounding, wrapped labels, dotted lines, tips at both ends and labels where the drawing puts them ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

@@ -15,7 +15,10 @@ use crate::syntax::{Node, SyntaxTree};
 
 /// The kinds of view drawn from a drawing, with the name of their tool for the messages and
 /// the most bytes their file may have.
-pub(crate) const DRAWN: &[(&str, &str, usize)] = &[("drawio", "Draw.io", 8 * 1024 * 1024)];
+pub(crate) const DRAWN: &[(&str, &str, usize)] = &[
+    ("drawio", "Draw.io", 8 * 1024 * 1024),
+    ("excalidraw", "Excalidraw", 16 * 1024 * 1024),
+];
 
 /// True for a kind of view drawn from a drawing.
 pub(crate) fn is_drawn(kind: &str) -> bool {
@@ -80,8 +83,11 @@ pub(crate) fn read(
             }
             Text::Read(content) => {
                 let page = text(view, "page").map(|(page, _)| page);
-                // One reader a kind: Draw.io for now (design 30, build step 1).
-                let reading: Reading = crate::drawing::drawio::read(&content, page);
+                let reading: Reading = if kind == "excalidraw" {
+                    crate::drawing::excalidraw::read(&content)
+                } else {
+                    crate::drawing::drawio::read(&content, page)
+                };
                 let at = text(view, "page").map_or(span, |(_, page_span)| page_span);
                 report(path, span, at, &reading.findings, &mut diagnostics);
                 if let Some(placed) = reading.placed {

@@ -30,6 +30,7 @@ fn main() {
                     .is_some_and(|extension| {
                         extension.eq_ignore_ascii_case("mmd")
                             || extension.eq_ignore_ascii_case("drawio")
+                            || extension.eq_ignore_ascii_case("excalidraw")
                     })
                     || lcl::library::name_at(file)
                         .is_some_and(|name| lcl::library::paths_of(&name).contains(*file))

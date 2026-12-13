@@ -423,6 +423,18 @@ describe("the SVG renderer", () => {
     expect(yes?.getAttribute("paint-order")).toBe("stroke");
   });
 
+  test("draws an Excalidraw view with Excalidraw's corners and its frame's title at its top", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["excalidraw-view"] as string) as Plan);
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(1920, 1080);
+    renderer.render(frameAt(index, { story: "main", path: ["the-request", "the-decision"], timeMs: 5000 }));
+    // "Pay back" is 180 by 90: corners of a quarter of its shorter side, as Excalidraw rounds it.
+    expect(element.querySelector('[data-key="payment"] rect')?.getAttribute("rx")).toBe("22.5");
+    // The frame's title is its name without the tag `#journey`.
+    expect(element.querySelector('[data-key="journey/~journey"] text')?.textContent).toBe("Refund journey");
+  });
+
   test("wraps the label of a box of a drawing between words, at the largest size that fits", () => {
     const note = { shape: "note" as const, width: 320, height: 160, labels: [{ text: "Only paid orders are refunded.", opacity: 1 }] };
     expect(wrappedLabel(note)).toEqual({ size: 28, lines: ["Only paid orders", "are refunded."] });

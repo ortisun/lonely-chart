@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="card-payment-sketch" title="A card payment, sketched" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="shop" title="Shop"/>
+      <entity id="bank" title="Bank"/>
+    </entities>
+    <relations>
+      <relation id="charges" from="shop" to="bank"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- A sketch with what the reader draws otherwise: a box in colors, a curved arrow, an
+         image, a link that is not a tag, a rotated box, and two shapes of one id, of which
+         neither can be named. A stroke drawn by hand and the arrow's label are drawn. -->
+    <excalidraw id="payment" source="drawings/payment.excalidraw">
+      <appearances>
+        <appearance entity="shop" tag="shop"/>
+        <appearance entity="bank" tag="bank"/>
+        <appearance relation="charges" part="charge"/>
+      </appearances>
+    </excalidraw>
+  </views>
+
+  <stories>
+    <story id="main" audience="new engineer">
+      <objectives>
+        <objective id="follow-a-charge">
+          <statement>Say who charges whom when a card pays.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-charge" view="payment" covers="follow-a-charge">
+          <actions>
+            <reveal target="shop"/>
+            <reveal target="charges bank"/>
+            <spotlight target="bank"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

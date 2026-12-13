@@ -468,9 +468,24 @@ function headStyle(word: string | null | undefined): HeadStyle {
  */
 export const DRAWIO_ROUNDING = 0.15;
 
+/**
+ * The corners of a rounded box of an Excalidraw view: a quarter of its shorter side, as
+ * Excalidraw rounds a box of up to 128 pixels; a larger box keeps corners of 32 there.
+ */
+export const EXCALIDRAW_ROUNDING = 0.25;
+
+/** The corners of a rounded box for each kind of view drawn from a drawing (design 30). */
+const ROUNDING: Readonly<Record<string, number>> = { drawio: DRAWIO_ROUNDING, excalidraw: EXCALIDRAW_ROUNDING };
+
+/** The corners of a rounded box of `view`, or undefined for a view not drawn from a drawing. */
+function roundingOf(index: PlanIndex, view: string): number | undefined {
+  const kind = index.view(view)?.kind;
+  return kind !== undefined && Object.hasOwn(ROUNDING, kind) ? ROUNDING[kind] : undefined;
+}
+
 /** True for a view drawn from a drawing (design 30). */
 function drawn(index: PlanIndex, view: string): boolean {
-  return index.view(view)?.kind === "drawio";
+  return roundingOf(index, view) !== undefined;
 }
 
 /** The shape a box of a Mermaid file or of a drawing is drawn with. */
@@ -512,7 +527,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
       ...(typeof part.lifeline === "number" ? { lifeline: part.lifeline } : {}),
       ...(part.shape === "frame" ? { titled: true } : {}),
       ...(drawn(index, view) && part.shape !== "frame" ? { wrap: true } : {}),
-      ...(part.shape === "rounded" && drawn(index, view) ? { rounding: DRAWIO_ROUNDING } : {}),
+      ...(part.shape === "rounded" && drawn(index, view) ? { rounding: roundingOf(index, view) as number } : {}),
       ...(part.backdrop ? { backdrop: true } : {}),
     };
   }

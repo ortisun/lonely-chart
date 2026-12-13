@@ -1,0 +1,117 @@
+{
+  "summary": "A view drawn from an Excalidraw file with what the reader draws otherwise: colors, a curved arrow, an image, a link that is not a tag, a rotated box, and two shapes of one id; a dotted arrow with a label and both ends, and a stroke drawn by hand",
+  "diagnostics": [
+    {
+      "code": "LCL-R083",
+      "severity": "warning",
+      "message": "Line 6 of `drawings/payment.excalidraw`: two elements have the `id` `shop`, so a document cannot name either.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R083",
+      "severity": "warning",
+      "message": "Line 47 of `drawings/payment.excalidraw`: two elements have the `id` `shop-label`, so a document cannot name either.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `note` of `drawings/payment.excalidraw` has a link: it is kept out of the player.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `bank` of `drawings/payment.excalidraw` has colors written in the file: it is drawn in the theme's colors.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `curve` of `drawings/payment.excalidraw` has a curved line: it is drawn with straight segments.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `logo` of `drawings/payment.excalidraw` has an image: it is drawn as an empty box, since the player does not open the images of a drawing.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `tilted` of `drawings/payment.excalidraw` has a rotation: it is drawn upright.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 38
+        },
+        "end": {
+          "line": 22,
+          "column": 65
+        },
+        "text": "drawings/payment.excalidraw"
+      }
+    }
+  ]
+}

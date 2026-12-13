@@ -139,6 +139,7 @@ pub(crate) static PARTS: &[(&ObjectSchema, &str, &str)] = &[
         "MermaidAppearance",
     ),
     (&definition::DRAWIO, "drawio", "DrawioView"),
+    (&definition::EXCALIDRAW, "excalidraw", "ExcalidrawView"),
     (
         &definition::DRAWN_APPEARANCE,
         "appearance",

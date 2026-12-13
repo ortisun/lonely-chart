@@ -249,8 +249,6 @@ pub(crate) fn along(route: &[Point], fraction: f64) -> (Point, Point) {
     (route.last().copied().unwrap_or([0.0, 0.0]), [0.0, 0.0])
 }
 
-// Used by the reader of Excalidraw's strokes (design 30, build step 2).
-#[allow(dead_code)]
 /// Thin a list of points to at most `most`, keeping the first, the last, and every n-th
 /// between, n the smallest whole number that fits (design 30, decision 5).
 pub(crate) fn thin(points: &[Point], most: usize) -> Vec<Point> {

@@ -46,8 +46,6 @@ pub(crate) fn field(text: &str) -> (Vec<String>, Vec<String>) {
     (tags, refused)
 }
 
-// Used by the readers of Excalidraw and BPMN (design 30, build steps 2 and 3).
-#[allow(dead_code)]
 /// The words written `#tag` in a text: each `#` at the start of a word, followed by the
 /// letters, digits and hyphens of the tag. Gives the tags and the words that are not tags.
 pub(crate) fn hashed(text: &str) -> (Vec<String>, Vec<String>) {
@@ -63,7 +61,6 @@ pub(crate) fn hashed(text: &str) -> (Vec<String>, Vec<String>) {
     (tags, refused)
 }
 
-#[allow(dead_code)]
 /// The text without its words written `#tag`, its spaces joined, as a frame's title is shown.
 pub(crate) fn without(text: &str) -> String {
     let words: Vec<&str> = hashed_words(text).map(|(word, _)| word).collect();
@@ -73,7 +70,6 @@ pub(crate) fn without(text: &str) -> String {
         .join(" ")
 }
 
-#[allow(dead_code)]
 /// The words of `text` that start with `#` followed by a letter, each with its tag: the
 /// letters, digits and hyphens after the `#`, before a mark that ends a word of a sentence,
 /// such as a comma. A word with any other character in it, as `#a_b`, holds no tag.

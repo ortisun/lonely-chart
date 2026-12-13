@@ -29,6 +29,7 @@
 //! ```
 
 pub mod drawio;
+pub mod excalidraw;
 mod geometry;
 pub(crate) mod tags;
 
@@ -342,4 +343,79 @@ pub(crate) fn quoted(identifier: &str) -> String {
         }
     }
     out
+}
+
+/// A number of a drawing, already checked to be within [`MAX_COORDINATE`] of zero or the
+/// sum of a few such, rounded to a whole number once, when a part is written.
+pub(crate) trait Whole {
+    fn whole(self) -> i64;
+}
+
+impl Whole for f64 {
+    #[allow(clippy::cast_possible_truncation)]
+    fn whole(self) -> i64 {
+        self.round() as i64
+    }
+}
+
+/// Move every part so that the drawing's bounds start at zero, at `scale` times the size of
+/// the file, and give its extent. A label keeps its size and its middle moves.
+pub(crate) fn settle(mut parts: Vec<Part>, scale: i64) -> Placed {
+    let mut low = [i64::MAX, i64::MAX];
+    let mut high = [i64::MIN, i64::MIN];
+    let mut take = |[x, y]: [i64; 2]| {
+        low = [low[0].min(x), low[1].min(y)];
+        high = [high[0].max(x), high[1].max(y)];
+    };
+    for part in &parts {
+        if part.kind.is_link() {
+            part.route.iter().copied().for_each(&mut take);
+        } else {
+            take(part.at);
+            take([part.at[0] + part.size[0], part.at[1] + part.size[1]]);
+        }
+        if let Some((at, size)) = part.label {
+            take(at);
+            take([at[0] + size[0], at[1] + size[1]]);
+        }
+    }
+    if parts.is_empty() {
+        return Placed {
+            parts,
+            extent: [0, 0],
+        };
+    }
+    let shift = |[x, y]: [i64; 2]| [(x - low[0]) * scale, (y - low[1]) * scale];
+    for part in &mut parts {
+        if !part.kind.is_link() {
+            part.at = shift(part.at);
+            part.size = [part.size[0] * scale, part.size[1] * scale];
+        }
+        part.route = part.route.iter().copied().map(shift).collect();
+        if let Some((at, size)) = part.label {
+            let [x, y] = shift([at[0] + size[0] / 2, at[1] + size[1] / 2]);
+            part.label = Some(([x - size[0] / 2, y - size[1] / 2], size));
+        }
+    }
+    Placed {
+        parts,
+        extent: [(high[0] - low[0]) * scale, (high[1] - low[1]) * scale],
+    }
+}
+
+/// A plain label as text: its lines kept, each with its runs of spaces made one, its hidden
+/// characters removed, and empty lines dropped. The player wraps each line to its box.
+pub(crate) fn plain_text(value: &str) -> String {
+    value
+        .split(['\n', '\r'])
+        .map(|line| {
+            let shown: String = line
+                .chars()
+                .filter(|&c| !crate::mermaid::label::hidden(c))
+                .collect();
+            shown.split_whitespace().collect::<Vec<_>>().join(" ")
+        })
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }

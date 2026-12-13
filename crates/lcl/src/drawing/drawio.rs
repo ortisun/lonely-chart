@@ -36,7 +36,7 @@ use super::geometry::{self, Area, End, Outline, Point};
 use super::{
     Finding, Head, Line, MAX_COORDINATE, MAX_ELEMENTS, MAX_LABEL_CHARS, MAX_LINE_POINTS,
     MAX_NESTING, MAX_PAGES, MAX_PARTS, MAX_POINTS, Part, PartKind, Placed, Problem, Reading, Shape,
-    nameable, quoted,
+    Whole, nameable, plain_text, quoted, settle,
 };
 use crate::xml::read::{Child, Element, elements_at_most};
 
@@ -546,7 +546,7 @@ impl Reader<'_> {
             }
         }
         parts.extend(links);
-        Some(settle(parts))
+        Some(settle(parts, SCALE))
     }
 
     fn cell<'e>(&mut self, cell: &'e Element, wrapper: Option<&'e Element>) -> Option<Cell<'e>> {
@@ -1053,19 +1053,6 @@ impl Reader<'_> {
     }
 }
 
-/// A number of a drawing, already checked to be within [`MAX_COORDINATE`] of zero or the
-/// sum of a few such, rounded to a whole number once, when a part is written.
-trait Whole {
-    fn whole(self) -> i64;
-}
-
-impl Whole for f64 {
-    #[allow(clippy::cast_possible_truncation)]
-    fn whole(self) -> i64 {
-        self.round() as i64
-    }
-}
-
 /// The outline a line is clipped to, from a vertex's style.
 fn outline(style: &Style) -> Outline {
     let name = style
@@ -1111,68 +1098,6 @@ fn label_box(route: &[Point], text: &str, geometry: &Geometry) -> ([i64; 2], [i6
 /// labels at 12 pixels, and the player at 24 units, so at twice the size a label takes the
 /// room in its box that it takes in Draw.io.
 pub const SCALE: i64 = 2;
-
-/// Move every part so that the drawing's bounds start at zero, at [`SCALE`] times the size
-/// of the file, and give its extent. A label keeps its size and its middle moves.
-fn settle(mut parts: Vec<Part>) -> Placed {
-    let mut low = [i64::MAX, i64::MAX];
-    let mut high = [i64::MIN, i64::MIN];
-    let mut take = |[x, y]: [i64; 2]| {
-        low = [low[0].min(x), low[1].min(y)];
-        high = [high[0].max(x), high[1].max(y)];
-    };
-    for part in &parts {
-        if part.kind.is_link() {
-            part.route.iter().copied().for_each(&mut take);
-        } else {
-            take(part.at);
-            take([part.at[0] + part.size[0], part.at[1] + part.size[1]]);
-        }
-        if let Some((at, size)) = part.label {
-            take(at);
-            take([at[0] + size[0], at[1] + size[1]]);
-        }
-    }
-    if parts.is_empty() {
-        return Placed {
-            parts,
-            extent: [0, 0],
-        };
-    }
-    let shift = |[x, y]: [i64; 2]| [(x - low[0]) * SCALE, (y - low[1]) * SCALE];
-    for part in &mut parts {
-        if !part.kind.is_link() {
-            part.at = shift(part.at);
-            part.size = [part.size[0] * SCALE, part.size[1] * SCALE];
-        }
-        part.route = part.route.iter().copied().map(shift).collect();
-        if let Some((at, size)) = part.label {
-            let [x, y] = shift([at[0] + size[0] / 2, at[1] + size[1] / 2]);
-            part.label = Some(([x - size[0] / 2, y - size[1] / 2], size));
-        }
-    }
-    Placed {
-        parts,
-        extent: [(high[0] - low[0]) * SCALE, (high[1] - low[1]) * SCALE],
-    }
-}
-
-/// A plain label as text: its lines kept, each with its runs of spaces made one, its hidden
-/// characters removed, and empty lines dropped. The player wraps each line to its box.
-fn plain_text(value: &str) -> String {
-    value
-        .split(['\n', '\r'])
-        .map(|line| {
-            let shown: String = line
-                .chars()
-                .filter(|&c| !crate::mermaid::label::hidden(c))
-                .collect();
-            shown.split_whitespace().collect::<Vec<_>>().join(" ")
-        })
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
 
 /// A label written as HTML as text: `<br>`, `<div>` and `<p>` break a line, every other tag
 /// is removed, entities are decoded once, `&nbsp;` as a space, and hidden characters are
