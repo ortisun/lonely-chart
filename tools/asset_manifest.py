@@ -7,7 +7,8 @@ in ``crates/lcl/src/assets/manifest.rs``. :data:`ATTRIBUTES` holds the same name
 the tools write them, and a test compares the two. Both spellings read into the same data, the
 mapping that ``tools/check_content.py`` checks:
 
-*   ``<manifest set version license>`` holds the keys ``set``, ``version`` and ``license``;
+*   ``<manifest set version license colors>`` holds the keys ``set``, ``version``, ``license``
+    and, for a set whose drawings keep their owners' colors, ``colors: kept``;
 *   ``<asset>`` is an entry of a set of drawings, and its ``<mark owner color guidelines>`` is
     ``trademark: true`` with those keys;
 *   ``<badge>`` is an entry of a set of ``kind: badges``;
@@ -39,7 +40,7 @@ TRADEMARK_LICENSE = "LicenseRef-Trademark"
 
 # The attributes of each element, in the order the tools write them, and those it requires.
 ATTRIBUTES = {
-    "manifest": ("set", "version", "license"),
+    "manifest": ("set", "version", "license", "colors"),
     "asset": ("id", "file", "title", "tags", "sha256", "license", "source", "author", "attribution"),
     "mark": ("owner", "color", "guidelines"),
     "badge": ("id", "title", "color", "tags"),
@@ -262,7 +263,7 @@ def write_xml(manifest: dict, comment: list[str] | None = None) -> str:
         lines += ["     " + line for line in body[1:-1]]
         if len(body) > 1:
             lines.append("     " + body[-1] + " -->")
-    head = " ".join(f'{key}="{escape(_value(manifest[key]))}"' for key in ATTRIBUTES["manifest"])
+    head = " ".join(f'{key}="{escape(_value(manifest[key]))}"' for key in ATTRIBUTES["manifest"] if key in manifest)
     lines += [
         f'<manifest xmlns="{NAMESPACE}"',
         f'          xmlns:xsi="{XSI}"',

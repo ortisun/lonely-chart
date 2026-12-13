@@ -545,7 +545,7 @@ an editable offline file carries under `sets`.
 | `license` | string | Its SPDX license |
 | `attribution` | string or null | The text a story that shows it must show |
 | `mark` | object or null | For the mark of a product, `owner`, null for a logo of `lonely-chart/logos`, `color` and `guidelines`, as in [an asset of the plan](plan.md#an-asset), named `OfferedMark` in the types; null for a drawing in the theme's color. The drawer draws a mark in its `color` |
-| `drawing` | object | `view_box`, `stroke_width` and `paths`, each `d`, `filled` and `stroked`: the form of [an asset of the plan](plan.md#an-asset), named `OfferedDrawing` and `OfferedPath` in the types so that they do not clash with the plan's |
+| `drawing` | object | `view_box`, `stroke_width` and `paths`, each `d`, `filled` and `stroked`, and in a set that keeps its owners' colors `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd`, null when absent: the form of [an asset of the plan](plan.md#an-asset), named `OfferedDrawing` and `OfferedPath` in the types so that they do not clash with the plan's |
 
 ### A description
 
@@ -705,6 +705,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | An offered path carries the colors of a drawing that keeps its owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | `describe` gives a key that holds parts from its first column, with its `items`; a `written` value sets a list of parts as its element and adds an item; an edit of XML rewrites only its element; an action written short over several lines takes a key ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | `describe` gives each value in the document's own spelling, with `spelling` and `example`, and describes an action under its name; a `written` value takes the same text back ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |

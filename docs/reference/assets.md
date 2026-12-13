@@ -3,7 +3,7 @@ title: "The asset sets"
 type: reference
 area: reference
 date: 2026-12-11
-summary: "Every asset set under libraries/assets/: its manifest in XML, what an SVG may hold, the check, the importers of Excalidraw libraries, Tabler Icons, badges and logos, and each asset."
+summary: "Every asset set under libraries/assets/: its manifest, what an SVG may hold, the check, the sets that keep their owners' colors, the importers, and each asset."
 ---
 
 # The asset sets
@@ -14,9 +14,12 @@ follow and each asset it holds. Every element and attribute of a manifest is in
 tables of this page with the manifests and fails when they differ. The 1,430 technology icons
 of `lonely-chart/icons` are listed on a page of their own, [the icon catalog](icon-catalog.md),
 the 3,537 badges of `lonely-chart/badges` on another, [the badge catalog](badge-catalog.md),
-and the 3,477 logos of `lonely-chart/logos` on a third, [the logo catalog](logo-catalog.md),
-which the same check compares. The logos are trademarks of their owners, outside the
-project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). How to add an asset is
+the 3,477 logos of `lonely-chart/logos` on a third, [the logo catalog](logo-catalog.md),
+and the 3,708 drawings of `lonely-chart/aws`, `azure`, `gcp` and `brands`, the icons of the
+clouds and the logos in color, on a fourth, [the catalog of the clouds' icons](cloud-catalog.md),
+which the same check compares. The logos and the drawings in color are trademarks of their
+owners, outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md),
+[decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). How to add an asset is
 in [Add an asset to a set](../guide/libraries/add-an-asset.md), and why every asset carries
 a license is in [the monorepo, rule 2](../architecture/monorepo.md#the-rules).
 
@@ -90,7 +93,11 @@ page. A document that imports a set the module does not hold gets `LCL-R063` unt
 | Set | Bundle | In gzip |
 |---|---|---|
 | `lonely-chart/annotations` | 4,102 bytes | 975 bytes |
+| `lonely-chart/aws` | 2,171,729 bytes | 690,024 bytes |
+| `lonely-chart/azure` | 1,321,533 bytes | 376,998 bytes |
 | `lonely-chart/badges` | 235,297 bytes | 53,385 bytes |
+| `lonely-chart/brands` | 8,882,696 bytes | 3,089,221 bytes |
+| `lonely-chart/gcp` | 303,612 bytes | 80,365 bytes |
 | `lonely-chart/icons` | 919,691 bytes | 110,983 bytes |
 | `lonely-chart/infrastructure` | 7,020 bytes | 1,665 bytes |
 | `lonely-chart/logos` | 5,553,705 bytes | 2,090,579 bytes |
@@ -98,12 +105,13 @@ page. A document that imports a set the module does not hold gets `LCL-R063` unt
 | `lonely-chart/shapes` | 4,913 bytes | 1,001 bytes |
 
 The sizes were measured on 2026-12-13 with the manifests in XML
-([the note](../verification/2026-12-13-asset-manifests-in-xml.md)). The module reads the bundle
-of the logos in about 225 ms, against 245 ms with the manifest in YAML. The drawer's first
-opening fetches every set and took about 400 ms when it was measured on 2026-12-12
-([the note](../verification/2026-12-12-asset-sets-loaded-on-demand.md),
-[the note of the logos](../verification/2026-12-12-product-logos.md)). The next opening takes
-about 10 ms.
+([the note](../verification/2026-12-13-asset-manifests-in-xml.md), and for the four sets in
+color [the note of the clouds' icons](../verification/2026-12-13-the-icons-of-the-clouds.md)).
+The module reads the bundle of the logos in about 220 ms, of `brands` in 276 ms, of `aws` in
+76 ms, of `azure` in 60 ms and of `gcp` in 13 ms. The drawer's first opening fetches every set
+the document does not import yet and waits for all of them: about 865 ms for a document that
+imports none, from about 400 ms before the four sets in color. The next opening takes about
+20 ms.
 
 ## A set
 
@@ -113,7 +121,7 @@ A set is a folder of `libraries/assets/` with these files:
 |---|---|
 | `manifest.xml` | The name, version and license of the set, and one entry for every file or badge ([the manifest of an asset set](asset-manifest.md)) |
 | `README.md` | What the set is for and the history of its versions |
-| `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records. In `logos`, the notice that the logos are their owners' trademarks, with each listed by its license |
+| `LICENSE` | The text of a license that asks for it to travel with the drawings, such as MIT or Apache 2.0. Required when the set or one of its assets is under such a license; not needed for CC0 1.0, and not for CC BY 4.0, whose attribution each asset records. In `logos`, the notice that the logos are their owners' trademarks, with each listed by its license; in `aws`, `azure`, `gcp` and `brands`, the notice of the owner's terms as its source states them |
 | `<id>.svg` | One asset, listed in the manifest. A set of badges has none |
 
 Any other file in the folder is a problem of the check. The compiler holds every folder of
@@ -145,7 +153,7 @@ asset, all of one kind:
 | `<asset>` | A drawing, one SVG file | `annotations`, `icons`, `infrastructure`, `messaging`, `shapes` |
 | `<asset>` with a `<mark>` | The mark of a product, drawn in its owner's color | `messaging` |
 | `<badge>` | A product by its name, with no file | `badges` |
-| `<logo>` | The logo of a product, its owner's trademark | `logos` |
+| `<logo>` | The logo of a product or the icon of a service, its owner's trademark | `aws`, `azure`, `brands`, `gcp`, `logos` |
 
 A drawing of the project gives its `id`, `file`, `title`, `tags` and `sha256` and takes the
 set's license:
@@ -227,6 +235,41 @@ in a table of their own. A logo is drawn as any mark is: in its color, on a plat
 canvas would hide it, and with no `stroke` (`LCL-R061`, which calls it "the mark of a product"
 since its owner is not recorded).
 
+## The sets that keep their owners' colors
+
+`lonely-chart/aws`, `lonely-chart/azure`, `lonely-chart/gcp` and `lonely-chart/brands` hold
+drawings in several colors, as their owners draw them: the icon of each service of the three
+clouds, and the logos of gilbarbara/logos in all their colors, listed in
+[the catalog of the clouds' icons](cloud-catalog.md). Like the logos, they are trademarks of
+their owners under `LicenseRef-Trademark`, outside the project's licenses, and every entry is
+a `<logo>`. The owner of the project chose to hold them and took the risk of their owners'
+terms, which for AWS and Azure allow the icons in diagrams and grant no redistribution
+([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).
+
+Their manifest says so on its root, with `colors="kept"`
+([`<manifest>`](asset-manifest.md#manifest)):
+
+```xml
+          set="lonely-chart/aws" version="0.1.0" license="LicenseRef-Trademark" colors="kept">
+  <logo id="aws-lambda" file="aws-lambda.svg" title="AWS Lambda" tags="aws amazon service compute lambda" sha256="8156422b235d45c1c3446b4bd03bfe75110aa7ccbf0228671302abed13296771" source="https://aws.amazon.com/architecture/icons/" owner="Amazon Web Services" color="#ED7100"/>
+```
+
+The `color` of an entry is the color its drawing shows most, by area, which the drawer and a
+plate measure against; the drawing itself keeps every color of its file. What changes for a
+set that keeps its colors:
+
+| What | In a set of one color | In a set that keeps its colors |
+|---|---|---|
+| `fill` and `stroke` of a shape | `currentColor` or `none` | `#` and six hexadecimal digits, or `none` |
+| `fill-opacity` and `stroke-opacity` | Refused | Allowed |
+| A file at most | 16 KiB, or 64 KiB in `logos` | 128 KiB |
+| How the compiler reads it | One color, the theme's or the mark's | Each path with its own `fill`, `stroke`, opacities, width and rule of filling, and a `transform="matrix(…)"` applied to its points ([the plan's `AssetPath`](plan.md)) |
+| Its plate | Where its color has less than 3:1 against the canvas | Only where none of its colors has 1.5:1 against the canvas, as a black logo on the dark canvas |
+
+`make assets` and the compiler refuse `colors` in a manifest that holds no `<logo>`, and
+`make assets` refuses it outside the five folders of trademarks. A drawing in color takes no
+`color` and no `stroke-width` from a document (`LCL-R061`).
+
 ## What an SVG of a set holds
 
 An asset is drawn by whoever places it, so it holds shapes and nothing that can run, reach
@@ -237,7 +280,7 @@ outside the file or fix its own color. The check refuses, rather than removes, a
 | The root is `svg` of the SVG namespace, with a `viewBox` | A drawing without a `viewBox` cannot be scaled to the size a scene gives it |
 | The elements are `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `title` and `desc` | A `script`, a `foreignObject`, an `image` or a `use` can run code or load another file |
 | The attributes are those of geometry, `transform`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `fill-rule`, `opacity` and `vector-effect` | An `on` attribute runs code, and an `href` or a `style` can reach the network. `fill-opacity` and `stroke-opacity` are not among them: a pale fill is a shape of its own with `opacity` |
-| `fill` and `stroke` are `currentColor` or `none` | The theme gives the color, so one file serves the light and the dark theme |
+| `fill` and `stroke` are `currentColor` or `none` | The theme gives the color, so one file serves the light and the dark theme. A set that keeps its owners' colors writes them as `#RRGGBB` ([the sets that keep their owners' colors](#the-sets-that-keep-their-owners-colors)) |
 | No document type and no entity | An entity can expand without end when the file is read |
 | At most 16,384 bytes, and 65,536 for a logo of `logos` | A file larger than that is an illustration pasted in, not a shape. A logo is drawn as its owner draws it, and the largest, Elsevier's, has 54,166 bytes; the compiler bounds the path data of one drawing at 128 KiB |
 
@@ -454,8 +497,46 @@ It refuses, and writes nothing, for a package of another version or not under CC
 without a drawing or a source, and a drawing with anything but paths. A license that Simple
 Icons gives in the owner's own words, `custom`, is written as the logo's `guidelines`.
 
+## The importer of the clouds' icons
+
+`tools/import_cloud.py` writes the folders `aws`, `azure`, `gcp` and `brands` whole, each from
+its owner's package: a drawing of each icon or logo, brought by `tools/svg_colors.py` to the
+shapes a drawing in color may hold, its entry, the README, the notice in `LICENSE`, and the
+rows of [the catalog of the clouds' icons](cloud-catalog.md) between their markers.
+
+```bash
+uv run python tools/import_cloud.py aws <package folder> --version 2026-07-31 \
+    --catalog docs/reference/cloud-catalog.md
+uv run python tools/import_cloud.py brands <package folder> --version 2026-12-13 \
+    --catalog docs/reference/cloud-catalog.md
+```
+
+```text
+lonely-chart/aws: 763 drawings, 0 files left out.
+lonely-chart/brands: 2085 drawings, 12 files left out.
+  chalk.svg: it is larger than 100 KiB once its shapes are written out
+  composer.svg: it is larger than 100 KiB once its shapes are written out
+  ...
+```
+
+The first argument is the set, `aws`, `azure`, `gcp` or `brands`, and the second the folder
+the owner's package was unpacked in.
+
+The normalizer resolves style sheets, classes and inherited paint onto each shape, composes
+the transforms of its groups into one matrix, draws a gradient in the mean color of its
+stops, reads `var(--name, fallback)` as its fallback, leaves out clipping, masks and filters,
+and rounds the numbers of the paths to a hundredth of a unit in a frame of 64 or more. It
+refuses, and the import leaves out and names in the README, a file that holds text, an
+image or a `use`, and one larger than 100 KiB once its shapes are written out: 12 files of
+gilbarbara/logos. What the import changed in the drawings, and the terms of each owner, are
+in [the catalog](cloud-catalog.md#what-the-import-changed-in-the-drawings).
+
 ## The sets
 
+`aws`, `azure`, `gcp` and `brands` hold the 763 icons of the AWS Architecture Icons of
+2026-07-31, the 644 of the Azure Public Service Icons V25, the 216 of the Google Cloud icons
+of 2021-10-15, and 2,085 logos in color of gilbarbara/logos, listed in
+[the catalog of the clouds' icons](cloud-catalog.md).
 `badges` holds 3,537 badges, the names and brand colors of 3,477 products from the data of
 [Simple Icons](https://simpleicons.org) 16.40.0 under CC0 1.0 and 60 named by the project
 without a color, listed in [the badge catalog](badge-catalog.md).
@@ -555,6 +636,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `lonely-chart/aws`, `azure`, `gcp` and `brands` 0.1.0, which keep their owners' colors: the section on them, `colors="kept"`, the importer of the clouds' icons, their bundles and the drawer's first opening ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The manifests are `manifest.xml`, checked by their own XSD: the section on the manifest, the examples, the messages of the check in XML, the sizes of the bundles, and the importers run without ruamel.yaml ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | `lonely-chart/logos`, the 3,477 logos of Simple Icons as trademarks outside the project's licenses, its importer, its bundle and the exception of `make assets` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | A compilation reads no manifest for the version of a set; each compilation of a document that imports the badges used to parse their manifest again ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |

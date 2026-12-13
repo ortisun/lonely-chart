@@ -23,6 +23,10 @@ receives a set's files as a bundle when a document imports it
 |---|---|---|
 | [`badges/`](badges/README.md) | 0.1.0 | 3,537 badges of products, each the product's name on its brand color, from the data of Simple Icons under CC0, with 60 products named without a color; no file, listed in [the badge catalog](../../docs/reference/badge-catalog.md) |
 | [`logos/`](logos/README.md) | 0.1.0 | 3,477 logos of products from Simple Icons, each in its brand color, the trademarks of their owners **outside the project's licenses**, with a notice in [`logos/LICENSE`](logos/LICENSE); listed in [the logo catalog](../../docs/reference/logo-catalog.md) |
+| [`aws/`](aws/README.md) | 0.1.0 | 763 icons of the AWS Architecture Icons, the services, categories, groups and resources, each in its owner's colors, trademarks of Amazon Web Services **outside the project's licenses**; listed in [the catalog of the clouds' icons](../../docs/reference/cloud-catalog.md) |
+| [`azure/`](azure/README.md) | 0.1.0 | 644 icons of the Azure Public Service Icons, in their colors, trademarks of Microsoft **outside the project's licenses** |
+| [`gcp/`](gcp/README.md) | 0.1.0 | 216 icons of the Google Cloud products, in their colors, trademarks of Google **outside the project's licenses** |
+| [`brands/`](brands/README.md) | 0.1.0 | 2,085 logos of products in all their colors, from gilbarbara/logos, trademarks of their owners **outside the project's licenses** |
 | [`icons/`](icons/README.md) | 0.1.0 | 1,430 technology icons of Tabler Icons under MIT: computers and devices, development, databases, systems, version control, charts, electricity and logic, listed in [the icon catalog](../../docs/reference/icon-catalog.md) |
 | [`shapes/`](shapes/README.md) | 0.1.0 | Geometric and diagram shapes: boxes, an ellipse, a diamond, a cylinder, a page, block arrows |
 | [`annotations/`](annotations/README.md) | 0.1.0 | Marks that point at, group or judge: callouts, a brace, a bracket, a ring, an underline, a pointer, a check and a cross |
@@ -46,10 +50,14 @@ in [the manifest of an asset set](../../docs/reference/asset-manifest.md), and h
     is larger than 16 KiB;
 *   a reference page that does not list the sets, their versions and their assets: the
     reference of the asset sets, the icon catalog for `icons`, the badge catalog for
-    `badges` and the logo catalog for `logos`;
+    `badges`, the logo catalog for `logos` and the catalog of the clouds' icons for `aws`,
+    `azure`, `gcp` and `brands`;
 *   in `logos`, a license other than `LicenseRef-Trademark`, an entry that is not a mark, a
     logo over 64 KiB, or a folder without its notice; and `LicenseRef-Trademark` anywhere
-    else;
+    else but `aws`, `azure`, `gcp` and `brands`;
+*   `colors="kept"` on a manifest that holds no `<logo>` or outside those five folders, and
+    in a set that keeps its colors, a fill or a stroke not written as `#RRGGBB` or a file
+    over 128 KiB;
 *   a badge without a name, with a name longer than 40 characters, with a file, or with a
     color not written as `#` and six uppercase hexadecimal digits.
 
@@ -78,3 +86,10 @@ of their owners, drawn by Simple Icons; the project gives no license to them, an
 share-alike, non-commercial, no-derivatives or GPL terms. Read [`logos/LICENSE`](logos/LICENSE)
 and the owner's rules before publishing a story that shows one
 ([decision record 44](../../docs/architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+
+**The drawings of `aws/`, `azure/`, `gcp/` and `brands/` are under none of the project's
+licenses either.** They are the icons the clouds publish for their services and logos of
+products, drawn in their owners' colors. AWS and Microsoft allow their icons in diagrams and
+documentation and grant no redistribution; the owner of the project chose to hold them and
+took that risk. Read each folder's `LICENSE` before publishing a story that shows one
+([decision record 46](../../docs/architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).

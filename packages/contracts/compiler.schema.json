@@ -496,9 +496,54 @@
           "description": "Path data of the absolute commands `M`, `L`, `C` and `Z` only.",
           "type": "string"
         },
+        "even_odd": {
+          "description": "True when it is filled by the rule `evenodd`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "fill": {
+          "description": "The color it is filled with, in a drawing that keeps its colors (decision record 46).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fill_opacity": {
+          "description": "The opacity of its fill, when less than 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "filled": {
           "description": "True when the path is filled with the color of the drawing.",
           "type": "boolean"
+        },
+        "stroke": {
+          "description": "The color it is stroked with, in a drawing that keeps its colors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stroke_opacity": {
+          "description": "The opacity of its stroke, when less than 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stroke_width": {
+          "description": "The width of its stroke in the units of the `viewBox`, in a drawing that keeps its colors.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "stroked": {
           "description": "True when the path is stroked with the color of the drawing.",
@@ -507,7 +552,13 @@
       },
       "required": [
         "d",
+        "even_odd",
+        "fill",
+        "fill_opacity",
         "filled",
+        "stroke",
+        "stroke_opacity",
+        "stroke_width",
         "stroked"
       ],
       "type": "object"

@@ -176,14 +176,24 @@ and no paths: the player draws the product's name on its color in that frame.
 | `drawing.view_box` | array of four numbers | The `viewBox` of its file: x, y, width, height. For a badge, its frame: 40 high and wide enough for its name |
 | `drawing.stroke_width` | number | The width of its lines in the file, which the player keeps when the appearance writes no `stroke-width` |
 | `drawing.paths` | array of objects | Its paths in the order of the file, each `d`, path data of the absolute commands `M`, `L`, `C` and `Z` only, `filled` and `stroked`. The player refuses path data of another form |
+| `drawing.paths[].fill`, `.stroke` | string, absent in a drawing of one color | For a drawing of a set that keeps its owners' colors, the color of the path's fill or line, `#` and six uppercase hexadecimal digits; the player draws it whatever the theme ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)) |
+| `drawing.paths[].fill_opacity`, `.stroke_opacity` | number from 0 to 1, absent when 1 | The opacity of the fill or the line of that path |
+| `drawing.paths[].stroke_width` | number, absent when the drawing's | The width of the path's line, in the units of the `viewBox`, its transform already applied |
+| `drawing.paths[].even_odd` | `true`, absent when false | The path fills by the rule even-odd, so a shape inside another cuts a hole |
 
-Two examples. A badge of [fixture 103](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/103-name-badges), as the compiler writes it:
+Three examples. A badge of [fixture 103](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/103-name-badges), as the compiler writes it:
 
 ```json
 {"id": "badges.python", "set": "lonely-chart/badges", "version": "0.1.0", "title": "Python", "license": "CC0-1.0", "badge": {"name": "Python", "color": "#3776AB"}, "drawing": {"view_box": [0.0, 0.0, 104.0, 40.0], "stroke_width": 0.0, "paths": []}}
 ```
 
-The first path of the server of [fixture 60](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/60-asset-on-a-canvas):
+The first path of AWS Lambda of [fixture 116](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/116-cloud-icons), a drawing that keeps its colors:
+
+```json
+{"d": "M0 0 L80 0 L80 80 L0 80 Z", "filled": true, "stroked": false, "fill": "#ED7100", "even_odd": true}
+```
+
+The first path of the server of [fixture 60](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/60-asset-on-a-canvas), a drawing in the theme's color, for comparison:
 
 ```json
 {"d": "M26.2 2 L74.5 2 C87.87 2 98.7 12.83 98.7 26.2 L98.7 93.8 C98.7 107.17 87.87 118 74.5 118 L26.2 118 C12.83 118 2 107.17 2 93.8 L2 26.2 C2 12.83 12.83 2 26.2 2 Z", "filled": false, "stroked": true}
@@ -315,6 +325,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The keys `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd` of a path of a drawing that keeps its owners' colors, with the first path of AWS Lambda ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | An asset gives the `badge` of a product, a name and a color drawn in the frame of a drawing without paths ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |
 | 2026-12-12 | An asset gives the `mark` of a product, which the player draws in its owner's color ([decision record 38](../architecture/decisions/0038-a-product-mark-is-drawn-as-its-owner-draws-it.md)). |

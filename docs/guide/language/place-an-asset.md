@@ -11,15 +11,16 @@ summary: "Import an asset set, draw a box of a canvas view with one of its drawi
 The asset sets of `libraries/assets/` hold drawings an author places in a story: shapes,
 marks that point and group, infrastructure such as a server, a user or a lock, 1,430
 technology icons, the concepts and products of messaging, such as a topic or Apache
-Kafka, the badges of 3,537 products, each its name on its color, and the logos of 3,477
-products, the trademarks of their owners. You
+Kafka, the badges of 3,537 products, each its name on its color, the logos of 3,477
+products, the trademarks of their owners, and the icons of the services of AWS, Azure and
+Google Cloud with 2,085 logos in all their colors. You
 import a set once at the top of a document and draw a box with one of its drawings, so a
 server looks like a server without a picture of your own. This page imports
 `lonely-chart/infrastructure`, draws three boxes with it, and corrects what the compiler
 reports when a name is wrong. Its last sections draw a technology with an icon of
 `lonely-chart/icons`, show a product by its mark, which is drawn in its owner's color,
-name a product with a badge of `lonely-chart/badges`, and show it by its logo from
-`lonely-chart/logos`.
+name a product with a badge of `lonely-chart/badges`, show it by its logo from
+`lonely-chart/logos`, and show a service of a cloud by its icon, in its own colors.
 
 ## What it does
 
@@ -445,6 +446,102 @@ adds about 0.17 s to its first compile; in the studio, the set arrives as a bund
 gzip. An editable offline file of a document that imports the logos carries that bundle, and
 weighs about 8.3 MB.
 
+## Show a service of a cloud by its icon
+
+`lonely-chart/aws`, `lonely-chart/azure` and `lonely-chart/gcp` hold the icon each cloud
+publishes for its services: 763 of AWS, 644 of Azure and 216 of Google Cloud.
+`lonely-chart/brands` holds 2,085 logos of products in all their colors, Python in its blue
+and its yellow. **Every drawing keeps the colors its owner draws it in, and all four sets are
+trademarks of their owners, outside the project's licenses.** AWS publishes its icons for
+architecture diagrams and Microsoft for diagrams and documentation, and neither grants more
+([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). Read
+[the catalog of the clouds' icons](../../reference/cloud-catalog.md#before-you-publish-a-story-with-these-drawings)
+before you publish a story that shows one.
+
+1.  Import the sets the story draws from:
+
+    ```yaml
+    imports:
+      - {assets: lonely-chart/aws, version: 0.1.0}
+      - {assets: lonely-chart/azure, version: 0.1.0}
+      - {assets: lonely-chart/gcp, version: 0.1.0}
+      - {assets: lonely-chart/brands, version: 0.1.0}
+    ```
+
+2.  Find the identifier. It is the service's name in lowercase words joined by `-`, as its
+    cloud writes it: `aws-lambda`, `amazon-dynamodb`, `event-hubs`, `bigquery`. The catalog
+    lists every one with the words the drawer finds it by, and a search of `functions` in the
+    drawer finds the functions of all three clouds.
+
+3.  Draw a box with the icon. An icon draws no name, so give the box a square size and name
+    the service in `text`, under the drawing. Give it no `stroke` and no `stroke-width`: the
+    icon is drawn in its own colors.
+
+    ```yaml
+    - {entity: handler, asset: aws.aws-lambda, at: [330, 80], size: [110, 110], text: AWS Lambda}
+    ```
+
+Fixture 116, `tests/fixtures/valid/116-cloud-icons/document.lcl`, follows an order across
+the three clouds: Amazon API Gateway hands it to AWS Lambda, which stores it in Amazon
+DynamoDB and announces it to Azure Event Hubs, and BigQuery counts it every hour. Its view:
+
+```yaml
+appearances:
+  - {entity: api, asset: aws.amazon-api-gateway, at: [60, 80], size: [110, 110], text: Amazon API Gateway}
+  - {entity: handler, asset: aws.aws-lambda, at: [330, 80], size: [110, 110], text: AWS Lambda}
+  - {entity: table, asset: aws.amazon-dynamodb, at: [620, 320], size: [110, 110], text: Amazon DynamoDB}
+  - {entity: hub, asset: azure.event-hubs, at: [620, 80], size: [110, 110], text: Azure Event Hubs}
+  - {entity: warehouse, asset: gcp.bigquery, at: [900, 80], size: [110, 110], text: BigQuery}
+  - {entity: code, asset: brands.python, at: [340, 330], size: [90, 90], text: Python}
+```
+
+Copied into a folder of its own and built:
+
+```bash
+lonely-chart validate document.lcl
+lonely-chart build document.lcl
+```
+
+```text
+Checked 1 file: no problems.
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan carries the icon as a mark of its owner, with the color it shows most, and each path
+of its drawing with its own `fill`. The icon of AWS Lambda is an orange square with the
+lambda cut out in white:
+
+```json
+{"id": "aws.aws-lambda", "set": "lonely-chart/aws", "version": "0.1.0", "title": "AWS Lambda", "license": "LicenseRef-Trademark", "mark": {"owner": "Amazon Web Services", "color": "#ED7100"}}
+```
+
+```json
+{"d": "M0 0 L80 0 L80 80 L0 80 Z", "filled": true, "stroked": false, "fill": "#ED7100", "even_odd": true}
+```
+
+Played, every drawing is in its colors on both canvases, and none stands on a plate: a
+drawing in color takes one only where none of its colors has 1.5:1 against the canvas, as a
+black logo on the dark canvas
+([the note](../../verification/2026-12-13-the-icons-of-the-clouds.md)).
+
+![API Gateway in purple, Lambda in orange, Event Hubs in green and grey, BigQuery in blue, Python in blue and yellow and DynamoDB in magenta, with the arrows POST /orders, OrderPlaced, every hour and PutItem, in the light theme](../../assets/libraries/cloud-canvas-light.jpg)
+
+![The same canvas in the dark theme, each icon in the same colors and on no plate](../../assets/libraries/cloud-canvas-dark.jpg)
+
+Given a `stroke`, an icon is refused with `LCL-R061`, which names its owner:
+
+```text
+error[LCL-R061]: `aws.aws-lambda` is a mark of Amazon Web Services, drawn as its owner draws it, in `#ED7100`, so it takes no `stroke`. Remove the `stroke`: only a drawing of a concept takes a color or a width of line.
+```
+
+The import changed some drawings to fit what the compiler reads: a gradient is drawn in the
+mean color of its stops, so an icon of Azure is flatter than in Azure's pages, and a
+clipping, a mask or a shadow is left out
+([what the import changed](../../reference/cloud-catalog.md#what-the-import-changed-in-the-drawings)).
+The command line validates fixture 116 in 0.29 s. In the studio each set arrives as a bundle:
+0.69 MB in gzip for AWS, 0.38 MB for Azure, 0.08 MB for Google Cloud and 3.1 MB for `brands`.
+
 ## When it goes wrong
 
 Fixtures 61 to 63 hold every refusal. Fixture 63 gives:
@@ -475,11 +572,16 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
     document, cannot be placed yet; the compiler holds the sets of `libraries/assets/`.
 *   **An asset is a box of a canvas view.** A Mermaid view draws its own boxes, and a
     relation is a line, so neither takes an asset.
-*   **One color a drawing.** Every path takes the stroke; a drawing is never in two colors.
-*   **A logo has one color.** Simple Icons draws each logo in one color, so a logo of two
-    colors, such as Python's blue and yellow, is drawn in its main one. A logo whose owner
-    asked Simple Icons to remove it, such as those of AWS, Azure, Java and OpenAI, is not in
-    the set: name the product with its badge.
+*   **One color a drawing of the project.** Every path takes the stroke. Only the drawings
+    of `aws`, `azure`, `gcp` and `brands` keep several colors, those of their files.
+*   **A logo of `logos` has one color.** Simple Icons draws each logo in one color, so
+    Python's is drawn in its blue alone there; `brands.python` draws its blue and its
+    yellow. Simple Icons holds no logo of AWS, Azure, Java or OpenAI: draw the services of
+    the clouds from `aws` and `azure`.
+*   **No gradient, mask or filter.** A drawing in color is drawn in flat colors: a gradient in
+    the mean of its stops, and a clipping, a mask or a shadow left out.
+*   **The icons of Google Cloud are of 2021**, the package Google still serves; a newer
+    service has no icon there yet.
 *   **A badge shows a name, not a logo.** Its name is the product's as the catalog writes
     it, in the theme's typeface; a badge of another wording is not built.
 *   **No change of drawing in a scene.** `set-state` changes the text of a component, not
@@ -494,6 +596,8 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
     `lonely-chart/badges` with its color.
 *   [The logo catalog](../../reference/logo-catalog.md): every logo of `lonely-chart/logos`,
     and the logos under restrictive terms.
+*   [The catalog of the clouds' icons](../../reference/cloud-catalog.md): every drawing of
+    `aws`, `azure`, `gcp` and `brands`, and what their owners' terms say.
 *   [Add an asset to a set](../libraries/add-an-asset.md): draw a new one and check it.
 *   [Use a component from a library](use-a-library.md): the import of a library, which an
     import of a set follows.
@@ -503,6 +607,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | "Show a service of a cloud by its icon", with fixture 116 and the drawings in color of `aws`, `azure`, `gcp` and `brands`; the limit of one color a drawing names them ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | "Show a product by its logo", with fixtures 108 and 109 and the 3,477 logos of `lonely-chart/logos` ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

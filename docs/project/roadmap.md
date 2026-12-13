@@ -404,6 +404,11 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     trademarks outside the project's licenses, every set reaching a page on demand
     ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md),
     [decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+    The sets `aws`, `azure` and `gcp` hold the icons the three clouds publish for their
+    services, and `brands` 2,085 logos in all their colors, each drawing in its owner's
+    colors, at the owner's request and risk
+    ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).
+    The drawer showing each set as it arrives comes next.
     The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
@@ -494,6 +499,7 @@ reason for each is in
 | 2026-12-13 | The expressions are read, pointed at and edited in a document of XML as in YAML, and fixture 10 holds a twin of XML ([the expressions](../reference/expressions.md#where-an-expression-is-written)). |
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the fields of the action chosen in a scene ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
+| 2026-12-13 | The sets `aws`, `azure`, `gcp` and `brands` in their owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The libraries, the gallery, the generated layers, `discover` and the bundles are in XML; the asset manifests, the inspector and the rest of the fixtures remain ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The asset sets load on demand in a page ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
