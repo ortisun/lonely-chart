@@ -16,8 +16,8 @@ pub(crate) mod definition;
 mod describe;
 pub(crate) mod value;
 
-pub(crate) use describe::field_at;
 pub use describe::{Description, KeyDescription, describe};
+pub(crate) use describe::{element_at, field_at};
 
 use std::fmt::Write as _;
 
