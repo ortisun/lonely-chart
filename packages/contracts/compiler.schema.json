@@ -119,18 +119,23 @@
           "type": "array"
         },
         "part": {
-          "description": "The name of the part, as a message says it: `entity`, `appearance`, `scene`.",
+          "description": "The name of the part, as a message says it: `entity`, `appearance`, `scene`, or the\nname of an action, such as `move`.",
           "type": "string"
         },
         "path": {
           "description": "The path of the part, as it was asked for.",
           "type": "string"
+        },
+        "spelling": {
+          "$ref": "#/$defs/Syntax",
+          "description": "The spelling of the document, in which every `value` and `example` is written, and in\nwhich a transaction's [`Value::Written`](crate::transaction::Value::Written) is read."
         }
       },
       "required": [
         "keys",
         "part",
-        "path"
+        "path",
+        "spelling"
       ],
       "type": "object"
     },
@@ -162,7 +167,7 @@
       "description": "One key a part allows.",
       "properties": {
         "basic": {
-          "description": "Whether it is one of the few keys that matter first, shown before the others.",
+          "description": "Whether it is one of the few keys that matter first, shown before the others. Every\nkey of an action is, since an action has few.",
           "type": "boolean"
         },
         "choices": {
@@ -171,6 +176,13 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "example": {
+          "description": "A value of its type in the document's spelling, for the help of a field: `[760, 490]`\nin YAML and `760, 490` in XML for a point; `null` for a text, and for a part or a list\nof parts, which the code changes.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "kind": {
           "description": "The type of its value, in one word: `text`, `identifier`, `reference`, `number`,\n`length`, `angle`, `color`, `boolean`, `point`, `size`, `choice`, `list`, `object` and\nthe others of the schema.",
@@ -185,7 +197,7 @@
           "type": "boolean"
         },
         "value": {
-          "description": "Its value as the document writes it, or `null` when the part does not have it. A\ndocument of XML gives it as a transaction's `source` writes it, on one line of YAML,\nsuch as `[760, 490]`, so that the value shown is the value an edit sends back.",
+          "description": "Its value as the document writes it, or `null` when the part does not have it. YAML\ngives the text of the value on its line, such as `[760, 490]` or `\"#1f6feb\"`; XML gives\nthe text of its attribute with its references replaced, such as `760, 490`,\n`application message` or `#1f6feb`, or the text of its element for a sentence. A\ntransaction's `written` value takes the same text back.",
           "type": [
             "string",
             "null"
@@ -195,6 +207,7 @@
       "required": [
         "basic",
         "choices",
+        "example",
         "kind",
         "name",
         "required",
@@ -992,6 +1005,21 @@
       ],
       "type": "object"
     },
+    "Syntax": {
+      "description": "The two spellings of LCL ([decision record 39]). Both read into the same tree.\n\n```\nuse lcl::Syntax;\n\nassert_eq!(Syntax::of_path(\"story/document.lcl.xml\".as_ref()), Some(Syntax::Xml));\nassert_eq!(Syntax::of_path(\"story/document.lcl\".as_ref()), Some(Syntax::Yaml));\nassert_eq!(Syntax::of_path(\"notes.xml\".as_ref()), None);\nassert_eq!(Syntax::of_text(\"\\u{feff}  <lcl/>\"), Syntax::Xml);\nassert_eq!(Syntax::of_text(\"lcl: 1.0\\n\"), Syntax::Yaml);\nassert_eq!(Syntax::Xml.stem(\"document.lcl.xml\"), Some(\"document\"));\n```\n\n[decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md",
+      "oneOf": [
+        {
+          "const": "yaml",
+          "description": "The subset of YAML of design 3, in a file `<name>.lcl`. Also accepted.",
+          "type": "string"
+        },
+        {
+          "const": "xml",
+          "description": "XML in the namespace of LCL, checked by its XSD, in a file `<name>.lcl.xml`. The\nprimary spelling: new documents are written in it.",
+          "type": "string"
+        }
+      ]
+    },
     "Transaction": {
       "description": "An ordered list of operations, applied whole or not at all.",
       "properties": {
@@ -1046,7 +1074,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "LCL as written, such as `[960, 540]`, `{id: pod, title: Pod}`, or several lines of a\nblock. Its indentation is adjusted to its place.",
+          "description": "LCL as written, such as `[960, 540]`, `{id: pod, title: Pod}`, or several lines of a\nblock. Its indentation is adjusted to its place. It is written in YAML in a document\nof either spelling: a document of XML takes it as the same value in XML.",
           "properties": {
             "source": {
               "type": "string"
@@ -1054,6 +1082,19 @@
           },
           "required": [
             "source"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The value of one field as the document's own spelling writes it, the text that\n[`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as\n[`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such\nas `560, 270`, `application message` or `#1f6feb`, read as the type of the field at\nthe path splits it. Only [`Operation::Set`] takes it.",
+          "properties": {
+            "written": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "written"
           ],
           "type": "object"
         }

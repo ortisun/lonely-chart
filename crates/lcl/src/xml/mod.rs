@@ -27,7 +27,7 @@
 //!
 //! [decision record 39]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md
 
-mod read;
+pub(crate) mod read;
 pub(crate) mod spelling;
 pub(crate) mod write;
 mod xsd;

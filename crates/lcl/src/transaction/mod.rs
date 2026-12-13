@@ -168,8 +168,15 @@ pub enum Value {
     /// A text, written with quotes only when it needs them, as the formatter writes it.
     Text(String),
     /// LCL as written, such as `[960, 540]`, `{id: pod, title: Pod}`, or several lines of a
-    /// block. Its indentation is adjusted to its place.
+    /// block. Its indentation is adjusted to its place. It is written in YAML in a document
+    /// of either spelling: a document of XML takes it as the same value in XML.
     Source(String),
+    /// The value of one field as the document's own spelling writes it, the text that
+    /// [`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as
+    /// [`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such
+    /// as `560, 270`, `application message` or `#1f6feb`, read as the type of the field at
+    /// the path splits it. Only [`Operation::Set`] takes it.
+    Written(String),
 }
 
 impl Value {
@@ -183,6 +190,26 @@ impl Value {
     #[must_use]
     pub fn source(source: &str) -> Self {
         Self::Source(source.to_owned())
+    }
+
+    /// [`Value::Written`].
+    ///
+    /// ```
+    /// use lcl::transaction::{Operation, Transaction, Value, apply};
+    ///
+    /// let xml = lcl::convert::convert(
+    ///     "lcl: 1.0\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {id: box, at: [760, 490]}\n",
+    ///     lcl::Syntax::Yaml,
+    ///     lcl::Syntax::Xml,
+    /// )
+    /// .expect("it converts");
+    /// let edit = Transaction::new(vec![Operation::set("views/v/appearances/box/at", Value::written("560, 270"))]);
+    /// let applied = apply(&xml, &edit).expect("the edit applies");
+    /// assert!(applied.source.contains(r#"<appearance id="box" at="560, 270"/>"#));
+    /// ```
+    #[must_use]
+    pub fn written(written: &str) -> Self {
+        Self::Written(written.to_owned())
     }
 }
 
@@ -301,6 +328,8 @@ pub(crate) fn apply_tree(
                     .to_owned(),
             ));
         }
+        let resolved = resolve_written(&tree, operation).map_err(refusal)?;
+        let operation = resolved.as_ref().unwrap_or(operation);
         let text = if tree.syntax == Syntax::Xml && !matches!(operation, Operation::Splice { .. }) {
             through_yaml(&tree, operation, options, &mut done, &mut undo).map_err(refusal)?
         } else {
@@ -348,6 +377,37 @@ pub(crate) fn apply_tree(
         inverse: Transaction::new(undo),
     };
     Ok((applied, tree))
+}
+
+/// The operation with its [`Value::Written`] read as [`Value::Source`], by the type of the
+/// field its path names and the spelling of the document; `None` when it has none.
+fn resolve_written(tree: &SyntaxTree, operation: &Operation) -> Result<Option<Operation>, String> {
+    match operation {
+        Operation::Set {
+            path,
+            value: Value::Written(text),
+        } => {
+            let source = match crate::schema::field_at(tree, path) {
+                Some((name, ty)) => crate::schema::value::source(text, name, &ty, tree.syntax)?,
+                // A key the schema does not know holds one value, as the reader of XML reads
+                // an attribute it does not know; the editor says what the path names.
+                None if tree.syntax == Syntax::Xml => scalar_text(text, false),
+                None => text.clone(),
+            };
+            Ok(Some(Operation::Set {
+                path: path.clone(),
+                value: Value::Source(source),
+            }))
+        }
+        Operation::Add {
+            value: Value::Written(_),
+            ..
+        } => Err(
+            "A value written as the document writes one field is given to `set`, not to `add`. Give `add` its value as `source`."
+                .to_owned(),
+        ),
+        _ => Ok(None),
+    }
 }
 
 /// Apply one operation to the text of a tree, recording its splices forward in `done` and
@@ -593,6 +653,9 @@ impl<'t> Editor<'t> {
     }
 
     fn set(&self, path: &str, value: &Value) -> Result<Vec<Splice>, String> {
+        if let Some(splices) = self.set_in_short_action(path, value)? {
+            return Ok(splices);
+        }
         match self.find(path)? {
             Place::Entry { mapping, index } => {
                 let entry = &mapping.entries().unwrap_or_default()[index];
@@ -648,6 +711,68 @@ impl<'t> Editor<'t> {
         }
     }
 
+    /// Set a field of an action written in its short form, `reveal: pod`, which writes only
+    /// the field it fills: that field is the value itself, and another field makes the action
+    /// its full form, `reveal: {target: pod, duration: 400ms}`, in the order of the schema.
+    /// `None` when the path does not name a field of a short action.
+    fn set_in_short_action(
+        &self,
+        path: &str,
+        value: &Value,
+    ) -> Result<Option<Vec<Splice>>, String> {
+        let Some((action_path, field)) = path.rsplit_once('/') else {
+            return Ok(None);
+        };
+        let Some((_, name)) = action_path.rsplit_once('/') else {
+            return Ok(None);
+        };
+        let Some(action) = crate::schema::definition::action_schema(name) else {
+            return Ok(None);
+        };
+        let Ok(Place::Entry { mapping, index }) = self.find(action_path) else {
+            return Ok(None);
+        };
+        let entries = mapping.entries().unwrap_or_default();
+        let written = &entries[index].value;
+        let short = entries.len() == 1
+            && matches!(
+                written.kind,
+                NodeKind::Scalar(_) | NodeKind::Sequence { .. }
+            );
+        let (Some(short_field), true) = (action.short, short) else {
+            return Ok(None);
+        };
+        if action.object.field(field).is_none() {
+            return Ok(None);
+        }
+        if field == short_field {
+            return self.set(action_path, value).map(Some);
+        }
+        let old = written.span.text(self.source());
+        if old.contains('\n') {
+            return Err(format!(
+                "`{action_path}` is written on several lines, so `{field}` is added to it in the code."
+            ));
+        }
+        let new = one_line(value, true)?;
+        let parts: Vec<String> = action
+            .object
+            .fields
+            .iter()
+            .filter_map(|each| {
+                if each.name == short_field {
+                    Some(format!("{short_field}: {old}"))
+                } else if each.name == field {
+                    Some(format!("{field}: {new}"))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let full = Value::Source(format!("{{{}}}", parts.join(", ")));
+        self.set(action_path, &full).map(Some)
+    }
+
     fn add(
         &self,
         path: &str,
@@ -659,7 +784,8 @@ impl<'t> Editor<'t> {
                 // The list does not exist: its key is added with the item in it.
                 let text = match value {
                     Value::Text(text) => format!("- {}", scalar_text(text, false)),
-                    Value::Source(source) => {
+                    // A written value was read as source before the editor sees it.
+                    Value::Source(source) | Value::Written(source) => {
                         let lines = dedent(source);
                         let mut out = format!("- {}", lines[0]);
                         for line in &lines[1..] {
@@ -1162,8 +1288,12 @@ fn flow_removal(spans: &[Span], index: usize) -> Splice {
 fn one_line(value: &Value, in_flow: bool) -> Result<String, String> {
     match value {
         Value::Text(text) => Ok(scalar_text(text, in_flow)),
-        Value::Source(source) if !source.trim().contains('\n') => Ok(source.trim().to_owned()),
-        Value::Source(_) => Err("A value inside `[ ]` or `{ }` is written on one line.".to_owned()),
+        Value::Source(source) | Value::Written(source) if !source.trim().contains('\n') => {
+            Ok(source.trim().to_owned())
+        }
+        Value::Source(_) | Value::Written(_) => {
+            Err("A value inside `[ ]` or `{ }` is written on one line.".to_owned())
+        }
     }
 }
 
@@ -1201,12 +1331,12 @@ fn dedent(source: &str) -> Vec<String> {
 fn after_colon(value: &Value, column: usize) -> String {
     match value {
         Value::Text(text) => format!(" {}", scalar_text(text, false)),
-        Value::Source(source)
+        Value::Source(source) | Value::Written(source)
             if !source.trim().contains('\n') && !source.trim().starts_with("- ") =>
         {
             format!(" {}", source.trim())
         }
-        Value::Source(source) => {
+        Value::Source(source) | Value::Written(source) => {
             let indent = " ".repeat(column + 2);
             let mut out = String::new();
             for line in dedent(source) {
@@ -1225,7 +1355,7 @@ fn after_colon(value: &Value, column: usize) -> String {
 fn after_dash(value: &Value, column: usize) -> String {
     match value {
         Value::Text(text) => format!("- {}", scalar_text(text, false)),
-        Value::Source(source) => {
+        Value::Source(source) | Value::Written(source) => {
             let lines = dedent(source);
             let indent = " ".repeat(column + 2);
             let mut out = format!("- {}", lines.first().map_or("", String::as_str));

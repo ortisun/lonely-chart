@@ -508,7 +508,7 @@ pub(crate) fn ordered<'a>(entries: &'a [Entry], schema: Option<&ObjectSchema>) -
 
 /// The text of an attribute: a value, or the values of a list joined as the field splits
 /// them.
-fn attribute_text(node: &Node, split: Split) -> String {
+pub(crate) fn attribute_text(node: &Node, split: Split) -> String {
     match &node.kind {
         NodeKind::Scalar(scalar) => scalar.value.clone(),
         NodeKind::Sequence { items, .. } => {
