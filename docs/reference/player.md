@@ -436,8 +436,13 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none, unless the plan gives `View.size` for a Mermaid view that does not fit it |
-| `NodeFrame.shape` | `"rectangle" \| "rounded" \| "ellipse" \| "diamond" \| "note" \| "text" \| "line" \| "connector" \| "frame"` | The shape the renderer draws; a part of a Mermaid view has the shape its file gave it ([design 23](../architecture/designs/23-mermaid-views.md)) |
-| `NodeFrame.line`, `NodeFrame.head` | `LineStyle`, `"solid" \| "dashed" \| "thick"`; `HeadStyle`, `"arrow" \| "open" \| "cross" \| "none"` | The line and the tip of a link of a Mermaid view, absent elsewhere |
+| `NodeFrame.shape` | `"rectangle" \| "rounded" \| "ellipse" \| "diamond" \| "note" \| "cylinder" \| "text" \| "line" \| "connector" \| "frame"` | The shape the renderer draws; a part of a Mermaid or a Draw.io view has the shape its file gave it ([design 23](../architecture/designs/23-mermaid-views.md), [design 30](../architecture/designs/30-drawings-with-hooks.md)) |
+| `NodeFrame.line`, `NodeFrame.head`, `NodeFrame.tail` | `LineStyle`, `"solid" \| "dashed" \| "dotted" \| "thick"`; `HeadStyle`, one of `HEAD_STYLES` | The line and the tips at the end and at the start of a link of a Mermaid or a Draw.io view, absent elsewhere. Only a line of a drawing has a `tail` |
+| `HEAD_STYLES` | `"arrow"`, `"open"`, `"triangle"`, `"hollow-triangle"`, `"diamond"`, `"hollow-diamond"`, `"circle"`, `"hollow-circle"`, `"bar"`, `"slash"`, `"cross"`, `"none"` | Every tip a link may end with |
+| `NodeFrame.labelAt` | `[number, number]` | Where the label of a line of a drawing stands, the center of its text, which the drawing gives; it moves with a morph |
+| `NodeFrame.titled` | `boolean` | A lane or a container of a drawing, whose label stands at its top rather than in its middle |
+| `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, as Draw.io draws them; a pill's `0.5` when absent |
+| `NodeFrame.wrap` | `boolean` | A label of a drawing, wrapped between words to its box at the largest size that fits, its line breaks kept |
 | `NodeFrame.lifeline` | `number` | How far below its box a participant's lifeline reaches, in scene units |
 | `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
 
@@ -517,6 +522,9 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `PdfRefusal` | `class extends Error` | A frame the PDF cannot draw. Its message names what and says what to do: "The scene holds an image, which the PDF export does not draw. Export it as SVG or PNG." |
 | `POINTS_PER_UNIT` | `0.75` | Points of the page for one unit of the scene, as 72 points are 96 CSS pixels |
 | `DASH` | `"10 6"` | The dashes of a dashed link and of a lifeline, in scene units |
+| `DOTS` | `"0.1 8"` | The dots of a dotted link, drawn with round ends, in scene units |
+| `cylinderPath` | `(width: number, height: number) => string` | The outline of a store, in cubic curves every exporter reads: `cylinderPath(120, 90)` begins `"M 0 15 C 0 6.716 26.862 0 60 0"` |
+| `wrappedLabel` | `(node) => { size: number; lines: string[] }` | The lines and the size of a wrapped label: the largest size from 28 down to 12 at which its words fit the box at `LINE_HEIGHT`, `1.2`. A note of 320 by 160 that reads "Only paid orders are refunded." gives `{ size: 28, lines: ["Only paid orders", "are refunded."] }` |
 
 The renderer draws the parts of a Mermaid view with the elements the PDF reads: a `rect` for
 a rectangle, a pill (its corners half its smaller side) and a note (the canvas color and a
@@ -525,6 +533,16 @@ lifeline, dashed with `DASH`. A thick link has twice the connector's stroke. Its
 marker of its head, defined once in the `defs` of the drawing and colored by the theme:
 `lc-arrow`, a filled triangle; `lc-open`, a filled chevron; `lc-cross`, a filled cross;
 none for `none`. A diamond fits its label to 55% of its width and an ellipse to 75%.
+
+A Draw.io view adds a `path` for a store, a rounded box with corners of `DRAWIO_ROUNDING`, a
+lane with its title at its top, and a text with no box. Its line may be dotted, and may have
+a tip at its start too, the `marker-start` of its `tail`, which faces away from the line. Its
+tips add `lc-triangle`, `lc-diamond`, `lc-circle`, `lc-bar` and `lc-slash`, and the hollow
+`lc-hollow-triangle`, `lc-hollow-diamond` and `lc-hollow-circle`, which are filled with the
+canvas color and outlined in the line's, so a hollow tip reads as an outline on any ground.
+The label of a line stands where the drawing puts it, on a halo of the canvas color so the
+line does not cross its letters. A wrapped label is one `text` a line. The PDF export draws
+all of these: curves, tips at both ends, and a hollow tip filled and outlined.
 
 `Renderer.render` also draws the marks of a frame, which a timeline gives, in a layer over
 the nodes and in the order of the frame. A path mark is a `path` with `d`, `fill`, `stroke`
@@ -757,6 +775,7 @@ from an embedded plan.
 | 2026-12-12 | `setHandles` takes `HandleKinds`, with the round handle and `ROTATE_HANDLE_PIXELS`, and the outline turns with a turned node ([the note](../verification/2026-12-12-the-turn-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setHandles`, `HANDLE_PIXELS`, `HANDLE_TARGET_PIXELS` and `HANDLES`, the handles of what the studio selects ([the note](../verification/2026-12-12-the-handles-on-the-canvas.md)). |
 | 2026-12-12 | `Renderer.setSelection` and `SELECTION_GAP_PIXELS`, the outline of what the studio selects ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)). |
+| 2026-12-13 | The store, the text, the lane's title, the dotted line, the tips at the start of a line and the eight tips of Draw.io, a line's label where the drawing puts it, and wrapped labels, for Draw.io views; the PDF export draws them ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-12 | The tile The shell shows a seventh state, A Mermaid view, with fixture 82 ([the note](../verification/2026-12-12-mermaid-views-in-the-studio.md)). |
 | 2026-12-12 | The shapes `rounded`, `diamond` and `note`, the `line`, `head`, `lifeline` and `backdrop` of a node, the tips and `DASH` of the renderer, for Mermaid views ([design 23](../architecture/designs/23-mermaid-views.md)). |
 | 2026-12-12 | The section Studio controls opens with the tile The shell, the studio's shell in its six states. |

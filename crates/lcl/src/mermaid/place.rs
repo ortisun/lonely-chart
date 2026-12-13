@@ -10,129 +10,7 @@
 
 use std::collections::HashMap;
 
-use super::{Diagram, Kind, Row, Shape, Side};
-
-/// How the line of a link is drawn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Line {
-    /// A solid line: `-->` in a flowchart, `->>` in a sequence diagram.
-    Solid,
-    /// A dashed line: `-.->` in a flowchart, a reply `-->>` in a sequence diagram.
-    Dashed,
-    /// A thick line: `==>`.
-    Thick,
-}
-
-impl Line {
-    /// The word the plan writes for it.
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Solid => "solid",
-            Self::Dashed => "dashed",
-            Self::Thick => "thick",
-        }
-    }
-}
-
-/// What the end of a link is drawn with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Head {
-    /// A filled arrowhead: `-->`, `->>`.
-    Arrow,
-    /// An open arrowhead, for an asynchronous message: `-)`.
-    Open,
-    /// A cross: `-x`.
-    Cross,
-    /// Nothing: `---`, `->`.
-    None,
-}
-
-impl Head {
-    /// The word the plan writes for it.
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Arrow => "arrow",
-            Self::Open => "open",
-            Self::Cross => "cross",
-            Self::None => "none",
-        }
-    }
-}
-
-/// The kinds of part of a diagram.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PartKind {
-    /// A node of a flowchart.
-    Node,
-    /// An edge of a flowchart.
-    Edge,
-    /// A participant of a sequence diagram, with its lifeline.
-    Participant,
-    /// A message of a sequence diagram.
-    Message,
-    /// A note of a sequence diagram.
-    Note,
-}
-
-impl PartKind {
-    /// The word the plan writes for it.
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Node => "node",
-            Self::Edge => "edge",
-            Self::Participant => "participant",
-            Self::Message => "message",
-            Self::Note => "note",
-        }
-    }
-
-    /// True for a link between two other parts: an edge or a message.
-    #[must_use]
-    pub const fn is_link(self) -> bool {
-        matches!(self, Self::Edge | Self::Message)
-    }
-}
-
-/// One part of a diagram, with its place.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Part {
-    /// What it is.
-    pub kind: PartKind,
-    /// Its address in the source: the name of a node or a participant, `from>to` or
-    /// `from>to#n` for an edge or a message, `note-n` for the n-th note.
-    pub address: String,
-    /// The text it shows: its label, otherwise its name; empty for a link with no label.
-    pub text: String,
-    /// The shape of a box; `None` for a link.
-    pub shape: Option<Shape>,
-    /// The top-left corner of a box, from the top-left corner of the diagram.
-    pub at: [i64; 2],
-    /// The width and the height of a box; zero for a link.
-    pub size: [i64; 2],
-    /// The points a link passes through, from its first end to its last.
-    pub route: Vec<[i64; 2]>,
-    /// The addresses of the two parts a link joins, from and to.
-    pub joins: Option<[String; 2]>,
-    /// How the line of a link is drawn.
-    pub line: Line,
-    /// What the end of a link is drawn with.
-    pub head: Head,
-    /// For a participant, the length of its lifeline under its box.
-    pub lifeline: Option<i64>,
-}
-
-/// The parts of a diagram with their places, and the size of the drawing.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Placed {
-    /// The boxes first, in the order of the source, then the links, in the order of the
-    /// source.
-    pub parts: Vec<Part>,
-    /// The width and the height of the drawing.
-    pub extent: [i64; 2],
-}
+use super::{Diagram, Kind, Part, PartKind, Placed, Row, Shape, Side};
 
 /// The width of a letter of a box's label, in scene units, as the player draws it at 24.
 const LETTER: i64 = 14;
@@ -158,7 +36,9 @@ fn box_size(text: &str, shape: Shape) -> [i64; 2] {
         Shape::Diamond => [round(width * 3 / 2).clamp(200, 560), 140],
         Shape::Ellipse => [round(width * 5 / 4).clamp(180, 480), 100],
         Shape::Note => [round(width).clamp(140, 420), 56],
-        Shape::Rectangle | Shape::Rounded => [round(width).clamp(160, 420), BOX_HEIGHT],
+        Shape::Rectangle | Shape::Rounded | Shape::Text | Shape::Frame | Shape::Cylinder => {
+            [round(width).clamp(160, 420), BOX_HEIGHT]
+        }
     }
 }
 
@@ -179,9 +59,7 @@ fn boxed(
         size,
         route: Vec::new(),
         joins: None,
-        line: super::Line::Solid,
-        head: super::Head::None,
-        lifeline: None,
+        ..Part::default()
     }
 }
 
@@ -284,7 +162,7 @@ fn flowchart(diagram: &Diagram, direction: crate::layout::Direction) -> Placed {
             joins: Some([edge.from.clone(), edge.to.clone()]),
             line: edge.line,
             head: edge.head,
-            lifeline: None,
+            ..Part::default()
         });
     }
     Placed { parts, extent }
@@ -403,7 +281,7 @@ fn sequence(diagram: &Diagram) -> Placed {
                     joins: Some([message.from.clone(), message.to.clone()]),
                     line: message.line,
                     head: message.head,
-                    lifeline: None,
+                    ..Part::default()
                 });
             }
             Row::Note(note) => {

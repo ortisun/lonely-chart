@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="checkout-services" title="The services behind a checkout" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="gateway" title="API gateway"/>
+      <entity id="payments" title="Payments"/>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+    <relations>
+      <relation id="routes-payments" from="gateway" to="payments"/>
+      <relation id="records" from="payments" to="ledger"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The Draw.io file draws the services; the document names the parts it tells, by a tag
+         written in Draw.io or by the identifier of the cell. The shopper and the call are the
+         backdrop. -->
+    <drawio id="services" source="drawings/checkout.drawio" page="Services">
+      <appearances>
+        <appearance entity="gateway" tag="gateway"/>
+        <appearance entity="payments" tag="payments"/>
+        <appearance entity="ledger" part="ledger-db"/>
+        <appearance relation="routes-payments" part="routes"/>
+        <appearance relation="records" part="records"/>
+      </appearances>
+    </drawio>
+  </views>
+
+  <stories>
+    <story id="main" audience="new engineer">
+      <objectives>
+        <objective id="follow-a-payment">
+          <statement>Say which services a payment passes through and where it is recorded.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-path" view="services" covers="follow-a-payment">
+          <actions>
+            <reveal target="gateway"/>
+            <reveal target="routes-payments payments"/>
+            <reveal target="records ledger"/>
+            <spotlight target="ledger"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

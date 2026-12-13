@@ -31,7 +31,8 @@ pub(crate) mod label;
 mod place;
 mod sequence;
 
-pub use place::{Head, Line, Part, PartKind, Placed, place};
+pub use crate::drawing::{Head, Line, Part, PartKind, Placed, Shape};
+pub use place::place;
 
 /// The largest Mermaid file the compiler reads, in bytes: the same as a bundle holds.
 pub const MAX_BYTES: usize = 1024 * 1024;
@@ -92,35 +93,6 @@ pub struct Node {
     pub label: Option<String>,
     /// The shape it is drawn with.
     pub shape: Shape,
-}
-
-/// The shapes of the parts of a diagram, as the player draws them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape {
-    /// `id`, `[text]`, and the shapes the player does not draw, such as `[[text]]`.
-    Rectangle,
-    /// `(text)` and `([text])`.
-    Rounded,
-    /// `((text))`, and an `actor`.
-    Ellipse,
-    /// `{text}`, a decision.
-    Diamond,
-    /// A note of a sequence diagram.
-    Note,
-}
-
-impl Shape {
-    /// The word the plan writes for it.
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Rectangle => "rectangle",
-            Self::Rounded => "rounded",
-            Self::Ellipse => "ellipse",
-            Self::Diamond => "diamond",
-            Self::Note => "note",
-        }
-    }
 }
 
 /// An edge of a flowchart.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="unreadable-drawings" title="Drawings the compiler cannot read" language="en"/>
+
+  <views>
+    <!-- A page saved compressed: Draw.io's option, which hides the page's XML. -->
+    <drawio id="compressed" source="drawings/compressed.drawio"/>
+    <!-- A document type that declares an entity reading a file of the machine. -->
+    <drawio id="typed" source="drawings/typed.drawio"/>
+    <!-- A page the file does not have, and a name two pages share. -->
+    <drawio id="missing-page" source="drawings/pages.drawio" page="Overview"/>
+    <drawio id="shared-name" source="drawings/pages.drawio" page="Flow"/>
+    <!-- A file saved in Latin-1, not UTF-8. -->
+    <drawio id="latin" source="drawings/latin1.drawio"/>
+  </views>
+</lcl>

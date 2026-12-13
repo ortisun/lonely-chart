@@ -226,7 +226,7 @@ function build(): void {
   const diagrams = section(
     "diagrams",
     "Diagram gallery",
-    "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
+    "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid or Draw.io file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
     grid(DIAGRAMS.map((story) => storyTile(story, "diagram", DIAGRAM_GALLERY))),
   );
   const repositories = section(

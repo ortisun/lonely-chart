@@ -21,6 +21,7 @@ pub mod assets;
 pub mod convert;
 pub mod diagnostic;
 pub mod didactic;
+pub mod drawing;
 pub mod evidence;
 pub mod expression;
 pub mod format;
@@ -208,6 +209,7 @@ pub(crate) fn run_tree(
             let (read, more) = resolution::mermaid::read(checked, package);
             sources = read;
             found.extend(more);
+            found.extend(resolution::drawing::read(checked, package, &mut sources));
         }
         found
     };

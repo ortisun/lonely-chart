@@ -51,7 +51,8 @@ Each entry has the code and its title, one sentence of what it means, a table, t
 for the rule, an example and what to do. The example shows a document and, under it, what
 the compiler reports when it compiles the example alone in an empty folder, one diagnostic a
 line, in this form. When an `mmd` block comes before the document, it is the text of the
-Mermaid file the document names:
+Mermaid file the document names; when a block titled with a path comes before it, such as
+`xml title="drawings/flow.drawio"`, it is the one file of the folder, at that path:
 
 ```text
 <severity> <code> at <line>:<column>: <message>
@@ -2251,7 +2252,7 @@ A file is not `manifest.yaml`, the document, `document.lcl.xml` or `document.lcl
 **Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
 
 ```text
-error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`.
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`.
   --> r027.lcpkg: run.exe
 ```
 
@@ -3229,6 +3230,329 @@ error LCL-R071 at 7:33: `sqr` is not a function of an expression. Did you mean `
 
 **What to do.** Call one of the [functions of an expression](expressions.md#the-functions), or write the value with the operators.
 
+### `LCL-R080` The file of a drawn view cannot be read as text
+
+The file a Draw.io view names is in the package but cannot be read as its text: it is larger than 8 MiB, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** The compiler reads a foreign file as data, and no more than its limit, before anything reads its XML. 8 MiB is far above a drawing of the 2,000 parts a page may have, and stops a hostile folder from making the compiler read a large file. It follows no link and reads each part of the path in the folder's case, as for a Mermaid file ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
+
+**What to do.** Save the file from Draw.io, which writes UTF-8, keep it under 8 MiB, and put the file itself in the folder in place of a link. Fixture 122 gives:
+
+```text
+error[LCL-R080]: The Draw.io file `drawings/latin1.drawio` cannot be read: it is not UTF-8 from byte 26 on; save it as UTF-8.
+```
+
+### `LCL-R081` A drawing holds something its reader does not read
+
+The file holds something the reader of its kind does not read and whose loss would change the drawing: for a Draw.io file, a page saved compressed, or an element among the cells of a page that is neither a cell nor a cell's wrapper.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** A compressed page is the page's XML deflated and encoded in Base64. Reading it would bring a decompressor into the compiler and a way for a small file to expand without bound; Draw.io writes the page plain when told to, so the compiler asks for that instead ([decision record 47](../architecture/decisions/0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md)).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="page-1">7VZNj5swEP01HCNhIJAcs2m6PbTSSnvo2YsHsBZsZJyQ9Nd3DCZAsmm3Uqqqh0oI2W/GH/PemwFiP+fdTPHmZK4F5i3jLc5wUCI5syyB0Zyw</diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R081 at 5:31: Line 2 of `drawings/flow.drawio` holds a compressed page, which this reader does not read: in Draw.io, choose File, then Properties, turn off Compressed, and save the file again.
+```
+
+**What to do.** In Draw.io, choose File, then Properties, turn off Compressed, and save the file again.
+
+### `LCL-R082` A drawing or the page it names cannot be read
+
+The file is not a drawing its reader can read: its XML is broken, it declares a document type, its root element is not one of the kind, a cell names a parent that does not exist, or the page the view names with `page` is not in the file, or two pages share that name.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** The reader takes the places, labels and links of a drawing as the file gives them, so a part it cannot read would leave a hole in the drawing or a line to nowhere. A document type is refused, since its entities can make a small file expand without bound or read other files of the machine, and Draw.io never writes one. A page is found by its id, then by its name; a name two pages share does not say which page is meant.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Overview" id="overview"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram>
+  <diagram name="Detail" id="detail"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio" page="Details"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R082 at 5:59: `drawings/flow.drawio` cannot be read: it has no page `Details`; its pages are `Overview` and `Detail`.
+```
+
+**What to do.** Name a page the message lists, by its name or, when two pages share a name, by its id. For a file whose XML is broken, open it in Draw.io and save it again.
+
+### `LCL-R083` A part or a tag of a drawing cannot be named
+
+A part is drawn, but a document cannot name it: its id has a character other than a letter, a digit, `_`, `.`, `:` and `-`, is longer than 128 bytes, or is shared with another part; or a tag written on it is not an identifier of LCL.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly) |
+| **Since** | 2026-12-13 |
+
+**Why.** A drawing's ids are written by its tool, not by the author, and the document names a part by them. A part that cannot be named still belongs to the drawing, so it is drawn as backdrop, and the warning says why no appearance can reach it ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 6).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="API" tags="api Public_API" id="api">
+      <mxCell style="rounded=1;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R083 at 5:31: Line 3 of `drawings/flow.drawio`: `Public_API` is not a tag a document can name: a tag has letters, digits and hyphens, and starts with a letter.
+```
+
+**What to do.** In Draw.io, give the part an id of letters, digits and `-` with Edit Data, or write its tags in lowercase with `-` between words.
+
+### `LCL-R084` A drawing passes a limit of its reader
+
+The file passes a limit of its reader: 50,000 elements of XML, 2,000 shapes and lines a page, 64 pages, 500 points a line and 20,000 in a page, 500 characters a label, cells nested 32 deep, or a number farther than 1,000,000 from zero or not a number.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 125](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/125-drawio-past-a-limit) |
+| **Since** | 2026-12-13 |
+
+**Why.** Every limit is far above what a page a person reads holds, and each one stops a hostile file from making the compiler, the studio or the player work without bound. The limits are counted while the file is read, so a file of many small elements builds nothing past the limit ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Map" id="map"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="there" value="There" vertex="1" parent="1"><mxGeometry x="2500000" width="120" height="60" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R084 at 5:31: Line 3 of `drawings/flow.drawio`: the cell `there` has `x="2500000"`, which is not a number within 1000000 of zero.
+```
+
+**What to do.** Split the drawing into pages, each a view of its own, move the shape nearer, or shorten the label.
+
+### `LCL-R085` Parts of a drawing have something the player draws otherwise
+
+Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. The warning is given once for each kind in a view, with the number of parts and up to three of them.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 121](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/121-drawio-pages-containers-and-routes) |
+| **Since** | 2026-12-13 |
+
+**Why.** A story draws every view in its theme, so the same entity looks the same in a drawing and on a canvas, and a morph between them keeps it. What is dropped does not change what the drawing says; what would is refused with `LCL-R081`. One warning a kind keeps a drawing of many colored parts from burying the other diagnostics ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 5).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="api" value="API" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    <mxCell id="db" value="Store" style="shape=cylinder3;fillColor=#d5e8d4;" vertex="1" parent="1"><mxGeometry x="200" width="80" height="80" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R085 at 5:31: The parts `api` and `db` of `drawings/flow.drawio` have colors written in the file: they are drawn in the theme's colors.
+```
+
+**What to do.** Nothing, if the view reads well in the theme. To silence the warning, remove what it names in Draw.io.
+
+### `LCL-R087` The file of a drawn view was not given to the compiler
+
+The compiler was given the path of a Draw.io file and not its text, as a browser that listed the files of a folder without reading them, so the view is drawn as a note and its `part` and `tag` are not checked.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_drawio_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning` in [`crates/lcl/tests/resolution.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/resolution.rs) |
+| **Since** | 2026-12-13 |
+
+**Why.** A studio shows a plan while it loads, and the command line, which reads every file, checks the bindings. The warning says why the drawing is missing, and the plan keeps the written appearances in a row so the story still plays.
+
+**What to do.** Give the compiler the file's text: the command line reads it, and `compile(source, files, texts)` of `@lonely-chart/compiler` takes it in the browser ([the guide](../guide/language/compile-in-the-browser.md)).
+
+```text
+warning[LCL-R087]: The Draw.io file `services.drawio` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `part` and `tag` are not checked. `lonely-chart validate` reads it.
+```
+
+### `LCL-R088` An appearance names a part or a tag its drawing does not have
+
+An appearance of a drawn view names with `part` an id no part of the file has, or with `tag` a tag no part carries.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 123](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/123-drawio-part-or-tag-not-found) |
+| **Since** | 2026-12-13 |
+
+**Why.** A story reveals and points at what its appearances name, so a name that binds nothing would leave a scene acting on nothing. The message offers the nearest tag or id when one is close, says when a tag was written with `part` or an id with `tag`, and lists the drawing's tags when it has ten or fewer.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="API gateway" tags="gateway" id="gw">
+      <mxCell style="rounded=1;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="gateway" title="API gateway"/>
+    </entities>
+  </model>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio">
+      <appearances>
+        <appearance entity="gateway" tag="gatway"/>
+      </appearances>
+    </drawio>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R088 at 12:43: `drawings/flow.drawio` has no part tagged `gatway`. Write `gateway`.
+  fix: replace it with `gateway`
+```
+
+**What to do.** Accept the fix, or write a tag or an id the drawing has. Draw.io shows a shape's id and tags in Edit Data, Control-M on a selected shape.
+
+### `LCL-R089` An appearance binds a part of its drawing wrongly
+
+An appearance binds a part of a drawn view in a way the view cannot draw: a tag that marks several parts, an id two parts share, an entity on a line, a relation on a box, a part another appearance draws already, a relation whose line joins boxes that are not its entities, a line with a free end bound to a relation, both `part` and `tag` or neither, or no `entity`, `relation` or `id`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly) |
+| **Since** | 2026-12-13 |
+
+**Why.** An appearance draws one part, an entity is a box and a relation a line between the boxes of its entities, either way round, so a morph carries each to its place in another view. A tag that marks several parts is a region, which a later step of [design 30](../architecture/designs/30-drawings-with-hooks.md) uses to open a hook, and not one thing an appearance can draw. A line whose box failed to bind is not checked against its relation, which would only repeat the first error.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="Payments" tags="money" id="payments">
+      <mxCell vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+    <UserObject label="Ledger" tags="money" id="ledger">
+      <mxCell style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="200" width="80" height="80" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+  </model>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio">
+      <appearances>
+        <appearance entity="ledger" tag="money"/>
+      </appearances>
+    </drawio>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R089 at 12:42: The tag `money` marks 2 parts of `drawings/flow.drawio`, `payments` and `ledger`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.
+```
+
+**What to do.** Name one part with `part`, or tag one shape alone; draw entities with boxes and relations with lines between their boxes, once each.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -4168,6 +4492,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089`, for views drawn from a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); a bundle holds `.drawio` files, which the message of `LCL-R027` names. |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |
 | 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

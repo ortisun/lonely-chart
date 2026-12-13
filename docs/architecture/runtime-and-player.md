@@ -164,6 +164,16 @@ the document does not name, is drawn at full opacity from the first frame, and a
 link takes the opacity of the fainter of its ends, so a message appears with its
 participants ([design 23](designs/23-mermaid-views.md)).
 
+A part of a Draw.io view is drawn the same way, with what Draw.io adds. A box may also be a
+`cylinder`, a store drawn as a path, a `text` with no box, or a `frame` whose label stands at
+its top, as a lane's title does (`titled`). Its rounded corners are 15% of its shorter side
+(`rounding`), as Draw.io draws them, not a pill's. Its label is wrapped between words to its
+box, keeping the breaks the drawing wrote (`wrap`). A line may be `dotted`, has a tip at its
+start as well as at its end (`tail`), from twelve kinds of which three are hollow, and its
+label stands where the drawing put it (`labelAt`), on a halo of the canvas color. The places
+come from the file, so the player lays nothing out
+([design 30](designs/30-drawings-with-hooks.md)).
+
 ```mermaid
 flowchart LR
     part["Appearance.part<br/>shape, line, head,<br/>lifeline, backdrop"] --> frame["NodeFrame<br/>of viewNodes"]
@@ -742,6 +752,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The parts of a Draw.io view: the store, the text, the titled frame, Draw.io's rounding, wrapped labels, dotted lines, tips at both ends and labels where the drawing puts them ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |

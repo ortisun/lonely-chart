@@ -19,15 +19,18 @@ fn main() {
         let formatted = lcl_wasm::format(&source);
         let files = files_under(&folder);
         let listed: Vec<&str> = files.iter().map(String::as_str).collect();
-        // A studio gives the texts of the files the compilation reads, the Mermaid files and
-        // the libraries of the author's own, and leaves out a file it cannot decode as UTF-8,
-        // as a page that reads it into a string must.
+        // A studio gives the texts of the files the compilation reads, the Mermaid files, the
+        // drawings and the libraries of the author's own, and leaves out a file it cannot
+        // decode as UTF-8, as a page that reads it into a string must.
         let texts: Vec<(String, String)> = files
             .iter()
             .filter(|file| {
                 std::path::Path::new(file)
                     .extension()
-                    .is_some_and(|extension| extension.eq_ignore_ascii_case("mmd"))
+                    .is_some_and(|extension| {
+                        extension.eq_ignore_ascii_case("mmd")
+                            || extension.eq_ignore_ascii_case("drawio")
+                    })
                     || lcl::library::name_at(file)
                         .is_some_and(|name| lcl::library::paths_of(&name).contains(*file))
             })

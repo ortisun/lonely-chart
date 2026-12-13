@@ -25,6 +25,7 @@ const DOCUMENTS: Record<string, string> = {
   "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl.xml",
   "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl.xml",
   "cloud-icons": "tests/fixtures/valid/116-cloud-icons/document.lcl.xml",
+  "drawio-routes": "tests/fixtures/valid/121-drawio-pages-containers-and-routes/document.lcl.xml",
 };
 
 declare module "vitest" {

@@ -270,6 +270,11 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
   });
 
+  test("name Draw.io views, and no automatic layout, when the parts of a view stand where its file put them", () => {
+    const drawn = JSON.parse(inject("plans")["drawio-routes"] ?? "null") as Plan;
+    expect(storyFeatures(drawn)).toEqual(["routed connectors", "Draw.io views", "reveal", "spotlight"]);
+  });
+
   test("name bindings when a place of a view is an expression of signals", () => {
     const bound = JSON.parse(inject("plans")["expressions-and-signals"] ?? "null") as Plan;
     expect(storyFeatures(bound)).toEqual(["bindings", "reveal", "signals"]);

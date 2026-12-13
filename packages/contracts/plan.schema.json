@@ -90,7 +90,7 @@
           "type": "string"
         },
         "part": {
-          "description": "The part of a Mermaid file it draws (design 23). Absent for every appearance of a\ncanvas or an image view.",
+          "description": "The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for\nevery appearance of a canvas or an image view.",
           "anyOf": [
             {
               "$ref": "#/$defs/DiagramPart"
@@ -440,11 +440,11 @@
       ]
     },
     "DiagramPart": {
-      "description": "The part of a Mermaid file an appearance draws (design 23): what it is, its address in\nthe file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in\n[`Appearance::route`] for a link.",
+      "description": "The part of a Mermaid file or of a drawing an appearance draws (designs 23 and 30): what\nit is, its address in the file, and how it is drawn. Its place is in\n[`Appearance::placed`] for a box, and in [`Appearance::route`] for a link.",
       "type": "object",
       "properties": {
         "address": {
-          "description": "Its address in the file: the name of a node or a participant, `from>to` or\n`from>to#n` for an edge or a message, `note-n` for the n-th note.",
+          "description": "Its address in the file: in a Mermaid file the name of a node or a participant,\n`from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a\ndrawing the identifier its file gives it.",
           "type": "string"
         },
         "backdrop": {
@@ -452,7 +452,7 @@
           "type": "boolean"
         },
         "head": {
-          "description": "For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.",
+          "description": "For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,\n`hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,\n`slash`, `cross` or `none`.",
           "type": [
             "string",
             "null"
@@ -474,6 +474,17 @@
           "description": "`node`, `edge`, `participant`, `message` or `note`.",
           "type": "string"
         },
+        "label": {
+          "description": "For a link of a drawing whose label stands along it, the box of its label.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Placed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "lifeline": {
           "description": "For a participant, the length of its lifeline under its box, in scene units.",
           "type": [
@@ -483,14 +494,28 @@
           "format": "int64"
         },
         "line": {
-          "description": "For a link, how its line is drawn: `solid`, `dashed` or `thick`.",
+          "description": "For a link, how its line is drawn: `solid`, `dashed`, `dotted` or `thick`.",
           "type": [
             "string",
             "null"
           ]
         },
         "shape": {
-          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.",
+          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,\n`frame` or `cylinder`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "The tags the drawing gives the part, in lowercase (design 30, decision 8); absent\nwhen it has none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tail": {
+          "description": "For a link of a drawing, what its first end is drawn with, in the words of `head`;\nabsent when it is drawn with nothing.",
           "type": [
             "string",
             "null"

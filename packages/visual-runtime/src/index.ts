@@ -4,7 +4,7 @@
 export { clamp01, ease, lerp } from "./easing.ts";
 export { MAX_TREE_DEPTH, bound, evaluate, holdsBinding, isBinding, signalReader } from "./expression.ts";
 export { type EvidenceLine, type SourceLink, evidenceOf, sourceLink } from "./evidence.ts";
-export { DEFAULT_SIZE, type Frame, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, frameAt, stateLabel } from "./frame.ts";
+export { DEFAULT_SIZE, type Frame, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, frameAt, stateLabel } from "./frame.ts";
 export {
   type EntityDetails,
   type Exploration,

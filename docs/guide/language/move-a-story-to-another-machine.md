@@ -156,7 +156,7 @@ advice to unpack it first.
 
 ## Limits
 
-*   **A bundle holds a presentation**: one document, its `.mmd`, `.svg` and `.png` files,
+*   **A bundle holds a presentation**: one document, its `.mmd`, `.drawio`, `.svg` and `.png` files,
     the libraries of your own it imports, at `libraries/<owner>/<name>/library.lcl.xml` or
     `library.lcl`, and the generated layers it reads, at `generated/<repository>.lcl.xml` or
     `.lcl`, each in the spelling the folder holds it in. A folder that holds one of them in

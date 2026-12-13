@@ -3,15 +3,16 @@ title: "Design 30: Drawings with hooks"
 type: design
 area: architecture
 number: 30
-status: drafted
+status: partly-built
 date: 2026-12-13
 summary: "Excalidraw, Draw.io and BPMN files as views of a story, with tags written in each tool that open hooks: an image, a diagram, or a sub-diagram entered by a dive, as Prezi does."
 ---
 
 # Design 30: Drawings with hooks
 
-*   **Status:** Drafted on 2026-12-13, after three independent reviews (section 8). Nothing
-    is built yet.
+*   **Status:** Drafted on 2026-12-13, after three independent reviews (section 8). Built
+    in part the same day: Build step 1, Draw.io views (section 9). Build steps 2 to 6 are
+    not built.
 *   **Owner's request:** [the brief of 2026-12-13](../../project/briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md):
     tags in Excalidraw, Draw.io and BPMN drawings that, as the story moves over the
     drawing, pull hooks showing images, diagrams and sub-diagrams, as Prezi does; and the
@@ -579,3 +580,40 @@ and architecture. What each changed:
 | Security | A cycle of dives reached by hand, and a region of `on` that a move makes stale | The checks across all hooks, and `on` only for an appearance that stands still (decisions 11 and 14) |
 | Security | The editable offline file carries what the readers drop | Said by `build --html`, and `--play-only` carries none (decision 21) |
 | Security | Limits applied after the whole tree is built; platform sines; hash order | Elements counted while reading; portable arithmetic; the order of the file (decisions 1, 4 and 7) |
+
+## 9. What the build changed
+
+*   **Build step 1** is built on 2026-12-13: `lcl::drawing` with its common parts, the
+    Draw.io reader, the binding by `part` and `tag`, the lowering, the codes `LCL-R080` to
+    `LCL-R085` and `LCL-R087` to `LCL-R089`, fixtures 120 to 125, the renderer's and the PDF
+    export's new shapes, lines, tips and labels, and the gallery's reference `drawio`
+    ([the guide](../../guide/language/draw-a-view-from-a-drawio-file.md),
+    [the note](../../verification/2026-12-13-drawio-views.md)). Seeing the drawings played
+    changed four things:
+    *   **A drawing is placed at twice its size.** Decision 3 left a drawing at the size of
+        its file. Draw.io writes labels of 12 pixels on boxes about 120 wide, and the
+        player's labels are 24 units, so a drawing at its own size filled a fifth of the view
+        and its labels were shrunk to fit. Every place, size, point and label box is
+        multiplied by 2 (`drawio::SCALE`), integers before and after, so decision 4's
+        arithmetic is unchanged.
+    *   **A rounded box of Draw.io has corners of 15%.** The renderer drew `rounded` as a
+        pill, as Mermaid does; Draw.io's `rounded=1` has an arc size of 15% of the shorter
+        side by default. A part of a Draw.io view carries `rounding`, 0.15.
+    *   **A label keeps its breaks and wraps.** Draw.io labels are written for a box and
+        wrapped by the tool (`whiteSpace=wrap`). The reader keeps `<br>`, `<div>` and `<p>`
+        as line breaks, and the renderer wraps each line between words, at the largest size
+        from 28 down to 12 that fits the box.
+    *   **A line's label stands on a halo.** A label the drawing puts on its line is drawn
+        over the line, so the renderer gives it a stroke of the canvas color behind its
+        letters.
+*   **A group of Draw.io is not a part.** Decision 5 drew `group` as a frame with a title.
+        Draw.io draws a group as nothing: it is the invisible box that holds shapes selected
+        together, with no label. The reader places the group's children from its corner and
+        draws no part for it, so a drawing reads as it does in the tool.
+*   **`LCL-R086` is spare.** The reader's warnings are one code, `LCL-R085`, with the kind
+    in its words, so the number planned for a second kind of warning is not used.
+*   **Not built:** the Excalidraw reader (Build step 2), the BPMN reader (Build step 3),
+    hooks and their codes `LCL-R090` to `LCL-R095` and `LCL-V023` to `LCL-V026` (Build steps
+    4 and 5), and the golden presentation (Build step 6). A file saved by Draw.io itself was
+    not read: the fixtures are written by hand in Draw.io's format (the note says how).
+

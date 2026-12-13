@@ -1,0 +1,86 @@
+{
+  "summary": "Draw.io files the compiler cannot read: a compressed page, a document type, a page not found, a page name two pages share, and a file that is not UTF-8",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "Line 2 of `drawings/compressed.drawio` holds a compressed page, which this reader does not read: in Draw.io, choose File, then Properties, turn off Compressed, and save the file again.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 37
+        },
+        "end": {
+          "line": 10,
+          "column": 63
+        },
+        "text": "drawings/compressed.drawio"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 2 of `drawings/typed.drawio` cannot be read: it declares a document type, which a drawing may not: a document type can make a small file expand without bound or read other files of the machine. Draw.io writes none, so save the file from Draw.io again.",
+      "span": {
+        "start": {
+          "line": 12,
+          "column": 32
+        },
+        "end": {
+          "line": 12,
+          "column": 53
+        },
+        "text": "drawings/typed.drawio"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "`drawings/pages.drawio` cannot be read: it has no page `Overview`; its pages are `Flow` (id `flow-a`) and `Flow` (id `flow-b`).",
+      "span": {
+        "start": {
+          "line": 14,
+          "column": 68
+        },
+        "end": {
+          "line": 14,
+          "column": 76
+        },
+        "text": "Overview"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "`drawings/pages.drawio` cannot be read: 2 pages are named `Flow`; name the page by its id, `flow-a` or `flow-b`.",
+      "span": {
+        "start": {
+          "line": 15,
+          "column": 67
+        },
+        "end": {
+          "line": 15,
+          "column": 71
+        },
+        "text": "Flow"
+      }
+    },
+    {
+      "code": "LCL-R080",
+      "severity": "error",
+      "message": "The Draw.io file `drawings/latin1.drawio` cannot be read: it is not UTF-8 from byte 26 on; save it as UTF-8.",
+      "span": {
+        "start": {
+          "line": 17,
+          "column": 32
+        },
+        "end": {
+          "line": 17,
+          "column": 54
+        },
+        "text": "drawings/latin1.drawio"
+      }
+    }
+  ]
+}

@@ -333,21 +333,23 @@ pub struct Appearance {
     /// other appearance, and the player draws such a connector from edge to edge.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub route: Option<Vec<[i64; 2]>>,
-    /// The part of a Mermaid file it draws (design 23). Absent for every appearance of a
-    /// canvas or an image view.
+    /// The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for
+    /// every appearance of a canvas or an image view.
+    // Boxed, since most appearances have none and it is large.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub part: Option<DiagramPart>,
+    pub part: Option<Box<DiagramPart>>,
 }
 
-/// The part of a Mermaid file an appearance draws (design 23): what it is, its address in
-/// the file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in
-/// [`Appearance::route`] for a link.
+/// The part of a Mermaid file or of a drawing an appearance draws (designs 23 and 30): what
+/// it is, its address in the file, and how it is drawn. Its place is in
+/// [`Appearance::placed`] for a box, and in [`Appearance::route`] for a link.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct DiagramPart {
     /// `node`, `edge`, `participant`, `message` or `note`.
     pub kind: String,
-    /// Its address in the file: the name of a node or a participant, `from>to` or
-    /// `from>to#n` for an edge or a message, `note-n` for the n-th note.
+    /// Its address in the file: in a Mermaid file the name of a node or a participant,
+    /// `from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a
+    /// drawing the identifier its file gives it.
     pub address: String,
     /// True for a part no appearance of the document names: it is drawn from the first frame
     /// of its view, and no action reaches it. A part the document names starts hidden, as
@@ -358,18 +360,32 @@ pub struct DiagramPart {
     /// link with no label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
-    /// The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.
+    /// The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,
+    /// `frame` or `cylinder`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
     /// For a link, the names of the two appearances of this view it joins, from and to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub joins: Option<[String; 2]>,
-    /// For a link, how its line is drawn: `solid`, `dashed` or `thick`.
+    /// For a link, how its line is drawn: `solid`, `dashed`, `dotted` or `thick`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<String>,
-    /// For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.
+    /// For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,
+    /// `hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,
+    /// `slash`, `cross` or `none`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head: Option<String>,
+    /// For a link of a drawing, what its first end is drawn with, in the words of `head`;
+    /// absent when it is drawn with nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tail: Option<String>,
+    /// The tags the drawing gives the part, in lowercase (design 30, decision 8); absent
+    /// when it has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// For a link of a drawing whose label stands along it, the box of its label.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<Placed>,
     /// For a participant, the length of its lifeline under its box, in scene units.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lifeline: Option<i64>,
@@ -1225,7 +1241,7 @@ impl<'a> Lowering<'a> {
         let mut size = None;
         if kind == "canvas" {
             self.lay_out(view, &properties, &mut appearances);
-        } else if kind == "mermaid"
+        } else if (kind == "mermaid" || crate::resolution::drawing::is_drawn(&kind))
             && let Some(source) = self.sources.get(&id)
         {
             (appearances, size) = diagram::lower(view, appearances, source);
