@@ -9,7 +9,8 @@ summary: "Every operator, function, type and limit of an expression, the value a
 # Expressions
 
 This page lists everything an expression may hold: the value that starts with `=`, such as
-`at: [=960 + h * unit, 540]`, which reads the signals of the model. It gives the operators
+`at="=960 + h * unit, 540"` in XML or `at: [=960 + h * unit, 540]` in YAML, which reads the
+signals of the model. It gives the operators
 in the order they group, every function, the two types, the names, the limits, the
 diagnostics, and the tree the compiler writes into the plan. The list of functions is
 complete: a test compares it with `FUNCTIONS` of `crates/lcl/src/expression.rs`.
@@ -26,15 +27,29 @@ read anything outside the document.
 
 ## Where an expression is written
 
-| Where | Example |
-|---|---|
-| The `value` of a signal, which makes it a derived signal | `- {id: secant-end-x, value: =960 + h * unit}` |
-| A number of an appearance, and each number of its point, size or region | `at: [=secant-end-x - 10, =secant-end-y - 10]` |
-| The `to` of an action `set` | `- set: {signal: h, to: =h / 2, duration: 1s}` |
+An expression is the same in both spellings of a document. XML, the primary spelling, holds
+it in the text of an attribute; YAML, the second, in a value
+([the XML spelling](xml.md#the-mapping)).
 
-A text field takes no expression: `text: =h` is the text `=h`. Inside a list written on one
-line, a comma ends an element, so an expression that holds a comma is quoted:
-`at: ["=max(h, 120)", 490]` ([`LCL-S015`](diagnostics.md#lcl-s015)).
+| Where | In XML | In YAML |
+|---|---|---|
+| The `value` of a signal, which makes it a derived signal | `<signal id="secant-end-x" value="=960 + h * unit"/>` | `- {id: secant-end-x, value: =960 + h * unit}` |
+| A number of an appearance, and each number of its point, size or region | `at="=secant-end-x - 10, =secant-end-y - 10"` | `at: [=secant-end-x - 10, =secant-end-y - 10]` |
+| The `to` of an action `set` | `<set signal="h" to="=h / 2" duration="1s"/>` | `- set: {signal: h, to: =h / 2, duration: 1s}` |
+
+A text field takes no expression: `text="=h"` is the text `=h`. What each spelling asks of
+the characters of an expression:
+
+| Character | In XML | In YAML |
+|---|---|---|
+| A comma inside the parentheses of a function, in a point, a size or a region | Belongs to the expression: `at="=max(h, 120), 490"` | Ends an element of a list on one line, so the expression is quoted: `at: ["=max(h, 120)", 490]` ([`LCL-S015`](diagnostics.md#lcl-s015)) |
+| `<` of a comparison | Written `&lt;`, since an attribute cannot hold `<` ([`LCL-P018`](diagnostics.md#lcl-p018)): `value="=if(h &lt; 0.5, 1, 0)"` | Written as it is, in a quoted value when the expression holds a comma: `value: "=if(h < 0.5, 1, 0)"` |
+
+`lonely-chart convert` writes each form from the other, and both give the same plan. A
+diagnostic points at the part of the expression it is about in either spelling, also after
+a reference such as `&lt;`. The inspector of the studio shows an expression as the document
+writes it, with `<` for `&lt;` in XML, and takes one typed the same way
+([the studio](studio.md)).
 
 ## The values
 
@@ -172,5 +187,6 @@ among them.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "Where an expression is written" gives each place in XML, the primary spelling, and in YAML, with what each spelling asks of a comma, `<` and `&`. |
 | 2026-12-12 | The player evaluates bindings at every frame; an expression has at most 1,000 parts ([the note](../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | First written, with the expressions the compiler reads, checks and writes into the plan. |

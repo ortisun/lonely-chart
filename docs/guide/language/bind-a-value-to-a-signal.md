@@ -22,7 +22,7 @@ flowchart LR
     set["set h to 0.05<br/>an action of a scene"] --> h["h<br/>an input signal"]
     h --> x["secant-end-x<br/>=960 + h * unit"]
     h --> y["secant-end-y<br/>=540 - (2 * h + h * h) * unit"]
-    x --> at["at of end-point<br/>[=secant-end-x - 10, =secant-end-y - 10]"]
+    x --> at["at of end-point<br/>=secant-end-x - 10, =secant-end-y - 10"]
     y --> at
 ```
 
@@ -34,55 +34,71 @@ player evaluates at every frame without reading LCL.
 
 ## Declare the signals
 
-1.  Under `model:`, list the signals. An input signal has an `initial` value and, for a
+The examples are in XML, the primary spelling of LCL; each step also gives its YAML, the
+second spelling, which means the same
+([Write a document in XML](write-a-document-in-xml.md)).
+
+1.  In `<model>`, list the `<signals>`. An input signal has an `initial` value and, for a
     slider, a `range`; a derived signal has a `value` that is an expression:
 
-    ```yaml
-    model:
-      signals:
-        - {id: h, initial: 1, range: [0.05, 1]}
-        - {id: unit, initial: 100}
-        - id: secant-end-x
-          value: =960 + h * unit
-        - id: secant-end-y
-          value: =540 - (2 * h + h * h) * unit
+    ```xml
+    <model>
+      <signals>
+        <signal id="h" initial="1" range="0.05, 1"/>
+        <signal id="unit" initial="100"/>
+        <signal id="secant-end-x" value="=960 + h * unit"/>
+        <signal id="secant-end-y" value="=540 - (2 * h + h * h) * unit"/>
+      </signals>
+    </model>
     ```
+
+    In YAML the same signals are `- {id: h, initial: 1, range: [0.05, 1]}` and
+    `- {id: secant-end-x, value: =960 + h * unit}` under `model: signals:`.
 
     A minus sign between names has a space on each side: `secant-end-x` is one name, and
-    `h - 1` is a subtraction.
+    `h - 1` is a subtraction. In XML a comparison writes `<` as `&lt;`, since an attribute
+    cannot hold `<`: `value="=if(h &lt; 0.5, 1, 0)"`.
 
 2.  Bind the values of a part to the signals. Each number of a point is a number or an
-    expression:
+    expression, and the numbers are separated by a comma:
 
-    ```yaml
-    appearances:
-      - {id: end-point, shape: ellipse, at: [=secant-end-x - 10, =secant-end-y - 10], size: [20, 20]}
+    ```xml
+    <appearance id="end-point" shape="ellipse" at="=secant-end-x - 10, =secant-end-y - 10" size="20, 20"/>
     ```
+
+    A comma inside the parentheses of a function belongs to the expression, so
+    `at="=max(h, 0.5) * 100, 490"` is a point of two numbers. In YAML the point is
+    `at: [=secant-end-x - 10, =secant-end-y - 10]`, and an expression that holds a comma is
+    quoted there: `at: ["=max(h, 0.5) * 100", 490]`.
 
 3.  Animate the input signal with `set` in a scene:
 
-    ```yaml
-    actions:
-      - set: {signal: h, to: 0.05, duration: 3s, easing: ease-in-out}
+    ```xml
+    <actions>
+      <set signal="h" to="0.05" duration="3s" easing="ease-in-out"/>
+    </actions>
     ```
+
+    In YAML: `- set: {signal: h, to: 0.05, duration: 3s, easing: ease-in-out}`.
 
 ## A worked example
 
-Fixture 10, `tests/fixtures/valid/10-expressions-and-signals/document.lcl`, is the secant
-line of x² at x = 1, written as above. Check it:
+Fixture 10, `tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml`, is the secant
+line of x² at x = 1, written as above; beside it, `document.lcl` is the same document in
+YAML. Check the XML:
 
 ```bash
-lonely-chart validate tests/fixtures/valid/10-expressions-and-signals
+lonely-chart validate tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml
 ```
 
 ```text
 Checked 1 file: no problems.
 ```
 
-Build its plan, from a copy named `secant.lcl`:
+Build its plan, from a copy named `secant.lcl.xml`:
 
 ```bash
-lonely-chart build secant.lcl
+lonely-chart build secant.lcl.xml
 ```
 
 ```text
@@ -107,19 +123,21 @@ of it, so `secant-end-x` is written:
 
 and the first number of the `at` of `end-point` is the binding
 `{"expression": "=secant-end-x - 10", "tree": {"op": "-", "args": [{"signal": "secant-end-x"}, {"number": 10}]}}`.
-The `to` of the `set` is the number `0.05`.
+The `to` of the `set` is the number `0.05`. The YAML of the fixture gives the same plan, byte
+for byte.
 
 ## Play it
 
 Write the offline file and open it:
 
 ```bash
-lonely-chart build --html secant.lcl
+lonely-chart build --html secant.lcl.xml
 ```
 
 ```text
 Wrote `secant.plan.json`.
 Wrote `secant.html`.
+Each offline file carries the text of its document, comments included, to edit it. Write one without it for an audience with `--play-only`.
 Checked 1 file: no problems. Built 1 plan.
 ```
 
@@ -136,32 +154,34 @@ picture at the same time.
 ## Correct a name the compiler does not know
 
 Fixture 111 writes `=secant-end-x-10` without the spaces of a minus sign, and misspells
-`unit`:
+`unit`. It is in YAML; write it in XML as `typo.lcl.xml` and check that:
 
 ```bash
-lonely-chart validate tests/fixtures/invalid/111-expression-reads-an-unknown-name
+lonely-chart convert --to xml --stdout tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl > typo.lcl.xml
+lonely-chart validate typo.lcl.xml
 ```
 
 ```text
 error[LCL-R070]: `secant-end-x-10` is not a signal of this document. A minus sign between names has spaces around it, so `secant-end-x-10` is one name. Write `secant-end-x - 10`.
-  --> tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl:19:47
+  --> typo.lcl.xml:20:57
    |
-19 |       - {id: end-point, shape: ellipse, at: [=secant-end-x-10, 530], size: [20, 20]}
-   |                                               ^^^^^^^^^^^^^^^
+20 |         <appearance id="end-point" shape="ellipse" at="=secant-end-x-10, 530" size="20, 20"/>
+   |                                                         ^^^^^^^^^^^^^^^
    = fix: replace it with `secant-end-x - 10`
 
 error[LCL-R070]: `units` is not a signal of this document. Did you mean `unit`?
-  --> tests/fixtures/invalid/111-expression-reads-an-unknown-name/document.lcl:21:44
+  --> typo.lcl.xml:22:54
    |
-21 |       - {id: label, shape: text, at: [=h * units, 100], size: [300, 60], text: h}
-   |                                            ^^^^^
+22 |         <appearance id="label" shape="text" at="=h * units, 100" size="300, 60" text="h"/>
+   |                                                      ^^^^^
    = fix: replace it with `unit`
 
 Checked 1 file: 2 errors, 0 warnings, 0 info.
 ```
 
 The command ends with the status 1. Write `secant-end-x - 10` and `unit`, as each fix says,
-and the document checks with no problems.
+and the document checks with no problems. A diagnostic points at the part of the expression
+it is about in either spelling, also after a reference such as `&lt;` in XML.
 
 ## When it goes wrong
 
@@ -170,7 +190,9 @@ and the document checks with no problems.
 | `LCL-S040` "`(` is not closed. Close it with `)`." | A parenthesis is left open. Close it |
 | `LCL-S040` "`origin.x` reads a property of a part, which an expression cannot do in this version" | An expression reads numbers and signals. Declare a signal for the value and read it |
 | `LCL-S040` "`<` compares a second time" | `1 < h < 2` chains two comparisons. Compare once, or choose with `if` |
-| `LCL-S015` "`=max(width` opens a parenthesis that it does not close" | In a list on one line a comma ends an element. Quote the expression: `"=max(width, 120)"` |
+| `LCL-P018` "A value cannot hold `<`. Write `&lt;`." | In XML, write a comparison's `<` as `&lt;`: `value="=if(h &lt; 0.5, 1, 0)"` |
+| `LCL-S006` "`at` takes a point `x, y`, and `=max(h, 10, 490` is not one" | In XML a parenthesis left open keeps the commas after it in the expression. Close it: `at="=max(h, 10), 490"` |
+| `LCL-S015` "`=max(width` opens a parenthesis that it does not close" | In YAML, in a list on one line a comma ends an element. Quote the expression: `"=max(width, 120)"` |
 | `LCL-R070` "… is not a signal of this document" | Put spaces around a minus sign, correct the name, or declare the signal |
 | `LCL-R071` "… is not a function of an expression" | Call a function of [the table](../../reference/expressions.md#the-functions) |
 | `LCL-V020` "`clamp` takes 3 values, and is given 2" | Give the values of the written form the message shows |
@@ -203,5 +225,6 @@ and the document checks with no problems.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The examples are in XML, the primary spelling, with their YAML; the worked example checks the twin of XML of fixture 10, and the correction converts fixture 111 to XML first; `LCL-P018` and `LCL-S006` for an expression in XML. |
 | 2026-12-12 | "Play it": the player evaluates the bindings, and the limit that said it did not is gone ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)). |
 | 2026-12-12 | First written, with the expressions the compiler checks and writes into the plan. |
