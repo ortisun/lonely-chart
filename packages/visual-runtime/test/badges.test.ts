@@ -7,8 +7,8 @@ import { BADGE_CONTRAST, PlanIndex, badgeEdge, badgeInk, contrast, frameAt } fro
 
 /** The colors of every badge of the set, read from its manifest. */
 function badgeColors(): string[] {
-  const manifest = readFileSync(new URL("../../../libraries/assets/badges/manifest.yaml", import.meta.url), "utf8");
-  return [...manifest.matchAll(/color: "(#[0-9A-F]{6})"/g)].map((match) => match[1] as string);
+  const manifest = readFileSync(new URL("../../../libraries/assets/badges/manifest.xml", import.meta.url), "utf8");
+  return [...manifest.matchAll(/ color="(#[0-9A-F]{6})"/g)].map((match) => match[1] as string);
 }
 
 describe("badges", () => {

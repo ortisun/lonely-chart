@@ -119,11 +119,14 @@ export function assetNotices(repository: string): Notice[] {
   return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "LICENSE")))
     .map((entry) => {
-      const manifest = readFileSync(join(root, entry.name, "manifest.yaml"), "utf8");
-      const version = /^version: (\S+)$/m.exec(manifest)?.[1] ?? "";
+      // The manifest is `manifest.xml`, or `manifest.yaml` as a set was written before decision
+      // record 45; `make assets` refuses a folder that holds both.
+      const xml = existsSync(join(root, entry.name, "manifest.xml"));
+      const manifest = readFileSync(join(root, entry.name, xml ? "manifest.xml" : "manifest.yaml"), "utf8");
+      const version = (xml ? /<manifest\b[^>]*\sversion="([^"]+)"/ : /^version: (\S+)$/m).exec(manifest)?.[1] ?? "";
       // The licenses of the set and of its entries whose text travels: CC0 asks for none, and
       // CC BY 4.0 for the attribution each asset records, as `make assets` checks.
-      const licenses = [...manifest.matchAll(/^(?: {4})?license: (\S+)$/gm)].map((match) => match[1]).filter((name) => name !== "CC0-1.0" && name !== "CC-BY-4.0");
+      const licenses = [...manifest.matchAll(xml ? /\slicense="([^"]+)"/g : /^(?: {4})?license: (\S+)$/gm)].map((match) => match[1]).filter((name) => name !== "CC0-1.0" && name !== "CC-BY-4.0");
       const license = [...new Set(licenses)].sort().join(" and ") || "see the text";
       return { name: `lonely-chart/${entry.name}`, version, license, text: readFileSync(join(root, entry.name, "LICENSE"), "utf8").trim() };
     })
