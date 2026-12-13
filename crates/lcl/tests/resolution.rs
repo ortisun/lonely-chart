@@ -1,5 +1,6 @@
 //! The resolution pass on its own: identifiers, references and the files of a package.
 
+use std::fmt::Write as _;
 use std::path::Path;
 
 use lcl::resolution::Folder;
@@ -333,5 +334,58 @@ fn a_bundle_that_is_not_a_set_the_compiler_knows_is_refused() {
                 .is_loaded()
         );
     }
+    lcl::assets::hide_compiled(false);
+}
+
+/// A bundle carries the manifest in XML since decision record 45, without the attributes only
+/// `make assets` reads; a bundle written before, whose manifest is YAML, is still read, and a
+/// manifest of XML that breaks the format is refused in words.
+#[test]
+fn a_bundle_carries_its_manifest_in_xml_and_one_of_yaml_is_still_read() {
+    let good: serde_json::Value =
+        serde_json::from_str(&lcl::assets::bundle("lonely-chart/shapes").expect("compiled in"))
+            .expect("JSON");
+    let manifest = good["manifest"].as_str().expect("the text of the manifest");
+    assert!(manifest.starts_with("<?xml"), "{manifest}");
+    assert!(manifest.contains(lcl::assets::manifest::NAMESPACE));
+    assert!(!manifest.contains("sha256=") && !manifest.contains("<!--"));
+    let set = lcl::assets::find("lonely-chart/shapes").expect("an official set");
+    let mut yaml =
+        String::from("set: lonely-chart/shapes\nversion: 0.1.0\nlicense: CC0-1.0\nassets:\n");
+    for asset in set.assets() {
+        let _ = writeln!(
+            yaml,
+            "  - id: {}\n    file: {}.svg\n    title: {}\n    tags: [{}]",
+            asset.id,
+            asset.id,
+            asset.title,
+            asset.tags.join(", ")
+        );
+    }
+    let expected: Vec<String> = set
+        .assets()
+        .iter()
+        .map(|asset| format!("{asset:?}"))
+        .collect();
+    let with = |manifest: &str| {
+        let mut bundle = good.clone();
+        bundle["manifest"] = manifest.into();
+        bundle.to_string()
+    };
+    lcl::assets::hide_compiled(true);
+    let broken = manifest.replacen("<asset ", "<asset colour=\"red\" ", 1);
+    let refused = lcl::assets::provide(&with(&broken)).expect_err("refused");
+    assert!(refused.contains("`colour`"), "{refused}");
+    assert!(!set.is_loaded());
+    assert_eq!(
+        lcl::assets::provide(&with(&yaml)),
+        Ok("lonely-chart/shapes")
+    );
+    let read: Vec<String> = set
+        .assets()
+        .iter()
+        .map(|asset| format!("{asset:?}"))
+        .collect();
+    assert_eq!(read, expected);
     lcl::assets::hide_compiled(false);
 }

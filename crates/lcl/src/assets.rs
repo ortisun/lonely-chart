@@ -1,7 +1,7 @@
 //! The asset sets, whose drawings a document places on a canvas (decision record 35).
 //!
-//! A set is a folder of `libraries/assets/` with a `manifest.yaml` and one SVG for each
-//! asset. The compiler knows every official set by its name and version. On the command line
+//! A set is a folder of `libraries/assets/` with a manifest, `manifest.xml` (read by
+//! [`manifest`], decision record 45), and one SVG for each asset. The compiler knows every official set by its name and version. On the command line
 //! their drawings are compiled in, so a document that imports one reads no file. The
 //! WebAssembly module carries none of them: the page that runs it gives it a set's drawings,
 //! a [bundle] that [`provide`] reads, when a document imports the set, so a page
@@ -37,6 +37,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::syntax::{Node, parse};
 
+pub mod manifest;
+
 /// The longest path data the compiler writes for one drawing, in bytes: a drawing of a set
 /// is at most 16 KiB of SVG, and a logo of `lonely-chart/logos` at most 64 KiB (`make
 /// assets`), whose flattened paths are at most 71 KB, so this bound is never reached by an
@@ -58,7 +60,8 @@ pub struct Set {
     pub name: &'static str,
     /// The version of the set, from its manifest.
     pub version: &'static str,
-    /// The text of its `manifest.yaml`, without the keys only `make assets` reads; empty in
+    /// The text of its manifest, `manifest.xml` or a `manifest.yaml` written before decision
+    /// record 45, without the comments and the attributes only `make assets` reads; empty in
     /// the WebAssembly module, which is given the set by [`provide`].
     pub manifest: &'static str,
     /// Its SVG files, each with its name in the folder; none in the WebAssembly module.
@@ -218,95 +221,56 @@ impl Set {
     }
 }
 
-/// The assets of a set from its manifest and a way to find a file by its name.
+/// The assets of a set from its manifest, in XML or in YAML, and a way to find a file by its
+/// name.
 fn read_set(
     manifest: &str,
     file_of: impl Fn(&str) -> Option<String>,
 ) -> Result<Vec<Asset>, String> {
-    let tree = parse(manifest);
-    let license = field(&tree.root, "license").ok_or("the manifest has no license")?;
-    let badges = field(&tree.root, "kind").as_deref() == Some("badges");
-    let mut assets = Vec::new();
-    for entry in tree
-        .root
-        .get("assets")
-        .and_then(Node::items)
-        .unwrap_or_default()
-    {
-        let id = field(entry, "id").ok_or("an entry has no id")?;
-        if badges {
-            assets.push(read_badge(entry, id, &license)?);
+    let read = manifest::read(manifest)?;
+    let mut assets = Vec::with_capacity(read.entries.len());
+    for entry in read.entries {
+        let id = entry.id;
+        if read.kind == manifest::Kind::Badges {
+            let name = entry.title;
+            if let Some(color) = &entry.color
+                && !manifest::Form::Color.accepts(color)
+            {
+                return Err(format!(
+                    "the badge `{id}` has the color `{color}`, not `#` and six digits"
+                ));
+            }
+            assets.push(Asset {
+                title: name.clone(),
+                tags: entry.tags,
+                license: read.license.clone(),
+                attribution: None,
+                mark: None,
+                drawing: badge_frame(&name),
+                badge: Some(Badge {
+                    name,
+                    color: entry.color,
+                }),
+                id,
+            });
             continue;
         }
-        let file = field(entry, "file").ok_or_else(|| format!("`{id}` has no file"))?;
+        let file = entry.file.ok_or_else(|| format!("`{id}` has no file"))?;
         let text =
             file_of(&file).ok_or_else(|| format!("`{id}`: the file `{file}` is not in the set"))?;
         let drawing = drawing(&text).map_err(|reason| format!("`{id}`: {reason}"))?;
-        let mark = if field(entry, "trademark").as_deref() == Some("true") {
-            Some(Mark {
-                owner: field(entry, "owner"),
-                color: field(entry, "color")
-                    .ok_or_else(|| format!("the mark `{id}` has no color"))?,
-                guidelines: field(entry, "guidelines"),
-            })
-        } else {
-            None
-        };
         assets.push(Asset {
-            title: field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?,
-            tags: entry
-                .get("tags")
-                .and_then(Node::items)
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|tag| Some(tag.scalar()?.value.clone()))
-                .collect(),
-            license: field(entry, "license").unwrap_or_else(|| license.clone()),
-            attribution: field(entry, "attribution"),
-            mark,
+            title: entry.title,
+            tags: entry.tags,
+            license: entry.license.unwrap_or_else(|| read.license.clone()),
+            attribution: entry.attribution,
+            mark: entry.mark,
             badge: None,
             drawing,
             id,
         });
     }
     Ok(assets)
-}
-
-/// The badge of one entry of a set of `kind: badges`: its name is its title.
-fn read_badge(entry: &Node, id: String, license: &str) -> Result<Asset, String> {
-    let name = field(entry, "title").ok_or_else(|| format!("`{id}` has no title"))?;
-    let color = field(entry, "color");
-    if let Some(color) = &color
-        && !(color.len() == 7
-            && color.starts_with('#')
-            && color[1..]
-                .bytes()
-                .all(|byte| byte.is_ascii_digit() || (b'A'..=b'F').contains(&byte)))
-    {
-        return Err(format!(
-            "the badge `{id}` has the color `{color}`, not `#` and six digits"
-        ));
-    }
-    Ok(Asset {
-        title: name.clone(),
-        tags: entry
-            .get("tags")
-            .and_then(Node::items)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|tag| Some(tag.scalar()?.value.clone()))
-            .collect(),
-        license: license.to_owned(),
-        attribution: None,
-        mark: None,
-        drawing: badge_frame(&name),
-        badge: Some(Badge { name, color }),
-        id,
-    })
-}
-
-fn field(node: &Node, key: &str) -> Option<String> {
-    Some(node.get(key)?.scalar()?.value.clone())
 }
 
 /// The assets of the official set at `index`, from the files compiled in, read the first time

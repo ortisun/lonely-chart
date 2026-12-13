@@ -17,7 +17,8 @@ jobs:
       - run: rustup toolchain install  # the version and the targets of rust-toolchain.toml
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # xmllint of libxml2 (MIT license) checks every document of XML against the XSD of LCL
-      # (decision record 39); the tests of crates/lcl/tests/xml.rs fail rather than skip.
+      # (decision record 39), and every asset manifest against its own (decision record 45);
+      # the tests of crates/lcl/tests/xml.rs and of lcl::assets::manifest fail rather than skip.
       - name: Install xmllint
         run: |
           sudo apt-get update -q
