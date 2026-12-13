@@ -3,7 +3,8 @@
 // documents of the folder, the most recently changed first. A template's card shows the end
 // of one of its scenes, drawn by the studio's own renderer, so the picture follows the theme
 // and is always the template's. Creating writes the template with the title its author typed,
-// at a name no file has, then opens it in the studio.
+// at a name no file has, then opens it in the studio. A bundle opened here comes in as a new
+// folder, and a report says what came in and what did not (design 2, contract 1).
 import type { Plan } from "@lonely-chart/contracts";
 import { Button, Field, ModalDialog } from "@lonely-chart/design-system";
 import type { CompilerSession } from "@lonely-chart/editor";
@@ -12,7 +13,7 @@ import { PlanIndex, frameAt, pathTo } from "@lonely-chart/visual-runtime";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { playAddress } from "./address.ts";
-import { type DocumentList, changedWords, createDocument, readList, studioAddressOf } from "./home.ts";
+import { type DocumentList, type Imported, changedWords, createDocument, importBundle, readList, studioAddressOf } from "./home.ts";
 import { pictured } from "./picture.ts";
 import { TEMPLATES, type Template, freeFileName, madeFrom, titleProblem } from "./templates.ts";
 
@@ -34,6 +35,9 @@ export interface Starting {
   readonly busy: boolean;
   readonly failure: string | null;
 }
+
+/** The state of an import: the bundle on its way, or the report of what came of it. */
+export type ImportState = { readonly kind: "busy"; readonly file: string } | ({ readonly file: string } & Imported);
 
 /** The picture of a template: the end of one of its scenes. */
 function Picture({ plan, scene, tokens, label }: { readonly plan: Plan | null; readonly scene: string; readonly tokens: unknown; readonly label: string }) {
@@ -76,10 +80,17 @@ export interface HomePageProps {
   readonly onCancel: () => void;
   readonly onCreate: () => void;
   readonly onRetry: () => void;
+  /** The import under way or its report, when a bundle was opened. */
+  readonly importing?: ImportState | null;
+  /** Import the bundle chosen; without it the page offers no import. */
+  readonly onImport?: ((file: File) => void) | undefined;
+  readonly onImportClose?: (() => void) | undefined;
+  /** Open the document of a bundle that came in, in the studio. */
+  readonly onImportOpen?: ((path: string) => void) | undefined;
 }
 
 /** The home page in one of its states. */
-export function HomePage({ list, plans, tokens, root, now, starting, onStart, onTitle, onCancel, onCreate, onRetry }: HomePageProps) {
+export function HomePage({ list, plans, tokens, root, now, starting, onStart, onTitle, onCancel, onCreate, onRetry, importing = null, onImport, onImportClose, onImportOpen }: HomePageProps) {
   const folder = list.kind === "list" ? list.folder : null;
   const creates = list.kind !== "list" || list.creates;
   const taken = list.kind === "list" ? list.documents.map((document) => document.path) : [];
@@ -115,6 +126,7 @@ export function HomePage({ list, plans, tokens, root, now, starting, onStart, on
                   </li>
                 ))}
               </ul>
+              {onImport ? <OpenBundle importing={importing} onImport={onImport} /> : null}
             </>
           ) : (
             <p className="studio-home-lead" role="note">
@@ -139,7 +151,129 @@ export function HomePage({ list, plans, tokens, root, now, starting, onStart, on
       >
         <StartForm starting={starting} folder={folder} taken={taken} onTitle={onTitle} onCreate={onCreate} />
       </ModalDialog>
+      <ModalDialog
+        isOpen={importing !== null && importing.kind !== "busy"}
+        onOpenChange={(open) => {
+          if (!open) onImportClose?.();
+        }}
+        title={importTitle(importing)}
+        actions={<ReportActions importing={importing} onClose={() => onImportClose?.()} onOpen={(path) => onImportOpen?.(path)} />}
+      >
+        <ImportReport importing={importing} />
+      </ModalDialog>
     </div>
+  );
+}
+
+/** The button that opens a bundle, with the file picker it opens and what it says meanwhile. */
+function OpenBundle({ importing, onImport }: { readonly importing: ImportState | null; readonly onImport: (file: File) => void }) {
+  const picker = useRef<HTMLInputElement | null>(null);
+  return (
+    <div className="studio-home-import">
+      <p className="studio-home-lead">Or open a bundle, a .lcpkg file someone sent you: it comes in as a new folder, and nothing of yours is changed.</p>
+      <Button onPress={() => picker.current?.click()} isDisabled={importing?.kind === "busy"}>
+        Open a bundle…
+      </Button>
+      <input
+        ref={picker}
+        type="file"
+        accept=".lcpkg"
+        className="studio-visually-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) onImport(file);
+        }}
+      />
+      {importing?.kind === "busy" ? (
+        <p className="studio-home-note" role="status">
+          Importing {importing.file}…
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The title of the report of an import. */
+export function importTitle(importing: ImportState | null): string {
+  if (!importing || importing.kind === "busy") return "";
+  if (importing.kind === "imported") return `Imported ${importing.title ?? importing.file}`;
+  return `Nothing was imported from ${importing.file}`;
+}
+
+/** The report of an import: what came in, what did not, and what the document needs now. */
+export function ImportReport({ importing }: { readonly importing: ImportState | null }) {
+  if (!importing || importing.kind === "busy") return null;
+  if (importing.kind === "failed") {
+    return (
+      <p className="studio-home-failure" role="alert">
+        {importing.message}
+      </p>
+    );
+  }
+  if (importing.kind === "refused") {
+    return (
+      <div className="studio-import-report">
+        <p>The bundle was checked whole before anything was written, and refused, so the folder is as it was:</p>
+        <ul className="studio-import-problems">
+          {importing.refusals.map((problem, at) => (
+            <li key={at}>
+              {problem.code ? <code>{problem.code}</code> : null} {problem.entry ? <code>{problem.entry}</code> : null} {problem.message}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  const count = importing.files.length;
+  return (
+    <div className="studio-import-report">
+      <h3 className="studio-import-heading">What came in</h3>
+      <p>
+        {count} {count === 1 ? "file" : "files"}, into the new folder <code>{importing.folder}</code>:
+      </p>
+      <ul className="studio-import-files">
+        {importing.files.map((file) => (
+          <li key={file}>
+            <code>{file}</code>
+          </li>
+        ))}
+      </ul>
+      <h3 className="studio-import-heading">What did not</h3>
+      {importing.warnings.length === 0 ? (
+        <p>Nothing was left out: every file the bundle lists came in, checked against its SHA-256.</p>
+      ) : (
+        <ul className="studio-import-problems">
+          {importing.warnings.map((problem, at) => (
+            <li key={at}>
+              {problem.code ? <code>{problem.code}</code> : null} {problem.message}
+            </li>
+          ))}
+        </ul>
+      )}
+      {importing.errors > 0 ? (
+        <p role="note">
+          The story has {importing.errors} {importing.errors === 1 ? "error" : "errors"} as this version of lonely-chart reads it. Open it to see {importing.errors === 1 ? "it" : "them"} in the code.
+        </p>
+      ) : null}
+      <p className="studio-muted">Written by {importing.writtenBy}.</p>
+    </div>
+  );
+}
+
+/** The buttons of the report: Close, and Open in the studio when a story came in. */
+export function ReportActions({ importing, onClose, onOpen }: { readonly importing: ImportState | null; readonly onClose: () => void; readonly onOpen: (path: string) => void }) {
+  return (
+    <>
+      <Button onPress={onClose}>Close</Button>
+      {importing?.kind === "imported" ? (
+        <Button variant="primary" onPress={() => onOpen(importing.path)}>
+          Open in the studio
+        </Button>
+      ) : null}
+    </>
   );
 }
 
@@ -267,6 +401,7 @@ export function Home({ root, fetcher, session, tokens, navigate = (address) => w
   const [plans, setPlans] = useState<Record<string, Plan | null>>({});
   const [now, setNow] = useState(clock);
   const [starting, setStarting] = useState<Starting | null>(null);
+  const [importing, setImporting] = useState<ImportState | null>(null);
   const compiler = useRef<CompilerSession | null>(null);
   // One request of the compiler at a time: the pictures and a creation share its session.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -348,6 +483,16 @@ export function Home({ root, fetcher, session, tokens, navigate = (address) => w
       onCancel={() => setStarting(null)}
       onCreate={onCreate}
       onRetry={reload}
+      importing={importing}
+      onImport={(file) => {
+        setImporting({ kind: "busy", file: file.name });
+        void importBundle(fetcher, root, file).then((imported) => {
+          setImporting({ ...imported, file: file.name });
+          if (imported.kind === "imported") reload();
+        });
+      }}
+      onImportClose={() => setImporting(null)}
+      onImportOpen={(path) => navigate(studioAddressOf(root, path))}
     />
   );
 }

@@ -83,11 +83,11 @@ draw them in, each path in its own, and pointing at one names its owner:
 and Google Cloud Functions among the logos of `brands`
 ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).
 
-![The asset drawer with the word functions in its search: lonely-chart/aws 0.1.0 with AWS Step Functions in pink and Amazon CloudFront Functions in purple, lonely-chart/azure 0.1.0 with two icons of Azure in blue, green and purple, two badges, and lonely-chart/brands 0.1.0 with AWS Step Functions and Google Cloud Functions in their colors; the code of fixture 110 on the left.](../../assets/libraries/cloud-drawer-search.jpg)
+![The asset drawer with the word functions in its search: lonely-chart/aws 0.1.0 with AWS Step Functions in pink and Amazon CloudFront Functions in purple, lonely-chart/azure 0.1.0 with two icons of Azure in blue, green and purple, two badges, and lonely-chart/brands 0.1.0 with AWS Step Functions and Google Cloud Functions in their colors; the code of fixture 116 on the left.](../../assets/libraries/cloud-drawer-search.jpg)
 
 The drawer's first opening fetches every set the document does not import yet, and shows
 them when all have arrived: about 865 ms for a document that imports none, most of it the
-logos of `logos` and `brands`, and about 455 ms for fixture 110, which imports the four sets
+logos of `logos` and `brands`, and about 455 ms for fixture 116, which imports the four sets
 in color, on the computer of [the note](../../verification/2026-12-13-the-icons-of-the-clouds.md).
 The next openings take about 20 ms.
 A set of more than 200 drawings shows only its first 60 until you type, and then the line

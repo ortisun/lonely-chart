@@ -75,6 +75,26 @@ Leaving a field writes it too. **Escape** in a field puts back its value. An emp
 removes its key, and the field then says, in a lighter color, what the box uses instead:
 "Transport, the name" for its words, "From the theme" for its colors.
 
+## Rename a thing or a scene
+
+An identifier is the name the code uses for a thing, a relation, a scene or a story. Change
+it in the inspector, and the compiler renames it everywhere the document names it, in one
+step of the history.
+
+1.  **Select the box, open "Advanced", and find "Box, in every view".** Its **Identifier**
+    is the name of the thing, such as `box` for a box made by **Add a box**.
+2.  **Type `kettle` and press Enter.** The entity, its box in every view and every action
+    that names it now say `kettle`; the status line says "Changed identifier of Box to
+    kettle.", and the box stays selected.
+3.  **Press Escape on the canvas, so the inspector shows the scene, and change its
+    Identifier**, such as `scene-2` to `brew`. The scene stays on screen, and the storyboard
+    shows it under its new name.
+
+"In this view" under **Advanced** has an **Identifier** too: the name of the box in this
+view alone. It is empty until written, since a box is named after the thing it shows;
+typing one gives the box a name of its own, and the box stays selected under it. Change the
+thing's identifier to rename the thing.
+
 ## Use the two shortcuts
 
 *   **Use the name everywhere.** 4 Transport writes its own text, "4 Transport", where the
@@ -134,6 +154,7 @@ a field is the value you can type back:
 | Fill, Stroke | `#1f6feb` or `accent` | `"#1f6feb"`, in quotes, or `accent` |
 | Duration | `1.5s` | `1.5s` |
 | A place written as an expression | `=width + 20, 490` | `[=width + 20, 490]` |
+| The value of a signal, an expression with a comparison and commas | `=if(h < 5, 100, 0)`, which the file writes `value="=if(h &lt; 5, 100, 0)"` | `"=if(h < 5, 100, 0)"`, in quotes for its commas |
 | Text | The words, escaped by the compiler: `A &amp; B` in the file | The words, quoted when they need it |
 
 The help under a field follows the spelling too: a color says "or a hexadecimal color,
@@ -147,6 +168,7 @@ such as #1f6feb." in XML and "or a color in quotes, such as "#1f6feb"." in YAML.
 | "`duration` takes a duration such as `400ms`, and `slow` is not one." under Duration | A duration needs a number and its unit. Type `400ms` or `1.5s`, or press Escape |
 | "`at` takes a point `x, y`, and `1, 2, 3` is not one." under a field of a place written as an expression | A place is two values. The compiler writes the hint in your document's spelling; in YAML it says "a point `[x, y]`" |
 | "Identifier is required here, so it cannot be emptied." | The key is required. Type another value |
+| "Nothing in this document is named ..." after a rename | Another part was written with the old name in the code while you typed; undo the rename, or correct the name in the code |
 | A message of the compiler under the field, such as "Nothing in this document is named `wir`. Did you mean `wire`?" for a scene's **View** | The value would add an error to the document, so nothing changed. Correct the value, or press Escape |
 | A key says "Written in the code" and has no field | It holds parts of the document, such as the `appearances` of a view or the `actions` of a scene. **Show in the code** selects its text there |
 | "3 things are selected. Select one to see its properties." | The inspector shows one thing. Click one box, without Shift |
@@ -191,7 +213,9 @@ milliseconds later, and the file held `to="600, 270" duration="1.5s"` and
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | An expression with a comparison and commas, typed in a document of XML, is taken as typed; it was refused as leaving the document unreadable. |
 | 2026-12-13 | Every value in the document's own spelling, XML in the examples; "Change an action of the scene" and "Values in XML and in YAML" ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
+| 2026-12-12 | Rename a thing or a scene: the selection and the scene on screen follow the new name. |
 | 2026-12-12 | "In this scene" offers actions for the box selected. |
 | 2026-12-12 | With nothing selected, "In this scene" follows the scene's fields. |
 | 2026-12-12 | First written, with the inspector ([the note](../../verification/2026-12-12-the-inspector.md)). |

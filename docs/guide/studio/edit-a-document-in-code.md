@@ -169,6 +169,81 @@ pixels wide. **Enter** folds the code; the **Code** button is then not pressed, 
 it shows the code again at 496 pixels. **F6** and **Shift F6** move the focus between the
 top bar, the code and the canvas, skipping the code while it is folded.
 
+## Write what the canvas makes
+
+The canvas writes ordinary code, in the canonical form, so a story can be started on the
+canvas and finished in code, or the other way. How tea is made, made on the canvas from the
+blank template with **Add a box**, **Add a scene**, A and the inspector, is this file, but
+for the template's comment:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 https://raw.githubusercontent.com/ortisun/lonely-chart/main/packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="how-tea-is-made" title="How tea is made" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="kettle" title="Kettle"/>
+      <entity id="teapot" title="Teapot"/>
+      <entity id="cup" title="Cup"/>
+    </entities>
+    <relations>
+      <relation id="kettle-to-teapot" from="kettle" to="teapot"/>
+      <relation id="teapot-to-cup" from="teapot" to="cup"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="canvas" size="1920, 1080">
+      <appearances>
+        <appearance entity="kettle" shape="rectangle" at="200, 440" size="320, 200"/>
+        <appearance entity="teapot" shape="rectangle" at="800, 440" size="320, 200"/>
+        <appearance relation="kettle-to-teapot" connector="straight"/>
+        <appearance entity="cup" shape="rectangle" at="1400, 440" size="320, 200"/>
+        <appearance relation="teapot-to-cup" connector="straight"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" title="How tea is made">
+      <scenes>
+        <scene id="boil" title="Boil the water" view="canvas">
+          <actions>
+            <reveal target="kettle"/>
+          </actions>
+        </scene>
+        <scene id="brew" title="Brew the tea" view="canvas">
+          <actions>
+            <reveal target="teapot"/>
+            <reveal target="kettle-to-teapot"/>
+          </actions>
+        </scene>
+        <scene id="pour" title="Pour a cup" view="canvas">
+          <actions>
+            <reveal target="cup"/>
+            <reveal target="teapot-to-cup"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+The canvas writes XML, the spelling of the blank template; a document of YAML gets the same
+story in YAML. The same file written by hand compiles to the same plan, byte for byte:
+`apps/studio/test/same-story.test.tsx` makes the story on the canvas and compares the two
+plans at every run, and on 2026-12-12, in YAML, `lonely-chart build` gave both 5,012 bytes
+with the same SHA-256 ([the note](../../verification/2026-12-12-the-same-story-twice.md)).
+A box keeps the words of its thing when its **Text** is empty, so the code above writes no
+`text`.
+
+![The studio over How tea is made after the story was made on the canvas: Kettle, Teapot and Cup on one line with a connector between each, the code at the left with the three entities, the two relations and the appearances, the storyboard with Boil the water, Brew the tea and Pour a cup, and the first steps 3 of 3 done](../../assets/studio/the-same-story-twice-light.jpg)
+
 ## When it goes wrong
 
 | What you see | Why, and what to do |
@@ -219,7 +294,9 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Write what the canvas makes: How tea is made in XML, the spelling the canvas writes from the blank template. |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
+| 2026-12-12 | Write what the canvas makes: How tea is made, the same plan from the canvas and from code ([the note](../../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-12 | The canvas selects several things and moves them, on its own page ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)). |
 | 2026-12-12 | The code and the canvas show one selection ([the note](../../verification/2026-12-12-the-selection-in-the-studio.md)). |
 | 2026-12-12 | First written, with the code editor of the studio ([the note](../../verification/2026-12-12-the-code-editor-of-the-studio.md)). |

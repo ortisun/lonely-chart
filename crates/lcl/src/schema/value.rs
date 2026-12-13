@@ -12,6 +12,7 @@
 //! typed, in its canonical form.
 
 use crate::convert::yaml::inline;
+use crate::format::scalar_text;
 use crate::schema::definition::Type;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, Scalar, ScalarStyle, Syntax};
@@ -39,7 +40,9 @@ pub(crate) fn written(node: &Node, name: &str, ty: &Type, syntax: Syntax, source
 /// What a value typed in the spelling `syntax` for the field `name` is as LCL in YAML, the
 /// form the editor of transactions writes: in YAML the text itself; in XML the text split as
 /// the field's attribute splits it, so `560, 270` is `[560, 270]`, `application message` is
-/// `[application, message]` and `#1f6feb` is `"#1f6feb"`.
+/// `[application, message]` and `#1f6feb` is `"#1f6feb"`. A value of one text is written as
+/// it reads inside `{ }`, where the YAML of the document may hold it, so an expression such
+/// as `=if(h < 5, 1, 0)` is quoted for its commas.
 ///
 /// # Errors
 ///
@@ -58,7 +61,10 @@ pub(crate) fn source(text: &str, name: &str, ty: &Type, syntax: Syntax) -> Resul
             ));
         }
     };
-    Ok(inline(&node))
+    Ok(match &node.kind {
+        NodeKind::Scalar(scalar) => scalar_text(&scalar.value, true),
+        _ => inline(&node),
+    })
 }
 
 /// A text of an attribute split as its field splits it, as the reader of XML reads it.
@@ -172,6 +178,14 @@ mod tests {
         ("easing", Type::Choice(EASINGS), "ease-in", "ease-in"),
         ("loop", Type::Boolean, "true", "true"),
         ("value", Type::Expression, "=h * 100", "=h * 100"),
+        (
+            "value",
+            Type::Expression,
+            "\"=if(h < 0.5, 1, 0)\"",
+            "=if(h < 0.5, 1, 0)",
+        ),
+        ("to", Type::NumberOrExpression, "=h / 4", "=h / 4"),
+        ("to", Type::NumberOrExpression, "0.05", "0.05"),
         ("title", Type::Text, "\"A: B\"", "A: B"),
     ];
 

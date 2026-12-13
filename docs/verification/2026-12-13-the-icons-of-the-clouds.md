@@ -30,15 +30,15 @@ date: 2026-12-13
 *   A test of the compiler that read every drawing of the four sets with `colored_drawing` and
     summed the length of its paths.
 *   `lonely-chart`, built for release on the branch `feature/cloud-icons`; `validate` five
-    times on fixture 110, which imports the four sets; `build --html` on it.
+    times on fixture 116, which imports the four sets; `build --html` on it.
 *   A script in Node 26.13.1 that made a new compiler from the module nine times for each set,
     gave it the set's bundle, and took the median time of `provideSet`, with the size of the
     bundle through `gzip -9`.
 *   The studio of `serve` in headless Chrome 158 at 1,440 by 900 pixels, three times on
-    fixture 110 and three times on fixture 60: the time from a press of Assets to the 456
+    fixture 116 and three times on fixture 60: the time from a press of Assets to the 456
     tiles drawn, then again after closing the drawer.
 *   `pnpm showroom`, then the file in headless Chrome, scrolled to the set `aws`, with the times of its navigation.
-*   The player of `serve` on fixture 110 in the light and the dark theme, at the end of its
+*   The player of `serve` on fixture 116 in the light and the dark theme, at the end of its
     second scene, and the drawer searching `functions`.
 *   All on an Apple M3 Max with macOS 25.6.
 
@@ -54,9 +54,9 @@ date: 2026-12-13
 | Bundles | AWS 2,171,729 bytes, 690,024 in gzip; Azure 1,321,533 and 376,998; Google Cloud 303,612 and 80,365; `brands` 8,882,696 and 3,089,221 |
 | `provideSet` in the module, median of nine | AWS 76.2 ms; Azure 59.9 ms; Google Cloud 12.6 ms; `brands` 276.3 ms; `logos`, for comparison, 220.2 ms |
 | The command line's binary | 30,022,752 bytes, from 17,603,344 with the logos |
-| `validate` on fixture 110 | 0.29 s each of five times |
-| The editable offline file of fixture 110 | 14,565,129 bytes |
-| The drawer's first opening, fixture 110, whose four sets are already read | 450 to 463 ms |
+| `validate` on fixture 116 | 0.29 s each of five times |
+| The editable offline file of fixture 116 | 14,565,129 bytes |
+| The drawer's first opening, fixture 116, whose four sets are already read | 450 to 463 ms |
 | The drawer's first opening, fixture 60, which imports only the shapes | 860 to 870 ms, from about 400 ms with the logos alone |
 | The drawer's next opening | 19 ms |
 | The offline showroom, `pnpm showroom` | 33.8 MiB; in headless Chrome its `load` event came after 116.8 s with every logo decoded at once, and after 2.2 s with the logos loaded as they come into view, the page ready (`DOMContentLoaded`) after 1.3 s |

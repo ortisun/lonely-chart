@@ -238,8 +238,9 @@ seven-layers, two-hosts, down-the-sender, what-tcp-ip-implements, across-the-cab
     reaches stands at the end of the row.
 *   **A card is moved with the keyboard only.** A drag of a card with the pointer is not
     built.
-*   **The storyboard adds, removes and renames no scene.** Write a new scene in the code; its
-    title changes in the inspector.
+*   **The storyboard adds a scene, but removes and renames none.** **Add a scene** puts one
+    after the scene on screen; remove a scene in the code, and change its title or its
+    identifier in the inspector, where the canvas stays on it.
 *   **An action is added, not removed or changed, from "In this scene".** Change or remove
     an action in the code, where choosing it selects its text. A choice is added with fixed
     words, Continue and Another way, which you then change in the code.
@@ -276,6 +277,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-12 | The limit of the storyboard says it adds a scene, and that a scene renamed in the inspector stays on screen. |
 | 2026-12-12 | **Add a scene** puts a scene after the one on screen ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../../verification/2026-12-12-adding-a-choice.md)). |
 | 2026-12-12 | "Follow the lanes of a choice" ([the note](../../verification/2026-12-12-the-lanes-of-a-choice.md)). |

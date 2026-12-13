@@ -5,10 +5,10 @@
 // comes near the screen, one tile per task, and MathJax is loaded only when a tile that
 // typesets TeX does. The
 // dialog of a timeline uses the styles of the page of timelines.
-import type { Plan } from "@lonely-chart/contracts";
+import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
-import { DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
+import { BOUND, DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
 import { pictured } from "@lonely-chart/studio/picture";
@@ -185,7 +185,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(BOUND.length, "view")} bound to signals, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -235,6 +235,13 @@ function build(): void {
     "Stories whose every entity and relation cites what it rests on in a repository: the fixture of the language with each kind of record, and the story lonely-chart discover wrote from the sample payment platform. Open one and select an entity: the panel lists its evidence, the class of each claim in words, the place, and a link to the line on GitHub. A record is shown as text, and a link is made only for a host the player knows.",
     grid(REPOSITORIES.map((story, at) => storyTile(story, "repository", (REPOSITORY_DOCUMENTS[at] ?? "").split("/").slice(0, -2).join("/")))),
   );
+  const bindings = section(
+    "bindings",
+    "Signals and bindings",
+    "A canvas whose places are expressions of signals: the end of the secant line of x² at x = 1 is bound to two derived signals of h, and a set animates h from 1 to 0.05, so the line turns toward the tangent while the scene plays. The tile shows the moment the set starts. The player works out every binding at the time of each frame, from the tree the compiler wrote into the plan. Compiled from a fixture of the language when this page was built.",
+    // The moment the first set starts: at the end of the scene the secant has shrunk to a point.
+    grid(BOUND.map((story) => storyTile(story, "binding", "tests/fixtures/valid", (scene) => scene.steps.find((step) => step.action === "set")?.startMs ?? scene.durationMs))),
+  );
   const edits = section(
     "edits",
     "Edits",
@@ -279,7 +286,7 @@ function build(): void {
   );
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, edits, timelines, capabilities, components, studio, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, bindings, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -375,10 +382,13 @@ function grid(tiles: HTMLElement[]): HTMLElement {
   return element("ul", { class: "sr-grid" }, ...tiles.map((tile) => element("li", {}, tile)));
 }
 
-/** A tile of a story: the end of its first scene, and Open. A golden presentation by default. */
-function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "examples/golden"): HTMLElement {
+/**
+ * A tile of a story: its first scene at the time `still` gives, its end by default, and Open.
+ * A golden presentation by default.
+ */
+function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "examples/golden", still: (scene: Scene) => number = (scene) => scene.durationMs): HTMLElement {
   const plan = story.plan as Plan;
-  const svg = canvas(`${story.title}: the end of the first scene`);
+  const svg = canvas(`${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`);
   const stage = element("div", { class: "sr-canvas" });
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(themeName));
@@ -388,7 +398,7 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
   const redraw = (): void => {
     if (!first || !scene) return;
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
-    renderer.render(frameAt(index, { story: first.id, path: [scene.id], timeMs: scene.durationMs }));
+    renderer.render(frameAt(index, { story: first.id, path: [scene.id], timeMs: still(scene) }));
   };
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);

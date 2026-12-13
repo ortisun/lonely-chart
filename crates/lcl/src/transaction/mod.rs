@@ -390,8 +390,9 @@ fn resolve_written(tree: &SyntaxTree, operation: &Operation) -> Result<Option<Op
             let source = match crate::schema::field_at(tree, path) {
                 Some((name, ty)) => crate::schema::value::source(text, name, &ty, tree.syntax)?,
                 // A key the schema does not know holds one value, as the reader of XML reads
-                // an attribute it does not know; the editor says what the path names.
-                None if tree.syntax == Syntax::Xml => scalar_text(text, false),
+                // an attribute it does not know; the editor says what the path names. It is
+                // written as it reads inside `{ }`, where the YAML of the document may hold it.
+                None if tree.syntax == Syntax::Xml => scalar_text(text, true),
                 None => text.clone(),
             };
             Ok(Some(Operation::Set {

@@ -44,8 +44,10 @@ function nextBox(plan: Plan): { readonly name: string; readonly title: string } 
 
 /**
  * Add a box to the view on screen: an entity `box`, or `box-2` when the name is taken, with the
- * title Box, and its appearance, a rectangle of {@link BOX_SIZE} that writes the title, at the
- * free place nearest the middle of the view, revealed at the end of the scene on screen.
+ * title Box, and its appearance, a rectangle of {@link BOX_SIZE} at the free place nearest the
+ * middle of the view, revealed at the end of the scene on screen. The box writes no `text`, so
+ * it says the title of its thing, and words written on it on the canvas name the thing in
+ * every view (decision 18), as the player and the list of A then say.
  *
  * @example
  * boxAddition(blank, { view: "canvas", scene: { story: "main", scene: "first-scene" }, entitiesWritten: true });
@@ -67,7 +69,7 @@ export function boxAddition(plan: Plan, target: BoxTarget): Addition | { readonl
   const entity = `{id: ${name}, title: ${title}}`;
   const operations: Operation[] = [
     target.entitiesWritten ? { op: "add", path: "model/entities", value: { source: entity } } : { op: "set", path: "model/entities", value: { source: `[${entity}]` } },
-    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{entity: ${name}, shape: rectangle, at: [${at[0]}, ${at[1]}], size: [${BOX_SIZE[0]}, ${BOX_SIZE[1]}], text: ${title}}` } },
+    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{entity: ${name}, shape: rectangle, at: [${at[0]}, ${at[1]}], size: [${BOX_SIZE[0]}, ${BOX_SIZE[1]}]}` } },
   ];
   if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
   return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added ${title} at ${at[0]}, ${at[1]}. Press Enter to write its words, or A to connect it.` };

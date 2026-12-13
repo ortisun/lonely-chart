@@ -224,4 +224,16 @@ step 3.
 
 ## 7. What the build changed
 
-Nothing is built yet.
+*   **Build step 2** is built in the compiler on 2026-12-12: expressions are read, checked
+    and written into the plan as trees, with the signals of the model
+    ([the expressions](../../reference/expressions.md)). The plan carries a binding as
+    `{"expression", "tree"}`, so the runtime evaluates a tree and never reads LCL, as
+    decision 1 asks. The same day the runtime evaluates the trees at every frame, as decision
+    3 asks, and the measure of 200 bindings a frame is run
+    ([the note](../../verification/2026-12-12-two-hundred-bindings-a-frame.md)). Decided by an agent under the owner's
+    instruction, each a two-way door: the runtime writes a tree once as a flat program for a
+    stack, five times faster than walking the tree at the cost limit; a value that is not
+    finite leaves its part out of the frame; and question 2 is answered for now by what the
+    studio already does, a part whose place is an expression is not moved by a drag, and
+    the message points to the code, until the usability sessions show that a handle should
+    drive the signal. Decision 4's curve is not built.

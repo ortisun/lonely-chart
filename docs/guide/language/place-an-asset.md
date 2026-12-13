@@ -481,7 +481,7 @@ before you publish a story that shows one.
     - {entity: handler, asset: aws.aws-lambda, at: [330, 80], size: [110, 110], text: AWS Lambda}
     ```
 
-Fixture 110, `tests/fixtures/valid/110-cloud-icons/document.lcl`, follows an order across
+Fixture 116, `tests/fixtures/valid/116-cloud-icons/document.lcl`, follows an order across
 the three clouds: Amazon API Gateway hands it to AWS Lambda, which stores it in Amazon
 DynamoDB and announces it to Azure Event Hubs, and BigQuery counts it every hour. Its view:
 
@@ -539,7 +539,7 @@ The import changed some drawings to fit what the compiler reads: a gradient is d
 mean color of its stops, so an icon of Azure is flatter than in Azure's pages, and a
 clipping, a mask or a shadow is left out
 ([what the import changed](../../reference/cloud-catalog.md#what-the-import-changed-in-the-drawings)).
-The command line validates fixture 110 in 0.29 s. In the studio each set arrives as a bundle:
+The command line validates fixture 116 in 0.29 s. In the studio each set arrives as a bundle:
 0.69 MB in gzip for AWS, 0.38 MB for Azure, 0.08 MB for Google Cloud and 3.1 MB for `brands`.
 
 ## When it goes wrong
@@ -607,7 +607,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
-| 2026-12-13 | "Show a service of a cloud by its icon", with fixture 110 and the drawings in color of `aws`, `azure`, `gcp` and `brands`; the limit of one color a drawing names them ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
+| 2026-12-13 | "Show a service of a cloud by its icon", with fixture 116 and the drawings in color of `aws`, `azure`, `gcp` and `brands`; the limit of one color a drawing names them ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | "Show a product by its logo", with fixtures 108 and 109 and the 3,477 logos of `lonely-chart/logos` ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The studio gives the compiler the set a document imports, and `LCL-R063` says when it has not arrived ([decision record 42](../../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | "Name a product with a badge", with fixtures 103 and 104 and the 3,537 badges of `lonely-chart/badges` ([decision record 41](../../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

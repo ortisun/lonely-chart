@@ -252,7 +252,10 @@ fn every_valid_fixture_means_the_same_in_xml() {
         }
     }
     assert!(failures.is_empty(), "{failures}");
-    assert_eq!(twins, 3, "the fixtures 02, 06 and 82 hold a twin of XML");
+    assert_eq!(
+        twins, 4,
+        "the fixtures 02, 06, 10 and 82 hold a twin of XML"
+    );
 }
 
 /// The golden presentations are written in XML. Each, written in YAML and read again, gives

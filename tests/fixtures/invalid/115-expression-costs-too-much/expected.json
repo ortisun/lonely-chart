@@ -1,0 +1,21 @@
+{
+  "summary": "An expression costs one operation for each number, name, operator and call, plus the cost of each derived signal it reads, and the player evaluates it at every frame, so the compiler refuses more than 500.",
+  "diagnostics": [
+    {
+      "code": "LCL-V022",
+      "message": "This expression costs 629 operations with the signals it reads, more than the 500 a binding may cost, since the player evaluates it at every frame. Write it more simply.",
+      "severity": "error",
+      "span": {
+        "end": {
+          "column": 82,
+          "line": 15
+        },
+        "start": {
+          "column": 14,
+          "line": 15
+        },
+        "text": "=wide + wide + wide + wide + wide + wide + wide + wide + wide + wide"
+      }
+    }
+  ]
+}
