@@ -29,6 +29,7 @@
 pub mod analyzers;
 pub mod explore;
 pub mod facts;
+pub mod flows;
 pub mod git;
 pub mod names;
 pub mod regenerate;
@@ -118,6 +119,8 @@ pub struct Discovery {
     pub inventory: sweep::Inventory,
     /// What the analyzers read, in the vocabulary of design 29.
     pub facts: facts::Facts,
+    /// The flows the tracer followed through the facts.
+    pub flows: flows::Flows,
     /// The entities written.
     pub entities: usize,
     /// The relations written.
@@ -406,6 +409,7 @@ fn run(
         files: files.len(),
         broken,
         inventory,
+        flows: flows::trace(&facts),
         facts,
         entities: written.entities,
         relations: written.relations,
@@ -1131,6 +1135,7 @@ fn write(
 pub fn schema() -> String {
     let mut generator = schemars::generate::SchemaSettings::default().into_generator();
     generator.subschema_for::<facts::Facts>();
+    generator.subschema_for::<flows::Flows>();
     let schema = generator.into_root_schema_for::<sweep::Inventory>();
     let mut json = serde_json::to_string_pretty(&schema).expect("a schema is plain JSON");
     json.push('\n');

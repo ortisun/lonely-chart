@@ -571,3 +571,22 @@ from a comment; nothing is kept without the person's acceptance.
     that returns it and by the fields of a class or an interface, so the server's
     `app.handle` reaches `Router.handle` and the library's `this.#books.get` is `Map.get`. No call of its code is
     `unresolved`.
+*   **Build steps 1 and 5, the expected flows and the tracer.** The tracer is
+    `crates/lcl-discover/src/flows.rs`, and `discover --flows` writes what it follows. Build
+    step 1's test, `crates/lcl-discover/tests/presentation.rs`, states the flows; the order
+    and count of the slides join it with the pattern of Build step 7. The payment platform
+    gives `every-request` and its five operations, each `matched`: its server declares no
+    route, so each operation of `openapi.json` is walked from the server with its method and
+    path, and the comparisons of `route` and the `switch` of `change` decide its branch. The
+    walk follows the calls in the order they run, which the analyzer gives as `order`, so
+    `nextId` comes before `createPayment` in `createPayment(store.nextId())`. Three things
+    fold into the step that calls them, so a flow reads as the steps a person names: a
+    function written in place, a helper of the same module that decides nothing, and a
+    check that refuses and returns no record, as `requireStatus`, whose guard reads the
+    literal its call passed. A helper that calls nothing, checks nothing and changes no
+    record, as `ok(body)`, is no step. The id of a call became the place of the name it
+    calls, so each call of a chain has one. The script of the checkout page is a fact of its
+    own, `embedded`, a gap of the coverage. The lending library gives 41 flows with no
+    gap, and its router's call `route.handler(...)` is a step of kind `routes` in
+    `every-request` ([the flows](../../reference/flows.md),
+    [discovery](../discovery.md)).

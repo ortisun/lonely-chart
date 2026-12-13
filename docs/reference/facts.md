@@ -50,10 +50,10 @@ component. Its keys, with one fact of each list:
       "place": { "path": "package.json", "line": 2, "end": 2 } }
   ],
   "calls": [
-    { "id": "src/server.ts:56:33", "in": "src/server.ts#route", "callee": "save",
+    { "id": "src/server.ts:56:39", "in": "src/server.ts#route", "callee": "save",
       "receiver": "store", "arguments": [ { "kind": "name", "value": "payment" } ],
       "kind": "member", "target": { "kind": "symbol", "name": "src/store.ts#PaymentStore.save" },
-      "blocks": [3], "analyzer": "typescript",
+      "blocks": [3], "order": 2120, "analyzer": "typescript",
       "place": { "path": "src/server.ts", "line": 56, "end": 56 } }
   ],
   "dispatches": [
@@ -91,6 +91,7 @@ component. Its keys, with one fact of each list:
 | `stores`, `outsides` | array of [reaches](#a-store-and-a-system-outside) | The calls that keep data, and those that reach a system outside |
 | `tests` | array of [tests](#a-test) | Each test with a literal name |
 | `documented` | array of [pages](#a-page-that-documents-a-component) | Each heading of a document that names a component |
+| `embedded` | array of [strings of code](#code-written-in-a-string) | The code of another language written inside a string, which no analyzer reads |
 
 Every fact carries `analyzer`, the analyzer that gave it, and `place`: the `path` from the
 repository's folder with `/`, and the first and last `line` it rests on, which becomes a
@@ -104,7 +105,8 @@ A symbol is named `<path>#<name>`: `src/payments.ts#capturePayment`, a method
 `src/store.ts#PaymentStore.save`, a function with no name
 `src/server.ts#anonymous@34:23` by its line and column. A second symbol of one name in a file
 gains `@<line>`. A call, a dispatch, a guard and a transition are named
-`<path>:<line>:<column>`. `in` is the symbol whose body holds the fact; `<path>#` with no
+`<path>:<line>:<column>`; a call by the place of the name it calls, so each call of a chain,
+`store.find(id).money`, has an identifier of its own. `in` is the symbol whose body holds the fact; `<path>#` with no
 name is the top of the file.
 
 ### A component
@@ -149,6 +151,7 @@ name is the top of the file.
 | `kind` | string | `direct`, `member`, `constructor`, or `callback`: a function passed as a value, which the one that receives it calls, given as a call of its own with `~<n>` after the place in its `id` |
 | `target` | object | What it reaches: `{"kind": "symbol", "name": <id>}`, `{"kind": "library", "name": ...}` such as `node:http.createServer`, `JSON.parse` or `value.push` for a method of a value of the language, or `{"kind": "unresolved"}` |
 | `blocks` | array of numbers | The blocks that hold it, from the body of its symbol in: the `then` and the `else` of an `if`, each case of a `switch`. Two calls share a branch when one's blocks start with the other's |
+| `order` | number | The order it runs in among the calls of its file: the offset of the end of its expression, so a call inside the arguments of another comes first, as `nextId` in `createPayment(store.nextId())`. A function passed as a value has the order of the call it is passed to |
 
 ### An entry point
 
@@ -230,6 +233,18 @@ until an author names it one. The calls of files of tests are neither.
 A heading names a component when its words, with a leading `the`, `a` or `an` left out, are
 the words of the component's name: `# The payment platform` names `payment-platform`.
 
+### Code written in a string
+
+| Key | Type | What it holds |
+|---|---|---|
+| `language` | string | `javascript` for a string that holds a `<script>` element, `sql` for one that starts with `SELECT`, `INSERT`, `UPDATE` or `DELETE` |
+| `in` | string | The symbol whose body holds the string, or `<path>#` for the top of a file |
+| `place` | object | The string |
+
+No analyzer reads code written in a string, so it is a gap of the coverage: the checkout
+page of the sample, `src/page.ts`, sends a script whose calls no flow can follow. The text
+of the string is never kept.
+
 ## The analyzers
 
 Each file is read by the first analyzer that claims it, and the inventory names it in `read`
@@ -284,11 +299,15 @@ sentence of the planted instruction or the canary reaches the file. A second tes
 routes a framework registers, manifests and a document on a small repository, and a third
 reads the 40 routes of the second sample, `examples/repositories/lending-library`, registered
 on its own router, each with its handler, and no call of its code `unresolved`.
-`cargo test -p lcl-discover --test schema` fails when the schema differs from the types.
+`cargo test -p lcl-discover --test presentation` checks the flows the tracer follows
+through these facts ([the flows](flows.md#how-it-is-checked)), and the script of the checkout
+page as the one piece of code written in a string. `cargo test -p lcl-discover --test schema`
+fails when the schema differs from the types.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A call is identified by the place of the name it calls, so a chain of calls gives one identifier each, and carries the `order` it runs in; code written in a string is a fact, `embedded`. |
 | 2026-12-13 | A receiver is typed by the function that returns it and by the fields of a class or an interface, and a route registered on a router of the repository is an entry point. |
 | 2026-12-13 | First written, with the analyzers of design 29, Build step 3. |
