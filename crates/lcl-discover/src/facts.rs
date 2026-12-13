@@ -195,6 +195,11 @@ pub struct Call {
     /// The blocks that hold it, from the body of its symbol in: a `then` of an `if`, an
     /// `else`, a case of a `switch`. The tracer reads them to know which calls share a branch.
     pub blocks: Vec<u32>,
+    /// The order it is evaluated in, among the calls of its file: the offset of the end of
+    /// its expression, so a call inside the arguments of another comes first
+    /// (`createPayment(store.nextId())` calls `nextId` first). A function passed as a value
+    /// has the order of the call it is passed to.
+    pub order: usize,
     /// The analyzer that gave it.
     pub analyzer: &'static str,
     /// Where it rests.
@@ -492,6 +497,21 @@ pub struct Documented {
     pub place: Place,
 }
 
+/// Code of another language written inside a string, which no analyzer reads: a gap of the
+/// coverage, such as the script of a page the server sends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Embedded {
+    /// The language: `javascript` for a `<script>` element, `sql` for a statement.
+    pub language: &'static str,
+    /// The symbol whose body holds it, or `<path>#` for the top of the file.
+    #[serde(rename = "in")]
+    pub within: String,
+    /// The analyzer that gave it.
+    pub analyzer: &'static str,
+    /// Where it rests: the string.
+    pub place: Place,
+}
+
 /// Every fact of a repository (design 29, Contract 2).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Facts {
@@ -527,6 +547,8 @@ pub struct Facts {
     pub tests: Vec<TestFact>,
     /// The pages that name a component.
     pub documented: Vec<Documented>,
+    /// The code written inside strings, which no analyzer reads.
+    pub embedded: Vec<Embedded>,
 }
 
 impl Facts {
@@ -569,5 +591,6 @@ impl Facts {
         self.outsides.sort_by(|a, b| a.place.cmp(&b.place));
         self.tests.sort_by(|a, b| a.place.cmp(&b.place));
         self.documented.sort_by(|a, b| a.place.cmp(&b.place));
+        self.embedded.sort_by(|a, b| a.place.cmp(&b.place));
     }
 }

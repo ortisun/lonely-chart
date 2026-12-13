@@ -1,0 +1,1139 @@
+{
+  "version": 1,
+  "flows": [
+    {
+      "id": "flow-every-request",
+      "name": "every-request",
+      "kind": "every-request",
+      "method": null,
+      "path": null,
+      "operation": null,
+      "matched": "code",
+      "entries": [
+        "src/server.ts:34:10~server"
+      ],
+      "start": "src/server.ts#anonymous@34:23",
+      "steps": [
+        {
+          "call": "src/server.ts:40:5",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@34:23",
+          "to": "src/server.ts#readBody",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:92:5",
+              "compares": {
+                "left": "size",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "MAX_BODY"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "BodyError",
+                "code": "body_too_large",
+                "status": 413
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 92,
+                "end": 92
+              }
+            },
+            {
+              "guard": "src/server.ts:95:3",
+              "compares": {
+                "left": "size",
+                "operator": "===",
+                "right": {
+                  "kind": "number",
+                  "value": "0"
+                }
+              },
+              "outcome": {
+                "kind": "branch"
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 95,
+                "end": 95
+              }
+            },
+            {
+              "guard": "src/server.ts:102:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "BodyError",
+                "code": "invalid_json",
+                "status": 400
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 102,
+                "end": 104
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            413,
+            400
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 40,
+            "end": 40
+          }
+        },
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:50:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": "not_found",
+                "status": 404
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 50,
+                "end": 52
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            404
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:42:8~1",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@34:23",
+          "to": "src/server.ts#answerError",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:121:3",
+              "compares": {
+                "left": "caught",
+                "operator": "instanceof",
+                "right": {
+                  "kind": "name",
+                  "value": "BodyError"
+                }
+              },
+              "outcome": {
+                "kind": "branch"
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 121,
+                "end": 121
+              }
+            },
+            {
+              "guard": "src/server.ts:122:3",
+              "compares": {
+                "left": "caught",
+                "operator": "instanceof",
+                "right": {
+                  "kind": "name",
+                  "value": "MoneyError"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": null,
+                "status": 422
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 122,
+                "end": 122
+              }
+            },
+            {
+              "guard": "src/server.ts:123:3",
+              "compares": {
+                "left": "caught",
+                "operator": "instanceof",
+                "right": {
+                  "kind": "name",
+                  "value": "PaymentError"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": null,
+                "status": 409
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 123,
+                "end": 125
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            422,
+            409,
+            500
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 42,
+            "end": 42
+          }
+        },
+        {
+          "call": "src/server.ts:43:25",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@43:13",
+          "to": "src/server.ts#send",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 43,
+            "end": 43
+          }
+        }
+      ],
+      "answers": [
+        413,
+        400,
+        405,
+        404,
+        422,
+        409,
+        500
+      ],
+      "gaps": []
+    },
+    {
+      "id": "flow-create-payment",
+      "name": "createPayment",
+      "kind": "operation",
+      "method": "POST",
+      "path": "/payments",
+      "operation": "createPayment",
+      "matched": "matched",
+      "entries": [
+        "src/server.ts:34:10~server",
+        "openapi.json#POST /payments"
+      ],
+      "start": "src/server.ts#anonymous@41:13",
+      "steps": [
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:55:41",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.nextId",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 55,
+            "end": 55
+          }
+        },
+        {
+          "call": "src/server.ts:55:21",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/payments.ts#createPayment",
+          "from_module": "src/server.ts",
+          "to_module": "src/payments.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [
+            "src/payments.ts:41:24"
+          ],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 55,
+            "end": 55
+          }
+        },
+        {
+          "call": "src/payments.ts:41:42",
+          "kind": "call",
+          "from": "src/payments.ts#createPayment",
+          "to": "src/money.ts#money",
+          "from_module": "src/payments.ts",
+          "to_module": "src/money.ts",
+          "depth": 3,
+          "guards": [
+            {
+              "guard": "src/money.ts:33:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 33,
+                "end": 35
+              }
+            },
+            {
+              "guard": "src/money.ts:36:3",
+              "compares": {
+                "left": "amount",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "MAX_AMOUNT"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 36,
+                "end": 38
+              }
+            },
+            {
+              "guard": "src/money.ts:44:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "unsupported_currency",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 44,
+                "end": 46
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            422
+          ],
+          "place": {
+            "path": "src/payments.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:56:39",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.save",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 56,
+            "end": 56
+          }
+        }
+      ],
+      "answers": [
+        422
+      ],
+      "gaps": []
+    },
+    {
+      "id": "flow-get-payment",
+      "name": "getPayment",
+      "kind": "operation",
+      "method": "GET",
+      "path": "/payments/{id}",
+      "operation": "getPayment",
+      "matched": "matched",
+      "entries": [
+        "src/server.ts:34:10~server",
+        "openapi.json#GET /payments/{id}"
+      ],
+      "start": "src/server.ts#anonymous@41:13",
+      "steps": [
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:59:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": "not_found",
+                "status": 404
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 59,
+                "end": 61
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            404
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:58:25",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.find",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 58,
+            "end": 58
+          }
+        }
+      ],
+      "answers": [
+        404
+      ],
+      "gaps": []
+    },
+    {
+      "id": "flow-authorize",
+      "name": "authorize",
+      "kind": "operation",
+      "method": "POST",
+      "path": "/payments/{id}/authorize",
+      "operation": "authorizePayment",
+      "matched": "matched",
+      "entries": [
+        "src/server.ts:34:10~server",
+        "openapi.json#POST /payments/{id}/authorize"
+      ],
+      "start": "src/server.ts#anonymous@41:13",
+      "steps": [
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:59:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": "not_found",
+                "status": 404
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 59,
+                "end": 61
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            404
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:58:25",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.find",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 58,
+            "end": 58
+          }
+        },
+        {
+          "call": "src/server.ts:69:19",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/server.ts#change",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 69,
+            "end": 69
+          }
+        },
+        {
+          "call": "src/server.ts:76:14",
+          "kind": "call",
+          "from": "src/server.ts#change",
+          "to": "src/payments.ts#authorizePayment",
+          "from_module": "src/server.ts",
+          "to_module": "src/payments.ts",
+          "depth": 3,
+          "guards": [
+            {
+              "guard": "src/payments.ts:48:3",
+              "compares": null,
+              "outcome": {
+                "kind": "branch"
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 48,
+                "end": 50
+              }
+            },
+            {
+              "guard": "src/payments.ts:82:3",
+              "compares": {
+                "left": "payment.status",
+                "operator": "!==",
+                "right": {
+                  "kind": "text",
+                  "value": "created"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "PaymentError",
+                "code": "invalid_transition",
+                "status": null
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 82,
+                "end": 87
+              }
+            }
+          ],
+          "transitions": [
+            "src/payments.ts:49:34",
+            "src/payments.ts:51:32"
+          ],
+          "answers": [
+            409,
+            422
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 76,
+            "end": 76
+          }
+        },
+        {
+          "call": "src/payments.ts:47:18",
+          "kind": "call",
+          "from": "src/payments.ts#authorizePayment",
+          "to": "src/issuer.ts#askIssuer",
+          "from_module": "src/payments.ts",
+          "to_module": "src/issuer.ts",
+          "depth": 4,
+          "guards": [
+            {
+              "guard": "src/issuer.ts:32:3",
+              "compares": {
+                "left": "cardToken",
+                "operator": "===",
+                "right": {
+                  "kind": "name",
+                  "value": "DECLINED_CARD"
+                }
+              },
+              "outcome": {
+                "kind": "branch"
+              },
+              "place": {
+                "path": "src/issuer.ts",
+                "line": 32,
+                "end": 34
+              }
+            },
+            {
+              "guard": "src/issuer.ts:35:3",
+              "compares": null,
+              "outcome": {
+                "kind": "branch"
+              },
+              "place": {
+                "path": "src/issuer.ts",
+                "line": 35,
+                "end": 37
+              }
+            }
+          ],
+          "transitions": [
+            "src/issuer.ts:33:39",
+            "src/issuer.ts:36:39"
+          ],
+          "answers": [],
+          "place": {
+            "path": "src/payments.ts",
+            "line": 47,
+            "end": 47
+          }
+        },
+        {
+          "call": "src/issuer.ts:39:54",
+          "kind": "call",
+          "from": "src/issuer.ts#askIssuer",
+          "to": "src/config.ts#signRequest",
+          "from_module": "src/issuer.ts",
+          "to_module": "src/config.ts",
+          "depth": 5,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/issuer.ts",
+            "line": 39,
+            "end": 39
+          }
+        },
+        {
+          "call": "src/server.ts:70:47",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.save",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 70,
+            "end": 70
+          }
+        }
+      ],
+      "answers": [
+        404,
+        409,
+        422
+      ],
+      "gaps": []
+    },
+    {
+      "id": "flow-capture",
+      "name": "capture",
+      "kind": "operation",
+      "method": "POST",
+      "path": "/payments/{id}/capture",
+      "operation": "capturePayment",
+      "matched": "matched",
+      "entries": [
+        "src/server.ts:34:10~server",
+        "openapi.json#POST /payments/{id}/capture"
+      ],
+      "start": "src/server.ts#anonymous@41:13",
+      "steps": [
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:59:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": "not_found",
+                "status": 404
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 59,
+                "end": 61
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            404
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:58:25",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.find",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 58,
+            "end": 58
+          }
+        },
+        {
+          "call": "src/server.ts:69:19",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/server.ts#change",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 69,
+            "end": 69
+          }
+        },
+        {
+          "call": "src/server.ts:78:14",
+          "kind": "call",
+          "from": "src/server.ts#change",
+          "to": "src/payments.ts#capturePayment",
+          "from_module": "src/server.ts",
+          "to_module": "src/payments.ts",
+          "depth": 3,
+          "guards": [
+            {
+              "guard": "src/payments.ts:61:3",
+              "compares": {
+                "left": "taken",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "payment.money.amount"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "PaymentError",
+                "code": "amount_too_large",
+                "status": null
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 61,
+                "end": 63
+              }
+            },
+            {
+              "guard": "src/payments.ts:82:3",
+              "compares": {
+                "left": "payment.status",
+                "operator": "!==",
+                "right": {
+                  "kind": "text",
+                  "value": "authorized"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "PaymentError",
+                "code": "invalid_transition",
+                "status": null
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 82,
+                "end": 87
+              }
+            },
+            {
+              "guard": "src/money.ts:33:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 33,
+                "end": 35
+              }
+            },
+            {
+              "guard": "src/money.ts:36:3",
+              "compares": {
+                "left": "amount",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "MAX_AMOUNT"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 36,
+                "end": 38
+              }
+            }
+          ],
+          "transitions": [
+            "src/payments.ts:64:32"
+          ],
+          "answers": [
+            409,
+            422
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 78,
+            "end": 78
+          }
+        },
+        {
+          "call": "src/server.ts:70:47",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.save",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 70,
+            "end": 70
+          }
+        }
+      ],
+      "answers": [
+        404,
+        409,
+        422
+      ],
+      "gaps": []
+    },
+    {
+      "id": "flow-refund",
+      "name": "refund",
+      "kind": "operation",
+      "method": "POST",
+      "path": "/payments/{id}/refund",
+      "operation": "refundPayment",
+      "matched": "matched",
+      "entries": [
+        "src/server.ts:34:10~server",
+        "openapi.json#POST /payments/{id}/refund"
+      ],
+      "start": "src/server.ts#anonymous@41:13",
+      "steps": [
+        {
+          "call": "src/server.ts:41:23",
+          "kind": "call",
+          "from": "src/server.ts#anonymous@41:13",
+          "to": "src/server.ts#route",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 1,
+          "guards": [
+            {
+              "guard": "src/server.ts:59:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "error",
+                "code": "not_found",
+                "status": 404
+              },
+              "place": {
+                "path": "src/server.ts",
+                "line": 59,
+                "end": 61
+              }
+            }
+          ],
+          "transitions": [],
+          "answers": [
+            404
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 41,
+            "end": 41
+          }
+        },
+        {
+          "call": "src/server.ts:58:25",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.find",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 58,
+            "end": 58
+          }
+        },
+        {
+          "call": "src/server.ts:69:19",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/server.ts#change",
+          "from_module": "src/server.ts",
+          "to_module": "src/server.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 69,
+            "end": 69
+          }
+        },
+        {
+          "call": "src/server.ts:80:14",
+          "kind": "call",
+          "from": "src/server.ts#change",
+          "to": "src/payments.ts#refundPayment",
+          "from_module": "src/server.ts",
+          "to_module": "src/payments.ts",
+          "depth": 3,
+          "guards": [
+            {
+              "guard": "src/payments.ts:75:3",
+              "compares": {
+                "left": "refunded",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "payment.captured"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "PaymentError",
+                "code": "amount_too_large",
+                "status": null
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 75,
+                "end": 77
+              }
+            },
+            {
+              "guard": "src/payments.ts:82:3",
+              "compares": {
+                "left": "payment.status",
+                "operator": "!==",
+                "right": {
+                  "kind": "text",
+                  "value": "captured"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "PaymentError",
+                "code": "invalid_transition",
+                "status": null
+              },
+              "place": {
+                "path": "src/payments.ts",
+                "line": 82,
+                "end": 87
+              }
+            },
+            {
+              "guard": "src/money.ts:33:3",
+              "compares": null,
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 33,
+                "end": 35
+              }
+            },
+            {
+              "guard": "src/money.ts:36:3",
+              "compares": {
+                "left": "amount",
+                "operator": ">",
+                "right": {
+                  "kind": "name",
+                  "value": "MAX_AMOUNT"
+                }
+              },
+              "outcome": {
+                "kind": "error",
+                "error": "MoneyError",
+                "code": "invalid_amount",
+                "status": null
+              },
+              "place": {
+                "path": "src/money.ts",
+                "line": 36,
+                "end": 38
+              }
+            }
+          ],
+          "transitions": [
+            "src/payments.ts:78:74",
+            "src/payments.ts:78:87"
+          ],
+          "answers": [
+            409,
+            422
+          ],
+          "place": {
+            "path": "src/server.ts",
+            "line": 80,
+            "end": 80
+          }
+        },
+        {
+          "call": "src/server.ts:70:47",
+          "kind": "call",
+          "from": "src/server.ts#route",
+          "to": "src/store.ts#PaymentStore.save",
+          "from_module": "src/server.ts",
+          "to_module": "src/store.ts",
+          "depth": 2,
+          "guards": [],
+          "transitions": [],
+          "answers": [],
+          "place": {
+            "path": "src/server.ts",
+            "line": 70,
+            "end": 70
+          }
+        }
+      ],
+      "answers": [
+        404,
+        409,
+        422
+      ],
+      "gaps": []
+    }
+  ],
+  "unmatched": []
+}

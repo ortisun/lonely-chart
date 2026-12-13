@@ -105,7 +105,8 @@ enum Command {
     /// Every file of the repository is swept first, the files Git tracks in a working tree,
     /// and given a kind; `<repository>.inventory.json`, written beside the document, lists
     /// each with the analyzer that read it or the reason none did, and the coverage. With
-    /// `--facts`, the facts the analyzers read are written too, as JSON.
+    /// `--facts`, the facts the analyzers read are written too, and with `--flows` the flows
+    /// the tracer followed, as JSON.
     Discover {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
@@ -134,6 +135,10 @@ enum Command {
         /// and the tests, for an agent or a test. An existing file is replaced.
         #[arg(long, value_name = "FILE")]
         facts: Option<PathBuf>,
+        /// Also write the flows the tracer followed from each entry point to this file, as
+        /// JSON: their steps, their answers and their gaps. An existing file is replaced.
+        #[arg(long, value_name = "FILE")]
+        flows: Option<PathBuf>,
     },
     /// Run a repository's own tests inside the sandbox of the operating system, and mark
     /// `test-backed` each record of the generated layer whose test passed.
@@ -247,6 +252,7 @@ fn main() -> ExitCode {
             regenerate,
             scope,
             facts,
+            flows,
         } => {
             let options = lcl_discover::Options {
                 id,
@@ -255,9 +261,21 @@ fn main() -> ExitCode {
                 scope,
             };
             if regenerate {
-                discover::regenerate(&folder, out.as_deref(), facts.as_deref(), &options)
+                discover::regenerate(
+                    &folder,
+                    out.as_deref(),
+                    facts.as_deref(),
+                    flows.as_deref(),
+                    &options,
+                )
             } else {
-                discover::discover(&folder, out.as_deref(), facts.as_deref(), &options)
+                discover::discover(
+                    &folder,
+                    out.as_deref(),
+                    facts.as_deref(),
+                    flows.as_deref(),
+                    &options,
+                )
             }
         }
     }

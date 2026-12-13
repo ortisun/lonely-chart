@@ -960,6 +960,16 @@ fn walk(tree: &Tree, text: &[u8], path: &str, of_tests: bool, facts: &mut Facts)
                     }
                 }
             }
+            "string" | "template_string" if !of_tests => {
+                if let Some(language) = embedded(node, text) {
+                    facts.embedded.push(crate::facts::Embedded {
+                        language,
+                        within: context.symbol.to_string(),
+                        analyzer: NAME,
+                        place: place(path, node),
+                    });
+                }
+            }
             "object" if !of_tests => transitions(node, path, text, &context, facts),
             _ => {}
         }
@@ -1151,8 +1161,8 @@ fn call(node: Node<'_>, path: &str, text: &[u8], context: &Context, facts: &mut 
     let Some(callee_node) = callee_node else {
         return;
     };
-    let (callee, receiver, kind) = match callee_node.kind() {
-        "identifier" => (text_of(callee_node, text).to_owned(), None, kind),
+    let (named, receiver, kind) = match callee_node.kind() {
+        "identifier" => (callee_node, None, kind),
         "member_expression" => {
             let Some(property) = callee_node.child_by_field_name("property") else {
                 return;
@@ -1161,7 +1171,7 @@ fn call(node: Node<'_>, path: &str, text: &[u8], context: &Context, facts: &mut 
                 .child_by_field_name("object")
                 .and_then(|o| chain(o, text));
             (
-                text_of(property, text).to_owned(),
+                property,
                 receiver,
                 if kind == CallKind::Constructor {
                     kind
@@ -1180,8 +1190,20 @@ fn call(node: Node<'_>, path: &str, text: &[u8], context: &Context, facts: &mut 
             arguments.push(argument(part, path, text));
         }
     }
-    let id = format!("{path}:{}:{}", line(node), node.start_position().column + 1);
-    let place = place(path, node);
+    let callee = text_of(named, text).to_owned();
+    // A call is named by the place of the name it calls, so the calls of one chain,
+    // `readBody(request).then(...).catch(...)`, which start at one place, are told apart,
+    // and sort in the order they are evaluated.
+    let id = format!(
+        "{path}:{}:{}",
+        line(named),
+        named.start_position().column + 1
+    );
+    let place = Place {
+        path: path.to_owned(),
+        line: line(named),
+        end: end_line(node).max(line(named)),
+    };
     for (index, value) in arguments.iter().enumerate() {
         let (callee, target) = match value {
             Argument::Function(symbol) => (symbol.clone(), Target::Symbol(symbol.clone())),
@@ -1197,6 +1219,7 @@ fn call(node: Node<'_>, path: &str, text: &[u8], context: &Context, facts: &mut 
             kind: CallKind::Callback,
             target,
             blocks: (*context.blocks).clone(),
+            order: node.end_byte(),
             analyzer: NAME,
             place: place.clone(),
         });
@@ -1210,9 +1233,31 @@ fn call(node: Node<'_>, path: &str, text: &[u8], context: &Context, facts: &mut 
         kind,
         target: Target::Unresolved,
         blocks: (*context.blocks).clone(),
+        order: node.end_byte(),
         analyzer: NAME,
         place,
     });
+}
+
+/// The language of code written inside a string: a `<script>` element of a page, or a
+/// statement of SQL that starts the string. The text itself is never kept.
+fn embedded(node: Node<'_>, text: &[u8]) -> Option<&'static str> {
+    let raw = text_of(node, text);
+    if raw.len() < 16 {
+        return None;
+    }
+    if raw.contains("<script") {
+        return Some("javascript");
+    }
+    let start = raw
+        .trim_start_matches(['"', '\'', '`'])
+        .trim_start()
+        .get(..7)?
+        .to_ascii_uppercase();
+    ["SELECT ", "INSERT ", "UPDATE ", "DELETE "]
+        .iter()
+        .any(|word| start.starts_with(word))
+        .then_some("sql")
 }
 
 /// The fields of an object literal set to a literal token, as transitions, when the object is

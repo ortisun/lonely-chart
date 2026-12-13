@@ -201,6 +201,12 @@
           "description": "How the code calls.",
           "$ref": "#/$defs/CallKind"
         },
+        "order": {
+          "description": "The order it is evaluated in, among the calls of its file: the offset of the end of\nits expression, so a call inside the arguments of another comes first\n(`createPayment(store.nextId())` calls `nextId` first). A function passed as a value\nhas the order of the call it is passed to.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
         "place": {
           "description": "Where it rests.",
           "$ref": "#/$defs/Place"
@@ -225,6 +231,7 @@
         "kind",
         "target",
         "blocks",
+        "order",
         "analyzer",
         "place"
       ]
@@ -569,6 +576,34 @@
         "place"
       ]
     },
+    "Embedded": {
+      "description": "Code of another language written inside a string, which no analyzer reads: a gap of the\ncoverage, such as the script of a page the server sends.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "in": {
+          "description": "The symbol whose body holds it, or `<path>#` for the top of the file.",
+          "type": "string"
+        },
+        "language": {
+          "description": "The language: `javascript` for a `<script>` element, `sql` for a statement.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it rests: the string.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "language",
+        "in",
+        "analyzer",
+        "place"
+      ]
+    },
     "Entry": {
       "description": "A place where something enters the system.",
       "type": "object",
@@ -699,6 +734,13 @@
             "$ref": "#/$defs/Documented"
           }
         },
+        "embedded": {
+          "description": "The code written inside strings, which no analyzer reads.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Embedded"
+          }
+        },
         "entries": {
           "description": "The entry points.",
           "type": "array",
@@ -786,7 +828,8 @@
         "stores",
         "outsides",
         "tests",
-        "documented"
+        "documented",
+        "embedded"
       ]
     },
     "File": {
@@ -846,6 +889,175 @@
         "modified"
       ]
     },
+    "Flow": {
+      "description": "One flow: where it enters, the steps it takes, what it answers, where it stops.",
+      "type": "object",
+      "properties": {
+        "answers": {
+          "description": "The statuses it may answer with, from its guards and the catch that answers its\nerrors, in order.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0
+          }
+        },
+        "entries": {
+          "description": "The entry points it comes from, by identifier.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gaps": {
+          "description": "Where its walk could not go on.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Gap"
+          }
+        },
+        "id": {
+          "description": "Its identifier, `flow-<name>`, made from its entry point so that regeneration keeps\nit.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it is.",
+          "$ref": "#/$defs/FlowKind"
+        },
+        "matched": {
+          "description": "How its entry point is known.",
+          "$ref": "#/$defs/Match"
+        },
+        "method": {
+          "description": "The method of its request.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name: the case of the dispatch that leads to it (`capture`), the `operationId` of\nits operation, or the function that handles its route.",
+          "type": "string"
+        },
+        "operation": {
+          "description": "The `operationId` of the operation of the description it matches.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "The path of its request, as a template: `/payments/{id}/capture`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "description": "The symbol its first step leaves from.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Its steps, in the order of the walk.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "matched",
+        "entries",
+        "start",
+        "steps",
+        "answers",
+        "gaps"
+      ]
+    },
+    "FlowGuard": {
+      "description": "A guard met on a flow.",
+      "type": "object",
+      "properties": {
+        "compares": {
+          "description": "Its comparison, with a parameter compared replaced by the literal the call passed:\n`payment.status !== \"authorized\"`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guard": {
+          "description": "The guard, by identifier.",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "What happens when its condition holds.",
+          "$ref": "#/$defs/Outcome"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "guard",
+        "outcome",
+        "place"
+      ]
+    },
+    "FlowKind": {
+      "description": "What a flow is.",
+      "oneOf": [
+        {
+          "description": "The steps every request takes before its dispatch, and the answers to its errors.",
+          "type": "string",
+          "const": "every-request"
+        },
+        {
+          "description": "The flow of one entry point.",
+          "type": "string",
+          "const": "operation"
+        }
+      ]
+    },
+    "Flows": {
+      "description": "Every flow of a repository, and the operations of its description no flow matched.",
+      "type": "object",
+      "properties": {
+        "flows": {
+          "description": "The flows: `every-request` first when there is one, then in the order of their entry\npoints.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Flow"
+          }
+        },
+        "unmatched": {
+          "description": "The operations of an interface description that no entry point of the code matched:\ngaps of the coverage, never flows drawn from the description alone.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unmatched"
+          }
+        },
+        "version": {
+          "description": "The version of this form, [`VERSION`].",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "flows",
+        "unmatched"
+      ]
+    },
     "Folder": {
       "description": "Files not listed one by one: those of one folder, not read for one reason.",
       "type": "object",
@@ -893,6 +1105,59 @@
           "description": "An author, through an override.",
           "type": "string",
           "const": "override"
+        }
+      ]
+    },
+    "Gap": {
+      "description": "Where a walk could not go on.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "description": "The call it stopped at.",
+          "type": "string"
+        },
+        "callee": {
+          "description": "The name called.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Why.",
+          "$ref": "#/$defs/GapKind"
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "kind",
+        "call",
+        "callee",
+        "place"
+      ]
+    },
+    "GapKind": {
+      "description": "Why a walk stopped.",
+      "oneOf": [
+        {
+          "description": "A call the analyzer could not resolve, such as a call through a variable.",
+          "type": "string",
+          "const": "unresolved"
+        },
+        {
+          "description": "The depth or the steps ran out.",
+          "type": "string",
+          "const": "bound"
+        },
+        {
+          "description": "A call back into a symbol already on the walk.",
+          "type": "string",
+          "const": "cycle"
+        },
+        {
+          "description": "A call into a file no analyzer read.",
+          "type": "string",
+          "const": "outside-coverage"
         }
       ]
     },
@@ -1074,6 +1339,26 @@
         "language",
         "files",
         "lines"
+      ]
+    },
+    "Match": {
+      "description": "How the entry point of a flow is known.",
+      "oneOf": [
+        {
+          "description": "The code declares it, a route with its method and path, or a server; a description\nthat names the same method and path agrees.",
+          "type": "string",
+          "const": "code"
+        },
+        {
+          "description": "An operation of the description, matched by its method and path to a branch of the\ncode that they decide.",
+          "type": "string",
+          "const": "matched"
+        },
+        {
+          "description": "An operation of the description joined to a function by its name alone.",
+          "type": "string",
+          "const": "inferred"
+        }
       ]
     },
     "Module": {
@@ -1356,6 +1641,110 @@
         "total"
       ]
     },
+    "Step": {
+      "description": "One step of a flow: a call from one symbol to another, or to what keeps data.",
+      "type": "object",
+      "properties": {
+        "answers": {
+          "description": "The statuses this step may answer with.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0
+          }
+        },
+        "call": {
+          "description": "The call, by identifier.",
+          "type": "string"
+        },
+        "depth": {
+          "description": "How many calls deep it is, from 1.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "from": {
+          "description": "The symbol that calls.",
+          "type": "string"
+        },
+        "from_module": {
+          "description": "The module of the symbol that calls.",
+          "type": "string"
+        },
+        "guards": {
+          "description": "The guards of the symbol called and of the helpers of its module, each with the\nliteral arguments of the call in the place of its parameters.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FlowGuard"
+          }
+        },
+        "kind": {
+          "description": "What the step is.",
+          "$ref": "#/$defs/StepKind"
+        },
+        "place": {
+          "description": "Where the call rests.",
+          "$ref": "#/$defs/Place"
+        },
+        "to": {
+          "description": "The symbol called; for a store or a system outside, what the analyzer named.",
+          "type": "string"
+        },
+        "to_module": {
+          "description": "The module of the symbol called, when it is one of the repository.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transitions": {
+          "description": "The transitions the symbol called and its helpers make, by identifier.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "call",
+        "kind",
+        "from",
+        "to",
+        "from_module",
+        "depth",
+        "guards",
+        "transitions",
+        "answers",
+        "place"
+      ]
+    },
+    "StepKind": {
+      "description": "What a step is.",
+      "oneOf": [
+        {
+          "description": "A call of a symbol of the repository.",
+          "type": "string",
+          "const": "call"
+        },
+        {
+          "description": "A call that keeps data, by a library an analyzer knows.",
+          "type": "string",
+          "const": "store"
+        },
+        {
+          "description": "A call that reaches a system outside.",
+          "type": "string",
+          "const": "outside"
+        },
+        {
+          "description": "The call by which a router of the repository hands a request to the handler of its\nroute: each route is a flow of its own.",
+          "type": "string",
+          "const": "routes"
+        }
+      ]
+    },
     "Symbol": {
       "description": "A function, a method, a class or a function with no name.",
       "type": "object",
@@ -1613,6 +2002,45 @@
         "to",
         "blocks",
         "analyzer",
+        "place"
+      ]
+    },
+    "Unmatched": {
+      "description": "An operation of a description that no entry point of the code matched.",
+      "type": "object",
+      "properties": {
+        "entry": {
+          "description": "The entry point of the description, by identifier.",
+          "type": "string"
+        },
+        "method": {
+          "description": "Its method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its `operationId`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Its path.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "description": "Where it rests.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "entry",
         "place"
       ]
     }

@@ -431,7 +431,10 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     TypeScript, OpenAPI, manifests and Markdown behind one contract, and `discover --facts`
     writes the call sites, entry points, dispatches, guards, transitions and tests they read
     ([the facts](../reference/facts.md)). A second sample, the lending library, registers 40
-    routes over three records, for the grouping and the budget of a presentation.
+    routes over three records, for the grouping and the budget of a presentation. The
+    tracer is built the same day: `discover --flows` writes each flow from its entry point,
+    with its steps, answers and gaps ([the flows](../reference/flows.md)). The recipes, the
+    pattern of slides, the server of tools for agents and the analyzer of Python come next.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
     a presentation for an audience as overrides the author reviews; not built.
@@ -523,6 +526,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The tracer of design 29 is built: `discover --flows`. |
 | 2026-12-13 | The second sample repository, the lending library, has 40 routes over three records. |
 | 2026-12-13 | The analyzers of design 29 are built, and `discover --facts` writes what they read ([the note](../verification/2026-12-13-the-facts-of-a-repository.md)). |
 | 2026-12-13 | The sweep of design 29 is built ([the note](../verification/2026-12-13-the-sweep-of-a-large-repository.md)). |

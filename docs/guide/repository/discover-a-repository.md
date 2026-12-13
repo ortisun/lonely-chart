@@ -59,6 +59,8 @@ flowchart LR
     sweep --> inventory["&lt;repository&gt;.inventory.json<br/>read, or why not"]
     sweep --> reader["the analyzers<br/>names, lines, calls, tests"]
     reader --> facts["--facts &lt;file&gt;<br/>calls, entry points,<br/>guards, transitions"]
+    facts --> tracer["the tracer"]
+    tracer --> flows["--flows &lt;file&gt;<br/>steps, answers, gaps"]
     git[".git/HEAD"] --> revision["the revision"]
     reader --> model["entities, relations,<br/>records of evidence"]
     revision --> model
@@ -176,6 +178,45 @@ are not in the file: comments are never read, and a literal of the code enters a
 when it has the form of a name, a code or a path. [The facts](../../reference/facts.md) gives
 every key, and what each analyzer reads.
 
+## Follow the flows
+
+`--flows <file>` writes the flows the tracer followed through the facts: for each way a
+request enters, the steps along the calls the code writes, the statuses it may answer with,
+and the gaps where the walk stopped. The same run as above, with one more option:
+
+```bash
+lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
+  --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd --out second.lcl.xml \
+  --facts payment-platform.facts.json --flows payment-platform.flows.json
+```
+
+The output ends with `Wrote the flows the tracer followed to `payment-platform.flows.json`.`
+The file holds six flows:
+
+| Flow | Steps | How it is found |
+|---|---|---|
+| `flow-every-request` | 4 | The server: `readBody`, `route`, `answerError` and `send`, which every request passes, with the answers 413, 400, 405, 404, 422, 409 and 500 |
+| `flow-create-payment` | 5 | `POST /payments` of `openapi.json`, which takes the branch of `route` where `parts.length === 1` and the method is `POST` |
+| `flow-get-payment` | 2 | `GET /payments/{id}`, a branch of `route` with no function of its own: only `PaymentStore.find` |
+| `flow-authorize` | 7 | The case `"authorize"` of the `switch` in `change`, down to `askIssuer` and `signRequest` |
+| `flow-capture` | 5 | The case `"capture"` |
+| `flow-refund` | 5 | The case `"refund"` |
+
+The steps of capture read as a person tells them: `route` finds the payment with
+`PaymentStore.find`, `change` picks `capturePayment`, and `PaymentStore.save` keeps it. The
+check `requireStatus(payment, "authorized", "capture")` is no step of its own: it folds into
+the step of `capturePayment`, whose guard reads `payment.status !== "authorized"`, the
+literal the call passed. The flow answers 404 when the payment does not exist, and 409 or
+422 when the capture is refused.
+
+No flow of the sample has a gap. A call the analyzer could not resolve, a walk past 6 calls
+deep or 40 steps, a call back into a function already on the walk, or a call into a file no
+analyzer read ends a walk in a gap, drawn where it happens rather than completed by a guess.
+The second sample, `examples/repositories/lending-library`, gives 41 flows: `every-request`,
+whose router hands each request to the handler of its route, and one flow for each of its
+40 routes. [The flows](../../reference/flows.md) gives every key, and
+[discovery](../../architecture/discovery.md) how the tracer walks.
+
 ## Read what it wrote
 
 The document starts with the repository, then the records. The record of `capturePayment`
@@ -274,8 +315,8 @@ read, with a note.
 
 The document, `<repository>.lcl.xml` in the current folder or the file `--out` names, whose
 folder it makes when missing, and the inventory, `<repository>.inventory.json`, beside it;
-with `--facts <file>`, the facts too. It never writes the document over a file; the
-inventory and the facts replace the ones an earlier discovery wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
+with `--facts <file>`, the facts, and with `--flows <file>`, the flows. It never writes the
+document over a file; the inventory, the facts and the flows replace the ones an earlier discovery wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
 `--out generated/<repository>.lcl.xml`, beside a document of your own that reads it
 ([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
@@ -315,12 +356,15 @@ inventory and the facts replace the ones an earlier discovery wrote. It writes n
 *   [Decision record 33](../../architecture/decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md):
     why Tree-sitter, and why in its own crate.
 *   [The threat model](../../architecture/threat-model.md): a repository is untrusted.
+*   [Discovery](../../architecture/discovery.md): the sweep, the analyzers and the tracer,
+    and the rules they keep.
 
 ## History
 
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The facts follow a call through a value a function returns and through the fields of a class or an interface. |
+| 2026-12-13 | `--flows` writes the flows the tracer follows from each entry point, with their steps, answers and gaps. |
 | 2026-12-13 | The analyzers read the manifests and the documents too, and `--facts` writes the call sites, entry points, dispatches, guards, transitions and tests they read. |
 | 2026-12-13 | Discovery sweeps every file Git tracks, hidden folders included, writes the inventory beside the document, reads a large repository in part rather than refusing it, and takes `--scope`. |
 | 2026-12-12 | `--regenerate` replaces a generated layer. |
