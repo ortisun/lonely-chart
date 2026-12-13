@@ -281,7 +281,9 @@ run, so whether a file is read never depends on the machine.
 `PaymentStore.save`, the dispatch of `change` has its three cases, each transition of
 `Payment.status` has the state it leaves, the catch answers each error by its class, and no
 sentence of the planted instruction or the canary reaches the file. A second test reads
-routes a framework registers, manifests and a document on a small repository.
+routes a framework registers, manifests and a document on a small repository, and a third
+reads the 40 routes of the second sample, `examples/repositories/lending-library`, registered
+on its own router, each with its handler, and no call of its code `unresolved`.
 `cargo test -p lcl-discover --test schema` fails when the schema differs from the types.
 
 ## History

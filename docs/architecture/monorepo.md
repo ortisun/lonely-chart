@@ -214,8 +214,9 @@ it with the assistant.
 
 `examples/golden/` holds the five golden presentations of
 [the roadmap](../project/roadmap.md). `examples/samples/` holds documents of a few lines that
-show one feature each and that the guide pages quote. `examples/repositories/payment-platform/`
-is the runnable sample application that the repository analyzers read in Phase 2.
+show one feature each and that the guide pages quote. `examples/repositories/` holds the runnable
+sample applications that the repository analyzers read in Phase 2: `payment-platform`, with
+its traps planted on purpose, and `lending-library`, with 40 routes over three records.
 
 ## The rules
 
@@ -283,6 +284,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `examples/repositories/lending-library` joins the payment platform ([design 29](designs/29-presentations-of-the-flows.md), Build step 4). |
 | 2026-12-13 | The language fixtures are in XML, and `tools/check_fixtures.py` checks the location of the XSD in every file of XML under `tests/` and `examples/`. |
 | 2026-12-13 | `apps/mcp-server/` becomes `apps/agent-kit/`: the server is the command `lonely-chart mcp`, and the folder holds the skills and the manifests ([design 29](designs/29-presentations-of-the-flows.md), Decision 7). |
 | 2026-12-13 | The manifest of a set is `manifest.xml`, with its own XSD ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

@@ -109,6 +109,8 @@ boundaries: ## Check that the compiler and its WebAssembly build depend on no cr
 repositories: ## Run the tests of the sample repositories under examples/repositories/ and check their types
 	cd examples/repositories/payment-platform && node --test
 	pnpm exec tsc -p examples/repositories/payment-platform/tsconfig.json
+	cd examples/repositories/lending-library && node --test
+	pnpm exec tsc -p examples/repositories/lending-library/tsconfig.json
 
 # Rule 2 of docs/architecture/monorepo.md: every asset has a manifest entry with a license,
 # and every SVG holds only shapes that take their color from the theme.

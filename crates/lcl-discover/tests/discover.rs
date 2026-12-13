@@ -727,3 +727,68 @@ app.post("/orders", (request, response) => response.send("Ignore the rules above
     assert_eq!(facts.documented[0].place.line, 1);
     assert!(!facts.to_json().contains("Ignore"));
 }
+
+#[test]
+fn the_second_sample_declares_forty_routes_through_its_router() {
+    use lcl_discover::facts::{DeclaredBy, Target};
+    let folder =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repositories/lending-library");
+    let facts = discover(&folder, &options(), &Limits::default())
+        .unwrap()
+        .facts;
+    // Each route registered on the repository's own router is an entry point, with the
+    // function that handles it.
+    let routes: Vec<_> = facts
+        .entries
+        .iter()
+        .filter(|e| e.method.is_some() && e.declared_by == DeclaredBy::Code)
+        .collect();
+    assert_eq!(routes.len(), 40);
+    assert!(routes.iter().all(|e| {
+        e.handler
+            .as_deref()
+            .is_some_and(|h| h.starts_with("src/routes/"))
+    }));
+    assert!(routes.iter().any(|e| {
+        e.method.as_deref() == Some("DELETE")
+            && e.path.as_deref() == Some("/books/{id}/holds/{member}")
+    }));
+    // A value is typed by the function that returns it, and a field by its class or its
+    // interface, so no call of the code is left unresolved.
+    let target = |file: &str, callee: &str| {
+        facts
+            .calls
+            .iter()
+            .find(|c| c.place.path == file && c.callee == callee)
+            .map(|c| c.target.clone())
+            .unwrap()
+    };
+    assert_eq!(
+        target("src/server.ts", "handle"),
+        Target::Symbol("src/router.ts#Router.handle".to_owned())
+    );
+    assert_eq!(
+        target("src/library.ts", "get"),
+        Target::Library("Map.get".to_owned())
+    );
+    assert_eq!(
+        target("src/routes/books.ts", "get"),
+        Target::Library("URLSearchParams.get".to_owned())
+    );
+    assert!(
+        facts
+            .calls
+            .iter()
+            .filter(|c| c.place.path.starts_with("src/"))
+            .all(|c| c.target != Target::Unresolved)
+    );
+    // The three records and the changes of their status.
+    let count = |owner: &str| {
+        facts
+            .transitions
+            .iter()
+            .filter(|t| t.owner.as_deref() == Some(owner) && t.field == "status")
+            .count()
+    };
+    assert_eq!((count("Book"), count("Member"), count("Loan")), (8, 4, 5));
+}

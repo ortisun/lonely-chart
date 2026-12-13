@@ -150,7 +150,7 @@ synonyms for them. The entries are in alphabetical order.
 | Repository | In a document, a repository its evidence points into, declared under `repositories` with an identifier and the full hash of the commit its claims were read at, as `revision`, and optionally its home page and the folder its paths start from ([Cite the evidence behind a story](../guide/language/cite-evidence.md#declare-the-repository)). |
 | Route | The points of a connector between two boxes that automatic layout placed: an orthogonal line from the side of one box to the side of the other, around the boxes between, written into the plan as `route` ([the compiler](../architecture/compiler.md#what-the-lowering-gives-the-player)). |
 | Runtime | The TypeScript package `@lonely-chart/visual-runtime`, which computes the state and the frame at a position from the plan alone, and records the timelines of the animation engine, with no clock of its own. |
-| Sample repository | A small application in `examples/repositories/` that runs and tests itself, which the analyzers read: the payment platform, with two traps planted on purpose, a canary secret and an instruction to an agent ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)). |
+| Sample repository | A small application in `examples/repositories/` that runs and tests itself, which the analyzers read: the payment platform, with two traps planted on purpose, a canary secret and an instruction to an agent ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)), and the lending library, with 40 routes over three records ([design 29](../architecture/designs/29-presentations-of-the-flows.md)). |
 | Scene | A unit of a story: a view, a camera position and a list of actions, with an optional title that a viewer reads as its name. |
 | Scene description | The views of a document and their appearances, as the lowering pass gives them to the player: what can be drawn, before any action runs. |
 | Scene graph | The retained tree of what the renderer draws, addressed by the identifiers of the model. |
@@ -195,6 +195,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Sample repository names the lending library. |
 | 2026-12-13 | Analyzer and fact describe the analyzers built and `discover --facts`. |
 | 2026-12-13 | Fixture, Fixture kept in YAML and Twin of XML: the language fixtures are in XML, but 13 whose subject is YAML. |
 | 2026-12-13 | Agent kit, analyzer, coverage, entry point, fact, flow, gap, inventory, pattern of slides, plugin, proposal, recipe, skill, sweep and tracer, from [design 29](../architecture/designs/29-presentations-of-the-flows.md). |

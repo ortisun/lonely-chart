@@ -1,0 +1,14 @@
+{
+  "name": "lending-library",
+  "private": true,
+  "description": "A lending library with forty routes, the second sample repository that lonely-chart's analyzers read.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test"
+  }
+}
