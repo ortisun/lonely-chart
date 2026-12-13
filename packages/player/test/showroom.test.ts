@@ -275,6 +275,11 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(drawn)).toEqual(["routed connectors", "Draw.io views", "reveal", "spotlight"]);
   });
 
+  test("name Excalidraw views when a view is drawn from an Excalidraw file", () => {
+    const sketched = JSON.parse(inject("plans")["excalidraw-view"] ?? "null") as Plan;
+    expect(storyFeatures(sketched)).toEqual(["routed connectors", "Excalidraw views", "reveal", "spotlight"]);
+  });
+
   test("name bindings when a place of a view is an expression of signals", () => {
     const bound = JSON.parse(inject("plans")["expressions-and-signals"] ?? "null") as Plan;
     expect(storyFeatures(bound)).toEqual(["bindings", "reveal", "signals"]);

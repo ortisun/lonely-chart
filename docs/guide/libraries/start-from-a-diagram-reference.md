@@ -3,14 +3,14 @@ title: "Start from a reference of the diagram gallery"
 type: guide
 area: libraries
 date: 2026-12-12
-summary: "Copy a reference of libraries/diagrams/ to start a story in a notation: a flowchart, a sequence diagram, a Draw.io drawing or a block diagram, then change its file and its bindings."
+summary: "Copy a reference of libraries/diagrams/ to start a story in a notation: a flowchart, a sequence diagram, a Draw.io drawing, an Excalidraw sketch or a block diagram, then change it."
 ---
 
 # Start from a reference of the diagram gallery
 
 The diagram gallery, `libraries/diagrams/`, holds one small, correct story for each notation
-the compiler reads: a Mermaid flowchart, a Mermaid sequence diagram, a Draw.io drawing, and a
-block diagram that the compiler lays out. This page copies a reference into a story of your own, changes it,
+the compiler reads: a Mermaid flowchart, a Mermaid sequence diagram, a Draw.io drawing, an
+Excalidraw sketch, and a block diagram that the compiler lays out. This page copies a reference into a story of your own, changes it,
 and checks it. Each reference already passes `validate` with no diagnostic, so whatever goes
 wrong after the copy comes from your change.
 
@@ -36,6 +36,7 @@ leave behind: they describe the reference, not your story.
 | `flowchart` | Tell a process, a decision or a path through a system | Every shape and line of a flowchart, parts bound to entities, relations and names of their own, and a backdrop |
 | `sequence` | Tell who sends what to whom, in order | An actor and participants, every tip, a call to oneself, a note, numbered messages, and `#n` for several messages between the same two |
 | `drawio` | Tell a drawing you keep in Draw.io, with the places you gave it | Every shape, line and end the reader draws, lanes, a group, labels on lines, and parts bound by a tag written in Draw.io or by a cell's id |
+| `excalidraw` | Tell a sketch you keep in Excalidraw, as you drew it | Every shape, line and arrowhead the reader draws, a frame, a stroke drawn by hand, labels on shapes and arrows, and parts bound by a tag written as a link or by an element's id |
 | `block-diagram` | Show the parts of a system and how they connect, with no foreign file | A canvas of LCL whose boxes the compiler places in layers and whose connectors it routes |
 
 Each reference's README lists what it shows and what its notation leaves out, and
@@ -126,6 +127,8 @@ Every code is in [the diagnostics reference](../../reference/diagnostics.md).
     reader draws and how parts are bound.
 *   [Draw a view from a Draw.io file](../language/draw-a-view-from-a-drawio-file.md): what the
     reader draws, how a part is tagged in Draw.io, and how it is bound.
+*   [Draw a view from an Excalidraw file](../language/draw-a-view-from-an-excalidraw-file.md):
+    what the reader draws, how a shape is tagged in Excalidraw, and how it is bound.
 *   [Let the compiler lay out a view](../language/build-a-plan.md#let-the-compiler-lay-out-a-view):
     the rules of the block diagram's layout.
 *   [Design 25](../../architecture/designs/25-the-diagram-gallery.md): why the gallery works
@@ -135,6 +138,7 @@ Every code is in [the diagnostics reference](../../reference/diagnostics.md).
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The reference `excalidraw`, an Excalidraw sketch. |
 | 2026-12-13 | The reference `drawio`, a Draw.io drawing. |
 | 2026-12-12 | The references are written in XML, and the run was made again ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | First written, with the references `flowchart`, `sequence` and `block-diagram`. |
