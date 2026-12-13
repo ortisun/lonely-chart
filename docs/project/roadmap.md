@@ -419,7 +419,15 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     The other sets come next, the `ai` set first. The public catalog of sets and the kits that
     join a component with its drawing follow when a second author shares a set and Payment
     Lifecycle needs a topic with partitions.
+*   The whole repository is swept, and the story presents its flows. Specified on
+    2026-12-13 by [design 29](../architecture/designs/29-presentations-of-the-flows.md),
+    not built: every file given a kind and what no analyzer read reported as coverage,
+    analyzers as plugins behind one contract, flows traced from their entry points, a map,
+    a sequence, the decisions and the states drawn by recipes, and one pattern of slides
+    ([the brief](briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md)).
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
+    Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
+    a presentation for an audience as overrides the author reviews; not built.
 *   After a change to the sample repository, regeneration updates what changed, marks what
     became stale, and loses no manual edit
     ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). Since 2026-12-12 an
@@ -431,7 +439,8 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     Build step 8.
 *   Text planted in the sample repository that tries to instruct the agent has no effect,
     and secrets planted in it do not reach a prompt, a capture or an export.
-*   The MCP server exposes the same tools.
+*   The MCP server exposes the same tools, as the command `lonely-chart mcp`
+    ([design 29](../architecture/designs/29-presentations-of-the-flows.md), Contract 5).
 *   Every command that reads a network, starts an application or sends data to a model asks
     for permission, and has a dry run.
 
@@ -503,6 +512,7 @@ reason for each is in
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
+| 2026-12-13 | Milestone 4 gains the sweep of a whole repository and the presentation of its flows, with plugins and skills, specified by [design 29](../architecture/designs/29-presentations-of-the-flows.md). |
 | 2026-12-13 | The inspector edits a list of parts, in XML and in YAML, item by item or as its text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The expressions are read, pointed at and edited in a document of XML as in YAML, and fixture 10 holds a twin of XML ([the expressions](../reference/expressions.md#where-an-expression-is-written)). |
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

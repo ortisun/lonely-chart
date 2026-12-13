@@ -190,7 +190,9 @@ enters it when the tool is run.
 
 ## 2026-12-13
 
+*   **Asked.** [The owner asks for a presentation of the flows of a repository](briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md)
 *   **Asked.** [The owner asks for the icons of the clouds and takes the risk of their terms](briefs/2026-12-13-the-owner-asks-for-the-icons-of-the-clouds-and-takes-the-risk.md)
+*   **Specified.** [Design 29: Presentations of the flows of a repository](../architecture/designs/29-presentations-of-the-flows.md) (drafted)
 *   **Decided.** [0045: The manifest of an asset set is XML, checked by an XSD of its own](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)
 *   **Decided.** [0046: The icons of the clouds and the logos in color keep their owners' colors](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)
 *   **Measured.** [The asset manifests in XML](../verification/2026-12-13-asset-manifests-in-xml.md)
