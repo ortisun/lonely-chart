@@ -25,6 +25,66 @@ SOFTWARE.
 
 Third-party software in this file, with its license:
 
+lonely-chart/aws 0.1.0 (LicenseRef-Trademark)
+
+The drawings of this folder are not under the project's licenses.
+
+They are the 763 drawings of the AWS Architecture Icons, release 2026-07-31, taken from
+https://aws.amazon.com/architecture/icons/ and brought to the shapes lonely-chart reads: each shape keeps its color, a
+gradient is drawn in the mean color of its stops, and clipping, masks and filters are left out.
+
+Each drawing is a trademark or a product icon of Amazon Web Services. AWS publishes these icons so that customers and partners draw architecture diagrams with them. It grants no other license, and its trademark guidelines ask that an icon be shown as it is drawn, in its colors.
+
+The owner of lonely-chart chose on 2026-12-13 to hold these drawings in the repository and
+took the risk of those terms (decision record 46). Using one of them in a story does not make
+it yours, and does not mean that its owner endorses the story. Read the owner's terms before
+you publish a story that shows one.
+
+lonely-chart/azure 0.1.0 (LicenseRef-Trademark)
+
+The drawings of this folder are not under the project's licenses.
+
+They are the 644 drawings of the Azure Architecture Icons, release V25, taken from
+https://learn.microsoft.com/en-us/azure/architecture/icons/ and brought to the shapes lonely-chart reads: each shape keeps its color, a
+gradient is drawn in the mean color of its stops, and clipping, masks and filters are left out.
+
+Each drawing is a trademark or a product icon of Microsoft. Microsoft permits the use of these icons in architecture diagrams, training materials and documentation, asks that they be shown as they appear in Azure, without cropping, flipping or rotating, and reserves all other rights.
+
+The owner of lonely-chart chose on 2026-12-13 to hold these drawings in the repository and
+took the risk of those terms (decision record 46). Using one of them in a story does not make
+it yours, and does not mean that its owner endorses the story. Read the owner's terms before
+you publish a story that shows one.
+
+lonely-chart/brands 0.1.0 (LicenseRef-Trademark)
+
+The drawings of this folder are not under the project's licenses.
+
+They are the 2085 drawings of gilbarbara/logos, release 2026-12-13, taken from
+https://github.com/gilbarbara/logos and brought to the shapes lonely-chart reads: each shape keeps its color, a
+gradient is drawn in the mean color of its stops, and clipping, masks and filters are left out.
+
+Each drawing is a trademark or a product icon of its owner. The collection gilbarbara/logos dedicates its files to the public domain under CC0 1.0, and says that every logo is the property of its owner.
+
+The owner of lonely-chart chose on 2026-12-13 to hold these drawings in the repository and
+took the risk of those terms (decision record 46). Using one of them in a story does not make
+it yours, and does not mean that its owner endorses the story. Read the owner's terms before
+you publish a story that shows one.
+
+lonely-chart/gcp 0.1.0 (LicenseRef-Trademark)
+
+The drawings of this folder are not under the project's licenses.
+
+They are the 216 drawings of the Google Cloud icons, release 2021-10-15, taken from
+https://cloud.google.com/icons and brought to the shapes lonely-chart reads: each shape keeps its color, a
+gradient is drawn in the mean color of its stops, and clipping, masks and filters are left out.
+
+Each drawing is a trademark or a product icon of Google. Google publishes these icons for diagrams of Google Cloud and states no terms of use on the page that offers them; Google's trademark guidelines apply to its marks.
+
+The owner of lonely-chart chose on 2026-12-13 to hold these drawings in the repository and
+took the risk of those terms (decision record 46). Using one of them in a story does not make
+it yours, and does not mean that its owner endorses the story. Read the owner's terms before
+you publish a story that shows one.
+
 lonely-chart/icons 0.1.0 (MIT)
 
 MIT License

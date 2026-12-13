@@ -2,7 +2,7 @@
 title: "0044: The logos of products are held as trademarks, outside the project's licenses"
 type: decision
 area: architecture
-number: 43
+number: 44
 status: accepted
 date: 2026-12-12
 ---

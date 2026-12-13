@@ -70,11 +70,15 @@ describe("the notices of what a built page bundles", () => {
   test("carry the license of every asset set that asks for its text, in the offline file and the studio", () => {
     const notices = assetNotices(repository);
     expect(notices.map((notice) => `${notice.name} ${notice.version} (${notice.license})`)).toEqual([
+      "lonely-chart/aws 0.1.0 (LicenseRef-Trademark)",
+      "lonely-chart/azure 0.1.0 (LicenseRef-Trademark)",
+      "lonely-chart/brands 0.1.0 (LicenseRef-Trademark)",
+      "lonely-chart/gcp 0.1.0 (LicenseRef-Trademark)",
       "lonely-chart/icons 0.1.0 (MIT)",
       "lonely-chart/logos 0.1.0 (LicenseRef-Trademark)",
       "lonely-chart/messaging 0.1.0 (Apache-2.0)",
     ]);
-    expect(notices[0]?.text).toMatch(/^MIT License\n\nCopyright \(c\) 2020-2026 Paweł Kuna/);
+    expect(notices.find((notice) => notice.name === "lonely-chart/icons")?.text).toMatch(/^MIT License\n\nCopyright \(c\) 2020-2026 Paweł Kuna/);
     for (const file of ["apps/cli/assets/offline-player.html", "apps/cli/assets/studio/worker.js"]) {
       const text = readFileSync(resolve(repository, file), "utf8");
       for (const notice of notices) expect(text, file).toContain(`${notice.name} ${notice.version} (${notice.license})\n\n${notice.text}`);

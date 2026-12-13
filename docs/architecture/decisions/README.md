@@ -52,6 +52,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 43 | [Every file of LCL is written in XML and checked by a generated XSD](0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md) | Accepted |
 | 44 | [The logos of products are held as trademarks, outside the project's licenses](0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md) | Accepted |
 | 45 | [The manifest of an asset set is XML, checked by an XSD of its own](0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md) | Accepted |
+| 46 | [The icons of the clouds and the logos in color keep their owners' colors](0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before

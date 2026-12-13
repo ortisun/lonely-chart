@@ -1549,10 +1549,10 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/badges", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/aws", "lonely-chart/azure", "lonely-chart/badges", "lonely-chart/brands", "lonely-chart/gcp", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
     // A large set shows its first 60 drawings, and says how many more a word finds.
-    expect(tiles()).toHaveLength(216);
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-more")].map((each) => each.textContent)).toEqual(["And 3,477 more. Type a name to find one.", "And 1,370 more. Type a name to find one.", "And 3,417 more. Type a name to find one."]);
+    expect(tiles()).toHaveLength(456);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-more")].map((each) => each.textContent)).toEqual(["And 703 more. Type a name to find one.", "And 584 more. Type a name to find one.", "And 3,477 more. Type a name to find one.", "And 2,025 more. Type a name to find one.", "And 156 more. Type a name to find one.", "And 1,370 more. Type a name to find one.", "And 3,417 more. Type a name to find one."]);
     // The mark of a product is drawn in its owner's color, and says whose mark it is.
     const kafka = tiles().find((each) => each.textContent === "Apache Kafka");
     expect(kafka?.querySelector("path")?.getAttribute("fill")).toBe("#231F20");

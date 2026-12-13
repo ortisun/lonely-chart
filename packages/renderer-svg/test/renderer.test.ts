@@ -430,6 +430,29 @@ describe("the SVG renderer", () => {
     expect(dark.querySelector('[data-key="events"] g > rect')?.getAttribute("display")).not.toBe("none");
   });
 
+  test("draws a drawing that keeps its colors with each path in its own, the icons of three clouds and a logo of two colors", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["cloud-icons"] as string) as Plan);
+    const drawn = (scene: string) => {
+      const element = svg();
+      const renderer = createRenderer(element, themeFromTokens(darkTokens));
+      renderer.setViewport(1100, 480);
+      renderer.render(frameAt(index, { story: "main", path: [scene], timeMs: 5000 }));
+      return (key: string) => [...element.querySelectorAll(`[data-key="${key}"] g > path`)].map((path) => path.getAttribute("fill"));
+    };
+    const order = drawn("order");
+    // The orange of the compute services of AWS, and the white of the function drawn on it.
+    expect(order("handler")).toEqual(expect.arrayContaining(["#ED7100", "#FFFFFF"]));
+    // Python is the blue and the yellow of its owner, whatever the dark theme gives a line.
+    const python = new Set(order("code"));
+    expect(python.size).toBeGreaterThanOrEqual(2);
+    expect([...python].every((fill) => /^#[0-9A-F]{6}$/.test(fill ?? ""))).toBe(true);
+    // A gradient of Azure is drawn in the mean color of its stops: one color a path.
+    const events = drawn("events");
+    expect(events("hub").length).toBeGreaterThan(0);
+    expect(events("hub").every((fill) => fill === "none" || /^#[0-9A-F]{6}$/.test(fill ?? ""))).toBe(true);
+    expect(new Set(events("warehouse")).size).toBeGreaterThanOrEqual(2);
+  });
+
   test("draws the mark of a product in its owner's color, on a plate only where the canvas hides it", () => {
     const index = new PlanIndex(JSON.parse(inject("plans")["product-mark"] as string) as Plan);
     const drawn = (tokensOfTheme: typeof tokens) => {

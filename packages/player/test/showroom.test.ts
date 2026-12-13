@@ -17,7 +17,7 @@ import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import lightTokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
 import { GALLERY } from "../src/gallery/index.ts";
-import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, marksOf } from "../src/showroom/index.ts";
+import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, colorsOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
 import { assetDocuments, bindingDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
@@ -153,6 +153,17 @@ describe("the showroom", () => {
     // In XML, the five entities and the references of a character are read back.
     expect(badgesOf('<manifest>\n  <!-- <badge id="gone" title="Gone"/> -->\n  <badge id="a" title="Say &quot;hi&quot; &amp; &#x2192;" color="#000000" tags="x y"/>\n</manifest>\n')).toEqual([{ id: "a", name: 'Say "hi" & \u2192', color: "#000000" }]);
     expect(() => badgesOf('<manifest><badge id="a" color="#000"/></manifest>')).toThrow(/gives no id or name/);
+  });
+
+  test("shows a drawing that keeps its colors in every color of its file, and none in the mark's", () => {
+    const lambda = ASSETS.find((asset) => asset.set === "aws" && asset.id === "aws-lambda");
+    expect(lambda?.mark).toEqual({ owner: "Amazon Web Services", color: "#ED7100" });
+    expect(lambda?.colors).toEqual(["#ED7100", "#FFFFFF"]);
+    const python = ASSETS.find((asset) => asset.set === "brands" && asset.id === "python");
+    expect(python?.colors?.length).toBeGreaterThanOrEqual(2);
+    // A logo of one color has no colors of its own: it is drawn in its mark's.
+    expect(ASSETS.find((asset) => asset.set === "logos" && asset.id === "postgresql")?.colors).toBeUndefined();
+    expect(colorsOf('<svg><path fill="#ed7100" d="M0 0"/><path fill="#FFFFFF" stroke="#ED7100" d="M1 1"/></svg>')).toEqual(["#ED7100", "#FFFFFF"]);
   });
 
   test("shows a product mark in its owner's color, and a concept in the theme's", () => {

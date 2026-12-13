@@ -5,7 +5,7 @@
 import type { OfferedAsset, OfferedSet } from "@lonely-chart/contracts";
 import { Field, IconButton } from "@lonely-chart/design-system";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
-import { MARK_MARGIN, badgeEdge, badgeInk, markPlate } from "@lonely-chart/visual-runtime";
+import { MARK_MARGIN, badgeEdge, badgeInk, keptColors, keptPlate, markPlate } from "@lonely-chart/visual-runtime";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -99,7 +99,8 @@ function Pill({ name, color, colors }: { readonly name: string; readonly color: 
 function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly colors: PlateColors | null }) {
   const [x, y, width, height] = asset.drawing.view_box;
   const color = asset.mark ? asset.mark.color : "currentColor";
-  const plate = asset.mark && colors ? markPlate(asset.mark.color, colors.behind, colors.plates) : null;
+  const kept = keptColors(asset.drawing.paths);
+  const plate = !asset.mark || !colors ? null : kept.length > 0 ? keptPlate(kept, asset.mark.color, colors.behind, colors.plates) : markPlate(asset.mark.color, colors.behind, colors.plates);
   // A mark keeps its clear space, plate or not, as the canvas draws it.
   const margin = asset.mark ? MARK_MARGIN * Math.max(width, height) : 0;
   return (
@@ -114,9 +115,12 @@ function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly col
         <path
           key={at}
           d={path.d}
-          fill={path.filled ? color : "none"}
-          stroke={path.stroked ? color : "none"}
-          strokeWidth={asset.drawing.stroke_width}
+          fill={path.filled ? (path.fill ?? color) : "none"}
+          stroke={path.stroked ? (path.stroke ?? color) : "none"}
+          strokeWidth={path.stroke_width ?? asset.drawing.stroke_width}
+          fillOpacity={path.filled && path.fill_opacity != null ? path.fill_opacity : undefined}
+          strokeOpacity={path.stroked && path.stroke_opacity != null ? path.stroke_opacity : undefined}
+          fillRule={path.even_odd ? "evenodd" : undefined}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

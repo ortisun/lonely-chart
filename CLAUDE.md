@@ -61,10 +61,13 @@ The rules in full are in [the development guide](docs/contributing/development.m
     ([decision record 9](docs/architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)).
     Add only dependencies with a permissive license. A weak copyleft license needs the
     license review first. Never link or bundle GPL or AGPL code, and never add an asset
-    with share-alike, non-commercial, no-derivatives or no-repackaging terms. The one
-    exception is `libraries/assets/logos/`, the logos of products held as their owners'
-    trademarks outside the project's licenses, written only by `tools/import_logos.py`
-    ([decision record 44](docs/architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)).
+    with share-alike, non-commercial, no-derivatives or no-repackaging terms. The exceptions
+    are the folders of trademarks held outside the project's licenses at the owner's choice:
+    `libraries/assets/logos/`, written only by `tools/import_logos.py`
+    ([decision record 44](docs/architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)),
+    and `aws/`, `azure/`, `gcp/` and `brands/`, the clouds' icons and logos that keep their
+    owners' colors, written only by `tools/import_cloud.py`
+    ([decision record 46](docs/architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)).
 
 ## The skills of the project
 

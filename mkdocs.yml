@@ -92,6 +92,7 @@ nav:
       - "The icon catalog": reference/icon-catalog.md
       - "The badge catalog": reference/badge-catalog.md
       - "The logo catalog": reference/logo-catalog.md
+      - "The catalog of the clouds' icons": reference/cloud-catalog.md
       - "The diagram gallery": reference/diagram-gallery.md
       - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md

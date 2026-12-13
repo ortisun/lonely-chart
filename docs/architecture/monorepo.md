@@ -116,7 +116,11 @@ owner's color ([decision record 38](decisions/0038-a-product-mark-is-drawn-as-it
 no file: its manifest names 3,537 products, each drawn as its name on its brand color
 ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). `logos/` holds the 3,477 logos
 of Simple Icons, the trademarks of their owners outside the project's licenses, with a notice
-in its `LICENSE` ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). They are compiled into
+in its `LICENSE` ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). `aws/`, `azure/` and `gcp/` hold the
+763, 644 and 216 icons the three clouds publish for their services, and `brands/` 2,085 logos
+in all their colors, trademarks of their owners as well; their manifests say
+`colors="kept"`, so each drawing keeps the colors of its file
+([decision record 46](decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). They are compiled into
 the compiler, and a document places one after importing its set, as `asset:
 infrastructure.server` ([decision record 35](decisions/0035-a-document-places-an-asset-of-an-imported-set.md)); the asset drawer of the
 studio shows them and places them. The build script of `crates/lcl` lists the folders, so a
@@ -279,6 +283,7 @@ too long.
 | Date | What changed |
 |---|---|
 | 2026-12-13 | The manifest of a set is `manifest.xml`, with its own XSD ([decision record 45](decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
+| 2026-12-13 | The sets `aws/`, `azure/`, `gcp/` and `brands/`, which keep their owners' colors ([decision record 46](decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The set `logos/`, the one folder outside the project's licenses ([decision record 44](decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | A library of components and a reference of the gallery are written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The set `badges/`, 3,537 badges of products and no file ([decision record 41](decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

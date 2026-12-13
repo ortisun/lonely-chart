@@ -252,6 +252,18 @@ pub struct OfferedPath {
     pub filled: bool,
     /// True when the path is stroked with the color of the drawing.
     pub stroked: bool,
+    /// The color it is filled with, in a drawing that keeps its colors (decision record 46).
+    pub fill: Option<String>,
+    /// The color it is stroked with, in a drawing that keeps its colors.
+    pub stroke: Option<String>,
+    /// The opacity of its fill, when less than 1.
+    pub fill_opacity: Option<f64>,
+    /// The opacity of its stroke, when less than 1.
+    pub stroke_opacity: Option<f64>,
+    /// The width of its stroke in the units of the `viewBox`, in a drawing that keeps its colors.
+    pub stroke_width: Option<f64>,
+    /// True when it is filled by the rule `evenodd`.
+    pub even_odd: Option<bool>,
 }
 
 /// Every official asset set, as JSON [`AssetSets`], with what the document `source` imports:
