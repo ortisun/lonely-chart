@@ -175,7 +175,7 @@ the compiler, `make assets`, the importers, the showroom and the bundles of asse
 everywhere. What remains of it:
 
 *   The fixtures of `tests/fixtures/valid/` and `invalid/` stay in YAML, each also checked in
-    XML by the test `xml`; three valid fixtures, 02, 06 and 82, carry a twin of XML, and the
+    XML by the test `xml`; four valid fixtures, 02, 06, 10 and 82, carry a twin of XML, and the
     fixtures of the reader of XML are in `tests/fixtures/xml/`.
 *   `discover --regenerate` rewrites a layer of YAML in YAML; it does not offer to convert it.
 *   The address on GitHub that a new document names for its XSD answers 404 until the
@@ -437,8 +437,8 @@ signals, and no code run in the player
 Essence of Derivatives is the gallery's `derivative` written that way, and the gallery
 program is the oracle its frames are compared with. Since 2026-12-12 the compiler reads,
 checks and writes expressions into the plan as trees, and the player evaluates them at
-every frame, so a part bound to a signal follows a `set`
-([the expressions](../reference/expressions.md)).
+every frame, so a part bound to a signal follows a `set`, in a document of XML as in one of
+YAML ([the expressions](../reference/expressions.md)).
 
 *   An equation is a tree whose terms have identifiers, and a derivation step animates the
     terms that persist.
@@ -489,6 +489,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The expressions are read, pointed at and edited in a document of XML as in YAML, and fixture 10 holds a twin of XML ([the expressions](../reference/expressions.md#where-an-expression-is-written)). |
 | 2026-12-13 | The asset manifests are in XML, with their own XSD ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the fields of the action chosen in a scene ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | The set `logos`, 3,477 logos as trademarks outside the project's licenses ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

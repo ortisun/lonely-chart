@@ -74,7 +74,7 @@ it, so the three cannot spell a field in two ways.
 | `together`, `then` | An element holding its actions, in order | `- together: [...]` | `<together>...</together>` |
 | The names of tests, `test` of a record of a test | An element holding one `<name>` an item, since a name of a test is a sentence | `test: [a captured payment cannot be captured again]` | `<test><name>a captured payment cannot be captured again</name></test>` |
 | `ext`, the data of plugins | `<ext>`, holding one element a plugin, in the plugin's namespace | `ext: {acme-review: {...}}` | `<ext><review:acme-review xmlns:review="...">...</review:acme-review></ext>` |
-| An expression | The same text, starting with `=`, in the attribute | `at: [=320 + 920, 480]` | `at="=320 + 920, 480"` |
+| An expression | The same text, starting with `=`, in the attribute. A comma inside the parentheses of a function belongs to the expression, and `<` is `&lt;` ([the expressions](expressions.md#where-an-expression-is-written)) | `at: [=320 + 920, "=max(h, 480)"]` | `at="=320 + 920, =max(h, 480)"` |
 | A comment | A comment, before the element it describes | `# The packet ...` | `<!-- The packet ... -->` |
 
 **The rules beside the table.**
@@ -181,7 +181,7 @@ part of the tree.
 | The XSD has no drift | `cargo test -p lcl --test xml` | The committed XSD is the one the schema gives |
 | The XSD compiles | the same test, with `xmllint` | The generated file is a valid XSD 1.0 |
 | The XSD of a manifest has no drift, and every manifest is XML | the same test | `asset-manifest-1.0.xsd` is the one `lcl::assets::manifest::xsd` gives, no folder of `libraries/assets/` holds a `manifest.yaml`, and `xmllint` validates each `manifest.xml` |
-| Every valid fixture means the same in XML | the same test | Each of the valid fixtures, written in XML, gives the same diagnostics and plan; YAML to XML to YAML gives the text back; the XML is canonical, its tokens cover every byte, and the XSD accepts it. The fixtures 02, 06 and 82, where the spelling matters (comments, units, a Mermaid view), hold a twin, `document.lcl.xml`, that is their YAML in XML and gives the same plan and diagnostics |
+| Every valid fixture means the same in XML | the same test | Each of the valid fixtures, written in XML, gives the same diagnostics and plan; YAML to XML to YAML gives the text back; the XML is canonical, its tokens cover every byte, and the XSD accepts it. The fixtures 02, 06, 10 and 82, where the spelling matters (comments, units, expressions whose commas sit inside a point, a Mermaid view), hold a twin, `document.lcl.xml`, that is their YAML in XML and gives the same plan and diagnostics |
 | A layer gives one plan in both spellings | `cargo test -p lcl --test layers` | A document over the layer of fixture 46 in XML and over the same layer in YAML gives one plan |
 | A bundle keeps each spelling's name | `cargo test -p lcl-package --test hostile` | A document, a library and a layer travel under `.lcl.xml` or `.lcl` as the folder holds them, once; a bundle that keeps XML at `document.lcl` is still read |
 | The compiler and the XSD agree | the same test | Each invalid fixture written in XML is refused by the XSD exactly when its error is one the XSD says, as the list `XSD_REFUSES` names them; nothing the XSD refuses is accepted by the compiler |
@@ -198,6 +198,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The row An expression says where a comma and `<` go; fixture 10, of expressions, holds a twin of XML. |
 | 2026-12-13 | The manifests of the asset sets are XML, checked by an XSD of their own, and `make xml` validates them ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | A field's value is shown and taken as its attribute holds it, and the hints of the schema's diagnostics are written in XML; the check `spelled_values`. |
 | 2026-12-12 | The libraries, the gallery, the generated layers and the twins of three fixtures are in XML and checked by this XSD; a folder that holds a file in both spellings is refused ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
