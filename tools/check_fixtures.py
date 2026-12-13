@@ -8,9 +8,12 @@ is in the registry (codes.json) with the same severity, and that each span point
 text it claims. With --yaml it also loads every valid document of YAML with a YAML 1.2
 parser, because every LCL file of YAML is valid YAML. With --reference it checks that the
 reference of diagnostics has an entry (a heading ``### `LCL-P001` ...``) for every code of
-the registry, and no entry for a code the registry does not have.
+the registry, and no entry for a code the registry does not have. With --locations it
+checks that every file of XML under tests/ and examples/ names its XSD by a path that is
+the file of packages/contracts/, relative to it, so that an editor finds the XSD.
 
 Usage: python tools/check_fixtures.py [--root tests/fixtures] [--yaml] [--reference PAGE]
+       [--locations REPOSITORY]
 Exits 1 when a problem is found. The rules are in design 3,
 docs/architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md.
 """
@@ -25,8 +28,20 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 DEFAULT_REFERENCE = Path(__file__).resolve().parent.parent / "docs" / "reference" / "diagnostics.md"
+DEFAULT_REPOSITORY = Path(__file__).resolve().parent.parent
 YAML_DOCUMENT, XML_DOCUMENT = "document.lcl", "document.lcl.xml"
 XSD_VERDICTS = ("accepts", "refuses")
+# The XSD each kind of file of XML names, by its namespace: a document of LCL and the
+# manifest of an asset set (decision records 39 and 45).
+SCHEMAS = {
+    ".lcl.xml": ("https://github.com/ortisun/lonely-chart/lcl/1.0", "lcl-1.0.xsd"),
+    "manifest.xml": ("https://github.com/ortisun/lonely-chart/asset-manifest/1.0", "asset-manifest-1.0.xsd"),
+}
+LOCATION = re.compile(r'xsi:schemaLocation="(?P<namespace>\S+)\s+(?P<location>[^"\s]+)"')
+# Folders that hold no file of the repository's own, and the fixtures of the reader of XML
+# that are refused on purpose, some for the very lack of a namespace.
+SKIPPED_FOLDERS = {"node_modules", "target", "dist", "site"}
+REFUSED_ON_PURPOSE = Path("tests") / "fixtures" / "xml" / "invalid"
 ENTRY = re.compile(r"^### `(?P<code>LCL-[A-Z]\d{3})`", re.M)
 GROUPS = ("valid", "invalid")
 FOLDER = re.compile(r"^(?P<number>\d{2,3})-[a-z0-9]+(-[a-z0-9]+)*$")
@@ -216,6 +231,48 @@ def check_reference(page: Path, codes: dict, problems: list[str]) -> None:
         problems.append(f"{page}: {code} has two entries")
 
 
+def files_of_xml(repository: Path) -> list[Path]:
+    """Every document of LCL in XML and every manifest under tests/ and examples/."""
+    found = []
+    for top in ("tests", "examples"):
+        for path in sorted((repository / top).rglob("*.xml")):
+            parts = path.relative_to(repository).parts
+            if any(part in SKIPPED_FOLDERS or part.startswith(".") for part in parts[:-1]):
+                continue
+            if path.name.endswith(".lcl.xml") or path.name == "manifest.xml":
+                found.append(path)
+    return found
+
+
+def check_locations(repository: Path, problems: list[str]) -> int:
+    """Every file of XML names its XSD by the file of packages/contracts/, relative to it.
+
+    An editor reads `xsi:schemaLocation` to find the XSD that completes and checks what a
+    person types. A location that misses the file, or one on the web, leaves the editor
+    without the XSD of the checkout. Returns the count of files checked.
+    """
+    files = files_of_xml(repository)
+    for path in files:
+        kind = ".lcl.xml" if path.name.endswith(".lcl.xml") else "manifest.xml"
+        namespace, xsd = SCHEMAS[kind]
+        where = path.relative_to(repository)
+        match = LOCATION.search(path.read_text(encoding="utf-8", errors="replace"))
+        if match is None:
+            if not where.is_relative_to(REFUSED_ON_PURPOSE):
+                problems.append(f"{where}: names no XSD; write xsi:schemaLocation=\"{namespace} <path to packages/contracts/{xsd}>\"")
+            continue
+        if match["namespace"] != namespace:
+            problems.append(f"{where}: xsi:schemaLocation names the namespace {match['namespace']}, and the file is in {namespace}")
+        location = match["location"]
+        wanted = repository / "packages" / "contracts" / xsd
+        if "://" in location:
+            problems.append(f"{where}: xsi:schemaLocation names {location}; name the file of the checkout, relative to this file")
+        elif (path.parent / location).resolve() != wanted.resolve():
+            relative = Path(*[".."] * len(where.parts[:-1])) / "packages" / "contracts" / xsd
+            problems.append(f"{where}: xsi:schemaLocation names {location}, which is not packages/contracts/{xsd}; write {relative.as_posix()}")
+    return len(files)
+
+
 def check(root: Path, yaml: bool = False, reference: Path | None = None) -> list[str]:
     problems: list[str] = []
     codes = load_codes(root, problems)
@@ -252,13 +309,23 @@ def main(argv: list[str] | None = None) -> int:
         const=DEFAULT_REFERENCE,
         help="also check the reference of diagnostics, by default docs/reference/diagnostics.md",
     )
+    parser.add_argument(
+        "--locations",
+        type=Path,
+        nargs="?",
+        const=DEFAULT_REPOSITORY,
+        help="also check the location of the XSD in every file of XML under tests/ and examples/ of the repository",
+    )
     arguments = parser.parse_args(argv)
     problems = check(arguments.root, arguments.yaml, arguments.reference)
+    located = check_locations(arguments.locations, problems) if arguments.locations is not None else None
     for problem in problems:
         print(problem)
     folders = [folder for group in GROUPS for folder in (arguments.root / group).glob("*") if folder.is_dir()]
     in_yaml = sum(1 for folder in folders if (folder / YAML_DOCUMENT).is_file())
-    print(f"{len(folders)} fixtures, {len(folders) - in_yaml} in XML and {in_yaml} in YAML, {len(problems)} problems")
+    print(f"{len(folders)} fixtures, {len(folders) - in_yaml} in XML and {in_yaml} in YAML", end="")
+    print(f", {located} files of XML located" if located is not None else "", end="")
+    print(f", {len(problems)} problems")
     return 1 if problems else 0
 
 

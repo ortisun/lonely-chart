@@ -75,8 +75,8 @@ showroom-follow: ## Fail if a feat or fix commit of a visible scope leaves the s
 	@base=$$(git merge-base develop HEAD 2>/dev/null || git rev-parse HEAD); \
 	uv run python tools/check_showroom_follow.py --range "$$base..HEAD"
 
-fixtures: ## Check the language fixtures, their expected diagnostics and the reference of codes
-	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml --reference
+fixtures: ## Check the language fixtures, their expected diagnostics, the reference of codes and where each file of XML finds its XSD
+	uv run --with $(RUAMEL) python tools/check_fixtures.py --yaml --reference --locations
 
 # Rule 1 of docs/architecture/monorepo.md: every file of content compiles, and is written
 # in the canonical form.

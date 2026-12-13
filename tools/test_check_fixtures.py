@@ -141,6 +141,53 @@ def test_a_code_without_an_entry_and_an_entry_without_a_code_are_reported(tmp_pa
     assert any("LCL-P001 has two entries" in problem for problem in problems)
 
 
+def test_the_files_of_xml_of_the_repository_name_the_xsd_of_the_checkout() -> None:
+    problems: list[str] = []
+    assert check_fixtures.check_locations(check_fixtures.DEFAULT_REPOSITORY, problems) > 0
+    assert problems == []
+
+
+LCL = "https://github.com/ortisun/lonely-chart/lcl/1.0"
+
+
+def located(location: str) -> str:
+    return f'<lcl xmlns="{LCL}" xmlns:xsi="x" xsi:schemaLocation="{LCL} {location}" version="1.0"/>\n'
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("../../../packages/contracts/lcl-1.0.xsd", None),
+        ("../../packages/contracts/lcl-1.0.xsd", "write ../../../packages/contracts/lcl-1.0.xsd"),
+        ("https://example.org/lcl-1.0.xsd", "name the file of the checkout"),
+    ],
+)
+def test_a_location_that_misses_the_xsd_is_reported(tmp_path: Path, location: str, expected: str | None) -> None:
+    folder = tmp_path / "tests" / "fixtures" / "story"
+    folder.mkdir(parents=True)
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "packages" / "contracts").mkdir(parents=True)
+    (tmp_path / "packages" / "contracts" / "lcl-1.0.xsd").write_text("<xs:schema/>\n", encoding="utf-8")
+    (folder / "document.lcl.xml").write_text(located(location), encoding="utf-8")
+    problems: list[str] = []
+    assert check_fixtures.check_locations(tmp_path, problems) == 1
+    if expected is None:
+        assert problems == []
+    else:
+        assert any(expected in problem for problem in problems), problems
+
+
+def test_a_document_without_a_location_is_reported_unless_refused_on_purpose(tmp_path: Path) -> None:
+    for folder in ("tests/fixtures/valid/01-story", "tests/fixtures/xml/invalid/05-no-namespace", "examples"):
+        (tmp_path / folder).mkdir(parents=True)
+    bare = '<lcl version="1.0"/>\n'
+    (tmp_path / "tests/fixtures/valid/01-story/document.lcl.xml").write_text(bare, encoding="utf-8")
+    (tmp_path / "tests/fixtures/xml/invalid/05-no-namespace/document.lcl.xml").write_text(bare, encoding="utf-8")
+    problems: list[str] = []
+    check_fixtures.check_locations(tmp_path, problems)
+    assert len(problems) == 1 and "01-story/document.lcl.xml: names no XSD" in problems[0], problems
+
+
 def test_an_invalid_fixture_of_xml_says_what_the_xsd_does(tmp_path: Path) -> None:
     root = make(tmp_path, "invalid", "01-bad-identifier", [error()])
     folder = root / "invalid" / "01-bad-identifier"
