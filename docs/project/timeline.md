@@ -216,3 +216,4 @@ enters it when the tool is run.
 ## 2026-12-14
 
 *   **Measured.** [Accept in the studio, from a proposal of an agent to the document](../verification/2026-12-14-accept-in-the-studio.md)
+*   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)

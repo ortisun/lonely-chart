@@ -6,7 +6,7 @@ import type { ApplyAnswer } from "@lonely-chart/contracts";
 import type { CompilerSession } from "@lonely-chart/editor";
 
 /** The methods of the session the worker answers. */
-export const METHODS = ["open", "apply", "locate", "pathAt", "describe", "assetSets"] as const;
+export const METHODS = ["open", "apply", "locate", "pathAt", "describe", "assetSets", "assetCatalog", "assetDrawings", "assetImports"] as const;
 
 /** A method of the session. */
 export type Method = (typeof METHODS)[number];
@@ -41,7 +41,7 @@ export async function answerRequest(ready: Promise<Compiler>, request: Request, 
     if (!METHODS.includes(request.method)) throw new Error(`The compiler has no method \`${String(request.method)}\`.`);
     const compiler = await ready;
     if (fetchSets && request.method === "open") await fetchSets(compiler.missingSets(String(request.args[0] ?? "")));
-    if (fetchSets && request.method === "assetSets") await fetchSets(compiler.missingSets());
+    if (fetchSets && (request.method === "assetSets" || request.method === "assetCatalog")) await fetchSets(compiler.missingSets());
     const call = compiler[request.method] as (...args: unknown[]) => unknown;
     const result = call.apply(compiler, [...request.args]);
     if (fetchSets && request.method === "apply") {
@@ -98,5 +98,8 @@ export function workerSession(port: Port): CompilerSession {
     pathAt: (index) => call("pathAt", index),
     describe: (path) => call("describe", path),
     assetSets: () => call("assetSets"),
+    assetCatalog: () => call("assetCatalog"),
+    assetDrawings: (name, ids) => call("assetDrawings", name, [...ids]),
+    assetImports: () => call("assetImports"),
   };
 }

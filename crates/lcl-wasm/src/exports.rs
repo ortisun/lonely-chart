@@ -123,6 +123,17 @@ pub extern "C" fn lcl_asset_sets() -> usize {
     give(answer)
 }
 
+/// What the open document imports of each official set, or nothing imported when no document
+/// is open. Gives the length of the answer, a [`crate::AssetImports`].
+#[unsafe(no_mangle)]
+pub extern "C" fn lcl_asset_imports() -> usize {
+    let answer = EDITING.with(|open| match open.borrow().as_ref() {
+        Some(editing) => editing.asset_imports(),
+        None => crate::asset_imports(""),
+    });
+    give(answer)
+}
+
 /// Give the compiler the asset set in the first `length` bytes of the input, a bundle in JSON.
 /// Gives the length of the answer, a [`crate::Provided`].
 #[unsafe(no_mangle)]

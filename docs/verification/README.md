@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-14 | [The asset drawer without its megabytes](2026-12-14-the-asset-drawer-without-its-megabytes.md) | The drawer read 21.6 MB of drawings on each opening and after each edit; it now reads a catalog of 2.1 MB once and the drawings on screen, and its first opening takes 203 ms instead of 648 |
 | 2026-12-13 | [Drawing the size of a box, and the field of a text](2026-12-13-drawing-the-size-of-a-box.md) | One session in Chrome: a drag of Box or Text drew a dashed rectangle and made what it drew at that size, a click kept the usual size, and the field of a text showed only the words typed and the caret, widening as they grew |
 | 2026-12-14 | [Accept in the studio, from a proposal of an agent to the document](2026-12-14-accept-in-the-studio.md) | In both themes the banner named the proposal, the dialog showed its difference, and Accept wrote the document, which the studio took in; found and corrected the tools of the canvas over every dialog |
 | 2026-12-13 | [The tools for agents, driven over the protocol](2026-12-13-the-tools-for-agents.md) | The seven tools of `lonely-chart mcp` answered as design 29 says, every path out of the root was refused, `apply` wrote a proposal once and refused it after, and no answer held the canary; each call took under 300 ms in a debugging build |

@@ -7,7 +7,12 @@
 // from `sets`, a bundle in JSON as `lonely-chart serve` gives it at `studio/sets/<folder>.json`,
 // before it compiles the document, so a page pays only for the sets its documents use
 // (decision record 42).
-import type { ApplyAnswer, AssetSets, Described, Formatted, Located, Missing, PathAt, Plan, Provided, Reported, TransactionInput } from "@lonely-chart/contracts";
+import type { ApplyAnswer, AssetImports, AssetSets, Described, Formatted, Located, Missing, OfferedDrawing, PathAt, Plan, Provided, Reported, TransactionInput } from "@lonely-chart/contracts";
+
+/** The drawings of some assets of one set, by identifier: what a drawer asks for the tiles it shows. */
+export interface AssetDrawings {
+  readonly drawings: Readonly<Record<string, OfferedDrawing>>;
+}
 
 /** The diagnostics of a document and its plan, which a document with an error does not have. */
 export interface Compilation {
@@ -55,6 +60,18 @@ export interface Compiler {
    */
   assetSets(): AssetSets;
   /**
+   * The sets of {@link Compiler.assetSets} without the paths of their drawings: each asset keeps
+   * its name, its tags and the `view_box` and `stroke_width` of its drawing, which a box placed
+   * from the drawer takes its proportions from, and its `paths` are empty. The sets with their
+   * drawings are about 21 MB of JSON and the catalog about 2 MB, so a drawer reads the catalog
+   * and asks {@link Compiler.assetDrawings} for the tiles it shows.
+   */
+  assetCatalog(): AssetSets;
+  /** The drawings of the assets `ids` of the set `name`; an identifier the set lacks is left out. */
+  assetDrawings(name: string, ids: readonly string[]): AssetDrawings;
+  /** What the open document imports of each set: the alias and the import of {@link Compiler.assetSets}, without the assets. */
+  assetImports(): AssetImports;
+  /**
    * The official asset sets a document imports whose drawings the compiler does not have yet,
    * and that `sets` does not give either: what a page fetches before it compiles the document.
    * With no `source`, every such set.
@@ -84,6 +101,7 @@ interface Exports {
   lcl_path_at(index: number): number;
   lcl_describe(length: number): number;
   lcl_asset_sets(): number;
+  lcl_asset_imports(): number;
   lcl_source(): number;
   lcl_provide(length: number): number;
   lcl_missing(length: number): number;
@@ -167,16 +185,29 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource, 
   const read = (length: number): string =>
     decoder.decode(new Uint8Array(exports.memory.buffer, exports.lcl_output(), length));
 
+  // The sets with their drawings change only when a set is given, so they are read once until
+  // then: serializing them takes the module a third of a second, and they are megabytes. What
+  // the document imports is read again on every call, from `lcl_asset_imports`.
+  let held: AssetSets | null = null;
+  let catalog: AssetSets | null = null;
+  const sets = (): AssetSets => (held ??= JSON.parse(read(exports.lcl_asset_sets())) as AssetSets);
+  const imports = (): AssetImports => JSON.parse(read(exports.lcl_asset_imports())) as AssetImports;
+  /** `answer` with what the open document imports now. */
+  const withImports = (answer: AssetSets): AssetSets => {
+    const now = new Map(imports().sets.map((set) => [set.name, set]));
+    return { sets: answer.sets.map((set) => ({ ...set, alias: now.get(set.name)?.alias ?? set.alias, imported: now.get(set.name)?.imported ?? false })) };
+  };
+
   /** The sets `source` imports that the compiler lacks, or every set it lacks. */
   const lacking = (source: string | undefined): string[] => {
-    if (source === undefined) {
-      return (JSON.parse(read(exports.lcl_asset_sets())) as AssetSets).sets.filter((set) => !set.loaded).map((set) => set.name);
-    }
+    if (source === undefined) return sets().sets.filter((set) => !set.loaded).map((set) => set.name);
     const [length = 0] = write(source);
     return (JSON.parse(read(exports.lcl_missing(length))) as Missing).sets;
   };
   const provide = (bundle: string): Provided => {
     const [length = 0] = write(bundle);
+    held = null;
+    catalog = null;
     return JSON.parse(read(exports.lcl_provide(length))) as Provided;
   };
   /** Give the compiler every set `source` imports, or every set, that `sets` has. */
@@ -232,8 +263,21 @@ export async function createCompiler(module: WebAssembly.Module | BufferSource, 
     },
     assetSets() {
       take();
-      return JSON.parse(read(exports.lcl_asset_sets())) as AssetSets;
+      return withImports(sets());
     },
+    assetCatalog() {
+      take();
+      catalog ??= { sets: sets().sets.map((set) => ({ ...set, assets: set.assets.map((asset) => ({ ...asset, drawing: { ...asset.drawing, paths: [] } })) })) };
+      return withImports(catalog);
+    },
+    assetDrawings(name, ids) {
+      const set = sets().sets.find((each) => each.name === name);
+      const wanted = new Set(ids);
+      const drawings: Record<string, OfferedDrawing> = {};
+      for (const asset of set?.assets ?? []) if (wanted.has(asset.id)) drawings[asset.id] = asset.drawing;
+      return { drawings };
+    },
+    assetImports: imports,
     missingSets(source) {
       return lacking(source).filter((name) => options.sets?.(name) === undefined);
     },

@@ -57,6 +57,8 @@ export interface DrawerRegion {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly panel: ReactNode;
+  /** Start reading the sets before the drawer opens: called when the pointer or the focus reaches its button. */
+  readonly onWarm?: () => void;
 }
 
 /** The lowest, the first and the highest height of the storyboard, in pixels (design 10, decision 11). */
@@ -444,7 +446,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
                 : null}
               {tools && drawer ? <ToolDivider /> : null}
               {drawer ? (
-                <span data-drawer-toggle="">
+                <span data-drawer-toggle="" onPointerEnter={drawer.onWarm} onFocus={drawer.onWarm}>
                   <ToolButton label="Assets" icon={Shapes} isSelected={drawer.open} onChange={drawer.onOpenChange} aria-controls="studio-drawer" />
                 </span>
               ) : null}

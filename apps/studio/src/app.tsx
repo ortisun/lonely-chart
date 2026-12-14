@@ -5,7 +5,7 @@
 // What is selected is kept by the editor's core as paths: the cursor of the code selects the
 // thing it is in, a click on the canvas selects a node and shows its text in the code, and the
 // canvas outlines whatever is selected (design 2, decision 6).
-import type { Described, OfferedAsset, OfferedSet, Operation, Plan, Reported } from "@lonely-chart/contracts";
+import type { AssetImports, Described, OfferedAsset, OfferedDrawing, OfferedSet, Operation, Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, type SaveStatus } from "@lonely-chart/design-system";
 import { type CompilerSession, type Editor, createEditor } from "@lonely-chart/editor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +37,7 @@ import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts"
 import { type FieldInput, type InspectedPart, type InspectorField, type ItemAction, fieldOperations, followedPlace, followedSelection, inheritedOf, inspectedParts, itemOperations, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
-import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
+import { AssetDrawer, draggedAsset, drawingKey } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
 import { boxAddition, sceneAddition, textAddition } from "./adding.ts";
 import { type Tool, toolHint } from "./tools.ts";
@@ -806,21 +806,61 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     }));
   }, [plan, editor, inspected, described, run, momentSource, showPath, scene]);
 
-  // The asset drawer: the sets the compiler holds, read again after each change of the
-  // document while the drawer is open, so each set says whether it is imported. A press places
-  // an asset in the middle of the view on screen; a drop, where it is let go.
+  // The asset drawer. The catalog of the sets, their names and tags without the paths of their
+  // drawings, is read once for the session, when the pointer or the focus reaches the button
+  // Assets or the drawer opens; what the document imports is read again after each change while
+  // the drawer is open, a few hundred bytes; the drawings come for the tiles on screen. A press
+  // places an asset in the middle of the view on screen; a drop, where it is let go.
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [assetSets, setAssetSets] = useState<readonly OfferedSet[] | null>(null);
+  const [catalog, setCatalog] = useState<readonly OfferedSet[] | null>(null);
+  const [imports, setImports] = useState<AssetImports | null>(null);
+  const [drawings, setDrawings] = useState<ReadonlyMap<string, OfferedDrawing>>(() => new Map());
+  const catalogAsked = useRef(false);
+  const drawingsAsked = useRef(new Set<string>());
+  const warmDrawer = useCallback(() => {
+    if (!editor || catalogAsked.current) return;
+    catalogAsked.current = true;
+    void editor.assetCatalog().then(
+      (answer) => setCatalog(answer.sets),
+      () => {
+        catalogAsked.current = false;
+      },
+    );
+  }, [editor]);
   useEffect(() => {
     if (!editor || !drawerOpen) return undefined;
+    warmDrawer();
     let current = true;
-    void editor.assetSets().then((answer) => {
-      if (current) setAssetSets(answer.sets);
+    void editor.assetImports().then((answer) => {
+      if (current) setImports(answer);
     });
     return () => {
       current = false;
     };
-  }, [editor, drawerOpen, plan]);
+  }, [editor, drawerOpen, plan, warmDrawer]);
+  const assetSets = useMemo(() => {
+    if (!catalog) return null;
+    const now = new Map((imports?.sets ?? []).map((set) => [set.name, set]));
+    return catalog.map((set) => {
+      const known = now.get(set.name);
+      return known ? { ...set, alias: known.alias, imported: known.imported } : set;
+    });
+  }, [catalog, imports]);
+  const wantDrawings = useCallback(
+    (set: string, ids: readonly string[]) => {
+      const fresh = ids.filter((id) => !drawingsAsked.current.has(drawingKey(set, id)));
+      if (!editor || fresh.length === 0) return;
+      for (const id of fresh) drawingsAsked.current.add(drawingKey(set, id));
+      void editor.assetDrawings(set, fresh).then((answer) => {
+        setDrawings((before) => {
+          const after = new Map(before);
+          for (const [id, drawing] of Object.entries(answer.drawings)) after.set(drawingKey(set, id), drawing);
+          return after;
+        });
+      });
+    },
+    [editor],
+  );
   const placeAsset = useCallback(
     (set: OfferedSet, asset: OfferedAsset, center: readonly [number, number] | null, viewGiven: string | null) => {
       const now = editor?.getState().plan;
@@ -1208,7 +1248,17 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
             ? {
                 open: drawerOpen,
                 onOpenChange: setDrawerOpen,
-                panel: <AssetDrawer sets={assetSets} tokens={tokens} onPlace={(set, asset) => placeAsset(set, asset, null, null)} onClose={() => setDrawerOpen(false)} />,
+                onWarm: warmDrawer,
+                panel: (
+                  <AssetDrawer
+                    sets={assetSets}
+                    drawings={drawings}
+                    onWant={wantDrawings}
+                    tokens={tokens}
+                    onPlace={(set, asset) => placeAsset(set, asset, null, null)}
+                    onClose={() => setDrawerOpen(false)}
+                  />
+                ),
               }
             : undefined
         }

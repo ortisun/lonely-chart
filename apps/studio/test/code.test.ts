@@ -38,6 +38,9 @@ const session = (): CompilerSession => ({
   pathAt: async (index) => compiler.pathAt(index),
   describe: async (path) => compiler.describe(path),
   assetSets: async () => compiler.assetSets(),
+  assetCatalog: async () => compiler.assetCatalog(),
+  assetDrawings: async (name, ids) => compiler.assetDrawings(name, ids),
+  assetImports: async () => compiler.assetImports(),
 });
 
 /** Wait until the editor's queue is empty: every call answers within a few turns. */

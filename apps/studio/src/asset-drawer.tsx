@@ -2,7 +2,7 @@
 // search and the drawings of the official asset sets, each set under its name. A press on a
 // drawing places it in the middle of the view on screen; a drag places it where it is let go
 // on the canvas. Escape closes the drawer and gives the focus back to the button Assets.
-import type { OfferedAsset, OfferedSet } from "@lonely-chart/contracts";
+import type { OfferedAsset, OfferedDrawing, OfferedSet } from "@lonely-chart/contracts";
 import { Field, IconButton } from "@lonely-chart/design-system";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
 import { MARK_MARGIN, badgeEdge, badgeInk, keptColors, keptPlate, markPlate } from "@lonely-chart/visual-runtime";
@@ -25,6 +25,24 @@ export interface AssetDrawerProps {
   readonly tokens?: unknown;
   /** The words in the search field when the drawer opens; none when absent. */
   readonly initialQuery?: string;
+  /**
+   * The drawings given so far, by {@link drawingKey}, when `sets` is a catalog whose drawings
+   * have no paths; a tile without its drawing yet shows its frame empty. Absent, each tile
+   * draws the drawing its set carries.
+   */
+  readonly drawings?: ReadonlyMap<string, OfferedDrawing>;
+  /** Ask for the drawings of tiles on screen that `drawings` lacks, by set. */
+  readonly onWant?: (set: string, ids: readonly string[]) => void;
+}
+
+/**
+ * The key of a drawing in {@link AssetDrawerProps.drawings}: the name of its set and its identifier.
+ *
+ * @example
+ * drawingKey("lonely-chart/shapes", "cylinder"); // "lonely-chart/shapes cylinder"
+ */
+export function drawingKey(set: string, id: string): string {
+  return `${set} ${id}`;
 }
 
 /** The license of the logos, which are their owners' trademarks outside the project's licenses (decision record 44). */
@@ -96,10 +114,10 @@ function Pill({ name, color, colors }: { readonly name: string; readonly color: 
  * mark of a product, in its owner's color, on a plate of the text color where the canvas would
  * hide it (decision record 38).
  */
-function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly colors: PlateColors | null }) {
-  const [x, y, width, height] = asset.drawing.view_box;
+function Preview({ asset, drawing, colors }: { readonly asset: OfferedAsset; readonly drawing: OfferedDrawing; readonly colors: PlateColors | null }) {
+  const [x, y, width, height] = drawing.view_box;
   const color = asset.mark ? asset.mark.color : "currentColor";
-  const kept = keptColors(asset.drawing.paths);
+  const kept = keptColors(drawing.paths);
   const plate = !asset.mark || !colors ? null : kept.length > 0 ? keptPlate(kept, asset.mark.color, colors.behind, colors.plates) : markPlate(asset.mark.color, colors.behind, colors.plates);
   // A mark keeps its clear space, plate or not, as the canvas draws it.
   const margin = asset.mark ? MARK_MARGIN * Math.max(width, height) : 0;
@@ -111,13 +129,13 @@ function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly col
       focusable="false"
     >
       {plate ? <rect x={x - margin} y={y - margin} width={width + 2 * margin} height={height + 2 * margin} rx={margin / 2} fill={plate} /> : null}
-      {asset.drawing.paths.map((path, at) => (
+      {drawing.paths.map((path, at) => (
         <path
           key={at}
           d={path.d}
           fill={path.filled ? (path.fill ?? color) : "none"}
           stroke={path.stroked ? (path.stroke ?? color) : "none"}
-          strokeWidth={path.stroke_width ?? asset.drawing.stroke_width}
+          strokeWidth={path.stroke_width ?? drawing.stroke_width}
           fillOpacity={path.filled && path.fill_opacity != null ? path.fill_opacity : undefined}
           strokeOpacity={path.stroked && path.stroke_opacity != null ? path.stroke_opacity : undefined}
           fillRule={path.even_odd ? "evenodd" : undefined}
@@ -135,7 +153,7 @@ function Preview({ asset, colors }: { readonly asset: OfferedAsset; readonly col
  * @example
  * <AssetDrawer sets={sets} onPlace={(set, asset) => place(set, asset)} onClose={() => setDrawer(false)} />
  */
-export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuery = "" }: AssetDrawerProps) {
+export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuery = "", drawings, onWant }: AssetDrawerProps) {
   const colors = useMemo(() => plateColors(tokens), [tokens]);
   const [query, setQuery] = useState(initialQuery);
   const panel = useRef<HTMLElement>(null);
@@ -146,6 +164,15 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
   // A set whose bundle did not reach the compiler (decision record 42) holds no asset to show.
   const absent = useMemo(() => (sets ?? []).filter((set) => !set.loaded), [sets]);
   const count = found.reduce((sum, each) => sum + each.assets.length, 0);
+  const shownSets = useMemo(() => found.map((each) => ({ each, ...shownAssets(each, query) })), [found, query]);
+  // The drawings of the tiles on screen that have not come yet, asked for by set.
+  useEffect(() => {
+    if (!drawings || !onWant) return;
+    for (const { each, shown } of shownSets) {
+      const lacking = shown.filter((asset) => !asset.badge && asset.drawing.paths.length === 0 && !drawings.has(drawingKey(each.set.name, asset.id)));
+      if (lacking.length > 0) onWant(each.set.name, lacking.map((asset) => asset.id));
+    }
+  }, [shownSets, drawings, onWant]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     event.stopPropagation();
@@ -180,9 +207,8 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
           <p className="studio-visually-hidden" role="status">
             {query.trim() ? `${count} ${count === 1 ? "asset matches" : "assets match"}.` : ""}
           </p>
-          {found.map((each) => {
+          {shownSets.map(({ each, shown, more }) => {
             const { set } = each;
-            const { shown, more } = shownAssets(each, query);
             return (
               <section key={set.name} className="studio-drawer-set" aria-label={set.name}>
                 <h3 className="studio-drawer-set-name">
@@ -207,7 +233,7 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
                           <Pill name={asset.badge.name} color={asset.badge.color ?? undefined} colors={colors} />
                         ) : (
                           <>
-                            <Preview asset={asset} colors={colors} />
+                            <Preview asset={asset} drawing={drawings?.get(drawingKey(set.name, asset.id)) ?? asset.drawing} colors={colors} />
                             <span className="studio-drawer-tile-title">{asset.title}</span>
                           </>
                         )}
