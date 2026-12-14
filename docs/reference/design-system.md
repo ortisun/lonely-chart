@@ -166,6 +166,10 @@ A modal dialog over a veiled page, and the box of a dialog alone.
 
 The focus stays inside while it is open and goes back to where it was when it closes. Escape
 and a press outside close it through `onOpenChange`.
+Its veil, `.ds-overlay`, stands at layer 10, over every layer of the page it opens on: the
+floating tools of the studio's canvas stand at 2. The popovers and tooltips of React Aria
+stand higher still, so a menu opened in a dialog shows over it
+(`apps/studio/test/layers.test.ts`).
 
 ### `Field`
 
@@ -362,6 +366,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `ModalDialog`: its veil stands over the floating tools of the canvas, which stood over every dialog before. |
 | 2026-12-13 | `ToolGroup` and `ToolDivider`: the row of tools over the canvas of the studio. |
 | 2026-12-12 | 72 tokens: `size.drawer`, 300 pixels, the width of the asset drawer. |
 | 2026-12-12 | `ChoiceField`, and the `placeholder` of `Field`, for the inspector ([the note](../verification/2026-12-12-the-inspector.md)). |

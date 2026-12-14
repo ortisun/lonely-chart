@@ -3,7 +3,7 @@ title: "Work with an agent"
 type: guide
 area: repository
 date: 2026-12-13
-summary: "Serve lonely-chart's tools to an agent with lonely-chart mcp, let it discover, check and propose changes inside one folder, and accept what it proposes with lonely-chart apply."
+summary: "Serve lonely-chart's tools to an agent with lonely-chart mcp, let it discover, check and propose changes inside one folder, and accept what it proposes in the studio or with lonely-chart apply."
 ---
 
 # Work with an agent
@@ -12,8 +12,9 @@ An agent, such as the assistant of your code editor, can read a repository, writ
 generated layer, check your story and propose changes to it through the tools of
 lonely-chart. `lonely-chart mcp` serves those tools over the Model Context Protocol, the
 protocol by which an agent's client calls tools, and keeps every path inside one folder. The
-agent never changes your document: it writes a proposal, and you accept it with
-`lonely-chart apply` after reading what it changes. This page starts the server, runs a
+agent never changes your document: it writes a proposal, and you accept it with **Accept**
+in the studio or with `lonely-chart apply`, after reading what it changes. This page starts
+the server, runs a
 session on the sample payment platform from discovery to an accepted proposal, and lists
 what the server refuses.
 
@@ -32,7 +33,8 @@ The server offers seven tools ([the tools for agents](../../reference/agent-tool
 | `build` | Writes the offline file of a story; `dry_run` gives its size and scenes | Beside the document |
 
 No tool runs the repository's code: `explore`, which runs its tests in a sandbox, stays a
-command you run. No tool changes your document: `apply` does, when you run it.
+command you run. No tool changes your document: **Accept** in the studio or `apply` does,
+when you choose it.
 
 ```mermaid
 sequenceDiagram
@@ -43,14 +45,14 @@ sequenceDiagram
     Agent->>Server: tools/call propose (operations, summary)
     Server->>Folder: reads document.lcl, writes proposals/document-….json
     Server-->>Agent: the proposal's path and its difference
-    You->>Folder: lonely-chart apply proposals/document-….json
+    You->>Folder: Accept in the studio, or lonely-chart apply proposals/document-….json
     Folder-->>You: the summary, the difference, document.lcl written
 ```
 
 The diagram shows where a change of your document comes from. The agent's call ends with a
-file in `proposals/`. Only your command writes `document.lcl`, and it refuses the proposal
-if the document changed after the agent read it, since an operation that names a path may
-then change something else
+file in `proposals/`. Only your **Accept** or your command writes `document.lcl`, and each
+refuses the proposal if the document changed after the agent read it, since an operation
+that names a path may then change something else
 ([decision record 49](../../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)).
 
 ## How it keeps the folder
@@ -215,6 +217,46 @@ agent's sentence ([the form of a proposal](../../reference/agent-tools.md#the-fo
 
 ## Accept the proposal
 
+Accept a proposal in the studio or in a terminal. Both read the same file, show the same
+difference, and refuse a proposal whose document changed since it was written.
+
+### In the studio
+
+1.  Serve the folder the agent works in, the root you gave `lonely-chart mcp`, and open the
+    document in the studio:
+
+    ```bash
+    lonely-chart serve .
+    ```
+
+    The studio reads `proposals/` of the folder `serve` serves, so serve the same folder as
+    the server's root: a proposal names its document from there.
+
+2.  A banner under the top bar says that an agent proposes a change. It appears within 1.5
+    seconds of the proposal being written, while the document is open:
+
+    ![The OSI story in the studio, with the banner "An agent proposes a change to this document." and Review under the top bar](../../assets/studio/proposals-banner-light.jpg)
+
+3.  Press **Review**. The dialog shows each proposal: the sentence the agent wrote, how many
+    operations it has, its file, and the difference it makes, each line removed or added
+    marked by its color, its sign, and the word a screen reader says:
+
+    ![The dialog Proposals of an agent, with the summary, the file proposals/document-7bfd0b32d06d.json, the difference that changes the title of Transport, and Accept](../../assets/studio/proposals-dialog-light.jpg)
+
+4.  Press **Accept**. The studio writes the document, says what `serve` checked, and reads
+    the new text as it reads any change on disk:
+
+    ![The dialog after Accept, in the dark theme: "Applied the proposal to document.lcl.xml. Checked 1 file: no problems." and "No proposal waits for this document."](../../assets/studio/proposals-accepted-dark.jpg)
+
+**Accept** is offered only while the studio has nothing unsaved, because a proposal applies
+to the file on disk; the dialog says so while an edit waits for its save. A proposal whose
+document changed since is listed with the reason and no **Accept**. One already applied is
+not listed. These pictures come from a session over a copy of the OSI story, with a proposal
+written through `lonely-chart mcp`
+([the note](../../verification/2026-12-14-accept-in-the-studio.md)).
+
+### In a terminal
+
 Read what it changes first:
 
 ```bash
@@ -296,13 +338,14 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
 | `generated/<repository>.inventory.json` | Every file of the repository, and the coverage | `discover`, replaced by the next one |
 | `proposals/<document>-<12 hexadecimal digits>.json` | A proposal: the same proposal always has the same name | `propose`; you delete it when you are done |
 | `<name>.plan.json`, `<name>.html` beside a document | Its plan and its offline file | `build` |
-| The author's document | Your story | `lonely-chart apply`, only |
+| The author's document | Your story | `lonely-chart apply` or **Accept** in the studio, only |
 
 ## Limits
 
-*   **Accept in the studio** is not built: proposals are accepted with `lonely-chart apply`.
-    It is the next step of [design 29](../../architecture/designs/29-presentations-of-the-flows.md),
-    Build step 8.
+*   **The studio has no Reject.** Delete the proposal's file to reject it; the banner goes
+    within 1.5 seconds.
+*   **The studio shows the proposals of the open document only,** from `proposals/` of the
+    folder `serve` serves, at most 200 files of it, by name.
 *   **The skills for agents** that write a presentation from the flows, in `apps/agent-kit/`,
     are not built (Build step 9).
 *   **Tools only.** The server offers no resources, prompts or sampling of the protocol, and
@@ -331,4 +374,5 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Accept a proposal in the studio. |
 | 2026-12-13 | First written, with `lonely-chart mcp` and `lonely-chart apply`. |

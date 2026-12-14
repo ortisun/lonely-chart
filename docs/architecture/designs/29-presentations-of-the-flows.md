@@ -13,8 +13,8 @@ summary: "The specification of the structure of plugins and skills with which lo
 *   **Status:** Drafted on 2026-12-13, reviewed the same day by an expert in program analysis
     and the security of tools for agents and by one in teaching software through diagrams,
     and rewritten with their recommendations (the brief says which). Build steps 1 to 5 are
-    built on 2026-12-13, and Build step 8 the same day but for **Accept** in the studio;
-    steps 6, 7, 9 and 10 are not.
+    built on 2026-12-13, and Build step 8 the same day, its **Accept** in the studio on
+    2026-12-14; steps 6, 7, 9 and 10 are not.
 *   **What works:** `lonely-chart discover` sweeps every file the index of Git tracks, gives
     each a kind and writes `<repository>.inventory.json` with the analyzer that read it or
     the reason none did, and the coverage; past a budget it reads in part, and `--scope`
@@ -613,5 +613,17 @@ from a comment; nothing is kept without the person's acceptance.
     `lcl::transaction::proposal::Proposal` and its schema in `packages/contracts`. `propose`
     refuses a generated layer and operations that leave more errors than the document has.
     `apply` shows the difference with every control character escaped, and refuses a
-    document that changed. **Accept** in the studio reads the same type, and is the next
-    part of this step ([the tools for agents](../../reference/agent-tools.md)).
+    document that changed ([the tools for agents](../../reference/agent-tools.md)).
+*   **Build step 8, Accept in the studio.** `serve` lists the proposals of a document and
+    accepts one at `/<secret>/api/proposals/<path>`, in `apps/cli/src/review.rs`, through
+    the same function as `apply`, so both refuse a document that changed. It reads
+    `proposals/` of the folder it serves, at most 200 files, never through a link, and
+    refuses a proposal whose name is not the one its content gives: the name is a part of
+    the SHA-256 of the proposal, so the file accepted is the file shown. The studio reads
+    the list every 1.5 seconds, as it reads the document, shows a banner and a dialog with
+    the difference, and offers **Accept** only while nothing is unsaved, since a proposal
+    applies to the file on disk; the next read of the document then takes the new text in.
+    It has no **Reject**: deleting the file rejects a proposal. Showing the dialog in the
+    studio found that the floating tools of the canvas stood over every dialog, which the
+    layer of a dialog now covers
+    ([the note](../../verification/2026-12-14-accept-in-the-studio.md)).

@@ -60,6 +60,9 @@ function fakeServe(document: { text: string; texts?: Record<string, string> } | 
   const calls: Array<{ url: string; method: string; ifNoneMatch?: string | undefined }> = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
+    // The proposals of the document, read beside it: none, as serve lists them when the folder
+    // has no `proposals/`. They are not calls of the document.
+    if (url.includes("/api/proposals/")) return Response.json({ document: "document.lcl", proposals: [] });
     calls.push({ url, method: init?.method ?? "GET", ifNoneMatch: headers["If-None-Match"] });
     if (headers["X-Lonely-Chart"] !== "1") return new Response("no marker", { status: 403 });
     if (!document) return new Response("There is nothing at this address.", { status });

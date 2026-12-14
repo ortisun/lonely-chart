@@ -418,7 +418,7 @@ agent.
 
 ### `apply`
 
-Accepts a proposal that an agent wrote with the tool `propose`: shows what it changes, and writes its document.
+Accepts a proposal that an agent wrote with the tool `propose`: shows what it changes, and writes its document. **Accept** in the studio does the same through [`serve`](#serve), by the same checks.
 
 | | |
 |---|---|
@@ -471,7 +471,7 @@ each document when its page is asked for, and serves the studio it carries.
 | **Options** | `--port <port>`: the port on `127.0.0.1`, 4747 when not given; `0` lets the system choose a free one |
 | **Output** | `Serving <path> at http://127.0.0.1:<port>/<secret>/`, then a line that gives the address of the studio's home page, `/<secret>/studio/`, and how to stop, to the standard output. A path that cannot be served or a port that cannot be used, to the standard error |
 | **Exit status** | `2` when the path does not exist, or is a file that is not a document, or the port cannot be used. Otherwise the server runs until Control-C stops it |
-| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes into the folder only for a page of the server, the studio or the source of the player: the files of a bundle the studio imports through `/<secret>/api/bundles/`, into a folder it makes new; and a document saved through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name |
+| **Files** | Reads the documents when a page is asked for, as `validate` does. Writes into the folder only for a page of the server, the studio or the source of the player: the files of a bundle the studio imports through `/<secret>/api/bundles/`, into a folder it makes new; a document saved through `/<secret>/api/documents/<path>`: an existing one by a new file and a rename, a new one by a new file and a hard link, which the system refuses when a file is at the name; and a document a proposal changes when the studio accepts it through `/<secret>/api/proposals/<path>`, by a new file and a rename. Reads `proposals/` of the served folder for the studio |
 | **Since** | 2026-12-11, [design 1, contract 4](../architecture/designs/01-the-lonely-chart-language.md), for the player; the studio since 2026-12-12 ([design 10](../architecture/designs/10-the-studio.md), decision 8) |
 
 `<secret>` is 32 hexadecimal digits, 128 random bits from the operating system, made at each
@@ -485,11 +485,13 @@ start. The addresses under it:
 | `/<secret>/api/bundles/?name=<name>` | With `POST`, the header `X-Lonely-Chart: 1`, an `Origin` of the server, `Content-Type: application/zip` and the bytes of a bundle of at most 8 MiB: the bundle checked whole as `unpack` checks it, then written into a new folder of the served folder, `<name>` or `<name>-2` to `<name>-100`, answering `201` with the report `{"folder", "path", "files", "title", "errors", "warnings", "writtenBy"}`. A refused bundle, or the bundle of a library, answers `422` with `{"refusals"}` and writes nothing; a request without the header or from another origin `403`; `409` when `serve` serves one file; `413` past 8 MiB. The home page's **Open a bundle** ([the studio](studio.md#open-a-bundle)) |
 | `/<secret>/api/documents/` | With `GET`, the list of the home page: `{"folder", "creates", "total", "documents"}`, `creates` true when the path is a folder, `total` the number of documents, and `documents` at most 500 of them, the most recently changed first, each `{"path", "title", "errors", "readable", "modified"}`: the title of one that compiles or `null`, its number of errors, false when it cannot be read, and the time its file changed in milliseconds since 1970. A document is compiled again only when its size or its time of change differs from the last list |
 | `/<secret>/api/documents/<path>` | With `GET`, `{"path", "text", "digest", "version", "files", "texts"}` of the document, or `304` when `If-None-Match` names its version. With `PUT` and `{"text"}`, the document saved, answering `{"path", "digest"}`, or a new document of the folder made, answering `201`. The studio's way to read and save ([design 10](../architecture/designs/10-the-studio.md), contract 3) |
+| `/<secret>/api/proposals/<path>` | With `GET`, the proposals an agent wrote for the document at `<path>` into `proposals/` of the served folder: `{"document", "proposals"}`, the most recently written first, each `{"name", "summary", "operations", "state", "diff", "message", "modified"}`. `state` is `ready`, with the difference in `diff`; `changed`, when the document is no longer the one the proposal was written against; `applied`, when the document is already what it gives; or `refused`, when its operations do not apply or its name is not the one its content gives, with the reason in `message`. With `POST`, an `Origin` of the server, `Content-Type: application/json` and `{"name"}`: the proposal accepted by the rule of [`apply`](#apply), answering `{"document", "digest", "message"}`; `409` when the document changed since, `422` when the proposal cannot be applied, names another document or was renamed, `404` for a proposal the folder does not hold or reaches by a link. **Accept** in the studio ([Work with an agent](../guide/repository/work-with-an-agent.md#in-the-studio)) |
 | `/<secret>` | `308`, to `/<secret>/` |
 | Anything else | `404` |
 
 A request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>` gets `421`, and a
-method other than `GET` or `HEAD` gets `405`, except `PUT` on the documents and `POST` on `/<secret>/api/bundles/`.
+method other than `GET` or `HEAD` gets `405`, except `PUT` on the documents and `POST` on `/<secret>/api/bundles/`
+and on `/<secret>/api/proposals/<path>`.
 
 A request of the documents is answered only with these, each refusal with its status and a
 sentence that says why:
@@ -502,6 +504,15 @@ sentence that says why:
 | A path that is a document of the folder, or a new `.lcl` name inside it in folders that exist, none hidden and none a link | `404` |
 | A body of at most 8 MiB, the limit of a document | `413`, without reading the rest |
 | To save, `If-Match` with the digest the file has now; to make a new document, `If-None-Match: *` and no file at the path, then or when the file is written | `412`; a stale digest answers `{"message", "digest"}` with the digest the file has |
+
+The proposals take the header and the `Origin` the documents take. A list and an acceptance
+over a copy of the OSI story on 2026-12-14, with the difference cut here; the same acceptance
+sent again answers `409` with the sentence `apply` gives, and the list then says `applied`:
+
+```text
+GET  {"document":"document.lcl.xml","proposals":[{"diff":"--- a/document.lcl.xml\n+++ b/document.lcl.xml\n@@ -22,7 +22,7…","message":null,"modified":1797242685420,"name":"document-7bfd0b32d06d.json","operations":1,"state":"ready","summary":"Say that the transport layer carries data from one end to the other."}]}
+POST {"digest":"3aca-cc4c2aa38196799d","document":"document.lcl.xml","message":"Applied the proposal to `document.lcl.xml`. Checked 1 file: no problems."}
+```
 
 `files` lists the files of the document's folder that it may name, such as `diagrams/payment.mmd`,
 by their paths from that folder, sorted, so the studio's compiler reports a missing file
@@ -565,6 +576,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `serve` lists the proposals of a document and accepts one for the studio at `/<secret>/api/proposals/<path>`. |
 | 2026-12-13 | `mcp` serves seven tools to an agent over the Model Context Protocol, inside one root, and `apply` accepts the proposal an agent wrote ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | `explore --capture`, `--browser` and `--page` capture the running application's pages as `observed` records with a picture; `build --html` and `serve` carry the pictures. |
 | 2026-12-13 | `discover --flows` writes the flows the tracer follows. |

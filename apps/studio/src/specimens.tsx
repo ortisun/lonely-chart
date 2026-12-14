@@ -24,9 +24,11 @@ import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./insp
 import { type InitialParts, Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
-import { DialogBody } from "@lonely-chart/design-system";
+import { Button, DialogBody } from "@lonely-chart/design-system";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
 import { TEMPLATES } from "./templates.ts";
+import { PROPOSALS_TITLE, ProposalsBanner, ProposalsBody } from "./proposals-panel.tsx";
+import { type ListedProposal, shownProposals } from "./proposals.ts";
 
 /** A state of the shell, rendered: its name and its markup. */
 export interface RenderedShellState {
@@ -456,6 +458,52 @@ function storyboardRegion(surface: Surface, diagnostics: readonly Reported[], pi
 const CODE_REGION: CodeRegion = { open: true, width: CODE_MIN, onOpenChange: () => {}, onWidthChange: () => {}, panel: <div className="studio-code-mount" /> };
 
 /**
+ * The proposals of an agent the showroom shows for the OSI story: one ready, written by
+ * `lonely-chart mcp` over a copy of the golden presentation on 2026-12-14, and one whose
+ * document changed since, with the sentence `serve` gives.
+ */
+export const PROPOSED: readonly ListedProposal[] = [
+  {
+    name: "document-7bfd0b32d06d.json",
+    summary: "Say that the transport layer carries data from one end to the other.",
+    operations: 1,
+    state: "ready",
+    diff: "--- a/document.lcl.xml\n+++ b/document.lcl.xml\n@@ -22,7 +22,7 @@\n       <entity id=\"session\" title=\"Session\">\n         <description>The dialogue between two programs</description>\n       </entity>\n-      <entity id=\"transport\" title=\"Transport\">\n+      <entity id=\"transport\" title=\"Transport, end to end\">\n         <description>Delivery from one program to another</description>\n       </entity>\n       <entity id=\"network\" title=\"Network\">\n",
+    message: null,
+  },
+  {
+    name: "document-2f61c0de9a47.json",
+    summary: "Name the layers of TCP/IP after the RFC that defines them.",
+    operations: 4,
+    state: "changed",
+    diff: null,
+    message: "`osi-model/document.lcl.xml` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now.",
+  },
+];
+
+/**
+ * The proposals of a state: the banner, and with `reviewed` the dialog drawn open over the
+ * shell, as Review opens it.
+ */
+function proposalsShown(proposals: readonly ListedProposal[], reviewed: boolean) {
+  const shown = shownProposals(proposals);
+  return (
+    <>
+      <ProposalsBanner shown={shown} onReview={() => {}} />
+      {reviewed ? (
+        <div className="ds-overlay">
+          <div className="ds-modal">
+            <DialogBody title={PROPOSALS_TITLE} actions={<Button variant="secondary">Close</Button>}>
+              <ProposalsBody shown={shown} canAccept said={null} accepting={null} onAccept={() => {}} />
+            </DialogBody>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * Every state of the shell around `document`, the document the showroom draws: no document,
  * the opening after 300 milliseconds, a document that could not be opened, one that does not
  * compile, one on the canvas beside its code, one with a selection, two boxes just moved
@@ -524,6 +572,8 @@ export function renderShellStates(options: {
     steps?: boolean;
     /** The list of parts the inspector shows open. */
     parts?: OpenParts;
+    /** The proposals of an agent, and whether their dialog is open. */
+    proposals?: { readonly listed: readonly ListedProposal[]; readonly reviewed: boolean };
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -761,6 +811,8 @@ export function renderShellStates(options: {
         ]
       : []),
     { name: "First steps, all done", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, steps: true },
+    { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
+    { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];
   return states.map((state) => ({
     name: state.name,
@@ -798,6 +850,7 @@ export function renderShellStates(options: {
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         tools={state.code ? { tool: state.tool ?? "select", onTool: () => {} } : undefined}
+        proposals={state.proposals ? proposalsShown(state.proposals.listed, state.proposals.reviewed) : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}

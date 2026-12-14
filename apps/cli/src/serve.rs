@@ -227,7 +227,8 @@ fn token() -> Result<String, getrandom::Error> {
 /// address outside the token with 404. Under the token, `/` lists the documents,
 /// `/play/<path>` plays one and `/studio/` serves the studio, for `GET` and `HEAD` only, and
 /// `/api/documents/<path>` reads and writes one by the rules of [`crate::api`], and
-/// `/api/bundles/` imports a bundle into a new folder by [`crate::api::import`]. A path is looked up among the documents the
+/// `/api/bundles/` imports a bundle into a new folder by [`crate::api::import`], and
+/// `/api/proposals/<path>` lists and accepts the proposals of one by [`crate::review`]. A path is looked up among the documents the
 /// folder holds, never joined to the folder, so no address reaches another file.
 pub fn answer(session: &Session, request: &Request) -> Reply {
     let (method, url, host) = (request.method, request.url, request.host);
@@ -250,6 +251,12 @@ pub fn answer(session: &Session, request: &Request) -> Reply {
     };
     if rest == "/api/bundles/" {
         return crate::api::import(session, request);
+    }
+    if let Some(wanted) = rest.strip_prefix("/api/proposals/") {
+        return match decode(wanted) {
+            Some(wanted) => crate::review::answer(session, request, &wanted),
+            None => not_found(),
+        };
     }
     if let Some(wanted) = rest.strip_prefix("/api/documents/") {
         return match decode(wanted) {
