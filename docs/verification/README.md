@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-13 | [BPMN views](2026-12-13-bpmn-views.md) | Three stories over BPMN processes play in the notation of BPMN, with all 40 markers, pools and lanes titled along their side, and every kind of flow; 7 codes from four fixtures; `validate` takes 13.7 ms on a process of 1,999 parts; a file saved by a modeler itself was not read |
 | 2026-12-13 | [Excalidraw views](2026-12-13-excalidraw-views.md) | Three stories over Excalidraw sketches play as they read, with every arrowhead, labels on shapes and arrows, frames and strokes drawn by hand; 7 codes from four fixtures; `validate` takes 9.6 ms on a sketch of 1,999 elements; a file saved by Excalidraw itself was not read |
 | 2026-12-13 | [Draw.io views](2026-12-13-drawio-views.md) | Three stories over Draw.io files play as the drawings read, with lanes, stores, wrapped labels, dotted lines and tips at both ends; 9 codes from six fixtures; `validate` takes 4.3 ms on the reference and 43.3 ms on a page of 1,999 parts; a file saved by Draw.io itself was not read |
 | 2026-12-13 | [The language fixtures in XML](2026-12-13-the-fixtures-in-xml.md) | 83 of the 96 language fixtures are in XML and 13 stay in YAML for their subject; every diagnostic keeps its code and severity, three change wording and 102 spans move; the test of transactions takes 13 s instead of 60 s on one thread a fixture; the fuzzer found four faults of the reader and writer of XML, all corrected |

@@ -2,6 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
+import { bracketPath, innerInset, notation, pagePath } from "./bpmn.ts";
 import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, keptColors, keptPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -228,6 +229,11 @@ interface Drawn {
   shapeKind: string;
   /** The dashed lifeline under a participant of a sequence diagram. */
   lifeline: SVGPolylineElement | null;
+  /**
+   * The notation of BPMN over the shape: the inner line of a double outline, then the
+   * outlined, filled and cut layers of its markers; null until a box needs them.
+   */
+  notation: SVGPathElement[] | null;
   labels: SVGTextElement[];
   last: string;
 }
@@ -372,7 +378,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       if (!entry) {
         const group = make("g");
         group.dataset["key"] = node.key;
-        entry = { group, shape: null, shapeKind: "", lifeline: null, labels: [], last: "" };
+        entry = { group, shape: null, shapeKind: "", lifeline: null, notation: null, labels: [], last: "" };
         drawn.set(node.key, entry);
       }
       update(entry, node, scale);
@@ -811,9 +817,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.shape =
         kind === "rectangle" || kind === "rounded" || kind === "note" || kind === "frame"
           ? make("rect")
-          : kind === "ellipse"
+          : kind === "ellipse" || kind === "circle"
             ? make("ellipse")
-            : kind === "diamond" || kind === "cylinder"
+            : kind === "diamond" || kind === "cylinder" || kind === "page" || kind === "bracket"
               ? make("path")
               : kind === "connector"
                 ? make("polyline")
@@ -825,16 +831,18 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
     // The frame of a group draws in the line of a connector, so it reads as a boundary around
     // nodes and not as a node of its own.
-    const quiet = connector || kind === "frame" || kind === "note";
+    const quiet = connector || kind === "frame" || kind === "note" || kind === "bracket";
     // A color the document wrote is a hexadecimal, drawn as written, or a word of the theme,
     // drawn in the color of the current theme.
     const written = (color: string | null): string | null => (color === null ? null : paint(documentPaint(color)));
     const fill = written(node.fill);
     const stroke = node.focus ? theme.spotlight : (written(node.stroke) ?? (quiet ? theme.connector : theme.nodeStroke));
     const thick = node.line === "thick" ? 2 : 1;
+    // A BPMN end event and a call activity have a thick outline, as the notation draws them.
+    const bordered = node.border === "thick" ? 2.5 : 1;
     const strokeWidth = node.focus
       ? theme.focusStrokeWidth
-      : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth * thick : theme.nodeStrokeWidth));
+      : (node.strokeWidth ?? (quiet ? theme.connectorStrokeWidth * thick : theme.nodeStrokeWidth) * bordered);
     const shape = entry.shape;
     if (shape) {
       setAttribute(shape, "stroke", stroke);
@@ -850,7 +858,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
             ? Math.min(node.width, node.height) * (node.rounding ?? 0.5)
             : kind === "note"
               ? 0
-              : theme.radius;
+              : node.rounding === 0
+                ? 0
+                : theme.radius;
         setAttribute(shape, "rx", radius > 0 ? String(round(radius)) : "");
         setAttribute(shape, "fill", fill ?? (kind === "note" ? theme.canvas : theme.nodeFill));
       } else if (kind === "diamond") {
@@ -861,10 +871,24 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       } else if (kind === "cylinder") {
         setAttribute(shape, "d", cylinderPath(node.width, node.height));
         setAttribute(shape, "fill", fill ?? theme.nodeFill);
+      } else if (kind === "page") {
+        setAttribute(shape, "d", pagePath(node.width, node.height));
+        setAttribute(shape, "fill", fill ?? theme.nodeFill);
+      } else if (kind === "bracket") {
+        setAttribute(shape, "d", bracketPath(node.width, node.height));
+        setAttribute(shape, "fill", "none");
+      } else if (kind === "circle") {
+        const radius = Math.min(node.width, node.height) / 2;
+        setAttribute(shape, "cx", String(node.width / 2));
+        setAttribute(shape, "cy", String(node.height / 2));
+        setAttribute(shape, "rx", String(radius));
+        setAttribute(shape, "ry", String(radius));
+        setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "frame") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
-        setAttribute(shape, "rx", String(theme.radius * 2));
+        // A pool or a lane of BPMN has square corners.
+        setAttribute(shape, "rx", node.titleSide === "left" ? "" : String(theme.radius * 2));
         // A frame is drawn over the members written before it, so it fills nothing by default.
         setAttribute(shape, "fill", fill ?? "none");
       } else if (kind === "asset") {
@@ -885,10 +909,18 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         const tail = TIPS.find((each) => each.head === node.tail);
         setAttribute(shape, "marker-start", node.shape === "connector" && tail ? `url(#${tail.id})` : "");
       }
+      if (!connector) {
+        // A BPMN box that does not interrupt, an event subprocess or a group has a dashed or a
+        // dotted outline.
+        const dashed = node.border === "dashed" || node.border === "dashed-double";
+        setAttribute(shape, "stroke-dasharray", dashed ? DASH : node.border === "dotted" ? DOTS : "");
+        setAttribute(shape, "stroke-linecap", node.border === "dotted" ? "round" : "");
+      }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
       const kept = round(1 - SPOTLIGHT_DIM * node.dimmed);
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
+      notate(entry, node, kind, stroke, fill ?? theme.nodeFill, strokeWidth, kept);
     }
     lifeline(entry, node);
     labels(entry, node, scale);
@@ -1025,6 +1057,43 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   }
 
   /** The lifeline of a participant: a dashed line down from the middle of its box. */
+  /**
+   * The notation of BPMN on a box (design 30): the inner line of a double outline, and its
+   * markers, outlined and filled in the color of its line.
+   */
+  function notate(entry: Drawn, node: NodeFrame, kind: string, stroke: string, fill: string, strokeWidth: number, kept: number): void {
+    const wanted = (node.markers?.length ?? 0) > 0 || node.border === "double" || node.border === "dashed-double";
+    if (!wanted && entry.notation === null) return;
+    if (entry.notation === null) {
+      const layers = [make("path"), make("path"), make("path"), make("path")] as SVGPathElement[];
+      entry.shape?.after(...layers);
+      entry.notation = layers;
+    }
+    const [inner, outline, solid, cut] = entry.notation as [SVGPathElement, SVGPathElement, SVGPathElement, SVGPathElement];
+    const radius = kind === "rounded" ? Math.min(node.width, node.height) * (node.rounding ?? 0.5) : kind === "frame" && node.titleSide !== "left" ? theme.radius * 2 : 0;
+    const paths = wanted
+      ? notation({ shape: kind, width: node.width, height: node.height, border: node.border, markers: node.markers, radius })
+      : { inner: "", outline: "", solid: "", cut: "" };
+    const line = String(Math.max(1, Math.min(strokeWidth, 3)));
+    setAttribute(inner, "d", paths.inner);
+    setAttribute(inner, "fill", "none");
+    setAttribute(inner, "stroke", stroke);
+    setAttribute(inner, "stroke-width", line);
+    setAttribute(inner, "stroke-dasharray", node.border === "dashed-double" ? DASH : "");
+    setAttribute(outline, "d", paths.outline);
+    setAttribute(outline, "fill", "none");
+    setAttribute(outline, "stroke", stroke);
+    setAttribute(outline, "stroke-width", line);
+    setAttribute(outline, "stroke-linejoin", "round");
+    setAttribute(solid, "d", paths.solid);
+    setAttribute(solid, "fill", stroke);
+    setAttribute(cut, "d", paths.cut);
+    setAttribute(cut, "fill", "none");
+    setAttribute(cut, "stroke", fill);
+    setAttribute(cut, "stroke-width", line);
+    for (const layer of entry.notation) setAttribute(layer, "opacity", kept < 1 ? String(kept) : "");
+  }
+
   function lifeline(entry: Drawn, node: NodeFrame): void {
     const length = node.lifeline ?? 0;
     if (length <= 0) {
@@ -1052,7 +1121,20 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // A label of a drawing keeps its lines, and a box of a drawing wraps its label to its
     // width (design 30): each line is a text of its own, so that every export reads it.
     const broken = node.wrap === true || node.labelAt !== undefined;
-    const fitted = node.wrap && !connector ? wrappedLabel(node) : undefined;
+    // The label of a BPMN event, gateway or data stands under it, wrapped as a modeler wraps
+    // it; the title of a pool or a lane along its left side.
+    const under = !connector && node.labelAt !== undefined;
+    const sideways = node.titleSide === "left";
+    const fitted = under
+      ? outsideLabel(node)
+      : node.titleSide !== undefined
+        ? {
+            size: Math.min(OUTSIDE_LABEL_SIZE + 4, labelSize(sideways ? { ...node, width: node.height, height: BPMN_BAND } : node)),
+            lines: node.labels.flatMap((label) => label.text.split("\n")),
+          }
+        : node.wrap && !connector
+          ? wrappedLabel(node)
+          : undefined;
     const size = fitted?.size ?? labelSize(node);
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
     const kept = readable ? node.labels.filter((label) => label.text !== "") : [];
@@ -1073,19 +1155,26 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // puts it, on the line, over a halo of the ground.
     const [cx, cy] = connector
       ? (node.labelAt ?? (node.line !== undefined ? linkLabelAt(node) : middle(node)))
-      : node.shape === "asset"
-        ? [node.width / 2, node.height + size * 0.8]
-        : node.titled
-          ? [node.width / 2, size * 0.9]
-          : [node.width / 2, node.height / 2];
+      : under
+        ? [(node.labelAt?.[0] ?? 0) - node.x, (node.labelAt?.[1] ?? 0) - node.y]
+        : node.shape === "asset"
+          ? [node.width / 2, node.height + size * 0.8]
+          : sideways
+            ? [BPMN_BAND / 2, node.height / 2]
+            : node.titled
+              ? // A transaction's title stands under its inner line.
+                [node.width / 2, size * 0.9 + (node.border === "double" ? innerInset(node) : 0)]
+              : [node.width / 2, node.height / 2];
     const above = connector && !node.labelAt;
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
-      setAttribute(element, "x", String(round(cx)));
-      setAttribute(element, "y", String(round((above ? cy - 18 : cy) + label.shift)));
-      setAttribute(element, "stroke", node.labelAt ? ground : "");
-      setAttribute(element, "stroke-width", node.labelAt ? "8" : "");
-      setAttribute(element, "paint-order", node.labelAt ? "stroke" : "");
+      setAttribute(element, "x", String(round(sideways ? cx + label.shift : cx)));
+      setAttribute(element, "y", String(round(sideways ? cy : (above ? cy - 18 : cy) + label.shift)));
+      // A title along the left side reads from bottom to top.
+      setAttribute(element, "transform", sideways ? `rotate(-90 ${round(cx + label.shift)} ${round(cy)})` : "");
+      setAttribute(element, "stroke", node.labelAt && !under ? ground : "");
+      setAttribute(element, "stroke-width", node.labelAt && !under ? "8" : "");
+      setAttribute(element, "paint-order", node.labelAt && !under ? "stroke" : "");
       setAttribute(element, "font-size", String(round(size)));
       setAttribute(element, "font-family", theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
@@ -1197,6 +1286,24 @@ export function cylinderPath(width: number, height: number): string {
 
 /** The height of a line of a label of several lines, as a share of its size. */
 export const LINE_HEIGHT = 1.2;
+
+/** The size of a label that stands under a BPMN event, gateway or data, in scene units. */
+export const OUTSIDE_LABEL_SIZE = 20;
+
+/**
+ * How wide the band is along the left side of a BPMN pool or lane that holds its title: a
+ * modeler's 30, at the twice the size a BPMN view is drawn.
+ */
+export const BPMN_BAND = 60;
+
+/**
+ * The label under a BPMN event, gateway or data, in lines of at most 16 letters, as a
+ * modeler wraps it into a box of 90 by its text.
+ */
+export function outsideLabel(node: Pick<NodeFrame, "labels">): { size: number; lines: string[] } {
+  const text = node.labels.find((label) => label.text !== "")?.text ?? "";
+  return { size: OUTSIDE_LABEL_SIZE, lines: text.split("\n").flatMap((paragraph) => wrapWords(paragraph, 16)) };
+}
 
 /**
  * The label of a box of a drawing, wrapped to the box as its tool wraps it (design 30): its
@@ -1406,5 +1513,6 @@ export function themeFromTokens(tokens: unknown): Theme {
   };
 }
 
+export { MARKER_WORDS, type Notation, bracketPath, innerInset, notation, pagePath } from "./bpmn.ts";
 export { type ExportText, MAX_PNG_PIXELS, PNG_SCALE, exportSvg, pngOf, svgFile } from "./export.ts";
 export { POINTS_PER_UNIT, type PdfOptions, PdfRefusal, pdfFromSvg } from "./pdf.ts";

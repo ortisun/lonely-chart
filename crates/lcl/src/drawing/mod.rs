@@ -28,6 +28,7 @@
 //! assert_eq!(placed.parts[0].shape.map(lcl::drawing::Shape::word), Some("rounded"));
 //! ```
 
+pub mod bpmn;
 pub mod drawio;
 pub mod excalidraw;
 mod geometry;
@@ -51,8 +52,15 @@ pub enum Shape {
     Text,
     /// A frame that holds other parts, with its title: a Draw.io container or swimlane.
     Frame,
-    /// A cylinder, a store of data: Draw.io's `shape=cylinder3` or `shape=datastore`.
+    /// A cylinder, a store of data: Draw.io's `shape=cylinder3` or `shape=datastore`, a
+    /// BPMN data store.
     Cylinder,
+    /// A circle: a BPMN event, whose [`Border`] says which.
+    Circle,
+    /// A page with a folded corner: a BPMN data object.
+    Page,
+    /// An open bracket at the left of its text: a BPMN text annotation.
+    Bracket,
 }
 
 impl Shape {
@@ -68,9 +76,114 @@ impl Shape {
             Self::Text => "text",
             Self::Frame => "frame",
             Self::Cylinder => "cylinder",
+            Self::Circle => "circle",
+            Self::Page => "page",
+            Self::Bracket => "bracket",
         }
     }
 }
+
+/// How the outline of a box is drawn, when a notation gives its outline a meaning, as BPMN
+/// does: a start event is thin, an end event thick, an intermediate event double (design 30,
+/// decision 5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Border {
+    /// One thin line: a start event.
+    Thin,
+    /// One thick line: an end event, a call activity.
+    Thick,
+    /// Two thin lines: an intermediate event, a transaction.
+    Double,
+    /// One dashed line: a start event that does not interrupt, a group.
+    Dashed,
+    /// One dotted line: an event subprocess.
+    Dotted,
+    /// Two dashed lines: an intermediate event that does not interrupt.
+    DashedDouble,
+}
+
+impl Border {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Thin => "thin",
+            Self::Thick => "thick",
+            Self::Double => "double",
+            Self::Dashed => "dashed",
+            Self::Dotted => "dotted",
+            Self::DashedDouble => "dashed-double",
+        }
+    }
+}
+
+/// Where a frame writes its title: at its top, or along its left side, as a BPMN pool or
+/// lane does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// Along the top, read from left to right.
+    Top,
+    /// Along the left side, read from bottom to top.
+    Left,
+}
+
+impl Side {
+    /// The word the plan writes for it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Left => "left",
+        }
+    }
+}
+
+/// The markers of BPMN a part may carry, a closed set (design 30, contract 2): an event's
+/// definition, `-catch` outlined and `-throw` filled; a gateway's kind; a task's kind, at its
+/// top-left corner; an activity's loop, instances, compensation, collapsed subprocess or ad
+/// hoc subprocess, at its bottom; and a data object's input or output.
+pub const MARKERS: &[&str] = &[
+    "message-catch",
+    "message-throw",
+    "timer-catch",
+    "error-catch",
+    "error-throw",
+    "escalation-catch",
+    "escalation-throw",
+    "cancel-catch",
+    "cancel-throw",
+    "compensate-catch",
+    "compensate-throw",
+    "conditional-catch",
+    "link-catch",
+    "link-throw",
+    "signal-catch",
+    "signal-throw",
+    "terminate-throw",
+    "multiple-catch",
+    "multiple-throw",
+    "parallel-multiple-catch",
+    "exclusive",
+    "parallel",
+    "inclusive",
+    "event-based",
+    "complex",
+    "user-task",
+    "service-task",
+    "send-task",
+    "receive-task",
+    "manual-task",
+    "business-rule-task",
+    "script-task",
+    "loop",
+    "parallel-instances",
+    "sequential-instances",
+    "compensation",
+    "collapsed",
+    "ad-hoc",
+    "data-input",
+    "data-output",
+];
 
 /// How the line of a link is drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -221,8 +334,15 @@ pub struct Part {
     /// decision 8).
     pub tags: Vec<String>,
     /// The box of its label when the label stands apart from the part: the label of a line
-    /// of a drawing, as `at` and `size`.
+    /// of a drawing, or of a BPMN event, gateway or data, under it, as `at` and `size`.
     pub label: Option<([i64; 2], [i64; 2])>,
+    /// How its outline is drawn, when its notation gives the outline a meaning; `None` for
+    /// the theme's outline.
+    pub border: Option<Border>,
+    /// Its markers, words of [`MARKERS`], in the order they are drawn.
+    pub markers: Vec<&'static str>,
+    /// Where a frame writes its title, when not at its top.
+    pub title: Option<Side>,
 }
 
 /// The parts of a diagram with their places, and the size of the drawing.
@@ -355,6 +475,21 @@ impl Whole for f64 {
     #[allow(clippy::cast_possible_truncation)]
     fn whole(self) -> i64 {
         self.round() as i64
+    }
+}
+
+/// A refusal of the reader of XML as a finding of a drawing: a document type, a limit of the
+/// reader, or XML that is broken. `advice` ends the words about a document type, saying that
+/// the drawing's tool writes none.
+pub(crate) fn refused(refusal: &crate::xml::read::Refusal, advice: &str) -> Problem {
+    let message = refusal.message.trim_end_matches('.');
+    match refusal.code {
+        "LCL-P019" => Problem::Unreadable(format!(
+            "it declares a document type, which a drawing may not: a document type can make a small file expand without bound or read other files of the machine. {advice}"
+        )),
+        // Nested too deep, too large, a text too long.
+        "LCL-P011" | "LCL-P012" | "LCL-P013" => Problem::Limit(message.to_owned()),
+        _ => Problem::Unreadable(format!("its XML is broken: {message}")),
     }
 }
 

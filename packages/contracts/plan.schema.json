@@ -451,6 +451,13 @@
           "description": "True for a part no appearance of the document names: it is drawn from the first frame\nof its view, and no action reaches it. A part the document names starts hidden, as\nany appearance does, until a scene reveals it.",
           "type": "boolean"
         },
+        "border": {
+          "description": "For a box whose notation gives its outline a meaning, as BPMN does: `thin`, `thick`,\n`double`, `dashed`, `dotted` or `dashed-double`; absent for the theme's outline.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "head": {
           "description": "For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,\n`hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,\n`slash`, `cross` or `none`.",
           "type": [
@@ -475,7 +482,7 @@
           "type": "string"
         },
         "label": {
-          "description": "For a link of a drawing whose label stands along it, the box of its label.",
+          "description": "For a link of a drawing whose label stands along it, or a BPMN event, gateway or data\nwhose label stands under it, the box of its label.",
           "anyOf": [
             {
               "$ref": "#/$defs/Placed"
@@ -500,8 +507,15 @@
             "null"
           ]
         },
+        "markers": {
+          "description": "The markers of BPMN the part carries, in the order they are drawn, such as\n`message-catch`, `exclusive`, `user-task` or `collapsed`; absent when it has none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "shape": {
-          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,\n`frame` or `cylinder`.",
+          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,\n`frame`, `cylinder`, `circle`, `page` or `bracket`.",
           "type": [
             "string",
             "null"
@@ -523,6 +537,13 @@
         },
         "text": {
           "description": "The text it shows: its label in the file, cleaned, otherwise its name. Absent for a\nlink with no label.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "For a frame of a BPMN view, where it writes its title: `left`, along its left side, as\na pool or a lane, or `top`, as an expanded subprocess or a group, at the size of the\ndiagram's other labels. Absent for a frame of another drawing, titled at its top.",
           "type": [
             "string",
             "null"

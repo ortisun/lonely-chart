@@ -3,7 +3,7 @@ title: "The diagram gallery"
 type: reference
 area: reference
 date: 2026-12-12
-summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the five references with the part it maps."
+summary: "Every reference of libraries/diagrams/: the files of a reference, the keys of its fidelity report, and each appearance of the six references with the part it maps."
 ---
 
 # The diagram gallery
@@ -20,7 +20,7 @@ appearance of each reference with what it draws.
 | File | Required | What it holds |
 |---|---|---|
 | `document.lcl.xml` | Yes | The story, in XML, which `make xml` validates against the XSD of LCL: a model, the view in the notation, and two or three scenes. It compiles in its folder with no diagnostic at all, not even an info |
-| `diagrams/<name>.mmd`, `.drawio` or `.excalidraw` | For a notation of a foreign file | The native file: a Mermaid file, an uncompressed Draw.io file or an Excalidraw file. Every file of `diagrams/` is the `source` of a view of the document |
+| `diagrams/<name>.mmd`, `.drawio`, `.excalidraw` or `.bpmn` | For a notation of a foreign file | The native file: a Mermaid file, an uncompressed Draw.io file, an Excalidraw file or a BPMN 2.0 file. Every file of `diagrams/` is the `source` of a view of the document |
 | `fidelity.json` | Yes | The fidelity report below, which `crates/lcl/tests/gallery.rs` compares with what the compiler gives |
 | `README.md` | Yes | What the reference shows, how to start from it, and what the notation leaves out |
 
@@ -35,8 +35,8 @@ of the document, an object with these keys.
 | Key | What it holds |
 |---|---|
 | `id` | The view's identifier |
-| `kind` | `mermaid`, `drawio`, `excalidraw` or `canvas` |
-| `source` | For a Mermaid, a Draw.io or an Excalidraw view, the path of its file |
+| `kind` | `mermaid`, `drawio`, `excalidraw`, `bpmn` or `canvas` |
+| `source` | For a Mermaid, a Draw.io, an Excalidraw or a BPMN view, the path of its file |
 | `appearances` | Each appearance of the view, in the order of the plan, as below |
 
 An appearance:
@@ -45,7 +45,7 @@ An appearance:
 |---|---|
 | `name` | Its name in the plan: its `id`, its entity or its relation; `~` and the address for a backdrop part |
 | `draws` | `entity <id>`, `relation <id>`, or `its own` for a part with a name of its own or a backdrop part |
-| `part` | For a Mermaid, a Draw.io or an Excalidraw view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line`, `head`, `tail` and `tags` the reader read |
+| `part` | For a Mermaid, a Draw.io, an Excalidraw or a BPMN view, the part of the file it maps: `kind` (`node`, `edge`, `participant`, `message` or `note`), `address`, `backdrop` when no appearance names it, and the `shape`, `text`, `line`, `head`, `tail`, `border`, `title`, `markers` and `tags` the reader read |
 | `laid out` | For a canvas laid out by the compiler, `box` or `connector` |
 
 Positions and routes are left out: they belong to automatic layout, whose own tests check
@@ -83,6 +83,60 @@ left to right with `layout: right`, in three scenes. No foreign file.
 | `enqueues` | relation enqueues | connector |
 | `takes` | relation takes | connector |
 | `writes` | relation writes | connector |
+
+### `bpmn`
+
+An order, from `diagrams/order.bpmn`, a BPMN 2.0 collaboration as bpmn.io saves it: eight
+entities and four relations bound to its elements, the tasks and events by a tag written in
+their documentation and the flows by their ids, twenty-five parts in the backdrop, in three
+scenes. It holds two pools, one closed, and two lanes titled along their left side; a message
+start event, end events that throw a message or escalate, a boundary timer; an exclusive
+gateway with its default flow and two parallel gateways; a user, a service, a manual and a
+send task and a call activity; a data object, a data store and an annotation; and every kind
+of flow: sequence, default, message, association and data association. The column "Outline,
+markers and title" lists the `border`, the `markers` and the `title` of the part.
+
+#### View `process`
+
+| Appearance | Draws | Part | Address | Shape or line | Outline, markers and title | Tags | Text |
+|---|---|---|---|---|---|---|---|
+| `~Participant_customer` | its own | node (backdrop) | `Participant_customer` | rectangle |  |  | Customer |
+| `~Participant_shop` | its own | node (backdrop) | `Participant_shop` | frame | title left |  | Shop |
+| `~Lane_sales` | its own | node (backdrop) | `Lane_sales` | frame | title left |  | Sales |
+| `~Lane_warehouse` | its own | node (backdrop) | `Lane_warehouse` | frame | title left |  | Warehouse |
+| `order` | entity order | node | `Start_order` | circle | thin, message-catch | `order` | Order received |
+| `check` | entity check | node | `Task_check` | rounded | user-task | `check` | Check the order |
+| `stock` | entity stock | node | `Gateway_stock` | diamond | exclusive | `stock` | In stock? |
+| `~End_sorry` | its own | node (backdrop) | `End_sorry` | circle | thick, message-throw |  | Out of stock |
+| `~Gateway_split` | its own | node (backdrop) | `Gateway_split` | diamond | parallel |  |  |
+| `payment` | entity payment | node | `Task_charge` | rounded | service-task | `payment` | Charge the card |
+| `~Gateway_join` | its own | node (backdrop) | `Gateway_join` | diamond | parallel |  |  |
+| `billing` | entity billing | node | `Call_bill` | rounded | thick | `billing` | Send the invoice |
+| `shipping` | entity shipping | node | `Task_ship` | rounded | send-task | `shipping` | Ship the parcel |
+| `delivery` | entity delivery | node | `End_delivered` | circle | thick | `delivered` | Delivered |
+| `~Note_both` | its own | node (backdrop) | `Note_both` | bracket |  |  | Both happen at once |
+| `packing` | entity packing | node | `Task_pack` | rounded | manual-task | `packing` | Pack the parcel |
+| `~Timer_day` | its own | node (backdrop) | `Timer_day` | circle | double, timer-catch |  | 1 day |
+| `~End_late` | its own | node (backdrop) | `End_late` | circle | thick, escalation-throw |  | Escalated |
+| `~Store_stock` | its own | node (backdrop) | `Store_stock` | cylinder |  |  | Stock |
+| `~Data_order` | its own | node (backdrop) | `Data_order` | page |  |  | Order |
+| `starts` | relation starts | edge | `Flow_start` | solid arrow |  |  |  |
+| `decides` | relation decides | edge | `Flow_checked` | solid arrow |  |  |  |
+| `~Flow_yes` | its own | edge (backdrop) | `Flow_yes` | solid arrow |  |  | yes |
+| `~Flow_no` | its own | edge (backdrop) | `Flow_no` | solid arrow from slash |  |  | no |
+| `~Flow_to_charge` | its own | edge (backdrop) | `Flow_to_charge` | solid arrow |  |  |  |
+| `~Flow_to_pack` | its own | edge (backdrop) | `Flow_to_pack` | solid arrow |  |  |  |
+| `~Flow_charged` | its own | edge (backdrop) | `Flow_charged` | solid arrow |  |  |  |
+| `~Flow_packed` | its own | edge (backdrop) | `Flow_packed` | solid arrow |  |  |  |
+| `~Flow_late` | its own | edge (backdrop) | `Flow_late` | solid arrow |  |  |  |
+| `~Flow_bill` | its own | edge (backdrop) | `Flow_bill` | solid arrow |  |  |  |
+| `bills` | relation bills | edge | `Flow_ship` | solid arrow |  |  |  |
+| `ends` | relation ends | edge | `Flow_done` | solid arrow |  |  |  |
+| `~Input_order` | its own | edge (backdrop) | `Input_order` | dotted open |  |  |  |
+| `~Output_stock` | its own | edge (backdrop) | `Output_stock` | dotted open |  |  |  |
+| `~Association_both` | its own | edge (backdrop) | `Association_both` | dotted none |  |  |  |
+| `~Message_order` | its own | edge (backdrop) | `Message_order` | dashed hollow-triangle from hollow-circle |  |  | order |
+| `~Message_parcel` | its own | edge (backdrop) | `Message_parcel` | dashed hollow-triangle from hollow-circle |  |  | parcel |
 
 ### `drawio`
 
@@ -224,6 +278,7 @@ to oneself and a note, and addresses messages between the same two with `#n`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The reference `bpmn`, a BPMN 2.0 collaboration ([design 30](../architecture/designs/30-drawings-with-hooks.md)); the report records the `border`, the `title` and the `markers` of a part. |
 | 2026-12-13 | The reference `excalidraw`, an Excalidraw sketch ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The reference `drawio`, a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); the report records the `tail` and the `tags` of a part. |
 | 2026-12-12 | Each reference is written in XML, `document.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |

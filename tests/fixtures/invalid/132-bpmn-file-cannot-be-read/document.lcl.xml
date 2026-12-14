@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="unreadable-bpmn" title="BPMN files the reader refuses" language="en"/>
+
+  <views>
+    <!-- An element is not closed. -->
+    <bpmn id="broken" source="diagrams/broken.bpmn"/>
+    <!-- A document type declares an entity, which can expand without bound. -->
+    <bpmn id="doctype" source="diagrams/doctype.bpmn"/>
+    <!-- The prefix bpmn: is bound to another namespace, so the root is not BPMN's. -->
+    <bpmn id="prefix" source="diagrams/prefix.bpmn"/>
+    <!-- The model has no diagram, so nothing in it has a place. -->
+    <bpmn id="placeless" source="diagrams/placeless.bpmn"/>
+    <!-- A choreography, which this reader does not draw. -->
+    <bpmn id="choreography" source="diagrams/choreography.bpmn"/>
+    <!-- A shape of a message, an element no shape of the reader's table draws. -->
+    <bpmn id="message" source="diagrams/message.bpmn"/>
+    <!-- A shape of an element the model does not hold. -->
+    <bpmn id="ghost" source="diagrams/ghost.bpmn"/>
+    <!-- A coordinate that is not a number. -->
+    <bpmn id="nan" source="diagrams/nan.bpmn"/>
+    <!-- A diagram the file does not have. -->
+    <bpmn id="one" source="diagrams/one.bpmn" diagram="Diagram_2"/>
+  </views>
+</lcl>

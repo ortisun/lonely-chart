@@ -174,7 +174,14 @@ label stands where the drawing put it (`labelAt`), on a halo of the canvas color
 come from the file, so the player lays nothing out
 ([design 30](designs/30-drawings-with-hooks.md)). A part of an Excalidraw view is drawn the
 same way, with corners of a quarter of a rounded box's shorter side, as Excalidraw rounds
-them, and in the theme's clean lines and font rather than Excalidraw's hand-drawn ones.
+them, and in the theme's clean lines and font rather than Excalidraw's hand-drawn ones. A
+part of a BPMN view adds the notation of BPMN: a `circle` for an event, a `page` for a data
+object and a `bracket` for an annotation; an outline (`border`) thin, thick, double, dashed,
+dotted or dashed and double, as an event's outline says where it stands; the `markers` of an
+event's definition, a gateway, a task's kind and a loop, which the renderer draws as paths
+over the box; a pool's or a lane's title along its left side (`titleSide`); and the label of
+an event, a gateway or a data element under it (`labelAt`). Its rounded corners are an
+eighth of the shorter side, and its pools and closed pools are square.
 
 ```mermaid
 flowchart LR
@@ -754,6 +761,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The parts of a BPMN view, in the notation of BPMN ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of an Excalidraw view, with Excalidraw's corners ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of a Draw.io view: the store, the text, the titled frame, Draw.io's rounding, wrapped labels, dotted lines, tips at both ends and labels where the drawing puts them ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |

@@ -126,11 +126,12 @@ export function storyFeatures(plan: Plan): string[] {
   const effects = new Set(steps.flatMap((step) => (step.action === "transition" ? [step.effect] : [])));
   return [
     // A drawing's parts are placed by its file, not laid out by the compiler.
-    ...(plan.views.some((view) => view.kind !== "drawio" && view.kind !== "excalidraw" && view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
+    ...(plan.views.some((view) => view.kind !== "drawio" && view.kind !== "excalidraw" && view.kind !== "bpmn" && view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.route)) ? ["routed connectors"] : []),
     ...(plan.views.some((view) => view.kind === "mermaid") ? ["Mermaid views"] : []),
     ...(plan.views.some((view) => view.kind === "drawio") ? ["Draw.io views"] : []),
     ...(plan.views.some((view) => view.kind === "excalidraw") ? ["Excalidraw views"] : []),
+    ...(plan.views.some((view) => view.kind === "bpmn") ? ["BPMN views"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.members)) ? ["groups"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => Object.values(appearance.properties).some(bindingIn))) ? ["bindings"] : []),
     ...ACTIONS.filter(([action]) => actions.has(action as never)).map(([, words]) => words),

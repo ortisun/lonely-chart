@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="misbound-bpmn" title="Parts of a BPMN diagram bound wrongly" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="review" title="Review"/>
+      <entity id="charge" title="Charge"/>
+      <entity id="refund" title="Refund"/>
+      <entity id="money" title="Money"/>
+      <entity id="ledger" title="Ledger"/>
+      <entity id="flow" title="A flow"/>
+    </entities>
+    <relations>
+      <relation id="charges" from="review" to="charge"/>
+      <relation id="refunds" from="review" to="refund"/>
+    </relations>
+  </model>
+
+  <views>
+    <bpmn id="payments" source="diagrams/money.bpmn">
+      <appearances>
+        <!-- A tag misspelled, and an id misspelled. -->
+        <appearance id="reviewed" tag="reveiw"/>
+        <appearance id="ledger-misspelled" part="Store_ledgr"/>
+        <!-- The tag money marks two tasks. -->
+        <appearance entity="money" tag="money"/>
+        <!-- The ledger is drawn twice, so its id names neither. -->
+        <appearance entity="ledger" part="Store_ledger"/>
+        <!-- An entity on a flow, and a relation on a task. -->
+        <appearance entity="flow" part="Flow_charge"/>
+        <appearance relation="charges" part="Task_pack"/>
+        <!-- The flow joins the review and the charge, and the relation the review and the
+             refund. -->
+        <appearance entity="review" part="Task_review"/>
+        <appearance entity="charge" part="Task_charge"/>
+        <appearance entity="refund" part="Task_refund"/>
+        <appearance relation="refunds" part="Flow_charge"/>
+      </appearances>
+    </bpmn>
+  </views>
+</lcl>

@@ -27,6 +27,7 @@ const DOCUMENTS: Record<string, string> = {
   "cloud-icons": "tests/fixtures/valid/116-cloud-icons/document.lcl.xml",
   "drawio-routes": "tests/fixtures/valid/121-drawio-pages-containers-and-routes/document.lcl.xml",
   "excalidraw-view": "tests/fixtures/valid/126-excalidraw-view/document.lcl.xml",
+  "bpmn-view": "tests/fixtures/valid/130-bpmn-view/document.lcl.xml",
 };
 
 declare module "vitest" {

@@ -42,13 +42,13 @@ flowchart LR
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
-    package["Package<br/>folder, bundle or browser files"] -. "does this file exist?<br/>the text of a Mermaid,<br/>Draw.io or Excalidraw file" .-> resolution
+    package["Package<br/>folder, bundle or browser files"] -. "does this file exist?<br/>the text of a Mermaid, Draw.io,<br/>Excalidraw or BPMN file" .-> resolution
 ```
 
 The diagram shows the passes in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
 keeps every byte of the source. The resolution asks a package whether a file exists and,
-for a Mermaid, a Draw.io or an Excalidraw view, for the text of its file; it opens no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
+for a Mermaid, a Draw.io, an Excalidraw or a BPMN view, for the text of its file; it opens no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
 returns the diagnostics, `lcl::compile` also returns the plan of a document with no error,
 and `lcl::check_in` and `lcl::compile_in` do the same with a package. The tests compare the
 diagnostics of every pass with the fixtures.
@@ -75,9 +75,9 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `xml` | `xsd`, `format`, `NAMESPACE`, `SCHEMA_LOCATION` | The XML spelling: the reader, which refuses document types, entities and processing instructions and gives the same tree as YAML; the canonical writer; the table of where each field goes; and the generator of the XSD ([the XML spelling](../reference/xml.md)) |
 | `convert` | `convert`, `convert_in` | A document written in the other spelling, with its comments, refused with `LCL-P026` when the two would not give the same diagnostics and plan |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid, a Draw.io or an Excalidraw view to the parts of its file, by address, by `part` or by `tag` |
+| `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
-| `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `Reading`, `Part`, `Placed`, `Shape`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; and Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread ([design 30](designs/30-drawings-with-hooks.md)) |
+| `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `bpmn::read`, `bpmn::SCALE`, `bpmn::MAX_ANNOTATION_CHARS`, `Reading`, `Part`, `Placed`, `Shape`, `Border`, `Side`, `MARKERS`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread; and BPMN 2.0, whose model and diagram it reads with the same reader of XML, matching names by their namespace, and draws at twice its size in the notation of BPMN, skipping what a process engine reads ([design 30](designs/30-drawings-with-hooks.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes, the classes of evidence, one appearance of a thing in a view, groups |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
@@ -794,6 +794,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The BPMN reader in the module `drawing`, with the outlines, markers and titles of its parts ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The Excalidraw reader in the module `drawing` ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The module `drawing` and its Draw.io reader; the resolution binds a Draw.io view's parts by `part` and `tag` ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | An edit of a document of XML changes the element that holds it, and no other ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |

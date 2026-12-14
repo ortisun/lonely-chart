@@ -133,7 +133,7 @@ pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
 pub const CONNECTORS: &[&str] = &["straight", "elbow"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
-pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "excalidraw", "image"];
+pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "excalidraw", "bpmn", "image"];
 /// The kinds of evidence (decision record 32).
 pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document"];
 /// How strong a claim is (decision record 32); which classes fit which kind is a rule of the
@@ -474,6 +474,20 @@ pub static EXCALIDRAW: ObjectSchema = ObjectSchema {
     ],
 };
 
+/// A view drawn from a BPMN 2.0 file (design 30): `source` names the file, and `diagram` one
+/// of its diagrams by the `id` of its `BPMNDiagram` or of the element its plane draws, the
+/// first by default.
+pub static BPMN: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional("diagram", Type::Text),
+        optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+    ],
+};
+
 /// An appearance of a view drawn from a drawing binds one part of its file (design 30,
 /// decision 10): `part` names it by the file's own identifier, `tag` by a tag written in the
 /// drawing's tool. `id` names a part that shows no entity or relation.
@@ -696,6 +710,7 @@ pub fn view_schema(kind: &str) -> Option<&'static ObjectSchema> {
         "mermaid" => Some(&MERMAID),
         "drawio" => Some(&DRAWIO),
         "excalidraw" => Some(&EXCALIDRAW),
+        "bpmn" => Some(&BPMN),
         "image" => Some(&IMAGE),
         _ => None,
     }

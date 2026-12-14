@@ -635,8 +635,40 @@ and architecture. What each changed:
         middle, not of the first.
     *   **A sketch is drawn at its own size.** Excalidraw writes text at 20 pixels, near the
         player's 24, so `excalidraw::SCALE` is 1, where Draw.io's is 2.
-*   **Not built:** the BPMN reader (Build step 3),
-    hooks and their codes `LCL-R090` to `LCL-R095` and `LCL-V023` to `LCL-V026` (Build steps
-    4 and 5), and the golden presentation (Build step 6). A file saved by Draw.io itself was
-    not read: the fixtures are written by hand in Draw.io's format (the note says how).
+*   **Build step 3** is built on 2026-12-13: the BPMN reader, which matches names by their
+    namespace, its fixtures 130 to 133, the shapes `circle`, `page` and `bracket`, the keys
+    `border`, `markers` and `title` of a part, the renderer's notation in paths every export
+    reads, and the gallery's reference `bpmn`
+    ([the guide](../../guide/language/draw-a-view-from-a-bpmn-file.md),
+    [the note](../../verification/2026-12-13-bpmn-views.md)). It changed six things:
+    *   **What a process engine reads is skipped without a warning.** Decision 5 dropped
+        `extensionElements` with a warning. Camunda Modeler, Zeebe's modeler and Signavio
+        write extensions into nearly every file, so the warning would come with every
+        process, as the hand-drawn look of Excalidraw would have, and teach authors to
+        ignore warnings. Extensions, like conditions and scripts, are not part of the
+        drawing; colors still are, and are reported.
+    *   **A closed pool is a box with square corners.** A participant with no process, or
+        drawn with `isExpanded="false"`, holds nothing, so it is a `rectangle`, not a frame;
+        a rectangle of a BPMN view, and a pool or a lane, have square corners, as modelers
+        draw them, and a rounded box has corners of an eighth of its shorter side.
+    *   **Titles and outside labels are drawn small.** A pool's or a lane's title is at most
+        24, in its band of 60, the modeler's 30 at twice its size, turned to read from
+        bottom to top; a label under an event, a gateway or a data element is 20, broken at
+        16 letters as a modeler wraps a name into a box of 90. A label's box keeps the size
+        of the file around its middle, which is placed at twice its size, since the player
+        draws the label at a fixed size from its middle.
+    *   **No line separates a pool's band.** Modelers draw a line between a pool's title band
+        and its lanes; the lanes' own outlines draw it, and a pool without lanes is drawn
+        without it.
+    *   **An annotation's text is centered in its bracket,** as every label of a box is,
+        where modelers write it from the left.
+    *   **An element drawn twice is named by its second shape's address.** A data store
+        shown in two lanes has two shapes of one element. The second is addressed by the
+        element's `id` and `~2`, as decision 6 addresses a shared id, with a warning at the
+        line of the second shape.
+*   **Not built:** hooks and their codes `LCL-R090` to `LCL-R095` and `LCL-V023` to
+    `LCL-V026`, and decision 12's drill-downs opened by a hook (Build steps 4 and 5), and the
+    golden presentation (Build step 6); a collapsed subprocess's diagram is a view of its own,
+    named with `diagram`. A file saved by Draw.io itself, or by a BPMN modeler itself, was not
+    read: the fixtures are written by hand or by a script in each format (the notes say how).
 

@@ -435,6 +435,32 @@ describe("the SVG renderer", () => {
     expect(element.querySelector('[data-key="journey/~journey"] text')?.textContent).toBe("Refund journey");
   });
 
+  test("draws a BPMN view in its notation: events, markers, titles along a pool and labels under events", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["bpmn-view"] as string) as Plan);
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(1920, 1080);
+    renderer.render(frameAt(index, { story: "main", path: ["the-request", "the-decision", "the-return", "the-payment"], timeMs: 9000 }));
+    // The end event is a circle with a thick outline.
+    const end = element.querySelector('[data-key="process/~EndEvent_closed"] ellipse');
+    expect(end?.getAttribute("rx")).toBe(end?.getAttribute("ry"));
+    expect(Number(end?.getAttribute("stroke-width"))).toBeGreaterThan(Number(element.querySelector('[data-key="request"] ellipse')?.getAttribute("stroke-width")));
+    // The boundary timer does not interrupt: its two outlines are dashed, with a clock inside.
+    const timer = element.querySelectorAll('[data-key="process/~Event_reminder"] path');
+    expect(timer[0]?.getAttribute("stroke-dasharray")).toBe("10 6");
+    expect(timer[1]?.getAttribute("d")).not.toBe("");
+    // The pool writes its title along its left side, read from bottom to top.
+    const shop = element.querySelector('[data-key="process/~Participant_shop"] text');
+    expect(shop?.textContent).toBe("Shop");
+    expect(shop?.getAttribute("transform")).toMatch(/^rotate\(-90 /);
+    // The closed pool has square corners.
+    expect(element.querySelector('[data-key="process/~Participant_customer"] rect')?.getAttribute("rx")).toBeNull();
+    // The start event's label stands under it.
+    const label = element.querySelector('[data-key="request"] text');
+    const circle = element.querySelector('[data-key="request"] ellipse');
+    expect(Number(label?.getAttribute("y"))).toBeGreaterThan(Number(circle?.getAttribute("cy")) + Number(circle?.getAttribute("ry")));
+  });
+
   test("wraps the label of a box of a drawing between words, at the largest size that fits", () => {
     const note = { shape: "note" as const, width: 320, height: 160, labels: [{ text: "Only paid orders are refunded.", opacity: 1 }] };
     expect(wrappedLabel(note)).toEqual({ size: 28, lines: ["Only paid orders", "are refunded."] });

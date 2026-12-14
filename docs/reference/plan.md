@@ -134,7 +134,7 @@ The compiler checks how a record is written, never whether it still holds.
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The identifier of the view |
-| `kind` | string | `canvas`, `mermaid`, `drawio`, `excalidraw` or `image` |
+| `kind` | string | `canvas`, `mermaid`, `drawio`, `excalidraw`, `bpmn` or `image` |
 | `size` | array of two whole numbers, absent for a view of 1920 by 1080 | The size of a Mermaid or a Draw.io view whose drawing does not fit 1920 by 1080 with a margin of 40: the drawing and its margins at 16:9, in scene units. The player reads it when `properties` has no `size` ([design 23](../architecture/designs/23-mermaid-views.md), decision 14). Example: `[2304, 1296]` |
 | `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
@@ -201,10 +201,12 @@ The first path of the server of [fixture 60](https://github.com/ortisun/lonely-c
 
 ### A part of a diagram
 
-What an appearance of a Mermaid, a Draw.io or an Excalidraw view draws, placed by the compiler from the file
+What an appearance of a Mermaid, a Draw.io, an Excalidraw or a BPMN view draws, placed by
+the compiler from the file
 ([design 23](../architecture/designs/23-mermaid-views.md),
-[design 30](../architecture/designs/30-drawings-with-hooks.md)). A part of a Draw.io file
-stands where the file puts it, at twice its size; a part of an Excalidraw file at its size.
+[design 30](../architecture/designs/30-drawings-with-hooks.md)). A part of a Draw.io or a BPMN
+file stands where the file puts it, at twice its size; a part of an Excalidraw file at its
+size.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -212,13 +214,16 @@ stands where the file puts it, at twice its size; a part of an Excalidraw file a
 | `address` | string | Its address in the file: a name, `from>to`, `from>to#n` for the n-th of several links between the same two, or `note-n`; in a drawing, the id of its cell or element, or the id and `~n` for the n-th of an id that several share |
 | `backdrop` | `true`, absent when false | Drawn from the first frame of the view and out of reach of actions, because no appearance of the document names it. A backdrop link is drawn once both its ends are |
 | `text` | string, absent for a link with no label | Its label in the file, as plain text, or its name when it has none. With `autonumber`, a message's number comes first, as `3. No session`. A label of a drawing keeps its line breaks as `\n`, and the player wraps each line to its box |
-| `shape` | string, absent for a link | `rectangle`, `rounded`, `ellipse`, `diamond` or `note`; in a drawing also `text`, a label with no box, `frame`, a lane or a container with its label at its top, and `cylinder`, a store |
+| `shape` | string, absent for a link | `rectangle`, `rounded`, `ellipse`, `diamond` or `note`; in a drawing also `text`, a label with no box, `frame`, a lane or a container with its label at its top, and `cylinder`, a store; in a BPMN view also `circle`, an event, `page`, a data object with a folded corner, and `bracket`, an annotation's open bracket |
 | `joins` | array of two strings, absent for a box and for a line of a drawing with a free end | For a link, the names of the appearances of its two ends, from and to |
 | `line` | string, absent for a box | `solid`, `dashed`, `dotted` or `thick` |
 | `head` | string, absent for a box | What its end is drawn with: `arrow`, `open`, `triangle`, `hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`, `slash`, `cross` or `none` |
 | `tail` | string, absent when its start has nothing | For a line of a drawing, what its start is drawn with, in the words of `head` |
 | `tags` | array of strings, absent when empty | The tags the drawing gives the part, in lowercase, which a document binds it by |
-| `label` | object, absent but for a line of a drawing with a label | Where the drawing puts the label of a line: `at` and `size`, the box of its text in scene units |
+| `border` | string, absent but in a BPMN view | The outline of a BPMN box: `thin`, `thick`, `double`, `dashed`, `dotted` or `dashed-double`, as an event's outline says where it stands and whether it interrupts; absent for a plain outline |
+| `markers` | array of strings, absent when empty | The marks of BPMN drawn on the box, from a closed list: the definition of an event, such as `message-catch` or `timer-catch`; a gateway's `exclusive`, `parallel`, `inclusive`, `event-based` or `complex`; a task's kind, such as `user-task`; and `loop`, `sequential-instances`, `parallel-instances`, `compensation`, `collapsed`, `ad-hoc`, `data-input` and `data-output` |
+| `title` | string, absent but for a titled frame of a BPMN view | Where a frame's title stands: `left`, along the band at the left of a pool or a lane, read from bottom to top, or `top` |
+| `label` | object, absent but for a line of a drawing with a label and a BPMN event, gateway or data element with a name | Where the drawing puts the label of a line, or of a BPMN shape whose label stands outside it: `at` and `size`, the box of its text in scene units. A BPMN shape whose diagram gives no box has one of 90 by 20 centered under it |
 | `lifeline` | whole number, absent but for a participant | How far below the participant's box its lifeline reaches, in scene units |
 
 An example, the diamond and an edge of [fixture 82](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/82-mermaid-flowchart-and-canvas):
@@ -233,6 +238,14 @@ A box and a line of the Draw.io file of [fixture 121](https://github.com/ortisun
 ```json
 {"name": "payment", "part": {"kind": "node", "address": "pay-back", "text": "Pay back", "shape": "rounded", "tags": ["refund", "money"]}}
 {"name": "records", "part": {"kind": "edge", "address": "records", "text": "records", "joins": ["payment", "ledger"], "line": "dotted", "head": "hollow-diamond", "tail": "circle", "label": {"at": [1157, 775], "size": [107, 30]}}}
+```
+
+A pool, an event and a message flow of the BPMN file of [fixture 130](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/130-bpmn-view):
+
+```json
+{"name": "~Participant_shop", "part": {"kind": "node", "address": "Participant_shop", "backdrop": true, "text": "Shop", "shape": "frame", "title": "left"}}
+{"name": "request", "part": {"kind": "node", "address": "StartEvent_request", "text": "Request received", "shape": "circle", "tags": ["request"], "label": {"at": [218, 517], "size": [85, 14]}, "border": "thin", "markers": ["message-catch"]}}
+{"name": "~Flow_request", "part": {"kind": "edge", "address": "Flow_request", "backdrop": true, "text": "refund request", "joins": ["~Participant_customer", "request"], "line": "dashed", "head": "hollow-triangle", "tail": "hollow-circle", "label": {"at": [309, 307], "size": [74, 14]}}}
 ```
 
 ### A value
@@ -337,6 +350,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A view of kind `bpmn`; a part of a diagram has the shapes `circle`, `page` and `bracket`, and the keys `border`, `markers` and `title`, and an event's `label` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `excalidraw` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `drawio`, and the keys `tail`, `tags` and `label` of a part of a diagram, with its new shapes, lines and ends ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The keys `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd` of a path of a drawing that keeps its owners' colors, with the first path of AWS Lambda ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |

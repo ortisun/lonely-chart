@@ -212,6 +212,23 @@ describe("the PDF export", () => {
     expect(file.match(/ rg\n[^Q]*f\nQ/g)?.length).toBeGreaterThanOrEqual(1);
   });
 
+  test("draws the notation of BPMN: an event's circles and marker, and a pool's title turned upright", () => {
+    const nodes = [
+      box("pool", "Shop", { shape: "frame", width: 900, height: 400, titled: true, titleSide: "left" }),
+      box("timer", "2 days", { shape: "circle", x: 200, y: 100, width: 72, height: 72, border: "dashed-double", markers: ["timer-catch"], labelAt: [236, 200] }),
+      box("end", "Closed", { shape: "circle", x: 400, y: 100, width: 72, height: 72, border: "thick", markers: ["message-throw"] }),
+      box("check", "Check", { shape: "rounded", x: 600, y: 80, width: 200, height: 160, rounding: 0.125, markers: ["user-task", "collapsed"], wrap: true }),
+    ];
+    const svg = exportSvg(frame(nodes), theme, { title: "BPMN", description: "" });
+    const file = text(pdfFromSvg(svg, { title: "BPMN", producer: "test" }));
+    // The circles are curves, the inner one dashed; the thrown envelope is filled (f).
+    expect(file).toMatch(/ c h/);
+    expect(file).toMatch(/\[10 6\] 0 d/);
+    expect(file.match(/ rg\n[^Q]*f\nQ/g)?.length).toBeGreaterThanOrEqual(1);
+    // The pool's title is turned a quarter, so its matrix holds a sine of 1.
+    expect(file).toMatch(/0 -1 1 0 /);
+  });
+
   test("is the same file each time", () => {
     const make = () => text(pdfFromSvg(exportSvg(osiFrame(), theme, words), { title: words.title, producer: "test" }));
     expect(make()).toBe(make());

@@ -36,7 +36,7 @@ use super::geometry::{self, Area, End, Outline, Point};
 use super::{
     Finding, Head, Line, MAX_COORDINATE, MAX_ELEMENTS, MAX_LABEL_CHARS, MAX_LINE_POINTS,
     MAX_NESTING, MAX_PAGES, MAX_PARTS, MAX_POINTS, Part, PartKind, Placed, Problem, Reading, Shape,
-    Whole, nameable, plain_text, quoted, settle,
+    Whole, nameable, plain_text, quoted, refused, settle,
 };
 use crate::xml::read::{Child, Element, elements_at_most};
 
@@ -77,21 +77,6 @@ struct Reader<'a> {
     lines: crate::span::LineIndex,
     findings: Vec<Finding>,
     shared: Vec<String>,
-}
-
-/// What a refusal of the reader of XML says of a drawing: a document type, which Draw.io never
-/// writes, in words that say why it is refused; a file past the limits of the reader as a
-/// limit; anything else as broken XML, with the reader's words.
-fn refused(refusal: &crate::xml::read::Refusal) -> Problem {
-    let message = refusal.message.trim_end_matches('.');
-    match refusal.code {
-        "LCL-P019" => Problem::Unreadable(
-            "it declares a document type, which a drawing may not: a document type can make a small file expand without bound or read other files of the machine. Draw.io writes none, so save the file from Draw.io again".to_owned(),
-        ),
-        // Nested too deep, too large, a text too long.
-        "LCL-P011" | "LCL-P012" | "LCL-P013" => Problem::Limit(message.to_owned()),
-        _ => Problem::Unreadable(format!("its XML is broken: {message}")),
-    }
 }
 
 fn attribute<'e>(element: &'e Element, name: &str) -> Option<&'e str> {
@@ -199,7 +184,10 @@ impl Reader<'_> {
         let root = match elements_at_most(self.text, "mxfile", MAX_ELEMENTS) {
             Ok(root) => root,
             Err(refusal) => {
-                let problem = refused(&refusal);
+                let problem = refused(
+                    &refusal,
+                    "Draw.io writes none, so save the file from Draw.io again",
+                );
                 self.find(refusal.line, None, problem);
                 return None;
             }

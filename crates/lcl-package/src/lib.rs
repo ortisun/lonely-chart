@@ -426,7 +426,7 @@ fn check_file(path: &str, bytes: &[u8], refusals: &mut Vec<Refusal>) {
             "LCL-R027",
             Some(path),
             format!(
-                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."
+                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.bpmn`, `.bpmn2`, `.bpmn20.xml`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."
             ),
         ));
         return;
@@ -764,7 +764,7 @@ fn names<'a>(raws: &[zip::Raw<'a>]) -> Result<Vec<&'a str>, Vec<Refusal>> {
             refusals.push(Refusal::error(
                 "LCL-R027",
                 Some(name),
-                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."),
+                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.bpmn`, `.bpmn2`, `.bpmn20.xml`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."),
             ));
             continue;
         };

@@ -1,0 +1,4 @@
+{
+  "summary": "A view drawn from a BPMN file: a refund process with two pools, two lanes, events, tasks, a gateway, a collapsed subprocess and a data store, bound by a tag written in an element's documentation or by its id, and a second view of the subprocess's own diagram",
+  "diagnostics": []
+}

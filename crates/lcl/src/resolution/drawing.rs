@@ -18,6 +18,7 @@ use crate::syntax::{Node, SyntaxTree};
 pub(crate) const DRAWN: &[(&str, &str, usize)] = &[
     ("drawio", "Draw.io", 8 * 1024 * 1024),
     ("excalidraw", "Excalidraw", 16 * 1024 * 1024),
+    ("bpmn", "BPMN", 8 * 1024 * 1024),
 ];
 
 /// True for a kind of view drawn from a drawing.
@@ -82,13 +83,15 @@ pub(crate) fn read(
                 sources.insert(id, Source::NotGiven(path.to_owned()));
             }
             Text::Read(content) => {
-                let page = text(view, "page").map(|(page, _)| page);
-                let reading: Reading = if kind == "excalidraw" {
-                    crate::drawing::excalidraw::read(&content)
-                } else {
-                    crate::drawing::drawio::read(&content, page)
+                // A Draw.io view names a page of its file, a BPMN view a diagram.
+                let chooser = if kind == "bpmn" { "diagram" } else { "page" };
+                let page = text(view, chooser).map(|(page, _)| page);
+                let reading: Reading = match kind {
+                    "excalidraw" => crate::drawing::excalidraw::read(&content),
+                    "bpmn" => crate::drawing::bpmn::read(&content, page),
+                    _ => crate::drawing::drawio::read(&content, page),
                 };
-                let at = text(view, "page").map_or(span, |(_, page_span)| page_span);
+                let at = text(view, chooser).map_or(span, |(_, page_span)| page_span);
                 report(path, span, at, &reading.findings, &mut diagnostics);
                 if let Some(placed) = reading.placed {
                     bind(
@@ -117,8 +120,8 @@ fn place(path: &str, line: usize) -> String {
     }
 }
 
-/// The findings of a reader as diagnostics on the view's `source`, or on its `page` for a
-/// page that cannot be found. A part dropped is reported once for each kind of thing, with
+/// The findings of a reader as diagnostics on the view's `source`, or on its `page` or its
+/// `diagram` for one that cannot be found. A part dropped is reported once for each kind of thing, with
 /// the number of parts and the first three.
 fn report(
     path: &str,
@@ -137,7 +140,7 @@ fn report(
                 format!("{at} holds {what}."),
             )),
             Problem::Unreadable(what) => {
-                let on_page = what.contains("page");
+                let on_page = what.contains("page") || what.contains("no diagram `");
                 diagnostics.push(Diagnostic::error(
                     "LCL-R082",
                     if on_page { page_span } else { span },
