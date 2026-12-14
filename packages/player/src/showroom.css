@@ -490,6 +490,14 @@ button:focus-visible {
   white-space: normal;
 }
 
+/* A state of the shell with a dialog drawn open over it, such as the proposals of an agent
+   reviewed, is as tall as the home page and holds the dialog the same way. */
+.sr-shell-frame:has(.ds-overlay) {
+  position: relative;
+  height: 420px;
+  contain: paint;
+}
+
 /* The home page of the studio is a page, so its frame is taller than the shell's, and holds
    the dialog drawn open over it. */
 .sr-home-frame {

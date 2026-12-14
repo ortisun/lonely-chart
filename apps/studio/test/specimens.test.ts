@@ -73,8 +73,10 @@ describe("the states of the shell in the showroom", () => {
       ["Asset drawer, searched", 0, true],
       ["Asset drawer, a set that did not arrive", 0, true],
       ["First steps, all done", 0, true],
+      ["Proposals of an agent", 0, true],
+      ["Proposals, reviewed", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(21);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(23);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -92,6 +94,15 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // The proposals of an agent: the banner counts them, and the dialog shows the one ready with
+    // its difference in words and Accept, and why the other no longer applies.
+    expect(said("Proposals of an agent")).toContain("An agent proposes a change to this document, and 1 no longer applies.");
+    expect(said("Proposals of an agent")).not.toContain("ds-overlay");
+    expect(said("Proposals, reviewed")).toContain("Proposals of an agent</h2>");
+    expect(said("Proposals, reviewed")).toContain('<span class="studio-visually-hidden">Added: </span>');
+    expect(said("Proposals, reviewed")).toContain("title=&quot;Transport, end to end&quot;");
+    expect(said("Proposals, reviewed").match(/>Accept</g)).toHaveLength(1);
+    expect(said("Proposals, reviewed")).toContain("Ask the agent for a new proposal");
     // The drawer shows every set and the button Assets is pressed only in its own state.
     expect(said("Asset drawer")).toContain('id="studio-drawer"');
     expect(said("Asset drawer").match(/class="studio-drawer-tile"/g)).toHaveLength(456);

@@ -14,6 +14,7 @@ import { type StudioAddress, listAddress, playAddress } from "./address.ts";
 import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
+import { Proposals, useProposals } from "./proposals-panel.tsx";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
 import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
@@ -1117,6 +1118,8 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     };
   }, [plan, place?.story, place?.scene, editor, moment, selected, run, showPath]);
 
+  const { proposals, accept: acceptProposal } = useProposals(fetching, root, path, Boolean(editor));
+
   const conflict =
     saveState.kind === "conflict" && saver && editor
       ? {
@@ -1211,6 +1214,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         }
         tools={editor ? { tool, onTool } : undefined}
         firstSteps={stepsPanel}
+        proposals={editor ? <Proposals proposals={proposals} canAccept={saveState.kind === "saved"} onAccept={acceptProposal} /> : undefined}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
         selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}

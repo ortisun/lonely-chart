@@ -111,6 +111,8 @@ export interface ShellProps {
   readonly storyboard?: StoryboardRegion | undefined;
   /** The asset drawer, once a document is open. */
   readonly drawer?: DrawerRegion | undefined;
+  /** The proposals of an agent for the document, a banner under the top bar while there are some. */
+  readonly proposals?: ReactNode | undefined;
   /** The first steps of a blank canvas, shown over the canvas while the document has no error. */
   readonly firstSteps?: ReactNode | undefined;
   /** The tools of the canvas, in the toolbar over it, once a document is open. */
@@ -324,7 +326,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, tools, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, proposals, tools, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -397,6 +399,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
       {surface.kind === "document" && !surface.parses && surface.plan ? (
         <Banner tone="warning">The text does not parse at {firstError(diagnostics) ?? "a line."} The canvas shows the last plan that compiled.</Banner>
       ) : null}
+      {showsDocument ? proposals : null}
       <div ref={body} className="studio-body">
         {showsDocument && code ? (
           <>
