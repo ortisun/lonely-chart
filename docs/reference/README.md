@@ -30,6 +30,7 @@ summary: "Pages for lookup: every command, the written plan, every diagnostic of
 | [The inventory](inventory.md) | Every key of the inventory `discover` writes beside a document, every kind of file and every reason a file was not read |
 | [The facts](facts.md) | Every key of the facts `discover --facts` writes, what each analyzer reads, and what never enters a fact |
 | [The flows](flows.md) | Every key of the flows `discover --flows` writes, how an entry point is matched, and how the tracer walks |
+| [The tools for agents](agent-tools.md) | Every tool `lonely-chart mcp` serves, its arguments and its answer, the methods of the protocol, and the form of a proposal |
 | [The XML spelling and its XSD](xml.md) | How a document is written in XML, the mapping of every field, the XSD, what it does not check, the safe reader and the checks |
 | [Diagnostics](diagnostics.md) | Every code the compiler reports, by pass, with its meaning, its reason, an example and the fix |
 | [Glossary](glossary.md) | The words of lonely-chart, each with one meaning, in alphabetical order |
