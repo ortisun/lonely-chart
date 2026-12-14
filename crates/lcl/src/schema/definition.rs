@@ -73,6 +73,9 @@ pub enum Type {
     Symbol,
     /// The names of a test, from the outermost group to the test: a list of one text or more.
     TestNames,
+    /// Operations in the order they were sent, such as the requests a capture saw: a list of
+    /// one [`Type::Operation`] or more (decision record 48).
+    Operations,
 }
 
 /// The keys of one part of a document.
@@ -135,7 +138,7 @@ pub const CONNECTORS: &[&str] = &["straight", "elbow"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
 /// The kinds of evidence (decision record 32).
-pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document"];
+pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document", "capture"];
 /// How strong a claim is (decision record 32); which classes fit which kind is a rule of the
 /// semantic pass.
 pub const CLAIMS: &[&str] = &[
@@ -144,6 +147,7 @@ pub const CLAIMS: &[&str] = &[
     "documented",
     "inferred",
     "unverified",
+    "observed",
 ];
 /// The ways the relations of a laid-out canvas view may point (design 8).
 pub const LAYOUT_DIRECTIONS: &[&str] = &["down", "right", "up", "left"];
@@ -306,6 +310,18 @@ evidence_schema!(
 );
 evidence_schema!(TEST_EVIDENCE, "test", required("test", Type::TestNames));
 evidence_schema!(DOCUMENT_EVIDENCE, "document");
+// A capture of the running application (decision record 48): `path` is the file of the
+// repository that holds the element, `image` the picture beside the story, `route` the page,
+// `region` where the element is in the picture, and `requests` what acting on it sent.
+evidence_schema!(
+    CAPTURE_EVIDENCE,
+    "capture",
+    required("image", Type::Path),
+    required("route", Type::Operation),
+    optional("selector", Type::Text),
+    optional("region", Type::Region),
+    optional("requests", Type::Operations),
+);
 
 /// The schema of a record of evidence of a kind.
 #[must_use]
@@ -315,6 +331,7 @@ pub fn evidence_schema(kind: &str) -> Option<&'static ObjectSchema> {
         "interface" => Some(&INTERFACE_EVIDENCE),
         "test" => Some(&TEST_EVIDENCE),
         "document" => Some(&DOCUMENT_EVIDENCE),
+        "capture" => Some(&CAPTURE_EVIDENCE),
         _ => None,
     }
 }

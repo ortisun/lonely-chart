@@ -68,6 +68,7 @@ pub(crate) fn spelling(name: &str, ty: &Type) -> Spelling {
             _ => Spelling::Attribute(Split::Words),
         },
         Type::TestNames => Spelling::List(Item::Text("name")),
+        Type::Operations => Spelling::List(Item::Text("operation")),
         Type::Targets => Spelling::Attribute(Split::Targets),
         Type::Point | Type::Size | Type::Region | Type::Range | Type::Lines => {
             Spelling::Attribute(Split::Commas)
@@ -119,6 +120,7 @@ pub(crate) static PARTS: &[(&ObjectSchema, &str, &str)] = &[
         "document",
         "DocumentEvidence",
     ),
+    (&definition::CAPTURE_EVIDENCE, "capture", "CaptureEvidence"),
     (&definition::COMPONENT, "component", "Component"),
     (&definition::STATE, "state", "State"),
     (&definition::TRANSITION, "transition", "Transition"),

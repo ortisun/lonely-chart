@@ -25,13 +25,15 @@ pub const METHODS: &[&str] = &[
 
 /// The classes of claim a kind of evidence takes. An interface description is written by
 /// hand and states intent, so it is never `source-backed`; `test-backed` means a test asserts
-/// the claim and passed in a recorded run, so only a test gives it.
+/// the claim and passed in a recorded run, so only a test gives it; `observed` means the
+/// running application was seen doing it, so only a capture gives it.
 #[must_use]
 pub fn classes(kind: &str) -> &'static [&'static str] {
     match kind {
         "source" => &["source-backed", "documented", "inferred", "unverified"],
         "interface" | "document" => &["documented", "inferred", "unverified"],
         "test" => &["test-backed", "inferred", "unverified"],
+        "capture" => &["observed", "inferred", "unverified"],
         _ => &[],
     }
 }
@@ -297,6 +299,8 @@ mod tests {
         assert!(fits("document", "documented"));
         assert!(!fits("document", "source-backed"));
         assert!(fits("interface", "unverified"));
-        assert!(!fits("capture", "observed"), "not a kind yet");
+        assert!(fits("capture", "observed"));
+        assert!(!fits("capture", "source-backed"));
+        assert!(!fits("test", "observed"));
     }
 }

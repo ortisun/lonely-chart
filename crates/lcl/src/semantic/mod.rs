@@ -77,6 +77,9 @@ fn claims(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
                 " Only a test that asserts the claim and passed in a recorded run backs it."
             }
             (_, "source-backed") => " Only a symbol of the source backs a claim as source-backed.",
+            (_, "observed") => {
+                " Only a capture of the running application shows a claim as observed."
+            }
             _ => " Only a written page of the repository documents a claim.",
         };
         let list = classes.join("`, `");

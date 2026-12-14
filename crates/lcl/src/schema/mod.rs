@@ -510,6 +510,7 @@ impl<'a> Checker<'a> {
                     self.wrong_type(node, field, expected);
                 }
             }
+            Type::Operations => self.operations(node, field),
         }
     }
 
@@ -622,6 +623,21 @@ impl<'a> Checker<'a> {
                 format!("`{name}` takes a method in capitals, one space and a path from `/`, such as `POST /payments`, and `{text}` is not one. The methods are `{methods}`."),
             )
             .fix = evidence::operation_fix(&scalar.value);
+        }
+    }
+
+    /// Operations in the order they were sent, each checked as [`Self::operation`] does.
+    fn operations(&mut self, node: &Node, field: Field<'_>) {
+        if let Some(items) = node.items().filter(|items| !items.is_empty()) {
+            for item in items {
+                self.operation(item, field);
+            }
+        } else {
+            let expected = self.spelled(
+                "operations in the order they were sent, as a list such as `[POST /payments, POST /payments/{id}/capture]`",
+                "operations in the order they were sent, one `<operation>` each, such as `<operation>POST /payments</operation>`",
+            );
+            self.wrong_type(node, field, expected);
         }
     }
 
