@@ -1,5 +1,6 @@
 // The core of the studio's editor, apart from any interface (design 10, decision 3).
 export {
+  type AssetDrawings,
   type CompilerSession,
   type EditOptions,
   type Editor,

@@ -446,6 +446,39 @@ export interface Refused {
   problems: string[];
 }
 /**
+ * The answer of [`asset_imports`]: what the document imports of each official set, without
+ * the drawings, so a drawer that keeps the sets learns after each edit which are imported.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "AssetImports".
+ */
+export interface AssetImports {
+  /**
+   * The sets, in the order of [`AssetSets`].
+   */
+  sets: SetImport[];
+}
+/**
+ * What a document imports of one official set.
+ *
+ * This interface was referenced by `Compiled`'s JSON-Schema
+ * via the `definition` "SetImport".
+ */
+export interface SetImport {
+  /**
+   * The alias its assets are written after, as in [`OfferedSet`].
+   */
+  alias: string;
+  /**
+   * True when the document imports it.
+   */
+  imported: boolean;
+  /**
+   * Its name, such as `lonely-chart/shapes`.
+   */
+  name: string;
+}
+/**
  * The answer of [`asset_sets`]: every official asset set, for the drawer of a studio.
  *
  * This interface was referenced by `Compiled`'s JSON-Schema

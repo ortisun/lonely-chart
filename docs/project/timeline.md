@@ -213,3 +213,7 @@ enters it when the tool is run.
 *   **Measured.** [The tools for agents, driven over the protocol](../verification/2026-12-13-the-tools-for-agents.md)
 *   **Measured.** [The tools of the canvas and the place of the words, in one session](../verification/2026-12-13-the-tools-of-the-canvas.md)
 *   **Measured.** [The usability of the canvas, in five sessions](../verification/2026-12-13-usability-of-the-canvas.md)
+
+## 2026-12-14
+
+*   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)

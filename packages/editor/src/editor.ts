@@ -2,7 +2,7 @@
 // compiler's session, the last plan that compiled kept with its patches, the diagnostics, the
 // selection by path, and one history for every edit, whatever made it (contract 2). It knows
 // nothing of React, of the canvas or of CodeMirror, so it is tested without a browser.
-import type { ApplyAnswer, AssetSets, Described, Located, Operation, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
+import type { ApplyAnswer, AssetImports, AssetSets, Described, Located, OfferedDrawing, Operation, PathAt, Plan, Reported, TransactionInput } from "@lonely-chart/contracts";
 import { applyPatch } from "@lonely-chart/visual-runtime";
 
 /** What made an edit: a surface of the studio, or a change of the file on disk. */
@@ -13,6 +13,11 @@ export interface Splice {
   readonly start: number;
   readonly end: number;
   readonly text: string;
+}
+
+/** The drawings of some assets of one set, by identifier, as `@lonely-chart/compiler` gives them. */
+export interface AssetDrawings {
+  readonly drawings: Readonly<Record<string, OfferedDrawing>>;
 }
 
 /**
@@ -31,6 +36,12 @@ export interface CompilerSession {
   describe(path: string): Promise<Described>;
   /** Every official asset set, and what the open document imports of them. */
   assetSets(): Promise<AssetSets>;
+  /** The sets without the paths of their drawings, as `@lonely-chart/compiler` gives them. */
+  assetCatalog(): Promise<AssetSets>;
+  /** The drawings of some assets of one set, by identifier. */
+  assetDrawings(name: string, ids: readonly string[]): Promise<AssetDrawings>;
+  /** What the open document imports of each set, without the assets. */
+  assetImports(): Promise<AssetImports>;
 }
 
 /** One entry of the history (contract 2). Undo applies `inverse`; what it returns is the redo. */
@@ -111,6 +122,12 @@ export interface Editor {
   describe(path: string): Promise<Described>;
   /** The asset sets the drawer offers, with what the document imports, as the session answers it. */
   assetSets(): Promise<AssetSets>;
+  /** The sets without the paths of their drawings, as the session answers it: what a drawer lists. */
+  assetCatalog(): Promise<AssetSets>;
+  /** The drawings of the assets `ids` of the set `name`, as the session answers it. */
+  assetDrawings(name: string, ids: readonly string[]): Promise<AssetDrawings>;
+  /** What the document imports of each set, as the session answers it: a few hundred bytes. */
+  assetImports(): Promise<AssetImports>;
   /** The state, the same object until something changes: fit for `useSyncExternalStore`. */
   getState(): EditorState;
   /** Be called after every change of the state. Gives the function that stops it. */
@@ -299,6 +316,9 @@ export function createEditor(session: CompilerSession, options: { readonly now?:
     pathAt: (index) => serially(() => session.pathAt(index)),
     describe: (path) => serially(() => session.describe(path)),
     assetSets: () => serially(() => session.assetSets()),
+    assetCatalog: () => serially(() => session.assetCatalog()),
+    assetDrawings: (name, ids) => serially(() => session.assetDrawings(name, ids)),
+    assetImports: () => serially(() => session.assetImports()),
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);

@@ -320,6 +320,62 @@ pub fn asset_sets(source: &str) -> String {
     serde_json::to_string(&AssetSets { sets }).expect("the answer is plain JSON")
 }
 
+/// The answer of [`asset_imports`]: what the document imports of each official set, without
+/// the drawings, so a drawer that keeps the sets learns after each edit which are imported.
+#[derive(Serialize, JsonSchema)]
+pub struct AssetImports {
+    /// The sets, in the order of [`AssetSets`].
+    pub sets: Vec<SetImport>,
+}
+
+/// What a document imports of one official set.
+#[derive(Serialize, JsonSchema)]
+pub struct SetImport {
+    /// Its name, such as `lonely-chart/shapes`.
+    pub name: String,
+    /// The alias its assets are written after, as in [`OfferedSet`].
+    pub alias: String,
+    /// True when the document imports it.
+    pub imported: bool,
+}
+
+/// What the document `source` imports of each official set, as JSON [`AssetImports`]: the
+/// alias and the import of [`asset_sets`] without the assets, a few hundred bytes where the
+/// sets with their drawings are megabytes.
+///
+/// # Panics
+///
+/// Never in practice: the answer is always written as JSON.
+///
+/// ```
+/// let source = "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: forms}\n";
+/// let answer: serde_json::Value = serde_json::from_str(&lcl_wasm::asset_imports(source))?;
+/// let shapes = answer["sets"].as_array().unwrap().iter().find(|set| set["name"] == "lonely-chart/shapes").unwrap();
+/// assert_eq!(shapes["alias"], "forms");
+/// assert_eq!(shapes["imported"], true);
+/// assert!(shapes.get("assets").is_none());
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+#[must_use]
+pub fn asset_imports(source: &str) -> String {
+    let imported = lcl::assets::imported(source);
+    let sets = lcl::assets::OFFICIAL
+        .iter()
+        .map(|set| {
+            let import = imported.iter().find(|each| each.name == set.name);
+            SetImport {
+                name: set.name.to_owned(),
+                alias: import.map_or_else(
+                    || set.name.rsplit('/').next().unwrap_or(set.name).to_owned(),
+                    |import| import.alias.clone(),
+                ),
+                imported: import.is_some(),
+            }
+        })
+        .collect();
+    serde_json::to_string(&AssetImports { sets }).expect("the answer is plain JSON")
+}
+
 /// A document open in a studio, with the files of its folder.
 ///
 /// ```
@@ -552,6 +608,12 @@ impl Editing {
     #[must_use]
     pub fn asset_sets(&self) -> String {
         asset_sets(self.session.source())
+    }
+
+    /// What the open document imports of each set, as [`asset_imports`] gives it.
+    #[must_use]
+    pub fn asset_imports(&self) -> String {
+        asset_imports(self.session.source())
     }
 
     /// The path that holds the place at `index`, counted in units of UTF-16, as a [`PathAt`]
