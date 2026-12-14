@@ -30,6 +30,7 @@ const DOCUMENTS: Record<string, string> = {
   "bpmn-view": "tests/fixtures/valid/130-bpmn-view/document.lcl.xml",
   hooks: "tests/fixtures/valid/134-hooks-open-a-view-and-dive/document.lcl.xml",
   "image-hooks": "tests/fixtures/valid/137-hook-opens-an-image/document.lcl.xml",
+  "drill-downs": "tests/fixtures/valid/139-bpmn-subprocess-dives-by-itself/document.lcl.xml",
 };
 
 declare module "vitest" {

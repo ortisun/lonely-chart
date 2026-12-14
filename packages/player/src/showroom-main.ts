@@ -246,8 +246,8 @@ function build(): void {
   const hooks = section(
     "hooks",
     "Hooks",
-    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first callout is open; Open plays the dive and the rise. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. Compiled from fixtures of the language when this page was built.",
-    grid(HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstCallout(story.plan as Plan)))),
+    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first hook is open; Open plays the dive and the rise. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. A third story is a BPMN process that writes no hook: its collapsed subprocess has a diagram of its own in the file, so it dives into it by itself, and that diagram's own collapsed subprocess dives one level deeper. Compiled from fixtures of the language when this page was built.",
+    grid(HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstHook(story.plan as Plan)))),
   );
   const edits = section(
     "edits",
@@ -403,7 +403,7 @@ function storyTile(
   const plan = story.plan as Plan;
   const svg = canvas(
     moment
-      ? `${story.title}: the scene ${moment.path.at(-1) ?? ""}, when its first callout is open`
+      ? `${story.title}: the scene ${moment.path.at(-1) ?? ""}, when its first hook is open`
       : `${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`,
   );
   const stage = element("div", { class: "sr-canvas" });
@@ -436,13 +436,13 @@ function storyTile(
 }
 
 /**
- * The moment the first callout of a story is open: the scenes from the first to the one whose
- * `open` of a callout comes first, in the order written, and the time that `open` ends.
+ * The moment the first hook of a story is open: the scenes from the first to the one whose
+ * `open` of a callout, or dive, comes first, in the order written, and the time it ends.
  */
-function firstCallout(plan: Plan): { path: string[]; timeMs: number } | undefined {
+function firstHook(plan: Plan): { path: string[]; timeMs: number } | undefined {
   const scenes = plan.stories[0]?.scenes ?? [];
   for (const [at, scene] of scenes.entries()) {
-    const open = scene.steps.find((step) => step.action === "open-hook");
+    const open = scene.steps.find((step) => step.action === "open-hook" || (step.action === "transition" && step.effect === "dive"));
     if (open) return { path: scenes.slice(0, at + 1).map((each) => each.id), timeMs: open.startMs + open.durationMs };
   }
   return undefined;

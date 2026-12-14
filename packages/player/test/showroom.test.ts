@@ -282,7 +282,8 @@ describe("the stories of the showroom", () => {
 
   test("name BPMN views when a view is drawn from a BPMN file", () => {
     const process = JSON.parse(inject("plans")["bpmn-view"] ?? "null") as Plan;
-    expect(storyFeatures(process)).toEqual(["routed connectors", "BPMN views", "reveal", "spotlight"]);
+    // Its collapsed subprocess has a diagram of its own, so it is a hook by itself.
+    expect(storyFeatures(process)).toEqual(["routed connectors", "BPMN views", "hooks", "reveal", "spotlight"]);
   });
 
   test("name bindings when a place of a view is an expression of signals", () => {
@@ -333,7 +334,8 @@ describe("the stories of the showroom", () => {
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...HOOK_FIXTURES]);
     for (const document of documents) {
       expect(existsSync(document)).toBe(true);
-      expect(readFileSync(document, "utf8")).toContain("<hooks>");
+      // A story that opens a hook: one the document writes, or a drill-down of a BPMN view.
+      expect(readFileSync(document, "utf8")).toContain("<open hook=");
     }
   });
 
