@@ -44,6 +44,9 @@ const session = (): CompilerSession => ({
   pathAt: async (index) => compiler.pathAt(index),
   describe: async (path) => compiler.describe(path),
   assetSets: async () => compiler.assetSets(),
+  assetCatalog: async () => compiler.assetCatalog(),
+  assetDrawings: async (name, ids) => compiler.assetDrawings(name, ids),
+  assetImports: async () => compiler.assetImports(),
 });
 
 /** A fake `serve` holding one document and the texts it reads, which a test may change. */
@@ -1964,6 +1967,44 @@ describe("the asset drawer", () => {
     await settle();
     expect(drawer()).toBeNull();
     expect(document.activeElement).toBe(toggle());
+  });
+
+  test("reads the catalog once, from the pointer on its button, and only the imports and the drawings on screen after", async () => {
+    vi.useFakeTimers();
+    const catalog = vi.spyOn(compiler, "assetCatalog");
+    const whole = vi.spyOn(compiler, "assetSets");
+    const imports = vi.spyOn(compiler, "assetImports");
+    const drawings = vi.spyOn(compiler, "assetDrawings");
+    try {
+      await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+      await settle();
+      // The pointer on Assets starts reading the catalog before the drawer opens.
+      await act(async () => {
+        toggle()?.closest("[data-drawer-toggle]")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      });
+      await settle();
+      expect(catalog).toHaveBeenCalledTimes(1);
+      for (let round = 0; round < 2; round += 1) {
+        await act(async () => {
+          toggle()?.click();
+        });
+        await settle();
+        expect(tiles()).toHaveLength(456);
+        await act(async () => {
+          toggle()?.click();
+        });
+        await settle();
+      }
+      expect(catalog).toHaveBeenCalledTimes(1);
+      expect(whole).not.toHaveBeenCalled();
+      expect(imports).toHaveBeenCalledTimes(2);
+      // The drawings were asked for once, for the tiles on screen and not the 12,000 of the sets.
+      const asked = drawings.mock.calls.reduce((sum, [, ids]) => sum + ids.length, 0);
+      expect(asked).toBeGreaterThan(300);
+      expect(asked).toBeLessThan(456);
+    } finally {
+      for (const spy of [catalog, whole, imports, drawings]) spy.mockRestore();
+    }
   });
 
   test("places a drawing dragged onto the canvas where it is let go", async () => {

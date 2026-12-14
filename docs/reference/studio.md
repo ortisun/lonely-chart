@@ -804,8 +804,12 @@ The panel `#studio-drawer`, named "Assets", stands over the left of the canvas w
 **Assets** is pressed, 300 pixels wide (the token `size.drawer`), and scrolls on its own
 (`apps/studio/src/asset-drawer.tsx`, `apps/studio/src/drawer.ts`, tested by
 `apps/studio/test/drawer.test.ts` and `apps/studio/test/shell.test.tsx`; design 10, build
-step 10). It reads the sets from the compiler's `assetSets`, again after each change of the
-document while it is open.
+step 10). It reads the catalog of the sets from the compiler's `assetCatalog` once for the
+session, as soon as the pointer or the focus reaches **Assets**, so the drawer is often ready
+when it opens; it asks `assetDrawings` for the drawings of the tiles on screen, and
+`assetImports` after each change of the document while it is open, to know which sets the
+document imports. A tile whose drawing has not come yet shows its frame empty
+([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)).
 
 | Part | What it shows or does |
 |---|---|
@@ -814,7 +818,7 @@ document while it is open.
 | The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description |
 | A set | Its name and version, then its drawings in the order of its manifest. A set of more than 200 drawings shows its first 60 until a word is typed, then "And <n> more. Type a name to find one." |
 | A drawing | A button with the drawing in the text color and its title under it, or for a badge only the product's name on its color, in white or black, at the drawer's size, outlined where the drawer's surface would hide it, the badges of a set wrapping as words do; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license, with ", a badge" for a badge. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
-| "Reading the asset sets…" | Until the compiler answers. The first time, the worker fetches the sets the document does not import, about 100 ms on the same computer; the next time it answers in under 10 ms |
+| "Reading the asset sets…" | Until the catalog comes. The first time, the worker fetches the sets the document does not import and gives them to the compiler, about 200 ms in Chrome on the same computer when the pointer rested on **Assets** first; after that the drawer opens in under 10 ms |
 | "The set … did not arrive. Reload the page, and if this stays, start lonely-chart serve again." | Above the sets, when the bundle of a set did not reach the compiler, such as when `serve` stopped; that set shows no drawing |
 | "No asset matches “…”. Try a shorter word." | When nothing is found |
 
@@ -1060,6 +1064,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The asset drawer reads its catalog once, from the pointer on **Assets**, and the drawings of the tiles on screen; no longer every drawing after each edit ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of "The text" has no border or background, and the canvas leaves out the words it holds ([the note](../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "The tools": Selection, Box, Arrow and Text over the canvas, with their keys, and **Assets** among them; **Add a box** leaves the top bar; Add a text, by the tool and by a double click on the empty canvas; a text grows to hold its words; "Where the words stand" ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; nodes not shown yet drawn at 0.3 and selected; the target of a drawing; the handles beside the ports and the round handle at the corner; Delete changes the groups and the actions that named what goes, and the inspector's Delete, Group and Ungroup; the ports of the box selected; any box connects, by an elbow; "The style of a connector"; text written on a box with no thing; the code hidden at first ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
