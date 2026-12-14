@@ -13,7 +13,7 @@ export { type MenuEntry, MenuButton, MenuList, type MenuListProps } from "./menu
 export { ProblemCount, type ProblemCountProps, problemsLabel } from "./problem-count.tsx";
 export { SaveState, type SaveStateProps, type SaveStatus, saveWords } from "./save-state.tsx";
 export { Splitter, type SplitterOrientation, type SplitterProps, sizeAfterKey } from "./splitter.tsx";
-export { ToolButton, type ToolButtonProps } from "./tool-button.tsx";
+export { ToolButton, type ToolButtonProps, ToolDivider, ToolGroup, type ToolGroupProps } from "./tool-button.tsx";
 export { Tip, type TipText, TooltipBody } from "./tooltip.tsx";
 export { cssOfThemes, cssValue, declarations, variableOf } from "./tokens.ts";
 

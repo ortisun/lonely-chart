@@ -100,11 +100,16 @@ describe("the fields of a part", () => {
       ["at", "pair", "760, 490"],
       ["size", "pair", "400, 100"],
       ["text", "text", "4 Transport"],
+      ["text-align", "choice", ""],
+      ["vertical-align", "choice", ""],
       ["fill", "source", ""],
       ["stroke", "source", ""],
     ]);
     expect(field(basic, "at")).toMatchObject({ pair: ["760", "490"], pairLabels: ["X", "Y"], label: "Position" });
     expect(field(basic, "size").pairLabels).toEqual(["Width", "Height"]);
+    // Where the words stand: across, and up and down, as draw.io offers them.
+    expect(field(basic, "text-align")).toMatchObject({ label: "Text align", choices: ["left", "center", "right"] });
+    expect(field(basic, "vertical-align")).toMatchObject({ label: "Text position", choices: ["top", "middle", "bottom"] });
     expect(field(basic, "shape").choices).toEqual(["rectangle", "ellipse", "text", "line"]);
     expect(advanced.map((each) => each.key)).toEqual(["entity", "relation", "id", "members", "asset", "from", "to", "stroke-width", "rotate", "connector", "line", "head", "tail"]);
     expect(field(advanced, "members")).toMatchObject({ kind: "source", help: "The names of the boxes it frames, separated by spaces, such as web database." });
@@ -119,6 +124,8 @@ describe("the fields of a part", () => {
       ["at", "450, 40"],
       ["size", "60, 70"],
       ["text", ""],
+      ["text-align", ""],
+      ["vertical-align", ""],
       ["stroke", "accent"],
     ]);
     expect(field(basic, "asset").help).toContain("such as shapes.cylinder");

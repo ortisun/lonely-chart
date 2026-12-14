@@ -137,8 +137,10 @@ served" and "Start from a template", where the dialog stands open with the title
 takes an order and the file it names. The showroom draws the picture of each template into
 its card with the renderer and the framing the studio uses. Go to it with `#studio-home`.
 
-The states of the shell with a scene show **Add a box** in the top bar and **Add a scene** at
-the head of the storyboard. Two last states show the first steps: "First steps", on a blank story
+The states of the shell with a scene show the tools over the top of the canvas, Selection in
+use, and **Add a scene** at the head of the storyboard. "Words aligned, Text chosen" shows Text
+in use and the box Application: HTTP, DNS, TLS with its words at its top left, its Text align
+and Text position in the inspector. Two last states show the first steps: "First steps", on a blank story
 with one box, one of three done, and "First steps, all done", on the OSI Model.
 
 ![The tile The shell in the light theme: rows No document, Opening after 300 ms and Could not be opened, each with the studio's top bar and its message in a light frame and a dark frame.](../../assets/showroom/studio-shell-light.jpg)
@@ -302,6 +304,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The states show the tools over the canvas; "Words aligned, Text chosen". |
 | 2026-12-13 | The section Repositories shows a third story, fixture 118, whose captures show their picture in the panel. |
 | 2026-12-13 | The section Assets shows `aws`, `azure`, `gcp` and `brands`, each drawing in its owner's colors and on a plate only where none of its colors shows on the canvas; the logos load as they come into view, and the file grows to 33.8 MiB ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The section Assets shows the 3,477 logos of `lonely-chart/logos`, each in its brand color and captioned "A trademark of its owner", and the file grows to 20.1 MiB ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

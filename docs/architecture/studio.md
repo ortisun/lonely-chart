@@ -234,9 +234,11 @@ and, before a document is open, to the home page, which retitles a template with
     zooms, and a move snaps with guides; the inspector changes the properties of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
-    drawings of the asset sets; **Add a box** and **Add a scene** start a blank canvas; the
-    home page starts a story from a template, and a blank canvas lists its first steps. A box
-    is always a rectangle at first.
+    drawings of the asset sets; the tools over the canvas, Selection, Box, Arrow and Text,
+    add boxes, connections and texts where the canvas is clicked, and **Add a scene** a
+    scene; the home page starts a story from a template, and a blank canvas lists its first
+    steps. A box is always a rectangle at first, and a box or a text places its words by
+    `text-align` and `vertical-align`.
 
 ## Related pages
 
@@ -253,6 +255,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, in place of **Add a box**; the words of a box placed by `text-align` and `vertical-align`. |
 | 2026-12-13 | A key that holds parts is a list of its items, each moved, copied, removed or opened, or the whole edited as text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The inspector shows and sends each value in the document's spelling, and the fields of the action chosen ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | A bundle opened on the home page comes in whole, into a folder of its own. |

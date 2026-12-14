@@ -3,7 +3,7 @@
 // static markup in Node when the showroom is built, so the showroom page carries no React. A
 // state that only a pointer or the keyboard brings, such as hovered or focused, is shown by
 // the data attribute React Aria Components would set, the one the style sheet reads.
-import { Hand, MousePointer2, Redo2, Square, Undo2 } from "lucide-react";
+import { Hand, MousePointer2, MoveUpRight, Redo2, Shapes, Square, Type, Undo2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -17,7 +17,7 @@ import { MenuButton, MenuList } from "./menu.tsx";
 import { ProblemCount } from "./problem-count.tsx";
 import { SaveState } from "./save-state.tsx";
 import { Splitter } from "./splitter.tsx";
-import { ToolButton } from "./tool-button.tsx";
+import { ToolButton, ToolDivider, ToolGroup } from "./tool-button.tsx";
 import { TooltipBody } from "./tooltip.tsx";
 
 /** Data attributes set on the nth element of a class, to show a state a person brings. */
@@ -104,6 +104,37 @@ export const SPECIMENS: readonly Specimen[] = [
       { name: "selected", element: <ToolButton label="Select" icon={MousePointer2} isSelected /> },
       { name: "focused", element: <ToolButton label="Select" icon={MousePointer2} isSelected />, forced: [focused("ds-tool")] },
       { name: "disabled", element: <ToolButton label="Box" icon={Square} isDisabled /> },
+    ],
+  },
+  {
+    component: "ToolGroup",
+    title: "Tools",
+    description: "A row of tools over a canvas, one stop of Tab with the arrows between tools: the one in use has a bar under it.",
+    states: [
+      {
+        name: "Selection in use",
+        element: (
+          <ToolGroup label="Tools">
+            <ToolButton label="Selection" icon={MousePointer2} keys={["V"]} isSelected />
+            <ToolButton label="Box" icon={Square} keys={["R"]} />
+            <ToolButton label="Arrow" icon={MoveUpRight} keys={["A"]} />
+            <ToolButton label="Text" icon={Type} keys={["T"]} />
+            <ToolDivider />
+            <ToolButton label="Assets" icon={Shapes} />
+          </ToolGroup>
+        ),
+      },
+      {
+        name: "Text in use",
+        element: (
+          <ToolGroup label="Tools">
+            <ToolButton label="Selection" icon={MousePointer2} keys={["V"]} />
+            <ToolButton label="Box" icon={Square} keys={["R"]} />
+            <ToolButton label="Arrow" icon={MoveUpRight} keys={["A"]} />
+            <ToolButton label="Text" icon={Type} keys={["T"]} isSelected />
+          </ToolGroup>
+        ),
+      },
     ],
   },
   {

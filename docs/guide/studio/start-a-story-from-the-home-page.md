@@ -121,13 +121,14 @@ a scene. Each step ticks itself when the document has it, and the next one says 
 
 Two commands, and the connection of A, fill it:
 
-1.  Press **Add a box** in the top bar. A box titled Box stands in the middle of the
-    canvas, selected, and the studio says "Added Box at 800, 440. Press Enter to write its
+1.  Choose **Box** in the tools over the canvas, or press R, then press Enter. A box titled
+    Box stands in the middle of the canvas, selected, and the studio says "Added Box at 800, 440. Press Enter to write its
     words, or A to connect it." Press Enter, type Kettle and press Enter: the thing is
     called Kettle in every view, in the player and in the list of A, and the status line
     says "Renamed Box to Kettle in every view."
-2.  With the focus on the canvas, press R for the next box, Box 2, which goes to the free
-    place nearest the middle, here above the first.
+2.  With the focus on the canvas, press R and Enter for the next box, Box 2, which goes to
+    the free place nearest the middle, here above the first. With the pointer, choose **Box**
+    and click where the box goes instead.
 3.  With Box 2 selected, press A, then Enter: the studio connects Box 2 to Box, and the
     second step ticks.
 4.  Press **Add a scene** in the storyboard. Scene 2 follows First scene and shows where it
@@ -139,8 +140,8 @@ Two commands, and the connection of A, fill it:
 
 In the run of this page, on a story titled How tea is made, each command was said 19 to 147
 milliseconds after it was pressed, and the file stayed in the canonical form. That run was
-in YAML. From the blank template of today, in XML, the first **Add a box** writes the entity,
-its box and its reveal, as the test "Add a box puts a box in the middle of a blank canvas" of
+in YAML. From the blank template of today, in XML, the first box writes the entity,
+its box and its reveal, as the test "the tool Box and Enter put a box in the middle of a blank canvas" of
 `apps/studio/test/shell.test.tsx` checks:
 
 ```xml
@@ -211,8 +212,8 @@ written. The codes are in [the diagnostics](../../reference/diagnostics.md).
 *   The studio imports a bundle of at most 8 MiB, the most `serve` reads of a request, and
     only the bundle of a story; a library is unpacked into its story's folder with
     `lonely-chart unpack`.
-*   **Add a box** adds a rectangle; another shape is chosen in the inspector, or a drawing
-    placed from the asset drawer.
+*   The tool **Box** adds a rectangle; another shape is chosen in the inspector, or a drawing
+    placed from the asset drawer. The tool **Text** adds words of their own.
 *   The first steps are offered only to a document blank when first opened in this
     browser, and are kept in this browser alone.
 
@@ -238,6 +239,7 @@ card, and a story opened 151 to 161 milliseconds after Enter, with no message in
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | The tool **Box** of the tools over the canvas, with R and Enter, in place of **Add a box**. |
 | 2026-12-12 | An editor checks a new document once its files are associated with the XSD, since the address answers 404 ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |
 | 2026-12-12 | A new document is in XML and named `.lcl.xml`; the examples show the XML of the templates ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Open a bundle someone sent you, with its report ([the note](../../verification/2026-12-12-a-bundle-opened-in-the-studio.md)). |

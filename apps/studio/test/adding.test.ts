@@ -5,7 +5,7 @@ import type { Plan } from "@lonely-chart/contracts";
 import { type Compiler, createCompiler } from "@lonely-chart/compiler";
 import { folderSets } from "@lonely-chart/compiler/folder";
 
-import { BOX_SIZE, boxAddition, sceneAddition } from "../src/adding.ts";
+import { BOX_SIZE, TEXT_SIZE, boxAddition, sceneAddition, textAddition } from "../src/adding.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const BLANK = readFileSync(resolve(repository, "libraries/templates/blank/document.lcl.xml"), "utf8");
@@ -70,6 +70,13 @@ describe("Add a box", () => {
     expect(Math.abs(bx - ax) >= BOX_SIZE[0] || Math.abs(by - ay) >= BOX_SIZE[1]).toBe(true);
   });
 
+  test("puts the box where a tool was clicked, its middle on the point", () => {
+    const made = boxAddition(planOf(BLANK), { view: "canvas", scene: FIRST, entitiesWritten: true, center: [400, 300] });
+    if ("refused" in made) throw new Error(made.refused);
+    expect(made.done).toBe("Added Box at 240, 200. Press Enter to write its words, or A to connect it.");
+    expect(applied(BLANK, made.operations).text).toContain('<appearance entity="box" shape="rectangle" at="240, 200" size="320, 200"/>');
+  });
+
   test("writes the list of entities when the model has none", () => {
     const made = boxAddition(planOf(NO_MODEL), { view: "board", scene: { story: "main", scene: "one" }, entitiesWritten: false });
     if ("refused" in made) throw new Error(made.refused);
@@ -130,5 +137,38 @@ describe("Add a scene", () => {
     if (!story || !choosing) throw new Error("no choice");
     const made = sceneAddition(plan, story.id, choosing.id, null);
     expect("refused" in made && made.refused).toContain("ends in a choice, so its choices say where it leads.");
+  });
+});
+
+describe("Add a text", () => {
+  test("puts a text where the tool was clicked, with words to replace, and no entity", () => {
+    const made = textAddition(planOf(BLANK), { view: "canvas", scene: FIRST, entitiesWritten: true, center: [960, 300] });
+    if ("refused" in made) throw new Error(made.refused);
+    expect(made.name).toBe("text");
+    expect(made.path).toBe("views/canvas/appearances/text");
+    expect(made.done).toBe("Added a text at 800, 260. Type its words, then press Enter.");
+    const { text, diagnostics, plan } = applied(BLANK, made.operations);
+    expect(diagnostics).toEqual([]);
+    expect(text).toContain('<appearance id="text" shape="text" at="800, 260" size="320, 80" text="Text"/>');
+    expect(text).toContain('<reveal target="text"/>');
+    expect(plan.model.entities).toEqual([]);
+  });
+
+  test("names the second text text-2 and, without a point, keeps it off the first", () => {
+    const first = textAddition(planOf(BLANK), { view: "canvas", scene: FIRST, entitiesWritten: true });
+    if ("refused" in first) throw new Error(first.refused);
+    const once = applied(BLANK, first.operations);
+    const second = textAddition(once.plan, { view: "canvas", scene: FIRST, entitiesWritten: true });
+    if ("refused" in second) throw new Error(second.refused);
+    expect(second.name).toBe("text-2");
+    const twice = applied(once.text, second.operations);
+    expect(twice.diagnostics).toEqual([]);
+    const [a, b] = (twice.plan.views[0]?.appearances ?? []).map((each) => each.properties.at as [number, number]);
+    expect(Math.abs((b?.[0] ?? 0) - (a?.[0] ?? 0)) >= TEXT_SIZE[0] || Math.abs((b?.[1] ?? 0) - (a?.[1] ?? 0)) >= TEXT_SIZE[1]).toBe(true);
+  });
+
+  test("is refused in a view the studio cannot add to", () => {
+    const made = textAddition(planOf(OSI), { view: "nowhere", scene: null, entitiesWritten: true });
+    expect(made).toEqual({ refused: "There is no view on screen to add a text to. Add a scene that shows a canvas view first." });
   });
 });

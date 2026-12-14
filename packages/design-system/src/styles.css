@@ -132,6 +132,26 @@
   box-shadow: inset var(--lc-space-1) 0 0 0 var(--lc-color-accent);
 }
 
+/* A row of tools: the bar of the tool in use stands under it. */
+.ds-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+}
+
+.ds-tools .ds-tool[data-selected] {
+  box-shadow: inset 0 calc(-1 * var(--lc-space-1)) 0 0 var(--lc-color-accent);
+}
+
+.ds-tools-divider {
+  align-self: stretch;
+  width: var(--lc-stroke-divider);
+  margin: var(--lc-space-1) var(--lc-space-1);
+  border: 0;
+  /* The border of a control, not the faint divider of panels: on a floating row it must show. */
+  background: var(--lc-color-border);
+}
+
 .ds-button[data-focus-visible],
 .ds-icon-button[data-focus-visible],
 .ds-tool[data-focus-visible],

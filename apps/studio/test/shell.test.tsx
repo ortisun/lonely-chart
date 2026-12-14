@@ -100,6 +100,17 @@ const render = (path: string | null, fetcher: typeof fetch, storage = memoryStor
   act(() => root.render(<Studio address={{ root: ROOT, path }} fetcher={fetcher} session={session} tokens={light} storage={storage} />));
 /** The code editor of the page. */
 const codeView = () => EditorView.findFromDOM(host.querySelector(".cm-editor") as HTMLElement) as EditorView;
+/** A tool of the toolbar over the canvas, by its label. */
+const tool = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".studio-tools button")].find((element) => element.getAttribute("aria-label") === label);
+/** The tool Box, then Enter: a box at the free place nearest the middle, as without a pointer. */
+const addBox = async () => {
+  await act(async () => {
+    tool("Box")?.click();
+  });
+  await act(async () => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+};
 /** Let the promises of reading and compiling settle. */
 const settle = async (ms = 0) => {
   await act(async () => {
@@ -940,6 +951,101 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
+  test("the tools: Arrow connects by a drag from a box to a box, Text and a double click put words where they are", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Selection", "Box", "Arrow", "Text", "Assets"]);
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    // Arrow: a drag from anywhere inside Sender, at 250 and 270 pixels, to Receiver.
+    await act(async () => {
+      tool("Arrow")?.click();
+    });
+    expect(said()).toBe("Arrow: drag from a box to another box to connect them.");
+    expect(stageOf().style.cursor).toBe("crosshair");
+    await act(async () => {
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 270 };
+      stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 600 }));
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 710 }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(20);
+    });
+    expect(host.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("inline");
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 710, clientY: 270 }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: sender-to-receiver, from: sender, to: receiver}");
+    expect(said()).toBe("Connected Sender → network to Receiver.");
+    // The tool is used once.
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    expect(stageOf().style.cursor).toBe("");
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    // Text: a click on the empty canvas, at 960 and 120 in the scene, puts a text there with its
+    // field open, its words selected so that typing replaces them.
+    await act(async () => {
+      tool("Text")?.click();
+    });
+    await act(async () => {
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 480, clientY: 60 };
+      stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+      stageOf().dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: text, shape: text, at: [800, 80], size: [320, 80], text: Text}");
+    const field = host.querySelector<HTMLInputElement>("input.studio-text-field");
+    expect(field?.value).toBe("Text");
+    expect(document.activeElement).toBe(field);
+    await act(async () => {
+      if (field) field.value = "A note";
+      field?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("text: A note}");
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    // A double click on the empty canvas puts a text there too, as in Excalidraw.
+    document.elementFromPoint = () => null;
+    await act(async () => {
+      stageOf().dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 480, clientY: 500 }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: text-2, shape: text, at: [800, 960], size: [320, 80], text: Text}");
+    expect(host.querySelector<HTMLInputElement>("input.studio-text-field")?.value).toBe("Text");
+  });
+
+  test("T, Escape and the numbers choose the tools, and Enter puts a text in the middle", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const key = async (name: string) =>
+      act(async () => {
+        const canvas = host.querySelector<HTMLElement>("main.studio-canvas");
+        canvas?.focus();
+        canvas?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+      });
+    await key("t");
+    expect(tool("Text")?.getAttribute("aria-pressed")).toBe("true");
+    expect(said()).toBe("Text: click where the words go, or press Enter to put them in the middle.");
+    await key("Escape");
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    await key("3");
+    expect(tool("Arrow")?.getAttribute("aria-pressed")).toBe("true");
+    await key("1");
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    await key("4");
+    await key("Enter");
+    await settle();
+    expect(codeView().state.doc.toString()).toMatch(/\{id: text, shape: text, at: \[\d+, \d+\], size: \[320, 80\], text: Text\}/);
+    expect(host.querySelector<HTMLInputElement>("input.studio-text-field")?.value).toBe("Text");
+  });
+
   test("A opens the list Connect ... to; Enter connects, Escape closes it", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
@@ -1743,7 +1849,7 @@ describe("in this scene", () => {
 describe("the asset drawer", () => {
   const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
   const said = () => host.querySelector(".studio-announce")?.textContent;
-  const toggle = () => [...host.querySelectorAll<HTMLButtonElement>("header button")].find((element) => element.getAttribute("aria-label") === "Assets");
+  const toggle = () => [...host.querySelectorAll<HTMLButtonElement>(".studio-tools button")].find((element) => element.getAttribute("aria-label") === "Assets");
   const drawer = () => host.querySelector<HTMLElement>("#studio-drawer");
   const tiles = () => [...host.querySelectorAll<HTMLButtonElement>("#studio-drawer .studio-drawer-tile")];
   const undo = async () =>
@@ -1751,7 +1857,7 @@ describe("the asset drawer", () => {
       host.querySelector<HTMLElement>(".studio-canvas")?.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
     });
 
-  test("opens from the top bar, finds by a word, places a drawing in the middle of the view, and one undo takes it back", async () => {
+  test("opens from the tools over the canvas, finds by a word, places a drawing in the middle of the view, and one undo takes it back", async () => {
     vi.useFakeTimers();
     await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
     await settle();
@@ -1852,13 +1958,11 @@ describe("adding a box and a scene", () => {
       canvas?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra }));
     });
 
-  test("Add a box puts a box in the middle of a blank canvas, selected, and R adds a second beside it", async () => {
+  test("the tool Box and Enter put a box in the middle of a blank canvas, selected, and R and Enter a second beside it", async () => {
     vi.useFakeTimers();
     await render("story.lcl.xml", fakeServe({ text: BLANK }).fetcher);
     await settle();
-    await act(async () => {
-      button("Add a box")?.click();
-    });
+    await addBox();
     await settle();
     const text = codeView().state.doc.toString();
     expect(text).toContain('    <entities>\n      <entity id="box" title="Box"/>\n    </entities>\n');
@@ -1885,7 +1989,12 @@ describe("adding a box and a scene", () => {
     await canvasKey("z", { metaKey: true, ctrlKey: true });
     await settle();
     await canvasKey("r");
+    expect(tool("Box")?.getAttribute("aria-pressed")).toBe("true");
+    expect(said()).toBe("Box: click where the box goes, or press Enter to put it in the middle.");
+    await canvasKey("Enter");
     await settle();
+    // The tool is used once: the canvas is back to Selection.
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
     expect(codeView().state.doc.toString()).toContain('<entity id="box-2" title="Box 2"/>');
     expect(said()).toMatch(/^Added Box 2 at \d+, \d+\./);
     // One undo takes the second box back, the next the first.
@@ -1907,9 +2016,7 @@ describe("adding a box and a scene", () => {
     expect([...host.querySelectorAll(".studio-storyboard [role='option']")].map((each) => each.getAttribute("aria-selected"))).toEqual(["false", "true"]);
     expect(said()).toBe("Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new.");
     // A box added now is revealed in Scene 2.
-    await act(async () => {
-      button("Add a box")?.click();
-    });
+    await addBox();
     await settle();
     expect(codeView().state.doc.toString()).toContain('        <scene id="scene-2" title="Scene 2" view="canvas">\n          <actions>\n            <reveal target="box"/>\n          </actions>\n');
   });
@@ -1931,11 +2038,9 @@ describe("the first steps", () => {
     expect(steps()?.textContent).toContain("0 of 3 done");
     expect(done()).toEqual([false, false, false]);
     // Only the next step says how.
-    expect([...host.querySelectorAll(".studio-step-how")].map((each) => each.textContent)).toEqual(["Press Add a box in the top bar, or R on the canvas, then Enter to name it."]);
+    expect([...host.querySelectorAll(".studio-step-how")].map((each) => each.textContent)).toEqual(["Choose Box in the tools over the canvas, or press R, and click where it goes. Enter names it."]);
     expect(JSON.parse(storage.items.get("lonely-chart:studio:first-steps") ?? "{}")).toEqual({ "tea.lcl.xml": "open" });
-    await act(async () => {
-      button("Add a box")?.click();
-    });
+    await addBox();
     await settle();
     expect(done()).toEqual([true, false, false]);
     expect(steps()?.textContent).toContain("1 of 3 done");
@@ -1943,9 +2048,7 @@ describe("the first steps", () => {
       button("Add a scene")?.click();
     });
     await settle();
-    await act(async () => {
-      button("Add a box")?.click();
-    });
+    await addBox();
     await settle();
     expect(done()).toEqual([true, false, true]);
     // An undo unticks what it takes back.

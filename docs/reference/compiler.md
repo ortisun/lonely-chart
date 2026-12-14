@@ -280,7 +280,7 @@ The keys that are basic:
 | `entity` | `title`, `description` |
 | `relation` | `label` |
 | `view` of kind `canvas` | `size`, `background` |
-| `appearance` of a canvas view | `shape`, `at`, `size`, `text`, `fill`, `stroke` |
+| `appearance` of a canvas view | `shape`, `at`, `size`, `text`, `text-align`, `vertical-align`, `fill`, `stroke` |
 | `story` | `title`, `audience` |
 | `objective` | `statement` |
 | `scene` | `title`, `view` |
@@ -709,6 +709,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The basic keys of a box add `text-align` and `vertical-align`, after `text`. |
 | 2026-12-13 | `describe` gives a connector its own part, `connector`, with the keys of its style first. |
 | 2026-12-13 | An offered path carries the colors of a drawing that keeps its owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |

@@ -104,6 +104,16 @@ const input = (label: string, group?: string, section?: string): HTMLInputElemen
 
 /** A person's gestures, each followed by the compiler's answer. */
 const person = {
+  /** Add a box as a person without a pointer does: the tool Box in the toolbar over the canvas, then Enter. */
+  addBox: async () => {
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>(".studio-tools button")].find((each) => each.getAttribute("aria-label") === "Box")?.click();
+    });
+    await act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+  },
   press: async (words: string) => {
     await act(async () => {
       button(words)?.click();
@@ -186,12 +196,12 @@ test("How tea is made, made on the canvas, compiles to the plan of the same stor
 
   // Scene 1: the kettle boils the water.
   await person.nameScene("boil", "Boil the water");
-  await person.press("Add a box");
+  await person.addBox();
   await person.name("kettle", "Kettle", [200, 440]);
   // Scene 2: the water goes into the teapot.
   await person.press("Add a scene");
   await person.nameScene("brew", "Brew the tea");
-  await person.press("Add a box");
+  await person.addBox();
   await person.name("teapot", "Teapot", [800, 440]);
   await person.click("kettle");
   await person.connect("Teapot");
@@ -199,7 +209,7 @@ test("How tea is made, made on the canvas, compiles to the plan of the same stor
   // Scene 3: the tea goes into the cup.
   await person.press("Add a scene");
   await person.nameScene("pour", "Pour a cup");
-  await person.press("Add a box");
+  await person.addBox();
   await person.name("cup", "Cup", [1400, 440]);
   await person.click("teapot");
   await person.connect("Cup");

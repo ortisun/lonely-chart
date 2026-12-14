@@ -106,12 +106,37 @@ real compiler and a fake `serve`.
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
-| **Add a box** | With a scene on screen | [Adds a box](#add-a-box-and-add-a-scene) to the view on screen, as R does on the canvas |
-| **Assets** | With a document | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search |
 | **Code** | With a document | A toggle, pressed while the code is shown; not pressed when a document opens |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown |
 | **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
+
+## The tools
+
+A row of tools floats at the top middle of the canvas once a scene is on screen, as
+Excalidraw's does (`apps/studio/src/tools.ts`, drawn by `ToolGroup` of
+[the design system](design-system.md); tested by `apps/studio/test/shell.test.tsx`). It is one
+stop of Tab, and the arrows go from tool to tool. The tool in use is pressed, with a bar under
+it. A tool other than **Selection** is used once, then the canvas is back to **Selection**;
+choosing one gives the canvas the focus and says how it is used in the status line.
+
+| Tool | Keys on the canvas | A press on the canvas | Enter on the canvas |
+|---|---|---|---|
+| **Selection** | V, 1 | Selects, moves, resizes, turns, or selects by area | Edits the words of the one thing selected |
+| **Box** | R, 2 | [Adds a box](#add-a-box-a-text-and-a-scene), its middle at the press | Adds a box at the free place nearest the middle |
+| **Arrow** | A, 3, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box [connects them](#the-connection). Off a box: "Drag from a box to another box to connect them." | Nothing |
+| **Text** | T, 4 | [Adds a text](#add-a-box-a-text-and-a-scene), its middle at the press, and opens its field | Adds a text in the middle, and opens its field |
+| **Assets** | | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search, and the focus comes back to it when the drawer closes | |
+
+| What the tool says | When |
+|---|---|
+| "Box: click where the box goes, or press Enter to put it in the middle." | **Box** chosen |
+| "Arrow: drag from a box to another box to connect them." | **Arrow** chosen |
+| "Text: click where the words go, or press Enter to put them in the middle." | **Text** chosen |
+
+Escape with a tool chosen goes back to **Selection** and keeps the selection. While a tool
+other than **Selection** is chosen, the pointer over the canvas is a crosshair. A **double
+click on the empty canvas**, with **Selection**, adds a text there, as in Excalidraw.
 
 ## The code
 
@@ -432,7 +457,8 @@ does not scroll the page while the canvas has the focus.
 ## The text
 
 **Enter**, with one thing selected and the canvas focused, or a **double click** on a box,
-puts an HTML field over it, at the size its label is drawn, focused with its words selected
+puts an HTML field over it, at the size its label is drawn and aligned as its words are, on
+their line when they stand at the top or the bottom, focused with its words selected
 (`apps/studio/src/text.ts`, tested by `apps/studio/test/text.test.ts` and
 `apps/studio/test/shell.test.tsx`; [design 10, decision 18](../architecture/designs/10-the-studio.md)).
 The edit changes the value that produced the words:
@@ -456,6 +482,27 @@ words are trimmed, and escaped or quoted when the spelling of the document needs
 <title> to <words>.", "Renamed <title> to <words> in every view." or "Labeled <title>
 <words>." A group, a box whose words come from the states of a component, a text written as
 an expression and a part of a Mermaid view are refused, with the reason.
+
+A box of shape `text` grows to hold the words kept, in the same transaction: its `size`
+becomes `textWidth(words, height)` of the renderer wide, which draws them at six tenths of
+its height, and its `at` moves left by half of what it gains, so it keeps its middle
+(`grownText` in `apps/studio/src/text.ts`). Words that fit change neither; a text never
+shrinks.
+
+### Where the words stand
+
+**Text align** (`text-align`) and **Text position** (`vertical-align`), basic keys of a box
+under **Text**, place its words (`wordsAt` in `packages/renderer-svg/src/index.ts`, tested by
+`packages/renderer-svg/test/renderer.test.ts`):
+
+| Value | Where the words stand |
+|---|---|
+| `center`, `middle`, or not written | The middle of the box |
+| `left`, `right` | Against that side, `max(TEXT_INSET, size / 2)` from it, `TEXT_INSET` being 8 units; anchored at their start or their end |
+| `top`, `bottom` | Their middle `inset + size / 2` from that side |
+| A drawing of an asset | Under it by default; `top` over it, `middle` on it; `left` and `right` against its sides with no inset |
+
+The PDF export draws them where the SVG does.
 
 ## The inspector
 
@@ -662,7 +709,7 @@ story with no choice the row is the order the story is written in. Above the car
 the story's title, or a choice **Story** when the document has several, and "The arrows
 choose a scene; Space picks it up to move it.", or, with lanes, "The arrows choose a scene,
 down and up into the lanes of a choice; Space picks a scene of the main row up to move it."
-then **Add a scene**, which [adds a scene](#add-a-box-and-add-a-scene) after the one on
+then **Add a scene**, which [adds a scene](#add-a-box-a-text-and-a-scene) after the one on
 screen.
 
 With a choice, the storyboard branches (design 10, decision 20): the row is the main path,
@@ -704,20 +751,21 @@ With no story, the storyboard says "This document has no story yet. Add one in t
 see its scenes here." It is 136 pixels high at first, from 112 to 320; the divider moves by 8
 pixels a press of an arrow, and **Enter** folds it.
 
-## Add a box and add a scene
+## Add a box, a text and a scene
 
-The two commands a blank canvas needs first (`apps/studio/src/adding.ts`, tested by
+The commands a blank canvas needs first (`apps/studio/src/adding.ts`, tested by
 `apps/studio/test/adding.test.ts` and `apps/studio/test/shell.test.tsx`; design 10, build
 step 11). Each is one transaction of the editor's core, so one step of undo.
 
 | Command | Where | What it writes | What it says |
 |---|---|---|---|
-| **Add a box** | The top bar, and R on the canvas | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, which writes no `text` so that it says the title of its thing, at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| Add a box | The tool **Box**: a press on the canvas, or Enter | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, which writes no `text` so that it says the title of its thing, its middle at the press, or for Enter at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| Add a text | The tool **Text**: a press on the canvas, or Enter; a double click on the empty canvas | An appearance `text`, or `text-2`, with no entity: `<appearance id="text" shape="text" at="x, y" size="320, 80" text="Text"/>`, `{id: text, shape: text, at: [x, y], size: [320, 80], text: Text}` in YAML, its middle at the press or at the free place nearest the middle, and `<reveal target="text"/>` at the end of the scene on screen. It is selected and [its field](#the-text) opens, "Text" selected so that typing replaces it | "Added a text at 800, 260. Type its words, then press Enter." |
 | **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
 
 | Refusal | Why |
 |---|---|
-| "There is no view on screen to add a box to. Add a scene that shows a canvas view first." | No scene is on screen |
+| "There is no view on screen to add a box to. Add a scene that shows a canvas view first.", "... to add a text to. ..." | No scene is on screen |
 | "A view of kind mermaid draws its parts from its source. Add the box in a canvas view." | The view on screen draws its boxes from a file |
 | "`<scene>` ends in a choice, so its choices say where it leads. Choose a scene of one of its ways, then add a scene after it." | **Add a scene** with a scene that offers a choice on screen |
 
@@ -736,7 +784,7 @@ an error, and while no scene is on screen.
 
 | Step | Ticked when | How, shown under the next step not done |
 |---|---|---|
-| Add your first thing | A canvas view shows an entity | "Press Add a box in the top bar, or R on the canvas, then Enter to name it." |
+| Add your first thing | A canvas view shows an entity | "Choose Box in the tools over the canvas, or press R, and click where it goes. Enter names it." |
 | Connect it to another | A view draws a relation | "Add a second box, select the first, press A and choose the second." |
 | Make it appear in a scene | A scene after the first scene of its story reveals something | "Press Add a scene in the storyboard, then add a box: it arrives in the new scene." |
 
@@ -938,8 +986,11 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
-| R | On the canvas | [Add a box](#add-a-box-and-add-a-scene) |
+| V or 1, R or 2, A or 3, T or 4 | On the canvas | Choose [the tool](#the-tools) Selection, Box, Arrow or Text |
+| Enter | On the canvas, with Box or Text chosen | Add a box or a text at the free place nearest the middle |
+| Escape | On the canvas, with a tool chosen | Go back to Selection |
 | Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
+| A double click | On the empty canvas | [Add a text](#add-a-box-a-text-and-a-scene) there |
 | Alt with A, H, D, W, V or S | On the canvas, two boxes or more selected | Align their left edges, centers across, right edges, tops, middles down or bottoms |
 | Alt Shift with H or V | On the canvas, three boxes or more selected | Space them evenly across or down |
 | Plus, minus | On the canvas | Zoom in or out by two on the middle of the canvas |
@@ -1006,6 +1057,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "The tools": Selection, Box, Arrow and Text over the canvas, with their keys, and **Assets** among them; **Add a box** leaves the top bar; Add a text, by the tool and by a double click on the empty canvas; a text grows to hold its words; "Where the words stand" ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; nodes not shown yet drawn at 0.3 and selected; the target of a drawing; the handles beside the ports and the round handle at the corner; Delete changes the groups and the actions that named what goes, and the inspector's Delete, Group and Ungroup; the ports of the box selected; any box connects, by an elbow; "The style of a connector"; text written on a box with no thing; the code hidden at first ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | A list of parts: its rows, Move up, Move down, Copy, Remove, Edit as text; the view under the scene; fields of several lines; an action written over several lines ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | **Add a box** in XML; an imported bundle writes its document as `document.lcl.xml` when it is in XML, and the report's `path` names that file. |

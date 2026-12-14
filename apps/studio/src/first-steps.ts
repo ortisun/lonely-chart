@@ -40,7 +40,7 @@ export function firstSteps(plan: Plan): FirstStep[] {
   const connection = plan.views.some((view) => view.appearances.some((appearance) => Boolean(appearance.relation)));
   const scene = plan.stories.some((story) => story.scenes.slice(1).some((each) => each.steps.some((step) => step.action === "reveal")));
   return [
-    { id: "thing", label: "Add your first thing", how: "Press Add a box in the top bar, or R on the canvas, then Enter to name it.", done: thing },
+    { id: "thing", label: "Add your first thing", how: "Choose Box in the tools over the canvas, or press R, and click where it goes. Enter names it.", done: thing },
     { id: "connection", label: "Connect it to another", how: "Add a second box, select the first, press A and choose the second.", done: connection },
     { id: "scene", label: "Make it appear in a scene", how: "Press Add a scene in the storyboard, then add a box: it arrives in the new scene.", done: scene },
   ];

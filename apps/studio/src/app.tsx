@@ -22,7 +22,7 @@ import { keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
-import { type EditableText, editableText, spokenText, textOperations } from "./text.ts";
+import { type EditableText, editableText, grownText, spokenText, textOperations } from "./text.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
 import { grouping, mentionsOf, spellingOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
@@ -38,7 +38,8 @@ import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
 import { AssetDrawer, draggedAsset } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
-import { boxAddition, sceneAddition } from "./adding.ts";
+import { boxAddition, sceneAddition, textAddition } from "./adding.ts";
+import { type Tool, toolHint } from "./tools.ts";
 import { type FirstStepsState, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
 
@@ -644,6 +645,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         return;
       }
       if (operations.length === 0) return;
+      // A text grows to hold its words, in the same step of undo.
+      const plan = editor.getState().plan;
+      if (plan) operations.push(...grownText(plan, text, value));
       void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
         setSpoken(outcome.applied ? spokenText(text, value) : `Not changed: ${outcome.message}`);
       });
@@ -859,7 +863,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // Add a box: an entity and its rectangle at the free place nearest the middle of the view on
   // screen, revealed at the end of the scene and selected, as one step of undo.
   const addBox = useCallback(
-    (viewGiven: string | null) => {
+    (viewGiven: string | null, center: readonly [number, number] | null = null) => {
       const now = editor?.getState().plan;
       if (!editor || !now) return;
       const shown = placeOf(now, chosen.current);
@@ -870,7 +874,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       }
       void run(async () => {
         const entitiesWritten = (await editor.locate("model/entities")).start !== null;
-        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten });
+        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten, center });
         if ("refused" in made) return { made, outcome: null };
         return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
       }).then(async ({ made, outcome }) => {
@@ -889,6 +893,46 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
     },
     [editor, run, showPath],
   );
+
+  // Add a text where the tool Text or a double click was, selected, with its field of text open
+  // over it so that typing replaces its words at once, as in Excalidraw.
+  const addText = useCallback(
+    (viewGiven: string | null, center: readonly [number, number] | null = null) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return;
+      const shown = placeOf(now, chosen.current);
+      const view = viewGiven ?? (shown ? viewOfScene(now, shown.story, shown.scene) : null);
+      if (!view) {
+        setSpoken("There is no view on screen to add a text to. Add a scene that shows a canvas view first.");
+        return;
+      }
+      const made = textAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten: true, center });
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
+        if (!outcome.applied) {
+          setSpoken(`Not added: ${outcome.message}`);
+          return;
+        }
+        setSpoken(made.done);
+        setMomentSource(null);
+        await showPath(made.path);
+        const after = editor.getState().plan;
+        const key = after ? keysOf(after, made.path)[0] : undefined;
+        const text = after && key ? editableText(after, view, key) : null;
+        if (text && !("refused" in text)) setTextEdit(text);
+      });
+    },
+    [editor, run, showPath],
+  );
+  const [tool, setTool] = useState<Tool>("select");
+  const onTool = useCallback((next: Tool) => {
+    setTool(next);
+    // A tool says how it is used; Selection, which every tool gives the canvas back to, says nothing.
+    if (next !== "select") setSpoken(toolHint(next));
+  }, []);
 
   // Add a scene right after the scene on screen, which the canvas and the storyboard then show.
   const addScene = useCallback(() => {
@@ -1165,11 +1209,11 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
               }
             : undefined
         }
-        onAddBox={editor ? () => addBox(null) : undefined}
+        tools={editor ? { tool, onTool } : undefined}
         firstSteps={stepsPanel}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
       />
     </>
   );

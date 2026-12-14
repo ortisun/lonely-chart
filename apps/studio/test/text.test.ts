@@ -8,7 +8,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type EditableText, editableText, spokenText, textOperations } from "../src/text.ts";
+import { type EditableText, editableText, grownText, spokenText, textOperations } from "../src/text.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
@@ -79,5 +79,34 @@ describe("the text of a box", () => {
   test("is refused for a group and a view drawn from its source", () => {
     const plan = compiler.compile(OSI).plan as Plan;
     expect(editableText(plan, "hosts", "hosts/sender-stack")).toMatchObject({ refused: "A group has no words of its own. Change the text of its members." });
+  });
+});
+
+describe("a text that grows", () => {
+  const NOTED = TITLED.replace("      - {relation: runs-on, connector: straight}\n", "      - {relation: runs-on, connector: straight}\n      - {id: note, shape: text, at: [800, 142], size: [320, 80], text: Text}\n");
+  test("widens a box of shape text to hold its words, keeping its middle, in the same edit", () => {
+    const plan = compiler.compile(NOTED).plan as Plan;
+    const text = editableText(plan, null, "v/note");
+    if ("refused" in text) throw new Error(text.refused);
+    const grown = grownText(plan, text, "A browser asks a server");
+    expect(grown).toEqual([
+      { op: "set", path: "views/v/appearances/note/size", value: { source: "[687, 80]" } },
+      { op: "set", path: "views/v/appearances/note/at", value: { source: "[617, 142]" } },
+    ]);
+    const operations = textOperations(text, "A browser asks a server");
+    if ("refused" in operations) throw new Error(operations.refused);
+    compiler.open(NOTED);
+    const answer = compiler.apply({ operations: [...operations, ...grown], acceptUnparsed: false });
+    expect(answer.applied?.diagnostics.filter((each) => each.severity === "error")).toEqual([]);
+    expect(compiler.source()).toContain("- {id: note, shape: text, at: [617, 142], size: [687, 80], text: A browser asks a server}");
+  });
+
+  test("keeps words that fit, and any box that is not a text, as they are", () => {
+    const plan = compiler.compile(NOTED).plan as Plan;
+    const note = editableText(plan, null, "v/note");
+    const node = editableText(plan, null, "node");
+    if ("refused" in note || "refused" in node) throw new Error("refused");
+    expect(grownText(plan, note, "A note")).toEqual([]);
+    expect(grownText(plan, node, "A node with a very long name that does not fit")).toEqual([]);
   });
 });

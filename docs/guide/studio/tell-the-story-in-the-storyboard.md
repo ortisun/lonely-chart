@@ -185,7 +185,7 @@ Added Scene 2 after First scene. It starts where First scene ends; add a box, or
         actions: []
 ```
 
-A box added now, with **Add a box** or R, is revealed in Scene 2, so a viewer sees it arrive
+A box added now, with the tool **Box** or R and a click, is revealed in Scene 2, so a viewer sees it arrive
 there. When the scene on screen writes `next`, as a scene of a choice's way does, the new
 scene takes its `next` over, so the story still returns where it did. One undo takes the
 scene back.
@@ -277,6 +277,7 @@ high ([the note](../../verification/2026-12-12-the-storyboard.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A box is added with the tool **Box**. |
 | 2026-12-12 | The limit of the storyboard says it adds a scene, and that a scene renamed in the inspector stays on screen. |
 | 2026-12-12 | **Add a scene** puts a scene after the one on screen ([the note](../../verification/2026-12-12-add-a-box-and-a-scene.md)). |
 | 2026-12-12 | "Add a choice", and the words for a scene of a generated layer ([the note](../../verification/2026-12-12-adding-a-choice.md)). |

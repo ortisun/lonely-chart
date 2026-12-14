@@ -77,6 +77,10 @@ export interface NodeFrame {
   readonly head?: HeadStyle;
   /** For a connector or a line, what its start is drawn with; nothing when absent. */
   readonly tail?: HeadStyle;
+  /** Where the words of a box stand across it; in its middle when absent. */
+  readonly textAlign?: "left" | "center" | "right";
+  /** Where the words of a box stand up and down; in its middle when absent, under a drawing of an asset. */
+  readonly verticalAlign?: "top" | "middle" | "bottom";
   /** True for an edge or a message of a Mermaid file, whose label stands where Mermaid places it. */
   readonly link?: boolean;
   /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
@@ -379,6 +383,16 @@ function lineStyle(word: string | null | undefined): LineStyle {
   return word === "dashed" || word === "dotted" || word === "thick" ? word : "solid";
 }
 
+/** The `text-align` and `vertical-align` a box of a canvas writes, each only when written and known. */
+function aligned(appearance: Appearance): Pick<NodeFrame, "textAlign" | "verticalAlign"> {
+  const across = text(appearance.properties["text-align"]);
+  const down = text(appearance.properties["vertical-align"]);
+  return {
+    ...(across === "left" || across === "center" || across === "right" ? { textAlign: across } : {}),
+    ...(down === "top" || down === "middle" || down === "bottom" ? { verticalAlign: down } : {}),
+  };
+}
+
 /** The `line`, `head` and `tail` a canvas writes on a connector or a line, each only when written. */
 function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail"> {
   const properties = appearance.properties;
@@ -450,7 +464,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    ...(shape === "line" ? ends(appearance) : {}),
+    ...(shape === "line" ? ends(appearance) : aligned(appearance)),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }

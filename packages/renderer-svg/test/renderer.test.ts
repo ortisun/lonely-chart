@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TIP_STROKES, createRenderer, fitted, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -292,6 +292,43 @@ describe("the SVG renderer", () => {
     expect(look("bare")[0]).not.toBe("");
     expect(look("line")).toEqual(["", "", ""]);
     expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
+  });
+
+  test("stands the words of a box where its text-align and vertical-align say, half their size from the side", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(
+      frame([
+        box("middle", 0),
+        { ...box("top-left", 500), textAlign: "left", verticalAlign: "top" },
+        { ...box("bottom-right", 1000), textAlign: "right", verticalAlign: "bottom" },
+      ]),
+    );
+    const place = (key: string) => {
+      const text = element.querySelector(`[data-key="${key}"] text`);
+      return [text?.getAttribute("x"), text?.getAttribute("y"), text?.getAttribute("text-anchor")];
+    };
+    // "Label" in a box of 400 by 100 is 38 units high, so it stands 19 from a side.
+    expect(labelSize(box("middle", 0))).toBe(38);
+    expect(place("middle")).toEqual(["200", "50", "middle"]);
+    expect(place("top-left")).toEqual(["19", "38", "start"]);
+    expect(place("bottom-right")).toEqual(["381", "62", "end"]);
+  });
+
+  test("keeps small words TEXT_INSET from the side, and the words of an asset under, over or on its drawing", () => {
+    const small = { shape: "rectangle" as const, width: 400, height: 100, textAlign: "left" as const, verticalAlign: "top" as const };
+    expect(wordsAt(small, 10)).toEqual({ x: TEXT_INSET, y: TEXT_INSET + 5, anchor: "start" });
+    const asset = { shape: "asset" as const, width: 60, height: 70 };
+    expect(wordsAt(asset, 20)).toEqual({ x: 30, y: 86, anchor: "middle" });
+    expect(wordsAt({ ...asset, verticalAlign: "top" }, 20)).toEqual({ x: 30, y: -16, anchor: "middle" });
+    expect(wordsAt({ ...asset, verticalAlign: "middle", textAlign: "left" }, 20)).toEqual({ x: 0, y: 35, anchor: "start" });
+  });
+
+  test("gives a text the width that draws its words at their full size, as labelSize measures them", () => {
+    const width = textWidth("A browser asks a server", 80);
+    expect(width).toBe(687);
+    const text = { ...box("t", 0, ["A browser asks a server"]), shape: "text" as const, width, height: 80 };
+    expect(labelSize(text)).toBeCloseTo(48, 1);
   });
 
   test("draws a round handle up and to the right of the outline, and turns the outline and the handles with a turned box", () => {

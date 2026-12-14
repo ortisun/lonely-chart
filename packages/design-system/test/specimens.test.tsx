@@ -16,6 +16,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   MenuList: "the list of a menu: the open menu shows it",
   DialogBody: "the box of a dialog: the dialog shows it",
   TooltipBody: "the words of a tooltip: the tooltip shows them",
+  ToolDivider: "the line between two sets of tools: the row of tools shows it",
 };
 
 describe("the specimens of the design system", () => {

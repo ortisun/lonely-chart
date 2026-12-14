@@ -105,6 +105,22 @@ describe("the line and the ends of a connector", () => {
   });
 });
 
+describe("where the words of a box stand", () => {
+  test("come from its text-align and vertical-align, only when written and known", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second] = view.appearances.filter((each) => each.entity);
+    if (!first || !second) throw new Error("The stack has no two boxes.");
+    Object.assign(first.properties, { "text-align": "left", "vertical-align": "top" });
+    Object.assign(second.properties, { "text-align": "sideways" });
+    const frame = frameAt(new PlanIndex(plan), position);
+    expect(frame.nodes.find((each) => each.key === first.entity)).toMatchObject({ textAlign: "left", verticalAlign: "top" });
+    const plain = frame.nodes.find((each) => each.key === second.entity);
+    expect([plain?.textAlign, plain?.verticalAlign]).toEqual([undefined, undefined]);
+  });
+});
+
 describe("a frame for an editor", () => {
   test("draws what the moment does not show as ghosts at the opacity asked for, and the player leaves them out", () => {
     const first = { story: "main", path: ["seven-layers"], timeMs: 0 };
