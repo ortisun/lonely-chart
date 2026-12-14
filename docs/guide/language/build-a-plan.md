@@ -395,6 +395,50 @@ Write `gray`, and the plan is written. It keeps each color as the document wrote
 `stroke: "accent"` and `fill: "#E8F1FD"`, and the player resolves the word in its theme
 ([the reference of the plan](../../reference/plan.md)).
 
+## Draw the line and the ends of a connector
+
+A connector of a canvas view, and a `line` shape, take three keys that say how they are
+drawn, as the style of an arrow does in draw.io or Excalidraw:
+
+| Key | Values | When absent |
+|---|---|---|
+| `line` | `solid`, `dashed`, `dotted` | `solid` |
+| `head` | `arrow`, `open`, `cross`, `none`: what the end, at the relation's `to`, is drawn with | `arrow` for a connector, `none` for a line |
+| `tail` | the same words, for the start | `none` |
+
+A dashed line often says "later" or "maybe", a dotted one "reads" or "depends on", and an
+arrow at both ends a talk both ways. Say it with a label too, since a line style alone is
+not read by everyone. This document, fixture 117, draws a request, a read both ways and a
+write that happens later, and a dashed rule with a cross at its end:
+
+```xml
+<appearance relation="asks" connector="straight"/>
+<appearance relation="reads" connector="straight" line="dotted" head="arrow" tail="arrow"/>
+<appearance relation="writes" connector="elbow" line="dashed" head="open"/>
+<appearance id="note" shape="line" from="200, 900" to="1720, 900" line="dashed" head="cross" tail="none"/>
+```
+
+```bash
+lonely-chart build lines
+```
+
+```text
+Wrote `lines/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan keeps each key as written in the appearance's `properties`, and only when written:
+`asks` holds `{"connector": "straight"}`, `reads`
+`{"connector": "straight", "line": "dotted", "head": "arrow", "tail": "arrow"}`. The player
+draws them so:
+
+![The player at the end of the scene in the light theme: Client asks Server with a solid arrow, Server reads Cache with a dotted line and an arrow at each end, Server writes later to Log with a dashed elbow and an open arrowhead, and a dashed rule with a cross at its right end under them](../../assets/language/connector-line-and-ends-light.jpg)
+
+In the studio, the inspector shows these keys first when a connector is selected
+([Style a connector](../studio/select-and-move-on-the-canvas.md#style-a-connector)). A drawing
+of an asset is a box, so it takes none of them (`LCL-S017`). A link of a Mermaid view takes
+its line and its ends from its file.
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -495,6 +539,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |
 | 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |
 | 2026-12-12 | "A view shows each thing once": a second appearance of one entity or relation in a view is `LCL-V017`. |
 | 2026-12-12 | `--package` is built; its limit is gone ([Move a story to another machine](move-a-story-to-another-machine.md)). |

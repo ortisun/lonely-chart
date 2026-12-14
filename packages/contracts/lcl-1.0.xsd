@@ -526,6 +526,9 @@
     <xs:attribute name="stroke-width" type="lcl:Length" use="optional"/>
     <xs:attribute name="rotate" type="lcl:Angle" use="optional"/>
     <xs:attribute name="connector" type="lcl:ConnectorChoice" use="optional"/>
+    <xs:attribute name="line" type="lcl:LineChoice" use="optional"/>
+    <xs:attribute name="head" type="lcl:HeadChoice" use="optional"/>
+    <xs:attribute name="tail" type="lcl:TailChoice" use="optional"/>
   </xs:complexType>
 
   <xs:complexType name="MermaidView">
@@ -1110,6 +1113,41 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="straight"/>
       <xs:enumeration value="elbow"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="LineChoice">
+    <xs:annotation>
+      <xs:documentation>One of `solid`, `dashed`, `dotted`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="solid"/>
+      <xs:enumeration value="dashed"/>
+      <xs:enumeration value="dotted"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="HeadChoice">
+    <xs:annotation>
+      <xs:documentation>One of `arrow`, `open`, `cross`, `none`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="arrow"/>
+      <xs:enumeration value="open"/>
+      <xs:enumeration value="cross"/>
+      <xs:enumeration value="none"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TailChoice">
+    <xs:annotation>
+      <xs:documentation>One of `arrow`, `open`, `cross`, `none`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="arrow"/>
+      <xs:enumeration value="open"/>
+      <xs:enumeration value="cross"/>
+      <xs:enumeration value="none"/>
     </xs:restriction>
   </xs:simpleType>
 
