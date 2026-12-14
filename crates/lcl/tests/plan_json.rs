@@ -27,6 +27,22 @@ fn the_committed_schema_is_the_generated_one() {
     );
 }
 
+/// The form of a proposal, which the studio reads to accept one (decision record 49).
+#[test]
+fn the_committed_proposal_schema_is_the_generated_one() {
+    let file = repository().join("packages/contracts/proposal.schema.json");
+    let generated = lcl::transaction::proposal::schema();
+    if std::env::var_os("LCL_WRITE_SCHEMA").is_some() {
+        std::fs::write(&file, &generated).expect("the schema is written");
+    }
+    let committed = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(
+        committed == generated,
+        "packages/contracts/proposal.schema.json differs from the types. Write it again with \
+         LCL_WRITE_SCHEMA=1 cargo test -p lcl --test plan_json, and review the change."
+    );
+}
+
 fn osi() -> (String, Value) {
     let source =
         std::fs::read_to_string(repository().join("examples/golden/osi-model/document.lcl.xml"))
