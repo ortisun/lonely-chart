@@ -35,6 +35,7 @@ opened at, so it needs no other knowledge of the server.
 | `/<secret>/api/bundles/?name=<name>` | Imports a bundle from the home page: `POST` with the header `X-Lonely-Chart: 1`, `Content-Type: application/zip` and the bundle's bytes, at most 8 MiB. `201` with the report `{"folder", "path", "files", "title", "errors", "warnings", "writtenBy"}`; `422` with `{"refusals"}`, each `{"code", "severity", "entry", "message"}`, when the bundle is refused and nothing was written; any other answer a failure whose body is the message ([Open a bundle](#open-a-bundle)) |
 | `/<secret>/api/documents/` | The list of the home page, read with the header `X-Lonely-Chart: 1`: `{"folder", "creates", "total", "documents"}`, each document `{"path", "title", "errors", "readable", "modified"}` |
 | `/<secret>/api/documents/<path>` | Reads the document with the header `X-Lonely-Chart: 1`, then every 1.5 seconds with `If-None-Match` and the last version, which changes with the document and with each file it reads, such as a Mermaid file. The texts of those files go to the compiler with the document, so a Mermaid view is drawn from its file; when only they change, the studio opens the document again with the new texts, once its own text is saved. Writes the document with `PUT`, the same header, `Content-Type: application/json`, `If-Match` with the digest it last saw and `{"text"}`: `200` with the new digest, `412` with the digest the file has when it changed on disk, any other answer a failure whose body is the message |
+| `/<secret>/api/proposals/<path>` | The proposals of the open document, read with the header `X-Lonely-Chart: 1` when it opens and every 1.5 seconds: `{"document", "proposals"}`, each `{"name", "summary", "operations", "state", "diff", "message", "modified"}`. **Accept** sends `POST`, the same header, `Content-Type: application/json` and `{"name"}`: `200` with `{"document", "digest", "message"}`, any other answer a refusal whose body is the message, and nothing written ([The proposals of an agent](#the-proposals-of-an-agent)). An answer without a list shows no proposal |
 | `/<secret>/studio/sets/<folder>.json` | The bundle of an official asset set, such as `sets/icons.json`, which the worker fetches before it opens a document that imports the set, when the drawer opens, and after a transaction that imports it, each once a session ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). `application/json; charset=utf-8` under the studio's policy; a folder that is not lowercase words joined by `-`, or not a set, answers `404` |
 | `/<secret>/play/<path>` | Where **Play** goes, and **Play** of a document on the home page |
 | `/<secret>/` | The list of `serve`, which plays the documents without the studio and links to the home page |
@@ -936,6 +937,30 @@ picture.
 | `parts-of-a-whole` | Layers and a zoom | 3 | `three-layers` | A computer in three layers; a zoom into the hardware and a morph into a view of its parts |
 | `a-process-with-a-decision` | A choice that returns | 4 | `to-an-expert` | A request to a help desk, a choice between two ways, each with `next` to the same last scene |
 
+## The proposals of an agent
+
+What an agent proposes for the open document through `lonely-chart mcp`, shown under the
+top bar and accepted in a dialog (`apps/studio/src/proposals.ts`,
+`apps/studio/src/proposals-panel.tsx`, tested by `apps/studio/test/proposals.test.tsx`;
+design 29, Decision 7;
+[decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)).
+The studio lists the files of `proposals/` in the folder `serve` serves that name the open
+document, and shows those whose state is not `applied`.
+
+| Part | What it shows or does |
+|---|---|
+| The banner | Tone info, under the top bar: "An agent proposes a change to this document.", "An agent proposes 2 changes to this document, and 1 no longer applies.", or "A proposal of an agent no longer applies to this document.", with **Review**. Said as a status |
+| The dialog | "Proposals of an agent", then "An agent wrote these through lonely-chart mcp. Nothing changes in the document until you accept one." |
+| A proposal | The agent's sentence as its heading; "1 operation, in `proposals/<name>`"; the difference, its lines of file names left out, each line removed or added on a tint of the danger or success color with a bar at its left, its sign, and the word "Removed:" or "Added:" said to a screen reader; long lines wrap |
+| **Accept** | On each proposal that is `ready`, while the save state is "Saved". "Accepting…" while `serve` answers, the others disabled. Then the sentence `serve` gives, such as "Applied the proposal to `document.lcl.xml`. Checked 1 file: no problems.", said politely, or its refusal in strong weight |
+| While an edit is not saved | "Accept is offered once your edits are saved, since a proposal applies to the file on disk." and no **Accept** |
+| A proposal that no longer applies | Its reason in place of the difference, such as "… changed since the proposal was written … Ask the agent for a new proposal over the document as it is now.", and no **Accept** |
+| **Close** | Closes the dialog and forgets the last sentence; Escape does the same |
+
+After **Accept**, the next read of the document finds the new text and the studio takes it as
+any change on disk: one entry of the history, origin `disk`. The list is read again at once,
+so the accepted proposal leaves it and the banner goes when none is left.
+
 ## The save states
 
 The studio writes the document 1 second after the last edit (`SAVE_DELAY_MS`), or at once
@@ -1054,12 +1079,16 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     which action of the text wrote the step. The refusal names the scene of that `move`.
 *   A change of a file the document reads opens the document again, and the history starts
     over.
+*   The proposals have no **Reject**: a proposal is rejected by deleting its file. The
+    studio lists at most 200 files of `proposals/`, by name, and reads them again every 1.5
+    seconds while a document is open.
 *   It runs only under `serve`.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The proposals of an agent: the banner, the dialog with the difference, and **Accept** through `/<secret>/api/proposals/<path>`; a dialog covers the floating tools of the canvas ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of "The text" has no border or background, and the canvas leaves out the words it holds ([the note](../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "The tools": Selection, Box, Arrow and Text over the canvas, with their keys, and **Assets** among them; **Add a box** leaves the top bar; Add a text, by the tool and by a double click on the empty canvas; a text grows to hold its words; "Where the words stand" ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; nodes not shown yet drawn at 0.3 and selected; the target of a drawing; the handles beside the ports and the round handle at the corner; Delete changes the groups and the actions that named what goes, and the inspector's Delete, Group and Ungroup; the ports of the box selected; any box connects, by an elbow; "The style of a connector"; text written on a box with no thing; the code hidden at first ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
