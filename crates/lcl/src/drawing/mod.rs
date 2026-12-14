@@ -408,6 +408,20 @@ pub struct Reading {
     /// The addresses two parts share: a document that names one is refused, since it could
     /// not say which part it means (design 30, decision 6).
     pub shared: Vec<String>,
+    /// The collapsed subprocesses of a BPMN diagram that the file draws in a diagram of
+    /// their own, the drill-downs a modeler writes, in the order of the parts, each read:
+    /// each dives into its diagram by itself (design 30, decision 12). Empty for the other
+    /// formats.
+    pub drill_downs: Vec<DrillDown>,
+}
+
+/// A collapsed subprocess of a BPMN diagram and the diagram the file draws inside it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DrillDown {
+    /// The address of the subprocess in the diagram that shows it collapsed.
+    pub address: String,
+    /// Its own diagram, read as a view's is, with its own drill-downs.
+    pub reading: Reading,
 }
 
 /// The longest address of a part a document can name, in bytes.

@@ -208,3 +208,7 @@ enters it when the tool is run.
 *   **Measured.** [The icons of the clouds and the logos in color](../verification/2026-12-13-the-icons-of-the-clouds.md)
 *   **Measured.** [The inspector edits lists of parts](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)
 *   **Measured.** [The inspector in the spelling of the document](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)
+
+## 2026-12-14
+
+*   **Measured.** [The drill-downs of a BPMN view](../verification/2026-12-14-bpmn-drill-downs.md)

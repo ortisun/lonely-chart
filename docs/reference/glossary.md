@@ -57,7 +57,7 @@ synonyms for them. The entries are in alphabetical order.
 | Digest of a document | The length of a document's text and its 64-bit hash, such as `43-13f8d794fd4f608f`, which `serve` gives when it reads the document and asks for when it saves it, so that a save never overwrites what changed on disk since it was read ([commands, `serve`](commands.md#serve)). |
 | Document | One LCL model with its views and stories. A document may be split across files and layers. |
 | Draw.io view | A view of kind `drawio`, drawn from one page of an uncompressed Draw.io file that the compiler reads; Draw.io itself never runs. Every shape keeps the place the file gives it, at twice its size. Its appearances name parts with `tag` or `part` ([Draw a view from a Draw.io file](../guide/language/draw-a-view-from-a-drawio-file.md)). |
-| Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod, or a [dive](#dive) through a hook; in the player, exploring an entity across the views that show it. |
+| Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod, or a [dive](#dive) through a hook; in the player, exploring an entity across the views that show it. In a BPMN view, a collapsed subprocess whose file has a diagram of its own, as a modeler writes when you drill into it: a hook that no line writes, named by the subprocess's `id`, which dives into a view of that diagram named `<view>.<subprocess id>` ([Draw a view from a BPMN file](../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess)). |
 | Drag threshold | How far, 3 pixels on screen, a press on the studio's canvas travels before it is a drag that moves and not a click that selects (`DRAG_THRESHOLD_PIXELS`, [the studio](studio.md#the-move)). |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Entry point | A place where something enters a system that the code declares: a route, a branch of a dispatch, a command, a consumer of a topic, a scheduled job. A flow starts at one ([design 29](../architecture/designs/29-presentations-of-the-flows.md#decision-3-a-flow-is-traced-from-an-entry-point-the-code-declares)). |
@@ -204,6 +204,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Drill-down: the collapsed subprocess of a BPMN view that dives into its own diagram. |
 | 2026-12-13 | Image of a hook; Callout and Hook name it. |
 | 2026-12-13 | Callout, Dive, Hook and Rise; Drill-down, Reduced form and Tag of a drawing name them. |
 | 2026-12-13 | BPMN view; Backdrop and Tag of a drawing cover a BPMN file. |

@@ -3,7 +3,7 @@ title: "Draw a view from a BPMN file"
 type: guide
 area: language
 date: 2026-12-13
-summary: "Make a view from a BPMN 2.0 process you modeled, tag its elements in their documentation, bind them to the model, open a subprocess's own diagram, and correct what the compiler reports."
+summary: "Make a view from a BPMN 2.0 process you modeled, tag its elements in their documentation, bind them to the model, dive into a subprocess's own diagram, and correct what the compiler reports."
 ---
 
 # Draw a view from a BPMN file
@@ -16,8 +16,8 @@ element to an entity or a relation of the model. The compiler reads the file, ke
 of every shape the modeler laid out, and writes the process into the plan in the notation of
 BPMN: events as circles, activities as rounded boxes, gateways as diamonds, each with its
 marker. No modeler and no process engine ever runs. This page builds a story over a refund
-process, shows what the plan holds, opens the diagram of a collapsed subprocess, and explains
-what the compiler reports when a file or a binding is wrong.
+process, shows what the plan holds, dives into the diagram of a collapsed subprocess, and
+explains what the compiler reports when a file or a binding is wrong.
 
 ## What it does
 
@@ -112,13 +112,85 @@ The whole document is [fixture 130](https://github.com/ortisun/lonely-chart/tree
 For a larger process to start from, with parallel gateways, a call activity, a data object
 and an escalation, copy [the reference `bpmn` of the diagram gallery](../libraries/start-from-a-diagram-reference.md).
 
-## Open the diagram of a subprocess
+## Dive into a subprocess
 
 A BPMN file can hold several diagrams: a modeler gives a collapsed subprocess a diagram of
-its own, which you open by drilling into it. A view draws one diagram. Without `diagram`, it
-draws the first; with `diagram`, it draws the one whose `BPMNDiagram` has that `id`, or whose
-plane draws the element of that `id`. The refund file holds the diagram of the subprocess
-`SubProcess_return`, so a second view tells what happens inside it:
+its own, which you open in the modeler by drilling into it (bpmn.io and Camunda Modeler draw
+the arrow at the subprocess's bottom-right corner). lonely-chart reads those diagrams too: a
+collapsed subprocess whose file has a diagram for it is a **drill-down**, a hook of the view
+that no line of the document writes. Its name is the subprocess's `id`, and it dives into a
+view drawn from that diagram, named `<view>.<subprocess id>` and titled by the subprocess's
+name, in which every part is backdrop. A diagram of a drill-down can hold drill-downs of its
+own, down to three levels below the view.
+
+1.  In the modeler, collapse the subprocess and drill into it, so the modeler writes its
+    diagram, and save the file. Here `Check the return` holds a diagram with its own
+    collapsed subprocess, `Compare the photos`, which holds one more.
+
+2.  Write the view as usual. It needs no `<hooks>` for the drill-downs:
+
+    ```xml
+    <bpmn id="process" source="diagrams/refund.bpmn">
+      <appearances>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="return-check" tag="return"/>
+        <appearance entity="payment" tag="payment"/>
+        <appearance relation="pays" part="Flow_3"/>
+      </appearances>
+    </bpmn>
+    ```
+
+3.  Open them from a story with `open`, by the subprocess's `id`, and rise back with
+    `close`, as any hook that dives
+    ([Open a hook of a drawing](open-a-hook-of-a-drawing.md)):
+
+    ```xml
+    <scene id="inside-the-check" covers="check-a-return">
+      <actions>
+        <open hook="SubProcess_return"/>
+        <open hook="SubProcess_photos" duration="1s"/>
+      </actions>
+    </scene>
+    <scene id="the-payment" covers="check-a-return">
+      <actions>
+        <close/>
+        <close/>
+        <reveal target="pays payment"/>
+      </actions>
+    </scene>
+    ```
+
+The plan holds the hook on the box of the subprocess and the views it dives into, from
+[fixture 139](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/139-bpmn-subprocess-dives-by-itself)
+built on 2026-12-14:
+
+| View | Its `title` and `diagram` | Its hooks |
+|---|---|---|
+| `process` | none, the first diagram | `SubProcess_return`, a dive into `process.SubProcess_return`, on the region 660, 740, 200 by 160 |
+| `process.SubProcess_return` | Check the return, `SubProcess_return` | `SubProcess_photos`, a dive into `process.SubProcess_photos` |
+| `process.SubProcess_photos` | Compare the photos, `SubProcess_photos` | none |
+
+The camera zooms into the box of the subprocess while its diagram grows out of it, then the
+diagram fills the screen:
+
+![The dive into "Check the return": the box of the collapsed subprocess outlined in the process, its diagram of four steps growing inside it](../../assets/drawings/drill-down-diving.jpg)
+
+![The view of the subprocess's own diagram: "Parcel arrives", "Inspect the item", the collapsed "Compare the photos" with its plus, and "Checked"; the outline lists "Dives into Check the return." and "Dives into Compare the photos."](../../assets/drawings/drill-down-check-the-return.jpg)
+
+The outline says "Dives into Check the return." and "Rises to process.". A hook the document
+writes on the subprocess, by its `part`, by a tag that marks it alone, or `on` the appearance
+that draws it, takes the place of its drill-down, so you can open the subprocess's diagram
+beside the process instead, or show a picture of it:
+
+```xml
+<hooks>
+  <hook part="SubProcess_return" view="return" caption="What the warehouse checks"/>
+</hooks>
+```
+
+A view can also draw a subprocess's diagram itself, with `diagram`, the `id` of its
+`BPMNDiagram` or of the element its plane draws, and then name its parts in appearances,
+which a drill-down's view cannot:
 
 ```xml
 <bpmn id="return" source="diagrams/refund.bpmn" diagram="SubProcess_return">
@@ -128,9 +200,8 @@ plane draws the element of that `id`. The refund file holds the diagram of the s
 </bpmn>
 ```
 
-A scene that names the view `return` moves the camera into the subprocess's diagram, as to
-any other view. A name that is no diagram of the file is an error that lists the diagrams it
-has, each with what it draws.
+A name that is no diagram of the file is an error that lists the diagrams it has, each with
+what it draws.
 
 ## Bind the parts to the model
 
@@ -268,6 +339,7 @@ Checked 1 file: 2 errors, 0 warnings, 0 info.
 | `` error[LCL-R084]: Line 9 of `diagrams/nan.bpmn`: the part `Task_1` has `x` = `NaN`, ... `` | A limit is passed: 8 MiB, 2,000 shapes and flows, 64 diagrams, 500 characters a label, 2,000 an annotation, 500 points a flow, 20,000 points in all, 32 subprocesses and lanes inside one another, a number that is not one or is past 1,000,000 | Split the process into files or diagrams, each a view |
 | `` warning[LCL-R083]: Line 184 of `diagrams/notation.bpmn`: the element `Store_orders` is drawn twice, ... `` | An element has two shapes, or an `id` with letters an address does not take, as `Tâche_1` | Tag the shape you mean, or rename the element in the modeler |
 | `` warning[LCL-R085]: The part `element~42` of `diagrams/notation.bpmn` has colors written in the file: ... `` | Colors written by the modeler | Nothing, if the view reads well in the theme |
+| `` warning[LCL-R085]: The part `Pixels` of `diagrams/deep.bpmn` has a diagram of its own deeper than a viewer dives, three levels below the view: it is drawn collapsed, and opens nothing. `` | A drill-down four levels below the view: a viewer that deep has lost the overview | Draw the deeper diagram as a view of its own with `diagram`, and dive into it from a view higher up |
 | `` error[LCL-R088]: `diagrams/refund.bpmn` has no part tagged `reviews`. Write `review`. `` | A `tag` or a `part` names nothing in the diagram | Accept the fix, or write a tag or an id the diagram has |
 | `` error[LCL-R089]: The tag `money` marks 2 parts of `diagrams/money.bpmn`, ... `` | A tag of several elements, an id drawn twice, an entity on a flow, a relation on a shape, or a relation whose ends are not its entities | Name one part, draw entities with shapes and relations with flows |
 
@@ -284,16 +356,21 @@ explains each code with an example.
 *   **No separator in a pool.** The line between a pool's title band and its lanes is the
     lanes' own outline; a pool without lanes is drawn with no line along its band.
 *   **No choreography and no conversation.** These diagrams of BPMN are refused.
-*   **No drill-down by hand yet.** Each diagram of a file is its own view; opening a
-    collapsed subprocess as a hook of the drawing waits for the hooks of
-    [design 30](../../architecture/designs/30-drawings-with-hooks.md), which are not built
-    yet.
+*   **A drill-down's view names nothing.** Its parts are all backdrop, so a story opens it
+    and rises from it but cannot reveal or point at one of its parts; a view that writes
+    `diagram` can. Three levels of drill-downs are read below a view.
+*   **Opened by the story only.** A viewer cannot open a hook by hand yet: the hook marks of
+    [design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 5, are not
+    built.
 
 ## What was verified
 
 On 2026-12-13 ([the note](../../verification/2026-12-13-bpmn-views.md)): the reader's tests
 and fixtures 130 to 133, the player's drawing of fixtures 130 and 131 and of the gallery's
-reference in Chrome, and what was not verified, a file saved by a modeler itself.
+reference in Chrome, and what was not verified, a file saved by a modeler itself. On
+2026-12-14 ([the note](../../verification/2026-12-14-bpmn-drill-downs.md)): the drill-downs
+of fixture 139 played two levels deep and back in Chrome; a file saved by a modeler itself
+was again not read.
 
 ## Related pages
 
@@ -302,6 +379,8 @@ reference in Chrome, and what was not verified, a file saved by a modeler itself
 *   [Draw a view from a Draw.io file](draw-a-view-from-a-drawio-file.md) and
     [Draw a view from an Excalidraw file](draw-a-view-from-an-excalidraw-file.md): the same
     for a Draw.io drawing and an Excalidraw sketch.
+*   [Open a hook of a drawing](open-a-hook-of-a-drawing.md): `open` and `close`, and hooks
+    the document writes.
 *   [Diagnostics](../../reference/diagnostics.md): `LCL-R080` to `LCL-R089`.
 *   [The plan](../../reference/plan.md#a-part-of-a-diagram): what a part of a diagram holds,
     with its `border`, `markers` and `title`.
@@ -313,3 +392,4 @@ reference in Chrome, and what was not verified, a file saved by a modeler itself
 | Date | What changed |
 |---|---|
 | 2026-12-13 | First written, with BPMN views ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 3). |
+| 2026-12-14 | "Dive into a subprocess": a collapsed subprocess with a diagram of its own dives into it by itself (design 30, build step 4c), with the warning of a drill-down too deep. |

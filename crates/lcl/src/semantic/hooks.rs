@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 
 use super::{list, text};
 use crate::diagnostic::Diagnostic;
+use crate::mermaid::{Drill, Source, Sources};
 use crate::resolution::hooks::name_of;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind};
@@ -27,7 +28,7 @@ struct Hook<'a> {
 /// The hooks of each view, by the view's id.
 type Hooks<'a> = BTreeMap<&'a str, Vec<Hook<'a>>>;
 
-fn hooks(root: &Node) -> Hooks<'_> {
+fn hooks<'a>(root: &'a Node, drills: &'a [Drill]) -> Hooks<'a> {
     let mut found = Hooks::new();
     for view in list(root, "views") {
         let Some(id) = text(view, "id") else {
@@ -56,19 +57,44 @@ fn hooks(root: &Node) -> Hooks<'_> {
             }
         }
     }
+    // A collapsed subprocess with a diagram of its own dives into it by itself (decision
+    // 12); its view and the views below it are reached only by such a dive.
+    for drill in drills {
+        found.entry(drill.view.as_str()).or_default().push(Hook {
+            name: &drill.part,
+            target: &drill.target,
+            dive: true,
+            span: drill.span,
+        });
+    }
     found
 }
 
 /// Check the dives of the document and the hooks each story opens.
-pub(super) fn check(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
-    let hooks = hooks(root);
-    if hooks.values().all(Vec::is_empty) {
-        return;
-    }
+pub(super) fn check(root: &Node, sources: &Sources, diagnostics: &mut Vec<Diagnostic>) {
+    let hooks = hooks(root, sources.drills());
     dives(&hooks, diagnostics);
+    // A BPMN view whose file this compiler was not given may have hooks no line writes, so
+    // what is opened in it is not known.
+    let unread: Vec<&str> = list(root, "views")
+        .iter()
+        .filter(|view| text(view, "kind") == Some("bpmn"))
+        .filter_map(|view| text(view, "id"))
+        .filter(|id| matches!(sources.get(id), Some(Source::NotGiven(_))))
+        .collect();
+    let known = Known {
+        hooks: &hooks,
+        unread: &unread,
+    };
     for story in list(root, "stories") {
-        along(list(story, "scenes"), &hooks, diagnostics);
+        along(list(story, "scenes"), &known, diagnostics);
     }
+}
+
+/// The hooks of the document, and the views whose hooks are not all known.
+struct Known<'k, 'a> {
+    hooks: &'k Hooks<'a>,
+    unread: &'k [&'a str],
 }
 
 /// Report a dive that closes a cycle (`LCL-V025`) and one that goes deeper than
@@ -170,7 +196,7 @@ enum Where<'a> {
 
 /// Report an `open` of a hook the view on screen does not have (`LCL-V023`) and a `close`
 /// with nothing open (`LCL-V024`), along every path of a story.
-fn along(scenes: &[Node], hooks: &Hooks<'_>, diagnostics: &mut Vec<Diagnostic>) {
+fn along(scenes: &[Node], hooks: &Known<'_, '_>, diagnostics: &mut Vec<Diagnostic>) {
     let first = Where::Known {
         view: None,
         above: Vec::new(),
@@ -197,7 +223,7 @@ fn along(scenes: &[Node], hooks: &Hooks<'_>, diagnostics: &mut Vec<Diagnostic>) 
 fn through<'a>(
     scene: &'a Node,
     start: &Where<'a>,
-    hooks: &Hooks<'a>,
+    hooks: &Known<'_, 'a>,
     mut diagnostics: Option<&mut Vec<Diagnostic>>,
 ) -> Where<'a> {
     let (mut view, mut above) = match start {
@@ -240,7 +266,7 @@ impl<'a> State<'a> {
     fn run(
         &mut self,
         actions: &'a [Node],
-        hooks: &Hooks<'a>,
+        hooks: &Known<'_, 'a>,
         diagnostics: &mut Option<&mut Vec<Diagnostic>>,
     ) {
         for action in actions {
@@ -302,23 +328,25 @@ impl<'a> State<'a> {
         &mut self,
         name: &str,
         span: Span,
-        hooks: &Hooks<'a>,
+        known: &Known<'_, 'a>,
         diagnostics: &mut Option<&mut Vec<Diagnostic>>,
     ) {
         let Some(view) = self.view else {
             return;
         };
-        let found = hooks
+        let found = known
+            .hooks
             .get(view)
             .and_then(|of_view| of_view.iter().find(|hook| hook.name == name));
         let Some(hook) = found else {
             if self.known
+                && !known.unread.contains(&view)
                 && let Some(diagnostics) = diagnostics.as_deref_mut()
             {
                 diagnostics.push(Diagnostic::error(
                     "LCL-V023",
                     span,
-                    missing(name, view, hooks),
+                    missing(name, view, known.hooks),
                 ));
             }
             // What the story meant to open is not known, so nothing after it is reported.

@@ -58,7 +58,7 @@ fn room(extent: [i64; 2]) -> ([i64; 2], Option<[i64; 2]>) {
     (origin, (size != VIEW).then_some(size))
 }
 
-fn parts(
+pub(super) fn parts(
     written: Vec<Appearance>,
     placed: &crate::mermaid::Placed,
 ) -> (Vec<Appearance>, Option<[i64; 2]>) {

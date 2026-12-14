@@ -1,0 +1,4 @@
+{
+  "summary": "A BPMN view that writes no hook, whose collapsed subprocess has a diagram of its own and so dives into it by itself, and whose own collapsed subprocess dives one level deeper, as a story opens and closes them",
+  "diagnostics": []
+}

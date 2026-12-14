@@ -31,11 +31,20 @@ use crate::syntax::{Node, NodeKind, SyntaxTree};
 /// reads them from the story's folder.
 #[must_use]
 pub fn check(tree: &SyntaxTree) -> Vec<Diagnostic> {
-    check_with(tree, &library::Shelf::default())
+    check_with(
+        tree,
+        &library::Shelf::default(),
+        &crate::mermaid::Sources::default(),
+    )
 }
 
-/// Check as [`check`] does, with the libraries of the author's own already read.
-pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagnostic> {
+/// Check as [`check`] does, with the libraries of the author's own already read and the
+/// drawings the resolution pass read, whose drill-downs of BPMN views are hooks too.
+pub(crate) fn check_with(
+    tree: &SyntaxTree,
+    shelf: &library::Shelf,
+    sources: &crate::mermaid::Sources,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     claims(&tree.root, &mut diagnostics);
     signals(&tree.root, &mut diagnostics);
@@ -48,7 +57,7 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
     let imported = library::imported(&tree.root, shelf);
     let components = components(&tree.root, &imported);
     let entities = entities(&tree.root, &components);
-    hooks::check(&tree.root, &mut diagnostics);
+    hooks::check(&tree.root, sources, &mut diagnostics);
     for story in list(&tree.root, "stories") {
         let scenes = list(story, "scenes");
         reachability(scenes, &mut diagnostics);

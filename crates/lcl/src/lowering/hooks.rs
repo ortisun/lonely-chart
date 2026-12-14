@@ -97,6 +97,31 @@ pub(super) fn of_view(node: &Node, view: &View, relations: &[Relation]) -> Vec<H
         .collect()
 }
 
+/// The hook of a drill-down (design 30, decision 12): the collapsed subprocess at `part`
+/// of `view` dives into `target`. It is named by the subprocess's address and hangs on its
+/// box; `None` when the view does not draw it.
+pub(super) fn drill(view: &View, part: &str, target: &str) -> Option<Hook> {
+    let region = view
+        .appearances
+        .iter()
+        .filter(|appearance| {
+            appearance
+                .part
+                .as_ref()
+                .is_some_and(|drawn| drawn.address == part)
+        })
+        .filter_map(|appearance| bounds(view, appearance, &[], 0))
+        .reduce(union)?;
+    Some(Hook {
+        id: part.to_owned(),
+        kind: HookKind::Dive,
+        target: target.to_owned(),
+        region,
+        caption: None,
+        callout: None,
+    })
+}
+
 /// The proportions of an image whose bytes the package did not give, as a browser that
 /// passes only a list of paths: the callout keeps the shape of a screen.
 const UNKNOWN_IMAGE: [i64; 2] = [1920, 1080];

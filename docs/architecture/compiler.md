@@ -78,7 +78,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `resolution` | `resolution::check`, `Package`, `Folder`, `Text`, `Bytes` | The resolution pass: imports, identifiers, references and paths, the files of a package, their text and their bytes, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
 | `image` | `check`, `Image`, `Kind` and the limits | The checker of the pictures hooks show: it reads the type from the first bytes, walks the header of a PNG, a JPEG or a WebP file for its size, refuses animation, a turned JPEG and what passes the limits, and copies the picture without its metadata, chunk by chunk, with no decoding and no dependency ([design 30](designs/30-drawings-with-hooks.md), decision 17) |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
-| `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `bpmn::read`, `bpmn::SCALE`, `bpmn::MAX_ANNOTATION_CHARS`, `Reading`, `Part`, `Placed`, `Shape`, `Border`, `Side`, `MARKERS`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread; and BPMN 2.0, whose model and diagram it reads with the same reader of XML, matching names by their namespace, and draws at twice its size in the notation of BPMN, skipping what a process engine reads ([design 30](designs/30-drawings-with-hooks.md)) |
+| `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `bpmn::read`, `bpmn::SCALE`, `bpmn::MAX_ANNOTATION_CHARS`, `bpmn::MAX_DRILL_DEPTH`, `Reading`, `DrillDown`, `Part`, `Placed`, `Shape`, `Border`, `Side`, `MARKERS`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread; and BPMN 2.0, whose model and diagram it reads with the same reader of XML, matching names by their namespace, and draws at twice its size in the notation of BPMN, skipping what a process engine reads ([design 30](designs/30-drawings-with-hooks.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes, the classes of evidence, one appearance of a thing in a view, groups |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
@@ -277,6 +277,32 @@ not another one `LCL-R091`, two anchors or targets, two hooks of one name or mor
 its hook would not be known when compiling
 ([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)). A hook's `id`,
 and an `open` that names it, are occurrences of the hook's name, so a rename changes both.
+
+**The drill-downs of a BPMN view** are found while its file is read. The BPMN reader reads
+the file once and gives, beside the diagram the view draws, every collapsed subprocess of it
+that another diagram of the file draws inside, with that diagram read, and so on down to
+`bpmn::MAX_DRILL_DEPTH`, three levels; one deeper is a warning `LCL-R085`, and a diagram read
+already is not followed again, so a file whose diagrams draw each other ends. The resolution
+pass drops a drill-down that a hook of the document hangs on, then keeps each other one in
+the sources as a `Drill`: the view it is drawn in, the subprocess, and the view it dives
+into, `<view>.<subprocess id>`, whose parts are kept under that name. The semantic pass
+counts each `Drill` as a hook that dives, and the lowering writes its view after the views of
+the document and its hook after the view's own
+([Draw a view from a BPMN file](../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess)).
+
+```mermaid
+flowchart LR
+    file["diagrams/refund.bpmn<br/>three diagrams"] -- "read once" --> reader["bpmn::read"]
+    reader -- "the view's diagram" --> parts["Placed"]
+    reader -- "drill_downs: each collapsed subprocess<br/>with a diagram, read, three levels" --> drills["DrillDown"]
+    drills -- "unless a hook of the document<br/>hangs on it" --> sources["Sources: a Drill and the parts<br/>of process.SubProcess_return"]
+    sources --> semantic["semantic::hooks<br/>a hook that dives"]
+    sources --> lowering["lowering: the view and its hook"]
+```
+
+The diagram shows where a drill-down comes from and who reads it: the reader finds it, the
+resolution pass keeps it unless the document wrote a hook on it, and both later passes see it
+as a hook no line writes.
 
 **The pictures of hooks** are read in the same step. A hook with `image` names a file of the
 package, which `Package::bytes` gives as bytes, at most 2 MiB; `lcl::image::check` checks
@@ -863,6 +889,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The drill-downs of a BPMN view: `Reading::drill_downs`, `DrillDown`, `Sources::drills` and `Drill`, read in one pass of the file (design 30, build step 4c). |
 | 2026-12-13 | The pictures of hooks: `lcl::image`, `Package::bytes`, `Plan.images` and the bytes beside the plan, `LCL-R094` to `LCL-R096` (design 30, build step 4b). |
 | 2026-12-13 | The hooks of a view: their checks in `resolution::hooks` and `semantic::hooks`, and their lowering into `open-hook`, `close-hook`, dives and rises ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The BPMN reader in the module `drawing`, with the outlines, markers and titles of its parts ([design 30](designs/30-drawings-with-hooks.md)). |

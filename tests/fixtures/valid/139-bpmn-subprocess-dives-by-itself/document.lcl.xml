@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-drill-downs" title="A refund, down into its subprocesses" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="request" title="Refund request"/>
+      <entity id="return-check" title="The check of the return"/>
+      <entity id="payment" title="The payment back"/>
+    </entities>
+    <relations>
+      <relation id="pays" from="return-check" to="payment"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The process names no hook. Its collapsed subprocess "Check the return" has a
+         diagram of its own in the file, so it is a hook by itself, named by its id, that
+         dives into the view `process.SubProcess_return`; and that diagram's collapsed
+         subprocess "Compare the photos" dives one level deeper. -->
+    <bpmn id="process" source="diagrams/refund.bpmn">
+      <appearances>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="return-check" tag="return"/>
+        <appearance entity="payment" tag="payment"/>
+        <appearance relation="pays" part="Flow_3"/>
+      </appearances>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" audience="support agent">
+      <objectives>
+        <objective id="check-a-return">
+          <statement>Say what the shop checks before it pays a refund back.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" view="process" covers="check-a-return">
+          <actions>
+            <reveal target="request return-check"/>
+          </actions>
+        </scene>
+        <scene id="inside-the-check" covers="check-a-return">
+          <actions>
+            <open hook="SubProcess_return"/>
+            <open hook="SubProcess_photos" duration="1s"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" covers="check-a-return">
+          <actions>
+            <close/>
+            <close/>
+            <reveal target="pays payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
