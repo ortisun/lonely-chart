@@ -361,7 +361,7 @@ pub struct DiagramPart {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
     /// The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,
-    /// `frame` or `cylinder`.
+    /// `frame`, `cylinder`, `circle`, `page` or `bracket`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
     /// For a link, the names of the two appearances of this view it joins, from and to.
@@ -383,9 +383,23 @@ pub struct DiagramPart {
     /// when it has none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
-    /// For a link of a drawing whose label stands along it, the box of its label.
+    /// For a link of a drawing whose label stands along it, or a BPMN event, gateway or data
+    /// whose label stands under it, the box of its label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<Placed>,
+    /// For a box whose notation gives its outline a meaning, as BPMN does: `thin`, `thick`,
+    /// `double`, `dashed`, `dotted` or `dashed-double`; absent for the theme's outline.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border: Option<String>,
+    /// The markers of BPMN the part carries, in the order they are drawn, such as
+    /// `message-catch`, `exclusive`, `user-task` or `collapsed`; absent when it has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<String>,
+    /// For a frame of a BPMN view, where it writes its title: `left`, along its left side, as
+    /// a pool or a lane, or `top`, as an expanded subprocess or a group, at the size of the
+    /// diagram's other labels. Absent for a frame of another drawing, titled at its top.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// For a participant, the length of its lifeline under its box, in scene units.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lifeline: Option<i64>,

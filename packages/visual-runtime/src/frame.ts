@@ -36,6 +36,12 @@ export interface Label {
  */
 export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
+/** How the outline of a box of a BPMN view is drawn (design 30, contract 2). */
+export type BorderStyle = "thin" | "thick" | "double" | "dashed" | "dotted" | "dashed-double";
+
+/** The outlines a box may have, in the words of the plan. */
+export const BORDER_STYLES: readonly BorderStyle[] = ["thin", "thick", "double", "dashed", "dotted", "dashed-double"];
+
 /**
  * What an end of a connector is drawn with (designs 23 and 30): the ends of a Mermaid file,
  * `arrow`, `open` and `cross`, and the ends a drawing adds, each filled or hollow where it
@@ -86,6 +92,9 @@ export interface NodeFrame {
     | "diamond"
     | "note"
     | "cylinder"
+    | "circle"
+    | "page"
+    | "bracket"
     | "text"
     | "line"
     | "connector"
@@ -129,9 +138,23 @@ export interface NodeFrame {
   /** For a container of a drawing, true: its label stands at its top, over what it holds. */
   readonly titled?: boolean;
   /**
+   * For a frame of a BPMN view, where its title stands: `left`, along its left side, as a
+   * pool or a lane writes it, or `top`, at the size of the diagram's other labels. Absent for
+   * a frame of another drawing, titled at its top.
+   */
+  readonly titleSide?: "left" | "top";
+  /**
+   * For a box whose notation gives its outline a meaning, as BPMN does: a start event is
+   * `thin`, an end event `thick`, an intermediate event `double` (design 30). Absent for the
+   * theme's outline.
+   */
+  readonly border?: BorderStyle;
+  /** The markers of BPMN the box carries, such as `message-catch` or `user-task`. */
+  readonly markers?: readonly string[];
+  /**
    * For a `rounded` box of a drawing, the radius of its corners as a share of its shorter
    * side, as the drawing's tool rounds it; absent for a rounded box of a Mermaid file, which
-   * is a pill.
+   * is a pill. For a `rectangle` of a BPMN view, 0: square corners.
    */
   readonly rounding?: number;
   /**
@@ -454,6 +477,10 @@ function linkStyle(part: NonNullable<Appearance["part"]>): Pick<NodeFrame, "line
   };
 }
 
+function borderStyle(word: string): BorderStyle {
+  return BORDER_STYLES.find((style) => style === word) ?? "thin";
+}
+
 function lineStyle(word: string | null | undefined): LineStyle {
   return word === "dashed" || word === "dotted" || word === "thick" ? word : "solid";
 }
@@ -474,8 +501,14 @@ export const DRAWIO_ROUNDING = 0.15;
  */
 export const EXCALIDRAW_ROUNDING = 0.25;
 
+/**
+ * The corners of a rounded box of a BPMN view, an activity: an eighth of its shorter side,
+ * as bpmn-js rounds a task of 100 by 80 with corners of 10.
+ */
+export const BPMN_ROUNDING = 0.125;
+
 /** The corners of a rounded box for each kind of view drawn from a drawing (design 30). */
-const ROUNDING: Readonly<Record<string, number>> = { drawio: DRAWIO_ROUNDING, excalidraw: EXCALIDRAW_ROUNDING };
+const ROUNDING: Readonly<Record<string, number>> = { drawio: DRAWIO_ROUNDING, excalidraw: EXCALIDRAW_ROUNDING, bpmn: BPMN_ROUNDING };
 
 /** The corners of a rounded box of `view`, or undefined for a view not drawn from a drawing. */
 function roundingOf(index: PlanIndex, view: string): number | undefined {
@@ -495,6 +528,9 @@ function partShape(word: string | null | undefined): NodeFrame["shape"] {
     word === "diamond" ||
     word === "note" ||
     word === "cylinder" ||
+    word === "circle" ||
+    word === "page" ||
+    word === "bracket" ||
     word === "text" ||
     word === "frame"
     ? word
@@ -526,8 +562,15 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
       strokeWidth: null,
       ...(typeof part.lifeline === "number" ? { lifeline: part.lifeline } : {}),
       ...(part.shape === "frame" ? { titled: true } : {}),
+      ...(part.shape === "frame" && (part.title === "left" || part.title === "top") ? { titleSide: part.title } : {}),
       ...(drawn(index, view) && part.shape !== "frame" ? { wrap: true } : {}),
+      // The label of a BPMN event, gateway or data stands under it, where the diagram puts it.
+      ...(part.label ? { labelAt: [part.label.at[0] + part.label.size[0] / 2, part.label.at[1] + part.label.size[1] / 2] as Point } : {}),
+      ...(part.border ? { border: borderStyle(part.border) } : {}),
+      ...(part.markers && part.markers.length > 0 ? { markers: part.markers } : {}),
       ...(part.shape === "rounded" && drawn(index, view) ? { rounding: roundingOf(index, view) as number } : {}),
+      // A rectangle of BPMN, a pool drawn closed, has square corners.
+      ...(part.shape === "rectangle" && index.view(view)?.kind === "bpmn" ? { rounding: 0 } : {}),
       ...(part.backdrop ? { backdrop: true } : {}),
     };
   }

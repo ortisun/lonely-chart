@@ -78,7 +78,7 @@ of `crates/lcl-wasm`, write their schema again with
     ...
     uv run python tools/check_docs_follow.py --range "<base>..HEAD"
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml --reference --locations
-    106 fixtures, 93 in XML and 13 in YAML, 115 files of XML located, 0 problems
+    110 fixtures, 97 in XML and 13 in YAML, 119 files of XML located, 0 problems
     cargo run -q -p lonely-chart -- validate libraries
     Checked 1 file: no problems.
     cargo run -q -p lonely-chart -- fmt --check libraries
@@ -351,6 +351,7 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The counts of `make fixtures` with the four fixtures of BPMN views. |
 | 2026-12-13 | The counts of `make fixtures` with the four fixtures of Excalidraw views. |
 | 2026-12-13 | The counts of `make fixtures` with the six fixtures of Draw.io views. |
 | 2026-12-13 | `make fixtures` checks that every file of XML under `tests/` and `examples/` names the XSD of the checkout, and counts the fixtures in each spelling. |

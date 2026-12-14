@@ -101,6 +101,8 @@ pub enum Kind {
     Drawio,
     /// An Excalidraw drawing, `.excalidraw` (design 30).
     Excalidraw,
+    /// A BPMN 2.0 diagram, `.bpmn`, `.bpmn2` or `.bpmn20.xml` (design 30).
+    Bpmn,
     /// An SVG image, `.svg`.
     Svg,
     /// A PNG image, `.png`.
@@ -143,10 +145,14 @@ impl Kind {
         }) {
             return Some(Self::Layer);
         }
+        if path.ends_with(".bpmn20.xml") {
+            return Some(Self::Bpmn);
+        }
         match path.rsplit_once('.').map(|(_, end)| end) {
             Some("mmd") => Some(Self::Mermaid),
             Some("drawio") => Some(Self::Drawio),
             Some("excalidraw") => Some(Self::Excalidraw),
+            Some("bpmn" | "bpmn2") => Some(Self::Bpmn),
             Some("svg") => Some(Self::Svg),
             Some("png") => Some(Self::Png),
             _ => None,
@@ -160,7 +166,7 @@ impl Kind {
             Self::Document | Self::Layer => lcl::syntax::MAX_FILE_BYTES,
             Self::Library => lcl::library::MAX_BYTES,
             Self::Manifest | Self::Mermaid | Self::Svg => 1024 * 1024,
-            Self::Drawio => 8 * 1024 * 1024,
+            Self::Drawio | Self::Bpmn => 8 * 1024 * 1024,
             Self::Excalidraw | Self::Png => 16 * 1024 * 1024,
         }
     }
@@ -175,6 +181,7 @@ pub(crate) fn refused_content(kind: Kind, bytes: &[u8]) -> Option<(&'static str,
         | Kind::Mermaid
         | Kind::Drawio
         | Kind::Excalidraw
+        | Kind::Bpmn
         | Kind::Library
         | Kind::Layer => text(bytes).err().map(|problem| ("LCL-R027", problem)),
         Kind::Png => png(bytes).err().map(|problem| ("LCL-R027", problem)),

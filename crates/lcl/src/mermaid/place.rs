@@ -36,9 +36,14 @@ fn box_size(text: &str, shape: Shape) -> [i64; 2] {
         Shape::Diamond => [round(width * 3 / 2).clamp(200, 560), 140],
         Shape::Ellipse => [round(width * 5 / 4).clamp(180, 480), 100],
         Shape::Note => [round(width).clamp(140, 420), 56],
-        Shape::Rectangle | Shape::Rounded | Shape::Text | Shape::Frame | Shape::Cylinder => {
-            [round(width).clamp(160, 420), BOX_HEIGHT]
-        }
+        Shape::Rectangle
+        | Shape::Rounded
+        | Shape::Text
+        | Shape::Frame
+        | Shape::Cylinder
+        | Shape::Circle
+        | Shape::Page
+        | Shape::Bracket => [round(width).clamp(160, 420), BOX_HEIGHT],
     }
 }
 

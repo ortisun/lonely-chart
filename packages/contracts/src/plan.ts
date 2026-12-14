@@ -890,6 +890,11 @@ export interface DiagramPart {
    */
   backdrop: boolean;
   /**
+   * For a box whose notation gives its outline a meaning, as BPMN does: `thin`, `thick`,
+   * `double`, `dashed`, `dotted` or `dashed-double`; absent for the theme's outline.
+   */
+  border?: string | null;
+  /**
    * For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,
    * `hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,
    * `slash`, `cross` or `none`.
@@ -907,7 +912,8 @@ export interface DiagramPart {
    */
   kind: string;
   /**
-   * For a link of a drawing whose label stands along it, the box of its label.
+   * For a link of a drawing whose label stands along it, or a BPMN event, gateway or data
+   * whose label stands under it, the box of its label.
    */
   label?: Placed | null;
   /**
@@ -919,8 +925,13 @@ export interface DiagramPart {
    */
   line?: string | null;
   /**
+   * The markers of BPMN the part carries, in the order they are drawn, such as
+   * `message-catch`, `exclusive`, `user-task` or `collapsed`; absent when it has none.
+   */
+  markers?: string[];
+  /**
    * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,
-   * `frame` or `cylinder`.
+   * `frame`, `cylinder`, `circle`, `page` or `bracket`.
    */
   shape?: string | null;
   /**
@@ -938,6 +949,12 @@ export interface DiagramPart {
    * link with no label.
    */
   text?: string | null;
+  /**
+   * For a frame of a BPMN view, where it writes its title: `left`, along its left side, as
+   * a pool or a lane, or `top`, as an expanded subprocess or a group, at the size of the
+   * diagram's other labels. Absent for a frame of another drawing, titled at its top.
+   */
+  title?: string | null;
 }
 /**
  * The place and the size automatic layout gave a box (design 8), in scene units.

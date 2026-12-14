@@ -1,0 +1,150 @@
+{
+  "summary": "BPMN files the reader refuses: broken XML, a document type, the prefix of BPMN bound to another namespace, no diagram, a choreography, a shape of a message, a shape of an element the model does not hold, a coordinate that is not a number, and a diagram the file does not have",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 6 of `diagrams/broken.bpmn` cannot be read: its XML is broken: An attribute is a name, `=` and a value in quotes, such as `title=\"Sender\"`, and the element ends with `>` or `/>`.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 31
+        },
+        "end": {
+          "line": 10,
+          "column": 51
+        },
+        "text": "diagrams/broken.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 2 of `diagrams/doctype.bpmn` cannot be read: it declares a document type, which a drawing may not: a document type can make a small file expand without bound or read other files of the machine. A BPMN modeler writes none, so save the file from the modeler again.",
+      "span": {
+        "start": {
+          "line": 12,
+          "column": 32
+        },
+        "end": {
+          "line": 12,
+          "column": 53
+        },
+        "text": "diagrams/doctype.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 2 of `diagrams/prefix.bpmn` cannot be read: it is not a BPMN 2.0 file: its root element is `<bpmn:definitions>`, and a BPMN file's is `<definitions>` in the namespace `http://www.omg.org/spec/BPMN/20100524/MODEL`.",
+      "span": {
+        "start": {
+          "line": 14,
+          "column": 31
+        },
+        "end": {
+          "line": 14,
+          "column": 51
+        },
+        "text": "diagrams/prefix.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "`diagrams/placeless.bpmn` holds no diagram, no `<BPMNDiagram>`, so nothing in it has a place: open it in a BPMN modeler, which lays it out, and save it.",
+      "span": {
+        "start": {
+          "line": 16,
+          "column": 34
+        },
+        "end": {
+          "line": 16,
+          "column": 57
+        },
+        "text": "diagrams/placeless.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "Line 3 of `diagrams/choreography.bpmn` holds a `<choreography>`, part of a choreography or a conversation, which this reader does not draw.",
+      "span": {
+        "start": {
+          "line": 18,
+          "column": 37
+        },
+        "end": {
+          "line": 18,
+          "column": 63
+        },
+        "text": "diagrams/choreography.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "Line 12 of `diagrams/message.bpmn` holds a shape of a `<message>`, `Message_1`, which this reader does not draw.",
+      "span": {
+        "start": {
+          "line": 20,
+          "column": 32
+        },
+        "end": {
+          "line": 20,
+          "column": 53
+        },
+        "text": "diagrams/message.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 11 of `diagrams/ghost.bpmn` cannot be read: the `<BPMNShape>` `Ghost_di` draws `Task_ghost`, which the model of the file does not hold.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 30
+        },
+        "end": {
+          "line": 22,
+          "column": 49
+        },
+        "text": "diagrams/ghost.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R084",
+      "severity": "error",
+      "message": "Line 9 of `diagrams/nan.bpmn`: the part `Task_1` has `x` = `NaN`, which is not a number within 1000000 of zero.",
+      "span": {
+        "start": {
+          "line": 24,
+          "column": 28
+        },
+        "end": {
+          "line": 24,
+          "column": 45
+        },
+        "text": "diagrams/nan.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "`diagrams/one.bpmn` cannot be read: it has no diagram `Diagram_2`; its diagrams are `Diagram_1`, of `Process_1`.",
+      "span": {
+        "start": {
+          "line": 26,
+          "column": 56
+        },
+        "end": {
+          "line": 26,
+          "column": 65
+        },
+        "text": "Diagram_2"
+      }
+    }
+  ]
+}

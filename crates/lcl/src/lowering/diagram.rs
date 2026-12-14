@@ -154,6 +154,13 @@ fn parts(
                     at: shift(at),
                     size,
                 }),
+                border: part.border.map(|border| border.word().to_owned()),
+                markers: part
+                    .markers
+                    .iter()
+                    .map(|&marker| marker.to_owned())
+                    .collect(),
+                title: part.title.map(|side| side.word().to_owned()),
             }));
             appearance
         })
@@ -211,6 +218,9 @@ fn unread(
             tail: None,
             tags: Vec::new(),
             label: None,
+            border: None,
+            markers: Vec::new(),
+            title: None,
         })),
     };
     written.insert(0, note);

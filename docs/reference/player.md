@@ -436,12 +436,15 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `SPOTLIGHT_DIM` | `0.5` | How much of its opacity a spotlight takes from the shape of what it does not name; the label turns to the muted color instead |
 | `DEFAULT_SIZE` | `[200, 80]` | The size of an appearance that names none |
 | `DEFAULT_VIEW_SIZE` | `[1920, 1080]` | The size of a view that names none, unless the plan gives `View.size` for a Mermaid view that does not fit it |
-| `NodeFrame.shape` | `"rectangle" \| "rounded" \| "ellipse" \| "diamond" \| "note" \| "cylinder" \| "text" \| "line" \| "connector" \| "frame"` | The shape the renderer draws; a part of a Mermaid or a Draw.io view has the shape its file gave it ([design 23](../architecture/designs/23-mermaid-views.md), [design 30](../architecture/designs/30-drawings-with-hooks.md)) |
+| `NodeFrame.shape` | `"rectangle" \| "rounded" \| "ellipse" \| "diamond" \| "note" \| "cylinder" \| "circle" \| "page" \| "bracket" \| "text" \| "line" \| "connector" \| "frame"` | The shape the renderer draws; a part of a Mermaid, a Draw.io, an Excalidraw or a BPMN view has the shape its file gave it ([design 23](../architecture/designs/23-mermaid-views.md), [design 30](../architecture/designs/30-drawings-with-hooks.md)) |
 | `NodeFrame.line`, `NodeFrame.head`, `NodeFrame.tail` | `LineStyle`, `"solid" \| "dashed" \| "dotted" \| "thick"`; `HeadStyle`, one of `HEAD_STYLES` | The line and the tips at the end and at the start of a link of a Mermaid or a Draw.io view, absent elsewhere. Only a line of a drawing has a `tail` |
 | `HEAD_STYLES` | `"arrow"`, `"open"`, `"triangle"`, `"hollow-triangle"`, `"diamond"`, `"hollow-diamond"`, `"circle"`, `"hollow-circle"`, `"bar"`, `"slash"`, `"cross"`, `"none"` | Every tip a link may end with |
-| `NodeFrame.labelAt` | `[number, number]` | Where the label of a line of a drawing stands, the center of its text, which the drawing gives; it moves with a morph |
+| `NodeFrame.labelAt` | `[number, number]` | Where the label of a line of a drawing, or of a BPMN event, gateway or data element, stands: the center of its text, which the drawing gives; it moves with a morph |
 | `NodeFrame.titled` | `boolean` | A lane or a container of a drawing, whose label stands at its top rather than in its middle |
-| `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, and `EXCALIDRAW_ROUNDING`, `0.25`, in an Excalidraw view, as each tool draws them; a pill's `0.5` when absent |
+| `NodeFrame.titleSide` | `"left" \| "top"` | Where the title of a frame of a BPMN view stands: along the band at its left, turned to read from bottom to top, as a pool or a lane, or at its top |
+| `NodeFrame.border`, `BORDER_STYLES`, `BorderStyle` | `"thin"`, `"thick"`, `"double"`, `"dashed"`, `"dotted"`, `"dashed-double"` | The outline of a box of a BPMN view, from the plan's `border`; absent for a plain outline |
+| `NodeFrame.markers` | `readonly string[]` | The marks of BPMN drawn on a box, from the plan's `markers` |
+| `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, `EXCALIDRAW_ROUNDING`, `0.25`, in an Excalidraw view, and `BPMN_ROUNDING`, `0.125`, in a BPMN view, as each tool draws them; `0` for a rectangle of a BPMN view, which has square corners; a pill's `0.5` when absent |
 | `NodeFrame.wrap` | `boolean` | A label of a drawing, wrapped between words to its box at the largest size that fits, its line breaks kept |
 | `NodeFrame.lifeline` | `number` | How far below its box a participant's lifeline reaches, in scene units |
 | `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
@@ -524,6 +527,12 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `DASH` | `"10 6"` | The dashes of a dashed link and of a lifeline, in scene units |
 | `DOTS` | `"0.1 8"` | The dots of a dotted link, drawn with round ends, in scene units |
 | `cylinderPath` | `(width: number, height: number) => string` | The outline of a store, in cubic curves every exporter reads: `cylinderPath(120, 90)` begins `"M 0 15 C 0 6.716 26.862 0 60 0"` |
+| `notation` | `(box: { shape; width; height; border?; markers?; radius }) => Notation` | The notation of BPMN on a box, four paths in the box's units: `inner`, the inner line of a double outline; `outline`, the markers drawn in lines; `solid`, the markers filled; `cut`, the lines drawn in the fill color across a filled marker, as an envelope's flap. An event's or a gateway's marker stands in its middle, a task's kind at its top left, and the loop, the plus of a collapsed subprocess and the tilde of an ad hoc one in a row at its bottom |
+| `outsideLabel` | `(node: Pick<NodeFrame, "labels">) => { size: number; lines: string[] }` | The label under a BPMN event, gateway or data element: its lines broken at 16 letters, as a modeler wraps a name into a box of 90, at `OUTSIDE_LABEL_SIZE` |
+| `OUTSIDE_LABEL_SIZE`, `BPMN_BAND` | `20`, `60` | The size of a label under a BPMN shape, and the width of the band that holds a pool's or a lane's title, a modeler's 30 at twice its size, in scene units |
+| `MARKER_WORDS` | `readonly string[]` | Every marker `notation` draws, the same list as the compiler's `lcl::drawing::MARKERS` |
+| `innerInset` | `(box: { width; height }) => number` | How far inside the outline the inner line of a double outline stands: 8% of the shorter side, at least 4 |
+| `pagePath`, `bracketPath` | `(width: number, height: number) => string` | The outline of a data object, a page with its top-right corner folded, and the open bracket of an annotation: `pagePath(72, 100)` is `"M 0 0 L 54 0 L 72 18 L 72 100 L 0 100 Z M 54 0 L 54 18 L 72 18"` |
 | `wrappedLabel` | `(node) => { size: number; lines: string[] }` | The lines and the size of a wrapped label: the largest size from 28 down to 12 at which its words fit the box at `LINE_HEIGHT`, `1.2`. A note of 320 by 160 that reads "Only paid orders are refunded." gives `{ size: 28, lines: ["Only paid orders", "are refunded."] }` |
 
 The renderer draws the parts of a Mermaid view with the elements the PDF reads: a `rect` for
@@ -543,6 +552,15 @@ canvas color and outlined in the line's, so a hollow tip reads as an outline on 
 The label of a line stands where the drawing puts it, on a halo of the canvas color so the
 line does not cross its letters. A wrapped label is one `text` a line. The PDF export draws
 all of these: curves, tips at both ends, and a hollow tip filled and outlined.
+
+A BPMN view adds an `ellipse` for an event, a `path` for a data object and an annotation, and
+over each box the four paths of `notation`, in cubic curves and lines that the PDF reads. A
+thick outline is two and a half times the stroke, a dashed or a dashed double one is dashed
+with `DASH`, a dotted one with `DOTS`. The label of an event, a gateway or a data element
+stands under it, where the diagram puts it, at `OUTSIDE_LABEL_SIZE`, `20`, wrapped at 16
+letters, with no halo. A pool's or a lane's title is turned with `rotate(-90)` to read from
+bottom to top in the middle of a band of `BPMN_BAND`, `60`, at its left, at most 24 large, as
+a frame titled at its top is; a pool or a lane, and a closed pool, have square corners.
 
 `Renderer.render` also draws the marks of a frame, which a timeline gives, in a layer over
 the nodes and in the order of the frame. A path mark is a `path` with `d`, `fill`, `stroke`
@@ -760,6 +778,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The parts of a BPMN view: the shapes `circle`, `page` and `bracket`, `NodeFrame.titleSide`, `border` and `markers`, `BPMN_ROUNDING`, and the renderer's `notation`, `MARKER_WORDS`, `innerInset`, `pagePath` and `bracketPath` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `EXCALIDRAW_ROUNDING`, the corners of a rounded box of an Excalidraw view ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The fixtures the showroom compiles are read in XML, `document.lcl.xml`, or in YAML for a fixture kept in YAML; `REPOSITORY_DOCUMENTS` names fixture 96 and the document of discovery by their names of XML. |
 | 2026-12-12 | `commandLine`: the golden presentations and the other documents of the showroom are compiled by one `cargo build` and the program it names, not by `cargo run` for each document ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |

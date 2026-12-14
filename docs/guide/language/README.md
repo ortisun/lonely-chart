@@ -23,6 +23,7 @@ check it. They are in the order a writer needs them.
 | [Build a plan](build-a-plan.md) | Compile a document into the plan the player plays with `lonely-chart build`, and read the JSON it writes |
 | [Draw a view from a Mermaid file](draw-a-view-from-a-mermaid-file.md) | Make a view from a Mermaid flowchart or sequence diagram, bind its nodes and edges to the model, and correct what the compiler reports |
 | [Draw a view from an Excalidraw file](draw-a-view-from-an-excalidraw-file.md) | Make a view from an Excalidraw sketch, tag its shapes with a link `#tag`, bind them to the model by tag or by id, and correct what the compiler reports |
+| [Draw a view from a BPMN file](draw-a-view-from-a-bpmn-file.md) | Make a view from a BPMN 2.0 process, tag its elements in their documentation, bind them to the model by tag or by id, open a subprocess's own diagram, and correct what the compiler reports |
 | [Draw a view from a Draw.io file](draw-a-view-from-a-drawio-file.md) | Make a view from a Draw.io drawing, tag its shapes in Draw.io, bind them to the model by tag or by id, and correct what the compiler reports |
 | [Move a story to another machine](move-a-story-to-another-machine.md) | Pack a document and its files into a bundle with `build --package`, check it on another machine, unpack it with `unpack`, and read what a refused bundle reports |
 | [Compile in the browser](compile-in-the-browser.md) | Build the compiler's WebAssembly module, load it in a page with `@lonely-chart/compiler`, and read its diagnostics and plan |
