@@ -168,7 +168,7 @@ address it prints.
 ## Limits
 
 *   **It edits in code, on the canvas and in the inspector.** The canvas has the tools of
-    [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md),
+    [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md),
     and the inspector changes properties
     ([Change properties in the inspector](change-properties-in-the-inspector.md)); the
     storyboard chooses and orders the scenes

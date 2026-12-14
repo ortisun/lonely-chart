@@ -23,9 +23,9 @@
       <appearances>
         <appearance entity="kettle" shape="rectangle" at="200, 440" size="320, 200"/>
         <appearance entity="teapot" shape="rectangle" at="800, 440" size="320, 200"/>
-        <appearance relation="kettle-to-teapot" connector="straight"/>
+        <appearance relation="kettle-to-teapot" connector="elbow"/>
         <appearance entity="cup" shape="rectangle" at="1400, 440" size="320, 200"/>
-        <appearance relation="teapot-to-cup" connector="straight"/>
+        <appearance relation="teapot-to-cup" connector="elbow"/>
       </appearances>
     </canvas>
   </views>

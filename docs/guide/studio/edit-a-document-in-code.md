@@ -38,7 +38,9 @@ in the meantime is never written over.
 
 ## Open the code
 
-The studio opens with the code on the left, 480 pixels wide, and the canvas on the right:
+A document opens with the canvas alone: the code is hidden until you ask for it, since most
+of the work is done on the canvas. Press **Code** in the top bar, the button with `<>`, and
+the code appears on the left, 480 pixels wide, beside the canvas:
 
 ![The studio with the OSI Model open: on the left the code, with line numbers, the keys in bold and the comments in italic, a long line wrapped under its content; on the right the canvas with the seven layers; the top bar says Saved and No problems, with the Code button pressed and Play](../../assets/studio/shell-light.jpg)
 
@@ -49,8 +51,9 @@ The studio opens with the code on the left, 480 pixels wide, and the canvas on t
 | The code | The text of the document, with the line numbers, a mark in the gutter for each line with a problem, and the problems underlined |
 | The divider between the code and the canvas | Drag it, or give it the focus and press the arrows, to resize the code from 280 to 960 pixels; **Enter** folds the code |
 
-The studio keeps whether the code is shown, and its width, in the browser's storage for the
-page, under `lonely-chart:studio:code`, so the next document opens the same way.
+The studio keeps the width of the code in the browser's storage for the page, under
+`lonely-chart:studio:code`, so the code comes back as wide as you left it. It does not keep
+whether the code was shown: each document opens with it hidden.
 
 ## Type, and see the canvas follow
 
@@ -116,7 +119,7 @@ rounded ring, so the three never look alike, even to someone who does not see th
 | The cursor in an entity or a relation of `model` | That entity or relation: each box that shows it is outlined |
 | The cursor anywhere else, such as `document` or a scene | Nothing |
 | A click on a box or a connector of the canvas | The appearance that draws it, in the view on screen; its text is selected in the code |
-| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md) |
+| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md) |
 | A click on the empty canvas, or **Escape** while the canvas has the focus | Nothing |
 
 After a click, a screen reader says what was selected, such as "Transport is selected.", or
@@ -201,9 +204,9 @@ for the template's comment:
       <appearances>
         <appearance entity="kettle" shape="rectangle" at="200, 440" size="320, 200"/>
         <appearance entity="teapot" shape="rectangle" at="800, 440" size="320, 200"/>
-        <appearance relation="kettle-to-teapot" connector="straight"/>
+        <appearance relation="kettle-to-teapot" connector="elbow"/>
         <appearance entity="cup" shape="rectangle" at="1400, 440" size="320, 200"/>
-        <appearance relation="teapot-to-cup" connector="straight"/>
+        <appearance relation="teapot-to-cup" connector="elbow"/>
       </appearances>
     </canvas>
   </views>
@@ -256,7 +259,7 @@ A box keeps the words of its thing when its **Text** is empty, so the code above
 ## Limits
 
 *   **The cursor of the code selects one thing.** The canvas selects several, with Shift,
-    and moves them ([Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md)).
+    and moves them ([Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md)).
 *   **A change of a file the document reads opens the document again.** When a Mermaid file
     of a view changes on disk, the studio waits until its own text is saved, then opens the
     document again with the new file, and the history of undo starts over.
@@ -282,7 +285,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 *   [Open a document in the studio](open-a-document-in-the-studio.md): `serve`, the top bar,
     and the states of the canvas.
-*   [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
+*   [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
     and the code that follows it.
 *   [The studio](../../reference/studio.md): the code region, the save states, the keys and
     the key of the browser's storage.
@@ -294,6 +297,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The code is hidden when a document opens, and **Code** shows it; a connector the canvas makes is an elbow. |
 | 2026-12-13 | Write what the canvas makes: How tea is made in XML, the spelling the canvas writes from the blank template. |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Write what the canvas makes: How tea is made, the same plan from the canvas and from code ([the note](../../verification/2026-12-12-the-same-story-twice.md)). |

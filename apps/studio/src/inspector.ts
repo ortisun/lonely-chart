@@ -162,6 +162,9 @@ const LABELS: Readonly<Record<string, string>> = {
   rotate: "Rotation",
   "stroke-width": "Stroke width",
   "from-checkpoint": "From checkpoint",
+  connector: "Route",
+  head: "End",
+  tail: "Start",
 };
 
 const PAIR_LABELS: Readonly<Record<string, readonly [string, string]>> = {

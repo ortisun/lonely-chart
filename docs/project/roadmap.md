@@ -217,7 +217,12 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     and equal gaps of the other boxes or to the grid of 20 units, with guides, and Alt with a
     letter, which aligns the boxes selected, and Alt Shift, which spaces them evenly, and
     pan and zoom, which finish the canvas tools of design 10, step 7
-    ([Select, move, resize, turn, delete, copy and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
+    ([Select, move, resize, turn, delete, copy, connect and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
+    After five usability sessions on 2026-12-13, a drag over the empty canvas selects by
+    area, a box the moment does not show yet is drawn faint and selected, Delete changes the
+    groups and actions that named what goes, any two boxes connect by an elbow, and a
+    connector takes its `line`, `head` and `tail` from the inspector
+    ([the note](../verification/2026-12-13-usability-of-the-canvas.md)).
 *   The inspector, the storyboard, the asset drawer and the command palette work. The design
     system they are made of is built on 2026-12-12: twelve controls on React Aria Components,
     read from the tokens of both themes, each shown in every state in the showroom
@@ -523,6 +528,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The canvas after its usability sessions: selection by area, faint boxes not shown yet, Delete that cleans actions and groups, any two boxes connected, the style of a connector ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | The second sample repository, the lending library, has 40 routes over three records. |
 | 2026-12-13 | The analyzers of design 29 are built, and `discover --facts` writes what they read ([the note](../verification/2026-12-13-the-facts-of-a-repository.md)). |
 | 2026-12-13 | The sweep of design 29 is built ([the note](../verification/2026-12-13-the-sweep-of-a-large-repository.md)). |

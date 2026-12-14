@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { type Movable, movable, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { keysOf, spokenSelection } from "./selection.ts";
+import { GHOST_OPACITY } from "./canvas.tsx";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
 import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
@@ -33,10 +34,10 @@ export interface RenderedShellState {
    * The plan whose scene the showroom draws into its `.studio-stage`: 0 for the document of
    * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
-   * document with a choice, 5 for the blank template with one box, null when the canvas is
-   * empty.
+   * document with a choice, 5 for the blank template with one box, 6 for the document of the
+   * states with the connector of `styledDocument` styled, null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -51,6 +52,8 @@ export interface RenderedShellState {
   readonly selection: ShellSelection | null;
   /** The time of the scene the showroom draws, from its start; the end of the scene when null. */
   readonly timeMs: number | null;
+  /** The opacity at which the canvas draws what the moment does not show, as the studio draws it. */
+  readonly ghost: number;
   readonly html: string;
 }
 
@@ -63,6 +66,8 @@ export interface ShellSelection {
   readonly connecting?: Connecting | null;
   /** What the canvas draws while a box moves: the grid and the guides of its snap. */
   readonly guides?: Guides | null;
+  /** The rectangle of a selection by area under way, in scene units. */
+  readonly marquee?: Rect | null;
   /** How the canvas looks at the scene, and the part of it shown, when it is zoomed or moved. */
   readonly view?: View | null;
   readonly camera?: Rect | null;
@@ -169,6 +174,40 @@ export function retargetedDocument(document: ShellDocument): ShellDocument {
   return { plan: movedPlan(document.plan, [node], RETARGETED_BY[0], RETARGETED_BY[1]), source: document.source.replace(before, `<move target="${RETARGETED.key}" to="${attribute(written)}"`) };
 }
 
+/** The boxes the state "A selection by area" takes in its rectangle: Session and Transport, of the seven layers. */
+export const AREA_KEYS = ["session", "transport"] as const;
+/** The rectangle of the state "A selection by area", in scene units: from above the left of Session to below the right of Transport. */
+export const AREA: Rect = { x: 720, y: 330, width: 480, height: 290 };
+
+/** The connector the state "A styled connector" shows, in the scene that draws it, and the style the inspector gave it. */
+export const STYLED = { scene: "what-tcp-ip-implements", key: "covers-transport", path: "views/models/appearances/covers-transport", line: "dashed", head: "open", tail: "arrow" } as const;
+
+/**
+ * The document after the inspector styled the connector of {@link STYLED}: its line dashed, an
+ * open arrow at its end and an arrow at its start, in its plan and in its text.
+ *
+ * @example
+ * styledDocument({ plan, source }).source.includes('<appearance relation="covers-transport" connector="straight" line="dashed" head="open" tail="arrow"/>'); // true
+ */
+export function styledDocument(document: ShellDocument): ShellDocument {
+  const written = `<appearance relation="${STYLED.key}" connector="straight"`;
+  const source = document.source.replace(`${written}/>`, `${written} line="${STYLED.line}" head="${STYLED.head}" tail="${STYLED.tail}"/>`);
+  const plan: Plan = {
+    ...document.plan,
+    views: document.plan.views.map((view) => ({
+      ...view,
+      appearances: view.appearances.map((each) => (each.relation === STYLED.key ? { ...each, properties: { ...each.properties, line: STYLED.line, head: STYLED.head, tail: STYLED.tail } } : each)),
+    })),
+  };
+  return { plan, source };
+}
+
+/** The span of the text of the connector of {@link STYLED}. */
+function styledItem(source: string): { from: number; to: number } {
+  const from = source.indexOf(`<appearance relation="${STYLED.key}"`);
+  return { from, to: source.indexOf("/>", from) + 2 };
+}
+
 /** A point as an operation writes it, `[920, 490]`, as an attribute of XML holds it: `920, 490`. */
 function attribute(written: string): string {
   return written.replace(/^\[|\]$/g, "");
@@ -262,6 +301,16 @@ export type DescribeIn = (source: string, path: string) => Described;
  * answers of the compiler, each value in the document's spelling; "Advanced" open when asked,
  * and the fields of the action `moment` when nothing is selected.
  */
+/** The buttons Delete, Group and Ungroup of the inspector, offered as the studio offers them for this selection. */
+function selectionButtons(plan: Plan | null, selection: readonly string[]): { onDelete?: () => void; onGroup?: () => void; onUngroup?: () => void } {
+  const appearances = selection.length > 0 && selection.every((each) => /^views\/[^/]+\/appearances\/[^/]+$/.test(each));
+  if (!plan || !appearances) return {};
+  const [only] = selection;
+  const parts = only?.split("/") ?? [];
+  const group = selection.length === 1 && plan.views.find((view) => view.id === parts[1])?.appearances.find((each) => each.name === parts[3])?.members !== undefined;
+  return { onDelete: () => {}, ...(selection.length >= 2 ? { onGroup: () => {} } : {}), ...(group ? { onUngroup: () => {} } : {}) };
+}
+
 function inspectorRegion(
   surface: Surface,
   source: string,
@@ -304,6 +353,7 @@ function inspectorRegion(
         labels={new Map(plan ? momentsOf(plan, place).map((each) => [each.source, each.label]) : [])}
         initial={parts ? initialParts(source, describe, parts) : undefined}
         moments={plan && selection.length === 0 ? { moments: momentsOf(plan, place), current: moment, onChoose: () => {} } : null}
+        {...selectionButtons(plan, selection)}
         adding={plan && place ? addingOf(plan, place, selection, moment) : null}
       />
     ),
@@ -420,6 +470,8 @@ export function renderShellStates(options: {
   const moved = movedDocument(options.document);
   const movedPaths = MOVED_KEYS.map((key) => `views/stack/appearances/${key}`);
   const retargeted = retargetedDocument(options.document);
+  const styled = styledDocument(options.document);
+  const areaPaths = AREA_KEYS.map((key) => `views/stack/appearances/${key}`);
   const path = options.path ?? "osi-model/document.lcl.xml";
   const brokenText = broken(source);
   const error = placed(BROKEN_TITLE, brokenText);
@@ -429,7 +481,9 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4 | 5;
+    plan?: 1 | 2 | 3 | 4 | 5 | 6;
+    /** The paths the inspector describes; the selection's when absent. */
+    inspected?: readonly string[];
     spoken?: string;
     code?: { text: string; diagnostics: readonly Reported[] };
     save?: SaveRegion;
@@ -481,6 +535,28 @@ export function renderShellStates(options: {
       save: { status: "saving", onRetry: () => {} },
       selection: { keys: movedPaths.flatMap((each) => keysOf(plan, each)), handles: null, ...itemOf(moved.source, "transport") },
       spoken: "Moved Transport to 920, 490; Session to 920, 360.",
+    },
+    {
+      name: "A selection by area",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: areaPaths.flatMap((each) => keysOf(plan, each)), handles: null, marquee: AREA, ...itemOf(source, "session") },
+      inspected: areaPaths,
+      spoken: "Session and Transport are selected.",
+    },
+    {
+      name: "A styled connector",
+      path,
+      surface: { kind: "document", plan: styled.plan, parses: true },
+      plan: 6,
+      scene: STYLED.scene,
+      code: { text: styled.source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(styled.plan, STYLED.path), handles: null, ...styledItem(styled.source) },
+      inspected: [STYLED.path],
+      spoken: `Changed start of ${STYLED.key} to ${STYLED.tail}.`,
     },
     {
       name: "Inspector, advanced",
@@ -664,6 +740,7 @@ export function renderShellStates(options: {
     selection: state.selection ?? null,
     scene: state.scene ?? null,
     timeMs: state.moment ? (momentOf(plan, state.moment, state.scene ?? null)?.endMs ?? null) : null,
+    ghost: GHOST_OPACITY,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -680,7 +757,7 @@ export function renderShellStates(options: {
             ? inspectorRegion(
                 state.surface,
                 state.code.text,
-                state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : [],
+                state.inspected ?? (state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : []),
                 options.describe,
                 state.advanced ?? false,
                 state.moment ?? null,

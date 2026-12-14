@@ -62,6 +62,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     boxedBlank: (blank: string) => string;
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
+    styledDocument: (document: Document) => Document;
   }>(source, {
     configFile: false,
     root: repository,
@@ -80,7 +81,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const blankPlan = compiler.compile(boxed).plan;
   if (!blankPlan) throw new Error("The blank template with a box did not compile.");
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan)],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan), JSON.stringify(module.styledDocument(document).plan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },

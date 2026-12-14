@@ -2,7 +2,8 @@
 // the value that produced the words on screen, as a drag changes the place (decision 14): the
 // `text` the view writes, or, when the view writes none, the title of the entity, which every
 // view that shows the entity by its name then says; for a connector, the label of its
-// relation. A box whose words come from the states of a component is changed in the code.
+// relation; for a box with neither, such as a drawing of the asset drawer, a text of its own.
+// A box whose words come from the states of a component is changed in the code.
 import type { Operation, Plan } from "@lonely-chart/contracts";
 
 import type { Unmovable } from "./move.ts";
@@ -49,7 +50,11 @@ export function editableText(plan: Plan, view: string | null, key: string): Edit
     return { key, path: `${path}/text`, value: written, scope: "view", title, removable: appearance.entity !== undefined && appearance.entity !== null };
   }
   const entity = appearance.entity ? plan.model.entities.find((each) => each.id === appearance.entity) : undefined;
-  if (!entity) return { key, refused: "This box has no text to change. Give it a `text` in the code." };
+  // A box that shows no thing of the model and writes no text, such as a drawing placed from
+  // the asset drawer, takes a text of its own, as a shape of draw.io or Excalidraw takes words
+  // at a double click.
+  if (!entity && !appearance.entity) return { key, path: `${path}/text`, value: "", scope: "view", title, removable: true };
+  if (!entity) return { key, refused: "This box shows a thing the model does not hold, so it has no title to change. Give it a `text` in the code." };
   if (entity.component) return { key, refused: "Its words come from the states of its component. Change the states in the code." };
   return { key, path: `model/entities/${entity.id}/title`, value: entity.title ?? "", scope: "everywhere", title, removable: false };
 }
@@ -82,5 +87,6 @@ export function spokenText(text: EditableText, value: string): string {
   const words = value.trim();
   if (text.scope === "everywhere") return `Renamed ${text.title} to ${words} in every view.`;
   if (text.scope === "relation") return words === "" ? `Took the label off ${text.title}.` : `Labeled ${text.title} ${words}.`;
+  if (text.value === "" && words !== "") return `Wrote ${words} on ${text.title}.`;
   return words === "" ? `Took the text off ${text.title}; it shows its title.` : `Changed the text of ${text.title} to ${words}.`;
 }
