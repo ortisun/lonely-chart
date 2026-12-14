@@ -19,7 +19,7 @@
         <appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="Planned" text-align="left" vertical-align="top" font-size="24" stroke="gray" line="dashed"/>
         <appearance entity="queue" shape="rectangle" at="320, 420" size="480, 240" fill="pale-blue" stroke="blue" stroke-width="4"/>
         <appearance entity="worker" shape="ellipse" at="1120, 420" size="480, 240" font-size="48" fill="pale-orange" stroke="orange" line="dotted"/>
-        <appearance relation="queue-to-worker" connector="straight" line="dashed" head="open"/>
+        <appearance relation="queue-to-worker" stroke="blue" connector="curved" line="dashed" head="triangle-outline" tail="circle"/>
         <appearance id="title" shape="text" at="320, 780" size="1280, 120" text="Colors, lines and sizes from the style panel" font-size="56"/>
       </appearances>
     </canvas>

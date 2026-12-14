@@ -567,7 +567,8 @@ mod tests {
             .iter()
             .find(|key| key.name == "head")
             .expect("a head");
-        assert_eq!(head.choices, ["arrow", "open", "cross", "none"]);
+        assert_eq!(head.choices, crate::schema::definition::HEADS);
+        assert!(head.choices.contains(&"crowfoot-many"));
         assert_eq!(head.value.as_deref(), Some("open"));
     }
 
