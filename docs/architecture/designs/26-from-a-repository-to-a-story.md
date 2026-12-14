@@ -13,11 +13,11 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
     to 5 are built on 2026-12-12, and Build step 6 on 2026-12-12 and 2026-12-13, the tests
     run in the sandbox and then the capture of screens. Build step 7 is built in part on
-    2026-12-13: the same tools through MCP, and the proposals an author accepts, as Build
-    step 8 of [design 29](29-presentations-of-the-flows.md) specifies them; the storyboard
-    the assistant proposes, **Accept** in the studio and the permission asked before a
-    command starts an application are not. The later steps are named in order and are
-    specified when they are built.
+    2026-12-13 and 2026-12-14: the same tools through MCP, and the proposals an author
+    accepts in a terminal or in the studio, as Build step 8 of
+    [design 29](29-presentations-of-the-flows.md) specifies them; the storyboard the
+    assistant proposes and the permission asked before a command starts an application are
+    not. The later steps are named in order and are specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with

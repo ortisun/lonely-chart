@@ -335,9 +335,13 @@
   color: var(--lc-color-text-muted);
 }
 
+/* A dialog covers every layer of the page it opens over, the floating tools of the canvas
+   included, whose layers go up to 2; the popovers and tooltips of React Aria stand higher still,
+   so a menu opened in a dialog shows over it. */
 .ds-overlay {
   position: fixed;
   inset: 0;
+  z-index: 10;
   display: grid;
   place-items: center;
   background: var(--lc-color-overlay);

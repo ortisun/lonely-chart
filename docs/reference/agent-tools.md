@@ -11,7 +11,7 @@ summary: "Every tool that lonely-chart mcp serves, its arguments and its answer,
 `lonely-chart mcp --root <folder>` serves seven tools to an agent over the Model Context
 Protocol, on its standard input and output. This page lists the methods it answers, every
 tool with its arguments and its answer, the rules every tool keeps, and the form of the
-proposal that the tool `propose` writes and `lonely-chart apply` accepts. The guide
+proposal that the tool `propose` writes and **Accept** in the studio or `lonely-chart apply` accepts. The guide
 [Work with an agent](../guide/repository/work-with-an-agent.md) runs a session; the server
 follows [design 29](../architecture/designs/29-presentations-of-the-flows.md), Decision 7 and
 Contract 5, and
@@ -265,10 +265,14 @@ of form, and a summary too long or with a control character.
 
 [`lonely-chart apply`](commands.md#apply) reads the document from the folder that holds
 `proposals/`, and writes it only when the document's digest is `digest`, the operations
-apply, and the result's digest is `result`.
+apply, and the result's digest is `result`. **Accept** in the studio does the same through
+[`serve`](commands.md#serve), for a proposal of the folder `serve` serves, and also refuses
+a proposal whose name is not the one its content gives, so what it writes is what it
+showed.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | **Accept** in the studio accepts a proposal by the same checks as `apply`. |
 | 2026-12-13 | First written, with `lonely-chart mcp` and the form of a proposal. |

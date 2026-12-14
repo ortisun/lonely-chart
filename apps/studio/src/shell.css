@@ -1015,3 +1015,67 @@
   margin-top: var(--lc-space-1);
   color: var(--lc-color-text-muted);
 }
+
+/* The proposals of an agent: each with its summary, its difference and Accept. A line of the
+   difference says in words whether it was removed or added, beside its color and its sign. */
+.studio-proposals {
+  display: grid;
+  gap: var(--lc-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-proposal {
+  display: grid;
+  gap: var(--lc-space-2);
+  justify-items: start;
+}
+
+.studio-proposal h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.studio-diff {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 20rem;
+  margin: 0;
+  padding: var(--lc-space-2) 0;
+  overflow-y: auto;
+  border: 1px solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  font-family: var(--lc-font-family-mono);
+  font-size: var(--lc-font-size-sm);
+  line-height: var(--lc-font-line-height-normal);
+}
+
+.studio-diff-line {
+  display: block;
+  padding: 0 var(--lc-space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.studio-diff-line[data-kind="hunk"] {
+  color: var(--lc-color-text-muted);
+}
+
+.studio-diff-line[data-kind="removed"] {
+  background: color-mix(in srgb, var(--lc-color-status-danger) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--lc-color-status-danger);
+}
+
+.studio-diff-line[data-kind="added"] {
+  background: color-mix(in srgb, var(--lc-color-status-success) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--lc-color-status-success);
+}
+
+.studio-proposals-said:empty {
+  display: none;
+}
+
+.studio-proposals-said[data-refused] {
+  font-weight: var(--lc-font-weight-strong);
+}

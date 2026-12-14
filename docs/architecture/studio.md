@@ -32,6 +32,7 @@ flowchart LR
         files["apps/cli/assets/studio/<br/>page, script, style, worker, module"]
         api["/api/documents/"]
         bundles["/api/bundles/"]
+        proposals["/api/proposals/"]
     end
     home["the home page<br/>apps/studio, without ?path="]
     templates["libraries/templates/<br/>carried in the script"]
@@ -42,6 +43,7 @@ flowchart LR
         canvas["the canvas<br/>runtime + renderer"]
         inspector["the inspector"]
         storyboard["the storyboard"]
+        review["the proposals"]
     end
     worker["the worker<br/>crates/lcl-wasm"]
     disk[("the folder")]
@@ -68,12 +70,18 @@ flowchart LR
     shell -- "the plan, the diagnostics" --> storyboard
     storyboard -- "the scene chosen" --> shell
     storyboard -- "a move of a scene,<br/>origin storyboard" --> core
+    disk -- "proposals/ an agent wrote" --> proposals
+    proposals -- "each with its state<br/>and difference" --> review
+    review -- "POST Accept, by name" --> proposals
+    proposals -- "the document written,<br/>read again by the core" --> disk
 ```
 
 Key: a box is a part, the box around parts is where they run, the cylinder is the folder on
 disk, and an arrow says what goes from one part to another. The diagram shows that the page
 talks only to the `serve` it came from, and that the compiler talks only to the editor's core
-and, before a document is open, to the home page, which retitles a template with it.
+and, before a document is open, to the home page, which retitles a template with it. A
+proposal of an agent never passes through the core: `serve` writes the file when the person
+accepts it, and the core takes the new text in as any change on disk.
 
 | Part | What it is responsible for |
 |---|---|
@@ -85,7 +93,8 @@ and, before a document is open, to the home page, which retitles a template with
 | The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene and the action chosen in it, as the compiler's `describe` gives them in the document's spelling, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
 | The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
-| `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file ([Commands, `serve`](../reference/commands.md#serve)) |
+| The proposals, `apps/studio/src/proposals.ts` and `proposals-panel.tsx` | What an agent proposed for the open document, read every 1.5 seconds: a banner, a dialog with each difference, and **Accept** while nothing is unsaved ([Work with an agent](../guide/repository/work-with-an-agent.md#in-the-studio)) |
+| `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file, and the proposals of a document, accepted by the checks of `lonely-chart apply` ([Commands, `serve`](../reference/commands.md#serve)) |
 
 ## The rules
 
@@ -259,6 +268,7 @@ and, before a document is open, to the home page, which retitles a template with
 | Date | What changed |
 |---|---|
 | 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |
+| 2026-12-14 | The proposals of an agent: read from `serve`, reviewed and accepted in a dialog, written by `serve`. |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, in place of **Add a box**; the words of a box placed by `text-align` and `vertical-align`. |
 | 2026-12-13 | A key that holds parts is a list of its items, each moved, copied, removed or opened, or the whole edited as text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The inspector shows and sends each value in the document's spelling, and the fields of the action chosen ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |

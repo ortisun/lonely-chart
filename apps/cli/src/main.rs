@@ -8,6 +8,7 @@ mod offline;
 mod package;
 mod proposal;
 mod report;
+mod review;
 mod serve;
 mod studio;
 

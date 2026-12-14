@@ -17,7 +17,7 @@ use lcl::transaction::{Operation, Transaction};
 
 use crate::{UNUSABLE_INPUT, report};
 
-/// The most bytes of a proposal that `apply` reads.
+/// The most bytes of a proposal that `apply` and the studio read.
 const MOST_PROPOSAL: u64 = 16 * 1024 * 1024;
 
 /// A change an agent proposes, before it is written.
@@ -147,53 +147,102 @@ pub fn apply(path: &Path, dry_run: bool) -> ExitCode {
     }
 }
 
+/// Read the proposal at `path`, at most [`MOST_PROPOSAL`] bytes.
+///
+/// # Errors
+///
+/// The sentence that says why the file cannot be read or is not a proposal.
+pub(crate) fn read(path: &Path) -> Result<Proposal, String> {
+    let metadata = std::fs::metadata(path)
+        .map_err(|error| format!("`{}` cannot be read: {error}.", path.display()))?;
+    if metadata.len() > MOST_PROPOSAL {
+        return Err(format!(
+            "`{}` has more than {MOST_PROPOSAL} bytes, more than a proposal holds.",
+            path.display()
+        ));
+    }
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("`{}` cannot be read: {error}.", path.display()))?;
+    Proposal::read(&text).map_err(|why| format!("`{}` cannot be applied. {why}", path.display()))
+}
+
+/// Why a proposal is not applied to the text of its document.
+#[derive(Debug)]
+pub(crate) enum Unapplied {
+    /// The document is no longer the one the proposal was written against.
+    Changed(String),
+    /// The operations do not apply, or give another document than the proposal says.
+    Refused(String),
+}
+
+impl Unapplied {
+    /// The sentence that says why.
+    pub(crate) fn message(&self) -> &str {
+        match self {
+            Self::Changed(message) | Self::Refused(message) => message,
+        }
+    }
+}
+
+/// The document `proposal` gives from `before`, the text of its document shown as `shown`,
+/// checked against both of its digests: the one `apply` and **Accept** in the studio write.
+///
+/// # Errors
+///
+/// [`Unapplied::Changed`] when `before` is not the text the proposal was written against, and
+/// [`Unapplied::Refused`] when its operations do not apply or give another text than its
+/// `result`.
+pub(crate) fn applied(proposal: &Proposal, before: &str, shown: &str) -> Result<String, Unapplied> {
+    if lcl_package::sha256(before.as_bytes()) != proposal.digest {
+        return Err(Unapplied::Changed(format!(
+            "`{shown}` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now."
+        )));
+    }
+    let applied = lcl::transaction::apply(before, &proposal.transaction()).map_err(|refusal| {
+        Unapplied::Refused(format!(
+            "The proposal does not apply to `{shown}`: {} Nothing was written.",
+            refusal.message
+        ))
+    })?;
+    if lcl_package::sha256(applied.source.as_bytes()) != proposal.result {
+        return Err(Unapplied::Refused(format!(
+            "The proposal gives another document with this version of lonely-chart than the one it was written with. Nothing was written. Ask the agent for a new proposal over `{shown}`."
+        )));
+    }
+    Ok(applied.source)
+}
+
+/// The diagnostics of `document` once it holds `text`, said as `apply` ends: "Checked 1
+/// file: no problems.", and how to read them when there are some.
+pub(crate) fn checked(document: &Path, text: &str, shown: &str) -> String {
+    let (_, diagnostics, _) = crate::compile_plan(document, text.as_bytes());
+    let mut counts = report::Counts::default();
+    for diagnostic in &diagnostics {
+        counts.add(diagnostic.severity);
+    }
+    if diagnostics.is_empty() {
+        counts.summary(1)
+    } else {
+        format!(
+            "{} Run `lonely-chart validate {shown}` to read them.",
+            counts.summary(1)
+        )
+    }
+}
+
 /// What `apply` does, or the status and the sentence it ends with.
 fn accept(path: &Path, dry_run: bool) -> Result<(), (u8, String)> {
     let unusable = |message: String| (UNUSABLE_INPUT, message);
-    let metadata = std::fs::metadata(path)
-        .map_err(|error| unusable(format!("`{}` cannot be read: {error}.", path.display())))?;
-    if metadata.len() > MOST_PROPOSAL {
-        return Err(unusable(format!(
-            "`{}` has more than {MOST_PROPOSAL} bytes, more than a proposal holds.",
-            path.display()
-        )));
-    }
-    let text = std::fs::read_to_string(path)
-        .map_err(|error| unusable(format!("`{}` cannot be read: {error}.", path.display())))?;
-    let proposal = Proposal::read(&text)
-        .map_err(|why| unusable(format!("`{}` cannot be applied. {why}", path.display())))?;
+    let proposal = read(path).map_err(unusable)?;
     let document = document_of(path, &proposal).map_err(unusable)?;
     let shown = document.display().to_string();
     let before = crate::discover::read_text(&document)
         .map_err(|why| unusable(format!("`{shown}` cannot be read: {why}.")))?;
-    if lcl_package::sha256(before.as_bytes()) != proposal.digest {
-        return Err((
-            1,
-            format!(
-                "`{shown}` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now."
-            ),
-        ));
-    }
-    let applied = lcl::transaction::apply(&before, &proposal.transaction()).map_err(|refusal| {
-        (
-            1,
-            format!(
-                "The proposal does not apply to `{shown}`: {} Nothing was written.",
-                refusal.message
-            ),
-        )
-    })?;
-    if lcl_package::sha256(applied.source.as_bytes()) != proposal.result {
-        return Err((
-            1,
-            format!(
-                "The proposal gives another document with this version of lonely-chart than the one it was written with. Nothing was written. Ask the agent for a new proposal over `{shown}`."
-            ),
-        ));
-    }
+    let after = applied(&proposal, &before, &shown)
+        .map_err(|unapplied| (1, unapplied.message().to_owned()))?;
     println!("The proposal says: {}", visible(&proposal.summary));
     println!();
-    print!("{}", visible(&unified(&before, &applied.source, &shown)));
+    print!("{}", visible(&unified(&before, &after, &shown)));
     println!();
     if dry_run {
         println!(
@@ -202,21 +251,11 @@ fn accept(path: &Path, dry_run: bool) -> Result<(), (u8, String)> {
         );
         return Ok(());
     }
-    crate::replace_file(&document, applied.source.as_bytes())
+    crate::replace_file(&document, after.as_bytes())
         .map_err(|error| unusable(format!("`{shown}` cannot be written: {error}.")))?;
-    let (_, diagnostics, _) = crate::compile_plan(&document, applied.source.as_bytes());
-    let mut counts = report::Counts::default();
-    for diagnostic in &diagnostics {
-        counts.add(diagnostic.severity);
-    }
-    let read = if diagnostics.is_empty() {
-        String::new()
-    } else {
-        format!(" Run `lonely-chart validate {shown}` to read them.")
-    };
     println!(
-        "Applied the proposal to `{shown}`. {}{read}",
-        counts.summary(1)
+        "Applied the proposal to `{shown}`. {}",
+        checked(&document, &after, &shown)
     );
     Ok(())
 }
