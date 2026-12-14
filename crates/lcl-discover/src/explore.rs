@@ -28,6 +28,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+pub mod capture;
+
 use crate::git;
 use crate::regenerate::Previous;
 use crate::sandbox::{Jail, Kind, Sandbox, on_path};
@@ -293,6 +295,9 @@ impl Prepared {
             scratch: &scratch,
             folder: &folder,
             readable: self.readable.clone(),
+            services: Vec::new(),
+            moved: Vec::new(),
+            port: None,
         };
         let bin = self.node.parent().unwrap_or(Path::new("/"));
         let mut command = vec![self.node.display().to_string()];
@@ -309,6 +314,36 @@ impl Prepared {
             environment: crate::sandbox::environment(&jail, bin),
             confinement: self.sandbox.describe(&jail),
         }
+    }
+
+    /// Capture the pages of the running application and rewrite the records of kind
+    /// `capture` of `layer`, the layer as the tests left it ([`capture`]).
+    ///
+    /// # Errors
+    ///
+    /// A [`Refusal`] when the application or the browser does not start, the sandbox fails
+    /// its check, or a text to write looks like a secret.
+    pub fn capture(
+        &self,
+        layer: &str,
+        request: &capture::Request,
+        limits: &Limits,
+    ) -> Result<capture::Captured, Refusal> {
+        capture::capture(
+            &self.folder,
+            layer,
+            &self.node,
+            &self.readable,
+            &self.sandbox,
+            limits,
+            request,
+        )
+    }
+
+    /// The folder of the repository.
+    #[must_use]
+    pub fn folder(&self) -> &Path {
+        &self.folder
     }
 
     /// Run the tests in the sandbox and rewrite the claims of the layer.
@@ -493,7 +528,7 @@ fn scratch_path(run: u64) -> PathBuf {
 }
 
 /// The folder of one run, removed when the run ends, however it ends.
-struct Scratch(PathBuf);
+pub(crate) struct Scratch(PathBuf);
 
 impl Scratch {
     /// The most names tried before giving up: a name is taken only by a folder left by an
@@ -503,7 +538,7 @@ impl Scratch {
 
     /// Make a new folder that no other run, of this process or another, has. A name already
     /// taken is never used, as `mkdtemp` does: the folder is made new or not at all.
-    fn new() -> std::io::Result<Self> {
+    pub(crate) fn new() -> std::io::Result<Self> {
         let mut taken = None;
         for _ in 0..Self::TRIES {
             let path = scratch_path(RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
@@ -522,7 +557,12 @@ impl Scratch {
     /// Where the probe tries to write: beside the folder, as unique as its name, so two runs
     /// at once never look at each other's file, and not its name with more after it, so no
     /// rule of the sandbox that matched a name's start could let the write through.
-    fn probe_target(&self) -> PathBuf {
+    /// The folder.
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub(crate) fn probe_target(&self) -> PathBuf {
         let name = self.0.file_name().unwrap_or_default().to_string_lossy();
         let run = name.strip_prefix("lonely-chart-explore-").unwrap_or(&name);
         self.0
@@ -569,6 +609,9 @@ pub fn run_tests(
         scratch: root,
         folder: &copy,
         readable: readable.to_vec(),
+        services: Vec::new(),
+        moved: Vec::new(),
+        port: None,
     };
     check(sandbox, &jail, node, &scratch.probe_target())?;
     let output = root.join("output.txt");
@@ -599,7 +642,12 @@ pub fn run_tests(
 
 /// Run the probe in the sandbox: it must read no home folder, write nothing beside its own
 /// folder and reach no address of the internet.
-fn check(sandbox: &Sandbox, jail: &Jail, node: &Path, outside: &Path) -> Result<(), Refusal> {
+pub(crate) fn check(
+    sandbox: &Sandbox,
+    jail: &Jail,
+    node: &Path,
+    outside: &Path,
+) -> Result<(), Refusal> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let mut command = sandbox.command(
         jail,
@@ -688,7 +736,7 @@ fn wait(mut command: Command, time: Duration) -> Result<bool, Refusal> {
 }
 
 /// Stop a process and every process of its group.
-fn stop(child: &mut Child) {
+pub(crate) fn stop(child: &mut Child) {
     let group = format!("-{}", child.id());
     let _ = Command::new("/bin/kill")
         .args(["-KILL", "--", &group])
@@ -698,7 +746,7 @@ fn stop(child: &mut Child) {
 }
 
 /// Copy `from` into `to`, leaving out every `.git` and every link, within the limits.
-fn copy_tree(
+pub(crate) fn copy_tree(
     from: &Path,
     to: &Path,
     depth: usize,
@@ -792,7 +840,7 @@ fn rewrite(layer: &str, changes: &BTreeMap<&str, &str>) -> Result<String, Refusa
 }
 
 /// At most `most` bytes of a regular file, when it is one and is text.
-fn read_small(path: &Path, most: u64) -> Option<String> {
+pub(crate) fn read_small(path: &Path, most: u64) -> Option<String> {
     let metadata = fs::symlink_metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > most {
         return None;
@@ -807,7 +855,7 @@ fn read_small(path: &Path, most: u64) -> Option<String> {
 }
 
 /// The last lines of a file of output, at most 2 KiB.
-fn tail(path: &Path) -> String {
+pub(crate) fn tail(path: &Path) -> String {
     let text = fs::read(path).unwrap_or_default();
     let start = text.len().saturating_sub(2048);
     String::from_utf8_lossy(&text[start..]).trim().to_owned()

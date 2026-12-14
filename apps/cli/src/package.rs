@@ -88,9 +88,9 @@ pub fn open(file: &Path) -> Result<Reading, ExitCode> {
     Ok(lcl_package::read(&bytes))
 }
 
-/// Write the bundle of a document that compiled without an error: the files its views name,
-/// the libraries of the author's own it imports and the generated layers it reads are read
-/// from its folder, each without
+/// Write the bundle of a document that compiled without an error: the files its views and
+/// captures name, the libraries of the author's own it imports, the generated layers it reads
+/// and the files those layers name are read from its folder, each without
 /// passing through a link, then packed. A file at `libraries/<owner>/<name>/library.lcl.xml`
 /// or `library.lcl` is a library, and gives the bundle of that library. A library or a layer
 /// is packed in the spelling the folder holds it in, the XML one when it holds both.
@@ -126,17 +126,53 @@ pub fn pack(file: &Path, source: &str) -> Result<Vec<u8>, Vec<Refusal>> {
             Err(refusal) => refusals.push(refusal),
         }
     }
+    // A layer names its pictures from the story's folder, as the document does (decision
+    // record 48).
+    let of_layers: Vec<String> = lcl_package::layers(source)
+        .iter()
+        .flatten()
+        .filter_map(|path| files.get(path))
+        .flat_map(|bytes| lcl_package::sources(&String::from_utf8_lossy(bytes)))
+        .collect();
+    for path in of_layers {
+        if files.contains_key(&path) {
+            continue;
+        }
+        match gather(folder, &path) {
+            Ok(bytes) => {
+                files.insert(path, bytes);
+            }
+            Err(refusal) => refusals.push(refusal),
+        }
+    }
     if !refusals.is_empty() {
         return Err(refusals);
     }
     lcl_package::write(source, &files, &written_by())
 }
 
+/// The bytes of the file at `path` of the story `file` names, for the pictures of a page: from
+/// the bundle when `file` is one, else from its folder as [`gather`] reads it.
+pub(crate) fn named_file(file: &Path, path: &str) -> Option<Vec<u8>> {
+    if is_bundle(file) {
+        let bundle = open(file).ok()?.bundle?;
+        return bundle
+            .files()
+            .find(|(name, _)| *name == path)
+            .map(|(_, bytes)| bytes.to_vec());
+    }
+    let folder = file
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    gather(folder, path).ok()
+}
+
 /// The bytes of one file a document names. Every part of its path, from the document's
 /// folder down, is looked at without following it: a folder for each part but the last, a
 /// regular file for the last, and no symbolic link anywhere, so that a link planted in a
 /// folder from someone else cannot put a file from outside it into a bundle.
-fn gather(folder: &Path, path: &str) -> Result<Vec<u8>, Refusal> {
+pub(crate) fn gather(folder: &Path, path: &str) -> Result<Vec<u8>, Refusal> {
     if let Some(problem) = refused_path(path) {
         return Err(Refusal::error(
             "LCL-R021",

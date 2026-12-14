@@ -16,6 +16,9 @@
 //!     scratch: Path::new("/tmp/lonely-chart-explore-1"),
 //!     folder: Path::new("/tmp/lonely-chart-explore-1/repository"),
 //!     readable: vec![Path::new("/opt/node").to_path_buf()],
+//!     services: Vec::new(),
+//!     moved: Vec::new(),
+//!     port: None,
 //! };
 //! let variables = environment(&jail, Path::new("/opt/node/bin"));
 //! assert!(variables.iter().any(|(name, value)| name == "HOME" && value.ends_with("/home")));
@@ -39,6 +42,15 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Where the code finds a folder of [`Jail::moved`] bound at `inside` from `outside`.
+    #[must_use]
+    pub fn place<'a>(self, outside: &'a Path, inside: &'a Path) -> &'a Path {
+        match self {
+            Self::Seatbelt => outside,
+            Self::Bubblewrap => inside,
+        }
+    }
+
     /// The name a person reads.
     #[must_use]
     pub fn name(self) -> &'static str {
@@ -64,8 +76,25 @@ pub struct Jail<'a> {
     pub scratch: &'a Path,
     /// The folder the code runs in, inside `scratch`.
     pub folder: &'a Path,
-    /// The folders it may read besides the system's and `scratch`: the runtime's.
+    /// The folders it may read besides the system's and `scratch`: the runtime's, and the
+    /// browser's when a capture runs.
     pub readable: Vec<PathBuf>,
+    /// The prefixes of the names of the services of macOS (Mach) the code may register and
+    /// look up: empty for tests; for a capture, the one Chromium's processes meet through
+    /// ([decision record 48]). Bubblewrap has no such services and ignores it.
+    ///
+    /// [decision record 48]: https://github.com/ortisun/lonely-chart/blob/develop/docs/architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md
+    pub services: Vec<String>,
+    /// Folders the code may read at another place than their own: each folder outside, and
+    /// where the code finds it. Bubblewrap binds it there, so that a folder in the person's
+    /// home, such as a browser installed in a cache, does not make the home folder appear
+    /// inside; Seatbelt cannot move a folder and lets the code read it where it is.
+    pub moved: Vec<(PathBuf, PathBuf)>,
+    /// The one port of `localhost` the code may listen on and reach, or `None` for any. A
+    /// capture names the application's port, so that on macOS, where the loopback is the
+    /// machine's, the page reaches no other service of the machine. Bubblewrap gives the
+    /// code a loopback of its own and ignores it.
+    pub port: Option<u16>,
 }
 
 /// Why no sandbox can be used here.
@@ -239,6 +268,11 @@ fn profile(jail: &Jail) -> String {
         .map(|path| (*path).to_owned())
         .collect();
     readable.extend(jail.readable.iter().map(|path| path.display().to_string()));
+    readable.extend(
+        jail.moved
+            .iter()
+            .map(|(outside, _)| outside.display().to_string()),
+    );
     readable.push(jail.scratch.display().to_string());
     for path in readable {
         let _ = writeln!(text, "(allow file-read* (subpath {}))", quoted(&path));
@@ -248,10 +282,23 @@ fn profile(jail: &Jail) -> String {
         "(allow file-write* (subpath {}) (literal \"/dev/null\"))",
         quoted(&jail.scratch.display().to_string())
     );
-    text.push_str(
-        "(allow network-bind network-inbound (local ip \"localhost:*\"))\n\
-         (allow network-outbound (remote ip \"localhost:*\"))\n",
+    let port = jail
+        .port
+        .map_or_else(|| "*".to_owned(), |port| port.to_string());
+    let _ = write!(
+        text,
+        "(allow network-bind network-inbound (local ip \"localhost:{port}\"))\n\
+         (allow network-outbound (remote ip \"localhost:{port}\"))\n"
     );
+    for service in &jail.services {
+        for operation in ["mach-register", "mach-lookup"] {
+            let _ = writeln!(
+                text,
+                "(allow {operation} (global-name-prefix {}))",
+                quoted(service)
+            );
+        }
+    }
     text
 }
 
@@ -282,6 +329,11 @@ fn bubblewrap(jail: &Jail, variables: &[(String, String)]) -> Vec<OsString> {
     }
     for path in &jail.readable {
         bind("--ro-bind", path);
+    }
+    for (outside, inside) in &jail.moved {
+        arguments.push("--ro-bind".into());
+        arguments.push(outside.into());
+        arguments.push(inside.into());
     }
     arguments.extend(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"].map(OsString::from));
     arguments.push("--bind".into());
@@ -314,6 +366,9 @@ mod tests {
             scratch: Path::new("/tmp/x \"y\""),
             folder: Path::new("/tmp/x \"y\"/repository"),
             readable: vec![PathBuf::from("/opt/node")],
+            services: Vec::new(),
+            moved: Vec::new(),
+            port: None,
         }
     }
 
@@ -327,6 +382,53 @@ mod tests {
         assert!(text.contains("(allow file-read* (subpath \"/opt/node\"))"));
         assert!(!text.contains("/Users"), "no person's folder is readable");
         assert!(text.contains("(remote ip \"localhost:*\")"));
+        assert!(
+            !text.contains("mach-"),
+            "the tests reach no service of macOS"
+        );
+    }
+
+    #[test]
+    fn a_capture_reaches_one_port_and_the_service_of_chromium() {
+        let mut jail = jail();
+        jail.port = Some(41_234);
+        jail.services = vec!["org.chromium.Chromium.MachPortRendezvousServer".to_owned()];
+        let text = profile(&jail);
+        assert!(text.contains("(local ip \"localhost:41234\")"));
+        assert!(text.contains("(remote ip \"localhost:41234\")"));
+        assert!(!text.contains("localhost:*"));
+        assert!(text.contains(
+            "(allow mach-register (global-name-prefix \"org.chromium.Chromium.MachPortRendezvousServer\"))\n(allow mach-lookup (global-name-prefix \"org.chromium.Chromium.MachPortRendezvousServer\"))"
+        ));
+    }
+
+    /// A browser installed in the person's home is bound at a place of its own, so the home
+    /// folder does not appear inside the sandbox; Seatbelt reads it where it is.
+    #[test]
+    fn a_moved_folder_is_bound_elsewhere_and_read_in_place() {
+        let mut jail = jail();
+        jail.moved = vec![(
+            PathBuf::from("/home/ana/.cache/ms-playwright/shell"),
+            PathBuf::from("/opt/lonely-chart/browser"),
+        )];
+        let arguments: Vec<String> = bubblewrap(&jail, &[])
+            .iter()
+            .map(|argument| argument.to_string_lossy().into_owned())
+            .collect();
+        let at = arguments
+            .iter()
+            .position(|a| a == "/home/ana/.cache/ms-playwright/shell")
+            .unwrap();
+        assert_eq!(arguments[at - 1], "--ro-bind");
+        assert_eq!(arguments[at + 1], "/opt/lonely-chart/browser");
+        assert!(!arguments[at + 1..].iter().any(|a| a.starts_with("/home")));
+        assert!(
+            profile(&jail)
+                .contains("(allow file-read* (subpath \"/home/ana/.cache/ms-playwright/shell\"))")
+        );
+        let (outside, inside) = (Path::new("/a"), Path::new("/b"));
+        assert_eq!(Kind::Seatbelt.place(outside, inside), outside);
+        assert_eq!(Kind::Bubblewrap.place(outside, inside), inside);
     }
 
     #[test]
