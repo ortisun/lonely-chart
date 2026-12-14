@@ -1128,20 +1128,16 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.group.append(label);
       entry.labels.push(label);
     }
-    // The label of an asset stands under its drawing, which fills the box.
-    const [cx, cy] = connector
-      ? node.link
-        ? linkLabelAt(node)
-        : middle(node)
-      : node.shape === "asset"
-        ? [node.width / 2, node.height + size * 0.8]
-        : [node.width / 2, node.height / 2];
+    // The words of a box stand where its `text-align` and `vertical-align` say, the middle by
+    // default; those of an asset under its drawing, which fills the box.
+    const placed = connector ? null : wordsAt(node, size);
+    const [cx, cy] = connector ? (node.link ? linkLabelAt(node) : middle(node)) : [placed?.x ?? 0, placed?.y ?? 0];
     // The label of a connector of a canvas stands above a line that runs across, and beside
     // one that runs up or down, so that the line never crosses its words.
     const beside = connector && !node.link && steep(node);
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
-      setAttribute(element, "text-anchor", beside ? "start" : "middle");
+      setAttribute(element, "text-anchor", beside ? "start" : (placed?.anchor ?? "middle"));
       setAttribute(element, "x", String(round(beside ? cx + LABEL_BESIDE : cx)));
       setAttribute(element, "y", String(round(connector && !beside ? cy - 18 : cy)));
       setAttribute(element, "font-size", String(round(size)));
@@ -1216,6 +1212,19 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
  * @example
  * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [{ text: "4 Transport", opacity: 1 }] }); // 38
  */
+/**
+ * The width a box of shape `text` and of `height` needs to draw `words` at its full size, six
+ * tenths of its height, by the same measure {@link labelSize} fits words with: a character is
+ * 0.56 of the size wide, and the words fill nine tenths of the box. The studio widens a text to
+ * it, as a text of Excalidraw grows while it is typed.
+ *
+ * @example
+ * textWidth("A browser asks a server", 80); // 688
+ */
+export function textWidth(words: string, height: number): number {
+  return Math.ceil((words.length * 0.56 * height * 0.6) / 0.9);
+}
+
 export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): number {
   if (node.shape === "connector" || node.shape === "line") return 22;
   const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
@@ -1226,6 +1235,43 @@ export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "
     // The middle of a diamond or an ellipse is narrower than its box.
     (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
   );
+}
+
+/**
+ * How far the words of a box stand from its sides when they are aligned to one, in scene units:
+ * half their size, at least {@link TEXT_INSET}, as draw.io keeps text off the border.
+ */
+export const TEXT_INSET = 8;
+
+/**
+ * Where the words of a box stand, in the box's own units, and the anchor of their text: the
+ * middle by default; a side, with `text-align` or `vertical-align`, at an inset of half their
+ * size. The words of an asset stand under its drawing by default, above it with `top`, and on
+ * it with `middle`.
+ *
+ * @example
+ * wordsAt({ shape: "rectangle", width: 400, height: 100, textAlign: "left", verticalAlign: "top" }, 20);
+ * // { x: 10, y: 20, anchor: "start" }
+ */
+export function wordsAt(node: Pick<NodeFrame, "shape" | "width" | "height" | "textAlign" | "verticalAlign">, size: number): { readonly x: number; readonly y: number; readonly anchor: "start" | "middle" | "end" } {
+  const inset = Math.max(TEXT_INSET, size / 2);
+  const asset = node.shape === "asset";
+  const across = node.textAlign ?? "center";
+  const x = across === "left" ? (asset ? 0 : inset) : across === "right" ? node.width - (asset ? 0 : inset) : node.width / 2;
+  const anchor = across === "left" ? "start" : across === "right" ? "end" : "middle";
+  const down = node.verticalAlign ?? (asset ? "bottom" : "middle");
+  const y = asset
+    ? down === "top"
+      ? -size * 0.8
+      : down === "middle"
+        ? node.height / 2
+        : node.height + size * 0.8
+    : down === "top"
+      ? inset + size / 2
+      : down === "bottom"
+        ? node.height - inset - size / 2
+        : node.height / 2;
+  return { x, y, anchor };
 }
 
 /** The path data of a drawing in the absolute commands `M`, `L`, `C` and `Z`, the only ones a plan holds. */
