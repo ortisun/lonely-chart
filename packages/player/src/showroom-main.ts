@@ -7,7 +7,26 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
+import {
+  type Exploration,
+  PlanIndex,
+  type TexRenderer,
+  type TextMeasure,
+  type Timeline,
+  badgeEdge,
+  badgeInk,
+  estimateText,
+  exploreFrame,
+  frameAt,
+  hooksIn,
+  keptPlate,
+  markPlate,
+  openHook,
+  pathTo,
+  record,
+  storyHooks,
+  trail,
+} from "@lonely-chart/visual-runtime";
 import { BOUND, DIAGRAMS, HOOKED, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
@@ -246,8 +265,14 @@ function build(): void {
   const hooks = section(
     "hooks",
     "Hooks",
-    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first hook is open; Open plays the dive and the rise. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. A third story is a BPMN process that writes no hook: its collapsed subprocess has a diagram of its own in the file, so it dives into it by itself, and that diagram's own collapsed subprocess dives one level deeper. Compiled from fixtures of the language when this page was built.",
-    grid(HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstHook(story.plan as Plan)))),
+    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first hook is open; Open plays the dive and the rise, and once the story is paused, the marks of its hooks show at the top-right corner of each region: a click, or the arrow keys and Enter, opens one, Escape closes the innermost thing, and the breadcrumb at the top-left rises back. The last tile shows a viewer two dives down by hand, with the breadcrumb and the marks of the first view; on a stage narrower than 600 pixels a callout is a sheet over its lower half. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. A third story is a BPMN process that writes no hook: its collapsed subprocess has a diagram of its own in the file, so it dives into it by itself, and that diagram's own collapsed subprocess dives one level deeper. Compiled from fixtures of the language when this page was built.",
+    grid([
+      ...HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstHook(story.plan as Plan))),
+      ...HOOKED.flatMap((story) => {
+        const tile = byHandTile(story);
+        return tile ? [tile] : [];
+      }),
+    ]),
   );
   const edits = section(
     "edits",
@@ -446,6 +471,54 @@ function firstHook(plan: Plan): { path: string[]; timeMs: number } | undefined {
     if (open) return { path: scenes.slice(0, at + 1).map((each) => each.id), timeMs: open.startMs + open.durationMs };
   }
   return undefined;
+}
+
+/**
+ * A tile of hooks opened by hand (design 30, decision 16), for the first story whose first
+ * view has a dive: from the start of the story, the viewer dives through the first dive of
+ * each view, as deep as the hooks go, and the tile draws where they end, with the breadcrumb
+ * and the words of the marks of the first view, as the player's marks and outline give them.
+ */
+function byHandTile(story: (typeof HOOKED)[number]): HTMLElement | undefined {
+  const plan = story.plan as Plan;
+  const index = new PlanIndex(plan, { images: imagesOf(story.images) });
+  const first = plan.stories[0];
+  const scene = first?.scenes[0];
+  if (!first || !scene || story !== HOOKED.find((each) => hasDive(each.plan as Plan))) return undefined;
+  const position = { story: first.id, path: [scene.id], timeMs: 0 };
+  const start = storyHooks(index, position);
+  let here: Exploration = start;
+  for (let depth = 0; depth < 3; depth += 1) {
+    const dive = hooksIn(index, here.view).find((hook) => hook.kind === "dive");
+    if (!dive) break;
+    here = openHook(index, here, dive.id);
+  }
+  const crumbs = trail(index, here.view, here.dives ?? []).map((crumb) => crumb.title);
+  const svg = canvas(`${story.title}: opened by hand, ${crumbs.join(" › ")}`);
+  const stage = element("div", { class: "sr-canvas" });
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(themeName));
+  const redraw = (): void => {
+    renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
+    renderer.render(exploreFrame(index, position, here));
+  };
+  stills.push({ renderer, redraw });
+  requestAnimationFrame(redraw);
+  const marks = hooksIn(index, start.view).map((hook) => hook.label);
+  return element(
+    "article",
+    { class: "sr-tile", id: `hook-by-hand-${story.id}` },
+    stage,
+    element("h3", {}, `${story.title}, by hand`),
+    element("p", { class: "sr-muted" }, `The breadcrumb: ${crumbs.join(" › ")}.`),
+    element("p", { class: "sr-muted" }, `The marks of the first view: ${marks.join("; ")}.`),
+  );
+}
+
+/** Whether the first view of a plan has a hook that dives. */
+function hasDive(plan: Plan): boolean {
+  const view = plan.stories[0]?.scenes[0]?.view ?? plan.views[0]?.id;
+  return plan.views.find((each) => each.id === view)?.hooks?.some((hook) => hook.kind === "dive") ?? false;
 }
 
 /** A tile of an edit: the same scene before and after the patch of a drag, side by side. */
