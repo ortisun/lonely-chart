@@ -714,9 +714,90 @@
   transform: translateX(-50%);
 }
 
+/* The style panel: over the left of the canvas while something is selected, as Excalidraw
+   shows the style of a selection, its rows apart by a step of space, scrolled on its own when
+   the canvas is short. */
+/* The main menu, at the top left of the canvas as in Excalidraw; the style panel and the
+   asset drawer start under it, so it is never covered. */
+.studio-menu-place {
+  position: absolute;
+  top: var(--lc-space-2);
+  left: var(--lc-space-2);
+  z-index: 3;
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+}
+
+.studio-menu-panel {
+  width: var(--lc-size-drawer);
+}
+
+.studio-menu-links {
+  display: grid;
+  gap: var(--lc-space-1);
+  padding-bottom: var(--lc-space-2);
+  border-bottom: var(--lc-stroke-divider) solid var(--lc-color-divider);
+}
+
+.studio-menu-link {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-2);
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border-radius: var(--lc-radius-control);
+  color: var(--lc-color-text-default);
+  text-decoration: none;
+}
+
+.studio-menu-link:hover {
+  background: var(--lc-color-hover);
+}
+
+.studio-menu-link:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-divider);
+}
+
+.studio-style {
+  position: absolute;
+  top: calc(var(--lc-space-2) * 3 + var(--lc-size-control));
+  left: var(--lc-space-2);
+  z-index: 2;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--lc-space-3);
+  width: var(--lc-size-drawer);
+  max-height: calc(100% - 4 * var(--lc-space-2) - var(--lc-size-control));
+  padding: var(--lc-space-3);
+  overflow-y: auto;
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+}
+
+.studio-style-row {
+  display: grid;
+  gap: var(--lc-space-1);
+}
+
+.studio-style-label {
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-sm);
+}
+
+.studio-style-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-1);
+}
+
 .studio-drawer {
   position: absolute;
-  top: 0;
+  top: calc(var(--lc-space-2) * 2 + var(--lc-size-control));
   bottom: 0;
   left: 0;
   z-index: 1;

@@ -257,26 +257,58 @@ interface DrawnMark {
   last: string;
 }
 
+/** How wide on screen, in pixels, the band along a connector or a line is that takes the pointer. */
+export const LINE_HIT_WIDTH = 12;
+
 interface Drawn {
   readonly group: SVGGElement;
   shape: SVGElement | null;
   shapeKind: string;
   /** The dashed lifeline under a participant of a sequence diagram. */
   lifeline: SVGPolylineElement | null;
-  /** The invisible rectangle over the box of an asset, which takes the pointer inside a drawing of lines. */
-  hit: SVGRectElement | null;
+  /**
+   * What takes the pointer, painted nowhere: the rectangle over the box of an asset, so a press
+   * inside a drawing of lines selects it, or a wide line along a connector, so a press near its
+   * thin line does.
+   */
+  hit: SVGElement | null;
   labels: SVGTextElement[];
   last: string;
 }
 
+/** A circle of radius 4.5 in the box of a tip, in four cubic curves, which every exporter reads. */
+const CIRCLE = "M 9.5 5 C 9.5 7.485 7.485 9.5 5 9.5 C 2.515 9.5 0.5 7.485 0.5 5 C 0.5 2.515 2.515 0.5 5 0.5 C 7.485 0.5 9.5 2.515 9.5 5 z";
+
+/** The width of the stroke of a tip drawn in outline or in lines, in the units of its box of 10: about the width of its line. */
+export const TIP_LINE = 1.2;
+
 /**
- * The tips of a connector, each a filled path so that every exporter reads it the same way:
- * an arrow, an open arrow for an asynchronous message, and a cross (design 23).
+ * How a tip is painted: `ink`, filled in the color of its line; `outline`, stroked in it and
+ * filled with the canvas, which hides the line under it, as the hollow arrowheads of
+ * Excalidraw; `lines`, stroked only, as a bar or a crow's foot.
  */
-const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string }> = [
-  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 L 3 5 z", refX: "9" },
-  { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9" },
-  { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5" },
+export type TipPaint = "ink" | "outline" | "lines";
+
+/**
+ * The tips of a connector in a box of 10 by 10 whose middle line meets the end of the line at
+ * `refX`: an arrow, an open arrow for an asynchronous message and a cross (design 23), then
+ * the arrowheads of Excalidraw, a triangle, a bar, a circle and a diamond, filled or in
+ * outline, and the crow's feet of an entity diagram.
+ */
+export const TIPS: ReadonlyArray<{ readonly id: string; readonly head: string; readonly d: string; readonly refX: string; readonly paint: TipPaint }> = [
+  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 L 3 5 z", refX: "9", paint: "ink" },
+  { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9", paint: "ink" },
+  { id: "lc-triangle", head: "triangle", d: "M 0 0.5 L 10 5 L 0 9.5 z", refX: "9", paint: "ink" },
+  { id: "lc-triangle-outline", head: "triangle-outline", d: "M 0.6 1.2 L 9 5 L 0.6 8.8 z", refX: "9", paint: "outline" },
+  { id: "lc-bar", head: "bar", d: "M 8 0 L 9.5 0 L 9.5 10 L 8 10 z", refX: "9.5", paint: "ink" },
+      { id: "lc-circle", head: "circle", d: CIRCLE, refX: "9.5", paint: "ink" },
+  { id: "lc-circle-outline", head: "circle-outline", d: CIRCLE, refX: "9.5", paint: "outline" },
+  { id: "lc-diamond", head: "diamond", d: "M 0 5 L 5 1.5 L 10 5 L 5 8.5 z", refX: "10", paint: "ink" },
+  { id: "lc-diamond-outline", head: "diamond-outline", d: "M 0.6 5 L 5 1.9 L 9.4 5 L 5 8.1 z", refX: "9.4", paint: "outline" },
+  { id: "lc-crowfoot-one", head: "crowfoot-one", d: "M 6 0.5 L 6 9.5", refX: "10", paint: "lines" },
+  { id: "lc-crowfoot-many", head: "crowfoot-many", d: "M 2 5 L 10 0.5 M 2 5 L 10 5 M 2 5 L 10 9.5", refX: "10", paint: "lines" },
+  { id: "lc-crowfoot-one-or-many", head: "crowfoot-one-or-many", d: "M 1.5 0.5 L 1.5 9.5 M 4 5 L 10 0.5 M 4 5 L 10 5 M 4 5 L 10 9.5", refX: "10", paint: "lines" },
+  { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5", paint: "ink" },
 ];
 
 /**
@@ -304,23 +336,39 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.setAttribute("role", "img");
   const defs = make("defs");
-  const tips: SVGPathElement[] = [];
-  for (const kind of TIPS) {
+  // The tips in the color of a connector, made when a connector first needs them: those of
+  // the theme's connector are `lc-<head>`, those of a color a connector writes
+  // `lc-<head>-<color>`, so a tip is the color of its line, as in Excalidraw.
+  const tips = new Map<string, { readonly path: SVGPathElement; readonly paint: TipPaint; readonly color: string | null }>();
+  const paintTip = (tip: { readonly path: SVGPathElement; readonly paint: TipPaint; readonly color: string | null }): void => {
+    const ink = tip.color ?? theme.connector;
+    tip.path.setAttribute("fill", tip.paint === "ink" ? ink : tip.paint === "outline" ? theme.canvas : "none");
+    if (tip.paint === "ink") return;
+    tip.path.setAttribute("stroke", ink);
+    tip.path.setAttribute("stroke-width", String(TIP_LINE));
+    tip.path.setAttribute("stroke-linejoin", "round");
+  };
+  const tipOf = (kind: (typeof TIPS)[number], color: string | null): string => {
+    const id = color === null ? kind.id : `${kind.id}-${color.replace(/[^\w]/g, "").toLowerCase()}`;
+    if (tips.has(id)) return id;
     const marker = make("marker");
-    marker.setAttribute("id", kind.id);
+    marker.setAttribute("id", id);
     marker.setAttribute("viewBox", "0 0 10 10");
     marker.setAttribute("refX", kind.refX);
     marker.setAttribute("refY", "5");
     marker.setAttribute("markerWidth", String(TIP_STROKES));
     marker.setAttribute("markerHeight", String(TIP_STROKES));
     marker.setAttribute("orient", "auto-start-reverse");
-    const tip = make("path");
-    tip.setAttribute("d", kind.d);
-    tip.setAttribute("fill", theme.connector);
-    marker.append(tip);
+    const path = make("path");
+    path.setAttribute("d", kind.d);
+    marker.append(path);
     defs.append(marker);
-    tips.push(tip);
-  }
+    const tip = { path, paint: kind.paint, color };
+    paintTip(tip);
+    tips.set(id, tip);
+    return id;
+  };
+  for (const kind of TIPS.filter((each) => ["arrow", "open", "cross"].includes(each.head))) tipOf(kind, null);
   const background = make("rect");
   background.setAttribute("x", "-100000");
   background.setAttribute("y", "-100000");
@@ -898,6 +946,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     if (shape) {
       setAttribute(shape, "stroke", stroke);
       setAttribute(shape, "stroke-width", String(strokeWidth));
+      if (kind !== "asset" && !connector) {
+        // The line of a box: dashes for something planned, dots for something outside, as the
+        // style panel offers; round ends make the dots round.
+        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : node.line === "dotted" ? DOTS : "");
+        setAttribute(shape, "stroke-linecap", node.line === "dotted" ? "round" : "");
+      }
       if (kind === "rectangle" || kind === "rounded" || kind === "note") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
@@ -935,8 +989,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         // A connector ends with an arrow unless it says otherwise; a line, with nothing.
         const head = TIPS.find((each) => each.head === (node.head ?? (node.shape === "connector" ? "arrow" : "none")));
         const tail = TIPS.find((each) => each.head === (node.tail ?? "none"));
-        setAttribute(shape, "marker-end", head ? `url(#${head.id})` : "");
-        setAttribute(shape, "marker-start", tail ? `url(#${tail.id})` : "");
+        // The tip takes the color of its line: the theme's own tips for the theme's color.
+        const ink = stroke === theme.connector ? null : stroke;
+        setAttribute(shape, "marker-end", head ? `url(#${tipOf(head, ink)})` : "");
+        setAttribute(shape, "marker-start", tail ? `url(#${tipOf(tail, ink)})` : "");
       }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
@@ -944,7 +1000,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
     }
     lifeline(entry, node);
-    hit(entry, node, kind === "asset");
+    hit(entry, node, kind);
     labels(entry, node, scale);
   }
 
@@ -954,22 +1010,36 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
    * its strokes pass, and a press inside it would select nothing, where Excalidraw and draw.io
    * select a shape by its inside too.
    */
-  function hit(entry: Drawn, node: NodeFrame, wanted: boolean): void {
-    if (!wanted) {
-      entry.hit?.remove();
+  function hit(entry: Drawn, node: NodeFrame, kind: string): void {
+    const wanted = kind === "asset" ? "rect" : kind === "connector" ? "polyline" : null;
+    if (entry.hit && entry.hit.localName !== wanted) {
+      entry.hit.remove();
       entry.hit = null;
-      return;
     }
+    if (!wanted) return;
     if (!entry.hit) {
-      entry.hit = make("rect");
+      entry.hit = make(wanted);
       entry.hit.dataset["hit"] = "";
       entry.hit.setAttribute("fill", "none");
       entry.hit.setAttribute("stroke", "none");
-      entry.hit.setAttribute("pointer-events", "all");
+      if (wanted === "rect") {
+        entry.hit.setAttribute("pointer-events", "all");
+      } else {
+        // As wide on screen at every zoom, as Excalidraw takes a press near a line.
+        entry.hit.setAttribute("pointer-events", "stroke");
+        entry.hit.setAttribute("stroke-width", String(LINE_HIT_WIDTH));
+        entry.hit.setAttribute("vector-effect", "non-scaling-stroke");
+        entry.hit.setAttribute("stroke-linecap", "round");
+        entry.hit.setAttribute("stroke-linejoin", "round");
+      }
       entry.group.append(entry.hit);
     }
-    setAttribute(entry.hit, "width", String(node.width));
-    setAttribute(entry.hit, "height", String(node.height));
+    if (wanted === "rect") {
+      setAttribute(entry.hit, "width", String(node.width));
+      setAttribute(entry.hit, "height", String(node.height));
+    } else {
+      setAttribute(entry.hit, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
+    }
   }
 
   /**
@@ -1154,7 +1224,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(element, "font-family", theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
       // more in both themes; a connector's label is muted already.
-      setAttribute(element, "fill", connector ? theme.muted : paint(mixPaint(theme.text, theme.muted, node.dimmed)));
+      // The words of a text take the color its stroke writes, as the stroke of a text of
+      // Excalidraw colors its letters; a large text keeps 3:1 in every color of the theme.
+      const ink = node.shape === "text" && node.stroke ? documentPaint(node.stroke) : null;
+      setAttribute(element, "fill", connector ? theme.muted : paint(ink ? mixPaint(ink, theme.muted, node.dimmed) : mixPaint(theme.text, theme.muted, node.dimmed)));
       setAttribute(element, "opacity", String(round(label.opacity)));
       // Text, never markup.
       if (element.textContent !== label.text) element.textContent = label.text;
@@ -1170,7 +1243,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     },
     setTheme(next: Theme): void {
       theme = next;
-      for (const tip of tips) tip.setAttribute("fill", theme.connector);
+      for (const tip of tips.values()) paintTip(tip);
       for (const entry of drawn.values()) entry.last = "";
       for (const entry of drawnMarks.values()) entry.last = "";
     },
@@ -1223,28 +1296,32 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 }
 
 /**
- * The size of the label of a node, in scene units: 22 on a connector; otherwise a part of the
- * node's height, shrunk until the longest label fits its width, at letters of about 0.56 of
+ * The width a box of shape `text` and of `height` needs to draw `words` at its full size, six
+ * tenths of its height or the `fontSize` it writes, by the same measure {@link labelSize} fits
+ * words with: a character is 0.56 of the size wide, and the words fill nine tenths of the box.
+ * The studio widens a text to it, as a text of Excalidraw grows while it is typed.
+ *
+ * @example
+ * textWidth("A browser asks a server", 80); // 687
+ * textWidth("A browser asks a server", 80, 24); // 344
+ */
+export function textWidth(words: string, height: number, fontSize?: number): number {
+  return Math.ceil((words.length * 0.56 * (fontSize ?? height * 0.6)) / 0.9);
+}
+
+/**
+ * The size of the label of a node, in scene units: 22 on a connector; the `fontSize` its canvas
+ * writes; otherwise a part of the node's height, shrunk until the longest label fits its width, at letters of about 0.56 of
  * their size wide. The studio's field of text takes the same size, so typing looks as drawn.
  *
  * @example
  * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [{ text: "4 Transport", opacity: 1 }] }); // 38
+ * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [], fontSize: 56 }); // 56
  */
-/**
- * The width a box of shape `text` and of `height` needs to draw `words` at its full size, six
- * tenths of its height, by the same measure {@link labelSize} fits words with: a character is
- * 0.56 of the size wide, and the words fill nine tenths of the box. The studio widens a text to
- * it, as a text of Excalidraw grows while it is typed.
- *
- * @example
- * textWidth("A browser asks a server", 80); // 688
- */
-export function textWidth(words: string, height: number): number {
-  return Math.ceil((words.length * 0.56 * height * 0.6) / 0.9);
-}
-
-export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): number {
+export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels" | "fontSize">): number {
   if (node.shape === "connector" || node.shape === "line") return 22;
+  // A size the document wrote is kept, as the author chose it.
+  if (node.fontSize) return node.fontSize;
   const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
   // Under an asset, a label may be twice as wide as the drawing.
   if (node.shape === "asset") return Math.max(12, Math.min(22, (node.width * 1.8) / (longest * 0.56)));

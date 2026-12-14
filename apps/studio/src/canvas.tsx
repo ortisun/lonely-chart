@@ -17,6 +17,7 @@ import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, POR
 import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
+import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
 import { areaBetween, keysInside } from "./marquee.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
@@ -123,6 +124,11 @@ export interface CanvasProps {
   readonly onTextEnd?: (value: string | null) => void;
   /** Asked to group what is selected, by Ctrl or Cmd with G, or to ungroup it, with Shift too. */
   readonly onGroup?: (ungroup: boolean, keys: readonly string[], view: string | null) => void;
+  /**
+   * Asked to change the layers of what is selected, as Excalidraw's keys do: Ctrl or Cmd with
+   * `]` brings it forward and with `[` sends it backward; with Shift too, to the front or the back.
+   */
+  readonly onLayer?: (how: Layering) => void;
   /** How the canvas looks at the scene when it opens: the whole scene by default. */
   readonly initialView?: View;
   /** Says what a key of the view did, in the status line: "Zoom 200%." */
@@ -162,13 +168,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -767,6 +773,15 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (now.length === 0) return;
         event.preventDefault();
         latest.current.onGroup?.(event.shiftKey, now, view());
+        return;
+      }
+      // The brackets change the layers, read from the physical key, which Shift does not change.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.code === "BracketLeft" || event.code === "BracketRight") && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        if (latest.current.selected.length === 0 || !latest.current.onLayer) return;
+        event.preventDefault();
+        const up = event.code === "BracketRight";
+        latest.current.onLayer(up ? (event.shiftKey ? "front" : "forward") : event.shiftKey ? "back" : "backward");
         return;
       }
       // Alt with a letter aligns, and with Shift too distributes; read from the physical key,

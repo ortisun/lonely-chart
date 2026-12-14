@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -294,6 +294,27 @@ describe("the SVG renderer", () => {
     expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
   });
 
+  test("draws every tip of TIPS in the color of its line, hollow ones filled with the canvas and lines stroked only", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const wire: NodeFrame = { ...box("w", 0, []), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]] };
+    renderer.render(frame(TIPS.map((tip, at) => ({ ...wire, key: tip.head, head: tip.head as "arrow", tail: "circle-outline", stroke: at % 2 === 0 ? "vermilion" : null }))));
+    const vermilion = tokens.color.category.vermilion.$value;
+    for (const [at, tip] of TIPS.entries()) {
+      const line = element.querySelector(`[data-key="${tip.head}"] polyline`);
+      const id = /^url\(#([\w-]+)\)$/.exec(line?.getAttribute("marker-end") ?? "")?.[1] ?? "";
+      expect(id).toBe(at % 2 === 0 ? `${tip.id}-${vermilion.slice(1).toLowerCase()}` : tip.id);
+      const path = element.querySelector(`marker[id="${id}"] path`);
+      const ink = at % 2 === 0 ? vermilion : theme.connector;
+      expect(path?.getAttribute("d")).toBe(tip.d);
+      expect([path?.getAttribute("fill"), path?.getAttribute("stroke")]).toEqual(
+        tip.paint === "ink" ? [ink, null] : tip.paint === "outline" ? [theme.canvas, ink] : ["none", ink],
+      );
+    }
+    // The start takes its tip in the same color, the hollow circle filled with the canvas.
+    expect(element.querySelector('[data-key="arrow"] polyline')?.getAttribute("marker-start")).toBe(`url(#lc-circle-outline-${vermilion.slice(1).toLowerCase()})`);
+  });
+
   test("stands the words of a box where its text-align and vertical-align say, half their size from the side", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
@@ -329,6 +350,24 @@ describe("the SVG renderer", () => {
     expect(element.querySelector('[data-key="typed"] text')?.textContent).toBe("Label");
   });
 
+  test("takes a press near a connector on a band LINE_HIT_WIDTH pixels wide at every zoom, which a picture leaves out", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const line = { ...box("joins", 0), shape: "connector" as const, points: [[0, 0], [400, 0], [400, 300]] as [number, number][] };
+    renderer.render(frame([line]));
+    const band = element.querySelector('[data-key="joins"] polyline[data-hit]');
+    expect(band?.getAttribute("points")).toBe("0,0 400,0 400,300");
+    expect([band?.getAttribute("stroke"), band?.getAttribute("pointer-events"), band?.getAttribute("stroke-width"), band?.getAttribute("vector-effect")]).toEqual(["none", "stroke", String(LINE_HIT_WIDTH), "non-scaling-stroke"]);
+  });
+
+  test("colors the words of a text with its stroke, and the words of a box with the theme's text", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([{ ...box("words", 0), shape: "text" as const, stroke: "blue" }, { ...box("boxed", 500), stroke: "blue" }]));
+    expect(element.querySelector('[data-key="words"] text')?.getAttribute("fill")).toBe(tokens.color.category.blue.$value);
+    expect(element.querySelector('[data-key="boxed"] text')?.getAttribute("fill")).toBe(tokens.color.text.default.$value);
+  });
+
   test("keeps small words TEXT_INSET from the side, and the words of an asset under, over or on its drawing", () => {
     const small = { shape: "rectangle" as const, width: 400, height: 100, textAlign: "left" as const, verticalAlign: "top" as const };
     expect(wordsAt(small, 10)).toEqual({ x: TEXT_INSET, y: TEXT_INSET + 5, anchor: "start" });
@@ -343,6 +382,21 @@ describe("the SVG renderer", () => {
     expect(width).toBe(687);
     const text = { ...box("t", 0, ["A browser asks a server"]), shape: "text" as const, width, height: 80 };
     expect(labelSize(text)).toBeCloseTo(48, 1);
+    // A text that writes its font size is as wide as its words at that size, and keeps it.
+    expect(textWidth("A browser asks a server", 80, 24)).toBe(344);
+    expect(labelSize({ ...text, fontSize: 24 })).toBe(24);
+  });
+
+  test("draws the line of a box dashed or dotted, and the words at the size it writes", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([{ ...box("planned", 0), line: "dashed", fontSize: 56 }, { ...box("outside", 500), line: "dotted" }, box("plain", 1000)]));
+    const shape = (key: string) => element.querySelector(`[data-key="${key}"] rect`);
+    expect(shape("planned")?.getAttribute("stroke-dasharray")).toBe(DASH);
+    expect(shape("outside")?.getAttribute("stroke-dasharray")).toBe(DOTS);
+    expect(shape("outside")?.getAttribute("stroke-linecap")).toBe("round");
+    expect(shape("plain")?.getAttribute("stroke-dasharray")).toBeNull();
+    expect(element.querySelector('[data-key="planned"] text')?.getAttribute("font-size")).toBe("56");
   });
 
   test("draws a round handle up and to the right of the outline, and turns the outline and the handles with a turned box", () => {
@@ -495,7 +549,7 @@ describe("the SVG renderer", () => {
     const renderer = createRenderer(element, theme);
     renderer.setViewport(1920, 1080);
     renderer.render(frameAt(index, { story: "main", path, timeMs: 5200 }));
-    expect(element.querySelectorAll("polyline")).toHaveLength(7);
+    expect(element.querySelectorAll("polyline:not([data-hit])")).toHaveLength(7);
     const internet = element.querySelector('[data-key="internet"] rect');
     expect(internet?.getAttribute("stroke")).toBe(theme.focus);
     const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);

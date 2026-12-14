@@ -108,9 +108,80 @@ real compiler and a fake `serve`.
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
 | **Code** | With a document | A toggle, pressed while the code is shown; not pressed when a document opens |
-| **Inspector** | With a document | A toggle, pressed while the inspector is shown |
+| **Inspector** | With a document | A toggle, pressed while the inspector is shown; not pressed when the studio is first opened, since [the style panel](#the-style-panel) styles the canvas |
 | **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
+
+## The main menu
+
+A button named "Main menu" stands at the top left of the canvas while a document is open, as
+Excalidraw's menu does (`apps/studio/src/main-menu.tsx`, a `PopoverButton` of
+[the design system](design-system.md); tested by `apps/studio/test/shell.test.tsx`). It opens
+a panel beside it; Escape and a press outside close it, and the focus comes back to the
+button. It holds only what works:
+
+| Item | Shown | What it does |
+|---|---|---|
+| **All documents** | Always | A link to [the home page](#the-home-page) |
+| **Play** | With no error | A link to `/<secret>/play/<path>` |
+| **Theme** | Always | **As the system**, **Light**, **Dark**: the class `lc-light` or `lc-dark` on the root of the page, or none, and the tokens the canvas draws with; kept under `lonely-chart.studio.theme` |
+| **Canvas background** | With a canvas view on screen | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the canvas, pale gray, pale yellow, pale blue and pale bluish green, and More colors every pale fill and a hexadecimal color. Says "Canvas background: <word>." |
+
+## The style panel
+
+While the selection holds only appearances of a canvas view, the panel named "Style" floats
+over the left of the canvas, under the main menu, as Excalidraw shows the style of a
+selection (`apps/studio/src/style.ts` and `apps/studio/src/style-panel.tsx`, drawn with
+`ChoiceGroup`, `QuickChoice` and `ColorChoice` of [the design system](design-system.md);
+tested by `apps/studio/test/style.test.ts` and `apps/studio/test/shell.test.tsx`). It is
+hidden while the asset drawer is open, which takes its place. It shows a row for each key
+that one of the things selected takes, by its kind:
+
+| Kind | Keys |
+|---|---|
+| A box, an ellipse, a diamond | `stroke`, `fill`, `stroke-width`, `line`, `font-size`, `text-align`, `vertical-align` |
+| A text (`shape: text`) | `stroke`, `font-size`, `text-align`, `vertical-align` |
+| A connector | `stroke`, `stroke-width`, `line`, `connector`, `head`, `tail` |
+| A line (`shape: line`) | `stroke`, `stroke-width`, `line`, `head`, `tail` |
+| A drawing of an asset | `stroke` |
+| A group | `stroke`, `fill`, `stroke-width` |
+
+| Row | Options | Written |
+|---|---|---|
+| **Stroke** | **Default stroke**, foreground, vermilion, bluish green, blue; More colors adds reddish purple, sky blue, yellow, gray, muted, accent and a hexadecimal field | The word, or the hexadecimal, quoted in YAML |
+| **Background** | **Default background**, pale vermilion, pale bluish green, pale blue, pale yellow; More colors adds pale orange, pale reddish purple, pale gray, the canvas (`background`) and a hexadecimal field | The word, or the hexadecimal |
+| **Stroke width** | Thin, bold, extra bold | `STROKE_WIDTHS`: 4 and 6 units on a box or a group, 5 and 8 on a connector or a line; thin removes the key |
+| **Stroke style** | Solid, dashed, dotted | `line`; solid removes it |
+| **Arrow type** | Straight, curved, elbow | `connector`; straight removes it |
+| **Start**, **End** | None, arrow, triangle, circle; More arrowheads, all fourteen of `TIPS`, each drawn from the path the canvas draws | `tail`, `head`; the default of the kind, `arrow` at the end of a connector and `none` elsewhere, removes it |
+| **Font size** | S, M, L, XL | `FONT_SIZES`: 24, 32, 48, 64 |
+| **Text align** | Left, center, right | `text-align`; center removes it |
+| **Text position** | Top, middle, bottom | `vertical-align`; middle removes it |
+| **Layers** | Send to back, send backward, bring forward, bring to front | `move` of the appearances in their view |
+| **Align** | Two things or more: the six alignments of [the alignment](#the-alignment); three or more: the two distributions | As the keys Alt |
+| **Actions** | Duplicate, Delete; Group with two things or more; Ungroup with one group | As Ctrl D, Delete, Ctrl G and Ctrl Shift G |
+
+A row is one stop of Tab, and the arrows go between its options; each option is named for a
+screen reader and in a tooltip. An option is pressed when every thing selected that takes the
+key has that value, the default when it writes none; none is pressed when they differ, or
+when the value is one the row does not offer, such as a font size of 30. A color of its own
+shows on the button More of its row.
+
+A choice is one `edit` of the document, as one step of undo: a `set` of the key of every
+appearance that takes it and has another value, or a `remove` where the value chosen is the
+default and the key is written. The status line says "<row>: <option>.", with ", on <n>
+things" for several, or "<row>: <option>, as it already was." when nothing changes.
+
+The layers are the order of the appearances in their view, which the canvas draws in, the
+last on top. **Send to back** and **Bring to front** move what is selected before or after
+every other appearance of its view, keeping their order; **Send backward** and **Bring
+forward** move each past the next appearance not selected. Each is a `move` of an appearance
+to its new position in `views/<view>/appearances`, and says "Sent it to the back.", "Brought
+2 things forward." or, when nothing moves, "...: nothing to move past."
+
+The renderer draws the words of a text in its `stroke`, and takes a press within
+`LINE_HIT_WIDTH` (12) pixels of a connector or a line, a band along it that draws nothing,
+at every zoom.
 
 ## The tools
 
@@ -388,22 +459,24 @@ why. The label of a connection is written in the code until text is edited on th
 
 ### The style of a connector
 
-A connector selected shows in [the inspector](#the-inspector) the part `connector`, whose
-keys are, in this order, the basic ones first: **Route** (`connector`), **Line** (`line`),
-**End** (`head`), **Start** (`tail`) and **Stroke** (`stroke`), then **Stroke width** and
-**Relation** under Advanced. It has no place, size or shape, which come from its boxes.
+A connector selected shows its rows in [the style panel](#the-style-panel), and in
+[the inspector](#the-inspector) the part `connector`, whose keys are, in this order, the
+basic ones first: **Route** (`connector`), **Line** (`line`), **End** (`head`), **Start**
+(`tail`) and **Stroke** (`stroke`), then **Stroke width** and **Relation** under Advanced. It
+has no place, size or shape, which come from its boxes.
 
 | Key | Values | When absent |
 |---|---|---|
-| `connector` | `straight`, `elbow` | `straight` |
+| `connector` | `straight`, `elbow`, `curved` | `straight` |
 | `line` | `solid`, `dashed`, `dotted` | `solid` |
-| `head` | `arrow`, `open`, `cross`, `none` | `arrow` |
-| `tail` | `arrow`, `open`, `cross`, `none` | `none` |
+| `head` | `arrow`, `open`, `triangle`, `triangle-outline`, `bar`, `circle`, `circle-outline`, `diamond`, `diamond-outline`, `crowfoot-one`, `crowfoot-many`, `crowfoot-one-or-many`, `cross`, `none` | `arrow` |
+| `tail` | the same | `none` |
 
-A choice writes the key, "(not set)" removes it. The status line says "Changed <label> of
-<name> to <value>." The renderer draws `dashed` as dashes of 10 and 6 units and `dotted` as
-dots 9 units apart with round caps (`DOTS`), and `tail` with the same marker as `head`,
-turned to point out of the start.
+A choice of the inspector writes the key, "(not set)" removes it, and the status line says
+"Changed <label> of <name> to <value>." The renderer draws `dashed` as dashes of 10 and 6
+units and `dotted` as dots 9 units apart with round caps (`DOTS`), `curved` as the elbow's
+turns rounded into one curve of `CURVE_PIECES` (24) pieces a turn, and `tail` with the same
+tip as `head`, turned to point out of the start, both in the color of the line.
 
 ## The alignment
 
@@ -985,7 +1058,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Key of `localStorage` | Value | What it does |
 |---|---|---|
 | `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | The width of the code, for the next document, and whether it was shown when the page was left; a document opens with the code hidden whatever `open` says. When it cannot be read, the code shows at 480 pixels |
-| `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is shown at 288 pixels |
+| `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is folded, at 288 pixels when unfolded |
+| `lonely-chart.studio.theme` | `"system"`, `"light"` or `"dark"` | The theme chosen in [the main menu](#the-main-menu); when it cannot be read, the system's |
 | `lonely-chart:studio:first-steps` | `{"<path>": "open" \| "folded" \| "closed"}` | How [the first steps](#the-first-steps) show for each document, by its path, the 50 most recent; a document not listed, and not blank when first opened, is offered none |
 | `lonely-chart:studio:storyboard` | `{"open": <boolean>, "width": <pixels>}` | Whether the storyboard is shown and its height, kept under `width` as the other regions keep their size; when it cannot be read, it is shown at 136 pixels |
 
@@ -1025,6 +1099,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | A double click | On the empty canvas | [Add a text](#add-a-box-a-text-and-a-scene) there |
 | Alt with A, H, D, W, V or S | On the canvas, two boxes or more selected | Align their left edges, centers across, right edges, tops, middles down or bottoms |
 | Alt Shift with H or V | On the canvas, three boxes or more selected | Space them evenly across or down |
+| Ctrl ], Ctrl [, Cmd on a Mac | On the canvas, with a selection | Bring it forward, send it backward |
+| Ctrl Shift ], Ctrl Shift [ | On the canvas, with a selection | Bring it to the front, send it to the back |
 | Plus, minus | On the canvas | Zoom in or out by two on the middle of the canvas |
 | Shift 1, Shift 2 | On the canvas; Shift 2 with a box selected | Show the whole scene; zoom to what is selected |
 | Space held with a drag, the middle button | On the canvas | Pan |
@@ -1092,6 +1168,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "The main menu" and "The style panel", with the keys of the layers; a connector `curved` and fourteen arrowheads; the inspector folded when nothing is kept; a press near a connector selects it ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | The proposals of an agent: the banner, the dialog with the difference, and **Accept** through `/<secret>/api/proposals/<path>`; a dialog covers the floating tools of the canvas ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
 | 2026-12-14 | The asset drawer reads its catalog once, from the pointer on **Assets**, and the drawings of the tiles on screen; no longer every drawing after each edit ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of "The text" has no border or background, and the canvas leaves out the words it holds ([the note](../verification/2026-12-13-drawing-the-size-of-a-box.md)). |

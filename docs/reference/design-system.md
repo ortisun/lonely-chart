@@ -209,6 +209,73 @@ chooses one.
 States: rest, not set, focused, disabled. The inspector of the studio uses it for a key whose
 type is a choice, such as `shape` and `connector`.
 
+### `ChoiceGroup`
+
+A labeled row of options, one chosen at a time, each a picture, a short word or a swatch of
+color, as a row of the style panel of Excalidraw (React Aria `ToggleButtonGroup`, WAI-ARIA
+radio group). It is one stop of Tab; the arrows go between its options, and Space or a click
+chooses one. Each option is named for a screen reader and in a tooltip.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its label, above the row, which names the group; also `data-choice` of the row |
+| `options` | `readonly ChoiceOption[]` | `{ value, label, icon?, text?, swatch? }`: its value, its name, and what its button shows; a `swatch` is any CSS color, `none` a swatch crossed out |
+| `value` | `string \| null` | The value chosen; `null` presses none, for things selected that differ |
+| `onChange` | `(value: string) => void` | Called with the value chosen; not called when the option pressed is pressed again |
+| `hideLabel` | `boolean`, optional | Keeps the label for a screen reader only |
+
+```tsx
+<ChoiceGroup label="Stroke style" value="dashed" onChange={setLine} options={[
+  { value: "solid", label: "Solid", icon: Minus },
+  { value: "dashed", label: "Dashed", icon: Ellipsis },
+]} />
+```
+
+States: one chosen, none chosen, hovered, focused.
+
+### `QuickChoice` and `ColorChoice`
+
+A `ChoiceGroup` of the options used most and a button **More** after them, which opens every
+option in a popover beside it, as the arrowheads and the colors of Excalidraw. When the value
+is not one of the row, the button shows it, pressed, and its name says "<moreLabel>:
+<option>". A choice in the popover closes it.
+
+| Prop | Type | What it is |
+|---|---|---|
+| The props of `ChoiceGroup` | | The quick options are `options` |
+| `more` | `readonly ChoiceOption[]` | Every option, offered in the popover |
+| `moreLabel` | `string` | The name of the button and of its popover, such as "More arrowheads for the end" |
+| `moreIcon` | a Lucide icon | What the button shows when the value is in the row |
+| `extra` | `(close) => ReactNode`, optional | What the popover holds under the options |
+
+`ColorChoice` is a `QuickChoice` of swatches named "More colors for <label>", whose popover
+adds the field **Hexadecimal color**: a `#` and three or six digits, applied with Enter
+(`isHexColor`). Its `custom` prop is the hexadecimal written, shown on the button and in the
+field.
+
+```tsx
+<ColorChoice label="Stroke" value="blue" options={quick} more={every} onChange={setStroke} />
+```
+
+### `PopoverButton`
+
+An icon button that opens a panel of controls beside it, such as the main menu of the studio:
+a dialog, not a list of commands, which is a menu's. Escape and a press outside close it, and
+the focus goes back to the button.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | The name of the button and of its panel |
+| `icon` | a Lucide icon | What the button shows |
+| `keys` | `readonly string[]`, optional | The keys in its tooltip |
+| `placement` | `"bottom start"` or `"right top"` | Where the panel opens; under the button by default |
+| `panelClassName` | `string`, optional | The class of the panel, for its width |
+| `children` | `ReactNode` or `(close) => ReactNode` | What the panel holds |
+
+```tsx
+<PopoverButton label="Main menu" icon={Menu}>{(close) => <a href="/" onClick={close}>Home</a>}</PopoverButton>
+```
+
 ### `SaveState`
 
 Where the document stands against the file on disk.
@@ -366,6 +433,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `ChoiceGroup`, `QuickChoice`, `ColorChoice` and `PopoverButton`, for the style panel and the main menu of the studio ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | `ModalDialog`: its veil stands over the floating tools of the canvas, which stood over every dialog before. |
 | 2026-12-13 | `ToolGroup` and `ToolDivider`: the row of tools over the canvas of the studio. |
 | 2026-12-12 | 72 tokens: `size.drawer`, 300 pixels, the width of the asset drawer. |

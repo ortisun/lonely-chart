@@ -220,8 +220,14 @@ class Writer {
     const refX = number(marker, "refX", 0);
     const refY = number(marker, "refY", 0);
     const fill = color(tip.getAttribute("fill") ?? "#000000");
+    // A tip in outline or in lines is stroked too, in the units of its box.
+    const stroke = color(tip.getAttribute("stroke") ?? "none");
     const place = `${num(cos * scale)} ${num(sin * scale)} ${num(-sin * scale)} ${num(cos * scale)} ${num(x2)} ${num(y2)} cm 1 0 0 1 ${num(-refX)} ${num(-refY)} cm`;
-    return fill === null ? "" : `q\n${place}\n${fill} rg\n${pathData(tip.getAttribute("d") ?? "")}f\nQ\n`;
+    const path = pathData(tip.getAttribute("d") ?? "");
+    let out = "";
+    if (fill !== null) out += `${fill} rg\n${path}f\n`;
+    if (stroke !== null) out += `${stroke.toUpperCase()} RG\n${num(number(tip, "stroke-width", 1))} w\n1 j\n${path}S\n`;
+    return out === "" ? "" : `q\n${place}\n${out}Q\n`;
   }
 
   private text(element: Element): string {

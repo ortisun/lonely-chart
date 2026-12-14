@@ -3,7 +3,7 @@ import type { Appearance, Badge, Drawing, Mark as ProductMark, PropertyValue } f
 import { lerp } from "./easing.ts";
 import { bound, holdsBinding, signalReader } from "./expression.ts";
 import type { Mark } from "./marks.ts";
-import type { Paint } from "./paint.ts";
+import { documentPaint, type Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
@@ -36,8 +36,25 @@ export interface Label {
  */
 export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
-/** What the end of a connector is drawn with (design 23). */
-export type HeadStyle = "arrow" | "open" | "cross" | "none";
+/** What the end of a connector is drawn with (design 23), as the `head` and `tail` of a canvas name them. */
+export type HeadStyle =
+  | "arrow"
+  | "open"
+  | "triangle"
+  | "triangle-outline"
+  | "bar"
+  | "circle"
+  | "circle-outline"
+  | "diamond"
+  | "diamond-outline"
+  | "crowfoot-one"
+  | "crowfoot-many"
+  | "crowfoot-one-or-many"
+  | "cross"
+  | "none";
+
+/** Every {@link HeadStyle}, in the order the style panel offers them. */
+export const HEAD_STYLES: readonly HeadStyle[] = ["none", "arrow", "open", "triangle", "triangle-outline", "bar", "circle", "circle-outline", "diamond", "diamond-outline", "crowfoot-one", "crowfoot-many", "crowfoot-one-or-many", "cross"];
 
 /** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
 export interface NodeFrame {
@@ -71,8 +88,10 @@ export interface NodeFrame {
   readonly fill: string | null;
   readonly stroke: string | null;
   readonly strokeWidth: number | null;
-  /** For a connector or a line, how its line is drawn; solid when absent. */
+  /** How its line is drawn, for a connector, a line or a box of a canvas; solid when absent. */
   readonly line?: LineStyle;
+  /** The size of its words in scene units, when its canvas writes `font-size`; the renderer fits them to the box when absent. */
+  readonly fontSize?: number;
   /** For a connector or a line, what its end is drawn with; an arrow for a connector and nothing for a line when absent. */
   readonly head?: HeadStyle;
   /** For a connector or a line, what its start is drawn with; nothing when absent. */
@@ -137,6 +156,17 @@ export interface Frame {
 }
 
 /** The frame of a story at a position: a pure function of the plan, the path and the time. */
+
+/**
+ * The background a view writes, as the renderer paints it: a word of the theme, such as
+ * `pale-yellow`, becomes the token it names, so it follows the theme; a hexadecimal color stays
+ * as written; null when the view writes none and the theme's canvas shows.
+ */
+function backgroundOf(index: PlanIndex, view: Parameters<PlanIndex["view"]>[0]): Paint | null {
+  const written = text(index.view(view)?.properties["background"]);
+  return written === undefined ? null : documentPaint(written);
+}
+
 export function frameAt(index: PlanIndex, position: Position, options: FrameOptions = {}): Frame {
   return compose(index, stateAt(index, position, options), options.ghost);
 }
@@ -157,7 +187,7 @@ export function compose(index: PlanIndex, state: WorldState, ghost?: number): Fr
     return {
       view,
       camera: state.camera ?? wholeView(index, view),
-      background: text(index.view(view)?.properties["background"]) ?? null,
+      background: backgroundOf(index, view),
       nodes: ghost === undefined ? nodes.filter(visible) : nodes.map((node) => (visible(node) ? node : { ...node, opacity: ghost, ghost: true })),
       marks: [],
     };
@@ -187,7 +217,7 @@ export function compose(index: PlanIndex, state: WorldState, ghost?: number): Fr
   return {
     view: transition.to,
     camera: lerpRect(from, wholeView(index, transition.to), p),
-    background: text(index.view(transition.to)?.properties["background"]) ?? null,
+    background: backgroundOf(index, transition.to),
     nodes: nodes.filter(visible),
     marks: [],
   };
@@ -301,9 +331,11 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
     const from = relation && nodes.get(relation.from);
     const to = relation && nodes.get(relation.to);
     if (!relation || !from || !to) continue;
-    const elbow = text(appearance.properties["connector"]) === "elbow";
+    const runs = text(appearance.properties["connector"]);
+    const elbow = runs === "elbow" || runs === "curved";
     const still = (end: string) => state.moved[`${view.id}|${end}`] === undefined;
     const route = appearance.route && still(relation.from) && still(relation.to) ? appearance.route : undefined;
+    const routed = route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, elbow);
     nodes.set(key, {
       key,
       shape: "connector",
@@ -311,7 +343,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       y: 0,
       width: 0,
       height: 0,
-      points: route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, elbow),
+      points: runs === "curved" ? curved(routed) : routed,
       rotate: 0,
       labels: relation.label ? [{ text: relation.label, opacity: 1 }] : [],
       opacity: presence(state, key),
@@ -393,6 +425,16 @@ function aligned(appearance: Appearance): Pick<NodeFrame, "textAlign" | "vertica
   };
 }
 
+/** The `line` and `font-size` a canvas writes on a box, each only when written and usable. */
+function boxStyle(appearance: Appearance): Pick<NodeFrame, "line" | "fontSize"> {
+  const line = text(appearance.properties["line"]);
+  const size = number(appearance.properties["font-size"]);
+  return {
+    ...(line ? { line: lineStyle(line) } : {}),
+    ...(size !== undefined && size !== null && size > 0 ? { fontSize: size } : {}),
+  };
+}
+
 /** The `line`, `head` and `tail` a canvas writes on a connector or a line, each only when written. */
 function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail"> {
   const properties = appearance.properties;
@@ -407,7 +449,7 @@ function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail">
 }
 
 function headStyle(word: string | null | undefined): HeadStyle {
-  return word === "open" || word === "cross" || word === "none" ? word : "arrow";
+  return (HEAD_STYLES as readonly string[]).includes(word ?? "") ? (word as HeadStyle) : "arrow";
 }
 
 /** The shape a box of a Mermaid file is drawn with. */
@@ -464,7 +506,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    ...(shape === "line" ? ends(appearance) : aligned(appearance)),
+    ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }
@@ -650,6 +692,40 @@ export function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[]
   }
   const corner: Point = [b[0], a[1]];
   return shortened([outline(from, corner), corner, outline(to, corner)]);
+}
+
+/** How many straight pieces draw a curve of {@link curved}: enough to look smooth at any zoom of a view. */
+export const CURVE_PIECES = 24;
+
+/**
+ * The points of a curve through the turns of a route, as Excalidraw draws a curved arrow: two
+ * points stay a straight line; three bend through the middle one as a quadratic curve; four,
+ * the elbow from one side to another, become one cubic curve that leaves and enters as the
+ * elbow does; more round each turn from the middle of one piece to the middle of the next.
+ * The curve is given as {@link CURVE_PIECES} straight pieces a turn, so a polyline, every
+ * exporter and the tip of the arrow read it as they read any connector.
+ *
+ * @example
+ * curved([[0, 0], [50, 0], [50, 100], [100, 100]]).length; // 25: from [0, 0] to [100, 100]
+ */
+export function curved(points: readonly Point[]): Point[] {
+  if (points.length < 3) return [...points];
+  const at = (t: number, controls: readonly Point[]): Point => {
+    // De Casteljau: the point at t of the Bézier curve of these controls.
+    let row = controls.map((point) => [...point] as Point);
+    while (row.length > 1) row = row.slice(1).map((point, index) => [row[index]![0] + (point[0] - row[index]![0]) * t, row[index]![1] + (point[1] - row[index]![1]) * t] as Point);
+    return row[0]!;
+  };
+  const sampled = (controls: readonly Point[]): Point[] => Array.from({ length: CURVE_PIECES + 1 }, (_, index) => at(index / CURVE_PIECES, controls));
+  if (points.length <= 4) return sampled(points);
+  const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const out: Point[] = [points[0]!];
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const start = index === 1 ? points[0]! : middle(points[index - 1]!, points[index]!);
+    const end = index === points.length - 2 ? points.at(-1)! : middle(points[index]!, points[index + 1]!);
+    out.push(...sampled([start, points[index]!, end]).slice(1));
+  }
+  return out;
 }
 
 /** The four sides of a box, in scene units. */

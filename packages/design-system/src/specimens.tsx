@@ -3,7 +3,7 @@
 // static markup in Node when the showroom is built, so the showroom page carries no React. A
 // state that only a pointer or the keyboard brings, such as hovered or focused, is shown by
 // the data attribute React Aria Components would set, the one the style sheet reads.
-import { Hand, MousePointer2, MoveUpRight, Redo2, Shapes, Square, Type, Undo2 } from "lucide-react";
+import { Ellipsis, Hand, Menu as MenuIcon, Minus, MoreHorizontal, MousePointer2, MoveUpRight, Redo2, Shapes, Square, Type, Undo2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -11,6 +11,8 @@ import { Banner } from "./banner.tsx";
 import { Button } from "./button.tsx";
 import { DialogBody } from "./dialog.tsx";
 import { ChoiceField } from "./choice-field.tsx";
+import { ChoiceGroup, ColorChoice, QuickChoice } from "./choice-group.tsx";
+import { PopoverButton } from "./popover-button.tsx";
 import { Field } from "./field.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { MenuButton, MenuList } from "./menu.tsx";
@@ -63,6 +65,20 @@ const noop = () => {};
 
 const SHAPES = ["rectangle", "ellipse", "text", "line"].map((id) => ({ id, label: id }));
 
+const LINES = [
+  { value: "solid", label: "Solid", icon: Minus },
+  { value: "dashed", label: "Dashed", icon: Ellipsis },
+];
+
+const SIZES = ["S", "M", "L", "XL"].map((word) => ({ value: word.toLowerCase(), label: `Font size ${word}`, text: word }));
+
+const SWATCHES = [
+  { value: "foreground", label: "Foreground", swatch: "var(--lc-color-text-default)" },
+  { value: "vermilion", label: "Vermilion", swatch: "var(--lc-color-category-vermilion)" },
+  { value: "teal", label: "Bluish green", swatch: "var(--lc-color-category-teal)" },
+  { value: "blue", label: "Blue", swatch: "var(--lc-color-category-blue)" },
+];
+
 const MENU = [
   { id: "add", label: "Add scene", keys: ["Mod", "Enter"] },
   { id: "duplicate", label: "Duplicate scene", keys: ["Mod", "D"] },
@@ -104,6 +120,42 @@ export const SPECIMENS: readonly Specimen[] = [
       { name: "selected", element: <ToolButton label="Select" icon={MousePointer2} isSelected /> },
       { name: "focused", element: <ToolButton label="Select" icon={MousePointer2} isSelected />, forced: [focused("ds-tool")] },
       { name: "disabled", element: <ToolButton label="Box" icon={Square} isDisabled /> },
+    ],
+  },
+  {
+    component: "ChoiceGroup",
+    title: "Choice group",
+    description: "A row of a style panel, one option chosen at a time, each a picture, a short word or a swatch with its name in a tooltip; nothing is pressed when the things selected differ.",
+    states: [
+      { name: "a picture chosen", element: <ChoiceGroup label="Stroke style" value="dashed" onChange={noop} options={LINES} /> },
+      { name: "a word chosen", element: <ChoiceGroup label="Font size" value="m" onChange={noop} options={SIZES} /> },
+      { name: "the selection differs", element: <ChoiceGroup label="Font size" value={null} onChange={noop} options={SIZES} /> },
+      { name: "focused", element: <ChoiceGroup label="Stroke style" value="solid" onChange={noop} options={LINES} />, forced: [focused("ds-option")] },
+    ],
+  },
+  {
+    component: "QuickChoice",
+    title: "Quick choice",
+    description: "The options used most in a row, and More, which opens every option; More shows the option chosen when the row does not have it, as the arrowheads of Excalidraw.",
+    states: [
+      { name: "a quick option chosen", element: <QuickChoice label="Stroke style" value="solid" onChange={noop} options={LINES} more={[...LINES, { value: "dotted", label: "Dotted", icon: MoreHorizontal }]} moreLabel="More stroke styles" moreIcon={MoreHorizontal} /> },
+      { name: "an option of More chosen", element: <QuickChoice label="Stroke style" value="dotted" onChange={noop} options={LINES} more={[...LINES, { value: "dotted", label: "Dotted", icon: MoreHorizontal }]} moreLabel="More stroke styles" moreIcon={MoreHorizontal} /> },
+    ],
+  },
+  {
+    component: "PopoverButton",
+    title: "Popover button",
+    description: "A button of one icon that opens a panel of controls beside it, such as the main menu of the studio; Escape and a press outside close it.",
+    states: [{ name: "closed", element: <PopoverButton label="Main menu" icon={MenuIcon}>{() => <p>The panel.</p>}</PopoverButton> }],
+  },
+  {
+    component: "ColorChoice",
+    title: "Color choice",
+    description: "Quick swatches and More colors, which opens every color of the theme and a field for a hexadecimal color, as the color picker of Excalidraw.",
+    states: [
+      { name: "a color of the theme", element: <ColorChoice label="Stroke" value="blue" onChange={noop} options={SWATCHES} more={SWATCHES} /> },
+      { name: "a color of its own", element: <ColorChoice label="Stroke" value="#1f6feb" custom="#1f6feb" onChange={noop} options={SWATCHES} more={SWATCHES} /> },
+      { name: "no color", element: <ColorChoice label="Background" value="none" onChange={noop} options={[{ value: "none", label: "No background", swatch: "none" }, ...SWATCHES.slice(1)]} more={SWATCHES} /> },
     ],
   },
   {

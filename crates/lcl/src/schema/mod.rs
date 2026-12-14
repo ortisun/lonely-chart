@@ -1127,6 +1127,13 @@ pub const THEME_COLORS: &[&str] = &[
     "sky",
     "yellow",
     "gray",
+    "pale-blue",
+    "pale-orange",
+    "pale-teal",
+    "pale-vermilion",
+    "pale-purple",
+    "pale-yellow",
+    "pale-gray",
 ];
 
 /// Keys that were renamed while the language is at a version 0 of its form: a key written

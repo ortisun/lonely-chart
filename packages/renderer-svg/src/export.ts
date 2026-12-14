@@ -49,6 +49,8 @@ export function exportSvg(frame: Frame, theme: Theme, text: ExportText, document
   svg.setAttribute("height", String(camera.height));
   svg.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:lang", text.language ?? "en");
   for (const ring of svg.querySelectorAll("[data-cursor]")) ring.remove();
+  // What only takes the pointer on screen draws nothing in a picture.
+  for (const target of svg.querySelectorAll("[data-hit]")) target.remove();
   // The background reaches far past the camera on screen, so a pan never shows its edge; in a
   // picture it is the size of the picture.
   const background = svg.querySelector(":scope > rect");

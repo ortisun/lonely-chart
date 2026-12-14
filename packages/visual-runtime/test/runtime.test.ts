@@ -3,10 +3,13 @@ import { describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import {
   CONNECTOR_END_GAP,
+  CURVE_PIECES,
   ELBOW_STRAIGHT_OVERLAP,
   type NodeFrame,
   PlanIndex,
   connect,
+  curved,
+  documentPaint,
   PlanVersionError,
   ease,
   frameAt,
@@ -105,6 +108,52 @@ describe("the line and the ends of a connector", () => {
   });
 });
 
+describe("the background of a view", () => {
+  test("is a token for a word of the theme, as written for a hexadecimal, and null when the view writes none", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: pathTo(new PlanIndex(plan).story("main"), "what-tcp-ip-implements") as string[], timeMs: 1e9 };
+    const shown = frameAt(new PlanIndex(plan), position);
+    expect(shown.background).toBeNull();
+    const view = plan.views.find((each) => each.id === shown.view) as Plan["views"][number];
+    Object.assign(view.properties, { background: "pale-yellow" });
+    expect(frameAt(new PlanIndex(plan), position).background).toEqual(documentPaint("pale-yellow"));
+    expect(documentPaint("pale-yellow")).toBe("token:pale.yellow");
+    Object.assign(view.properties, { background: "#fdf6e3" });
+    expect(frameAt(new PlanIndex(plan), position).background).toBe("#fdf6e3");
+  });
+});
+
+describe("a curved connector", () => {
+  test("bends through the turns of its elbow, from the same start to the same end", () => {
+    const elbow: [number, number][] = [[0, 0], [50, 0], [50, 100], [100, 100]];
+    const curve = curved(elbow);
+    expect(curve).toHaveLength(CURVE_PIECES + 1);
+    expect([curve[0], curve.at(-1)]).toEqual([[0, 0], [100, 100]]);
+    // It leaves level, as the elbow does, and passes the middle of the elbow.
+    expect(curve[1]?.[1]).toBeLessThan(2);
+    expect(curve[CURVE_PIECES / 2]).toEqual([50, 50]);
+    // Two points stay a straight line; more than four round each turn.
+    expect(curved([[0, 0], [10, 0]])).toEqual([[0, 0], [10, 0]]);
+    const five = curved([[0, 0], [40, 0], [40, 40], [80, 40], [80, 80]]);
+    expect([five[0], five.at(-1)]).toEqual([[0, 0], [80, 80]]);
+    expect(five).toHaveLength(3 * CURVE_PIECES + 1);
+  });
+
+  test("is what a canvas writes as connector curved, and a head of Excalidraw is kept", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: pathTo(new PlanIndex(plan).story("main"), "what-tcp-ip-implements") as string[], timeMs: 1e9 };
+    const before = frameAt(new PlanIndex(plan), position);
+    const first = before.nodes.find((each) => each.shape === "connector") as NodeFrame;
+    const view = plan.views.find((each) => each.id === before.view) as Plan["views"][number];
+    const styled = view.appearances.find((each) => each.relation === first.key) as Plan["views"][number]["appearances"][number];
+    Object.assign(styled.properties, { connector: "curved", head: "crowfoot-many", tail: "diamond-outline" });
+    const drawn = frameAt(new PlanIndex(plan), position).nodes.find((each) => each.key === styled.relation);
+    expect(drawn).toMatchObject({ head: "crowfoot-many", tail: "diamond-outline" });
+    // A curve is drawn in pieces, unless its two boxes are joined straight.
+    expect(drawn?.points.length === 2 || drawn?.points.length === CURVE_PIECES + 1).toBe(true);
+  });
+});
+
 describe("where the words of a box stand", () => {
   test("come from its text-align and vertical-align, only when written and known", () => {
     const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
@@ -118,6 +167,20 @@ describe("where the words of a box stand", () => {
     expect(frame.nodes.find((each) => each.key === first.entity)).toMatchObject({ textAlign: "left", verticalAlign: "top" });
     const plain = frame.nodes.find((each) => each.key === second.entity);
     expect([plain?.textAlign, plain?.verticalAlign]).toEqual([undefined, undefined]);
+  });
+
+  test("a box takes the line and the font size its canvas writes, and leaves out a size that is not a length", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second] = view.appearances.filter((each) => each.entity);
+    if (!first || !second) throw new Error("The stack has no two boxes.");
+    Object.assign(first.properties, { line: "dashed", "font-size": 48 });
+    Object.assign(second.properties, { "font-size": 0 });
+    const frame = frameAt(new PlanIndex(plan), position);
+    expect(frame.nodes.find((each) => each.key === first.entity)).toMatchObject({ line: "dashed", fontSize: 48 });
+    const plain = frame.nodes.find((each) => each.key === second.entity);
+    expect([plain?.line, plain?.fontSize]).toEqual([undefined, undefined]);
   });
 });
 

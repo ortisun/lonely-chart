@@ -550,6 +550,7 @@
     <xs:attribute name="text" type="xs:string" use="optional"/>
     <xs:attribute name="text-align" type="lcl:TextAlignChoice" use="optional"/>
     <xs:attribute name="vertical-align" type="lcl:VerticalAlignChoice" use="optional"/>
+    <xs:attribute name="font-size" type="lcl:Length" use="optional"/>
     <xs:attribute name="fill" type="lcl:Color" use="optional"/>
     <xs:attribute name="stroke" type="lcl:Color" use="optional"/>
     <xs:attribute name="stroke-width" type="lcl:Length" use="optional"/>
@@ -1077,6 +1078,13 @@
       <xs:enumeration value="sky"/>
       <xs:enumeration value="yellow"/>
       <xs:enumeration value="gray"/>
+      <xs:enumeration value="pale-blue"/>
+      <xs:enumeration value="pale-orange"/>
+      <xs:enumeration value="pale-teal"/>
+      <xs:enumeration value="pale-vermilion"/>
+      <xs:enumeration value="pale-purple"/>
+      <xs:enumeration value="pale-yellow"/>
+      <xs:enumeration value="pale-gray"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -1160,11 +1168,12 @@
 
   <xs:simpleType name="ConnectorChoice">
     <xs:annotation>
-      <xs:documentation>One of `straight`, `elbow`.</xs:documentation>
+      <xs:documentation>One of `straight`, `elbow`, `curved`.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="straight"/>
       <xs:enumeration value="elbow"/>
+      <xs:enumeration value="curved"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -1181,11 +1190,21 @@
 
   <xs:simpleType name="HeadChoice">
     <xs:annotation>
-      <xs:documentation>One of `arrow`, `open`, `cross`, `none`.</xs:documentation>
+      <xs:documentation>One of `arrow`, `open`, `triangle`, `triangle-outline`, `bar`, `circle`, `circle-outline`, `diamond`, `diamond-outline`, `crowfoot-one`, `crowfoot-many`, `crowfoot-one-or-many`, `cross`, `none`.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="arrow"/>
       <xs:enumeration value="open"/>
+      <xs:enumeration value="triangle"/>
+      <xs:enumeration value="triangle-outline"/>
+      <xs:enumeration value="bar"/>
+      <xs:enumeration value="circle"/>
+      <xs:enumeration value="circle-outline"/>
+      <xs:enumeration value="diamond"/>
+      <xs:enumeration value="diamond-outline"/>
+      <xs:enumeration value="crowfoot-one"/>
+      <xs:enumeration value="crowfoot-many"/>
+      <xs:enumeration value="crowfoot-one-or-many"/>
       <xs:enumeration value="cross"/>
       <xs:enumeration value="none"/>
     </xs:restriction>
@@ -1193,11 +1212,21 @@
 
   <xs:simpleType name="TailChoice">
     <xs:annotation>
-      <xs:documentation>One of `arrow`, `open`, `cross`, `none`.</xs:documentation>
+      <xs:documentation>One of `arrow`, `open`, `triangle`, `triangle-outline`, `bar`, `circle`, `circle-outline`, `diamond`, `diamond-outline`, `crowfoot-one`, `crowfoot-many`, `crowfoot-one-or-many`, `cross`, `none`.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="arrow"/>
       <xs:enumeration value="open"/>
+      <xs:enumeration value="triangle"/>
+      <xs:enumeration value="triangle-outline"/>
+      <xs:enumeration value="bar"/>
+      <xs:enumeration value="circle"/>
+      <xs:enumeration value="circle-outline"/>
+      <xs:enumeration value="diamond"/>
+      <xs:enumeration value="diamond-outline"/>
+      <xs:enumeration value="crowfoot-one"/>
+      <xs:enumeration value="crowfoot-many"/>
+      <xs:enumeration value="crowfoot-one-or-many"/>
       <xs:enumeration value="cross"/>
       <xs:enumeration value="none"/>
     </xs:restriction>

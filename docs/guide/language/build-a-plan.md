@@ -363,12 +363,17 @@ forms:
 *   **A word of the theme**, drawn in the color of the theme the player shows, so it changes
     with the light and the dark theme: `foreground`, `background`, `muted`, `accent`, and the
     categorical palette `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
-    `gray`. The showroom's theme section shows each word beside its token and its value.
+    `gray`, and the pale fills `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`,
+    `pale-purple`, `pale-yellow` and `pale-gray`, each a hue of the palette mixed into the
+    fill of a box, so the theme's text keeps 4.5:1 on it in both themes. The showroom's theme
+    section shows each word beside its token and its value.
 *   **A quoted hexadecimal color**, such as `"#E8F1FD"`, drawn as written in both themes. It
     is quoted, because after a space `#` starts a comment (`LCL-S012`).
 
-Leave the key out to take the theme's color for a node. A word that is not one of the
-twelve is an error, because the browser would draw nothing for it. This document writes
+Leave the key out to take the theme's color for a node. The `stroke` of a `text` shape colors
+its words, as the stroke of a text does in Excalidraw. A view's `background` takes the same
+words. A word that is not one of the
+nineteen is an error, because the browser would draw nothing for it. This document writes
 `grey` for the second box:
 
 ```yaml
@@ -382,7 +387,7 @@ lonely-chart build colors
 ```
 
 ```text
-error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.
+error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
   --> colors/document.lcl:18:89
    |
 18 |       - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}
@@ -397,14 +402,20 @@ Write `gray`, and the plan is written. It keeps each color as the document wrote
 
 ## Draw the line and the ends of a connector
 
-A connector of a canvas view, and a `line` shape, take three keys that say how they are
+A connector of a canvas view, and a `line` shape, take the keys that say how they are
 drawn, as the style of an arrow does in draw.io or Excalidraw:
 
 | Key | Values | When absent |
 |---|---|---|
+| `connector` | `straight`; `elbow`, which turns at right angles; `curved`, which rounds the turns of the elbow into one smooth curve | `straight` |
 | `line` | `solid`, `dashed`, `dotted` | `solid` |
-| `head` | `arrow`, `open`, `cross`, `none`: what the end, at the relation's `to`, is drawn with | `arrow` for a connector, `none` for a line |
+| `head` | what the end, at the relation's `to`, is drawn with: `arrow`, `open`, `triangle`, `triangle-outline`, `bar`, `circle`, `circle-outline`, `diamond`, `diamond-outline`, `crowfoot-one`, `crowfoot-many`, `crowfoot-one-or-many`, `cross` or `none` | `arrow` for a connector, `none` for a line |
 | `tail` | the same words, for the start | `none` |
+
+A tip takes the color of its line; an outlined tip is filled with the canvas. The three
+crow's feet say how many, as in a diagram of entities and relations: exactly one, many,
+or one or many. A box takes `line` too, dashed or dotted, and a `font-size` in scene units for
+its words, which a text keeps as it grows.
 
 A dashed line often says "later" or "maybe", a dotted one "reads" or "depends on", and an
 arrow at both ends a talk both ways. Say it with a label too, since a line style alone is
@@ -434,8 +445,35 @@ draws them so:
 
 ![The player at the end of the scene in the light theme: Client asks Server with a solid arrow, Server reads Cache with a dotted line and an arrow at each end, Server writes later to Log with a dashed elbow and an open arrowhead, and a dashed rule with a cross at its right end under them](../../assets/language/connector-line-and-ends-light.jpg)
 
-In the studio, the inspector shows these keys first when a connector is selected
-([Style a connector](../studio/select-and-move-on-the-canvas.md#style-a-connector)). A drawing
+Fixture 120 styles a box, an ellipse, a curved connector and a text with these keys and the
+pale fills:
+
+```xml
+<appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="Planned" text-align="left" vertical-align="top" font-size="24" stroke="gray" line="dashed"/>
+<appearance entity="queue" shape="rectangle" at="320, 420" size="480, 240" fill="pale-blue" stroke="blue" stroke-width="4"/>
+<appearance entity="worker" shape="ellipse" at="1120, 420" size="480, 240" font-size="48" fill="pale-orange" stroke="orange" line="dotted"/>
+<appearance relation="queue-to-worker" stroke="blue" connector="curved" line="dashed" head="triangle-outline" tail="circle"/>
+<appearance id="title" shape="text" at="320, 780" size="1280, 120" text="Colors, lines and sizes from the style panel" font-size="56"/>
+```
+
+```bash
+lonely-chart build style
+```
+
+```text
+Wrote `style/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-14, the plan keeps `queue-to-worker` as
+`{"stroke": "blue", "connector": "curved", "line": "dashed", "head": "triangle-outline", "tail": "circle"}`
+and `worker` with `"font-size": 48`. The two boxes stand level, so the curve has no turn to
+round and is drawn straight. The player draws them so:
+
+![The player at the end of the scene in the light theme: a dashed gray area titled Planned in small words at its top left, Queue in pale blue with a thick blue border, Worker in a pale orange ellipse with a dotted border and larger words, a dashed blue connector from a filled circle at Queue to an outlined triangle at Worker, and the title in large words under them](../../assets/language/style-of-a-box-light.jpg)
+
+In the studio, the style panel offers these keys for what is selected
+([Style what is selected](../studio/select-and-move-on-the-canvas.md#style-what-is-selected)). A drawing
 of an asset is a box, so it takes none of them (`LCL-S017`). A link of a Mermaid view takes
 its line and its ends from its file.
 
@@ -576,6 +614,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |
 | 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |
 | 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |

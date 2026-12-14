@@ -407,7 +407,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `PlanVersionError` | `class extends Error` | The error of a plan of another form, with `version` |
 | `Position` | `{ story: string; path: readonly string[]; timeMs: number }` | A place in a story: the scenes taken from the first, and the time in the last |
 | `stateAt` | `(index, position, options?) => WorldState` | What is true of the world at the position: shown keys, opacity, places, states of components, emphasis, camera, and the value of each signal a `set` moved |
-| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it. Its `labels` are its text: for an entity with a component, the text of its state, after the appearance's `text` and a colon when it writes one (`web-2: Running`), and two labels that crossfade while the state changes |
+| `frameAt` | `(index, position, options?) => Frame` | The drawing at the position: the camera, the background of the view as a paint, a word of the theme such as `pale-yellow` as the token it names and a hexadecimal as written, `null` when the view writes none, and one `NodeFrame` per visible node, in order. A node's `opacity` says how far it is revealed and faded, and its `dimmed`, from 0 to 1, how far a spotlight that does not name it dims it. Its `labels` are its text: for an entity with a component, the text of its state, after the appearance's `text` and a colon when it writes one (`web-2: Running`), and two labels that crossfade while the state changes |
 | `compose` | `(index, state) => Frame` | The drawing of a state |
 | `stateLabel` | `(written: string \| null \| undefined, state: string) => string` | The label of a thing of a component: `stateLabel("web-2", "Running")` is `"web-2: Running"`, and `stateLabel(null, "DATA")` is `"DATA"` |
 | `outlineAt` | `(index, position, options?) => Outline` | `{ scene, shown, changes }`: the text of the outline |
@@ -744,6 +744,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `frameAt` gives the background of a view named by a word of the theme as its token; it was passed on as the word and drawn black ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | The picture of a capture in the panel of exploring; the element `lc-pictures` of the offline file and `img-src data:`; `captureOf`, `picturesOf`, and fixture 118 in the section Repositories ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The fixtures the showroom compiles are read in XML, `document.lcl.xml`, or in YAML for a fixture kept in YAML; `REPOSITORY_DOCUMENTS` names fixture 96 and the document of discovery by their names of XML. |
 | 2026-12-12 | `commandLine`: the golden presentations and the other documents of the showroom are compiled by one `cargo build` and the program it names, not by `cargo run` for each document ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |

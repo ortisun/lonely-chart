@@ -117,6 +117,10 @@ export interface ShellProps {
   readonly proposals?: ReactNode | undefined;
   /** The first steps of a blank canvas, shown over the canvas while the document has no error. */
   readonly firstSteps?: ReactNode | undefined;
+  /** The style panel of what is selected, over the left of the canvas while the asset drawer is closed. */
+  readonly stylePanel?: ReactNode | undefined;
+  /** The main menu, at the top left of the canvas while a document is open. */
+  readonly menu?: ReactNode | undefined;
   /** The tools of the canvas, in the toolbar over it, once a document is open. */
   readonly tools?: ToolsRegion | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
@@ -176,6 +180,7 @@ export interface SelectionRegion {
   readonly onSay?: CanvasProps["onSay"] | undefined;
   /** Align or distribute the boxes selected, or say why not. */
   readonly onArrange?: CanvasProps["onArrange"] | undefined;
+  readonly onLayer?: CanvasProps["onLayer"] | undefined;
   /** Group or ungroup, or say why not. */
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
@@ -305,6 +310,7 @@ function CanvasSurface({
           {...(selection?.onClipboard ? { onClipboard: selection.onClipboard } : {})}
           {...(selection?.onGroup ? { onGroup: selection.onGroup } : {})}
           {...(selection?.onArrange ? { onArrange: selection.onArrange } : {})}
+          {...(selection?.onLayer ? { onLayer: selection.onLayer } : {})}
           {...(selection?.initialView ? { initialView: selection.initialView } : {})}
           {...(selection?.onSay ? { onSay: selection.onSay } : {})}
           {...(selection?.connectables ? { connectables: selection.connectables } : {})}
@@ -328,7 +334,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, proposals, tools, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -453,6 +459,8 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             </ToolGroup>
           ) : null}
           {showsDocument && drawer?.open ? drawer.panel : null}
+          {showsDocument && menu ? <div className="studio-menu-place">{menu}</div> : null}
+          {showsDocument && !drawer?.open ? stylePanel : null}
           {/* The steps say what to do next, which an error must be corrected before. */}
           {showsDocument && place && errors === 0 ? firstSteps : null}
           {selection ? (

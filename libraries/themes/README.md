@@ -74,6 +74,13 @@ figure differs or falls under what the pair needs.
 | `color.category.sky` on `color.canvas` | 3.89:1 | 3:1 |
 | `color.category.yellow` on `color.canvas` | 4.24:1 | 3:1 |
 | `color.category.gray` on `color.canvas` | 4.47:1 | 3:1 |
+| `color.text.default` on `color.pale.blue` | 10.30:1 | 4.5:1 |
+| `color.text.default` on `color.pale.orange` | 10.62:1 | 4.5:1 |
+| `color.text.default` on `color.pale.teal` | 10.41:1 | 4.5:1 |
+| `color.text.default` on `color.pale.vermilion` | 10.30:1 | 4.5:1 |
+| `color.text.default` on `color.pale.purple` | 10.55:1 | 4.5:1 |
+| `color.text.default` on `color.pale.yellow` | 10.78:1 | 4.5:1 |
+| `color.text.default` on `color.pale.gray` | 10.84:1 | 4.5:1 |
 | `color.text.default` on `color.floating` | 15.93:1 | 4.5:1 |
 | `color.text.muted` on `color.floating` | 6.55:1 | 4.5:1 |
 | `color.focus` on `color.floating` | 6.05:1 | 3:1 |
@@ -121,6 +128,13 @@ figure differs or falls under what the pair needs.
 | `color.category.sky` on `color.canvas` | 10.27:1 | 3:1 |
 | `color.category.yellow` on `color.canvas` | 13.44:1 | 3:1 |
 | `color.category.gray` on `color.canvas` | 7.00:1 | 3:1 |
+| `color.text.default` on `color.pale.blue` | 6.40:1 | 4.5:1 |
+| `color.text.default` on `color.pale.orange` | 6.16:1 | 4.5:1 |
+| `color.text.default` on `color.pale.teal` | 6.19:1 | 4.5:1 |
+| `color.text.default` on `color.pale.vermilion` | 6.93:1 | 4.5:1 |
+| `color.text.default` on `color.pale.purple` | 6.06:1 | 4.5:1 |
+| `color.text.default` on `color.pale.yellow` | 4.68:1 | 4.5:1 |
+| `color.text.default` on `color.pale.gray` | 6.36:1 | 4.5:1 |
 | `color.text.default` on `color.floating` | 11.07:1 | 4.5:1 |
 | `color.text.muted` on `color.floating` | 6.03:1 | 4.5:1 |
 | `color.focus` on `color.floating` | 5.77:1 | 3:1 |

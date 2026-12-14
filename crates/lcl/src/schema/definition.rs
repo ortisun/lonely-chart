@@ -134,12 +134,31 @@ const fn optional(name: &'static str, ty: Type) -> Field {
 
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
-pub const CONNECTORS: &[&str] = &["straight", "elbow"];
+/// How a connector runs between its boxes: in a straight line, at right angles, or in a curve
+/// that leaves and enters as an elbow does.
+pub const CONNECTORS: &[&str] = &["straight", "elbow", "curved"];
 /// How the line of a connector or of a `line` shape is drawn: solid when absent.
 pub const LINE_STYLES: &[&str] = &["solid", "dashed", "dotted"];
 /// What an end of a connector or of a `line` shape is drawn with: the end of a connector has
-/// an arrow when absent, its start and both ends of a line have none.
-pub const HEADS: &[&str] = &["arrow", "open", "cross", "none"];
+/// an arrow when absent, its start and both ends of a line have none. Besides the arrow, the
+/// open arrow and the cross of a sequence, the arrowheads of Excalidraw: a triangle, a bar, a
+/// circle and a diamond, filled or in outline, and the crow's feet of an entity diagram.
+pub const HEADS: &[&str] = &[
+    "arrow",
+    "open",
+    "triangle",
+    "triangle-outline",
+    "bar",
+    "circle",
+    "circle-outline",
+    "diamond",
+    "diamond-outline",
+    "crowfoot-one",
+    "crowfoot-many",
+    "crowfoot-one-or-many",
+    "cross",
+    "none",
+];
 /// Where the words of a box stand across it: in its middle when absent.
 pub const TEXT_ALIGNS: &[&str] = &["left", "center", "right"];
 /// Where the words of a box stand up and down: in its middle when absent, and under a drawing
@@ -436,6 +455,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("text", Type::Text).basic(),
         optional("text-align", Type::Choice(TEXT_ALIGNS)).basic(),
         optional("vertical-align", Type::Choice(VERTICAL_ALIGNS)).basic(),
+        optional("font-size", Type::Length),
         optional("fill", Type::Color).basic(),
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),
