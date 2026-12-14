@@ -32,6 +32,7 @@ fn references() -> Vec<(String, PathBuf)> {
         names,
         [
             "block-diagram",
+            "bpmn",
             "drawio",
             "excalidraw",
             "flowchart",
@@ -72,10 +73,15 @@ fn line_of(appearance: &Appearance) -> Value {
             ("line", &part.line),
             ("head", &part.head),
             ("tail", &part.tail),
+            ("border", &part.border),
+            ("title", &part.title),
         ] {
             if let Some(value) = value {
                 mapped.insert(key.into(), json!(value));
             }
+        }
+        if !part.markers.is_empty() {
+            mapped.insert("markers".into(), json!(part.markers));
         }
         if !part.tags.is_empty() {
             mapped.insert("tags".into(), json!(part.tags));

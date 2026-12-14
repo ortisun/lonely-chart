@@ -280,6 +280,11 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(sketched)).toEqual(["routed connectors", "Excalidraw views", "reveal", "spotlight"]);
   });
 
+  test("name BPMN views when a view is drawn from a BPMN file", () => {
+    const process = JSON.parse(inject("plans")["bpmn-view"] ?? "null") as Plan;
+    expect(storyFeatures(process)).toEqual(["routed connectors", "BPMN views", "reveal", "spotlight"]);
+  });
+
   test("name bindings when a place of a view is an expression of signals", () => {
     const bound = JSON.parse(inject("plans")["expressions-and-signals"] ?? "null") as Plan;
     expect(storyFeatures(bound)).toEqual(["bindings", "reveal", "signals"]);

@@ -73,8 +73,8 @@ describe("the golden documents the pages compile", () => {
     expect(() => diagramDocuments(repository)).toThrow(/linked[/\\]document\.lcl is not a regular file/);
   });
 
-  test("the gallery of the repository holds its five references", () => {
+  test("the gallery of the repository holds its six references", () => {
     const repository = resolve(player, "../..");
-    expect(diagramDocuments(repository).map((document) => document.split(/[\\/]/).at(-2))).toEqual(["block-diagram", "drawio", "excalidraw", "flowchart", "sequence"]);
+    expect(diagramDocuments(repository).map((document) => document.split(/[\\/]/).at(-2))).toEqual(["block-diagram", "bpmn", "drawio", "excalidraw", "flowchart", "sequence"]);
   });
 });
