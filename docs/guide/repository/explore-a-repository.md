@@ -14,8 +14,9 @@ repository's own tests inside the sandbox of the operating system and rewrites t
 that a record whose test passed reads `test-backed`. With `--capture` it also starts the
 application and a headless browser in the same sandbox, clicks the page's named controls,
 and writes what the browser saw as records of kind `capture`, class `observed`, each with a
-picture. This page runs both on the sample payment platform, shows what the sandbox lets the
-code reach, and lists what it refuses.
+picture. Since the code is someone else's, it says what it would run and asks you first.
+This page runs both on the sample payment platform, shows what the sandbox lets the code
+reach, and lists what it refuses.
 
 ## Before you start
 
@@ -74,7 +75,8 @@ never share a folder.
 
 ## Run the tests
 
-Run the same command without `--dry-run`:
+Run the same command without `--dry-run`. It says again what it runs, opened by
+`This runs` rather than `Would run`, and asks; type `y` or `yes`, then Enter:
 
 ```bash
 lonely-chart explore examples/repositories/payment-platform \
@@ -83,10 +85,18 @@ lonely-chart explore examples/repositories/payment-platform \
 ```
 
 ```text
+This runs the tests of `payment-platform` at 076d833 in Seatbelt and rewrites the claims of `generated/payment-platform.lcl.xml`.
+...
+Run the code of `payment-platform` at 076d833 in Seatbelt? [y/N] yes
 Ran the tests of `payment-platform` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 19 passed and 0 failed.
 Raised 13 records of evidence to `test-backed`, each by a test that passed. Rewrote `generated/payment-platform.lcl.xml`.
 6 tests that ran are cited by no record of the layer, and change nothing.
 ```
+
+Any other answer, `n`, an empty line or the end of the input, runs nothing:
+``Nothing was run, and `generated/payment-platform.lcl.xml` is unchanged.``, with status
+`1`. The answer is no by default because running a repository's code cannot be undone, even
+in the sandbox.
 
 The run takes under a second on the sample. Each record whose test passed now reads:
 
@@ -159,7 +169,8 @@ of those operations cite as `observed`, the strongest class.
     It would write a picture of each page into `generated/captures` and the records of kind `capture` of `generated/payment-platform.lcl.xml`.
     ```
 
-4.  **Run it** without `--dry-run`. The tests run first, then the capture:
+4.  **Run it** without `--dry-run`, and answer `yes` to the question, which follows what
+    the capture adds. The tests run first, then the capture:
 
     ```text
     Ran the tests of `payment-platform` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 19 passed and 0 failed.
@@ -227,6 +238,20 @@ A record that was `test-backed` and whose test now fails gets a warning, since i
 back to `unverified`. The command still ends with status `0`: the layer says what the
 tests did.
 
+## Run it from a script
+
+A script and continuous integration have no terminal to answer in, so `explore` refuses to
+run there unless you give `--yes`. Read what would run with `--dry-run` first, then:
+
+```bash
+lonely-chart explore examples/repositories/payment-platform \
+  --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd \
+  --out generated/payment-platform.lcl.xml --yes
+```
+
+`--yes` runs without the question and prints only the result. It cannot be given with
+`--dry-run`.
+
 ## After a regeneration
 
 A claim is `test-backed` at the commit the tests ran at. `discover --regenerate` at the
@@ -238,6 +263,9 @@ the tests anew. `explore` refuses a layer read at another commit than the folder
 | What it prints | Why | What to do |
 |---|---|---|
 | `` error: `explore` rewrites the claims of a generated layer: name it with `--out`. `` | No layer was named | Give `--out generated/<repository>.lcl.xml` |
+| `` error: `explore` runs the code of `payment-platform`, and asks you first, but the standard input is not a terminal. ... `` | Run from a script or a pipe, without `--yes` | Read the dry run, then give `--yes` |
+| `` Nothing was run, and `generated/payment-platform.lcl.xml` is unchanged. `` | The answer to the question was not `y` or `yes` | Run it again and answer `yes`, if the dry run is what you expect |
+| `` error: the argument '--dry-run' cannot be used with '--yes' `` | Both were given | Give one |
 | `` error: The layer was read at `076d833`, and the folder is at `9eb480e`: ... `` | The layer and the folder are at different commits | Regenerate the layer with `discover --regenerate`, or give the folder's commit with `--revision` |
 | `` error: The tests of this repository run with `jest --ci`, and `explore` runs only `node --test`, ... `` | Another test runner | Not supported yet |
 | `` error: `explore` runs a repository's code only inside the sandbox of the operating system, and bubblewrap is not installed: ... `` | No sandbox here | Install bubblewrap, on macOS or Linux |
@@ -251,8 +279,8 @@ the tests anew. `explore` refuses a layer read at another commit than the folder
 | `` error: `--page` takes a path of the application from `/`, with no query, ... `` | A page with `?`, `#` or `..` | Give a path such as `/checkout` |
 | `` error: the following required arguments were not provided: --capture `` | `--browser` or `--page` without `--capture` | Add `--capture` |
 
-The refusals of the input and the machine end with status `2`; a failed probe or tests
-that give no result end with `1`.
+The refusals of the input and the machine end with status `2`; an answer other than yes, a
+failed probe or tests that give no result end with `1`.
 
 ## Limits
 
@@ -265,6 +293,8 @@ that give no result end with `1`.
     whose tests need packages installed by a script is not explored yet.
 *   **A changed working tree is not seen.** The commit is read from Git without running it;
     changes not committed run as they are.
+*   **The question is asked each time.** No answer is remembered, for a repository or a
+    commit: a remembered permission is one more thing a planted file could try to forge.
 *   **A capture clicks only what has a `data-test` name.** A page reached only through a
     form, a sign-in or several clicks is not captured, and the application must start with
     `node <file>`.
@@ -291,6 +321,7 @@ that give no result end with `1`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `explore` asks before it runs the code, and `--yes` runs it from a script. |
 | 2026-12-13 | `--capture`, `--browser` and `--page`: the application's pages captured with a headless Chromium in the sandbox, as `observed` records with a picture ([decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | Correction: the folder of a run is named by a count of the runs of the process, not by the clock, whose microseconds gave two runs started together the same folder ([the note](../../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | First written, with `explore` running the tests ([decision record 36](../../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

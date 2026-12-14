@@ -5,6 +5,7 @@
 //! records of kind `capture`, `observed`, with a picture of each page (decision record 48).
 
 use std::fmt::Write as _;
+use std::io::{self, BufRead, IsTerminal};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -23,14 +24,26 @@ pub struct Capture<'a> {
     pub pages: Vec<String>,
 }
 
+/// How `explore` may run the repository's code: by the person's answer, without a question,
+/// or not at all.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Consent {
+    /// Say what would run, ask on the terminal, and run only on `y` or `yes`.
+    Ask,
+    /// `--yes`: run without a question, as a script or continuous integration does.
+    Given,
+    /// `--dry-run`: say what would run, and run nothing.
+    DryRun,
+}
+
 /// Run the tests of the repository in `folder` in the sandbox and rewrite the claims of the
-/// layer `out`, then, with `capture`, capture the running application; with `dry_run`, say
-/// what would run and run nothing.
+/// layer `out`, then, with `capture`, capture the running application. `consent` says
+/// whether to ask first, to run without asking, or only to say what would run.
 pub fn explore(
     folder: &Path,
     out: Option<&Path>,
     revision: Option<&str>,
-    dry_run: bool,
+    consent: Consent,
     capture: Option<Capture>,
 ) -> ExitCode {
     let Some(target) = out else {
@@ -56,12 +69,8 @@ pub fn explore(
         Some(Ok(checked)) => Some(checked),
         Some(Err(refusal)) => return refused(&refusal),
     };
-    if dry_run {
-        print_plan(&prepared, target);
-        if let Some((browser, pages)) = &capturing {
-            print_capture_plan(&prepared, browser, pages, target);
-        }
-        return ExitCode::SUCCESS;
+    if let Some(stop) = consented(&prepared, target, capturing.as_ref(), consent) {
+        return stop;
     }
     let exploration = match prepared.run(&Limits::default()) {
         Ok(exploration) => exploration,
@@ -384,6 +393,7 @@ fn print_capture_plan(
     browser: &Browser,
     pages: &[String],
     target: &Path,
+    asking: bool,
 ) {
     let entry = capture::entry(prepared.folder()).unwrap_or_default();
     let (story, pictures) = pictures_of(target);
@@ -407,18 +417,84 @@ fn print_capture_plan(
         capture::HEIGHT
     );
     println!(
-        "It would write a picture of each page into `{}` and the records of kind `capture` of `{}`.",
+        "It {} a picture of each page into `{}` and the records of kind `capture` of `{}`.",
+        if asking { "writes" } else { "would write" },
         shown(&story, pictures).display(),
         target.display()
     );
 }
 
+/// Say what would run and, unless `consent` is [`Consent::Given`], stop: after a dry run with
+/// success, without a terminal with a refusal, after any answer but yes with a failure.
+/// `None` means run.
+fn consented(
+    prepared: &explore::Prepared,
+    target: &Path,
+    capturing: Option<&(Browser, Vec<String>)>,
+    consent: Consent,
+) -> Option<ExitCode> {
+    if consent == Consent::Given {
+        return None;
+    }
+    let asking = consent == Consent::Ask;
+    if asking && !io::stdin().is_terminal() {
+        eprintln!(
+            "error: `explore` runs the code of `{}`, and asks you first, but the standard input is not a terminal. Read what would run with `--dry-run`, then give `--yes` to run it without the question.",
+            prepared.repository()
+        );
+        return Some(ExitCode::from(UNUSABLE_INPUT));
+    }
+    print_plan(prepared, target, asking);
+    if let Some((browser, pages)) = capturing {
+        print_capture_plan(prepared, browser, pages, target, asking);
+    }
+    if !asking {
+        return Some(ExitCode::SUCCESS);
+    }
+    let question = format!(
+        "Run the code of `{}` at {} in {}? [y/N] ",
+        prepared.repository(),
+        &prepared.revision()[..7],
+        prepared.plan().sandbox.name()
+    );
+    if agreed(&question, &mut io::stdin().lock(), &mut io::stderr()) {
+        return None;
+    }
+    println!("Nothing was run, and `{}` is unchanged.", target.display());
+    Some(ExitCode::FAILURE)
+}
+
+/// Ask `question` on `prompt` and read one line of `input`: only `y` or `yes`, in any case,
+/// agrees. An empty line, any other word, the end of the input or an error that stops the
+/// reading is a no, so that nothing runs by default.
+fn agreed(question: &str, input: &mut impl BufRead, prompt: &mut impl io::Write) -> bool {
+    if write!(prompt, "{question}")
+        .and_then(|()| prompt.flush())
+        .is_err()
+    {
+        return false;
+    }
+    let mut line = String::new();
+    match input.read_line(&mut line) {
+        Ok(0) | Err(_) => {
+            let _ = writeln!(prompt);
+            false
+        }
+        Ok(_) => matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes"),
+    }
+}
+
 /// Say what a run would do: the folder, the command, the variables and the sandbox.
-fn print_plan(prepared: &explore::Prepared, target: &Path) {
+fn print_plan(prepared: &explore::Prepared, target: &Path, asking: bool) {
     let short = &prepared.revision()[..7];
     let plan = prepared.plan();
+    let (verb, rewrite, after) = if asking {
+        ("This runs", "rewrites", "")
+    } else {
+        ("Would run", "rewrite", " Nothing was run.")
+    };
     println!(
-        "Would run the tests of `{}` at {short} in {} and rewrite the claims of `{}`. Nothing was run.",
+        "{verb} the tests of `{}` at {short} in {} and {rewrite} the claims of `{}`.{after}",
         prepared.repository(),
         plan.sandbox.name(),
         target.display()
@@ -474,5 +550,32 @@ fn refused(refusal: &Refusal) -> ExitCode {
         Refusal::Unreadable(_) | Refusal::NoSandbox(_) | Refusal::Revision { .. } => {
             ExitCode::from(UNUSABLE_INPUT)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::agreed;
+
+    fn answer(typed: &str) -> (bool, String) {
+        let mut prompt = Vec::new();
+        let agreed = agreed("Run? [y/N] ", &mut typed.as_bytes(), &mut prompt);
+        (agreed, String::from_utf8(prompt).unwrap())
+    }
+
+    #[test]
+    fn only_y_or_yes_runs_the_code() {
+        for typed in ["y\n", "Y\n", "yes\n", " YES \r\n", "y"] {
+            assert!(answer(typed).0, "{typed:?}");
+        }
+        for typed in ["\n", "n\n", "no\n", "yep\n", "y es\n", "sim\n", "1\n"] {
+            assert!(!answer(typed).0, "{typed:?}");
+        }
+    }
+
+    #[test]
+    fn the_end_of_the_input_is_a_no_on_a_line_of_its_own() {
+        assert_eq!(answer(""), (false, "Run? [y/N] \n".to_owned()));
+        assert_eq!(answer("y\n"), (true, "Run? [y/N] ".to_owned()));
     }
 }
