@@ -19,20 +19,28 @@ open, with its code shown.
 
 ## Use the tools over the canvas
 
-Four tools and **Assets** float over the top of the canvas, as in Excalidraw. A tool is
-used once, then the canvas is back to **Selection**; **Escape** goes back without using it.
+The lock, ten tools and **Assets** float over the top of the canvas, in Excalidraw's order and
+with its keys. A tool is used once, then the canvas is back to **Selection**; **Escape** goes
+back without using it. The lock, **Q**, keeps the tool in use after it is used, until **Q**
+again or **Escape**.
 
 | Tool | Keys | What it does |
 |---|---|---|
+| **Hand** | **H** | A drag moves the view; nothing is selected or moved. It stays the tool. |
 | **Selection** | **V** or **1** | The tool the canvas starts with: select, move, resize, turn. |
-| **Box** | **R** or **2** | A drag draws the rectangle, at the size of the drag. A click puts one of 320 by 200 there, its middle on the point. **Enter** puts it at the free place nearest the middle of the view. |
-| **Arrow** | **A** or **3** | A drag from inside one box to another connects them. **A** with one box selected opens the list "Connect ... to" instead. |
-| **Text** | **T** or **4** | A drag draws the place of the text, a click puts it there; either opens its field, its words selected. **Enter** puts it in the middle. |
+| **Rectangle** | **R** or **2** | A drag draws the box, at the size of the drag, square with **Shift**. A click puts one of 320 by 200 there, its middle on the point. **Enter** puts it at the free place nearest the middle of the view. |
+| **Diamond** | **D** or **3** | The same, for a diamond, the shape of a decision. |
+| **Ellipse** | **O** or **4** | The same, for an ellipse, a circle with **Shift**. |
+| **Arrow** | **A** or **5** | A drag from inside one box to another connects them. **A** with one box selected opens the list "Connect ... to" instead. |
+| **Line** | **L** or **6** | A drag draws a straight line from the press to the release, its angle kept to steps of 15 degrees with **Shift**. |
+| **Draw** | **P** or **7** | A drag draws a line by hand. |
+| **Text** | **T** or **8** | A drag draws the place of the text, a click puts it there; either opens its field, its words selected. **Enter** puts it in the middle. |
+| **Eraser** | **E** or **0** | A click deletes what is under the pointer, a drag everything it passes over. It stays the tool. |
 
 A double click on the empty canvas puts a text there too. A tool chosen says in the status
-line how it is used, and the pointer is a crosshair until it is. While **Box** or **Text** is
-dragged, a dashed rectangle shows what the release makes; a side shorter than 20 units is
-made 20.
+line how it is used, and the pointer is a crosshair until it is, a hand for **Hand**. While a
+box or a text is dragged, a dashed rectangle shows what the release makes; a side shorter
+than 20 units is made 20.
 
 On 2026-12-13, in a blank document, **Box** and a drag from 150, 300 to 450, 380 pixels drew
 the dashed rectangle, and the release wrote
@@ -56,6 +64,42 @@ The file then had these lines; the text names no thing of the model, so it needs
 <appearance relation="box-to-box-2" connector="elbow"/>
 <appearance id="text" shape="text" at="617, 166" size="687, 80" text="A browser asks a server"/>
 ```
+
+## Draw with the tools
+
+**Diamond**, **Line** and **Draw** write the shapes a flowchart and a sketch need: a box of
+shape `diamond`, a `line` from `from` to `to`, and a `line` through `points` from its `at`
+([Draw a decision and a line by hand](../language/build-a-plan.md#draw-a-decision-and-a-line-by-hand)).
+A line drawn by hand keeps the turns of the stroke: the points closer than half a pixel to
+the line through their neighbors are left out, so the document holds the shape and not
+every event of the pointer.
+
+On 2026-12-14, in a document with one box, Order, **Diamond** and a drag drew a diamond,
+**Arrow** connected Order to it, **Ellipse** and a drag added an ellipse, then **Q** and
+**Draw** drew a loop around the diamond. The lock and **Draw** stayed in use after the loop:
+
+![The studio in the light theme: the lock and Draw in use in the tools at the top of the canvas; Order with an arrow to a diamond named Box, a line drawn by hand around the diamond, selected, and an ellipse named Box 2; the style panel offers the stroke and the ends of the line](../../assets/studio/drawing-tools-light.jpg)
+
+The file then had these lines, the loop shortened here:
+
+```yaml
+- {entity: box, shape: diamond, at: [900, 380], size: [400, 280]}
+- {relation: order-to-box, connector: elbow}
+- {entity: box-2, shape: ellipse, at: [1560, 420], size: [280, 200]}
+- {id: sketch, shape: line, at: [823, 320], points: [[230, 3], [279, 0], [330, 4], ..., [313, 2]]}
+```
+
+The loop had 37 points, from 37 events of the pointer that turned all the way. Ten wavy
+strokes of 21 events each kept 14 points each.
+
+The **Eraser** draws what it will delete faint while the drag goes on, and deletes it at the
+release, with what names it in the actions, in one step of undo. In the same session, with
+the lock on, ten strokes of **Draw**, then **E** and one drag down through them:
+
+![The studio in the light theme: the lock and the Eraser in use; ten wavy lines drawn by hand, faint where the drag of the Eraser passed](../../assets/studio/eraser-light.jpg)
+
+The status line said "Deleted sketch, sketch-2, ... and sketch-10. 10 actions no longer name
+them."
 
 ## Use the main menu
 
@@ -142,7 +186,11 @@ on its lines.
     and one second later "Saved".
 
 Hold **Ctrl** (or **Cmd**) while dragging to place the box exactly where the pointer says,
-without snapping.
+without snapping. Hold **Shift** to keep the move on one axis, the one the pointer went
+further along. Hold **Alt** to copy instead: what is selected stays, and the copies go where
+the drag lets go, each a new thing like the first, as **Ctrl D** makes it. On 2026-12-14, a
+drag of Order with Alt said "Duplicated Order as order-2.", and the file kept Order at
+`[300, 400]` and added `order-2` where the drag ended.
 
 In this run, at 1280 by 800 pixels, the canvas drew the scene at one pixel for 2.42 scene
 units. Dragging **4 Transport** 84 pixels to the right and 2 down put its left edge at 963, 3 units
@@ -514,7 +562,7 @@ and Network across: they already are." Each arrangement is one step of undo.
 
 Press **plus** to zoom in on the middle of the canvas and **minus** to zoom out, or pinch on a
 trackpad, or turn the wheel with **Ctrl** held, to zoom under the pointer. Scroll, or hold
-**Space** and drag, or drag with the middle button, to pan. **Shift 2** zooms to what is
+**Space** and drag, or drag with the middle button, or drag with the **Hand**, to pan. **Shift 2** zooms to what is
 selected, and **Shift 1** shows the whole scene again. The document does not change, and
 undo does not see it.
 
@@ -628,8 +676,12 @@ compiler's reason, and the code is unchanged.
 *   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
     the connectors of a canvas view.
 *   **An arrow joins two boxes.** The tool **Arrow** does not draw a free line; a drag that
-    ends on the empty canvas adds nothing. A line with its own ends is written in the code
-    as a `line` shape.
+    ends on the empty canvas adds nothing. **Line** draws a line with its own ends, which
+    joins no box.
+*   **A line drawn by hand is one stroke of one width.** Its width does not follow the speed
+    or the pressure of the pointer; the style panel sets its stroke and its width.
+*   **A copy with Alt moves a box by its place.** A straight line, written by its `from` and
+    `to`, is copied where it was.
 *   **The style panel offers the values used most.** A stroke width, a font size or a
     color it does not offer is written in the inspector or in the code; the panel then
     presses no option of that row, or shows a color of its own on its More button.
@@ -638,8 +690,8 @@ compiler's reason, and the code is unchanged.
 *   **A connected copy goes the way of its port.** The pad's and the menu's **Add a
     connected box** put it to the right; the ports choose the other sides. The copy is a new
     thing with the title of its box; rename it in the inspector or the code.
-*   **The pad changes a rectangle into an ellipse and back.** A text, a line and a drawing
-    keep their shape; a drawing is replaced from the asset drawer.
+*   **The pad changes a box into a rectangle, a diamond or an ellipse.** A text, a line and a
+    drawing keep their shape; a drawing is replaced from the asset drawer.
 *   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
     when words are taken away.
 
@@ -679,6 +731,9 @@ Another made eleven connected copies by clicking ports, none on another and none
 the view; the copy reached the canvas 22.2 milliseconds after the click (median of 10), and
 the menu of the right button opened 3.7 milliseconds after the press (median of 5)
 ([making from what is selected](../../verification/2026-12-14-making-from-what-is-selected.md)).
+A third used every tool of the toolbar, the lock, Alt and Shift on a drag; a line drawn by
+hand reached the canvas 21.6 milliseconds after the release (median of 10)
+([the tools of drawing](../../verification/2026-12-14-the-tools-of-drawing.md)).
 
 ## Related pages
 
@@ -693,6 +748,7 @@ the menu of the right button opened 3.7 milliseconds after the press (median of 
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "Make from what is selected": a click on a port adds a connected copy, the pad of the box selected, the menu of the right button, and Ctrl A ([the note](../../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "Style what is selected", from the style panel, in place of "Style a connector" from the inspector, with arrow types, fourteen arrowheads and the keys of the layers; "Use the main menu"; the inspector opens folded ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of text has no border or background and the canvas leaves out the words it holds ([the note](../../verification/2026-12-13-drawing-the-size-of-a-box.md)). |

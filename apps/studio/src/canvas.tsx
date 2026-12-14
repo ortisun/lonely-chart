@@ -14,7 +14,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { ContextMenu, MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
-import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
+import { type Frame, type NodeFrame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import type { Layering } from "./style.ts";
@@ -23,7 +23,8 @@ import { CANVAS_MENU, ContextPad, nodeMenu, PAD_REACH_PIXELS } from "./context-p
 import { areaBetween, keysInside } from "./marquee.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
-import { type Tool, toolOfKey } from "./tools.ts";
+import { LOCK_KEY, shapeOfTool, type Tool, toolOfKey } from "./tools.ts";
+import { simplified, snapAngle } from "./drawn.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
@@ -110,7 +111,17 @@ export interface CanvasProps {
   /** Asked to open the list of A for the one box selected, or to close it with null. */
   readonly onConnectList?: (from: string | null, view: string | null) => void;
   /** Add a box to the view on screen: its middle at `center`, where the tool Box was clicked, or at a free place for Enter. */
-  readonly onAddBox?: (view: string | null, center?: readonly [number, number] | null, size?: readonly [number, number] | null) => void;
+  readonly onAddBox?: (view: string | null, center?: readonly [number, number] | null, size?: readonly [number, number] | null, shape?: "rectangle" | "diamond" | "ellipse") => void;
+  /** Add a straight line from `from` to `to`, in scene units, drawn by the tool Line. */
+  readonly onAddLine?: (view: string | null, from: readonly [number, number], to: readonly [number, number]) => void;
+  /** Add a line drawn by hand through `points`, in scene units, by the tool Draw. */
+  readonly onAddSketch?: (view: string | null, points: readonly (readonly [number, number])[]) => void;
+  /** Copy the boxes `keys` moved by `offset`, in scene units, leaving them where they are: a drag with Alt. */
+  readonly onDuplicateMove?: (keys: readonly string[], view: string | null, offset: readonly [number, number]) => void;
+  /** Whether the tool in use stays after it is used, as Excalidraw's lock keeps it. */
+  readonly locked?: boolean;
+  /** Turn the lock on or off, by Q. */
+  readonly onLock?: () => void;
   /** Add a text to the view on screen: its middle at `center`, where the tool Text or a double click on the empty canvas was, or at a free place for Enter. */
   readonly onAddText?: (view: string | null, center?: readonly [number, number] | null, size?: readonly [number, number] | null) => void;
   /** The tool in use; Selection when absent. */
@@ -153,8 +164,18 @@ export interface CanvasProps {
 
 interface Press {
   readonly pointer: number;
-  /** The handle pressed, for a resize, a turn or a connection; `create` for the tool Box or Text; null for a press on a node or the empty canvas. */
-  readonly handle: Handle | "rotate" | "port" | "create" | null;
+  /**
+   * The handle pressed, for a resize, a turn or a connection; `create` for the tools of boxes
+   * and Text; `line`, `draw` and `erase` for the tools Line, Draw and Eraser; null for a press on
+   * a node or the empty canvas.
+   */
+  readonly handle: Handle | "rotate" | "port" | "create" | "line" | "draw" | "erase" | null;
+  /** For Draw: the points of the stroke so far, in scene units. */
+  trail?: [number, number][];
+  /** For the Eraser: the keys it passed over. */
+  erased?: Set<string>;
+  /** For a move: whether Alt makes it a copy, leaving what is selected where it is. */
+  copying?: boolean;
   /** For a connection: the port pressed, and the box under the pointer that it would join. */
   readonly port?: Port | null;
   target?: string | null;
@@ -176,13 +197,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -457,8 +478,29 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     };
     // A drag of the view, with Space held or the middle button: nothing is selected or moved.
     let panning: { pointer: number; x: number; y: number; start: View; scale: number } | null = null;
+    // A tool used gives the canvas back to Selection, unless the lock keeps it, as in Excalidraw.
+    const used = () => {
+      if (!latest.current.locked) latest.current.onTool?.("select");
+    };
+    // The key of the node under a point of the screen, for the Eraser.
+    const keyAt = (event: PointerEvent): string | null => {
+      const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      return ((under ?? (event.target as Element)).closest?.("[data-key]") ?? null)?.getAttribute("data-key") ?? null;
+    };
+    // The Eraser draws what it will delete faint, as Excalidraw does, until the release.
+    const paintErased = (erased: ReadonlySet<string>) => {
+      if (!shown.current) return;
+      const frame = shown.current.frame;
+      paint({ ...frame, nodes: frame.nodes.map((node) => (erased.has(node.key) ? { ...node, opacity: node.opacity * ERASED_OPACITY } : node)) });
+    };
+    // The line a tool is drawing, over the scene, before the release writes it.
+    const paintDrawn = (points: readonly (readonly [number, number])[]) => {
+      if (!shown.current) return;
+      const frame = shown.current.frame;
+      paint({ ...frame, nodes: [...frame.nodes, drawnNode(points)] });
+    };
     const down = (event: PointerEvent) => {
-      if ((event.button === 0 && spacing.current) || event.button === 1) {
+      if ((event.button === 0 && (spacing.current || latest.current.tool === "hand")) || event.button === 1) {
         event.preventDefault();
         panning = { pointer: event.pointerId, x: event.clientX, y: event.clientY, start: viewing.current, scale: scaleOf() };
         host.setPointerCapture?.(event.pointerId);
@@ -469,7 +511,18 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       // Box and Text put what they make with its middle at the press, then give the canvas back
       // to Selection; Arrow starts a connection on the box pressed, from anywhere inside it.
       const tool = latest.current.tool;
-      if (tool === "box" || tool === "text") {
+      if (tool === "line" || tool === "draw" || tool === "eraser") {
+        // Line and Draw draw from the press; the Eraser deletes what it passes over.
+        event.preventDefault();
+        const start = toScene(event.clientX, event.clientY);
+        const handle = tool === "eraser" ? "erase" : tool;
+        const pressedKey = tool === "eraser" ? keyAt(event) : null;
+        press = { pointer: event.pointerId, handle, trail: [start], erased: new Set(pressedKey ? [pressedKey] : []), resizing: null, rotating: null, center: null, key: null, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [], moving: null, snapping: null, dragged: false };
+        if (pressedKey) paintErased(press.erased ?? new Set());
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      if (tool === "box" || tool === "diamond" || tool === "ellipse" || tool === "text") {
         // The release makes it: a click its usual size there, a drag the rectangle drawn.
         event.preventDefault();
         press = { pointer: event.pointerId, handle: "create", resizing: null, rotating: null, center: null, key: null, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [], moving: null, snapping: null, dragged: false };
@@ -543,13 +596,47 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       if (event.pointerId !== press.pointer) return;
       const pixels = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-      if (press.handle === "create") {
-        // A drag of Box or Text draws the rectangle of what it makes, as in Excalidraw.
+      if (press.handle === "erase") {
+        // The Eraser takes every node the pointer passes over.
+        const key = keyAt(event);
+        if (!key || press.erased?.has(key)) return;
+        press.erased?.add(key);
+        press.dragged = true;
+        const erased = press.erased ?? new Set<string>();
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => paintErased(erased));
+        return;
+      }
+      if (press.handle === "line" || press.handle === "draw") {
         if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
         dragging.current = true;
         setBusy(true);
-        const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
+        const trail = press.trail ?? [];
+        const at = toScene(event.clientX, event.clientY);
+        if (press.handle === "line") {
+          // A line is its press and the pointer; Shift keeps its angle to steps of 15 degrees.
+          const start = trail[0] ?? at;
+          trail.splice(1, trail.length, event.shiftKey ? snapAngle(start, at) : at);
+        } else {
+          // A stroke keeps a point each time the pointer has gone a pixel or more.
+          const last = trail.at(-1);
+          if (last && Math.hypot(at[0] - last[0], at[1] - last[1]) < press.scale) return;
+          trail.push(at);
+        }
+        const points = [...trail];
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => paintDrawn(points));
+        return;
+      }
+      if (press.handle === "create") {
+        // A drag of a tool of boxes or Text draws the rectangle of what it makes, as in
+        // Excalidraw; Shift keeps its sides equal.
+        if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
+        press.dragged = true;
+        dragging.current = true;
+        setBusy(true);
+        const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY), event.shiftKey);
         cancelAnimationFrame(frameRequest);
         frameRequest = requestAnimationFrame(() => {
           drawing.current?.renderer.setMarquee(area);
@@ -597,6 +684,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         else if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
         else {
           press.moving = latest.current.onMoveStart?.(press.keys, view()) ?? null;
+          // Alt makes the drag a copy, as in Excalidraw and draw.io: what is selected stays.
+          press.copying = event.altKey && Boolean(latest.current.onDuplicateMove);
           press.snapping = press.moving ? snapBoxes(press.moving) : null;
           // The ports of the box under the pointer give way to the move.
           hovered.current = null;
@@ -606,8 +695,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       const { moving, resizing, rotating } = press;
       if ((!moving && !resizing && !rotating) || !shown.current) return;
       const delta = deltaOf(press, event.clientX, event.clientY);
-      const dx = (event.clientX - press.x) * press.scale;
-      const dy = (event.clientY - press.y) * press.scale;
+      // Shift keeps a move on one axis, the one the pointer went further along.
+      const [dx, dy] = moving && event.shiftKey ? alongOneAxis((event.clientX - press.x) * press.scale, (event.clientY - press.y) * press.scale) : [(event.clientX - press.x) * press.scale, (event.clientY - press.y) * press.scale];
       const keep = event.shiftKey;
       const free = event.ctrlKey || event.metaKey;
       const position = shown.current.position;
@@ -622,7 +711,11 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
           guiding(place, free);
           next = moving.preview(place.dx, place.dy);
         }
-        if (next) paint(frameAt(new PlanIndex(next), position, EDITING));
+        if (!next) return;
+        const previewed = frameAt(new PlanIndex(next), position, EDITING);
+        // A copy leaves the originals in place: they are drawn where they are, under the copies.
+        const originals = done.copying && shown.current ? shown.current.frame.nodes.filter((node) => done.keys.includes(node.key)).map((node) => ({ ...node, key: `${node.key}${COPY_SUFFIX}` })) : [];
+        paint(originals.length > 0 ? { ...previewed, nodes: [...originals, ...previewed.nodes] } : previewed);
       });
     };
     const up = (event: PointerEvent) => {
@@ -637,18 +730,41 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       dragging.current = false;
       setBusy(false);
       cancelAnimationFrame(frameRequest);
+      if (done.handle === "erase") {
+        // The Eraser stays the tool, as in Excalidraw: Escape or another tool ends it.
+        const erased = [...(done.erased ?? [])];
+        if (erased.length > 0) latest.current.onDelete?.(erased, view());
+        else if (shown.current) paint(shown.current.frame);
+        return;
+      }
+      if (done.handle === "line" || done.handle === "draw") {
+        const trail = done.trail ?? [];
+        if (shown.current) paint(shown.current.frame);
+        if (!done.dragged) {
+          latest.current.onSay?.(done.handle === "line" ? "Drag from where the line starts to where it ends." : "Drag to draw a line by hand.");
+          return;
+        }
+        const [start] = trail;
+        const end = trail.at(-1);
+        if (done.handle === "line" && start && end) latest.current.onAddLine?.(view(), start, end);
+        // A stroke keeps its turns, within half a pixel of the screen.
+        if (done.handle === "draw") latest.current.onAddSketch?.(view(), simplified(trail, done.scale / 2));
+        used();
+        return;
+      }
       if (done.handle === "create") {
         const tool = latest.current.tool;
-        const add = tool === "box" ? latest.current.onAddBox : tool === "text" ? latest.current.onAddText : undefined;
+        const shape = shapeOfTool(tool);
+        const add = shape ? (center: readonly [number, number], size: readonly [number, number] | null) => latest.current.onAddBox?.(view(), center, size, shape) : tool === "text" ? (center: readonly [number, number], size: readonly [number, number] | null) => latest.current.onAddText?.(view(), center, size) : undefined;
         const end = toScene(event.clientX, event.clientY);
         if (done.dragged) {
           drawing.current?.renderer.setMarquee(null);
           if (shown.current) paint(shown.current.frame);
-          const area = areaBetween(toScene(done.x, done.y), end);
+          const area = areaBetween(toScene(done.x, done.y), end, event.shiftKey);
           const size = [Math.max(SMALLEST_MADE, Math.round(area.width)), Math.max(SMALLEST_MADE, Math.round(area.height))] as const;
-          add?.(view(), [Math.round(area.x + area.width / 2), Math.round(area.y + area.height / 2)], size);
-        } else add?.(view(), [Math.round(end[0]), Math.round(end[1])], null);
-        latest.current.onTool?.("select");
+          add?.([Math.round(area.x + area.width / 2), Math.round(area.y + area.height / 2)], size);
+        } else add?.([Math.round(end[0]), Math.round(end[1])], null);
+        used();
         return;
       }
       if (done.handle === "port") {
@@ -658,7 +774,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         // A click on a port, with no drag, adds a connected copy on its side, as draw.io's arrows do.
         if (!done.dragged && done.port && done.key && latest.current.tool !== "arrow") latest.current.onAddConnected?.(done.key, done.port, view());
         // The tool Arrow is used once a drag ends, joined or not, as in Excalidraw.
-        if (done.dragged && latest.current.tool === "arrow") latest.current.onTool?.("select");
+        if (done.dragged && latest.current.tool === "arrow") used();
         return;
       }
       if (done.dragged && done.key === null) {
@@ -672,8 +788,15 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (done.dragged) {
         // The ports of the box selected come back with the end of the drag.
         connecting(null);
-        const dx = (event.clientX - done.x) * done.scale;
-        const dy = (event.clientY - done.y) * done.scale;
+        const [dx, dy] = done.moving && event.shiftKey ? alongOneAxis((event.clientX - done.x) * done.scale, (event.clientY - done.y) * done.scale) : [(event.clientX - done.x) * done.scale, (event.clientY - done.y) * done.scale];
+        if (done.moving && done.copying) {
+          // A copy: the originals stay, and the copies go where the drag let go.
+          guiding(null);
+          const place = snapped(done, dx, dy, event.ctrlKey || event.metaKey);
+          if (shown.current) paint(shown.current.frame);
+          if (Math.round(place.dx) !== 0 || Math.round(place.dy) !== 0) latest.current.onDuplicateMove?.(done.keys, view(), [Math.round(place.dx), Math.round(place.dy)]);
+          return;
+        }
         if (done.rotating) done.rotating.commit(deltaOf(done, event.clientX, event.clientY), event.shiftKey);
         else if (done.resizing) done.resizing.commit(dx, dy, event.shiftKey);
         else if (done.moving) {
@@ -895,10 +1018,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       // Enter, with Box or Text chosen, puts what the tool makes at the free place nearest the
       // middle: the tools without a pointer.
       const tool = latest.current.tool;
-      if (event.key === "Enter" && !event.shiftKey && (tool === "box" || tool === "text")) {
+      const shape = shapeOfTool(tool);
+      if (event.key === "Enter" && !event.shiftKey && (shape || tool === "text")) {
         event.preventDefault();
-        (tool === "box" ? latest.current.onAddBox : latest.current.onAddText)?.(view(), null);
-        latest.current.onTool?.("select");
+        if (shape) latest.current.onAddBox?.(view(), null, null, shape);
+        else latest.current.onAddText?.(view(), null);
+        if (!latest.current.locked) latest.current.onTool?.("select");
         return;
       }
       // Escape, with a tool chosen, gives the canvas back to Selection and keeps what is selected.
@@ -919,8 +1044,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         latest.current.onConnectList?.(only, view());
         return;
       }
-      // V, R, A and T, or 1 to 4, choose a tool, as in Excalidraw; A with one box selected has
-      // opened its list above. Without tools, R adds a box at once.
+      // Q turns the lock on or off, as in Excalidraw.
+      if (event.key.toUpperCase() === LOCK_KEY && !event.shiftKey && latest.current.onLock) {
+        event.preventDefault();
+        latest.current.onLock();
+        return;
+      }
+      // The letters and numbers of the toolbar choose a tool, as in Excalidraw; A with one box
+      // selected has opened its list above. Without tools, R adds a box at once.
       const chosen = event.shiftKey ? null : toolOfKey(event.key);
       if (chosen && latest.current.onTool) {
         event.preventDefault();
@@ -1088,7 +1219,49 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
 
 /** The cursor over the canvas when nothing is pressed: a crosshair while a tool other than Selection is chosen. */
 function restingCursor(tool: Tool): string {
-  return tool === "select" ? "" : "crosshair";
+  return tool === "select" ? "" : tool === "hand" ? "grab" : tool === "eraser" ? "cell" : "crosshair";
+}
+
+/** How faint the Eraser draws what it will delete, as a part of the opacity it had. */
+const ERASED_OPACITY = 0.3;
+
+/** The end of the key of an original drawn under its copy while a drag with Alt goes on. */
+const COPY_SUFFIX = "\u0000original";
+
+/**
+ * A move kept on one axis: the one the pointer went further along, as Shift keeps a move in
+ * Excalidraw and draw.io.
+ *
+ * @example
+ * alongOneAxis(40, 6); // [40, 0]
+ */
+export function alongOneAxis(dx: number, dy: number): [number, number] {
+  return Math.abs(dx) >= Math.abs(dy) ? [dx, 0] : [0, dy];
+}
+
+/** The line a tool is drawing, as a node of the frame, drawn before the release writes it. */
+function drawnNode(points: readonly (readonly [number, number])[]): NodeFrame {
+  const xs = points.map((each) => each[0]);
+  const ys = points.map((each) => each[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return {
+    key: "\u0000drawing",
+    shape: "line",
+    x,
+    y,
+    width: Math.max(...xs) - x,
+    height: Math.max(...ys) - y,
+    points: points.map((each) => [each[0], each[1]] as [number, number]),
+    rotate: 0,
+    labels: [],
+    opacity: 1,
+    dimmed: 0,
+    focus: false,
+    fill: null,
+    stroke: null,
+    strokeWidth: null,
+  };
 }
 
 const NONE: readonly string[] = [];

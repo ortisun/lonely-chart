@@ -189,26 +189,39 @@ A row of tools floats at the top middle of the canvas once a scene is on screen,
 Excalidraw's does (`apps/studio/src/tools.ts`, drawn by `ToolGroup` of
 [the design system](design-system.md); tested by `apps/studio/test/shell.test.tsx`). It is one
 stop of Tab, and the arrows go from tool to tool. The tool in use is pressed, with a bar under
-it. A tool other than **Selection** is used once, then the canvas is back to **Selection**;
-choosing one gives the canvas the focus and says how it is used in the status line.
+it. A tool that makes something is used once, then the canvas is back to **Selection**, as in
+Excalidraw, unless the lock keeps it; **Hand** and the **Eraser** stay. Choosing one gives the
+canvas the focus and says how it is used in the status line.
 
 | Tool | Keys on the canvas | A press on the canvas | Enter on the canvas |
 |---|---|---|---|
+| **Keep the tool in use** (the lock) | Q | A toggle: while pressed, a tool stays in use after it is used. "The tool in use stays after it is used. Press Q again to let it go back to Selection." | |
+| **Hand** | H | A drag moves the view, as Space and a drag do; nothing is selected or moved. The pointer is a hand | Nothing |
 | **Selection** | V, 1 | Selects, moves, resizes, turns, or selects by area | Edits the words of the one thing selected |
-| **Box** | R, 2 | A drag draws a dashed rectangle and the release [adds a box](#add-a-box-a-text-and-a-scene) of its size, each side 20 units at least; a click adds one of 320 by 200, its middle at the press | Adds a box at the free place nearest the middle |
-| **Arrow** | A, 3, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box [connects them](#the-connection). Off a box: "Drag from a box to another box to connect them." | Nothing |
-| **Text** | T, 4 | As Box, [adds a text](#add-a-box-a-text-and-a-scene) of the size dragged, or of 320 by 80 at a click, and opens its field | Adds a text in the middle, and opens its field |
+| **Rectangle** | R, 2 | A drag draws a dashed rectangle and the release [adds a box](#add-a-box-a-text-and-a-scene) of its size, each side 20 units at least, square with Shift; a click adds one of 320 by 200, its middle at the press | Adds a box at the free place nearest the middle |
+| **Diamond** | D, 3 | As Rectangle, for a box of shape `diamond` | As Rectangle |
+| **Ellipse** | O, 4 | As Rectangle, for a box of shape `ellipse` | As Rectangle |
+| **Arrow** | A, 5, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box [connects them](#the-connection). Off a box: "Drag from a box to another box to connect them." | Nothing |
+| **Line** | L, 6 | A drag draws the line from the press to the pointer, with Shift at an angle of a step of `ANGLE_STEP` (15) degrees, its length kept; the release [adds a line](#add-a-box-a-text-and-a-scene). A click, or a line shorter than `SHORTEST_LINE` (4) units: "Drag from where the line starts to where it ends." | Nothing |
+| **Draw** | P, 7 | A drag draws a line through the pointer, a point each time it has gone a pixel; the release [adds a line drawn by hand](#add-a-box-a-text-and-a-scene) through the points the stroke turns at, within half a pixel. A click: "Drag to draw a line by hand." | Nothing |
+| **Text** | T, 8 | As Rectangle, [adds a text](#add-a-box-a-text-and-a-scene) of the size dragged, or of 320 by 80 at a click, and opens its field | Adds a text in the middle, and opens its field |
+| **Eraser** | E, 0 | Takes the node under the press and every node the pointer passes over, drawn at 30% of their opacity while the drag goes on; the release [deletes them](#the-delete) in one transaction. The pointer is a cell | Nothing |
 | **Assets** | | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search, and the focus comes back to it when the drawer closes | |
 
 | What the tool says | When |
 |---|---|
-| "Box: click where the box goes, or press Enter to put it in the middle." | **Box** chosen |
+| "Hand: drag to move the view. Nothing is selected or moved." | **Hand** chosen |
+| "Rectangle: click where the box goes, or drag its size; Shift makes it square. Enter puts it in the middle." | **Rectangle** chosen; **Diamond** and **Ellipse** say the same of a diamond, even with Shift, and of an ellipse, a circle with Shift |
 | "Arrow: drag from a box to another box to connect them." | **Arrow** chosen |
+| "Line: drag from where the line starts to where it ends; Shift keeps its angle to steps of 15 degrees." | **Line** chosen |
+| "Draw: drag to draw a line by hand." | **Draw** chosen |
 | "Text: click where the words go, or press Enter to put them in the middle." | **Text** chosen |
+| "Eraser: click a thing, or drag over things, to delete them. Escape stops." | **Eraser** chosen |
 
 Escape with a tool chosen goes back to **Selection** and keeps the selection. While a tool
-other than **Selection** is chosen, the pointer over the canvas is a crosshair. A **double
-click on the empty canvas**, with **Selection**, adds a text there, as in Excalidraw.
+other than **Selection** is chosen, the pointer over the canvas is a crosshair, a hand or a
+cell. A **double click on the empty canvas**, with **Selection**, adds a text there, as in
+Excalidraw.
 
 ## The code
 
@@ -261,6 +274,8 @@ that produced what is seen ([design 10](../architecture/designs/10-the-studio.md
 | The arrows | Each node selected moves by `NUDGE` (1) scene unit, one entry of the history a key |
 | A drag or an arrow on the frame of a group | Each member of the group moves, and the frame follows them, since a group stands around its members ([design 6](../architecture/designs/06-groups-and-pan.md)); a member named twice, itself and through its group, moves once; one member that cannot move refuses the whole move |
 | Shift and an arrow | By `NUDGE_FAR` (10) scene units |
+| Shift held during a drag | The move keeps to one axis, the one the pointer went further along (`alongOneAxis`) |
+| Alt held when a drag starts | A copy: the originals are drawn where they stay and the moved ones over them; the release [duplicates](#the-copy-and-the-paste) what is selected by the place it reached, as new things, in one transaction. "Duplicated Order as order-2." A drag that ends where it started copies nothing |
 
 ### The snap
 
@@ -492,7 +507,7 @@ connector, a group and a part of a Mermaid view show no pad.
 |---|---|---|
 | **Add a connected box** | A box that can be connected | [The connected copy](#the-connected-copy), to the right |
 | **Connect to…** (A) | A box that can be connected | Opens the list "Connect <title> to", as **A** does |
-| **Change the shape** | A `rectangle` or an `ellipse` | A popover with Rectangle and Ellipse; a choice writes `shape` in one transaction. "Shape: <shape>." |
+| **Change the shape** | A `rectangle`, a `diamond` or an `ellipse` | A popover with Rectangle, Diamond and Ellipse; a choice writes `shape` in one transaction. "Shape: <shape>." |
 | **Delete** (Delete) | Every box | Deletes the box as [the delete](#the-delete) does |
 
 ## The menu of the right button
@@ -888,13 +903,15 @@ step 11). Each is one transaction of the editor's core, so one step of undo.
 
 | Command | Where | What it writes | What it says |
 |---|---|---|---|
-| Add a box | The tool **Box**: a press on the canvas, or Enter | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, which writes no `text` so that it says the title of its thing, its middle at the press, or for Enter at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
+| Add a box | The tools **Rectangle**, **Diamond** and **Ellipse**: a press on the canvas, or Enter | An entity `box`, or `box-2`, `box-3` when the name is taken, with the title Box, Box 2; its appearance in the view on screen, `<appearance entity="box" shape="rectangle" at="x, y" size="320, 200"/>` in XML and `{entity: box, shape: rectangle, at: [x, y], size: [320, 200]}` in YAML, with the shape of the tool, `diamond` or `ellipse` for the other two, which writes no `text` so that it says the title of its thing, its middle at the press, or for Enter at the free place nearest the middle of the view, as a press in [the asset drawer](#the-asset-drawer) places a drawing; and `<reveal target="box"/>`, `reveal: box` in YAML, at the end of the scene on screen. The box is then selected | "Added Box at 800, 440. Press Enter to write its words, or A to connect it." |
 | Add a text | The tool **Text**: a press on the canvas, or Enter; a double click on the empty canvas | An appearance `text`, or `text-2`, with no entity: `<appearance id="text" shape="text" at="x, y" size="320, 80" text="Text"/>`, `{id: text, shape: text, at: [x, y], size: [320, 80], text: Text}` in YAML, its middle at the press or at the free place nearest the middle, and `<reveal target="text"/>` at the end of the scene on screen. It is selected and [its field](#the-text) opens, "Text" selected so that typing replaces it | "Added a text at 800, 260. Type its words, then press Enter." |
+| Add a line | The tool **Line** (`apps/studio/src/drawn.ts`, tested by `apps/studio/test/drawn.test.ts`) | An appearance `line`, or `line-2`, with no entity, from the press to the release in whole scene units: `{id: line, shape: line, from: [200, 200], to: [600, 200]}`, and its reveal at the end of the scene on screen. It is selected | "Added a line from 200, 200 to 600, 200." |
+| Add a line drawn by hand | The tool **Draw** | An appearance `sketch`, or `sketch-2`, with no entity: `{id: sketch, shape: line, at: [x, y], points: [[0, 40], [40, 80], [120, 0]]}`, its `at` the top left corner of the box around the points and each point a whole number of units from it, as `points="0,40 40,80 120,0"` in XML; and its reveal. It is selected | "Added a line drawn by hand, of 3 points." |
 | **Add a scene** | The storyboard's head | A scene right after the one on screen, `scene-2` titled Scene 2 for the second place, in the view on screen at the end of that scene, with no action yet, in block style. It starts where the scene before ends. When the scene on screen writes `next`, the new scene takes it over and the scene on screen leads to the new one. The canvas and the storyboard then show it | "Added Scene 2 after First scene. It starts where First scene ends; add a box, or move one, to show something new." |
 
 | Refusal | Why |
 |---|---|
-| "There is no view on screen to add a box to. Add a scene that shows a canvas view first.", "... to add a text to. ..." | No scene is on screen |
+| "There is no view on screen to add a box to. Add a scene that shows a canvas view first.", "... to add a text to. ...", "There is no view on screen to draw on. ..." | No scene is on screen |
 | "A view of kind mermaid draws its parts from its source. Add the box in a canvas view." | The view on screen draws its boxes from a file |
 | "`<scene>` ends in a choice, so its choices say where it leads. Choose a scene of one of its ways, then add a scene after it." | **Add a scene** with a scene that offers a choice on screen |
 
@@ -1146,8 +1163,11 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
 | Ctrl A, Cmd A | On the canvas | Select every box and connector of the scene on screen |
 | The right button | On the canvas | Open [the menu](#the-menu-of-the-right-button) of what is under the pointer, or of the canvas |
-| V or 1, R or 2, A or 3, T or 4 | On the canvas | Choose [the tool](#the-tools) Selection, Box, Arrow or Text |
-| Enter | On the canvas, with Box or Text chosen | Add a box or a text at the free place nearest the middle |
+| H; V or 1, R or 2, D or 3, O or 4, A or 5, L or 6, P or 7, T or 8, E or 0 | On the canvas | Choose [the tool](#the-tools) Hand; Selection, Rectangle, Diamond, Ellipse, Arrow, Line, Draw, Text or Eraser |
+| Q | On the canvas | Turn the lock on or off: the tool in use stays after it is used |
+| Enter | On the canvas, with Rectangle, Diamond, Ellipse or Text chosen | Add a box or a text at the free place nearest the middle |
+| Shift held while a box, a text or a line is drawn | On the canvas | A square, a circle, an even diamond; a line at a step of 15 degrees |
+| Shift held during a drag; Alt when it starts | On the canvas, with a selection | Keep the move on one axis; copy instead of moving |
 | Escape | On the canvas, with a tool chosen | Go back to Selection |
 | Enter, a double click | On the canvas, one thing selected; on a box | Edit its words in place |
 | A double click | On the empty canvas | [Add a text](#add-a-box-a-text-and-a-scene) there |
@@ -1157,7 +1177,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl Shift ], Ctrl Shift [ | On the canvas, with a selection | Bring it to the front, send it to the back |
 | Plus, minus | On the canvas | Zoom in or out by two on the middle of the canvas |
 | Shift 1, Shift 2 | On the canvas; Shift 2 with a box selected | Show the whole scene; zoom to what is selected |
-| Space held with a drag, the middle button | On the canvas | Pan |
+| Space held with a drag, the middle button, a drag with Hand | On the canvas | Pan |
 | The wheel; with Ctrl, or a pinch | On the canvas | Pan; zoom under the pointer |
 | Escape | In the dialog **Problems** | Closes it |
 | Escape | In the asset drawer | Closes it and gives the focus back to **Assets** |
@@ -1176,7 +1196,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 *   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
     duplicates, groups, connects, aligns, distributes, edits text, pans and zooms: the tools
-    of build step 7. The tool rail, with V and H as tools, is not built.
+    of build step 7, with the tools of the toolbar.
+*   A line drawn by hand has one width; it does not follow the speed or the pressure of the
+    pointer. A copy with Alt moves a box by its `at`; a straight line, written by `from` and
+    `to`, is copied where it was.
 *   Align and distribute have keys only until the command palette shows them.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
     field, only **Group** and **Delete**. It does not name the action that placed a box ("Position set by Move in ..."),
@@ -1222,6 +1245,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "The tools": the lock, Hand, Rectangle, Diamond, Ellipse, Line, Draw and the Eraser in Excalidraw's order and keys; Add a line and Add a line drawn by hand; Shift and Alt on a drag; the pad changes a box into a diamond too ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "The connected copy", "The pad" and "The menu of the right button"; a port of 16 pixels holds an arrow, and a click on it adds a connected copy; Ctrl A selects all ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "The main menu" and "The style panel", with the keys of the layers; a connector `curved` and fourteen arrowheads; the inspector folded when nothing is kept; a press near a connector selects it ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | The proposals of an agent: the banner, the dialog with the difference, and **Accept** through `/<secret>/api/proposals/<path>`; a dialog covers the floating tools of the canvas ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |

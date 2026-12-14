@@ -248,11 +248,13 @@ accepts it, and the core takes the new text in as any change on disk.
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
-    drawings of the asset sets; the tools over the canvas, Selection, Box, Arrow and Text,
-    add boxes, connections and texts where the canvas is clicked, and **Add a scene** a
-    scene; the home page starts a story from a template, and a blank canvas lists its first
-    steps. A box is always a rectangle at first, and a box or a text places its words by
-    `text-align` and `vertical-align`.
+    drawings of the asset sets; the tools over the canvas, in Excalidraw's order and keys,
+    with a lock that keeps one in use, add rectangles, diamonds, ellipses, connections,
+    straight lines, lines drawn by hand and texts where the canvas is pressed, pan the view
+    and erase, and **Add a scene** adds a scene; the home page starts a story from a template,
+    and a blank canvas lists its first steps. A line drawn by hand is written as `points`
+    from its `at`, so the document keeps the shape and the player draws it as any line, and a
+    box or a text places its words by `text-align` and `vertical-align`.
 
 ## Related pages
 
@@ -269,6 +271,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock; a copy with Alt and a move kept on one axis with Shift. |
 | 2026-12-14 | The connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |
 | 2026-12-14 | The proposals of an agent: read from `serve`, reviewed and accepted in a dialog, written by `serve`. |

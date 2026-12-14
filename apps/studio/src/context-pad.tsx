@@ -6,7 +6,7 @@
 // attributes.
 import { ChoiceGroup, IconButton, type MenuEntry, PopoverButton } from "@lonely-chart/design-system";
 import { PORT_OFFSET_HANDLED_PIXELS, PORT_PIXELS, SELECTION_GAP_PIXELS } from "@lonely-chart/renderer-svg";
-import { Circle, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
+import { Circle, Diamond, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
 
 /** The space, in pixels, between the port on the right of a box and the pad. */
 export const PAD_GAP_PIXELS = 12;
@@ -17,9 +17,10 @@ export const PAD_GAP_PIXELS = 12;
  */
 export const PAD_REACH_PIXELS = SELECTION_GAP_PIXELS + PORT_OFFSET_HANDLED_PIXELS + PORT_PIXELS / 2 + PAD_GAP_PIXELS;
 
-/** The shapes the pad changes a box to: the two of a box that the language draws. */
+/** The shapes the pad changes a box to: the three of a box that the language draws. */
 export const PAD_SHAPES = [
   { value: "rectangle", label: "Rectangle", icon: Square },
+  { value: "diamond", label: "Diamond", icon: Diamond },
   { value: "ellipse", label: "Ellipse", icon: Circle },
 ];
 

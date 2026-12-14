@@ -74,10 +74,10 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A list of parts", "A list of parts as text", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done", "Proposals of an agent", "Proposals, reviewed"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 6", "dark 6", "light 6", "dark 6", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0"]);
-    // Every state with a document shows its code, in both themes: thirty states.
-    expect(coded).toHaveLength(60);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A list of parts", "A list of parts as text", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done", "Drawing with the tools", "Proposals of an agent", "Proposals, reviewed"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 6", "dark 6", "light 6", "dark 6", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0", "light 7", "dark 7", "light 0", "dark 0", "light 0", "dark 0"]);
+    // Every state with a document shows its code, in both themes: thirty-one states.
+    expect(coded).toHaveLength(62);
     // Every canvas draws what the moment does not show faint, as the studio does; the selection
     // by area draws its rectangle, 480 units wide, in both themes.
     expect(new Set(ghosts)).toEqual(new Set([0.3]));
@@ -86,7 +86,7 @@ describe("the shell of the studio in the showroom", () => {
     // "A moment of the scene" draws the moment after the reveal of Transport, and "Moved by its
     // move" the moment after the first move of the message, in Down the sender, in both themes.
     expect(times).toEqual([2100, 2100, 1500, 1500]);
-    expect(scenes).toEqual(["what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "down-the-sender", "down-the-sender", "down-the-sender", "down-the-sender", "into-a-pod", "into-a-pod"]);
+    expect(scenes).toEqual(["what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "down-the-sender", "down-the-sender", "down-the-sender", "down-the-sender", "into-a-pod", "into-a-pod", "two-hosts", "two-hosts"]);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved, Session and Transport taken by area, the styled connector, and the box whose words stand at its top left.
     expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "session", "transport", "session", "transport", "covers-transport", "covers-transport", "tcp-ip-application", "tcp-ip-application", "transport", "transport", "message", "message", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
@@ -114,7 +114,7 @@ describe("the shell of the studio in the showroom", () => {
       expect(row.querySelector("td.lc-light .studio-shell")).not.toBeNull();
       expect(row.querySelector("td.lc-dark .studio-shell")).not.toBeNull();
     }
-    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements", "Kubernetes internals, from a Deployment to a running container", "How tea is made", "The OSI model, and what TCP/IP implements"]);
+    expect(shell.plans.map((plan) => JSON.parse(plan).document.title)).toEqual(["The OSI model, and what TCP/IP implements", "How an order is paid", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements", "Kubernetes internals, from a Deployment to a running container", "How tea is made", "The OSI model, and what TCP/IP implements", "The OSI model, and what TCP/IP implements"]);
     // A selection by area offers Group and Delete; a connector selected shows its style first.
     const buttons = (row: number) => [...(tile.querySelector(`tbody tr:nth-child(${row}) td.lc-light .studio-inspector-actions`)?.querySelectorAll("button") ?? [])].map((each) => each.textContent?.trim());
     expect(buttons(8)).toEqual(["Group", "Delete"]);
@@ -163,9 +163,12 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(5) .studio-top")?.textContent).toContain("The OSI model, and what TCP/IP implements");
     // A state with a scene offers the tools over the canvas, Selection in use, and Add a scene in the storyboard.
     const tools = (row: number) => [...(tile.querySelector(`tbody tr:nth-child(${row}) td.lc-light .studio-tools`)?.querySelectorAll("button") ?? [])].map((each) => `${each.getAttribute("aria-label")}${each.getAttribute("aria-pressed") === "true" ? " in use" : ""}`);
-    expect(tools(5)).toEqual(["Selection in use", "Box", "Arrow", "Text", "Assets"]);
+    // The tools come in Excalidraw's order, after the lock that keeps the tool in use.
+    expect(tools(5)).toEqual(["Keep the tool in use", "Hand", "Selection in use", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Eraser", "Assets"]);
     // "Words aligned, Text chosen" has Text in use, and the inspector shows where the words of the box stand.
-    expect(tools(10)).toEqual(["Selection", "Box", "Arrow", "Text in use", "Assets"]);
+    expect(tools(10)).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text in use", "Eraser", "Assets"]);
+    // "Drawing with the tools" has the lock on and Draw in use, over a diamond and a line drawn by hand around it.
+    expect(tools(32)).toEqual(["Keep the tool in use in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw in use", "Text", "Eraser", "Assets"]);
     const aligned = [...(tile.querySelector("tbody tr:nth-child(10) td.lc-light .studio-inspector")?.querySelectorAll(".ds-label") ?? [])].map((each) => each.textContent);
     expect(aligned).toEqual(expect.arrayContaining(["Text align", "Text position"]));
     expect(styled.views.find((view) => view.id === "models")?.appearances.find((each) => each.entity === "tcp-ip-application")?.properties).toMatchObject({ "text-align": "left", "vertical-align": "top" });

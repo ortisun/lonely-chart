@@ -146,7 +146,8 @@ export interface Paste {
 
 /**
  * The operations that paste `clip` at the end of the appearances of the canvas `view`, each
- * copy, when its place is two numbers, moved by `offset` units right and down. A copy shows
+ * copy, when its place is two numbers, moved by `offset` units right and down, or by `[dx, dy]`
+ * for a drag with Alt. A copy shows
  * the same entity when the view does not show it yet, unless `newEntities`; otherwise a new
  * entity like it, added at the end of the model. The copies are added at the end of the view,
  * so they are drawn over what is there, and revealed at the end of `scene` when it is given.
@@ -159,13 +160,14 @@ export function pasteOperations(
   plan: Plan,
   view: string,
   clip: Clip,
-  offset: number,
+  offset: number | readonly [number, number],
   options: { readonly newEntities?: boolean; readonly scene?: { readonly story: string; readonly scene: string } } = {},
 ): Paste | { readonly refused: string } {
   const shown = plan.views.find((each) => each.id === view);
   if (!shown) return { refused: "There is no view on screen to paste into." };
   if (shown.kind !== "canvas") return { refused: `A view of kind ${shown.kind} draws its parts from its source. Paste into a canvas view.` };
   const taken = takenNames(plan);
+  const [offsetX, offsetY] = typeof offset === "number" ? [offset, offset] : offset;
   const operations: Operation[] = [];
   const names: string[] = [];
   const paths: string[] = [];
@@ -190,7 +192,7 @@ export function pasteOperations(
     }
     taken.add(name);
     if (item.entity) shownEntities.add(name);
-    if (item.at) operations.push({ op: "set", path: `${added}/at`, value: { source: `[${item.at[0] + offset}, ${item.at[1] + offset}]` } });
+    if (item.at) operations.push({ op: "set", path: `${added}/at`, value: { source: `[${item.at[0] + offsetX}, ${item.at[1] + offsetY}]` } });
     names.push(name);
     paths.push(`${list}/${name}`);
   }

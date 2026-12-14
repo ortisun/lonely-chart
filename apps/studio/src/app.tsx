@@ -43,7 +43,8 @@ import { StylePanel } from "./style-panel.tsx";
 import { type Layering, layerOperations, spokenLayering, spokenStyle, type StyleKey, styleOperations, styledOf } from "./style.ts";
 import { AssetDrawer, draggedAsset, drawingKey } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
-import { boxAddition, sceneAddition, textAddition } from "./adding.ts";
+import { type Addition, boxAddition, sceneAddition, textAddition } from "./adding.ts";
+import { type LineTarget, lineAddition, sketchAddition } from "./drawn.ts";
 import { type Tool, toolHint } from "./tools.ts";
 import { type FirstStepsState, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
@@ -957,7 +958,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   // Add a box: an entity and its rectangle at the free place nearest the middle of the view on
   // screen, revealed at the end of the scene and selected, as one step of undo.
   const addBox = useCallback(
-    (viewGiven: string | null, center: readonly [number, number] | null = null, size: readonly [number, number] | null = null) => {
+    (viewGiven: string | null, center: readonly [number, number] | null = null, size: readonly [number, number] | null = null, shape: "rectangle" | "diamond" | "ellipse" = "rectangle") => {
       const now = editor?.getState().plan;
       if (!editor || !now) return;
       const shown = placeOf(now, chosen.current);
@@ -968,7 +969,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
       }
       void run(async () => {
         const entitiesWritten = (await editor.locate("model/entities")).start !== null;
-        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten, center, size });
+        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten, center, size, shape });
         if ("refused" in made) return { made, outcome: null };
         return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
       }).then(async ({ made, outcome }) => {
@@ -1021,7 +1022,67 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     },
     [editor, run, showPath],
   );
+  // A line from the tool Line, or drawn by hand with Draw, in the view on screen.
+  const addDrawn = useCallback(
+    (viewGiven: string | null, make: (plan: Plan, target: LineTarget) => Addition | { readonly refused: string }) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return;
+      const shown = placeOf(now, chosen.current);
+      const view = viewGiven ?? (shown ? viewOfScene(now, shown.story, shown.scene) : null);
+      if (!view) {
+        setSpoken("There is no view on screen to draw on. Add a scene that shows a canvas view first.");
+        return;
+      }
+      const made = make(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null });
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
+        if (!outcome.applied) {
+          setSpoken(`Not added: ${outcome.message}`);
+          return;
+        }
+        setSpoken(made.done);
+        setMomentSource(null);
+        await showPath(made.path);
+      });
+    },
+    [editor, run, showPath],
+  );
+  const addLine = useCallback((view: string | null, from: readonly [number, number], to: readonly [number, number]) => addDrawn(view, (plan, target) => lineAddition(plan, target, from, to)), [addDrawn]);
+  const addSketch = useCallback((view: string | null, points: readonly (readonly [number, number])[]) => addDrawn(view, (plan, target) => sketchAddition(plan, target, points)), [addDrawn]);
+
+  // A drag with Alt copies what is selected to where it lets go; the originals stay.
+  const onDuplicateMove = useCallback(
+    (keys: readonly string[], view: string | null, offset: readonly [number, number]) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan || view === null) return;
+      void clipOf(keys, view).then((clip) => {
+        if (!clip) return;
+        const place = placeOf(plan, chosen.current);
+        const made = pasteOperations(plan, view, clip, offset, { newEntities: true, ...(place ? { scene: place } : {}) });
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        const titles = clip.items.map((item) => item.title);
+        void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: made.paths })).then((outcome) => {
+          setSpoken(outcome.applied ? spokenClip("Duplicated", titles, made.names) : `Not duplicated: ${outcome.message}`);
+        });
+      });
+    },
+    [editor, run, clipOf],
+  );
+
   const [tool, setTool] = useState<Tool>("select");
+  const [locked, setLocked] = useState(false);
+  const onLock = useCallback(() => {
+    setLocked((was) => {
+      setSpoken(was ? "The tool goes back to Selection once used." : "The tool in use stays after it is used. Press Q again to let it go back to Selection.");
+      return !was;
+    });
+  }, []);
   const onTool = useCallback((next: Tool) => {
     setTool(next);
     // A tool says how it is used; Selection, which every tool gives the canvas back to, says nothing.
@@ -1379,7 +1440,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
               }
             : undefined
         }
-        tools={editor ? { tool, onTool } : undefined}
+        tools={editor ? { tool, onTool, locked, onLock } : undefined}
         firstSteps={stepsPanel}
         proposals={editor ? <Proposals proposals={proposals} canAccept={saveState.kind === "saved"} onAccept={acceptProposal} /> : undefined}
         scene={scene}
@@ -1408,7 +1469,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove } : undefined}
       />
     </>
   );

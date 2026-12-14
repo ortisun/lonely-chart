@@ -118,7 +118,7 @@ const tool = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".s
 /** The tool Box, then Enter: a box at the free place nearest the middle, as without a pointer. */
 const addBox = async () => {
   await act(async () => {
-    tool("Box")?.click();
+    tool("Rectangle")?.click();
   });
   await act(async () => {
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
@@ -1093,6 +1093,8 @@ describe("the move", () => {
       pad()?.querySelector<HTMLButtonElement>("[aria-label='Change the shape']")?.click();
     });
     await settle();
+    // The three shapes of a box that the language draws.
+    expect([...document.querySelectorAll("[data-choice='Shape'] [aria-label]")].map((each) => each.getAttribute("aria-label"))).toEqual(["Rectangle", "Diamond", "Ellipse"]);
     await act(async () => {
       document.querySelector<HTMLElement>("[data-choice='Shape'] [aria-label='Ellipse']")?.click();
     });
@@ -1136,7 +1138,7 @@ describe("the move", () => {
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
-    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Selection", "Box", "Arrow", "Text", "Assets"]);
+    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Eraser", "Assets"]);
     expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
     // Arrow: a drag from anywhere inside Sender, at 250 and 270 pixels, to Receiver.
     await act(async () => {
@@ -1224,7 +1226,7 @@ describe("the move", () => {
     };
     // Box: a drag from 100, 380 to 300, 480 pixels, at half size, is 400 by 200 units from 200, 760.
     await act(async () => {
-      tool("Box")?.click();
+      tool("Rectangle")?.click();
     });
     const release = await drag([100, 380], [300, 480]);
     expect(host.querySelector("[data-marquee]")?.getAttribute("display")).not.toBe("none");
@@ -1251,7 +1253,93 @@ describe("the move", () => {
     expect([...host.querySelectorAll("[data-key] text")].map((each) => each.textContent)).toContain("Title");
   });
 
-  test("T, Escape and the numbers choose the tools, and Enter puts a text in the middle", async () => {
+  test("the tools of the toolbar draw a diamond, an ellipse, a line and a stroke by hand, and the Eraser deletes", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    const code = () => codeView().state.doc.toString();
+    // A stroke through points on screen: a pixel is two units, from the top left corner.
+    const stroke = async (points: readonly (readonly [number, number])[], shiftKey = false) => {
+      await act(async () => {
+        const [first, ...rest] = points;
+        const at = { bubbles: true, pointerId: 1, button: 0, shiftKey, clientX: first?.[0] ?? 0, clientY: first?.[1] ?? 0 };
+        stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+        for (const [x, y] of rest) stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: x, clientY: y }));
+        const last = points.at(-1) ?? [0, 0];
+        stageOf().dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: last[0], clientY: last[1] }));
+      });
+      await settle();
+    };
+    const choose = async (label: string) =>
+      act(async () => {
+        tool(label)?.click();
+      });
+    // Diamond with Shift: a drag of 200 by 40 pixels is a square of 400 units.
+    await choose("Diamond");
+    await stroke([[100, 380], [200, 400], [300, 420]], true);
+    expect(code()).toContain("{entity: box, shape: diamond, at: [200, 760], size: [400, 400]}");
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    await choose("Ellipse");
+    await stroke([[600, 40], [650, 60], [700, 90]]);
+    expect(code()).toContain("{entity: box-2, shape: ellipse, at: [1200, 80], size: [200, 100]}");
+    // Line with Shift: a drag a little off the level is level.
+    await choose("Line");
+    await stroke([[100, 100], [200, 104], [300, 110]], true);
+    expect(code()).toMatch(/\{id: line, shape: line, from: \[200, 200\], to: \[60\d, 200\]\}/);
+    // Draw keeps the turns of the stroke, from the top left corner of their box.
+    await choose("Draw");
+    await stroke([[100, 300], [110, 310], [120, 320], [140, 300], [160, 280]]);
+    expect(code()).toContain("{id: sketch, shape: line, at: [200, 560], points: [[0, 40], [40, 80], [120, 0]]}");
+    // The Eraser deletes what a drag passes over, and stays the tool.
+    await choose("Eraser");
+    await act(async () => {
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 300, clientY: 280 };
+      host.querySelector("[data-key='wire/sketch']")?.dispatchEvent(new PointerEvent("pointerdown", at));
+      host.querySelector("[data-key='wire/line']")?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 200, clientY: 100 }));
+      stageOf().dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 200, clientY: 100 }));
+    });
+    await settle();
+    expect(code()).not.toContain("id: sketch");
+    expect(code()).not.toContain("id: line");
+    expect(tool("Eraser")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("a drag with Alt copies what it moves, Shift keeps a move on one axis, and the Hand only pans", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const code = () => codeView().state.doc.toString();
+    const drag = async (key: string, dx: number, dy: number, keys: { altKey?: boolean; shiftKey?: boolean } = {}) => {
+      await act(async () => {
+        const target = host.querySelector(`[data-key='${key}']`);
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: 100, clientY: 100, ...keys };
+        target?.dispatchEvent(new PointerEvent("pointerdown", at));
+        target?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 100 + dx, clientY: 100 + dy }));
+        target?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: 100 + dx, clientY: 100 + dy }));
+      });
+      await settle();
+    };
+    // Alt: the receiver stays, and a copy of it, a new thing, goes 60 units right and 400 down.
+    await drag("receiver", 30, 200, { altKey: true });
+    expect(code()).toContain("{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver}");
+    expect(code()).toMatch(/\{entity: receiver-2, shape: rectangle, at: \[1300, 880\], size: \[360, 120\], text: Receiver\}/);
+    expect(host.querySelector(".studio-announce")?.textContent).toBe("Duplicated Receiver as receiver-2.");
+    // Shift: a drag mostly to the right moves only to the right.
+    await drag("sender", 40, 6, { shiftKey: true });
+    expect(code()).toContain("{entity: sender, shape: rectangle, at: [400, 480], size: [360, 120], text: Sender}");
+    // The Hand pans the view, and a drag on a box moves nothing.
+    await act(async () => {
+      tool("Hand")?.click();
+    });
+    const before = code();
+    const viewBox = host.querySelector(".studio-stage svg")?.getAttribute("viewBox");
+    await drag("sender", 50, 50);
+    expect(code()).toBe(before);
+    expect(host.querySelector(".studio-stage svg")?.getAttribute("viewBox")).not.toBe(viewBox);
+  });
+
+  test("T, Escape and the numbers choose the tools, Q keeps the tool, and Enter puts a text in the middle", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
@@ -1266,15 +1354,23 @@ describe("the move", () => {
     expect(said()).toBe("Text: click where the words go, or press Enter to put them in the middle.");
     await key("Escape");
     expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
-    await key("3");
+    await key("5");
     expect(tool("Arrow")?.getAttribute("aria-pressed")).toBe("true");
     await key("1");
     expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
-    await key("4");
+    for (const [name, label] of [["h", "Hand"], ["d", "Diamond"], ["o", "Ellipse"], ["l", "Line"], ["p", "Draw"], ["e", "Eraser"], ["0", "Eraser"]] as const) {
+      await key(name);
+      expect(tool(label)?.getAttribute("aria-pressed")).toBe("true");
+    }
+    // The lock keeps the tool once it is used, as Excalidraw's Q.
+    await key("q");
+    expect(tool("Keep the tool in use")?.getAttribute("aria-pressed")).toBe("true");
+    await key("8");
     await key("Enter");
     await settle();
     expect(codeView().state.doc.toString()).toMatch(/\{id: text, shape: text, at: \[\d+, \d+\], size: \[320, 80\], text: Text\}/);
     expect(host.querySelector<HTMLInputElement>("input.studio-text-field")?.value).toBe("Text");
+    expect(tool("Text")?.getAttribute("aria-pressed")).toBe("true");
   });
 
   test("A opens the list Connect ... to; Enter connects, Escape closes it", async () => {
@@ -2258,8 +2354,8 @@ describe("adding a box and a scene", () => {
     await canvasKey("z", { metaKey: true, ctrlKey: true });
     await settle();
     await canvasKey("r");
-    expect(tool("Box")?.getAttribute("aria-pressed")).toBe("true");
-    expect(said()).toBe("Box: click where the box goes, or press Enter to put it in the middle.");
+    expect(tool("Rectangle")?.getAttribute("aria-pressed")).toBe("true");
+    expect(said()).toBe("Rectangle: click where the box goes, or drag its size; Shift makes it square. Enter puts it in the middle.");
     await canvasKey("Enter");
     await settle();
     // The tool is used once: the canvas is back to Selection.

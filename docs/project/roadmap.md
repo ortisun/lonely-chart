@@ -275,7 +275,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)); (2) a pad beside a box,
     arrows on the ports that add a connected copy, and a menu on the right button, built on
     2026-12-14 with Ctrl A ([the note](../verification/2026-12-14-making-from-what-is-selected.md)); (3) the hand, a lock,
-    the eraser, free lines and more shapes; (4) arrows bound to their boxes, with labels,
+    the eraser, straight lines and lines drawn by hand, the diamond and the ellipse, a copy
+    with Alt and a move on one axis with Shift, built on 2026-12-14 with the shape `diamond`
+    and the `points` of a line in the language
+    ([the note](../verification/2026-12-14-the-tools-of-drawing.md)); (4) arrows bound to their boxes, with labels,
     bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
     command palette; (6) containers, lanes, locks, layers and a space tool; (7) a library and
     a shape replaced in place; (8) export of a selection, a mode to view and a mode without
@@ -564,6 +567,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The third wave, the tools of drawing, is built: Hand, Diamond, Ellipse, Line, Draw, the Eraser, the lock, Alt and Shift on a drag. |
 | 2026-12-14 | The second wave, making from what is selected, is built: the connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | `explore` asks before it runs a repository's code ([the note](../verification/2026-12-14-explore-asks-first.md)). |
 | 2026-12-14 | The first wave, the style panel, is built, with the main menu. |
