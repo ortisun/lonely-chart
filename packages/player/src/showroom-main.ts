@@ -335,8 +335,29 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
     // What the moment does not show yet is drawn faint, as the studio's canvas draws it.
     const frame = frameAt(index, { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: timeMs ?? scene.durationMs }, ghost === undefined ? {} : { ghost });
     // A state zoomed in shows the part of the scene its view shows.
-    renderer.render(camera ? { ...frame, camera } : frame);
+    const shown = camera ?? frame.camera;
+    renderer.render({ ...frame, camera: shown });
+    placeOverScene(stage, shown);
   });
+}
+
+/**
+ * Place what a state draws over its canvas, such as the pad of the box selected, at its point
+ * of the scene, as the studio's canvas places it: the scene fits the stage as `xMidYMid meet`
+ * draws it, and `data-pixels-right` moves it further right on screen.
+ */
+function placeOverScene(stage: HTMLElement, camera: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
+  const width = stage.clientWidth || 480;
+  const height = stage.clientHeight || 200;
+  const scale = Math.max(camera.width / width, camera.height / height);
+  const offsetX = (width - camera.width / scale) / 2 + stage.offsetLeft;
+  const offsetY = (height - camera.height / scale) / 2 + stage.offsetTop;
+  for (const element of stage.parentElement?.querySelectorAll<HTMLElement>("[data-scene-at]") ?? []) {
+    const [x = 0, y = 0] = (element.dataset["sceneAt"] ?? "").split(",").map(Number);
+    const right = Number(element.dataset["pixelsRight"] ?? 0);
+    element.style.left = `${Math.round((x - camera.x) / scale + offsetX + right)}px`;
+    element.style.top = `${Math.round((y - camera.y) / scale + offsetY)}px`;
+  }
 }
 
 /**

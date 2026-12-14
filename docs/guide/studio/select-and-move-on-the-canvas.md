@@ -3,7 +3,7 @@ title: "Add, select, move, resize, turn, delete, copy, connect and type on the c
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add boxes, arrows and texts with the tools, select, drag, resize, turn, delete, copy, group, connect and style them, use the main menu, type and place their words, and undo."
+summary: "Add boxes with the tools or from a box, select, drag, resize, turn, delete, copy, group, connect and style them, use the menus, type and place their words, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect and type on the canvas
@@ -380,6 +380,68 @@ The reveal that named `rectangle` names its entity now, by the same word, so the
 unchanged. A box whose name a thing of the model already has is refused, with "The model
 already has a thing named ... Give this box another name in the code to connect it."
 
+## Make from what is selected
+
+Three ways make the next box from the one you have, as draw.io and the BPMN modelers do:
+the arrows on its ports, the pad beside it, and the menu of the right button.
+
+**The arrows on the ports.** Each of the four ports of a box shows a small arrow pointing
+away from the box. A click on a port, with no drag, adds a copy of the box on that side: a
+new thing of the model like it, with its shape, colors and words, joined to it by a new
+relation drawn as an elbow, and revealed at the end of the scene with its connector. The copy
+is selected, so a second click on one of its ports goes on from it. A drag from a port still
+connects, as before ([connect two boxes](#connect-two-boxes)).
+
+The copy stands 120 units beyond the box. When that place is taken, it goes a step further
+on the same line; when the line leaves the view, it tries the lanes beside the line, nearest
+first; when they are full, it takes the free place of the 20-unit grid nearest to where it
+would have gone. It never stands outside the view, which shows only its own size.
+
+On 2026-12-14, a document held one box, **Order**, at 700, 380. Pointing at it showed its
+ports with their arrows:
+
+![The box Order with four round blue ports, each holding a small white arrow pointing away from the box](../../assets/studio/port-arrows-light.jpg)
+
+A click on the port on its right said "Added order-2 to the right of Order, connected." and
+wrote, all in one step of undo:
+
+```yaml
+model:
+  entities:
+    - {id: order, title: Order}
+    - {id: order-2, title: Order}
+  relations:
+    - {id: order-to-order-2, from: order, to: order-2}
+...
+      - {entity: order-2, shape: rectangle, fill: pale-blue, at: [1140, 380], size: [320, 200], text: Order}
+      - {relation: order-to-order-2, connector: elbow}
+...
+          - reveal: [order-2, order-to-order-2]
+```
+
+**The pad.** One box selected shows a column of buttons beside its top right corner, past
+its port: **Add a connected box**, which adds the copy to its right; **Connect to…**, which
+opens the list that **A** opens; **Change the shape**, which offers Rectangle and Ellipse and
+writes `shape`; and **Delete**. A button that does not apply to the box is left out: a box
+that cannot be connected offers neither of the first two, and a text, a line or a drawing
+does not offer a shape. The pad gives way while you drag, type words, choose a tool other
+than Selection, or open a menu.
+
+![Two boxes Order joined by an arrow; the second is selected, with its handles and ports, and beside it a column of four buttons: add, connect, shapes and delete](../../assets/studio/context-pad-light.jpg)
+
+**The menu of the right button.** The right button on a box selects it, unless it is
+selected already, and opens its menu at the pointer: Cut, Copy, Duplicate and Delete; Edit
+the words, Connect to… and Add a connected box; Bring to front and Send to back; Group and
+Ungroup. A line parts each group, and a command that does not apply stays in its place,
+disabled, as Group with one box. The right button on the empty canvas opens the menu of the
+canvas: Paste, Select all, Add a box here, Add a text here, which put what they add at the
+pointer, and Show the whole scene. **Escape** or a click outside closes a menu.
+
+![The menu of the right button open on the second box Order, listing Cut, Copy, Duplicate, Delete, Edit the words, Connect to, Add a connected box, Bring to front, Send to back, Group and Ungroup, with their keys](../../assets/studio/context-menu-light.jpg)
+
+**Ctrl A**, or **Cmd A** on a Mac, selects every box and connector of the scene on screen, as
+**Select all** does.
+
 ## Style what is selected
 
 Select anything on the canvas, and the style panel opens over its left, as Excalidraw shows
@@ -573,6 +635,11 @@ compiler's reason, and the code is unchanged.
     presses no option of that row, or shows a color of its own on its More button.
 *   **The style panel styles a canvas view.** A part of a Mermaid view, an entity of the
     model or an action is styled in the inspector or in its file.
+*   **A connected copy goes the way of its port.** The pad's and the menu's **Add a
+    connected box** put it to the right; the ports choose the other sides. The copy is a new
+    thing with the title of its box; rename it in the inspector or the code.
+*   **The pad changes a rectangle into an ellipse and back.** A text, a line and a drawing
+    keep their shape; a drawing is replaced from the asset drawer.
 *   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
     when words are taken away.
 
@@ -608,6 +675,10 @@ A sixth used each tool, the double click on the empty canvas and the two alignme
 On 2026-12-14, a session styled a box and a connector from the style panel and chose the
 theme and the background of the canvas from the main menu, each change checked in the file
 ([the style panel and the main menu](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)).
+Another made eleven connected copies by clicking ports, none on another and none outside
+the view; the copy reached the canvas 22.2 milliseconds after the click (median of 10), and
+the menu of the right button opened 3.7 milliseconds after the press (median of 5)
+([making from what is selected](../../verification/2026-12-14-making-from-what-is-selected.md)).
 
 ## Related pages
 
@@ -622,6 +693,7 @@ theme and the background of the canvas from the main menu, each change checked i
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Make from what is selected": a click on a port adds a connected copy, the pad of the box selected, the menu of the right button, and Ctrl A ([the note](../../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "Style what is selected", from the style panel, in place of "Style a connector" from the inspector, with arrow types, fourteen arrowheads and the keys of the layers; "Use the main menu"; the inspector opens folded ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of text has no border or background and the canvas leaves out the words it holds ([the note](../../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "Use the tools over the canvas": Selection, Box, Arrow and Text, with their keys, in place of Add a box in the top bar; a double click on the empty canvas puts a text; a text grows to hold its words; "Place the words of a box" ([the note](../../verification/2026-12-13-the-tools-of-the-canvas.md)). |

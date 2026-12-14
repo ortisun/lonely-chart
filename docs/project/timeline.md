@@ -217,5 +217,6 @@ enters it when the tool is run.
 ## 2026-12-14
 
 *   **Measured.** [Accept in the studio, from a proposal of an agent to the document](../verification/2026-12-14-accept-in-the-studio.md)
+*   **Measured.** [Making from what is selected: the connected copy, the pad and the menu of the right button](../verification/2026-12-14-making-from-what-is-selected.md)
 *   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)
 *   **Measured.** [The style panel and the main menu](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)

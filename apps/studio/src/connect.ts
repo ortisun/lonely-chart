@@ -126,8 +126,14 @@ function spoken(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A title written as a value: as it is when it reads as one word or a few, quoted otherwise. */
-function quoted(title: string): string {
+/**
+ * A title written as a value: as it is when it reads as one word or a few, quoted otherwise.
+ *
+ * @example
+ * quoted("Pod"); // "Pod"
+ * quoted("Pod: one"); // "\"Pod: one\""
+ */
+export function quoted(title: string): string {
   return /^[A-Za-z][\w .-]*$/.test(title) && !/[:#]/.test(title) ? title : JSON.stringify(title);
 }
 

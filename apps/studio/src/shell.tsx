@@ -115,6 +115,12 @@ export interface ShellProps {
   readonly drawer?: DrawerRegion | undefined;
   /** The proposals of an agent for the document, a banner under the top bar while there are some. */
   readonly proposals?: ReactNode | undefined;
+  /**
+   * Drawn over the canvas as the canvas draws them while the pointer and the keys use it: in
+   * the showroom, the pad of the box selected and the menu of the right button, placed at a
+   * point of the scene.
+   */
+  readonly overlay?: ReactNode | undefined;
   /** The first steps of a blank canvas, shown over the canvas while the document has no error. */
   readonly firstSteps?: ReactNode | undefined;
   /** The style panel of what is selected, over the left of the canvas while the asset drawer is closed. */
@@ -181,6 +187,8 @@ export interface SelectionRegion {
   /** Align or distribute the boxes selected, or say why not. */
   readonly onArrange?: CanvasProps["onArrange"] | undefined;
   readonly onLayer?: CanvasProps["onLayer"] | undefined;
+  readonly onAddConnected?: CanvasProps["onAddConnected"] | undefined;
+  readonly onShape?: CanvasProps["onShape"] | undefined;
   /** Group or ungroup, or say why not. */
   readonly onGroup?: ((ungroup: boolean, keys: readonly string[], view: string | null) => void) | undefined;
   /** Copy, cut, paste or duplicate, or say why not. */
@@ -311,6 +319,8 @@ function CanvasSurface({
           {...(selection?.onGroup ? { onGroup: selection.onGroup } : {})}
           {...(selection?.onArrange ? { onArrange: selection.onArrange } : {})}
           {...(selection?.onLayer ? { onLayer: selection.onLayer } : {})}
+          {...(selection?.onAddConnected ? { onAddConnected: selection.onAddConnected } : {})}
+          {...(selection?.onShape ? { onShape: selection.onShape } : {})}
           {...(selection?.initialView ? { initialView: selection.initialView } : {})}
           {...(selection?.onSay ? { onSay: selection.onSay } : {})}
           {...(selection?.connectables ? { connectables: selection.connectables } : {})}
@@ -334,7 +344,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment, overlay }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -430,6 +440,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
           <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} tools={tools} />
+          {overlay}
           {/* The tools float over the top of the canvas, as in Excalidraw, once a scene is on
               screen: a tool needs a canvas to work on. Choosing one gives the canvas the focus,
               so its keys, Enter and Escape, answer at once. */}

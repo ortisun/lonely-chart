@@ -450,12 +450,64 @@ tested by `apps/studio/test/connect.test.ts` and `apps/studio/test/shell.test.ts
 
 | Item | What it is |
 |---|---|
-| A port | A circle of `PORT_PIXELS` (12) pixels on screen, filled with `color.selection` and ringed with the color of the canvas, `PORT_OFFSET_PIXELS` (14) pixels outside the middle of a side, or `PORT_OFFSET_HANDLED_PIXELS` (28) on a box that shows its handles; the cursor is a crosshair |
+| A port | A circle of `PORT_PIXELS` (16) pixels on screen, filled with `color.selection` and ringed with the color of the canvas, `PORT_OFFSET_PIXELS` (14) pixels outside the middle of a side, or `PORT_OFFSET_HANDLED_PIXELS` (28) on a box that shows its handles, holding an arrow of the color of the canvas that points away from the box (`portArrow`); the cursor is a crosshair. A click on it, with no drag, adds [a connected copy](#the-connected-copy) on its side |
 | The connector made | An elbow: it leaves and reaches the sides of the two boxes that face each other, is one straight segment when they overlap by `ELBOW_STRAIGHT_OVERLAP` (24) units across, and otherwise turns halfway between them; its end stops `CONNECTOR_END_GAP` (6) units before the outline of the box, a rectangle's, an ellipse's or a diamond's own, so its tip is seen |
 | A box with no thing | A drawing of an asset or a box with only an `id` takes the entity of its name, titled as it shows: its `text`, otherwise its name in words, `square-2` as "Square 2". A drawing with no words keeps none, with `text=""`. A document with no `model` gains one. The `reveal` that named the box by its `id` names the entity by the same word. Refused when a thing of the model already has the name: "The model already has a thing named <name>. Give this box another name in the code to connect it." |
 
 A group, a connector and a part of a Mermaid view are not connected, and the studio says
 why. The label of a connection is written in the code until text is edited on the canvas.
+
+## The connected copy
+
+A click on a port of a box, with no drag, **Add a connected box** of the pad, or of the menu
+of the right button, adds a copy of the box beside it, connected from it
+(`apps/studio/src/pad.ts`, tested by `apps/studio/test/pad.test.ts` and
+`apps/studio/test/shell.test.tsx`; [the brief of 2026-12-13](../project/briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md), wave 2).
+The pad and the menu put it to the right; a port puts it on its own side.
+
+| Part | What it is |
+|---|---|
+| The copy | The appearance as written, as **Duplicate** copies it, with a new entity `<name>-2`, or the first free name after it, holding the title of the box; its `at` is the place below |
+| The place | `CONNECTED_GAP` (120) units beyond the box on that side. A place that overlaps a box of the view is passed for the next one on the same line, a step of the box's size and the gap further, up to 12 steps, until the line leaves the view. Then the lanes beside the line, one, two and three steps of the box's size and the gap to either side, the nearest first, the same way. Then the free place of the 20-unit grid nearest to the first place, with half the gap clear around it. When the view has no free place, the first place, moved inside the view. The place never lies outside the view's `size` |
+| The connection | A relation `{id: <from>-to-<copy>, from, to}`, or the first free name after it, and `{relation: ..., connector: elbow}` at the end of the view |
+| A box with no thing | It takes the entity of its name, as [a connection](#the-connection) gives one, and its copy one of its own |
+| In a scene | `reveal: [<copy>, <relation>]` at the end of the scene on screen |
+| The edit | One transaction with `keepValid`, one entry of the history, origin `canvas`; the copy is selected and the code shows it. "Added <copy> to the right of <title>, connected.", or above, below, to the left of |
+
+A connector, a group and a part of a Mermaid view are refused as a connection refuses them;
+a box that the layout places, with no `at` and `size` written, is refused with "The layout
+places this box, so a copy has no place beside it. Write its at and its size first."
+
+## The pad
+
+One box selected shows the pad, a column of buttons `PAD_REACH_PIXELS` (52) pixels right of
+its right side, level with its top: past the outline (4), the handles and the port (28 and
+half of 16), and a gap of `PAD_GAP_PIXELS` (12) (`apps/studio/src/context-pad.tsx`).
+It is a toolbar named "Make from <words of the box>", and it gives way while a drag moves,
+resizes, turns or selects by area, while the field of text is open, while the list of **A**
+or the menu of the right button is open, and while a tool other than Selection is chosen. A
+connector, a group and a part of a Mermaid view show no pad.
+
+| Button | Shown for | What it does |
+|---|---|---|
+| **Add a connected box** | A box that can be connected | [The connected copy](#the-connected-copy), to the right |
+| **Connect to…** (A) | A box that can be connected | Opens the list "Connect <title> to", as **A** does |
+| **Change the shape** | A `rectangle` or an `ellipse` | A popover with Rectangle and Ellipse; a choice writes `shape` in one transaction. "Shape: <shape>." |
+| **Delete** (Delete) | Every box | Deletes the box as [the delete](#the-delete) does |
+
+## The menu of the right button
+
+The right button on the canvas opens a menu at the pointer (`ContextMenu` of
+[the design system](design-system.md)); its commands are listed by `nodeMenu` and
+`CANVAS_MENU`. On a box or a connector that is not selected, it selects it first; on one that
+is, it acts on the whole selection. A line parts the groups, and a command that does not
+apply is disabled. **Escape**, a click outside or a command closes it, and the focus goes back
+to the canvas. The browser's own menu does not open over the canvas.
+
+| On | Commands |
+|---|---|
+| A box or a connector | Cut, Copy, Duplicate (disabled on a connector), Delete; Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected); Bring to front, Send to back; Group (two things or more), Ungroup (one group) |
+| The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene |
 
 ### The style of a connector
 
@@ -1092,6 +1144,8 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
+| Ctrl A, Cmd A | On the canvas | Select every box and connector of the scene on screen |
+| The right button | On the canvas | Open [the menu](#the-menu-of-the-right-button) of what is under the pointer, or of the canvas |
 | V or 1, R or 2, A or 3, T or 4 | On the canvas | Choose [the tool](#the-tools) Selection, Box, Arrow or Text |
 | Enter | On the canvas, with Box or Text chosen | Add a box or a text at the free place nearest the middle |
 | Escape | On the canvas, with a tool chosen | Go back to Selection |
@@ -1168,6 +1222,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "The connected copy", "The pad" and "The menu of the right button"; a port of 16 pixels holds an arrow, and a click on it adds a connected copy; Ctrl A selects all ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "The main menu" and "The style panel", with the keys of the layers; a connector `curved` and fourteen arrowheads; the inspector folded when nothing is kept; a press near a connector selects it ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | The proposals of an agent: the banner, the dialog with the difference, and **Accept** through `/<secret>/api/proposals/<path>`; a dialog covers the floating tools of the canvas ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
 | 2026-12-14 | The asset drawer reads its catalog once, from the pointer on **Assets**, and the drawings of the tiles on screen; no longer every drawing after each edit ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |

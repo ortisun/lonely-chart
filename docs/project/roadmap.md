@@ -273,7 +273,8 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     tools over the canvas, built on 2026-12-13; (1) the style panel, built on 2026-12-14 with
     the main menu, curved arrows, fourteen arrowheads, the pale fills and the layers
     ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)); (2) a pad beside a box,
-    arrows that add a connected copy, and a menu on the right button; (3) the hand, a lock,
+    arrows on the ports that add a connected copy, and a menu on the right button, built on
+    2026-12-14 with Ctrl A ([the note](../verification/2026-12-14-making-from-what-is-selected.md)); (3) the hand, a lock,
     the eraser, free lines and more shapes; (4) arrows bound to their boxes, with labels,
     bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
     command palette; (6) containers, lanes, locks, layers and a space tool; (7) a library and
@@ -560,6 +561,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The second wave, making from what is selected, is built: the connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | The first wave, the style panel, is built, with the main menu. |
 | 2026-12-14 | **Accept** in the studio accepts the proposals of an agent ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
 | 2026-12-13 | The eight waves of what the drawing tools have proven, under milestone 2 ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)). |

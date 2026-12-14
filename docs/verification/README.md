@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-14 | [Making from what is selected](2026-12-14-making-from-what-is-selected.md) | A session in Chrome made connected copies by the ports and the pad, changed a shape and used both menus of the right button, each change in the file; a copy reaches the canvas in 22.2 ms (median of 10); a copy outside the view or on another box was corrected |
 | 2026-12-14 | [The style panel and the main menu](2026-12-14-the-style-panel-and-the-main-menu.md) | A session in Chrome styled a box and a connector from the panel and chose the theme and the background from the menu, each change in the file; a choice reaches the canvas in 14.9 ms (median of 10); a background named by a theme word, drawn black, and a connector hard to press were corrected |
 | 2026-12-14 | [The asset drawer without its megabytes](2026-12-14-the-asset-drawer-without-its-megabytes.md) | The drawer read 21.6 MB of drawings on each opening and after each edit; it now reads a catalog of 2.1 MB once and the drawings on screen, and its first opening takes 203 ms instead of 648 |
 | 2026-12-13 | [Drawing the size of a box, and the field of a text](2026-12-13-drawing-the-size-of-a-box.md) | One session in Chrome: a drag of Box or Text drew a dashed rectangle and made what it drew at that size, a click kept the usual size, and the field of a text showed only the words typed and the caret, widening as they grew |

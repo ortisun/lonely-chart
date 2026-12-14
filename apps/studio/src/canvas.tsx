@@ -12,13 +12,14 @@
 // view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. How the
 // canvas looks at the scene is its own, never the document's.
 import type { Plan } from "@lonely-chart/contracts";
-import { MenuList } from "@lonely-chart/design-system";
+import { ContextMenu, MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
+import { CANVAS_MENU, ContextPad, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
 import { areaBetween, keysInside } from "./marquee.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
@@ -129,6 +130,13 @@ export interface CanvasProps {
    * `]` brings it forward and with `[` sends it backward; with Shift too, to the front or the back.
    */
   readonly onLayer?: (how: Layering) => void;
+  /**
+   * Asked to add a copy of the box `from` on `side` of it, connected from it: by a click on a
+   * port, as the arrows of draw.io, or by **Add a connected box** of the pad and of the menu.
+   */
+  readonly onAddConnected?: (from: string, side: Port, view: string | null) => void;
+  /** Asked to give the box `key` the shape `shape`, from the pad's **Change the shape**. */
+  readonly onShape?: (key: string, shape: string, view: string | null) => void;
   /** How the canvas looks at the scene when it opens: the whole scene by default. */
   readonly initialView?: View;
   /** Says what a key of the view did, in the status line: "Zoom 200%." */
@@ -168,13 +176,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -186,6 +194,10 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   // True while a drag moves, resizes or turns boxes or draws a selection by area: the ports of
   // the box selected give way to it.
   const dragging = useRef(false);
+  // The same, for what is drawn over the canvas: the pad gives way to a drag too.
+  const [busy, setBusy] = useState(false);
+  // The menu of the right button: where it opens, on screen, and the node it was opened on.
+  const [menuAt, setMenuAt] = useState<{ readonly at: readonly [number, number]; readonly key: string | null; readonly point: readonly [number, number] } | null>(null);
   const connecting = (state: Connecting | null) => {
     const from = latest.current.connectList?.from ?? null;
     // The ports of the box under the pointer, or else of the one box selected, which keeps them
@@ -278,6 +290,46 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     connecting(null);
     paint(shown.current.frame);
   }, [selected, handles, handleKinds, connectList]);
+
+  // Ctrl A and Select all of the menu: every object of the scene on screen.
+  const selectAll = () => {
+    if (!shown.current) return;
+    const everything = keysInside(shown.current.frame.nodes, { x: -1e9, y: -1e9, width: 2e9, height: 2e9 });
+    latest.current.onPickMany?.(everything, shown.current.frame.view, false);
+  };
+  // Shift 1 and Show the whole scene of the menu.
+  const showWhole = () => {
+    look(FIT);
+    latest.current.onSay?.("The whole scene.");
+  };
+
+  // The pad of the one box selected (the brief of 2026-12-13, wave 2): beside its right side,
+  // past its ports, at the height of its top, as the context pad of the BPMN modelers. It gives
+  // way to a drag, to the field of text, to the list of A, to the menu of the right button and
+  // to a tool other than Selection.
+  // An effect after the one that draws the plan, so it reads the frame of the plan given.
+  const [padBox, setPadBox] = useState<{ readonly key: string; readonly left: number; readonly top: number; readonly shape: string; readonly title: string } | null>(null);
+  useEffect(() => {
+    const host = stage.current;
+    const [only] = selected;
+    const node = selected.length === 1 ? shown.current?.frame.nodes.find((each) => each.key === only) : undefined;
+    if (!host || !node || !shown.current || node.points.length > 0 || node.shape === "frame" || busy || textEdit || connectList || menuAt || tool !== "select") {
+      setPadBox(null);
+      return;
+    }
+    const camera = cameraNow() ?? shown.current.frame.camera;
+    const { width, height } = size();
+    const scale = Math.max(camera.width / width, camera.height / height);
+    const offsetX = (width - camera.width / scale) / 2 + host.offsetLeft;
+    const offsetY = (height - camera.height / scale) / 2 + host.offsetTop;
+    setPadBox({
+      key: node.key,
+      left: Math.round((node.x + node.width - camera.x) / scale + offsetX + PAD_REACH_PIXELS),
+      top: Math.round((node.y - camera.y) / scale + offsetY),
+      shape: node.shape,
+      title: node.labels[0]?.text ?? node.key,
+    });
+  }, [selected, plan, story, scene, timeMs, viewShown, busy, textEdit, connectList, menuAt, tool]);
 
   // The field of text stands over the box on screen, at the size its label is drawn: the scene
   // fits its element as `xMidYMid meet` draws it, so a point of the scene has one place.
@@ -496,6 +548,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
         dragging.current = true;
+        setBusy(true);
         const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
         cancelAnimationFrame(frameRequest);
         frameRequest = requestAnimationFrame(() => {
@@ -509,6 +562,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (press.handle !== null || !latest.current.onPickMany || (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS)) return;
         press.dragged = true;
         dragging.current = true;
+        setBusy(true);
         hovered.current = null;
         connecting(null);
         const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
@@ -537,6 +591,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
         dragging.current = true;
+        setBusy(true);
         connecting(null);
         if (press.handle === "rotate") press.rotating = latest.current.onRotateStart?.(press.key, view()) ?? null;
         else if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
@@ -580,6 +635,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       const done = press;
       press = null;
       dragging.current = false;
+      setBusy(false);
       cancelAnimationFrame(frameRequest);
       if (done.handle === "create") {
         const tool = latest.current.tool;
@@ -599,6 +655,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         connecting(null);
         if (shown.current) paint(shown.current.frame);
         if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view());
+        // A click on a port, with no drag, adds a connected copy on its side, as draw.io's arrows do.
+        if (!done.dragged && done.port && done.key && latest.current.tool !== "arrow") latest.current.onAddConnected?.(done.key, done.port, view());
         // The tool Arrow is used once a drag ends, joined or not, as in Excalidraw.
         if (done.dragged && latest.current.tool === "arrow") latest.current.onTool?.("select");
         return;
@@ -641,6 +699,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const cancel = () => {
       press = null;
       dragging.current = false;
+      setBusy(false);
       drawing.current?.renderer.setMarquee(null);
       cancelAnimationFrame(frameRequest);
       connecting(null);
@@ -688,6 +747,19 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       latest.current.onAddText(view(), [Math.round(at[0]), Math.round(at[1])]);
     };
     host.addEventListener("dblclick", twice);
+    // The right button opens the menu of what is under the pointer, selecting it first when it
+    // is not selected, as draw.io and the BPMN modelers do; on the empty canvas, the menu of
+    // the canvas.
+    const contextMenu = (event: MouseEvent) => {
+      if (!shown.current || latest.current.connectList) return;
+      event.preventDefault();
+      const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      const key = ((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key") ?? null;
+      if (key && !latest.current.selected.includes(key)) latest.current.onPick?.(key, view(), false);
+      const origin = (host.offsetParent ?? host).getBoundingClientRect();
+      setMenuAt({ at: [event.clientX - origin.left, event.clientY - origin.top], key, point: toScene(event.clientX, event.clientY) });
+    };
+    host.addEventListener("contextmenu", contextMenu);
     // An asset dragged from the drawer: the canvas takes only the drawer's own drag, as a copy.
     const carriesAsset = (event: DragEvent) => Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
     const over = (event: DragEvent) => {
@@ -705,6 +777,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     return () => {
       host.removeEventListener("wheel", wheel);
       host.removeEventListener("dblclick", twice);
+      host.removeEventListener("contextmenu", contextMenu);
       host.removeEventListener("dragover", over);
       host.removeEventListener("drop", dropped);
       host.removeEventListener("pointerleave", leave);
@@ -773,6 +846,13 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (now.length === 0) return;
         event.preventDefault();
         latest.current.onGroup?.(event.shiftKey, now, view());
+        return;
+      }
+      // Ctrl A selects every object of the scene on screen.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a" && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        event.preventDefault();
+        selectAll();
         return;
       }
       // The brackets change the layers, read from the physical key, which Shift does not change.
@@ -904,9 +984,74 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     };
   }, []);
 
+  // The commands of the menu of the right button, for the node it was opened on or the canvas.
+  const viewNow = () => shown.current?.frame.view ?? null;
+  const menuNode = menuAt?.key ? shown.current?.frame.nodes.find((each) => each.key === menuAt.key) : undefined;
+  const menuKeys = menuAt?.key ? (selected.includes(menuAt.key) ? selected : [menuAt.key]) : [];
+  const oneBox = menuKeys.length === 1 && menuNode !== undefined && menuNode.points.length === 0 && connectables.has(menuNode.key);
+  const menuItems = menuAt?.key ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame" }) : CANVAS_MENU;
+  const runMenu = (id: string) => {
+    const point = menuAt?.point ?? null;
+    const at: readonly [number, number] | null = point ? [Math.round(point[0]), Math.round(point[1])] : null;
+    const [first] = menuKeys;
+    switch (id) {
+      case "cut":
+      case "copy":
+      case "duplicate":
+      case "paste":
+        onClipboard?.(id, menuKeys, viewNow());
+        return;
+      case "delete":
+        onDelete?.(menuKeys, viewNow());
+        return;
+      case "edit":
+        if (first) onTextStart?.(first, viewNow());
+        return;
+      case "connect":
+        if (first) onConnectList?.(first, viewNow());
+        return;
+      case "add-connected":
+        if (first) onAddConnected?.(first, "e", viewNow());
+        return;
+      case "front":
+      case "back":
+        onLayer?.(id);
+        return;
+      case "group":
+      case "ungroup":
+        onGroup?.(id === "ungroup", menuKeys, viewNow());
+        return;
+      case "select-all":
+        selectAll();
+        return;
+      case "add-box":
+        onAddBox?.(viewNow(), at, null);
+        return;
+      case "add-text":
+        onAddText?.(viewNow(), at, null);
+        return;
+      case "fit":
+        showWhole();
+        return;
+    }
+  };
+
   return (
     <>
       <div ref={stage} className="studio-stage" />
+      {padBox ? (
+        <ContextPad
+          title={padBox.title}
+          canConnect={connectables.has(padBox.key)}
+          shape={padBox.shape}
+          place={{ left: padBox.left, top: padBox.top }}
+          onAddConnected={() => onAddConnected?.(padBox.key, "e", viewNow())}
+          onConnect={() => onConnectList?.(padBox.key, viewNow())}
+          onShape={(shape) => onShape?.(padBox.key, shape, viewNow())}
+          onDelete={() => onDelete?.([padBox.key], viewNow())}
+        />
+      ) : null}
+      {menuAt ? <ContextMenu label={menuAt.key ? `Menu of ${menuNode?.labels[0]?.text ?? menuAt.key}` : "Menu of the canvas"} at={menuAt.at} items={menuItems} onAction={runMenu} onClose={() => setMenuAt(null)} /> : null}
       {viewShown !== FIT ? (
         <p className="studio-zoom">
           {zoomLabel(viewShown)} <span className="studio-zoom-hint">Shift 1 shows the whole scene</span>

@@ -242,7 +242,9 @@ accepts it, and the core takes the new text in as any change on disk.
     deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
     zooms, and a move snaps with guides; the style panel over the left of the canvas styles
     what is selected and orders its layers, and the main menu at its top left chooses the
-    theme and the background of the canvas; the inspector, folded at first, changes every
+    theme and the background of the canvas; a click on a port adds a connected copy of the
+    box, the pad beside the box selected makes from it, and the right button opens a menu of
+    what is under the pointer; the inspector, folded at first, changes every
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
@@ -267,6 +269,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |
 | 2026-12-14 | The proposals of an agent: read from `serve`, reviewed and accepted in a dialog, written by `serve`. |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, in place of **Add a box**; the words of a box placed by `text-align` and `vertical-align`. |
