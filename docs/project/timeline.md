@@ -192,6 +192,7 @@ enters it when the tool is run.
 
 *   **Asked.** [The owner asks for a presentation of the flows of a repository](briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md)
 *   **Asked.** [The owner asks for drawings with hooks](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)
+*   **Asked.** [The owner asks for the best of the drawing tools](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)
 *   **Asked.** [The owner asks for the icons of the clouds and takes the risk of their terms](briefs/2026-12-13-the-owner-asks-for-the-icons-of-the-clouds-and-takes-the-risk.md)
 *   **Specified.** [Design 29: Presentations of the flows of a repository](../architecture/designs/29-presentations-of-the-flows.md)
 *   **Specified.** [Design 30: Drawings with hooks](../architecture/designs/30-drawings-with-hooks.md) (drafted)

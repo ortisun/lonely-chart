@@ -267,6 +267,16 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     the canvas show one selection, the canvas outlining what the cursor of the code is in
     and the code selecting the text of what is clicked on the canvas
     ([the note](../verification/2026-12-12-the-selection-in-the-studio.md)).
+*   The studio takes what has proven good in Excalidraw, draw.io and the BPMN modelers, in
+    eight waves, each a branch
+    ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)): the
+    tools over the canvas, built on 2026-12-13; (1) the style panel; (2) a pad beside a box,
+    arrows that add a connected copy, and a menu on the right button; (3) the hand, a lock,
+    the eraser, free lines and more shapes; (4) arrows bound to their boxes, with labels,
+    bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
+    command palette; (6) containers, lanes, locks, layers and a space tool; (7) a library and
+    a shape replaced in place; (8) export of a selection, a mode to view and a mode without
+    panels.
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
     histories undone to the first bytes ([the editor's core](../architecture/editor.md)).
@@ -538,6 +548,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The eight waves of what the drawing tools have proven, under milestone 2 ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)). |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | The canvas after its usability sessions: selection by area, faint boxes not shown yet, Delete that cleans actions and groups, any two boxes connected, the style of a connector ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | `explore --capture` captures the running application as `observed` evidence with a picture ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
