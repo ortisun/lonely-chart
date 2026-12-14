@@ -161,14 +161,29 @@ function path(key: string, d: string, opacity: number): PathMark {
   };
 }
 
+/**
+ * The size of a caption under a panel of a width: {@link CAPTION_SIZE}, or smaller when its
+ * words would be wider than the panel, as in the sheet of a small stage. A letter of the bold
+ * sans face is taken as half its size wide, a little more than it is on average.
+ *
+ * @example
+ * captionSize("The refund policy", 960); // 28
+ * captionSize("The refund page, as the customer fills it in", 280); // about 12.7
+ */
+export function captionSize(words: string, width: number): number {
+  return Math.min(CAPTION_SIZE, width / (0.5 * Math.max(1, words.length)));
+}
+
 function caption(hook: Hook, panel: Rect, opacity: number): TextMark {
+  const words = hook.caption ?? "";
+  const size = captionSize(words, panel.width);
   return {
     kind: "text",
     key: `hook/${hook.id}/caption`,
-    text: hook.caption ?? "",
+    text: words,
     // Under the panel, one line below it: a text mark stands on the middle of its baseline.
-    matrix: [1, 0, 0, 1, panel.x + panel.width / 2, panel.y + panel.height + CAPTION_SIZE * 1.25],
-    fontSize: CAPTION_SIZE,
+    matrix: [1, 0, 0, 1, panel.x + panel.width / 2, panel.y + panel.height + size * 1.25],
+    fontSize: size,
     family: "sans",
     weight: "bold",
     italic: false,

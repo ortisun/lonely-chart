@@ -93,7 +93,7 @@ synonyms for them. The entries are in alphabetical order.
 | Template | A document a story starts from on the home page, from the library `lonely-chart/templates` in `libraries/templates/`; the studio writes it under the author's title into a new file ([the templates](studio.md#the-templates)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
 | Generated layer | A document a generator writes, such as `lonely-chart discover`, at `generated/<repository>.lcl.xml`, in XML, beside an author's document that names it under `generated`. The compiler composes the two into one document; the author never edits the layer ([Correct a generated story](../guide/repository/correct-a-generated-story.md)). |
-| Golden presentation | One of the five stories that are the acceptance fixtures of the product. |
+| Golden presentation | One of the stories that are the acceptance fixtures of the product, in `examples/golden/`: the five of the master prompt, and "A refund, from the sketch to the process" of drawings with hooks ([the product](../overview/product.md#the-golden-presentations)). |
 | Group | An appearance of a canvas that names other appearances of its view in `members`, so that an action takes them as one. A group has no place or size of its own; it may hold another group, an appearance may belong to several groups, and a group may draw a frame ([Build a plan](../guide/language/build-a-plan.md#group-appearances-and-follow-them-with-the-camera)). |
 | Guide | A pink line the studio's canvas draws while a drag snaps: through the edges or centers the moved box shares with other boxes, or across two equal gaps, with a tick at each end ([the studio](studio.md#the-snap)). |
 | Handle | One of the eight small squares on the outline of one box selected on the studio's canvas, at its corners and the middles of its sides: dragging one resizes the box, writing its `size` ([the studio](studio.md#the-resize)). The round handle above the outline turns the box, writing its `rotate` ([the studio](studio.md#the-turn)). |
@@ -206,6 +206,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Golden presentation names the refund journey beside the five of the master prompt. |
 | 2026-12-14 | Breadcrumb and Hook mark; Hook and Mark name them. |
 | 2026-12-14 | Drill-down: the collapsed subprocess of a BPMN view that dives into its own diagram. |
 | 2026-12-13 | Image of a hook; Callout and Hook name it. |

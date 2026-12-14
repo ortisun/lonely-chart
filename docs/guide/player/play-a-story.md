@@ -256,8 +256,10 @@ move: what you open is exploring, and **Return to the story** or Escape brings y
     A name of the breadcrumb rises straight to its view. One more Escape, once nothing is
     open, returns to the story.
 
-A mark you opened shows a tick beside its glyph, so you see by shape what you explored. When
-you select an entity, the panel of exploring lists the hooks that hang on it under **Opens**.
+A mark you opened shows a tick beside its glyph, so you see by shape what you explored. While
+a callout is open, the marks its panel covers are hidden with their regions, and come back
+when it closes. When you select an entity, the panel of exploring lists the hooks that hang on
+it under **Opens**.
 
 ![The player paused at the first scene of fixture 134, in the light theme: the Excalidraw sketch "Refund journey" with two round blue marks, a diagram glyph at the corner of the check and a magnifier at the corner of the refund, and the outline listing them under In this view as "Diagram: The refund policy" and "Zoom into: Process".](../../assets/player/hooks-by-hand-marks.jpg)
 
@@ -285,11 +287,20 @@ to the next slide, so you can open a hook live while you present
 ([Present a story](present-a-story.md)).
 
 On a screen narrower than 600 pixels of stage, such as a phone, a callout is a sheet over the
-lower half of the stage, the region still outlined above it, and the marks are 44 pixels
-across for a finger. The page scrolls, with the stage on top and the outline below the
+lower half of the stage, the region still outlined above it, its caption made smaller when
+it would be wider than the sheet, and the marks are 44 pixels across for a finger. A mark the
+camera leaves out while the sheet is open is hidden: tap the open mark again to close the
+sheet, and the others come back. The page scrolls, with the stage on top and the outline below the
 controls.
 
 ![The same callout on a phone 375 pixels wide: the check of the sketch outlined at the top of the stage with its mark and tick, and the policy in a sheet over the lower half, with its caption "The refund policy".](../../assets/player/hooks-by-hand-small-sheet.jpg)
+
+The golden presentation "A refund, from the sketch to the process" is a story to try all of
+this on: an Excalidraw sketch whose marks open a picture of the refund page, a Draw.io
+drawing of the services and the BPMN process, two levels deep
+([the presentation](../../../examples/golden/refund-journey/README.md)).
+
+![The refund page of the golden presentation on a phone: the box "Refund page" of the sketch outlined at the top with its mark and tick, and the picture of the page in a sheet over the lower half, with its caption "The refund page, as the customer fills it in" inside the sheet.](../../assets/drawings/refund-journey-phone-page.jpg)
 
 ## Read what a claim rests on
 
@@ -423,6 +434,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Corrected: marks stood over an open callout, and a long caption ran past the sheet of a phone. The marks a callout covers are hidden until it closes, and a caption shrinks to the sheet's width; the golden presentation of a refund journey is the example to try ([the note](../../verification/2026-12-14-the-refund-journey.md)). |
 | 2026-12-14 | A viewer opens the hooks of a drawing by hand: the marks, the keyboard, Escape, the breadcrumb, **In this view**, **Opens**, the slide show, and the sheet of a small stage. Correction: on a screen narrower than 800 pixels the stage keeps 62% of the screen's height and the page scrolls; the stage used to shrink to nothing above the outline ([the note](../../verification/2026-12-14-hooks-by-hand.md)). |
 | 2026-12-12 | E opens the source of the story in `serve` and in an offline file ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | **Present** and **From this scene** start a slide show in full screen ([Present a story](present-a-story.md)). |

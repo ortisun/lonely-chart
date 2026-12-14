@@ -1,0 +1,21 @@
+<mxfile>
+  <diagram name="Services" id="services">
+    <mxGraphModel dx="1000" dy="600" grid="1" gridSize="10" page="1" pageWidth="960" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject label="Storefront" tags="storefront" id="storefront"><mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="40" y="140" width="160" height="70" as="geometry" /></mxCell></UserObject>
+        <UserObject label="Returns service" tags="returns" id="returns"><mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="280" y="140" width="160" height="70" as="geometry" /></mxCell></UserObject>
+        <mxCell id="warehouse" value="Warehouse" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="280" y="300" width="160" height="70" as="geometry" /></mxCell>
+        <UserObject label="Payments service" tags="payments" id="payments"><mxCell style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="520" y="140" width="160" height="70" as="geometry" /></mxCell></UserObject>
+        <UserObject label="Ledger" tags="ledger" id="ledger"><mxCell style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=12;" vertex="1" parent="1"><mxGeometry x="540" y="300" width="120" height="80" as="geometry" /></mxCell></UserObject>
+        <mxCell id="email" value="Email" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1"><mxGeometry x="760" y="140" width="140" height="70" as="geometry" /></mxCell>
+        <mxCell id="asks-returns" value="request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="storefront" target="returns"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="asks-warehouse" value="parcel?" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="returns" target="warehouse"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="asks-payments" value="refund" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="returns" target="payments"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="writes-ledger" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="payments" target="ledger"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tells" value="receipt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="payments" target="email"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

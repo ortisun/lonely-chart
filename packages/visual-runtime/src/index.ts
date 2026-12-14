@@ -57,6 +57,7 @@ export {
   type Placement,
   REGION_PADDING,
   calloutCamera,
+  captionSize,
   hookOf,
   placing,
   zoomRect,

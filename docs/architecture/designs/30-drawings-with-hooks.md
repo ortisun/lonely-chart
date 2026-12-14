@@ -776,10 +776,33 @@ and architecture. What each changed:
         `DiveState` keeps the region of the hook, so a rise by hand shrinks back into it. On
         a screen narrower than 800 pixels the page now scrolls and the stage keeps 62% of the
         screen's height; it used to shrink to nothing, so a phone showed no stage at all.
+*   **Build step 6** is built on 2026-12-14: the golden presentation "A refund, from the
+    sketch to the process", `examples/golden/refund-journey`, in eight scenes, with its
+    tests in `crates/lcl` and `packages/visual-runtime`; it enters the showroom with the
+    other golden presentations, and the tile of hooks by hand shows what the outline says
+    when a story dives ([the presentation](../../../examples/golden/refund-journey/README.md),
+    [the note](../../verification/2026-12-14-the-refund-journey.md)). It changed four
+    things:
+    *   **The drawings are written by a script, in the form each tool saves.** Decision 23
+        names "a screenshot of the refund page", "a Draw.io drawing" and an Excalidraw
+        sketch; none of them was saved by its tool. The note's `make.py` writes the sketch
+        and the services drawing, and draws the page with Pillow, a page of no real shop; the
+        process is the hand-written file of fixture 139. The README of the presentation says
+        so.
+    *   **The view of the services is named `behind-the-page`,** since the entity
+        `services` of the sketch holds the name and a view and an entity share one space of
+        names.
+    *   **The outline names a view as the breadcrumb does,** by its `title` or its identifier
+        in words with a capital; it said "Dives into process." beside a breadcrumb that said
+        "Process".
+    *   **A callout covers the marks under it, and its caption fits its panel.** The marks of
+        the services and of the check stood on the picture of the page, and on a phone the
+        caption ran past the sheet. A mark whose corner an open callout covers is hidden
+        until the callout closes, and a caption shrinks to the width of its panel.
 *   **Not built:** the pictures in the studio, in a bundle and in a plan dropped alone, and
     the PDF export of a frame that holds one (it refuses it), the didactic warning at a third
     dive and the warning of a callout too small to read (decisions 14 and 15), VoiceOver's
     reading of the marks (verification 5 asks for it; the names were checked in the page, not
-    heard), and the golden presentation (Build step 6). A file saved by Draw.io itself, or by a BPMN modeler
+    heard). A file saved by Draw.io itself, or by a BPMN modeler
     itself, was not read: the fixtures are written by hand or by a script in each format (the
     notes say how).

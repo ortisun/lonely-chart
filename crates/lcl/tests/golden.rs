@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use lcl::lowering::{Action, Effect, Plan};
+use lcl::lowering::{Action, Effect, HookKind, Plan};
 
 /// Compile a golden presentation, which gives no error, no warning, and only the `infos`
 /// named, each with the reason the story accepts it.
@@ -255,6 +255,105 @@ fn kubernetes_internals_drills_down_and_returns_from_its_branches() {
         })
         .collect();
     assert_eq!(crash, ["terminated", "waiting", "running"]);
+
+    let lengths: Vec<u32> = story.scenes.iter().map(|scene| scene.duration_ms).collect();
+    println!(
+        "scene lengths in milliseconds: {lengths:?}, in all {}",
+        lengths.iter().sum::<u32>()
+    );
+}
+
+#[test]
+fn the_refund_journey_dives_from_a_sketch_into_its_process_and_rises_back() {
+    let plan = golden("refund-journey", &[]);
+    let story = &plan.stories[0];
+    let scenes: Vec<&str> = story.scenes.iter().map(|scene| scene.id.as_str()).collect();
+    assert_eq!(
+        scenes,
+        [
+            "the-journey",
+            "two-endings",
+            "the-refund-page",
+            "the-services",
+            "into-the-process",
+            "inside-the-check",
+            "the-payment",
+            "back-to-the-sketch"
+        ]
+    );
+
+    // One drawing of each tool: the sketch in Excalidraw, the services in Draw.io, the
+    // process in BPMN with the diagrams of its two collapsed subprocesses.
+    let kinds: Vec<(&str, &str)> = plan
+        .views
+        .iter()
+        .map(|view| (view.id.as_str(), view.kind.as_str()))
+        .collect();
+    assert_eq!(
+        &kinds[..3],
+        [
+            ("journey", "excalidraw"),
+            ("behind-the-page", "drawio"),
+            ("process", "bpmn")
+        ]
+    );
+
+    // The sketch's tags open a picture, a drawing and a dive.
+    let journey = plan
+        .views
+        .iter()
+        .find(|view| view.id == "journey")
+        .expect("the sketch");
+    let hooks: Vec<(&str, HookKind, &str)> = journey
+        .hooks
+        .iter()
+        .map(|hook| (hook.id.as_str(), hook.kind, hook.target.as_str()))
+        .collect();
+    assert_eq!(
+        hooks,
+        [
+            ("the-page", HookKind::Image, "screens/refund-page.png"),
+            ("the-services", HookKind::View, "behind-the-page"),
+            ("into-the-process", HookKind::Dive, "process")
+        ]
+    );
+
+    // The dives go two levels under the process, by the subprocesses' own diagrams, and the
+    // rises come back the same way to the sketch.
+    let moves: Vec<(Effect, &str)> = story
+        .scenes
+        .iter()
+        .flat_map(|scene| &scene.steps)
+        .filter_map(|step| match &step.action {
+            Action::Transition { to, effect, .. } => Some((*effect, to.as_str())),
+            _ => None,
+        })
+        .collect();
+    let process = |name: &str| format!("process.{name}");
+    let (check, photos) = (process("SubProcess_return"), process("SubProcess_photos"));
+    assert_eq!(
+        moves,
+        [
+            (Effect::Dive, "process"),
+            (Effect::Dive, check.as_str()),
+            (Effect::Dive, photos.as_str()),
+            (Effect::Rise, check.as_str()),
+            (Effect::Rise, "process"),
+            (Effect::Rise, "journey")
+        ]
+    );
+
+    // The callouts opened in the sketch: the picture of the page, then the services.
+    let opened: Vec<&str> = story
+        .scenes
+        .iter()
+        .flat_map(|scene| &scene.steps)
+        .filter_map(|step| match &step.action {
+            Action::OpenHook { hook, .. } => Some(hook.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(opened, ["the-page", "the-services"]);
 
     let lengths: Vec<u32> = story.scenes.iter().map(|scene| scene.duration_ms).collect();
     println!(

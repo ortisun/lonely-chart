@@ -213,3 +213,4 @@ enters it when the tool is run.
 
 *   **Measured.** [The drill-downs of a BPMN view](../verification/2026-12-14-bpmn-drill-downs.md)
 *   **Measured.** [Hooks opened by hand](../verification/2026-12-14-hooks-by-hand.md)
+*   **Measured.** [The refund journey, played in Chrome](../verification/2026-12-14-the-refund-journey.md)

@@ -626,9 +626,12 @@ mod tests {
             "<a href=\"play/golden/kubernetes-internals/document.lcl.xml\">Kubernetes internals, from a Deployment to a running container</a>"
         ));
         assert!(body.contains(
+            "<a href=\"play/golden/refund-journey/document.lcl.xml\">A refund, from the sketch to the process</a>"
+        ));
+        assert!(body.contains(
             "<a href=\"studio/?path=golden/osi-model/document.lcl.xml\">Open in the studio</a>"
         ));
-        assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
+        assert!(body.contains("3 documents. Choose one to play it, or open it in the studio."));
         assert!(body.contains("<a href=\"studio/\">Open the studio</a> to start a story"));
         assert!(reply.policy.contains("default-src 'none'"));
     }

@@ -346,6 +346,8 @@ describe("the stories of the showroom", () => {
     expect(tour?.breadcrumb).toEqual(["Journey", "Process", "Check the return"]);
     expect(tour?.marks).toEqual(["Diagram: The refund policy", "Zoom into: Process"]);
     expect(tour?.exploration.view).toBe("process.SubProcess_return");
+    // The story's own dive is said with the title the breadcrumb gives the view.
+    expect(tour?.said).toEqual(["Dives into Process."]);
     // A story whose first view has no dive has no tour.
     const images = new PlanIndex(JSON.parse(inject("plans")["image-hooks"] ?? "null") as Plan);
     expect(hasDive(images.plan)).toBe(false);
