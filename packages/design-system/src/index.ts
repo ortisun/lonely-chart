@@ -10,7 +10,7 @@ export { DialogBody, type DialogBodyProps, ModalDialog } from "./dialog.tsx";
 export { Field, type FieldProps } from "./field.tsx";
 export { IconButton, type IconButtonProps } from "./icon-button.tsx";
 export { Keys, PlatformContext, type Platform, keyLabel } from "./keys.tsx";
-export { type MenuEntry, MenuButton, MenuList, type MenuListProps } from "./menu.tsx";
+export { ContextMenu, type ContextMenuProps, type MenuEntry, MenuButton, MenuList, type MenuListProps } from "./menu.tsx";
 export { ProblemCount, type ProblemCountProps, problemsLabel } from "./problem-count.tsx";
 export { SaveState, type SaveStateProps, type SaveStatus, saveWords } from "./save-state.tsx";
 export { Splitter, type SplitterOrientation, type SplitterProps, sizeAfterKey } from "./splitter.tsx";
