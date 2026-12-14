@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-13 | [The capture of the checkout page](2026-12-13-the-capture-of-the-checkout-page.md) | A headless Chromium in the sandbox saw the button Pay send the three operations of a payment, on macOS with Seatbelt in 4.5 s and on Ubuntu 24.04 with bubblewrap in 6.5 s, and wrote one `observed` record with a picture of 2,560 by 1,600 pixels |
 | 2026-12-13 | [The facts of a repository](2026-12-13-the-facts-of-a-repository.md) | The analyzers give the sample's flows as the code holds them: `store.save` reaches `PaymentStore.save`, the dispatch of `change` has its three cases, each transition of a payment has the state it leaves; this repository's 171 files of TypeScript under `packages` read in 0.6 s on an M3 Max, 21% of 25,680 call sites `unresolved` |
 | 2026-12-13 | [The sweep of a large repository](2026-12-13-the-sweep-of-a-large-repository.md) | 100,001 files swept in 3.4 to 4.1 s and this repository's 9,817 in 0.7 s on an M3 Max, the whole run of discovery included; the files listed and counted add up, and the index read without `git` lists what `git ls-files` lists |
 | 2026-12-13 | [The language fixtures in XML](2026-12-13-the-fixtures-in-xml.md) | 83 of the 96 language fixtures are in XML and 13 stay in YAML for their subject; every diagnostic keeps its code and severity, three change wording and 102 spans move; the test of transactions takes 13 s instead of 60 s on one thread a fixture; the fuzzer found four faults of the reader and writer of XML, all corrected |

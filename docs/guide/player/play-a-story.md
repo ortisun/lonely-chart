@@ -242,25 +242,37 @@ A story generated from a repository, or written with
 entity, and the panel's **Evidence** lists every record it cites, in the order it cites
 them:
 
-1.  **The class in words,** in bold: "Cited as source-backed", "Cited as documented",
-    "Cited as unverified". The player says a claim is cited as such, never that it is
+1.  **The class in words,** in bold: "Cited as observed", "Cited as source-backed",
+    "Cited as documented", "Cited as unverified". The player says a claim is cited as such, never that it is
     verified, since the compiler checks how a record is written, not whether it holds.
 2.  **What the record points at:** a symbol and its lines ("capturePayment, lines 58 to
-    65"), an operation ("POST /payments/{id}/capture"), or the names of a test, from its
-    group to the test.
+    65"), an operation ("POST /payments/{id}/capture"), the names of a test, from its
+    group to the test, or for a capture the element, its page and what a click on it sent
+    ("[data-test="pay"] on GET /, which sent POST /payments, then ...").
 3.  **Where:** the file, and the first seven characters of the revision it was read at.
     When the repository's `url` is on GitHub, GitLab or Codeberg, the file is a link to its
     lines at that revision, with the host beside it: "src/payments.ts on github.com, at
     076d833". The link opens in a new tab and sends no referrer. On any other host, or with
     no `url`, the file is plain text with the repository's name: "src/a.ts in shop, at
     2222222".
-4.  **A note,** and "Held last at 1a2b3c4" when the record no longer holds.
+4.  **The picture of a capture,** when the page carries it: the page as the browser saw
+    it, cropped around the element, which a ring of the accent outlines, with "Seen at
+    GET /, the element outlined." under it. Its alternative text says the same for a person
+    who does not see it. The offline file and `serve` carry each picture the story's
+    captures name, read from the story's folder; a picture that is missing, not a PNG or
+    larger than 6 MiB is left out, and the record is listed without it.
+5.  **A note,** and "Held last at 1a2b3c4" when the record no longer holds.
 
 In the section Repositories of [the showroom](browse-the-showroom.md), open "What
 discovery read in payment-platform", go to Part 5 and click capturePayment: the panel lists
 seven records, its source, its operation and the five tests that call it.
 
 ![The player in the light theme, exploring capturePayment in the story discover wrote from the sample payment platform: capturePayment and its relations are lit on the canvas, and the panel lists its relations, the view Code, and its evidence, the first record "Cited as unverified, capturePayment, lines 58 to 65, src/payments.ts on github.com, at 076d833", the second "Cited as documented, POST /payments/{id}/capture".](../../assets/player/evidence-light.jpg)
+
+Open "What the button Pay sends" in the same section and click Pay: its one record is a
+capture of the sample's checkout page, the button outlined.
+
+![The player in the light theme, exploring Pay in the story "What the button Pay sends": Pay is lit on the canvas between The checkout page and Capture the payment, and the panel lists its evidence, "Cited as observed, [data-test="pay"] on GET /, which sent POST /payments, then POST /payments/{id}/authorize, then POST /payments/{id}/capture", with the picture of the checkout page cropped around the blue button Pay, outlined, and the caption "Seen at GET /, the element outlined."](../../assets/player/capture-light.jpg)
 
 Every text of a record is shown as text: a note written as markup, such as
 `<img src=x onerror=...>`, reads as those characters, since a record comes from a
@@ -362,6 +374,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The panel of evidence shows the picture of a capture, cropped around its element and outlined ([decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | E opens the source of the story in `serve` and in an offline file ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | **Present** and **From this scene** start a slide show in full screen ([Present a story](present-a-story.md)). |
 | 2026-12-12 | Exploring an entity lists the evidence it cites, with a link to the line on a host the player knows (design 26, Build step 4, [the section](#read-what-a-claim-rests-on)). |

@@ -270,13 +270,15 @@ changes, and filled by the binary each time a document is built. `pnpm offline:c
 `make check`, builds the player again and fails when the committed template differs, so the
 binary always carries the player that the tests run.
 
-The template holds five markers, each once and in this order: `<!--lonely-chart:policy-->`
+The template holds six markers, each once and in this order: `<!--lonely-chart:policy-->`
 after the hash of the script in the policy, `<!--lonely-chart:title-->` in `<title>`,
 `<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`,
-`<!--lonely-chart:edit-->` in `<script id="lc-edit" type="application/json">` and
+`<!--lonely-chart:edit-->` in `<script id="lc-edit" type="application/json">`,
+`<!--lonely-chart:pictures-->` in `<script id="lc-pictures" type="application/json">` and
 `<!--lonely-chart:compiler-->` in `<script id="lc-compiler" type="application/wasm">`.
 The command line replaces them with the rest of the policy for the kind of page, the title,
-escaped as HTML, the plan and the source, with every `<` written as `\u003c`, and the
+escaped as HTML, the plan, the source and the pictures of the captures as `data:` addresses
+by path ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)), with every `<` written as `\u003c`, and the
 compiler in base64 ([editing a presentation](#editing-a-presentation)). JSON reads that escape as the same character, and no text of a document
 can then close the element or open a comment in it. A browser never runs a script element of
 the type `application/json`, so the plan is data in the page and nothing else.
@@ -742,6 +744,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The offline file carries the pictures of captures in a sixth marker, `lc-pictures` ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |

@@ -11,8 +11,9 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 # Design 26: From a repository to a story
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
-    to 5 are built on 2026-12-12, and the first part of Build step 6, the tests run in the
-    sandbox; the later steps are named in order and are specified when they are built.
+    to 5 are built on 2026-12-12, and Build step 6 on 2026-12-12 and 2026-12-13, the tests
+    run in the sandbox and then the capture of screens; the later steps are named in order
+    and are specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
@@ -28,7 +29,11 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     replaces the layer, keeping its identifiers and what the author names.
     `lonely-chart explore` runs the sample's tests inside the sandbox of the operating
     system and marks its 13 records of tests `test-backed`
-    ([decision record 36](../decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)).
+    ([decision record 36](../decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)),
+    and `explore --capture` drives a headless Chromium in the same sandbox: it sees the
+    button Pay of the checkout page send the three operations of a payment and writes a
+    record of kind `capture`, class `observed`, with a picture the player shows outlined
+    (fixture 117, [decision record 48](../decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -322,3 +327,17 @@ describes and the checkout page.
     since it shares the reading of the layer and of Git. A `test-backed` claim holds at the
     commit its tests ran at: a regeneration at the same commit keeps it, and at another
     writes `unverified`.
+*   **Build step 6, the capture.** The browser is the headless shell of Chrome for Testing,
+    driven over a pipe by the Chrome DevTools Protocol through a launcher in JavaScript, in
+    the sandbox of the tests, reaching only the application's port
+    ([decision record 48](../decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
+    The design said "the route and request behind each region"; the build records one region
+    an element, the element's `data-test` name as its selector, and the operations its click
+    sent, in order, under `requests`, so a list of operations became a type of the schema. A
+    capture needs a picture in the story's folder, which made the paths of a generated layer
+    relative to the story's folder, the parent of `generated/`, rather than to the layer's
+    own folder. An element is clicked only when its name lies in one file that is not a test,
+    because the sample's tests name `pay` too. The browser's folder is bound at a place of
+    its own on Linux, since binding a browser installed in the home folder made the probe
+    of decision record 36 read the home folder and refuse the run
+    ([the note](../../verification/2026-12-13-the-capture-of-the-checkout-page.md)).

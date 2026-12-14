@@ -98,8 +98,11 @@ the steps a person names:
 *   **Not a call graph.** A call graph joins every function to every function it may call,
     and mixes every operation in one tree, because it does not evaluate which branch a
     method and a path take. A flow is one path, from one entry point.
-*   **Not a runtime trace.** Nothing of the repository runs. A flow observed while the code
-    runs will enter later as `observed` evidence on the same flows, through `explore`.
+*   **Not a runtime trace.** Nothing of the repository runs while discovery reads it.
+    `explore` runs it afterwards, in the sandbox, and `explore --capture` records what a
+    browser saw a click send as `observed` evidence on the entities of those operations
+    ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md));
+    the steps of a flow between them are not traced at run time.
 *   **Not a type checker.** The analyzer of TypeScript reads the types the code writes and
     follows imports by relative path; it does not infer the type of an expression, so a
     call through a value of unknown type is `unresolved`.
@@ -118,4 +121,5 @@ the steps a person names:
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | What it is not: `explore --capture` records `observed` evidence, not a trace of a flow. |
 | 2026-12-13 | First written, with the tracer of design 29. |

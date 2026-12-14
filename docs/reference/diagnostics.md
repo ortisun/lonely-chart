@@ -1061,7 +1061,7 @@ error LCL-S005 at 7:7: `id` is missing, and every entity needs it.
 
 ### `LCL-S006` A value has the wrong type
 
-A value has the wrong type for its field, such as a list where a text is expected.
+A value has the wrong type for its field, such as a list where a text is expected, or an empty list where items are needed, such as `requests: []` of a capture, which ends "and this list is empty".
 
 | | |
 |---|---|
@@ -1894,7 +1894,7 @@ error LCL-R002 at 11:13: The identifier `overview` already names an entity. Give
 
 ### `LCL-R003` A path leaves the package
 
-A path leaves the folder of the package, with `..` or as an absolute path.
+A path leaves the folder of the package, with `..` or as an absolute path: the `source` of a view, or the `image` of a capture. In a generated layer, a path is read from the story's folder, the parent of `generated/`.
 
 | | |
 |---|---|
@@ -1928,7 +1928,7 @@ error LCL-R003 at 11:13: `/etc/hosts` is an absolute path. A path is relative to
 
 ### `LCL-R004` A file is not found
 
-A path names a file that does not exist in the package.
+A path names a file that does not exist in the package: the `source` of a view, or the `image` of a capture, whose picture `explore --capture` writes into `generated/captures/`.
 
 | | |
 |---|---|
@@ -3457,7 +3457,7 @@ error LCL-V005 at 15:52: The group `layers` lists `transport` twice. Remove one 
 
 ### `LCL-V016` The class of a claim does not fit the kind of its evidence
 
-A record's `claim` is a class its `kind` does not take. A `source` takes `source-backed`, `documented`, `inferred` and `unverified`; an `interface` and a `document` take `documented`, `inferred` and `unverified`; a `test` takes `test-backed`, `inferred` and `unverified`.
+A record's `claim` is a class its `kind` does not take. A `source` takes `source-backed`, `documented`, `inferred` and `unverified`; an `interface` and a `document` take `documented`, `inferred` and `unverified`; a `test` takes `test-backed`, `inferred` and `unverified`; a `capture` takes `observed`, `inferred` and `unverified`. Only a capture is `observed`: `Evidence of the kind source cannot be observed. Only a capture of the running application shows a claim as observed.`
 
 | | |
 |---|---|
@@ -3466,7 +3466,7 @@ A record's `claim` is a class its `kind` does not take. A `source` takes `source
 | **Fixture** | [fixture 98](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/98-evidence-claims-too-much) |
 | **Since** | 2026-12-12 |
 
-**Why.** A reader trusts a story by its classes, so a class must not claim more than its pointer shows. An interface description is written by hand and states intent, not what the code does; `test-backed` means that a test asserts the claim and passed in a recorded run, which a line of source cannot show ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). The message offers no fix: which weaker class is right is the author's to choose.
+**Why.** A reader trusts a story by its classes, so a class must not claim more than its pointer shows. An interface description is written by hand and states intent, not what the code does; `test-backed` means that a test asserts the claim and passed in a recorded run, which a line of source cannot show; `observed` means that a browser saw the running application do it ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md), [decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). The message offers no fix: which weaker class is right is the author's to choose.
 
 ```yaml
 lcl: 1.0
@@ -4168,6 +4168,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `LCL-V016` takes the kind `capture` and the class `observed`; `LCL-R003` and `LCL-R004` check the picture of a capture; `LCL-S006` says when a list is empty ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |
 | 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
