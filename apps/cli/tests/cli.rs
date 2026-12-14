@@ -2330,6 +2330,13 @@ fn explore_capture_writes_a_picture_and_records_the_story_plays_and_packs() {
         printed.contains("Look at each picture before you share the story"),
         "{printed}"
     );
+    let again = stdout(&explore(&["--browser", browser]));
+    assert!(
+        again.contains("Found the same 1 record of kind `capture`, `observed`, and `")
+            && again.contains("generated/captures/root.png` again.")
+            && again.contains("is unchanged."),
+        "{again}"
+    );
     let picture = std::fs::read(story.join("generated/captures/root.png")).unwrap();
     assert!(picture.starts_with(b"\x89PNG"));
     let after = std::fs::read_to_string(&layer).unwrap();

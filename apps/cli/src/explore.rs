@@ -205,6 +205,16 @@ fn pictures_of(target: &Path) -> (std::path::PathBuf, String) {
     }
 }
 
+/// The path of `path` in the story's folder `story` as the report prints it: without `./`
+/// when the story is the current folder.
+fn shown(story: &Path, path: impl AsRef<Path>) -> std::path::PathBuf {
+    if story == Path::new(".") {
+        path.as_ref().to_path_buf()
+    } else {
+        story.join(path)
+    }
+}
+
 /// Capture the application, then write the pictures and the layer with the tests' claims
 /// and the captures.
 fn captured(
@@ -320,7 +330,12 @@ fn report_capture(
     if !captured.seen.is_empty() {
         let _ = write!(
             line,
-            "Wrote {} of kind `capture`, `observed`, and {}. ",
+            "{} {} of kind `capture`, `observed`, and {}{}. ",
+            if layer_changed {
+                "Wrote"
+            } else {
+                "Found the same"
+            },
             if captured.seen.len() == 1 {
                 "1 record".to_owned()
             } else {
@@ -329,9 +344,10 @@ fn report_capture(
             captured
                 .pictures
                 .iter()
-                .map(|picture| format!("`{}`", story.join(&picture.path).display()))
+                .map(|picture| format!("`{}`", shown(story, &picture.path).display()))
                 .collect::<Vec<_>>()
-                .join(", ")
+                .join(", "),
+            if layer_changed { "" } else { " again" },
         );
     }
     if layer_changed {
@@ -392,7 +408,7 @@ fn print_capture_plan(
     );
     println!(
         "It would write a picture of each page into `{}` and the records of kind `capture` of `{}`.",
-        story.join(pictures).display(),
+        shown(&story, pictures).display(),
         target.display()
     );
 }
