@@ -96,6 +96,7 @@ nav:
       - "The diagram gallery": reference/diagram-gallery.md
       - "The inventory": reference/inventory.md
       - "The facts": reference/facts.md
+      - "The flows": reference/flows.md
       - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
@@ -112,6 +113,7 @@ nav:
       - "The editor's core": architecture/editor.md
       - "The design system": architecture/design-system.md
       - "The shell of the studio": architecture/studio.md
+      - "Discovery": architecture/discovery.md
       - "The threat model": architecture/threat-model.md
       - "The monorepo": architecture/monorepo.md
       - Designs: architecture/designs/README.md

@@ -17,6 +17,7 @@ summary: "How lonely-chart is to be built: the parts, the repository, the design
 | [The design system](design-system.md) | How the studio's controls are made: tokens as CSS variables, behavior and states from React Aria, each state in the showroom |
 | [The editor's core](editor.md) | How the studio keeps one document: a mirror of the compiler's session, the last plan kept by patches, the selection by path and one history for every edit |
 | [The shell of the studio](studio.md) | How the studio is put together: a React page over the editor's core, the compiler in a worker, the canvas drawn by the renderer, carried in the binary and served by `serve` |
+| [Discovery](discovery.md) | How a repository is read: the sweep of every file, the analyzers that turn files into facts, and the tracer that follows each flow from its entry point |
 | [The threat model](threat-model.md) | What a hostile document, folder, package, diagram, repository or prompt can do, every entry point, and the defense of each, built or planned |
 | [The monorepo](monorepo.md) | The layout of the repository, the asset bank, the component libraries, the diagram gallery, the examples, and the rules its content follows |
 | [Designs](designs/README.md) | The specification of each part |

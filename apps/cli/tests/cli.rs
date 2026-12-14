@@ -1906,6 +1906,8 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     let _ = std::fs::remove_dir_all(facts.parent().unwrap());
     let out_text = out.to_string_lossy().into_owned();
     let facts_text = facts.to_string_lossy().into_owned();
+    let flows = out.with_file_name("facts/payment-platform.flows.json");
+    let flows_text = flows.to_string_lossy().into_owned();
     let arguments = [
         "discover",
         "examples/repositories/payment-platform",
@@ -1917,15 +1919,18 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
         &out_text,
         "--facts",
         &facts_text,
+        "--flows",
+        &flows_text,
     ];
     let output = run(&arguments);
     assert!(output.status.success(), "{}", stdout(&output));
     assert_eq!(
         stdout(&output),
         format!(
-            "Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.\nRead 11 files of `payment-platform` at 076d833. Wrote `{out_text}`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.\nWrote the inventory of every file to `{}`.\nWrote the facts the analyzers read to `{}`.\n",
+            "Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.\nRead 11 files of `payment-platform` at 076d833. Wrote `{out_text}`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.\nWrote the inventory of every file to `{}`.\nWrote the facts the analyzers read to `{}`.\nWrote the flows the tracer followed to `{}`.\n",
             inventory.display(),
-            facts.display()
+            facts.display(),
+            flows.display()
         )
     );
     let listed: serde_json::Value =
@@ -1937,6 +1942,12 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     )
     .unwrap();
     assert_eq!(read, kept_facts);
+    let traced = std::fs::read_to_string(&flows).unwrap();
+    let kept_flows = std::fs::read_to_string(
+        root().join("crates/lcl-discover/tests/payment-platform/flows.json"),
+    )
+    .unwrap();
+    assert_eq!(traced, kept_flows);
     let written = std::fs::read_to_string(&out).unwrap();
     let kept = std::fs::read_to_string(
         root().join("crates/lcl-discover/tests/payment-platform/document.lcl.xml"),

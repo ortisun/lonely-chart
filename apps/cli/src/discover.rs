@@ -18,6 +18,7 @@ pub fn discover(
     folder: &Path,
     out: Option<&Path>,
     facts: Option<&Path>,
+    flows: Option<&Path>,
     options: &Options,
 ) -> ExitCode {
     let found = match lcl_discover::discover(folder, options, &Limits::default()) {
@@ -58,7 +59,7 @@ pub fn discover(
         return ExitCode::from(UNUSABLE_INPUT);
     }
     println!("{}", summary(&found, "Wrote", &target));
-    write_inventory(&found, &target, facts)
+    write_inventory(&found, &target, facts, flows)
 }
 
 /// The path of the inventory beside a layer: `<repository>.inventory.json` in its folder.
@@ -70,11 +71,13 @@ fn inventory_path(found: &lcl_discover::Discovery, layer: &Path) -> std::path::P
 }
 
 /// Write the inventory beside the layer, replacing the one an earlier discovery wrote
-/// (design 29, Contract 1), and the facts to `facts` when it is given (Contract 2).
+/// (design 29, Contract 1), the facts to `facts` when it is given (Contract 2), and the flows
+/// to `flows` when it is given (Decision 3).
 fn write_inventory(
     found: &lcl_discover::Discovery,
     layer: &Path,
     facts: Option<&Path>,
+    flows: Option<&Path>,
 ) -> ExitCode {
     let inventory = inventory_path(found, layer);
     let mut files = vec![(
@@ -87,6 +90,13 @@ fn write_inventory(
             facts.to_path_buf(),
             found.facts.to_json(),
             "the facts the analyzers read",
+        ));
+    }
+    if let Some(flows) = flows {
+        files.push((
+            flows.to_path_buf(),
+            found.flows.to_json(),
+            "the flows the tracer followed",
         ));
     }
     for (path, text, what) in files {
@@ -113,6 +123,7 @@ pub fn regenerate(
     folder: &Path,
     out: Option<&Path>,
     facts: Option<&Path>,
+    flows: Option<&Path>,
     options: &Options,
 ) -> ExitCode {
     let Some(target) = out else {
@@ -172,7 +183,7 @@ pub fn regenerate(
     if let Some(regeneration) = &found.regeneration {
         tell(regeneration, &documents);
     }
-    write_inventory(&found, target, facts)
+    write_inventory(&found, target, facts, flows)
 }
 
 /// Tell the author what a regeneration kept, dropped and changed under an override.

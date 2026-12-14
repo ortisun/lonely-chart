@@ -1366,7 +1366,7 @@
   ],
   "calls": [
     {
-      "id": "src/config.ts:16:25",
+      "id": "src/config.ts:16:35",
       "in": "src/config.ts#signRequest",
       "callee": "charCodeAt",
       "receiver": "character",
@@ -1382,6 +1382,7 @@
         "name": "value.charCodeAt"
       },
       "blocks": [],
+      "order": 726,
       "analyzer": "typescript",
       "place": {
         "path": "src/config.ts",
@@ -1390,7 +1391,32 @@
       }
     },
     {
-      "id": "src/config.ts:18:10",
+      "id": "src/config.ts:18:15",
+      "in": "src/config.ts#signRequest",
+      "callee": "toString",
+      "receiver": "hash",
+      "arguments": [
+        {
+          "kind": "number",
+          "value": "16"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.toString"
+      },
+      "blocks": [],
+      "order": 765,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/config.ts",
+        "line": 18,
+        "end": 18
+      }
+    },
+    {
+      "id": "src/config.ts:18:28",
       "in": "src/config.ts#signRequest",
       "callee": "padStart",
       "receiver": null,
@@ -1410,6 +1436,7 @@
         "name": "value.padStart"
       },
       "blocks": [],
+      "order": 782,
       "analyzer": "typescript",
       "place": {
         "path": "src/config.ts",
@@ -1418,31 +1445,7 @@
       }
     },
     {
-      "id": "src/config.ts:18:10",
-      "in": "src/config.ts#signRequest",
-      "callee": "toString",
-      "receiver": "hash",
-      "arguments": [
-        {
-          "kind": "number",
-          "value": "16"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.toString"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/config.ts",
-        "line": 18,
-        "end": 18
-      }
-    },
-    {
-      "id": "src/issuer.ts:38:33",
+      "id": "src/issuer.ts:38:43",
       "in": "src/issuer.ts#askIssuer",
       "callee": "slice",
       "receiver": "cardToken",
@@ -1458,6 +1461,7 @@
         "name": "value.slice"
       },
       "blocks": [],
+      "order": 1643,
       "analyzer": "typescript",
       "place": {
         "path": "src/issuer.ts",
@@ -1482,6 +1486,7 @@
         "name": "src/config.ts#signRequest"
       },
       "blocks": [],
+      "order": 1742,
       "analyzer": "typescript",
       "place": {
         "path": "src/issuer.ts",
@@ -1505,6 +1510,7 @@
         "name": "Number"
       },
       "blocks": [],
+      "order": 157,
       "analyzer": "typescript",
       "place": {
         "path": "src/main.ts",
@@ -1524,6 +1530,7 @@
         "name": "src/server.ts#createPaymentServer"
       },
       "blocks": [],
+      "order": 180,
       "analyzer": "typescript",
       "place": {
         "path": "src/main.ts",
@@ -1532,7 +1539,7 @@
       }
     },
     {
-      "id": "src/main.ts:6:1",
+      "id": "src/main.ts:6:23",
       "in": "src/main.ts#",
       "callee": "listen",
       "receiver": null,
@@ -1556,6 +1563,7 @@
         "name": "value.listen"
       },
       "blocks": [],
+      "order": 292,
       "analyzer": "typescript",
       "place": {
         "path": "src/main.ts",
@@ -1564,7 +1572,7 @@
       }
     },
     {
-      "id": "src/main.ts:6:1~3",
+      "id": "src/main.ts:6:23~3",
       "in": "src/main.ts#",
       "callee": "src/main.ts#anonymous@6:49",
       "receiver": null,
@@ -1575,6 +1583,7 @@
         "name": "src/main.ts#anonymous@6:49"
       },
       "blocks": [],
+      "order": 292,
       "analyzer": "typescript",
       "place": {
         "path": "src/main.ts",
@@ -1583,7 +1592,7 @@
       }
     },
     {
-      "id": "src/main.ts:7:3",
+      "id": "src/main.ts:7:11",
       "in": "src/main.ts#anonymous@6:49",
       "callee": "log",
       "receiver": "console",
@@ -1598,6 +1607,7 @@
         "name": "console.log"
       },
       "blocks": [],
+      "order": 288,
       "analyzer": "typescript",
       "place": {
         "path": "src/main.ts",
@@ -1606,7 +1616,7 @@
       }
     },
     {
-      "id": "src/money.ts:33:38",
+      "id": "src/money.ts:33:45",
       "in": "src/money.ts#checkAmount",
       "callee": "isInteger",
       "receiver": "Number",
@@ -1622,6 +1632,7 @@
         "name": "Number.isInteger"
       },
       "blocks": [],
+      "order": 1078,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1630,7 +1641,7 @@
       }
     },
     {
-      "id": "src/money.ts:34:11",
+      "id": "src/money.ts:34:15",
       "in": "src/money.ts#checkAmount",
       "callee": "MoneyError",
       "receiver": null,
@@ -1651,6 +1662,7 @@
       "blocks": [
         1
       ],
+      "order": 1192,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1659,7 +1671,7 @@
       }
     },
     {
-      "id": "src/money.ts:37:11",
+      "id": "src/money.ts:37:15",
       "in": "src/money.ts#checkAmount",
       "callee": "MoneyError",
       "receiver": null,
@@ -1680,6 +1692,7 @@
       "blocks": [
         2
       ],
+      "order": 1314,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1688,7 +1701,7 @@
       }
     },
     {
-      "id": "src/money.ts:44:40",
+      "id": "src/money.ts:44:74",
       "in": "src/money.ts#checkCurrency",
       "callee": "includes",
       "receiver": null,
@@ -1704,6 +1717,7 @@
         "name": "value.includes"
       },
       "blocks": [],
+      "order": 1551,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1712,7 +1726,7 @@
       }
     },
     {
-      "id": "src/money.ts:45:11",
+      "id": "src/money.ts:45:15",
       "in": "src/money.ts#checkCurrency",
       "callee": "MoneyError",
       "receiver": null,
@@ -1733,6 +1747,7 @@
       "blocks": [
         3
       ],
+      "order": 1655,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1741,7 +1756,7 @@
       }
     },
     {
-      "id": "src/money.ts:45:76",
+      "id": "src/money.ts:45:87",
       "in": "src/money.ts#checkCurrency",
       "callee": "join",
       "receiver": "CURRENCIES",
@@ -1758,6 +1773,7 @@
       "blocks": [
         3
       ],
+      "order": 1651,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1782,6 +1798,7 @@
         "name": "src/money.ts#checkAmount"
       },
       "blocks": [],
+      "order": 1876,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1806,6 +1823,7 @@
         "name": "src/money.ts#checkCurrency"
       },
       "blocks": [],
+      "order": 1911,
       "analyzer": "typescript",
       "place": {
         "path": "src/money.ts",
@@ -1834,6 +1852,7 @@
         "name": "src/money.ts#money"
       },
       "blocks": [],
+      "order": 1549,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -1866,6 +1885,7 @@
         "name": "src/payments.ts#requireStatus"
       },
       "blocks": [],
+      "order": 1801,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -1894,6 +1914,7 @@
         "name": "src/issuer.ts#askIssuer"
       },
       "blocks": [],
+      "order": 1855,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -1926,6 +1947,7 @@
         "name": "src/payments.ts#requireStatus"
       },
       "blocks": [],
+      "order": 2337,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -1950,6 +1972,7 @@
         "name": "src/money.ts#checkAmount"
       },
       "blocks": [],
+      "order": 2374,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -1958,7 +1981,7 @@
       }
     },
     {
-      "id": "src/payments.ts:62:11",
+      "id": "src/payments.ts:62:15",
       "in": "src/payments.ts#capturePayment",
       "callee": "PaymentError",
       "receiver": null,
@@ -1979,6 +2002,7 @@
       "blocks": [
         2
       ],
+      "order": 2510,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -2011,6 +2035,7 @@
         "name": "src/payments.ts#requireStatus"
       },
       "blocks": [],
+      "order": 2858,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -2035,6 +2060,7 @@
         "name": "src/money.ts#checkAmount"
       },
       "blocks": [],
+      "order": 2895,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -2043,7 +2069,7 @@
       }
     },
     {
-      "id": "src/payments.ts:76:11",
+      "id": "src/payments.ts:76:15",
       "in": "src/payments.ts#refundPayment",
       "callee": "PaymentError",
       "receiver": null,
@@ -2064,6 +2090,7 @@
       "blocks": [
         3
       ],
+      "order": 3075,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -2072,7 +2099,7 @@
       }
     },
     {
-      "id": "src/payments.ts:83:11",
+      "id": "src/payments.ts:83:15",
       "in": "src/payments.ts#requireStatus",
       "callee": "PaymentError",
       "receiver": null,
@@ -2093,6 +2120,7 @@
       "blocks": [
         4
       ],
+      "order": 3457,
       "analyzer": "typescript",
       "place": {
         "path": "src/payments.ts",
@@ -2101,7 +2129,7 @@
       }
     },
     {
-      "id": "src/server.ts:33:45",
+      "id": "src/server.ts:33:49",
       "in": "src/server.ts#createPaymentServer",
       "callee": "PaymentStore",
       "receiver": null,
@@ -2112,6 +2140,7 @@
         "name": "src/store.ts#PaymentStore"
       },
       "blocks": [],
+      "order": 1013,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2136,6 +2165,7 @@
         "name": "node:http.createServer"
       },
       "blocks": [],
+      "order": 1488,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2155,6 +2185,7 @@
         "name": "src/server.ts#anonymous@34:23"
       },
       "blocks": [],
+      "order": 1488,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2163,7 +2194,7 @@
       }
     },
     {
-      "id": "src/server.ts:36:7",
+      "id": "src/server.ts:36:16",
       "in": "src/server.ts#anonymous@34:23",
       "callee": "writeHead",
       "receiver": "response",
@@ -2184,6 +2215,7 @@
       "blocks": [
         1
       ],
+      "order": 1243,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2192,7 +2224,7 @@
       }
     },
     {
-      "id": "src/server.ts:37:7",
+      "id": "src/server.ts:37:16",
       "in": "src/server.ts#anonymous@34:23",
       "callee": "end",
       "receiver": "response",
@@ -2210,6 +2242,7 @@
       "blocks": [
         1
       ],
+      "order": 1278,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2234,140 +2267,12 @@
         "name": "src/server.ts#readBody"
       },
       "blocks": [],
+      "order": 1321,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
         "line": 40,
         "end": 40
-      }
-    },
-    {
-      "id": "src/server.ts:40:5",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "then",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "src/server.ts#anonymous@41:13"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.then"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 41
-      }
-    },
-    {
-      "id": "src/server.ts:40:5~1",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "src/server.ts#anonymous@41:13",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "src/server.ts#anonymous@41:13"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 41
-      }
-    },
-    {
-      "id": "src/server.ts:40:5",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "catch",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "name",
-          "value": "answerError"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.catch"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 42
-      }
-    },
-    {
-      "id": "src/server.ts:40:5~1",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "answerError",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "src/server.ts#answerError"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 42
-      }
-    },
-    {
-      "id": "src/server.ts:40:5",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "then",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "src/server.ts#anonymous@43:13"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.then"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 43
-      }
-    },
-    {
-      "id": "src/server.ts:40:5~1",
-      "in": "src/server.ts#anonymous@34:23",
-      "callee": "src/server.ts#anonymous@43:13",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "src/server.ts#anonymous@43:13"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 40,
-        "end": 43
       }
     },
     {
@@ -2397,11 +2302,102 @@
         "name": "src/server.ts#route"
       },
       "blocks": [],
+      "order": 1407,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
         "line": 41,
         "end": 41
+      }
+    },
+    {
+      "id": "src/server.ts:41:8",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "then",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "src/server.ts#anonymous@41:13"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.then"
+      },
+      "blocks": [],
+      "order": 1408,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 41,
+        "end": 41
+      }
+    },
+    {
+      "id": "src/server.ts:41:8~1",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "src/server.ts#anonymous@41:13",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "src/server.ts#anonymous@41:13"
+      },
+      "blocks": [],
+      "order": 1408,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 41,
+        "end": 41
+      }
+    },
+    {
+      "id": "src/server.ts:42:8",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "catch",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "name",
+          "value": "answerError"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.catch"
+      },
+      "blocks": [],
+      "order": 1434,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 42,
+        "end": 42
+      }
+    },
+    {
+      "id": "src/server.ts:42:8~1",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "answerError",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "src/server.ts#answerError"
+      },
+      "blocks": [],
+      "order": 1434,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 42,
+        "end": 42
       }
     },
     {
@@ -2425,6 +2421,7 @@
         "name": "src/server.ts#send"
       },
       "blocks": [],
+      "order": 1481,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2433,55 +2430,52 @@
       }
     },
     {
-      "id": "src/server.ts:49:17",
-      "in": "src/server.ts#route",
-      "callee": "filter",
+      "id": "src/server.ts:43:8",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "then",
       "receiver": null,
       "arguments": [
         {
-          "kind": "name",
-          "value": "Boolean"
+          "kind": "function",
+          "value": "src/server.ts#anonymous@43:13"
         }
       ],
       "kind": "member",
       "target": {
         "kind": "library",
-        "name": "value.filter"
+        "name": "value.then"
       },
       "blocks": [],
+      "order": 1482,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
-        "line": 49,
-        "end": 49
+        "line": 43,
+        "end": 43
       }
     },
     {
-      "id": "src/server.ts:49:17",
-      "in": "src/server.ts#route",
-      "callee": "split",
+      "id": "src/server.ts:43:8~1",
+      "in": "src/server.ts#anonymous@34:23",
+      "callee": "src/server.ts#anonymous@43:13",
       "receiver": null,
-      "arguments": [
-        {
-          "kind": "text",
-          "value": "/"
-        }
-      ],
-      "kind": "member",
+      "arguments": [],
+      "kind": "callback",
       "target": {
-        "kind": "library",
-        "name": "value.split"
+        "kind": "symbol",
+        "name": "src/server.ts#anonymous@43:13"
       },
       "blocks": [],
+      "order": 1482,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
-        "line": 49,
-        "end": 49
+        "line": 43,
+        "end": 43
       }
     },
     {
-      "id": "src/server.ts:49:17",
+      "id": "src/server.ts:49:21",
       "in": "src/server.ts#route",
       "callee": "URL",
       "receiver": null,
@@ -2501,6 +2495,57 @@
         "name": "URL"
       },
       "blocks": [],
+      "order": 1699,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 49,
+        "end": 49
+      }
+    },
+    {
+      "id": "src/server.ts:49:59",
+      "in": "src/server.ts#route",
+      "callee": "split",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "text",
+          "value": "/"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.split"
+      },
+      "blocks": [],
+      "order": 1719,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 49,
+        "end": 49
+      }
+    },
+    {
+      "id": "src/server.ts:49:70",
+      "in": "src/server.ts#route",
+      "callee": "filter",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "name",
+          "value": "Boolean"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.filter"
+      },
+      "blocks": [],
+      "order": 1735,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2534,6 +2579,7 @@
       "blocks": [
         2
       ],
+      "order": 1855,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2568,6 +2614,7 @@
         3,
         4
       ],
+      "order": 1988,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2601,6 +2648,7 @@
       "blocks": [
         3
       ],
+      "order": 2067,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2609,7 +2657,7 @@
       }
     },
     {
-      "id": "src/server.ts:55:35",
+      "id": "src/server.ts:55:41",
       "in": "src/server.ts#route",
       "callee": "nextId",
       "receiver": "store",
@@ -2622,6 +2670,7 @@
       "blocks": [
         3
       ],
+      "order": 2038,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2630,7 +2679,7 @@
       }
     },
     {
-      "id": "src/server.ts:56:33",
+      "id": "src/server.ts:56:39",
       "in": "src/server.ts#route",
       "callee": "save",
       "receiver": "store",
@@ -2648,6 +2697,7 @@
       "blocks": [
         3
       ],
+      "order": 2120,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2656,7 +2706,7 @@
       }
     },
     {
-      "id": "src/server.ts:58:19",
+      "id": "src/server.ts:58:25",
       "in": "src/server.ts#route",
       "callee": "find",
       "receiver": "store",
@@ -2671,6 +2721,7 @@
         "name": "src/store.ts#PaymentStore.find"
       },
       "blocks": [],
+      "order": 2172,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2704,6 +2755,7 @@
       "blocks": [
         5
       ],
+      "order": 2271,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2738,6 +2790,7 @@
         6,
         7
       ],
+      "order": 2400,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2771,6 +2824,7 @@
       "blocks": [
         8
       ],
+      "order": 2552,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2802,6 +2856,7 @@
         "name": "src/server.ts#change"
       },
       "blocks": [],
+      "order": 2613,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2810,7 +2865,7 @@
       }
     },
     {
-      "id": "src/server.ts:70:41",
+      "id": "src/server.ts:70:47",
       "in": "src/server.ts#route",
       "callee": "save",
       "receiver": "store",
@@ -2826,6 +2881,7 @@
         "name": "src/store.ts#PaymentStore.save"
       },
       "blocks": [],
+      "order": 2674,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2857,6 +2913,7 @@
         "name": "src/server.ts#error"
       },
       "blocks": [],
+      "order": 2733,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2886,6 +2943,7 @@
       "blocks": [
         9
       ],
+      "order": 2951,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2915,6 +2973,7 @@
       "blocks": [
         10
       ],
+      "order": 3046,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2945,6 +3004,7 @@
       "blocks": [
         11
       ],
+      "order": 3115,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2953,7 +3013,7 @@
       }
     },
     {
-      "id": "src/server.ts:92:32",
+      "id": "src/server.ts:92:36",
       "in": "src/server.ts#readBody",
       "callee": "BodyError",
       "receiver": null,
@@ -2978,6 +3038,7 @@
       "blocks": [
         13
       ],
+      "order": 3554,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -2986,7 +3047,7 @@
       }
     },
     {
-      "id": "src/server.ts:93:5",
+      "id": "src/server.ts:93:12",
       "in": "src/server.ts#readBody",
       "callee": "push",
       "receiver": "chunks",
@@ -3002,6 +3063,7 @@
         "name": "value.push"
       },
       "blocks": [],
+      "order": 3578,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3010,7 +3072,7 @@
       }
     },
     {
-      "id": "src/server.ts:98:13",
+      "id": "src/server.ts:98:18",
       "in": "src/server.ts#readBody",
       "callee": "parse",
       "receiver": "JSON",
@@ -3025,6 +3087,7 @@
         "name": "JSON.parse"
       },
       "blocks": [],
+      "order": 3705,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3033,31 +3096,7 @@
       }
     },
     {
-      "id": "src/server.ts:98:24",
-      "in": "src/server.ts#readBody",
-      "callee": "toString",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "text",
-          "value": "utf8"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.toString"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 98,
-        "end": 98
-      }
-    },
-    {
-      "id": "src/server.ts:98:24",
+      "id": "src/server.ts:98:31",
       "in": "src/server.ts#readBody",
       "callee": "concat",
       "receiver": "Buffer",
@@ -3073,6 +3112,7 @@
         "name": "Buffer.concat"
       },
       "blocks": [],
+      "order": 3687,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3081,7 +3121,32 @@
       }
     },
     {
-      "id": "src/server.ts:100:11",
+      "id": "src/server.ts:98:46",
+      "in": "src/server.ts#readBody",
+      "callee": "toString",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "text",
+          "value": "utf8"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.toString"
+      },
+      "blocks": [],
+      "order": 3704,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 98,
+        "end": 98
+      }
+    },
+    {
+      "id": "src/server.ts:100:15",
       "in": "src/server.ts#readBody",
       "callee": "BodyError",
       "receiver": null,
@@ -3104,6 +3169,7 @@
         "name": "src/server.ts#BodyError"
       },
       "blocks": [],
+      "order": 3788,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3112,7 +3178,7 @@
       }
     },
     {
-      "id": "src/server.ts:102:54",
+      "id": "src/server.ts:102:60",
       "in": "src/server.ts#readBody",
       "callee": "isArray",
       "receiver": "Array",
@@ -3128,6 +3194,7 @@
         "name": "Array.isArray"
       },
       "blocks": [],
+      "order": 3867,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3136,7 +3203,7 @@
       }
     },
     {
-      "id": "src/server.ts:103:11",
+      "id": "src/server.ts:103:15",
       "in": "src/server.ts#readBody",
       "callee": "BodyError",
       "receiver": null,
@@ -3161,6 +3228,7 @@
       "blocks": [
         15
       ],
+      "order": 3945,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3195,6 +3263,7 @@
       "blocks": [
         16
       ],
+      "order": 4414,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3229,6 +3298,7 @@
       "blocks": [
         17
       ],
+      "order": 4498,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3262,6 +3332,7 @@
       "blocks": [
         18
       ],
+      "order": 4635,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3293,6 +3364,7 @@
         "name": "src/server.ts#error"
       },
       "blocks": [],
+      "order": 4712,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3301,7 +3373,7 @@
       }
     },
     {
-      "id": "src/server.ts:134:3",
+      "id": "src/server.ts:134:12",
       "in": "src/server.ts#send",
       "callee": "writeHead",
       "receiver": "response",
@@ -3320,6 +3392,7 @@
         "name": "node:http.ServerResponse.writeHead"
       },
       "blocks": [],
+      "order": 4988,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3328,7 +3401,31 @@
       }
     },
     {
-      "id": "src/server.ts:135:16",
+      "id": "src/server.ts:135:12",
+      "in": "src/server.ts#send",
+      "callee": "end",
+      "receiver": "response",
+      "arguments": [
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:http.ServerResponse.end"
+      },
+      "blocks": [],
+      "order": 5033,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 135,
+        "end": 135
+      }
+    },
+    {
+      "id": "src/server.ts:135:21",
       "in": "src/server.ts#send",
       "callee": "stringify",
       "receiver": "JSON",
@@ -3344,6 +3441,7 @@
         "name": "JSON.stringify"
       },
       "blocks": [],
+      "order": 5032,
       "analyzer": "typescript",
       "place": {
         "path": "src/server.ts",
@@ -3352,30 +3450,7 @@
       }
     },
     {
-      "id": "src/server.ts:135:3",
-      "in": "src/server.ts#send",
-      "callee": "end",
-      "receiver": "response",
-      "arguments": [
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:http.ServerResponse.end"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/server.ts",
-        "line": 135,
-        "end": 135
-      }
-    },
-    {
-      "id": "src/store.ts:10:24",
+      "id": "src/store.ts:10:28",
       "in": "src/store.ts#PaymentStore",
       "callee": "Map",
       "receiver": null,
@@ -3386,39 +3461,12 @@
         "name": "Map"
       },
       "blocks": [],
+      "order": 339,
       "analyzer": "typescript",
       "place": {
         "path": "src/store.ts",
         "line": 10,
         "end": 10
-      }
-    },
-    {
-      "id": "src/store.ts:16:19",
-      "in": "src/store.ts#PaymentStore.nextId",
-      "callee": "padStart",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "number",
-          "value": "4"
-        },
-        {
-          "kind": "text",
-          "value": "0"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.padStart"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "src/store.ts",
-        "line": 16,
-        "end": 16
       }
     },
     {
@@ -3438,6 +3486,7 @@
         "name": "String"
       },
       "blocks": [],
+      "order": 534,
       "analyzer": "typescript",
       "place": {
         "path": "src/store.ts",
@@ -3446,7 +3495,36 @@
       }
     },
     {
-      "id": "src/store.ts:21:5",
+      "id": "src/store.ts:16:41",
+      "in": "src/store.ts#PaymentStore.nextId",
+      "callee": "padStart",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "number",
+          "value": "4"
+        },
+        {
+          "kind": "text",
+          "value": "0"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.padStart"
+      },
+      "blocks": [],
+      "order": 551,
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/store.ts",
+        "line": 16,
+        "end": 16
+      }
+    },
+    {
+      "id": "src/store.ts:21:20",
       "in": "src/store.ts#PaymentStore.save",
       "callee": "set",
       "receiver": "this.#payments",
@@ -3466,6 +3544,7 @@
         "name": "Map.set"
       },
       "blocks": [],
+      "order": 712,
       "analyzer": "typescript",
       "place": {
         "path": "src/store.ts",
@@ -3474,7 +3553,7 @@
       }
     },
     {
-      "id": "src/store.ts:27:12",
+      "id": "src/store.ts:27:27",
       "in": "src/store.ts#PaymentStore.find",
       "callee": "get",
       "receiver": "this.#payments",
@@ -3490,6 +3569,7 @@
         "name": "Map.get"
       },
       "blocks": [],
+      "order": 870,
       "analyzer": "typescript",
       "place": {
         "path": "src/store.ts",
@@ -3509,6 +3589,7 @@
         "name": "src/server.ts#createPaymentServer"
       },
       "blocks": [],
+      "order": 239,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3533,6 +3614,7 @@
         "name": "node:test.before"
       },
       "blocks": [],
+      "order": 431,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3552,6 +3634,7 @@
         "name": "test/http.test.ts#anonymous@10:8"
       },
       "blocks": [],
+      "order": 431,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3560,7 +3643,52 @@
       }
     },
     {
-      "id": "test/http.test.ts:11:40",
+      "id": "test/http.test.ts:11:13",
+      "in": "test/http.test.ts#anonymous@10:8",
+      "callee": "Promise",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/http.test.ts#anonymous@11:27"
+        }
+      ],
+      "kind": "constructor",
+      "target": {
+        "kind": "library",
+        "name": "Promise"
+      },
+      "blocks": [],
+      "order": 356,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 11,
+        "end": 11
+      }
+    },
+    {
+      "id": "test/http.test.ts:11:13~1",
+      "in": "test/http.test.ts#anonymous@10:8",
+      "callee": "test/http.test.ts#anonymous@11:27",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/http.test.ts#anonymous@11:27"
+      },
+      "blocks": [],
+      "order": 356,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 11,
+        "end": 11
+      }
+    },
+    {
+      "id": "test/http.test.ts:11:47",
       "in": "test/http.test.ts#anonymous@11:27",
       "callee": "listen",
       "receiver": "server",
@@ -3584,6 +3712,7 @@
         "name": "node:http.Server.listen"
       },
       "blocks": [],
+      "order": 355,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3592,50 +3721,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:11:9",
-      "in": "test/http.test.ts#anonymous@10:8",
-      "callee": "Promise",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/http.test.ts#anonymous@11:27"
-        }
-      ],
-      "kind": "constructor",
-      "target": {
-        "kind": "library",
-        "name": "Promise"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 11,
-        "end": 11
-      }
-    },
-    {
-      "id": "test/http.test.ts:11:9~1",
-      "in": "test/http.test.ts#anonymous@10:8",
-      "callee": "test/http.test.ts#anonymous@11:27",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/http.test.ts#anonymous@11:27"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 11,
-        "end": 11
-      }
-    },
-    {
-      "id": "test/http.test.ts:12:31",
+      "id": "test/http.test.ts:12:38",
       "in": "test/http.test.ts#anonymous@10:8",
       "callee": "address",
       "receiver": "server",
@@ -3646,6 +3732,7 @@
         "name": "node:http.Server.address"
       },
       "blocks": [],
+      "order": 404,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3670,6 +3757,7 @@
         "name": "node:test.after"
       },
       "blocks": [],
+      "order": 468,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3689,6 +3777,7 @@
         "name": "test/http.test.ts#anonymous@15:7"
       },
       "blocks": [],
+      "order": 468,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3697,7 +3786,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:16:3",
+      "id": "test/http.test.ts:16:10",
       "in": "test/http.test.ts#anonymous@15:7",
       "callee": "close",
       "receiver": "server",
@@ -3708,6 +3797,7 @@
         "name": "node:http.Server.close"
       },
       "blocks": [],
+      "order": 464,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3734,6 +3824,7 @@
         "name": "fetch"
       },
       "blocks": [],
+      "order": 795,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3742,7 +3833,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:23:77",
+      "id": "test/http.test.ts:23:82",
       "in": "test/http.test.ts#call",
       "callee": "stringify",
       "receiver": "JSON",
@@ -3758,6 +3849,7 @@
         "name": "JSON.stringify"
       },
       "blocks": [],
+      "order": 786,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3766,7 +3858,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:25:49",
+      "id": "test/http.test.ts:25:58",
       "in": "test/http.test.ts#call",
       "callee": "json",
       "receiver": "response",
@@ -3777,6 +3869,7 @@
         "name": "value.json"
       },
       "blocks": [],
+      "order": 860,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3804,6 +3897,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1539,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3823,6 +3917,7 @@
         "name": "test/http.test.ts#anonymous@28:87"
       },
       "blocks": [],
+      "order": 1539,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3854,6 +3949,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 1052,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3862,7 +3958,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:30:3",
+      "id": "test/http.test.ts:30:10",
       "in": "test/http.test.ts#anonymous@28:87",
       "callee": "equal",
       "receiver": "assert",
@@ -3882,11 +3978,40 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1089,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
         "line": 30,
         "end": 30
+      }
+    },
+    {
+      "id": "test/http.test.ts:32:10",
+      "in": "test/http.test.ts#anonymous@28:87",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "text",
+          "value": "authorized"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 1234,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 32,
+        "end": 32
       }
     },
     {
@@ -3913,6 +4038,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 1206,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -3921,7 +4047,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:32:3",
+      "id": "test/http.test.ts:33:10",
       "in": "test/http.test.ts#anonymous@28:87",
       "callee": "equal",
       "receiver": "assert",
@@ -3930,8 +4056,8 @@
           "kind": "other"
         },
         {
-          "kind": "text",
-          "value": "authorized"
+          "kind": "number",
+          "value": "4_200"
         }
       ],
       "kind": "member",
@@ -3940,11 +4066,12 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1324,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
-        "line": 32,
-        "end": 32
+        "line": 33,
+        "end": 33
       }
     },
     {
@@ -3971,33 +4098,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 33,
-        "end": 33
-      }
-    },
-    {
-      "id": "test/http.test.ts:33:3",
-      "in": "test/http.test.ts#anonymous@28:87",
-      "callee": "equal",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "number",
-          "value": "4_200"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.equal"
-      },
-      "blocks": [],
+      "order": 1301,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4029,6 +4130,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 1408,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4037,7 +4139,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:35:3",
+      "id": "test/http.test.ts:35:10",
       "in": "test/http.test.ts#anonymous@28:87",
       "callee": "equal",
       "receiver": "assert",
@@ -4057,11 +4159,40 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1458,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
         "line": 35,
         "end": 35
+      }
+    },
+    {
+      "id": "test/http.test.ts:36:10",
+      "in": "test/http.test.ts#anonymous@28:87",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "number",
+          "value": "4_200"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 1535,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 36,
+        "end": 36
       }
     },
     {
@@ -4085,33 +4216,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 36,
-        "end": 36
-      }
-    },
-    {
-      "id": "test/http.test.ts:36:3",
-      "in": "test/http.test.ts#anonymous@28:87",
-      "callee": "equal",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "number",
-          "value": "4_200"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.equal"
-      },
-      "blocks": [],
+      "order": 1512,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4139,6 +4244,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1881,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4158,6 +4264,7 @@
         "name": "test/http.test.ts#anonymous@39:64"
       },
       "blocks": [],
+      "order": 1881,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4189,6 +4296,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 1703,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4220,6 +4328,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 1777,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4228,7 +4337,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:42:3",
+      "id": "test/http.test.ts:42:10",
       "in": "test/http.test.ts#anonymous@39:64",
       "callee": "equal",
       "receiver": "assert",
@@ -4248,6 +4357,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1814,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4256,7 +4366,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:43:3",
+      "id": "test/http.test.ts:43:10",
       "in": "test/http.test.ts#anonymous@39:64",
       "callee": "equal",
       "receiver": "assert",
@@ -4276,6 +4386,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1877,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4303,6 +4414,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2154,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4322,11 +4434,40 @@
         "name": "test/http.test.ts#anonymous@46:61"
       },
       "blocks": [],
+      "order": 2154,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
         "line": 46,
         "end": 49
+      }
+    },
+    {
+      "id": "test/http.test.ts:47:10",
+      "in": "test/http.test.ts#anonymous@46:61",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "number",
+          "value": "422"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 2053,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 47,
+        "end": 47
       }
     },
     {
@@ -4353,6 +4494,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 2039,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4361,7 +4503,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:47:3",
+      "id": "test/http.test.ts:48:10",
       "in": "test/http.test.ts#anonymous@46:61",
       "callee": "equal",
       "receiver": "assert",
@@ -4380,11 +4522,12 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2150,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
-        "line": 47,
-        "end": 47
+        "line": 48,
+        "end": 48
       }
     },
     {
@@ -4411,33 +4554,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 48,
-        "end": 48
-      }
-    },
-    {
-      "id": "test/http.test.ts:48:3",
-      "in": "test/http.test.ts#anonymous@46:61",
-      "callee": "equal",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "number",
-          "value": "422"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.equal"
-      },
-      "blocks": [],
+      "order": 2136,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4465,6 +4582,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2435,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4484,6 +4602,7 @@
         "name": "test/http.test.ts#anonymous@51:49"
       },
       "blocks": [],
+      "order": 2435,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4508,6 +4627,7 @@
         "name": "fetch"
       },
       "blocks": [],
+      "order": 2261,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4516,7 +4636,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:53:3",
+      "id": "test/http.test.ts:53:10",
       "in": "test/http.test.ts#anonymous@51:49",
       "callee": "equal",
       "receiver": "assert",
@@ -4536,6 +4656,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2299,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4544,7 +4665,34 @@
       }
     },
     {
-      "id": "test/http.test.ts:54:16",
+      "id": "test/http.test.ts:54:10",
+      "in": "test/http.test.ts#anonymous@51:49",
+      "callee": "match",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.match"
+      },
+      "blocks": [],
+      "order": 2373,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 54,
+        "end": 54
+      }
+    },
+    {
+      "id": "test/http.test.ts:54:33",
       "in": "test/http.test.ts#anonymous@51:49",
       "callee": "get",
       "receiver": "response.headers",
@@ -4560,6 +4708,7 @@
         "name": "value.get"
       },
       "blocks": [],
+      "order": 2352,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4568,7 +4717,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:54:3",
+      "id": "test/http.test.ts:55:10",
       "in": "test/http.test.ts#anonymous@51:49",
       "callee": "match",
       "receiver": "assert",
@@ -4586,15 +4735,16 @@
         "name": "node:assert/strict.match"
       },
       "blocks": [],
+      "order": 2431,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
-        "line": 54,
-        "end": 54
+        "line": 55,
+        "end": 55
       }
     },
     {
-      "id": "test/http.test.ts:55:22",
+      "id": "test/http.test.ts:55:31",
       "in": "test/http.test.ts#anonymous@51:49",
       "callee": "text",
       "receiver": "response",
@@ -4605,32 +4755,7 @@
         "name": "value.text"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 55,
-        "end": 55
-      }
-    },
-    {
-      "id": "test/http.test.ts:55:3",
-      "in": "test/http.test.ts#anonymous@51:49",
-      "callee": "match",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.match"
-      },
-      "blocks": [],
+      "order": 2411,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4658,6 +4783,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2575,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4677,11 +4803,40 @@
         "name": "test/http.test.ts#anonymous@58:51"
       },
       "blocks": [],
+      "order": 2575,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
         "line": 58,
         "end": 60
+      }
+    },
+    {
+      "id": "test/http.test.ts:59:10",
+      "in": "test/http.test.ts#anonymous@58:51",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "number",
+          "value": "404"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 2571,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 59,
+        "end": 59
       }
     },
     {
@@ -4705,33 +4860,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 59,
-        "end": 59
-      }
-    },
-    {
-      "id": "test/http.test.ts:59:3",
-      "in": "test/http.test.ts#anonymous@58:51",
-      "callee": "equal",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "number",
-          "value": "404"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.equal"
-      },
-      "blocks": [],
+      "order": 2557,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4759,6 +4888,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2899,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4778,11 +4908,40 @@
         "name": "test/http.test.ts#anonymous@62:68"
       },
       "blocks": [],
+      "order": 2899,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
         "line": 62,
         "end": 66
+      }
+    },
+    {
+      "id": "test/http.test.ts:63:10",
+      "in": "test/http.test.ts#anonymous@62:68",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "number",
+          "value": "400"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 2733,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/http.test.ts",
+        "line": 63,
+        "end": 63
       }
     },
     {
@@ -4809,6 +4968,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 2719,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4817,7 +4977,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:63:3",
+      "id": "test/http.test.ts:64:10",
       "in": "test/http.test.ts#anonymous@62:68",
       "callee": "equal",
       "receiver": "assert",
@@ -4836,11 +4996,12 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2806,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
-        "line": 63,
-        "end": 63
+        "line": 64,
+        "end": 64
       }
     },
     {
@@ -4867,6 +5028,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 2792,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4875,7 +5037,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:64:3",
+      "id": "test/http.test.ts:65:10",
       "in": "test/http.test.ts#anonymous@62:68",
       "callee": "equal",
       "receiver": "assert",
@@ -4885,7 +5047,7 @@
         },
         {
           "kind": "number",
-          "value": "400"
+          "value": "413"
         }
       ],
       "kind": "member",
@@ -4894,11 +5056,12 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2895,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
-        "line": 64,
-        "end": 64
+        "line": 65,
+        "end": 65
       }
     },
     {
@@ -4925,6 +5088,7 @@
         "name": "test/http.test.ts#call"
       },
       "blocks": [],
+      "order": 2881,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4933,34 +5097,7 @@
       }
     },
     {
-      "id": "test/http.test.ts:65:3",
-      "in": "test/http.test.ts#anonymous@62:68",
-      "callee": "equal",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "other"
-        },
-        {
-          "kind": "number",
-          "value": "413"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.equal"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/http.test.ts",
-        "line": 65,
-        "end": 65
-      }
-    },
-    {
-      "id": "test/http.test.ts:65:49",
+      "id": "test/http.test.ts:65:53",
       "in": "test/http.test.ts#anonymous@62:68",
       "callee": "repeat",
       "receiver": null,
@@ -4975,6 +5112,7 @@
         "name": "value.repeat"
       },
       "blocks": [],
+      "order": 2880,
       "analyzer": "typescript",
       "place": {
         "path": "test/http.test.ts",
@@ -4983,7 +5121,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:12:21",
+      "id": "test/openapi.test.ts:12:26",
       "in": "test/openapi.test.ts#",
       "callee": "parse",
       "receiver": "JSON",
@@ -4998,6 +5136,7 @@
         "name": "JSON.parse"
       },
       "blocks": [],
+      "order": 386,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5006,7 +5145,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:13:16",
+      "id": "test/openapi.test.ts:13:20",
       "in": "test/openapi.test.ts#",
       "callee": "URL",
       "receiver": null,
@@ -5025,6 +5164,7 @@
         "name": "URL"
       },
       "blocks": [],
+      "order": 374,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5052,6 +5192,7 @@
         "name": "node:fs.readFileSync"
       },
       "blocks": [],
+      "order": 383,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5079,6 +5220,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1594,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5098,6 +5240,7 @@
         "name": "test/openapi.test.ts#anonymous@18:90"
       },
       "blocks": [],
+      "order": 1594,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5106,7 +5249,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:20:30",
+      "id": "test/openapi.test.ts:20:37",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "entries",
       "receiver": "Object",
@@ -5122,6 +5265,7 @@
         "name": "Object.entries"
       },
       "blocks": [],
+      "order": 654,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5130,7 +5274,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:21:26",
+      "id": "test/openapi.test.ts:21:34",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "filter",
       "receiver": "METHODS",
@@ -5146,6 +5290,7 @@
         "name": "value.filter"
       },
       "blocks": [],
+      "order": 721,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5154,7 +5299,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:21:26~1",
+      "id": "test/openapi.test.ts:21:34~1",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "test/openapi.test.ts#anonymous@21:41",
       "receiver": null,
@@ -5165,6 +5310,7 @@
         "name": "test/openapi.test.ts#anonymous@21:41"
       },
       "blocks": [],
+      "order": 721,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5173,26 +5319,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:22:22",
-      "in": "test/openapi.test.ts#anonymous@18:90",
-      "callee": "toUpperCase",
-      "receiver": "method",
-      "arguments": [],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.toUpperCase"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/openapi.test.ts",
-        "line": 22,
-        "end": 22
-      }
-    },
-    {
-      "id": "test/openapi.test.ts:22:7",
+      "id": "test/openapi.test.ts:22:14",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "push",
       "receiver": "listed",
@@ -5207,6 +5334,7 @@
         "name": "value.push"
       },
       "blocks": [],
+      "order": 777,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5215,7 +5343,27 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:23:21",
+      "id": "test/openapi.test.ts:22:29",
+      "in": "test/openapi.test.ts#anonymous@18:90",
+      "callee": "toUpperCase",
+      "receiver": "method",
+      "arguments": [],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.toUpperCase"
+      },
+      "blocks": [],
+      "order": 766,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/openapi.test.ts",
+        "line": 22,
+        "end": 22
+      }
+    },
+    {
+      "id": "test/openapi.test.ts:23:25",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "PaymentStore",
       "receiver": null,
@@ -5226,6 +5374,7 @@
         "name": "src/store.ts#PaymentStore"
       },
       "blocks": [],
+      "order": 817,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5234,7 +5383,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:24:7",
+      "id": "test/openapi.test.ts:24:13",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "save",
       "receiver": "store",
@@ -5249,6 +5398,7 @@
         "name": "src/store.ts#PaymentStore.save"
       },
       "blocks": [],
+      "order": 941,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5257,7 +5407,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:25:19",
+      "id": "test/openapi.test.ts:25:24",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "replace",
       "receiver": "path",
@@ -5277,6 +5427,7 @@
         "name": "value.replace"
       },
       "blocks": [],
+      "order": 993,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5311,6 +5462,7 @@
         "name": "src/server.ts#route"
       },
       "blocks": [],
+      "order": 1133,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5319,7 +5471,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:28:31",
+      "id": "test/openapi.test.ts:28:38",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "toUpperCase",
       "receiver": "method",
@@ -5330,6 +5482,7 @@
         "name": "value.toUpperCase"
       },
       "blocks": [],
+      "order": 1075,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5338,26 +5491,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:33:46",
-      "in": "test/openapi.test.ts#anonymous@18:90",
-      "callee": "toUpperCase",
-      "receiver": "method",
-      "arguments": [],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "value.toUpperCase"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/openapi.test.ts",
-        "line": 33,
-        "end": 33
-      }
-    },
-    {
-      "id": "test/openapi.test.ts:33:7",
+      "id": "test/openapi.test.ts:33:14",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "notEqual",
       "receiver": "assert",
@@ -5380,6 +5514,7 @@
         "name": "node:assert/strict.notEqual"
       },
       "blocks": [],
+      "order": 1313,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5388,7 +5523,7 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:34:46",
+      "id": "test/openapi.test.ts:33:53",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "toUpperCase",
       "receiver": "method",
@@ -5399,15 +5534,16 @@
         "name": "value.toUpperCase"
       },
       "blocks": [],
+      "order": 1302,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
-        "line": 34,
-        "end": 34
+        "line": 33,
+        "end": 33
       }
     },
     {
-      "id": "test/openapi.test.ts:34:7",
+      "id": "test/openapi.test.ts:34:14",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "notEqual",
       "receiver": "assert",
@@ -5430,6 +5566,7 @@
         "name": "node:assert/strict.notEqual"
       },
       "blocks": [],
+      "order": 1391,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5438,7 +5575,27 @@
       }
     },
     {
-      "id": "test/openapi.test.ts:37:3",
+      "id": "test/openapi.test.ts:34:53",
+      "in": "test/openapi.test.ts#anonymous@18:90",
+      "callee": "toUpperCase",
+      "receiver": "method",
+      "arguments": [],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "value.toUpperCase"
+      },
+      "blocks": [],
+      "order": 1380,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/openapi.test.ts",
+        "line": 34,
+        "end": 34
+      }
+    },
+    {
+      "id": "test/openapi.test.ts:37:10",
       "in": "test/openapi.test.ts#anonymous@18:90",
       "callee": "deepEqual",
       "receiver": "assert",
@@ -5457,6 +5614,7 @@
         "name": "node:assert/strict.deepEqual"
       },
       "blocks": [],
+      "order": 1590,
       "analyzer": "typescript",
       "place": {
         "path": "test/openapi.test.ts",
@@ -5484,6 +5642,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 597,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5503,6 +5662,7 @@
         "name": "test/payments.test.ts#anonymous@10:83"
       },
       "blocks": [],
+      "order": 597,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5535,6 +5695,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 479,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5543,7 +5704,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:12:3",
+      "id": "test/payments.test.ts:12:10",
       "in": "test/payments.test.ts#anonymous@10:83",
       "callee": "equal",
       "receiver": "assert",
@@ -5563,6 +5724,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 522,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5571,7 +5733,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:13:3",
+      "id": "test/payments.test.ts:13:10",
       "in": "test/payments.test.ts#anonymous@10:83",
       "callee": "deepEqual",
       "receiver": "assert",
@@ -5590,6 +5752,7 @@
         "name": "node:assert/strict.deepEqual"
       },
       "blocks": [],
+      "order": 593,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5617,6 +5780,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 818,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5636,11 +5800,61 @@
         "name": "test/payments.test.ts#anonymous@16:66"
       },
       "blocks": [],
+      "order": 818,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 16,
         "end": 20
+      }
+    },
+    {
+      "id": "test/payments.test.ts:18:12",
+      "in": "test/payments.test.ts#anonymous@16:66",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@18:19"
+        },
+        {
+          "kind": "name",
+          "value": "MoneyError"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 810,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 18,
+        "end": 18
+      }
+    },
+    {
+      "id": "test/payments.test.ts:18:12~1",
+      "in": "test/payments.test.ts#anonymous@16:66",
+      "callee": "test/payments.test.ts#anonymous@18:19",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@18:19"
+      },
+      "blocks": [],
+      "order": 810,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 18,
+        "end": 18
       }
     },
     {
@@ -5668,53 +5882,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 18,
-        "end": 18
-      }
-    },
-    {
-      "id": "test/payments.test.ts:18:5",
-      "in": "test/payments.test.ts#anonymous@16:66",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@18:19"
-        },
-        {
-          "kind": "name",
-          "value": "MoneyError"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 18,
-        "end": 18
-      }
-    },
-    {
-      "id": "test/payments.test.ts:18:5~1",
-      "in": "test/payments.test.ts#anonymous@16:66",
-      "callee": "test/payments.test.ts#anonymous@18:19",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@18:19"
-      },
-      "blocks": [],
+      "order": 797,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5742,6 +5910,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 986,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5761,11 +5930,60 @@
         "name": "test/payments.test.ts#anonymous@22:60"
       },
       "blocks": [],
+      "order": 986,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 22,
         "end": 24
+      }
+    },
+    {
+      "id": "test/payments.test.ts:23:10",
+      "in": "test/payments.test.ts#anonymous@22:60",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@23:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 982,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 23,
+        "end": 23
+      }
+    },
+    {
+      "id": "test/payments.test.ts:23:10~1",
+      "in": "test/payments.test.ts#anonymous@22:60",
+      "callee": "test/payments.test.ts#anonymous@23:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@23:17"
+      },
+      "blocks": [],
+      "order": 982,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 23,
+        "end": 23
       }
     },
     {
@@ -5793,52 +6011,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 23,
-        "end": 23
-      }
-    },
-    {
-      "id": "test/payments.test.ts:23:3",
-      "in": "test/payments.test.ts#anonymous@22:60",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@23:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 23,
-        "end": 23
-      }
-    },
-    {
-      "id": "test/payments.test.ts:23:3~1",
-      "in": "test/payments.test.ts#anonymous@22:60",
-      "callee": "test/payments.test.ts#anonymous@23:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@23:17"
-      },
-      "blocks": [],
+      "order": 947,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5866,6 +6039,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1233,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5885,6 +6059,7 @@
         "name": "test/payments.test.ts#anonymous@26:49"
       },
       "blocks": [],
+      "order": 1233,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5912,6 +6087,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 1126,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5944,6 +6120,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 1119,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5952,7 +6129,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:28:3",
+      "id": "test/payments.test.ts:28:10",
       "in": "test/payments.test.ts#anonymous@26:49",
       "callee": "equal",
       "receiver": "assert",
@@ -5972,6 +6149,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1172,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -5980,7 +6158,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:29:3",
+      "id": "test/payments.test.ts:29:10",
       "in": "test/payments.test.ts#anonymous@26:49",
       "callee": "equal",
       "receiver": "assert",
@@ -6000,6 +6178,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1229,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6027,6 +6206,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1467,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6046,6 +6226,7 @@
         "name": "test/payments.test.ts#anonymous@32:43"
       },
       "blocks": [],
+      "order": 1467,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6073,6 +6254,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 1376,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6105,6 +6287,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 1360,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6113,7 +6296,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:34:3",
+      "id": "test/payments.test.ts:34:10",
       "in": "test/payments.test.ts#anonymous@32:43",
       "callee": "equal",
       "receiver": "assert",
@@ -6133,6 +6316,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1418,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6141,7 +6325,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:35:3",
+      "id": "test/payments.test.ts:35:10",
       "in": "test/payments.test.ts#anonymous@32:43",
       "callee": "equal",
       "receiver": "assert",
@@ -6161,6 +6345,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1463,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6188,6 +6373,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1684,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6207,6 +6393,7 @@
         "name": "test/payments.test.ts#anonymous@38:54"
       },
       "blocks": [],
+      "order": 1684,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6234,6 +6421,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 1625,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6266,6 +6454,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 1606,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6274,7 +6463,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:40:3",
+      "id": "test/payments.test.ts:40:10",
       "in": "test/payments.test.ts#anonymous@38:54",
       "callee": "equal",
       "receiver": "assert",
@@ -6294,6 +6483,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 1680,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6321,6 +6511,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 1905,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6340,6 +6531,7 @@
         "name": "test/payments.test.ts#anonymous@43:38"
       },
       "blocks": [],
+      "order": 1905,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6367,6 +6559,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 1813,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6399,11 +6592,60 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 1806,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 44,
         "end": 44
+      }
+    },
+    {
+      "id": "test/payments.test.ts:45:10",
+      "in": "test/payments.test.ts#anonymous@43:38",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@45:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 1901,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 45,
+        "end": 45
+      }
+    },
+    {
+      "id": "test/payments.test.ts:45:10~1",
+      "in": "test/payments.test.ts#anonymous@43:38",
+      "callee": "test/payments.test.ts#anonymous@45:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@45:17"
+      },
+      "blocks": [],
+      "order": 1901,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 45,
+        "end": 45
       }
     },
     {
@@ -6427,52 +6669,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 45,
-        "end": 45
-      }
-    },
-    {
-      "id": "test/payments.test.ts:45:3",
-      "in": "test/payments.test.ts#anonymous@43:38",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@45:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 45,
-        "end": 45
-      }
-    },
-    {
-      "id": "test/payments.test.ts:45:3~1",
-      "in": "test/payments.test.ts#anonymous@43:38",
-      "callee": "test/payments.test.ts#anonymous@45:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@45:17"
-      },
-      "blocks": [],
+      "order": 1868,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6500,6 +6697,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2188,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6519,6 +6717,7 @@
         "name": "test/payments.test.ts#anonymous@48:55"
       },
       "blocks": [],
+      "order": 2188,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6546,6 +6745,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 2051,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6578,11 +6778,40 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 2044,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 49,
         "end": 49
+      }
+    },
+    {
+      "id": "test/payments.test.ts:50:10",
+      "in": "test/payments.test.ts#anonymous@48:55",
+      "callee": "equal",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "other"
+        },
+        {
+          "kind": "number",
+          "value": "2_000"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.equal"
+      },
+      "blocks": [],
+      "order": 2115,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 50,
+        "end": 50
       }
     },
     {
@@ -6606,6 +6835,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
+      "order": 2098,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6614,30 +6844,52 @@
       }
     },
     {
-      "id": "test/payments.test.ts:50:3",
+      "id": "test/payments.test.ts:51:10",
       "in": "test/payments.test.ts#anonymous@48:55",
-      "callee": "equal",
+      "callee": "throws",
       "receiver": "assert",
       "arguments": [
         {
-          "kind": "other"
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@51:17"
         },
         {
-          "kind": "number",
-          "value": "2_000"
+          "kind": "name",
+          "value": "PaymentError"
         }
       ],
       "kind": "member",
       "target": {
         "kind": "library",
-        "name": "node:assert/strict.equal"
+        "name": "node:assert/strict.throws"
       },
       "blocks": [],
+      "order": 2184,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
-        "line": 50,
-        "end": 50
+        "line": 51,
+        "end": 51
+      }
+    },
+    {
+      "id": "test/payments.test.ts:51:10~1",
+      "in": "test/payments.test.ts#anonymous@48:55",
+      "callee": "test/payments.test.ts#anonymous@51:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@51:17"
+      },
+      "blocks": [],
+      "order": 2184,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 51,
+        "end": 51
       }
     },
     {
@@ -6661,53 +6913,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 51,
-        "end": 51
-      }
-    },
-    {
-      "id": "test/payments.test.ts:51:3",
-      "in": "test/payments.test.ts#anonymous@48:55",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@51:17"
-        },
-        {
-          "kind": "name",
-          "value": "PaymentError"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 51,
-        "end": 51
-      }
-    },
-    {
-      "id": "test/payments.test.ts:51:3~1",
-      "in": "test/payments.test.ts#anonymous@48:55",
-      "callee": "test/payments.test.ts#anonymous@51:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@51:17"
-      },
-      "blocks": [],
+      "order": 2169,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6735,6 +6941,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2373,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6754,6 +6961,7 @@
         "name": "test/payments.test.ts#anonymous@54:61"
       },
       "blocks": [],
+      "order": 2373,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6762,30 +6970,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:55:23",
-      "in": "test/payments.test.ts#anonymous@55:17",
-      "callee": "capturePayment",
-      "receiver": null,
-      "arguments": [
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "direct",
-      "target": {
-        "kind": "symbol",
-        "name": "src/payments.ts#capturePayment"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 55,
-        "end": 55
-      }
-    },
-    {
-      "id": "test/payments.test.ts:55:3",
+      "id": "test/payments.test.ts:55:10",
       "in": "test/payments.test.ts#anonymous@54:61",
       "callee": "throws",
       "receiver": "assert",
@@ -6804,6 +6989,51 @@
         "name": "node:assert/strict.throws"
       },
       "blocks": [],
+      "order": 2369,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 55,
+        "end": 55
+      }
+    },
+    {
+      "id": "test/payments.test.ts:55:10~1",
+      "in": "test/payments.test.ts#anonymous@54:61",
+      "callee": "test/payments.test.ts#anonymous@55:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@55:17"
+      },
+      "blocks": [],
+      "order": 2369,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 55,
+        "end": 55
+      }
+    },
+    {
+      "id": "test/payments.test.ts:55:23",
+      "in": "test/payments.test.ts#anonymous@55:17",
+      "callee": "capturePayment",
+      "receiver": null,
+      "arguments": [
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "direct",
+      "target": {
+        "kind": "symbol",
+        "name": "src/payments.ts#capturePayment"
+      },
+      "blocks": [],
+      "order": 2336,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6836,25 +7066,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 55,
-        "end": 55
-      }
-    },
-    {
-      "id": "test/payments.test.ts:55:3~1",
-      "in": "test/payments.test.ts#anonymous@54:61",
-      "callee": "test/payments.test.ts#anonymous@55:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@55:17"
-      },
-      "blocks": [],
+      "order": 2335,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6882,6 +7094,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 2619,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6901,6 +7114,7 @@
         "name": "test/payments.test.ts#anonymous@58:53"
       },
       "blocks": [],
+      "order": 2619,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6924,6 +7138,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
+      "order": 2534,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6951,6 +7166,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 2533,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -6983,11 +7199,60 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 2526,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 59,
         "end": 59
+      }
+    },
+    {
+      "id": "test/payments.test.ts:60:10",
+      "in": "test/payments.test.ts#anonymous@58:53",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@60:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 2615,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 60,
+        "end": 60
+      }
+    },
+    {
+      "id": "test/payments.test.ts:60:10~1",
+      "in": "test/payments.test.ts#anonymous@58:53",
+      "callee": "test/payments.test.ts#anonymous@60:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@60:17"
+      },
+      "blocks": [],
+      "order": 2615,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 60,
+        "end": 60
       }
     },
     {
@@ -7007,52 +7272,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 60,
-        "end": 60
-      }
-    },
-    {
-      "id": "test/payments.test.ts:60:3",
-      "in": "test/payments.test.ts#anonymous@58:53",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@60:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 60,
-        "end": 60
-      }
-    },
-    {
-      "id": "test/payments.test.ts:60:3~1",
-      "in": "test/payments.test.ts#anonymous@58:53",
-      "callee": "test/payments.test.ts#anonymous@60:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@60:17"
-      },
-      "blocks": [],
+      "order": 2582,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7080,6 +7300,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 3162,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7099,6 +7320,7 @@
         "name": "test/payments.test.ts#anonymous@63:55"
       },
       "blocks": [],
+      "order": 3162,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7126,6 +7348,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
+      "order": 2789,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7153,6 +7376,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 2781,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7185,6 +7409,7 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 2774,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7213,6 +7438,7 @@
         "name": "src/payments.ts#refundPayment"
       },
       "blocks": [],
+      "order": 2834,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7221,7 +7447,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:66:3",
+      "id": "test/payments.test.ts:66:10",
       "in": "test/payments.test.ts#anonymous@63:55",
       "callee": "equal",
       "receiver": "assert",
@@ -7241,6 +7467,7 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2875,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7249,7 +7476,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:67:3",
+      "id": "test/payments.test.ts:67:10",
       "in": "test/payments.test.ts#anonymous@63:55",
       "callee": "equal",
       "receiver": "assert",
@@ -7269,11 +7496,60 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 2911,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 67,
         "end": 67
+      }
+    },
+    {
+      "id": "test/payments.test.ts:68:10",
+      "in": "test/payments.test.ts#anonymous@63:55",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@68:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 2992,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 68,
+        "end": 68
+      }
+    },
+    {
+      "id": "test/payments.test.ts:68:10~1",
+      "in": "test/payments.test.ts#anonymous@63:55",
+      "callee": "test/payments.test.ts#anonymous@68:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@68:17"
+      },
+      "blocks": [],
+      "order": 2992,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 68,
+        "end": 68
       }
     },
     {
@@ -7297,52 +7573,7 @@
         "name": "src/payments.ts#refundPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 68,
-        "end": 68
-      }
-    },
-    {
-      "id": "test/payments.test.ts:68:3",
-      "in": "test/payments.test.ts#anonymous@63:55",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@68:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 68,
-        "end": 68
-      }
-    },
-    {
-      "id": "test/payments.test.ts:68:3~1",
-      "in": "test/payments.test.ts#anonymous@63:55",
-      "callee": "test/payments.test.ts#anonymous@68:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@68:17"
-      },
-      "blocks": [],
+      "order": 2961,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7371,6 +7602,7 @@
         "name": "src/payments.ts#refundPayment"
       },
       "blocks": [],
+      "order": 3036,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7379,7 +7611,7 @@
       }
     },
     {
-      "id": "test/payments.test.ts:70:3",
+      "id": "test/payments.test.ts:70:10",
       "in": "test/payments.test.ts#anonymous@63:55",
       "callee": "equal",
       "receiver": "assert",
@@ -7399,11 +7631,60 @@
         "name": "node:assert/strict.equal"
       },
       "blocks": [],
+      "order": 3078,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 70,
         "end": 70
+      }
+    },
+    {
+      "id": "test/payments.test.ts:71:10",
+      "in": "test/payments.test.ts#anonymous@63:55",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@71:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 3158,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 71,
+        "end": 71
+      }
+    },
+    {
+      "id": "test/payments.test.ts:71:10~1",
+      "in": "test/payments.test.ts#anonymous@63:55",
+      "callee": "test/payments.test.ts#anonymous@71:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@71:17"
+      },
+      "blocks": [],
+      "order": 3158,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 71,
+        "end": 71
       }
     },
     {
@@ -7427,52 +7708,7 @@
         "name": "src/payments.ts#refundPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 71,
-        "end": 71
-      }
-    },
-    {
-      "id": "test/payments.test.ts:71:3",
-      "in": "test/payments.test.ts#anonymous@63:55",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@71:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 71,
-        "end": 71
-      }
-    },
-    {
-      "id": "test/payments.test.ts:71:3~1",
-      "in": "test/payments.test.ts#anonymous@63:55",
-      "callee": "test/payments.test.ts#anonymous@71:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@71:17"
-      },
-      "blocks": [],
+      "order": 3125,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7500,6 +7736,7 @@
         "name": "node:test.test"
       },
       "blocks": [],
+      "order": 3495,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7519,6 +7756,7 @@
         "name": "test/payments.test.ts#anonymous@74:68"
       },
       "blocks": [],
+      "order": 3495,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7546,6 +7784,7 @@
         "name": "src/payments.ts#authorizePayment"
       },
       "blocks": [],
+      "order": 3329,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7578,11 +7817,60 @@
         "name": "src/payments.ts#createPayment"
       },
       "blocks": [],
+      "order": 3313,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
         "line": 75,
         "end": 75
+      }
+    },
+    {
+      "id": "test/payments.test.ts:76:10",
+      "in": "test/payments.test.ts#anonymous@74:68",
+      "callee": "throws",
+      "receiver": "assert",
+      "arguments": [
+        {
+          "kind": "function",
+          "value": "test/payments.test.ts#anonymous@76:17"
+        },
+        {
+          "kind": "other"
+        }
+      ],
+      "kind": "member",
+      "target": {
+        "kind": "library",
+        "name": "node:assert/strict.throws"
+      },
+      "blocks": [],
+      "order": 3408,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 76,
+        "end": 76
+      }
+    },
+    {
+      "id": "test/payments.test.ts:76:10~1",
+      "in": "test/payments.test.ts#anonymous@74:68",
+      "callee": "test/payments.test.ts#anonymous@76:17",
+      "receiver": null,
+      "arguments": [],
+      "kind": "callback",
+      "target": {
+        "kind": "symbol",
+        "name": "test/payments.test.ts#anonymous@76:17"
+      },
+      "blocks": [],
+      "order": 3408,
+      "analyzer": "typescript",
+      "place": {
+        "path": "test/payments.test.ts",
+        "line": 76,
+        "end": 76
       }
     },
     {
@@ -7602,6 +7890,7 @@
         "name": "src/payments.ts#capturePayment"
       },
       "blocks": [],
+      "order": 3375,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -7610,14 +7899,14 @@
       }
     },
     {
-      "id": "test/payments.test.ts:76:3",
+      "id": "test/payments.test.ts:77:10",
       "in": "test/payments.test.ts#anonymous@74:68",
       "callee": "throws",
       "receiver": "assert",
       "arguments": [
         {
           "kind": "function",
-          "value": "test/payments.test.ts#anonymous@76:17"
+          "value": "test/payments.test.ts#anonymous@77:17"
         },
         {
           "kind": "other"
@@ -7629,30 +7918,32 @@
         "name": "node:assert/strict.throws"
       },
       "blocks": [],
+      "order": 3491,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
-        "line": 76,
-        "end": 76
+        "line": 77,
+        "end": 77
       }
     },
     {
-      "id": "test/payments.test.ts:76:3~1",
+      "id": "test/payments.test.ts:77:10~1",
       "in": "test/payments.test.ts#anonymous@74:68",
-      "callee": "test/payments.test.ts#anonymous@76:17",
+      "callee": "test/payments.test.ts#anonymous@77:17",
       "receiver": null,
       "arguments": [],
       "kind": "callback",
       "target": {
         "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@76:17"
+        "name": "test/payments.test.ts#anonymous@77:17"
       },
       "blocks": [],
+      "order": 3491,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
-        "line": 76,
-        "end": 76
+        "line": 77,
+        "end": 77
       }
     },
     {
@@ -7676,52 +7967,7 @@
         "name": "src/payments.ts#refundPayment"
       },
       "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 77,
-        "end": 77
-      }
-    },
-    {
-      "id": "test/payments.test.ts:77:3",
-      "in": "test/payments.test.ts#anonymous@74:68",
-      "callee": "throws",
-      "receiver": "assert",
-      "arguments": [
-        {
-          "kind": "function",
-          "value": "test/payments.test.ts#anonymous@77:17"
-        },
-        {
-          "kind": "other"
-        }
-      ],
-      "kind": "member",
-      "target": {
-        "kind": "library",
-        "name": "node:assert/strict.throws"
-      },
-      "blocks": [],
-      "analyzer": "typescript",
-      "place": {
-        "path": "test/payments.test.ts",
-        "line": 77,
-        "end": 77
-      }
-    },
-    {
-      "id": "test/payments.test.ts:77:3~1",
-      "in": "test/payments.test.ts#anonymous@74:68",
-      "callee": "test/payments.test.ts#anonymous@77:17",
-      "receiver": null,
-      "arguments": [],
-      "kind": "callback",
-      "target": {
-        "kind": "symbol",
-        "name": "test/payments.test.ts#anonymous@77:17"
-      },
-      "blocks": [],
+      "order": 3458,
       "analyzer": "typescript",
       "place": {
         "path": "test/payments.test.ts",
@@ -9005,6 +9251,18 @@
         "path": "README.md",
         "line": 1,
         "end": 1
+      }
+    }
+  ],
+  "embedded": [
+    {
+      "language": "javascript",
+      "in": "src/page.ts#",
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/page.ts",
+        "line": 8,
+        "end": 59
       }
     }
   ]
