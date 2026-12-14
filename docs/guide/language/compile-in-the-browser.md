@@ -264,7 +264,7 @@ console.log("others:", app?.keys.filter((key) => !key.basic).map((key) => key.na
 console.log("a single value:", JSON.stringify(compiler.describe("document/title")));
 ```
 
-It prints, from a run in Node 26 on 2026-12-12:
+It prints, from a run in Node 26 on 2026-12-14:
 
 ```text
 appearance views/board/appearances/app
@@ -272,9 +272,11 @@ appearance views/board/appearances/app
   at     point   [200, 120]
   size   size    [240, 80]
   text   text    -
+  text-align choice  - left|center|right
+  vertical-align choice  - top|middle|bottom
   fill   color   -
   stroke color   -
-others: entity, relation, id, members, asset, from, to, stroke-width, rotate, connector
+others: entity, relation, id, members, asset, from, to, font-size, stroke-width, rotate, connector, line, head, tail
 a single value: {"description":null}
 ```
 
@@ -348,6 +350,7 @@ since it was added.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The output of `describe` was run again: a box lists its text align and text position among its basic keys, and `font-size`, `line`, `head` and `tail` among the others ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | `describe` gives a value in the document's spelling, and a `written` value takes it back ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | `describe` lists `asset` among the other keys of a box ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |
 | 2026-12-12 | `describe` gives the keys a part may hold, their types, which are basic and their values, for the inspector ([design 10](../../architecture/designs/10-the-studio.md)). |

@@ -3,15 +3,15 @@ title: "Add, select, move, resize, turn, delete, copy, connect and type on the c
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add boxes, arrows and texts with the tools over the canvas, select, drag, resize, turn, delete, copy, group and connect boxes, style a connector, type and place their words, and undo."
+summary: "Add boxes, arrows and texts with the tools, select, drag, resize, turn, delete, copy, group, connect and style them, use the main menu, type and place their words, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect and type on the canvas
 
 The studio's canvas is a tool, not only a picture: you add boxes, arrows and texts with the
 tools over it, select boxes on it, move them,
-resize them, turn them, delete them and copy them, and the code beside it changes to say
-where they now stand, how large they are, at what angle, which are gone and which are new.
+resize them, turn them, delete them, copy them and style them, and the code beside it changes to say
+where they now stand, how large they are, at what angle, in what colors, which are gone and which are new.
 This page moves, resizes, turns, deletes and copies layers of the OSI Model with the pointer and with the
 keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
@@ -56,6 +56,25 @@ The file then had these lines; the text names no thing of the model, so it needs
 <appearance relation="box-to-box-2" connector="elbow"/>
 <appearance id="text" shape="text" at="617, 166" size="687, 80" text="A browser asks a server"/>
 ```
+
+## Use the main menu
+
+The button at the top left of the canvas opens the main menu, as in Excalidraw. It holds
+what concerns the whole document and the studio, and nothing that does not work yet:
+
+| Item | What it does |
+|---|---|
+| **All documents** | Goes to the home page, with every document of the folder. |
+| **Play** | Plays the document, as **Play** in the top bar; absent while the document has an error. |
+| **Theme** | **As the system**, **Light** or **Dark**: the theme of the studio and of its canvas, kept for the next visit. |
+| **Canvas background** | The background of the view on screen, written into the document as `background`; **Default background** removes it. More colors offers every pale color of the theme and a hexadecimal color. |
+
+On 2026-12-14, in the document of [fixture 120](../language/build-a-plan.md), **Dark** gave
+the page the class `lc-dark`, and **Pale yellow** said "Canvas background: pale-yellow." and
+wrote `<canvas id="page" size="1920, 1080" background="pale-yellow">`
+([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)):
+
+![The studio in the light theme: the main menu open at the top left of the canvas, with All documents, Play, Theme with As the system chosen, and Canvas background with the default chosen](../../assets/studio/main-menu-light.jpg)
 
 ## What a move changes
 
@@ -361,29 +380,55 @@ The reveal that named `rectangle` names its entity now, by the same word, so the
 unchanged. A box whose name a thing of the model already has is refused, with "The model
 already has a thing named ... Give this box another name in the code to connect it."
 
-## Style a connector
+## Style what is selected
 
-Select a connector: the inspector shows first its **Route**, `straight` or `elbow`, its
-**Line**, `solid`, `dashed` or `dotted`, its **End** and its **Start**, each `arrow`, `open`,
-`cross` or `none`, and its **Stroke**, the color. Choose a value, and the code writes the key
-of the appearance, as draw.io and Excalidraw write the style of an arrow. **(not set)** removes
-the key, so the connector takes its default again: a solid line, an arrow at its end, and
-nothing at its start.
+Select anything on the canvas, and the style panel opens over its left, as Excalidraw shows
+the style of a selection. It offers the rows the things selected take, in this order:
 
-In this run, the connector from Transport to Data link selected, **Line** set to `dashed`
-and **End** to `open` changed its line to:
+| Row | Takes | Values |
+|---|---|---|
+| **Stroke** | Boxes, texts, connectors, lines, drawings, groups | The theme's own, then foreground, vermilion, bluish green, blue and orange; the button after them opens every color of the theme and a hexadecimal color. The stroke of a text colors its words. |
+| **Background** | Boxes, groups | The theme's own, then four pale fills; the button after them opens every pale fill, the canvas, and a hexadecimal color. |
+| **Stroke width** | Boxes, connectors, lines, groups | Thin, the theme's own; bold; extra bold. |
+| **Stroke style** | Boxes, connectors, lines | Solid, dashed, dotted. |
+| **Arrow type** | Connectors | Straight, curved, elbow. |
+| **Start**, **End** | Connectors, lines | None, arrow, triangle and circle in the row; the button after them opens all fourteen arrowheads, and shows the one chosen when the row does not have it. |
+| **Font size** | Boxes, texts | S 24, M 32, L 48 and XL 64 scene units. |
+| **Text align**, **Text position** | Boxes, texts | Left, center, right; top, middle, bottom. |
+| **Layers** | Anything | Send to back, send backward, bring forward, bring to front. |
+| **Align** | Two things or more | The six alignments, and with three or more the two distributions. |
+| **Actions** | Anything | Duplicate, delete, and group two things or more or ungroup a group. |
 
-```xml
-<appearance relation="transport-to-data-link" connector="elbow" line="dashed" head="open"/>
-```
+A choice is written on every thing selected that takes its key, as one step of undo, and the
+status line says it: "Background: Pale blue, on 2 things." The theme's own value removes the
+key, so the document keeps only what differs from the theme. An option is pressed when the
+things selected share it, and none is when they differ.
 
-and the status line said "Changed line of transport-to-data-link to dashed." then "Changed
-end of transport-to-data-link to open.":
+On 2026-12-14, in the document of [fixture 120](../language/build-a-plan.md), Queue selected
+and **Dotted**, **Pale vermilion** and **L** said "Stroke style: Dotted.", "Background: Pale
+vermilion." and "Font size: Large, 48.", and its line became
+`<appearance entity="queue" shape="rectangle" at="320, 420" size="480, 240" font-size="48" fill="pale-vermilion" stroke="blue" stroke-width="4" line="dotted"/>`.
+With Queue and Worker selected, the panel shows the rows of a box and the alignment of two
+things; the stroke differs, so no stroke is pressed:
 
-![The studio with the connector from 4 Transport to 2 Data link selected: it is dashed, with an open arrowhead at Data link; the inspector shows Route elbow, Line dashed, End open, Start not set, and Stroke from the theme](../../assets/studio/connector-style-light.jpg)
+![The studio in the light theme: the style panel over the left of the canvas, with Stroke, Background, Stroke width, Stroke style, Font size, Text align, Text position and Layers, for Queue and Worker, both outlined](../../assets/studio/style-panel-light.jpg)
 
-The same keys draw a `line` shape, whose ends have nothing unless it says so. The language
-gives them in [Build a plan](../language/build-a-plan.md#draw-the-line-and-the-ends-of-a-connector).
+The connector selected then, **Elbow** and **Many** from the arrowheads of the end wrote
+`<appearance relation="queue-to-worker" stroke="blue" connector="elbow" line="dashed" head="crowfoot-many" tail="circle"/>`.
+The tip takes the color of the line:
+
+![The style panel of the connector from Queue to Worker: Stroke, Stroke width, Stroke style, Arrow type with Curved chosen, Start with Circle chosen, End with its button showing the outlined triangle, and the popover of every arrowhead open beside it](../../assets/studio/arrowheads-light.jpg)
+
+A press within 6 pixels of a connector selects it, at any zoom. **Ctrl ]** (Cmd on a Mac)
+brings what is selected forward and **Ctrl [** sends it backward; with **Shift**, to the front
+and to the back. The layers are the order of the appearances in their view, which the canvas
+draws in.
+
+The inspector, folded at first, keeps every key, with those the panel does not offer, such as
+a stroke width of 5 or a font size of 30. **Inspector** in the top bar unfolds it; it then
+opens unfolded on the next visit. The same keys draw a `line` shape, whose ends have nothing
+unless it says so. The language gives them in
+[Build a plan](../language/build-a-plan.md#draw-the-line-and-the-ends-of-a-connector).
 
 ## Align and distribute
 
@@ -455,7 +500,7 @@ step of undo. A text of 320 by 80 that takes "A browser asks a server" becomes 6
 ## Place the words of a box
 
 **Text align** (`text-align`: `left`, `center`, `right`) and **Text position**
-(`vertical-align`: `top`, `middle`, `bottom`) in the inspector, under **Text**, stand the
+(`vertical-align`: `top`, `middle`, `bottom`), in the style panel and in the inspector under **Text**, stand the
 words of a box where draw.io and Excalidraw offer them: in the middle by default, or against
 a side, half their size away from it. The words of a drawing stand under it by default;
 `top` puts them over it and `middle` on it. The field of text opens where the words stand.
@@ -523,6 +568,11 @@ compiler's reason, and the code is unchanged.
 *   **An arrow joins two boxes.** The tool **Arrow** does not draw a free line; a drag that
     ends on the empty canvas adds nothing. A line with its own ends is written in the code
     as a `line` shape.
+*   **The style panel offers the values used most.** A stroke width, a font size or a
+    color it does not offer is written in the inspector or in the code; the panel then
+    presses no option of that row, or shows a color of its own on its More button.
+*   **The style panel styles a canvas view.** A part of a Mermaid view, an entity of the
+    model or an action is styled in the inspector or in its file.
 *   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
     when words are taken away.
 
@@ -555,6 +605,9 @@ boxes in new documents, each change checked in the file and undone
 ([the usability of the canvas](../../verification/2026-12-13-usability-of-the-canvas.md)).
 A sixth used each tool, the double click on the empty canvas and the two alignments
 ([the tools of the canvas](../../verification/2026-12-13-the-tools-of-the-canvas.md)).
+On 2026-12-14, a session styled a box and a connector from the style panel and chose the
+theme and the background of the canvas from the main menu, each change checked in the file
+([the style panel and the main menu](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)).
 
 ## Related pages
 
@@ -569,6 +622,7 @@ A sixth used each tool, the double click on the empty canvas and the two alignme
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Style what is selected", from the style panel, in place of "Style a connector" from the inspector, with arrow types, fourteen arrowheads and the keys of the layers; "Use the main menu"; the inspector opens folded ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of text has no border or background and the canvas leaves out the words it holds ([the note](../../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "Use the tools over the canvas": Selection, Box, Arrow and Text, with their keys, in place of Add a box in the top bar; a double click on the empty canvas puts a text; a text grows to hold its words; "Place the words of a box" ([the note](../../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; faint boxes the moment does not show yet; a drawing selected inside its box; the handles and the ports of one box together, the round handle at the top right corner; Delete removes what names the box from groups and actions, and the inspector offers Delete, Group and Ungroup; the ports show on the box selected, any box connects, and a connector is an elbow; "Style a connector"; double click writes the words of any box ([the note](../../verification/2026-12-13-usability-of-the-canvas.md)). |

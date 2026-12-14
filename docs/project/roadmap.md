@@ -270,7 +270,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
 *   The studio takes what has proven good in Excalidraw, draw.io and the BPMN modelers, in
     eight waves, each a branch
     ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)): the
-    tools over the canvas, built on 2026-12-13; (1) the style panel; (2) a pad beside a box,
+    tools over the canvas, built on 2026-12-13; (1) the style panel, built on 2026-12-14 with
+    the main menu, curved arrows, fourteen arrowheads, the pale fills and the layers
+    ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)); (2) a pad beside a box,
     arrows that add a connected copy, and a menu on the right button; (3) the hand, a lock,
     the eraser, free lines and more shapes; (4) arrows bound to their boxes, with labels,
     bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
@@ -557,6 +559,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The first wave, the style panel, is built, with the main menu. |
 | 2026-12-13 | The eight waves of what the drawing tools have proven, under milestone 2 ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)). |
 | 2026-12-13 | `lonely-chart mcp` serves the tools of design 29 to an agent, and `lonely-chart apply` accepts the proposals it writes ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |

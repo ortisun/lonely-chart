@@ -231,7 +231,10 @@ and, before a document is open, to the home page, which retitles a template with
     and saves it; the offline file is one page that needs nothing.
 *   **Not yet a full editor of the canvas.** The canvas selects, moves, resizes, turns,
     deletes, copies, pastes, groups, connects, aligns, distributes, edits text, pans and
-    zooms, and a move snaps with guides; the inspector changes the properties of one thing;
+    zooms, and a move snaps with guides; the style panel over the left of the canvas styles
+    what is selected and orders its layers, and the main menu at its top left chooses the
+    theme and the background of the canvas; the inspector, folded at first, changes every
+    property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
     drawings of the asset sets; the tools over the canvas, Selection, Box, Arrow and Text,
@@ -255,6 +258,7 @@ and, before a document is open, to the home page, which retitles a template with
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, in place of **Add a box**; the words of a box placed by `text-align` and `vertical-align`. |
 | 2026-12-13 | A key that holds parts is a list of its items, each moved, copied, removed or opened, or the whole edited as text ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | The inspector shows and sends each value in the document's spelling, and the fields of the action chosen ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |

@@ -217,3 +217,4 @@ enters it when the tool is run.
 ## 2026-12-14
 
 *   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)
+*   **Measured.** [The style panel and the main menu](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)
