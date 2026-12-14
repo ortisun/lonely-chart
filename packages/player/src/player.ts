@@ -97,9 +97,14 @@ export class Player {
   /** The size the canvas was fitted to during a slide show, as "width x height". */
   private fitted = "";
 
-  constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
+  /**
+   * @param options.images The pictures the page carries for the plan's hooks, by path, each a
+   *   `data:` address the page checked ({@link pageImages}); none by default, and a callout
+   *   then says its image is not with the plan.
+   */
+  constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean; images?: ReadonlyMap<string, string> }) {
     const player = this;
-    this.index = new PlanIndex(plan);
+    this.index = new PlanIndex(plan, options.images ? { images: options.images } : {});
     const story = plan.stories[0];
     if (!story || story.scenes.length === 0) {
       throw new Error("This plan has no story to play. Add a story with a scene to the document.");

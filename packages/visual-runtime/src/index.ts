@@ -38,6 +38,7 @@ export {
   CALLOUT_PADDING,
   CAPTION_SIZE,
   HOOK_STROKE,
+  IMAGE_MISSING,
   type Placement,
   REGION_PADDING,
   calloutCamera,

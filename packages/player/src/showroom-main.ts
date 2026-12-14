@@ -15,6 +15,7 @@ import { pictured } from "@lonely-chart/studio/picture";
 
 import { mountCode } from "./edit/code.ts";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
+import { imageAddressOf } from "./images.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
@@ -245,7 +246,7 @@ function build(): void {
   const hooks = section(
     "hooks",
     "Hooks",
-    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first callout is open; Open plays the dive and the rise. Compiled from a fixture of the language when this page was built.",
+    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first callout is open; Open plays the dive and the rise. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. Compiled from fixtures of the language when this page was built.",
     grid(HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstCallout(story.plan as Plan)))),
   );
   const edits = section(
@@ -408,7 +409,8 @@ function storyTile(
   const stage = element("div", { class: "sr-canvas" });
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(themeName));
-  const index = new PlanIndex(plan);
+  const images = imagesOf(story.images);
+  const index = new PlanIndex(plan, { images });
   const first = plan.stories[0];
   const scene = first?.scenes[0];
   const redraw = (): void => {
@@ -419,7 +421,7 @@ function storyTile(
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);
   const open = element("button", { type: "button", class: "lc-primary" }, "Open the story");
-  open.addEventListener("click", () => openStory(story.title, plan));
+  open.addEventListener("click", () => openStory(story.title, plan, images));
   const scenes = plan.stories.reduce((total, each) => total + each.scenes.length, 0);
   return element(
     "article",
@@ -744,7 +746,17 @@ function openTimeline(entry: GalleryEntry, timeline: Timeline): void {
   openPlayer = new TimelinePlayer(host, timeline, rendererTheme(themeName), { title: entry.title, description: entry.description, reducedMotion });
 }
 
-function openStory(title: string, plan: Plan): void {
+function openStory(title: string, plan: Plan, images: ReadonlyMap<string, string> = new Map()): void {
   const { host } = openDialog(title);
-  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion });
+  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion, images });
+}
+
+/** The pictures of a compiled story, each checked as a page checks the images it carries. */
+function imagesOf(images: Readonly<Record<string, string>>): Map<string, string> {
+  const checked = new Map<string, string>();
+  for (const [path, address] of Object.entries(images)) {
+    const image = imageAddressOf(address);
+    if (image !== undefined) checked.set(path, image);
+  }
+  return checked;
 }

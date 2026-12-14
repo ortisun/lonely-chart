@@ -234,7 +234,7 @@ export type EvidenceKind = "source" | "interface" | "test" | "document";
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "HookKind".
  */
-export type HookKind = "view" | "dive";
+export type HookKind = "image" | "view" | "dive";
 
 /**
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
@@ -250,6 +250,11 @@ export interface Plan {
    * The records of evidence that entities and relations cite, in the order written.
    */
   evidence: Evidence[];
+  /**
+   * The images the hooks show, each once, by path: what each is, never its bytes; absent
+   * when none does (design 30, decision 18).
+   */
+  images?: Image[];
   model: Model;
   /**
    * The version of the form of the plan.
@@ -501,6 +506,31 @@ export interface Evidence {
    * The names of a test, from the outermost group to the test.
    */
   test?: string[] | null;
+}
+/**
+ * An image a hook shows: its path in the package, its type and its size in pixels, read
+ * from its header by the compiler (design 30, decision 17).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Image".
+ */
+export interface Image {
+  /**
+   * Its height, in pixels.
+   */
+  height: number;
+  /**
+   * The path of the file, relative to the document's folder, as the hook writes it.
+   */
+  path: string;
+  /**
+   * Its type: `image/png`, `image/jpeg` or `image/webp`.
+   */
+  type: string;
+  /**
+   * Its width, in pixels.
+   */
+  width: number;
 }
 /**
  * The entities, relations and components that the views show.
@@ -1029,8 +1059,9 @@ export interface Placed {
  */
 export interface Hook {
   /**
-   * For a hook of kind `view`, where its callout stands, `[x, y, width, height]` in scene
-   * units of its view, at the proportions of the view it shows (design 30, decision 15).
+   * For a hook of kind `image` or `view`, where its callout stands, `[x, y, width, height]`
+   * in scene units of its view, at the proportions of the image or the view it shows
+   * (design 30, decision 15).
    *
    * @minItems 4
    * @maxItems 4
@@ -1047,7 +1078,7 @@ export interface Hook {
   /**
    * How it opens its view.
    */
-  kind: "view" | "dive";
+  kind: "image" | "view" | "dive";
   /**
    * The region it hangs on, `[x, y, width, height]` in scene units of its view: the
    * smallest rectangle that holds every part it names.
@@ -1057,7 +1088,7 @@ export interface Hook {
    */
   region: [number, number, number, number];
   /**
-   * The view it opens.
+   * The view it opens, or for a hook of kind `image` the path of the image it shows.
    */
   target: string;
 }

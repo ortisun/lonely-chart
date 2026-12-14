@@ -227,6 +227,13 @@ impl lcl::resolution::Package for Bundle {
             _ => lcl::resolution::Text::Refused("the bundle holds no such file".to_owned()),
         }
     }
+
+    fn bytes(&self, path: &str, limit: usize) -> lcl::resolution::Bytes {
+        match self.files.get(path) {
+            Some(bytes) if path != self.main() => lcl::resolution::Bytes::of(bytes, limit),
+            _ => lcl::resolution::Bytes::Refused("the bundle holds no such file".to_owned()),
+        }
+    }
 }
 
 /// What [`read`] gave: the bundle when no refusal is an error, and every refusal and

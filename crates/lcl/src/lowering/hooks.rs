@@ -44,9 +44,14 @@ pub(super) fn of_view(node: &Node, view: &View, relations: &[Relation]) -> Vec<H
         .iter()
         .filter_map(|hook| {
             let id = crate::resolution::hooks::name_of(hook)?.to_owned();
-            let (kind, target) = match (super::text(hook, "view"), super::text(hook, "dive")) {
-                (Some(target), None) => (HookKind::View, target),
-                (None, Some(target)) => (HookKind::Dive, target),
+            let (kind, target) = match (
+                super::text(hook, "image"),
+                super::text(hook, "view"),
+                super::text(hook, "dive"),
+            ) {
+                (Some(target), None, None) => (HookKind::Image, target),
+                (None, Some(target), None) => (HookKind::View, target),
+                (None, None, Some(target)) => (HookKind::Dive, target),
                 _ => return None,
             };
             let named: Vec<&Appearance> = if let Some(tag) = super::text(hook, "tag") {
@@ -92,9 +97,13 @@ pub(super) fn of_view(node: &Node, view: &View, relations: &[Relation]) -> Vec<H
         .collect()
 }
 
-/// Place the callout of every hook that opens a view beside the drawing, once every view is
-/// lowered and so has its size.
-pub(super) fn place_callouts(views: &mut [View]) {
+/// The proportions of an image whose bytes the package did not give, as a browser that
+/// passes only a list of paths: the callout keeps the shape of a screen.
+const UNKNOWN_IMAGE: [i64; 2] = [1920, 1080];
+
+/// Place the callout of every hook that opens an image or a view beside the drawing, once
+/// every view is lowered and so has its size.
+pub(super) fn place_callouts(views: &mut [View], sources: &crate::mermaid::Sources) {
     let sizes: Vec<(String, [i64; 2])> = views
         .iter()
         .map(|view| (view.id.clone(), size_of(view)))
@@ -102,13 +111,19 @@ pub(super) fn place_callouts(views: &mut [View]) {
     for view in views.iter_mut() {
         let room = size_of(view);
         for hook in &mut view.hooks {
-            if hook.kind != HookKind::View {
-                continue;
-            }
-            let Some((_, shown)) = sizes.iter().find(|(id, _)| *id == hook.target) else {
-                continue;
+            let shown = match hook.kind {
+                HookKind::Dive => continue,
+                HookKind::Image => sources.image(&hook.target).map_or(UNKNOWN_IMAGE, |image| {
+                    [i64::from(image.width), i64::from(image.height)]
+                }),
+                HookKind::View => {
+                    let Some((_, shown)) = sizes.iter().find(|(id, _)| *id == hook.target) else {
+                        continue;
+                    };
+                    *shown
+                }
             };
-            hook.callout = Some(callout(hook.region, *shown, room));
+            hook.callout = Some(callout(hook.region, shown, room));
         }
     }
 }

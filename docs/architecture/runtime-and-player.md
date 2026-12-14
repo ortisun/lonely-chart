@@ -129,7 +129,10 @@ positions.
     inside the region by a `place` on each of its nodes, `[scale, dx, dy]`, the camera
     zooming between the two at an even rate (`zoomRect`), and an entity both show moved from
     one place to the other, as a morph moves it
-    ([a hook in a story](../reference/player.md#a-hook-in-a-story)).
+    ([a hook in a story](../reference/player.md#a-hook-in-a-story)). A hook of kind `image`
+    opens as a callout of a view does; its panel holds an image mark from the address
+    `PlanIndex.imageAddress` gives for the path, or the words "The image is not with this
+    plan." when the page gave none.
 7.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
     lasts as long as the motion it replaces. A callout fades in where it stands, without
@@ -237,7 +240,7 @@ being written shows its first letters and keeps the rest in place, unseen. An im
 drawn only from the page itself or from a `data:image` address, so a frame cannot make
 the page fetch anything ([the animation engine](animation-engine.md)). A story's frame has
 marks too while a hook is open: the region's outline, the leader line and the caption, in
-`color.focus` and `color.text`. A node with a `place` is drawn inside the matrix of its
+`color.focus` and `color.text`, and the picture of a hook of kind `image`. A node with a `place` is drawn inside the matrix of its
 place, so the nodes of a callout or of a view a dive enters keep their own size and labels
 and are moved all at once.
 
@@ -324,10 +327,12 @@ changes, and filled by the binary each time a document is built. `pnpm offline:c
 `make check`, builds the player again and fails when the committed template differs, so the
 binary always carries the player that the tests run.
 
-The template holds five markers, each once and in this order: `<!--lonely-chart:policy-->`
+The template holds six markers, each once and in this order: `<!--lonely-chart:policy-->`
 after the hash of the script in the policy, `<!--lonely-chart:title-->` in `<title>`,
 `<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`,
-`<!--lonely-chart:edit-->` in `<script id="lc-edit" type="application/json">` and
+`<!--lonely-chart:images-->` in `<script id="lc-images" type="application/json">`, the
+pictures of the hooks by path, `<!--lonely-chart:edit-->` in
+`<script id="lc-edit" type="application/json">` and
 `<!--lonely-chart:compiler-->` in `<script id="lc-compiler" type="application/wasm">`.
 The command line replaces them with the rest of the policy for the kind of page, the title,
 escaped as HTML, the plan and the source, with every `<` written as `\u003c`, and the
@@ -337,8 +342,9 @@ the type `application/json`, so the plan is data in the page and nothing else.
 
 The page's content security policy names the script and the style sheet by their SHA-256 and
 allows nothing more but the compilation of the WebAssembly module it carries
-(`'wasm-unsafe-eval'`, left out with `--play-only`) and images at the `blob:` addresses the
-page makes itself, which draw the PNG of **Export frame**: `default-src 'none'` and
+(`'wasm-unsafe-eval'`, left out with `--play-only`), images at the `blob:` addresses the
+page makes itself, which draw the PNG of **Export frame**, and the pictures of hooks at the
+`data:` addresses the page carries: `default-src 'none'` and
 `connect-src 'none'`. The page makes no request, so it plays without a
 network, and a plan's text could not load anything even if it reached the markup. The
 renderer sets no `style` attribute, which is what lets the policy leave out
@@ -796,6 +802,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The pictures of hooks: the element `lc-images`, its marker, `img-src data:`, the player's second reading of each picture's first bytes, and the image mark of a callout (design 30, build step 4b). |
 | 2026-12-13 | Hooks: the callout, the dives of the state, the frame of a dive or a rise, and the marks of a story ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The parts of a BPMN view, in the notation of BPMN ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of an Excalidraw view, with Excalidraw's corners ([design 30](designs/30-drawings-with-hooks.md)). |

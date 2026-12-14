@@ -8,6 +8,7 @@ import {
   compound,
   grow,
   hookMarks,
+  imageMark,
   regionMark,
   hookOf,
   placeRect,
@@ -291,7 +292,6 @@ function calloutLayer(index: PlanIndex, state: WorldState): { nodes: NodeFrame[]
   const place = rectOf(hook.callout);
   const box = open.reduced ? place : lerpRect(within_(rectOf(hook.region), place), place, open.progress);
   const panel = grow(box, CALLOUT_PADDING * (box.width / place.width));
-  const placement = placing(wholeView(index, hook.target), box);
   const nodes: NodeFrame[] = [
     {
       key: `hook/${hook.id}/panel`,
@@ -311,6 +311,12 @@ function calloutLayer(index: PlanIndex, state: WorldState): { nodes: NodeFrame[]
       strokeWidth: null,
     },
   ];
+  if (hook.kind === "image") {
+    // The picture fills the callout, which has its proportions; above the region's marks.
+    const image = imageMark(hook, box, index.imageAddress(hook.target), opacity);
+    return { nodes, marks: [image, ...hookMarks(hook, opacity, box)] };
+  }
+  const placement = placing(wholeView(index, hook.target), box);
   for (const [key, node] of viewNodes(index, wholeState(index, state, hook.target), hook.target)) {
     nodes.push({
       ...node,

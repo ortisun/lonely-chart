@@ -22,6 +22,13 @@
         "$ref": "#/$defs/Evidence"
       }
     },
+    "images": {
+      "description": "The images the hooks show, each once, by path: what each is, never its bytes; absent\nwhen none does (design 30, decision 18).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Image"
+      }
+    },
     "model": {
       "description": "The entities, relations and components that the views show.",
       "$ref": "#/$defs/Model"
@@ -891,7 +898,7 @@
       "type": "object",
       "properties": {
         "callout": {
-          "description": "For a hook of kind `view`, where its callout stands, `[x, y, width, height]` in scene\nunits of its view, at the proportions of the view it shows (design 30, decision 15).",
+          "description": "For a hook of kind `image` or `view`, where its callout stands, `[x, y, width, height]`\nin scene units of its view, at the proportions of the image or the view it shows\n(design 30, decision 15).",
           "type": [
             "array",
             "null"
@@ -929,7 +936,7 @@
           "minItems": 4
         },
         "target": {
-          "description": "The view it opens.",
+          "description": "The view it opens, or for a hook of kind `image` the path of the image it shows.",
           "type": "string"
         }
       },
@@ -944,6 +951,11 @@
       "description": "How a hook opens its view.",
       "oneOf": [
         {
+          "description": "An image of the package is shown in a callout beside the region.",
+          "type": "string",
+          "const": "image"
+        },
+        {
           "description": "The view is drawn whole in a callout beside the region, over the view on screen.",
           "type": "string",
           "const": "view"
@@ -953,6 +965,38 @@
           "type": "string",
           "const": "dive"
         }
+      ]
+    },
+    "Image": {
+      "description": "An image a hook shows: its path in the package, its type and its size in pixels, read\nfrom its header by the compiler (design 30, decision 17).",
+      "type": "object",
+      "properties": {
+        "height": {
+          "description": "Its height, in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "path": {
+          "description": "The path of the file, relative to the document's folder, as the hook writes it.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type: `image/png`, `image/jpeg` or `image/webp`.",
+          "type": "string"
+        },
+        "width": {
+          "description": "Its width, in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "type",
+        "width",
+        "height"
       ]
     },
     "Mark": {

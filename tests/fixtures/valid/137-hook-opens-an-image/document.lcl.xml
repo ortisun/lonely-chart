@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-with-pictures" title="A refund, with what each step looks like" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer"/>
+      <entity id="request" title="Refund request"/>
+      <entity id="check" title="The check of the date"/>
+      <entity id="payment" title="The payment back"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="customer" to="request"/>
+      <relation id="checks" from="request" to="check"/>
+      <relation id="approves" from="check" to="payment"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- Each tag of the sketch shows a picture beside it: a PNG, a JPEG and a WebP file,
+         drawn by docs/verification/2026-12-13-image-hooks/images.py. -->
+    <excalidraw id="journey" source="drawings/refund.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="payment" tag="refund"/>
+        <appearance relation="asks" part="asks"/>
+        <appearance relation="checks" part="checks"/>
+        <appearance relation="approves" part="approves"/>
+      </appearances>
+      <hooks>
+        <hook id="the-form" tag="request" image="screens/refund-form.png" caption="The form the customer fills in"/>
+        <hook id="the-receipt" tag="check" image="screens/receipt.jpg" caption="The receipt the check reads"/>
+        <hook id="the-ledger" tag="refund" image="screens/ledger.webp" caption="The line the payment adds to the ledger"/>
+      </hooks>
+    </excalidraw>
+  </views>
+
+  <stories>
+    <story id="main" audience="support agent">
+      <objectives>
+        <objective id="see-each-step">
+          <statement>Recognize the screen and the paper behind each step of a refund.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" view="journey" covers="see-each-step">
+          <actions>
+            <reveal target="customer asks request"/>
+            <open hook="the-form"/>
+          </actions>
+        </scene>
+        <scene id="the-check" covers="see-each-step">
+          <actions>
+            <reveal target="checks check"/>
+            <open hook="the-receipt"/>
+            <close/>
+          </actions>
+        </scene>
+        <scene id="the-payment" covers="see-each-step">
+          <actions>
+            <reveal target="approves payment"/>
+            <open hook="the-ledger" duration="1s"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -3698,7 +3698,7 @@ error LCL-R091 at 16:33: The document has no view `sumary` to open. Write `summa
 
 ### `LCL-R092` A hook is written wrongly
 
-A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none of them; both `view` and `dive`, or neither; the same name as another hook of its view; or its view has more than 64 hooks.
+A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none of them; two of `image`, `view` and `dive`, or none; the same name as another hook of its view; or its view has more than 64 hooks. A hook that shows an `image` writes no `caption`.
 
 | | |
 |---|---|
@@ -3707,7 +3707,7 @@ A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none o
 | **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
 | **Since** | 2026-12-13 |
 
-**Why.** A hook hangs on one thing and opens one view in one way, so a story that opens it means one thing. `open` names a hook by its `id`, or by the tag, part or appearance it hangs on, so two hooks of a view cannot share a name. 64 hooks are more than a viewer can tell apart on one drawing.
+**Why.** A hook hangs on one thing and opens one view or picture in one way, so a story that opens it means one thing. `open` names a hook by its `id`, or by the tag, part or appearance it hangs on, so two hooks of a view cannot share a name. 64 hooks are more than a viewer can tell apart on one drawing. The caption of a picture is its text alternative, which a screen reader and the outline read (WCAG 2.2, success criterion 1.1.1).
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3741,7 +3741,7 @@ A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none o
 error LCL-R092 at 16:9: This hook writes both `view` and `dive`, and a hook opens one thing: keep one of them.
 ```
 
-**What to do.** Keep one of `tag`, `part` and `on`, and one of `view` and `dive`; give one of two hooks of the same name another `id`; split a view of more than 64 hooks.
+**What to do.** Keep one of `tag`, `part` and `on`, and one of `image`, `view` and `dive`; give one of two hooks of the same name another `id`; split a view of more than 64 hooks; write what a picture shows in its `caption`.
 
 ### `LCL-R093` A hook hangs on an appearance that moves
 
@@ -3805,6 +3805,167 @@ error LCL-R093 at 16:19: The appearance `window` moves in a scene, so the place 
 ```
 
 **What to do.** Hang the hook on an appearance that stands still, such as the frame of a group, or move a copy of the appearance and hang the hook on the one that stays.
+
+### `LCL-R094` An image cannot be shown
+
+The picture a hook shows cannot be read, is not a PNG, a JPEG or a WebP file, has the bytes
+of another type than its name says, has more than 2 MiB, 8,192 pixels a side or 16,777,216
+pixels, is animated, is a JPEG whose EXIF orientation is not 1, or takes the images of the
+document past 16 MiB or 67,108,864 pixels together.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 138](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/138-image-refused-or-cleaned) |
+| **Since** | 2026-12-13 |
+
+**Why.** A picture enters a story that others open, so the compiler reads its bytes as
+hostile ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 17). An SVG
+can hold a script and links, so a drawing enters as an asset of a set, which is sanitized.
+The type comes from the bytes, never from the name alone, so one file cannot pass for
+another. The limits keep a plan that a browser can decode, 4 bytes a pixel. An animation
+would play on the browser's clock, outside the story's and past reduced motion. The plan's
+copy leaves EXIF out, so a turned JPEG would be drawn turned.
+
+```xml title="screens/diagram.svg"
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100"/></svg>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/diagram.svg" caption="The form as drawn"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R094 at 15:32: The image `screens/diagram.svg` cannot be shown: it is an SVG drawing, and a drawing enters a story as an asset of a set, which is sanitized: export it as a PNG, or add it to a set.
+```
+
+**What to do.** Do what the message says: export the picture as a PNG, a JPEG or a WebP
+file, save one frame of an animation, save a photograph upright, make it smaller, or show
+fewer pictures.
+
+### `LCL-R095` An image carries metadata the plan leaves out
+
+The picture a hook shows carries EXIF, XMP, a text chunk, a comment, Photoshop's data or
+bytes after its end, which the copy in the plan leaves out.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 138](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/138-image-refused-or-cleaned) |
+| **Since** | 2026-12-13 |
+
+**Why.** A photograph's EXIF can hold where and when it was taken and with what camera, and
+a text chunk the name of its author: a story that is shared should not carry them without
+the author knowing ([design 30](../architecture/designs/30-drawings-with-hooks.md),
+decision 18). The compiler shows a copy without them, and says what it left out. The bytes
+of this example's picture are written in base 64: a PNG of 2 by 1 pixels whose text chunk
+names an author.
+
+```base64 title="screens/form.png"
+iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAEHRFWHRBdXRob3IAQS4gV3JpdGVyTKstdwAAAA9JREFUeJxj+P//PwMDAwAO+AL+yYuD9QAAAABJRU5ErkJggg==
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/form.png" caption="The form the customer fills in"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R095 at 15:32: The image `screens/form.png` carries the text chunk `tEXt`, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.
+```
+
+**What to do.** Nothing, if the copy is what you want. To quiet the warning, save the
+picture without its metadata, for example by exporting it again with the metadata option
+off.
+
+### `LCL-R096` An image was not read here
+
+The compiler was given the path of a picture a hook shows and not its bytes, as the studio
+gives the paths of a folder: the picture is not checked, the callout takes the proportions
+of 16 by 9, and the plan lists no image for it.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | none: every fixture is compiled with its folder, which gives the bytes; `crates/lcl/tests/images.rs` compiles a package that lists a picture and gives none of it |
+| **Since** | 2026-12-13 |
+
+**Why.** A compiler in a page reads only what the page gives it. The story still plays: the
+callout shows the caption, and says "The image is not with this plan." where the picture
+would be ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 20). The
+warning says why the picture is missing, so an author does not look for a fault in the
+document. The block before the example names a file the folder lists without giving what it
+holds.
+
+```listed title="screens/form.png"
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/form.png" caption="The form the customer fills in"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R096 at 15:32: The image `screens/form.png` was not read here: this compiler was given its path and not its bytes, so its callout shows the caption and says the image is not with the plan. `lonely-chart validate` reads it.
+```
+
+**What to do.** Nothing in the document. Play it from the offline file of
+`lonely-chart build --html` or from `lonely-chart serve`, which carry the picture.
 
 ## Semantic: `LCL-V`
 
@@ -4994,6 +5155,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 | Date | What changed |
 |---|---|
 | 2026-12-13 | `LCL-R090` to `LCL-R093` and `LCL-V023` to `LCL-V026`, for the hooks of a view and `open` and `close`, with fixtures 135 and 136 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | `LCL-R094` to `LCL-R096`, for the pictures of hooks, with fixture 138; `LCL-R092` also refuses a picture with no caption. |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from a BPMN file, with fixtures 130 to 133 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from an Excalidraw file, with fixtures 126 to 129 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089`, for views drawn from a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); a bundle holds `.drawio` files, which the message of `LCL-R027` names. |

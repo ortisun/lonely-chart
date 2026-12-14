@@ -593,6 +593,7 @@
     <xs:attribute name="on" type="lcl:Identifier" use="optional"/>
     <xs:attribute name="view" type="lcl:Reference" use="optional"/>
     <xs:attribute name="dive" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="image" type="xs:string" use="optional"/>
     <xs:attribute name="caption" type="xs:string" use="optional"/>
   </xs:complexType>
 

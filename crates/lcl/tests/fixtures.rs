@@ -36,8 +36,8 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found.sort();
     assert_eq!(
         found.len(),
-        113,
-        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, product marks two, the states a component declares two, technology icons one, name badges two, the files of XML three, product logos two, expressions six, the icons of the clouds one, Draw.io views six, Excalidraw views four, BPMN views four, and hooks three"
+        115,
+        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, product marks two, the states a component declares two, technology icons one, name badges two, the files of XML three, product logos two, expressions six, the icons of the clouds one, Draw.io views six, Excalidraw views four, BPMN views four, hooks three, and image hooks two"
     );
     found
 }

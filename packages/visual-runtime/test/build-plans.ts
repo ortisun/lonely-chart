@@ -29,6 +29,7 @@ const DOCUMENTS: Record<string, string> = {
   "excalidraw-view": "tests/fixtures/valid/126-excalidraw-view/document.lcl.xml",
   "bpmn-view": "tests/fixtures/valid/130-bpmn-view/document.lcl.xml",
   hooks: "tests/fixtures/valid/134-hooks-open-a-view-and-dive/document.lcl.xml",
+  "image-hooks": "tests/fixtures/valid/137-hook-opens-an-image/document.lcl.xml",
 };
 
 declare module "vitest" {

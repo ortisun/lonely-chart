@@ -276,6 +276,8 @@ impl Problem {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sources {
     views: std::collections::HashMap<String, Source>,
+    /// The images the hooks show, checked and cleaned, by path (design 30, decision 17).
+    images: std::collections::BTreeMap<String, crate::image::Image>,
 }
 
 /// What became of the Mermaid file of one view.
@@ -297,6 +299,23 @@ impl Sources {
 
     pub(crate) fn insert(&mut self, view: &str, source: Source) {
         self.views.insert(view.to_owned(), source);
+    }
+
+    /// The image at `path` that a hook shows, checked and cleaned, if it was read.
+    #[must_use]
+    pub fn image(&self, path: &str) -> Option<&crate::image::Image> {
+        self.images.get(path)
+    }
+
+    /// Every image read, by path.
+    pub fn images(&self) -> impl Iterator<Item = (&str, &crate::image::Image)> {
+        self.images
+            .iter()
+            .map(|(path, image)| (path.as_str(), image))
+    }
+
+    pub(crate) fn insert_image(&mut self, path: &str, image: crate::image::Image) {
+        self.images.insert(path.to_owned(), image);
     }
 }
 

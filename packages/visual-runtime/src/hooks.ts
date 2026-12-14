@@ -166,13 +166,49 @@ function caption(hook: Hook, panel: Rect, opacity: number): TextMark {
     kind: "text",
     key: `hook/${hook.id}/caption`,
     text: hook.caption ?? "",
-    // Under the panel, at its left edge, one line below it.
-    matrix: [1, 0, 0, 1, panel.x, panel.y + panel.height + CAPTION_SIZE * 1.25],
+    // Under the panel, one line below it: a text mark stands on the middle of its baseline.
+    matrix: [1, 0, 0, 1, panel.x + panel.width / 2, panel.y + panel.height + CAPTION_SIZE * 1.25],
     fontSize: CAPTION_SIZE,
     family: "sans",
     weight: "bold",
     italic: false,
     fill: token("text.default"),
+    opacity,
+    drawn: 1,
+  };
+}
+
+/** The words a callout shows in place of an image whose bytes the page does not have. */
+export const IMAGE_MISSING = "The image is not with this plan.";
+
+/**
+ * The image of a hook of kind `image` in its callout: the picture at `box` from the address
+ * the page gave for its path, or, with no address, the words {@link IMAGE_MISSING} in the
+ * middle of the box.
+ */
+export function imageMark(hook: Hook, box: Rect, address: string | undefined, opacity: number): Mark {
+  if (address !== undefined) {
+    return {
+      kind: "image",
+      key: `hook/${hook.id}/image`,
+      href: address,
+      matrix: [1, 0, 0, 1, box.x, box.y],
+      width: box.width,
+      height: box.height,
+      opacity,
+      alt: hook.caption ?? "",
+    };
+  }
+  return {
+    kind: "text",
+    key: `hook/${hook.id}/missing`,
+    text: IMAGE_MISSING,
+    matrix: [1, 0, 0, 1, box.x + box.width / 2, box.y + box.height / 2],
+    fontSize: Math.min(CAPTION_SIZE, box.width / 20),
+    family: "sans",
+    weight: "normal",
+    italic: false,
+    fill: token("text.muted"),
     opacity,
     drawn: 1,
   };

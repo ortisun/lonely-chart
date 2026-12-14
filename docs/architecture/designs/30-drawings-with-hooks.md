@@ -697,8 +697,35 @@ and architecture. What each changed:
     *   **`LCL-R093` refuses a binding too.** An appearance whose `at`, `size`, `from` or
         `to` is an expression of signals moves while a story plays, as one that `move` names
         does.
-*   **Not built:** the image hooks and their codes `LCL-R094` and `LCL-R095` (4b), decision
-    12's drill-downs (4c), the didactic warning at a third dive and the warning of a callout
+*   **Build step 4b** is built on 2026-12-13: hooks with `image`, `lcl::image` and its
+    checks of decision 17, `Package::bytes`, `Plan.images`, the codes `LCL-R094` to
+    `LCL-R096`, fixtures 137 and 138, the picture in the runtime's callout, the pictures in
+    the offline file and in `serve`'s page, and fixture 137 in the showroom's section Hooks
+    ([the guide](../../guide/language/open-a-hook-of-a-drawing.md#show-a-picture-beside-the-drawing),
+    [the note](../../verification/2026-12-13-image-hooks.md)). It changed five things:
+    *   **A picture travels as a `data:` address.** Decision 18 had the player make a
+        `blob:` address when a hook opens and revoke it when it closes. The renderer already
+        takes a `data:image/` address, an **Export frame** of the SVG keeps a `data:` picture
+        where a `blob:` address would point at nothing once the page is closed, and a `data:`
+        address has no lifetime to manage. The player still reads the first bytes of each
+        picture again, takes the type only from them, and writes the address itself; an
+        address the page carries is never passed on as it is.
+    *   **The browser's compiler keeps three arguments.** Contract 5 added a fourth,
+        `images`. A picture rides instead among the `texts` as its `data:` address, which the
+        module decodes, so `compile` and `open` keep their form and an editable offline
+        file, whose source already carries `texts`, recompiles with its pictures. The answer
+        carries no bytes: the page already has them.
+    *   **An editable offline file carries its pictures once.** Its `lc-images` is `{}`, and
+        the pictures are in its source's `texts`, which its editor compiles with and saves;
+        a file that only plays, and `serve`'s page, carry them in `lc-images`.
+    *   **`serve` reads the pictures for its page, not by an address of its own.** Decision
+        18's `GET /<secret>/api/images/<path>` is not built: the page of `serve` carries the
+        pictures as the offline file does, and the studio carries none yet.
+    *   **A picture not given has its own warning.** Decision 20 gave it a warning;
+        `LCL-R096` is that warning, as `LCL-R042` is for a Mermaid file, and the callout
+        takes 16 by 9.
+*   **Not built:** the pictures in the studio, in a bundle and in a plan dropped alone, and
+    the PDF export of a frame that holds one (it refuses it), decision 12's drill-downs (4c), the didactic warning at a third dive and the warning of a callout
     too small to read (decisions 14 and 15), the hook marks, the breadcrumb and everything a
     viewer opens by hand (Build step 5), and the golden presentation (Build step 6); a
     collapsed subprocess's diagram is a view of its own, named with `diagram`, opened by a

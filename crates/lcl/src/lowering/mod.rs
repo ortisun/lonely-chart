@@ -79,6 +79,24 @@ pub struct Plan {
     /// The drawings of the asset sets that appearances place, each once, in the order of
     /// their first appearance (decision record 35).
     pub assets: Vec<Asset>,
+    /// The images the hooks show, each once, by path: what each is, never its bytes, which
+    /// travel beside the plan (design 30, decision 18).
+    pub images: Vec<Image>,
+}
+
+/// An image a hook shows: its path in the package, its type and its size in pixels, read
+/// from its header by the compiler (design 30, decision 17).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Image {
+    /// The path of the file, relative to the document's folder, as the hook writes it.
+    pub path: String,
+    /// Its type: `image/png`, `image/jpeg` or `image/webp`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// Its width, in pixels.
+    pub width: u32,
+    /// Its height, in pixels.
+    pub height: u32,
 }
 
 /// The drawing of an asset that an appearance places with `asset` (decision record 35): its
@@ -326,7 +344,7 @@ pub struct Hook {
     pub id: String,
     /// How it opens its view.
     pub kind: HookKind,
-    /// The view it opens.
+    /// The view it opens, or for a hook of kind `image` the path of the image it shows.
     pub target: String,
     /// The region it hangs on, `[x, y, width, height]` in scene units of its view: the
     /// smallest rectangle that holds every part it names.
@@ -334,8 +352,9 @@ pub struct Hook {
     /// The words written over the callout, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
-    /// For a hook of kind `view`, where its callout stands, `[x, y, width, height]` in scene
-    /// units of its view, at the proportions of the view it shows (design 30, decision 15).
+    /// For a hook of kind `image` or `view`, where its callout stands, `[x, y, width, height]`
+    /// in scene units of its view, at the proportions of the image or the view it shows
+    /// (design 30, decision 15).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub callout: Option<[i64; 4]>,
 }
@@ -344,6 +363,8 @@ pub struct Hook {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum HookKind {
+    /// An image of the package is shown in a callout beside the region.
+    Image,
     /// The view is drawn whole in a callout beside the region, over the view on screen.
     View,
     /// The camera dives into the region, and the view grows out of it to fill the screen.
@@ -883,7 +904,7 @@ pub(crate) fn lower_in(
         .iter()
         .filter_map(|view| lowering.view(view))
         .collect();
-    hooks::place_callouts(&mut views);
+    hooks::place_callouts(&mut views, sources);
     lowering.hooks = views
         .iter()
         .filter(|view| !view.hooks.is_empty())
@@ -894,6 +915,7 @@ pub(crate) fn lower_in(
         .filter_map(|story| lowering.story(story))
         .collect();
     let assets = assets_of(&tree.root, &views);
+    let images = images_of(&views, sources);
     let plan = Plan {
         document: document(&tree.root),
         repositories: repositories(&tree.root),
@@ -902,8 +924,30 @@ pub(crate) fn lower_in(
         views,
         stories,
         assets,
+        images,
     };
     (plan, lowering.diagnostics)
+}
+
+/// The images the hooks of `views` show and the package gave, each once, by path.
+fn images_of(views: &[View], sources: &Sources) -> Vec<Image> {
+    let mut images: Vec<Image> = views
+        .iter()
+        .flat_map(|view| &view.hooks)
+        .filter(|hook| hook.kind == HookKind::Image)
+        .filter_map(|hook| {
+            let image = sources.image(&hook.target)?;
+            Some(Image {
+                path: hook.target.clone(),
+                kind: image.kind.mime().to_owned(),
+                width: image.width,
+                height: image.height,
+            })
+        })
+        .collect();
+    images.sort_by(|a, b| a.path.cmp(&b.path));
+    images.dedup_by(|a, b| a.path == b.path);
+    images
 }
 
 /// The drawings the appearances of `views` place, each once in the order of first use, found
@@ -1935,7 +1979,7 @@ impl<'a> Lowering<'a> {
             return None;
         };
         let hook = self.hooks.get(view)?.iter().find(|hook| hook.id == name)?;
-        if hook.kind == HookKind::View {
+        if hook.kind != HookKind::Dive {
             timeline.open = Some((view.to_owned(), hook.id.clone()));
             let action = Action::OpenHook {
                 view: view.to_owned(),

@@ -25,6 +25,7 @@ pub mod drawing;
 pub mod evidence;
 pub mod expression;
 pub mod format;
+pub mod image;
 pub mod layers;
 pub mod layout;
 pub mod library;
@@ -126,6 +127,10 @@ pub struct Compilation {
     pub diagnostics: Vec<Diagnostic>,
     /// The plan, when no pass reported an error.
     pub plan: Option<lowering::Plan>,
+    /// The bytes of the images the plan's hooks show, with their metadata removed, by path:
+    /// what travels beside the plan, never inside it (design 30, decision 18). Empty when
+    /// there is no plan, or when the package gives no bytes.
+    pub images: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
 /// Run every pass on a source text and return its diagnostics and, when none is an error,
@@ -210,7 +215,7 @@ pub(crate) fn run_tree(
             sources = read;
             found.extend(more);
             found.extend(resolution::drawing::read(checked, package, &mut sources));
-            found.extend(resolution::hooks::check(checked, &sources));
+            found.extend(resolution::hooks::check(checked, package, &mut sources));
         }
         found
     };
@@ -240,7 +245,19 @@ pub(crate) fn run_tree(
     }
     diagnostic::sort(&mut diagnostics);
     limit(&mut diagnostics);
-    Compilation { diagnostics, plan }
+    let images = if plan.is_some() {
+        sources
+            .images()
+            .map(|(path, image)| (path.to_owned(), image.bytes.clone()))
+            .collect()
+    } else {
+        std::collections::BTreeMap::new()
+    };
+    Compilation {
+        diagnostics,
+        plan,
+        images,
+    }
 }
 
 /// Keep [`MAX_DIAGNOSTICS`] of sorted diagnostics, and say how many more there are with

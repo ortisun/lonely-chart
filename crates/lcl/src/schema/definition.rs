@@ -520,6 +520,7 @@ pub static HOOK: ObjectSchema = ObjectSchema {
         optional("on", Type::Identifier),
         optional("view", Type::Reference),
         optional("dive", Type::Reference),
+        optional("image", Type::Path),
         optional("caption", Type::Text),
     ],
 };

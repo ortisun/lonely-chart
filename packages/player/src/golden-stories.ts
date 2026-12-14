@@ -14,14 +14,16 @@ import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, DIAGRAM_GALLERY, type 
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
 /**
- * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, and
- * what the didactic pass found in it.
+ * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, what
+ * the didactic pass found in it, and the pictures its hooks show, each a `data:` address of
+ * its bytes with their metadata removed, by path (none when it shows none).
  */
 export interface CompiledStory {
   readonly id: string;
   readonly title: string;
   readonly plan: string;
   readonly findings: readonly Finding[];
+  readonly images?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -169,12 +171,24 @@ export function compileDocuments(repository: string, documents: readonly string[
       });
       const output = execFileSync(program, ["build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
-      const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
-      return { id, title, plan, findings: didacticFindings(output) };
+      const read = JSON.parse(plan) as { document: { title: string }; images?: unknown[] };
+      const found = { id, title: read.document.title, plan, findings: didacticFindings(output) };
+      if (!read.images?.length) return found;
+      // The pictures of the hooks, cleaned as an offline file carries them: the command line
+      // writes them in the element `lc-images` of the file that only plays.
+      execFileSync(program, ["build", "--html", "--play-only", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
+      return { ...found, images: imagesOfPage(readFileSync(join(target, "document.html"), "utf8")) };
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/** The images an offline file that only plays carries, from its element `lc-images`. */
+function imagesOfPage(html: string): Record<string, string> {
+  const found = /<script id="lc-images" type="application\/json">([^<]*)<\/script>/.exec(html)?.[1];
+  if (found === undefined) throw new Error("The offline file has no element lc-images.");
+  return JSON.parse(found) as Record<string, string>;
 }
 
 /**
@@ -193,7 +207,9 @@ export function goldenModule(
   hooked: readonly CompiledStory[] = [],
 ): string {
   const entries = (list: readonly CompiledStory[]) =>
-    list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
+    list
+      .map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)}, images: ${JSON.stringify(story.images ?? {})} }`)
+      .join(",\n");
   return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\nexport const HOOKED = [${entries(hooked)}];\n`;
 }
 
