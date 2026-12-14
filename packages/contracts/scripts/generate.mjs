@@ -1,7 +1,7 @@
 // Generate the TypeScript types of the forms that cross from Rust to TypeScript, from their
-// JSON Schemas, which the Rust types generate (decision record 10): the written plan, and the
-// answers of the compiler in the browser. With --check, write nothing and fail when the
-// committed types differ from a schema.
+// JSON Schemas, which the Rust types generate (decision record 10): the written plan, the
+// answers of the compiler in the browser, and the proposal of an agent. With --check, write
+// nothing and fail when the committed types differ from a schema.
 import { readFile, writeFile } from "node:fs/promises";
 import { compile } from "json-schema-to-typescript";
 
@@ -17,6 +17,12 @@ const FORMS = [
     types: "src/compiler.ts",
     name: "Compiled",
     change: "change the Rust types of crates/lcl-wasm/src/lib.rs",
+  },
+  {
+    schema: "proposal.schema.json",
+    types: "src/proposal.ts",
+    name: "Proposal",
+    change: "change the Rust type of crates/lcl/src/transaction/proposal.rs",
   },
 ];
 

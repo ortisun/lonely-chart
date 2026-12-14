@@ -12,8 +12,12 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
     to 5 are built on 2026-12-12, and Build step 6 on 2026-12-12 and 2026-12-13, the tests
-    run in the sandbox and then the capture of screens; the later steps are named in order
-    and are specified when they are built.
+    run in the sandbox and then the capture of screens. Build step 7 is built in part on
+    2026-12-13: the same tools through MCP, and the proposals an author accepts, as Build
+    step 8 of [design 29](29-presentations-of-the-flows.md) specifies them; the storyboard
+    the assistant proposes, **Accept** in the studio and the permission asked before a
+    command starts an application are not. The later steps are named in order and are
+    specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
@@ -34,6 +38,10 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     button Pay of the checkout page send the three operations of a payment and writes a
     record of kind `capture`, class `observed`, with a picture the player shows outlined
     (fixture 118, [decision record 48](../decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
+    `lonely-chart mcp --root` serves discovery, validation, proposals and the offline file
+    to an agent, keeping every path inside the root, and `lonely-chart apply` accepts what
+    the agent proposed
+    ([decision record 49](../decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and
@@ -341,3 +349,8 @@ describes and the checkout page.
     its own on Linux, since binding a browser installed in the home folder made the probe
     of decision record 36 read the home folder and refuse the run
     ([the note](../../verification/2026-12-13-the-capture-of-the-checkout-page.md)).
+*   **Build step 7, the tools through MCP.** The server, its tools and the form of a
+    proposal are specified and recorded by Build step 8 of
+    [design 29](29-presentations-of-the-flows.md#7-what-the-build-changed), which this step
+    became. `explore` stays out of the server, since it runs the repository's code: it keeps
+    its `--dry-run`, and asks no question in the terminal yet.

@@ -24,6 +24,7 @@
 //! ```
 
 mod patch;
+pub mod proposal;
 mod session;
 mod xml;
 

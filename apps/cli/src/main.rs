@@ -3,8 +3,10 @@
 mod api;
 mod discover;
 mod explore;
+mod mcp;
 mod offline;
 mod package;
+mod proposal;
 mod report;
 mod serve;
 mod studio;
@@ -181,6 +183,35 @@ enum Command {
         #[arg(long, requires = "capture")]
         page: Vec<String>,
     },
+    /// Serve the tools of lonely-chart to an agent over the Model Context Protocol, on the
+    /// standard input and output.
+    ///
+    /// A client of the protocol, such as an agent's assistant, starts this command and sends
+    /// it one message of JSON-RPC a line. It offers seven tools: `sweep`, `discover`, `flows`,
+    /// `facts`, `validate`, `propose` and `build`. Every path a tool takes is resolved inside
+    /// `--root`, links followed, and one that leaves it is refused. No tool runs the
+    /// repository's code, every string of an answer is scanned for secrets, and no tool
+    /// changes an author's document: `propose` writes a proposal into `proposals/` of the
+    /// root, which a person accepts with `apply`. What the server logs goes to the standard
+    /// error.
+    Mcp {
+        /// The folder of the project, which every path of a tool stays inside.
+        #[arg(long)]
+        root: PathBuf,
+    },
+    /// Accept a proposal an agent wrote: show what it changes, and write its document.
+    ///
+    /// The proposal names its document from the folder that holds `proposals/`. It is
+    /// refused when the document changed since it was written, and nothing is written. The
+    /// command prints the proposal's summary and the difference it makes, then writes the
+    /// document and says what its diagnostics are. With `--dry-run`, it only shows.
+    Apply {
+        /// The proposal, `proposals/<name>.json`.
+        proposal: PathBuf,
+        /// Show the summary and the difference, and write nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Write a document in the other spelling of LCL: XML, the primary one, or YAML.
     ///
     /// The document is written beside its file, as `<name>.lcl.xml` or `<name>.lcl`, never
@@ -256,6 +287,8 @@ fn main() -> ExitCode {
         }
         Command::Convert { to, file, stdout } => convert(&file, to.into(), stdout),
         Command::Unpack { bundle, folder } => package::unpack(&bundle, &folder),
+        Command::Mcp { root } => mcp::serve(&root),
+        Command::Apply { proposal, dry_run } => proposal::apply(&proposal, dry_run),
         Command::Explore {
             folder,
             out,

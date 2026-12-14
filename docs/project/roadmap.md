@@ -449,7 +449,12 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     pattern of slides, the server of tools for agents and the analyzer of Python come next.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
-    a presentation for an audience as overrides the author reviews; not built.
+    a presentation for an audience as overrides the author reviews; not built. What they
+    write is built on 2026-12-13: an agent's change is a proposal in `proposals/`, the
+    operations of a transaction with the digest of the document, which the author reads and
+    accepts with `lonely-chart apply`, refused when the document changed since
+    ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)).
+    **Accept** in the studio comes next.
 *   After a change to the sample repository, regeneration updates what changed, marks what
     became stale, and loses no manual edit
     ([decision record 34](../architecture/decisions/0034-an-authors-document-reads-a-generated-layer-and-overrides-it-by-id.md)). Since 2026-12-12 an
@@ -463,6 +468,10 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     and secrets planted in it do not reach a prompt, a capture or an export.
 *   The MCP server exposes the same tools, as the command `lonely-chart mcp`
     ([design 29](../architecture/designs/29-presentations-of-the-flows.md), Contract 5).
+    Built on 2026-12-13: `lonely-chart mcp --root` serves `sweep`, `discover`, `flows`,
+    `facts`, `validate`, `propose` and `build` over the standard input and output, every
+    path inside the root and every answer scanned for secrets
+    ([Work with an agent](../guide/repository/work-with-an-agent.md)).
 *   Every command that reads a network, starts an application or sends data to a model asks
     for permission, and has a dry run.
 
@@ -538,6 +547,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `lonely-chart mcp` serves the tools of design 29 to an agent, and `lonely-chart apply` accepts the proposals it writes ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | The canvas after its usability sessions: selection by area, faint boxes not shown yet, Delete that cleans actions and groups, any two boxes connected, the style of a connector ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | `explore --capture` captures the running application as `observed` evidence with a picture ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |

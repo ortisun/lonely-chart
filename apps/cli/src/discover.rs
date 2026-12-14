@@ -276,7 +276,7 @@ fn spelled(document: &str, target: &Path) -> Result<String, ExitCode> {
 /// The names and texts of the author's documents that read the layer at `layer`: the
 /// regular documents, `.lcl.xml` or `.lcl`, of the folder that holds its folder `generated`,
 /// each naming `repository` under `generated`. A link is not followed.
-fn authors_of(layer: &Path, repository: &str) -> (Vec<String>, Vec<String>) {
+pub(crate) fn authors_of(layer: &Path, repository: &str) -> (Vec<String>, Vec<String>) {
     let mut found = Vec::new();
     let story = layer
         .parent()

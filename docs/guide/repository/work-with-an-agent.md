@@ -1,0 +1,334 @@
+---
+title: "Work with an agent"
+type: guide
+area: repository
+date: 2026-12-13
+summary: "Serve lonely-chart's tools to an agent with lonely-chart mcp, let it discover, check and propose changes inside one folder, and accept what it proposes with lonely-chart apply."
+---
+
+# Work with an agent
+
+An agent, such as the assistant of your code editor, can read a repository, write its
+generated layer, check your story and propose changes to it through the tools of
+lonely-chart. `lonely-chart mcp` serves those tools over the Model Context Protocol, the
+protocol by which an agent's client calls tools, and keeps every path inside one folder. The
+agent never changes your document: it writes a proposal, and you accept it with
+`lonely-chart apply` after reading what it changes. This page starts the server, runs a
+session on the sample payment platform from discovery to an accepted proposal, and lists
+what the server refuses.
+
+## What it does
+
+The server offers seven tools ([the tools for agents](../../reference/agent-tools.md)):
+
+| Tool | What it does | What it writes |
+|---|---|---|
+| `sweep` | Gives the inventory of a repository and its coverage | Nothing |
+| `discover` | Writes the generated layer and its inventory; `dry_run` says what would change | `generated/` |
+| `flows` | Gives the flows the tracer followed, with their steps and gaps | Nothing |
+| `facts` | Gives the facts of one file, symbol or flow | Nothing |
+| `validate` | Gives the diagnostics of a document | Nothing |
+| `propose` | Writes a proposal for a document and gives its difference | `proposals/` |
+| `build` | Writes the offline file of a story; `dry_run` gives its size and scenes | Beside the document |
+
+No tool runs the repository's code: `explore`, which runs its tests in a sandbox, stays a
+command you run. No tool changes your document: `apply` does, when you run it.
+
+```mermaid
+sequenceDiagram
+    participant Agent as Agent's client
+    participant Server as lonely-chart mcp --root .
+    participant Folder as The folder of the project
+    actor You
+    Agent->>Server: tools/call propose (operations, summary)
+    Server->>Folder: reads document.lcl, writes proposals/document-….json
+    Server-->>Agent: the proposal's path and its difference
+    You->>Folder: lonely-chart apply proposals/document-….json
+    Folder-->>You: the summary, the difference, document.lcl written
+```
+
+The diagram shows where a change of your document comes from. The agent's call ends with a
+file in `proposals/`. Only your command writes `document.lcl`, and it refuses the proposal
+if the document changed after the agent read it, since an operation that names a path may
+then change something else
+([decision record 49](../../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)).
+
+## How it keeps the folder
+
+*   **One root.** Every path a tool takes is resolved inside the folder given with `--root`,
+    links followed. A path that leads out, by `..`, by an absolute path or by a link, is
+    refused before anything is read.
+*   **No secret in an answer.** Every string of every answer passes the scan for secrets that
+    discovery runs. An answer that holds one is replaced by a refusal that names where it
+    was, never what.
+*   **Text people wrote, only when asked.** The names of tests are the one text written by
+    people that a fact keeps. `facts` leaves them out unless the agent asks with `quoted`,
+    and the server tells the agent to treat them as data.
+*   **Writes you can predict.** The tools that write files, `discover` and `build`, run the
+    commands `lonely-chart discover` and `lonely-chart build`, so they write what those
+    commands write. Each has a `dry_run`.
+
+## Before you start
+
+You need the command `lonely-chart` on your path, a repository of TypeScript in a working
+tree of Git, and an agent whose client speaks the Model Context Protocol over the standard
+input and output. The example uses a copy of `examples/repositories/payment-platform` as its
+own repository, with the author's document of
+[Correct a generated story](correct-a-generated-story.md#write-your-document) beside it as
+`document.lcl`.
+
+## Start the server
+
+Give the client this command, with the folder of your project as the root:
+
+```bash
+lonely-chart mcp --root .
+```
+
+The command waits for messages on its standard input. It writes one line to the standard
+error, which the client keeps in its log:
+
+```text
+lonely-chart mcp: serving the tools over `/Users/you/payment-platform` on the standard input and output. Every path stays inside it.
+```
+
+Most clients read the servers they start from a file of JSON with the key `mcpServers`. An
+entry for lonely-chart names the command and its arguments:
+
+```json
+{
+  "mcpServers": {
+    "lonely-chart": {
+      "command": "lonely-chart",
+      "args": ["mcp", "--root", "/Users/you/payment-platform"]
+    }
+  }
+}
+```
+
+Where the file goes depends on the client: its own documentation says. The client then
+lists seven tools, and calls them when the agent asks.
+
+## Discover the repository
+
+The agent first asks what discovery would write, with `dry_run`. The call and its answer, as
+they cross the server's standard input and output:
+
+```json
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "discover", "arguments": {"folder": ".", "dry_run": true}}}
+```
+
+```json
+{
+  "changes": true,
+  "entities": 15,
+  "exists": false,
+  "files": 11,
+  "inventory": "generated/payment-platform.inventory.json",
+  "layer": "generated/payment-platform.lcl.xml",
+  "records": 35,
+  "relations": 18,
+  "repository": "payment-platform",
+  "revision": "ba1c58f4331a958e3dccb485a4288473e4059b4c",
+  "written": false
+}
+```
+
+The answer comes back twice in the result: as structured content and as the same JSON in
+text, for clients that read only text. Nothing exists yet, and nothing was written. Without
+`dry_run`, the tool runs `lonely-chart discover` and gives what it printed in `output`:
+
+```text
+Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
+Read 11 files of `payment-platform` at ba1c58f. Wrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote the inventory of every file to `generated/payment-platform.inventory.json`.
+```
+
+When the layer exists, the tool regenerates it, keeping its identifiers and what your
+document names, as `discover --regenerate` does
+([Correct a generated story](correct-a-generated-story.md)).
+
+## Check the story
+
+`validate` compiles a document and gives each diagnostic with its code, severity, message,
+line and column:
+
+```json
+{"name": "validate", "arguments": {"document": "document.lcl"}}
+```
+
+```json
+{"diagnostics": [], "document": "document.lcl", "errors": 0, "info": 0, "warnings": 0}
+```
+
+## Let the agent propose a change
+
+The agent writes its change as operations of a transaction, the same edits the studio makes:
+each names what it changes by a path of keys and identifiers. Here it rewrites the
+description your document gives the entity `capture-payment`. It checks the change first
+with `dry_run`:
+
+```json
+{"name": "propose", "arguments": {
+  "document": "document.lcl",
+  "summary": "Say what capturing a payment means for the people who pay.",
+  "operations": [{"op": "set", "path": "overrides/model/entities/capture-payment/description",
+                  "value": {"text": "Takes the money that was held, at most the authorized amount, and only once."}}],
+  "dry_run": true}}
+```
+
+The answer holds the difference, the diagnostics of the document after the change, and
+`"proposal": null`. Called again without `dry_run`, it writes the proposal and says what
+comes next:
+
+```json
+{
+  "diagnostics": [],
+  "diff": "--- a/document.lcl\n+++ b/document.lcl\n@@ -12,7 +12,7 @@\n     entities:\n       - id: capture-payment\n         title: Capture the payment\n-        description: Takes at most the authorized amount, and only once.\n+        description: Takes the money that was held, at most the authorized amount, and only once.\n   views:\n     - id: code\n       appearances:\n",
+  "document": "document.lcl",
+  "next": "The document is unchanged. Ask the person to review the difference and run `lonely-chart apply proposals/document-6c9b98a08948.json`.",
+  "proposal": "proposals/document-6c9b98a08948.json"
+}
+```
+
+The file holds the operations, the digests of the document before and after them, and the
+agent's sentence ([the form of a proposal](../../reference/agent-tools.md#the-form-of-a-proposal)):
+
+```json
+{
+  "version": 1,
+  "document": "document.lcl",
+  "digest": "fb46e5d37aaf69effb21e7c336d5120343a7d31c66690e1a87ac023fd59c991f",
+  "result": "5235a6fa532d1ef29a41856a0f863221c1fd429939e841226551f22caf0b0de5",
+  "summary": "Say what capturing a payment means for the people who pay.",
+  "operations": [
+    {
+      "op": "set",
+      "path": "overrides/model/entities/capture-payment/description",
+      "value": {
+        "text": "Takes the money that was held, at most the authorized amount, and only once."
+      }
+    }
+  ]
+}
+```
+
+## Accept the proposal
+
+Read what it changes first:
+
+```bash
+lonely-chart apply proposals/document-6c9b98a08948.json --dry-run
+```
+
+```text
+The proposal says: Say what capturing a payment means for the people who pay.
+
+--- a/document.lcl
++++ b/document.lcl
+@@ -12,7 +12,7 @@
+     entities:
+       - id: capture-payment
+         title: Capture the payment
+-        description: Takes at most the authorized amount, and only once.
++        description: Takes the money that was held, at most the authorized amount, and only once.
+   views:
+     - id: code
+       appearances:
+
+Nothing was written: run `lonely-chart apply proposals/document-6c9b98a08948.json` without `--dry-run` to write `document.lcl`.
+```
+
+Then accept it:
+
+```bash
+lonely-chart apply proposals/document-6c9b98a08948.json
+```
+
+The command prints the same summary and difference, writes the document, and ends with its
+diagnostics:
+
+```text
+Applied the proposal to `document.lcl`. Checked 1 file: no problems.
+```
+
+To reject a proposal, delete its file. The same proposal applied again is refused, because
+the document it was written against no longer exists:
+
+```text
+error: `document.lcl` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now.
+```
+
+A control character in a proposal's summary is refused when the proposal is read, and one in
+the difference is shown as its escape, such as `\u{1b}`, so a proposal cannot move the
+cursor or recolor your terminal.
+
+## When it refuses
+
+A tool's refusal comes back as a result marked `isError`, so the agent reads it and can try
+again. A request the protocol does not know, such as a tool that does not exist, is an error
+of JSON-RPC.
+
+| What the agent reads | Why | What to do |
+|---|---|---|
+| `` `../../../../../etc/hosts` leads outside the root of this server, and every path a tool takes stays inside it, ... `` | A path leaves the root, by `..`, an absolute path or a link | Give a path from the root |
+| `` `generated/payment-platform.lcl.xml` is a generated layer, which `discover` rewrites. ... `` | `propose` on a generated layer | Propose the change in the author's document, under `overrides` |
+| `` The operations leave 1 error where the document has 0, so nothing was proposed. ... `` | The change breaks the document | Read the diagnostics that follow, and change the operations |
+| `` Operation 1 is refused: The document has no key `nowhere`. `` | An operation names nothing | Name an existing path; `validate` gives the document's identifiers |
+| `` `validate` takes no argument `strict`. It takes `document`. `` | An argument the tool does not know | Use the arguments the tool lists |
+| `` Name one `file`, one `symbol` or one `flow`, and only one. `` | `facts` with no subject or two | Name one |
+| `` The answer holds, at `/facts/1/name`, text that looks like a GitHub token. ... `` | A string of the answer looks like a secret | Remove the secret from the project |
+| `` There is no tool `explore`. `` (code `-32602`) | A tool the server does not offer | `explore` and `apply` are commands you run |
+
+`apply` refuses with status `1` a proposal whose document changed, or whose operations give
+another document with this version of lonely-chart, and with status `2` a proposal it cannot
+read:
+
+```text
+error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply` reads its document from the folder that holds `proposals/`. Leave the proposal where the agent wrote it.
+```
+
+## What it writes
+
+| Path, from the root | What it holds | Written by |
+|---|---|---|
+| `generated/<repository>.lcl.xml` | The generated layer | `discover`, replaced by the next one |
+| `generated/<repository>.inventory.json` | Every file of the repository, and the coverage | `discover`, replaced by the next one |
+| `proposals/<document>-<12 hexadecimal digits>.json` | A proposal: the same proposal always has the same name | `propose`; you delete it when you are done |
+| `<name>.plan.json`, `<name>.html` beside a document | Its plan and its offline file | `build` |
+| The author's document | Your story | `lonely-chart apply`, only |
+
+## Limits
+
+*   **Accept in the studio** is not built: proposals are accepted with `lonely-chart apply`.
+    It is the next step of [design 29](../../architecture/designs/29-presentations-of-the-flows.md),
+    Build step 8.
+*   **The skills for agents** that write a presentation from the flows, in `apps/agent-kit/`,
+    are not built (Build step 9).
+*   **Tools only.** The server offers no resources, prompts or sampling of the protocol, and
+    no notification of a change of the tools.
+*   **Each call of `sweep`, `flows` or `facts` runs discovery again.** On the sample each
+    answered in under 300 milliseconds in a debugging build
+    ([the note](../../verification/2026-12-13-the-tools-for-agents.md)); on a large
+    repository, give `scope`.
+*   **The tests drive the protocol themselves.** `apps/cli/tests/mcp.rs` sends the messages a
+    client sends; no client of an agent is part of the checks.
+*   **A secret ends the answer whole.** An answer that holds a long hexadecimal identifier
+    that is no secret is refused too; the revision of a discovery is let through.
+
+## Related pages
+
+*   [The tools for agents](../../reference/agent-tools.md): every tool, its arguments and its
+    answer, and the form of a proposal.
+*   [The commands](../../reference/commands.md#mcp): `mcp` and `apply`.
+*   [Design 29](../../architecture/designs/29-presentations-of-the-flows.md), Decision 7 and
+    Contract 5, and
+    [decision record 49](../../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md).
+*   [The threat model](../../architecture/threat-model.md): what a repository may try
+    against an agent.
+
+## History
+
+| Date | What changed |
+|---|---|
+| 2026-12-13 | First written, with `lonely-chart mcp` and `lonely-chart apply`. |

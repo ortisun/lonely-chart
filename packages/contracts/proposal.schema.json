@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposal",
+  "description": "A transaction proposed for a document, with what a person needs to accept it safely.\n\nUnknown keys are refused, as in a document, so that nothing a proposal says is silently\nignored.",
+  "type": "object",
+  "properties": {
+    "digest": {
+      "description": "The SHA-256 of the document's bytes that the operations were written against, in\nlowercase hexadecimal. A document whose bytes differ is not changed.",
+      "type": "string"
+    },
+    "document": {
+      "description": "The document the operations change, from the folder that holds `proposals/`, with `/`.",
+      "type": "string"
+    },
+    "operations": {
+      "description": "The operations, applied in order, whole or not at all.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Operation"
+      }
+    },
+    "result": {
+      "description": "The SHA-256 of the document's bytes after the operations, in lowercase hexadecimal.",
+      "type": "string"
+    },
+    "summary": {
+      "description": "What the change does, in the agent's words: one sentence, at most [`MOST_SUMMARY`]\ncharacters, with no control character.",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of this form, [`VERSION`].",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "document",
+    "digest",
+    "result",
+    "summary",
+    "operations"
+  ],
+  "$defs": {
+    "Operation": {
+      "description": "One change of a document.\n\nA path is made of segments joined by `/`. In a mapping, a segment is a key. In a list, it\nis the name of an item (its `id`, or for an appearance its entity or relation, or for a\nlist of names the name itself), or `#n` for the item at position `n`, counted from 1.",
+      "oneOf": [
+        {
+          "description": "Give the value at `path` a new value. A key that does not exist is added, at its place\nin the order of the schema.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "set"
+            },
+            "path": {
+              "description": "What to change, such as `model/entities/pod/title`.",
+              "type": "string"
+            },
+            "value": {
+              "description": "The new value.",
+              "$ref": "#/$defs/Value"
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        },
+        {
+          "description": "Add an item to the list at `path`, at `position` counted from 1, or at its end. When\nthe list does not exist yet, its key is added with the item in it.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "add"
+            },
+            "path": {
+              "description": "The list, such as `model/entities`.",
+              "type": "string"
+            },
+            "position": {
+              "description": "Where it goes, counted from 1; at the end when absent.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint",
+              "default": null,
+              "minimum": 0
+            },
+            "value": {
+              "description": "The item.",
+              "$ref": "#/$defs/Value"
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        },
+        {
+          "description": "Remove the key or the item at `path`, with the comments on the lines just above it.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "remove"
+            },
+            "path": {
+              "description": "What to remove.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "path"
+          ]
+        },
+        {
+          "description": "Move the item at `path` into the list at `to`, at `position` or at its end. The list\nmay be the one it is in.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "move"
+            },
+            "path": {
+              "description": "The item.",
+              "type": "string"
+            },
+            "position": {
+              "description": "Where it goes, counted from 1; at the end when absent.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint",
+              "default": null,
+              "minimum": 0
+            },
+            "to": {
+              "description": "The list it goes to.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "path",
+            "to"
+          ]
+        },
+        {
+          "description": "Give a thing a new identifier, and change every reference to it.",
+          "type": "object",
+          "properties": {
+            "from": {
+              "description": "The identifier it has.",
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "rename"
+            },
+            "to": {
+              "description": "The identifier it takes.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "from",
+            "to"
+          ]
+        },
+        {
+          "description": "Replace the bytes from `start` to `end` with `text`. A code editor sends its typing\nthis way, and an inverse is made of these.",
+          "type": "object",
+          "properties": {
+            "end": {
+              "description": "The byte, or the unit, after the last one replaced.",
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "op": {
+              "type": "string",
+              "const": "splice"
+            },
+            "start": {
+              "description": "The first byte replaced, or the first unit of UTF-16 when the transaction counts\nin units ([`Options::utf16`]).",
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "text": {
+              "description": "The text put in their place.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "start",
+            "end",
+            "text"
+          ]
+        }
+      ]
+    },
+    "Value": {
+      "description": "A value an operation writes.",
+      "oneOf": [
+        {
+          "description": "A text, written with quotes only when it needs them, as the formatter writes it.",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "description": "LCL as written, such as `[960, 540]`, `{id: pod, title: Pod}`, or several lines of a\nblock. Its indentation is adjusted to its place. It is written in YAML in a document\nof either spelling: a document of XML takes it as the same value in XML.",
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ]
+        },
+        {
+          "description": "The value of one field as the document's own spelling writes it, the text that\n[`describe`](crate::schema::describe) gives as the key's `value`: in YAML the same as\n[`Value::Source`], such as `[560, 270]`; in XML the text of the field's attribute, such\nas `560, 270`, `application message` or `#1f6feb`, read as the type of the field at\nthe path splits it. For a field that holds parts it is the field's element in XML,\nsuch as `<choices><choice label=\"Again\" scene=\"one\"/></choices>`, written where the\nfield stands with the comments typed in it. [`Operation::Set`] takes it, and\n[`Operation::Add`] takes one item of a list of parts the same way, such as\n`<choice label=\"On\" scene=\"two\"/>`, the `value` of an item that `describe` gives.",
+          "type": "object",
+          "properties": {
+            "written": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "written"
+          ]
+        }
+      ]
+    }
+  }
+}
