@@ -11,7 +11,7 @@ import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 import { freshName, takenNames } from "./clipboard.ts";
 import { freePlace, viewOfScene } from "./drawer.ts";
 
-/** The size of a box added by **Add a box**, in scene units: the size of the boxes of the templates. */
+/** The size of a box added by the tool Box with a click, in scene units: the size of the boxes of the templates. */
 export const BOX_SIZE: readonly [number, number] = [320, 200];
 
 /** The size of a text added by the tool Text, in scene units: one line of words at the size of a title. */
@@ -28,6 +28,8 @@ export interface BoxTarget {
   readonly view: string;
   /** Where the middle of the box goes, in scene units, from a click of a tool; the free place nearest the middle of the view when absent. */
   readonly center?: readonly [number, number] | null;
+  /** Its size, in scene units, from a drag of a tool; {@link BOX_SIZE} or {@link TEXT_SIZE} when absent. */
+  readonly size?: readonly [number, number] | null;
   readonly scene: { readonly story: string; readonly scene: string } | null;
   readonly entitiesWritten: boolean;
 }
@@ -66,11 +68,12 @@ export function boxAddition(plan: Plan, target: BoxTarget): Addition | { readonl
   if (!view) return { refused: "There is no view on screen to add a box to. Add a scene that shows a canvas view first." };
   if (view.kind !== "canvas") return { refused: `A view of kind ${view.kind} draws its parts from its source. Add the box in a canvas view.` };
   const { name, title } = nextBox(plan);
-  const at = placeIn(view, BOX_SIZE, target.center ?? null);
+  const size = target.size ?? BOX_SIZE;
+  const at = placeIn(view, size, target.center ?? null);
   const entity = `{id: ${name}, title: ${title}}`;
   const operations: Operation[] = [
     target.entitiesWritten ? { op: "add", path: "model/entities", value: { source: entity } } : { op: "set", path: "model/entities", value: { source: `[${entity}]` } },
-    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{entity: ${name}, shape: rectangle, at: [${at[0]}, ${at[1]}], size: [${BOX_SIZE[0]}, ${BOX_SIZE[1]}]}` } },
+    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{entity: ${name}, shape: rectangle, at: [${at[0]}, ${at[1]}], size: [${size[0]}, ${size[1]}]}` } },
   ];
   if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
   return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added ${title} at ${at[0]}, ${at[1]}. Press Enter to write its words, or A to connect it.` };
@@ -114,9 +117,10 @@ export function textAddition(plan: Plan, target: BoxTarget): Addition | { readon
   if (!view) return { refused: "There is no view on screen to add a text to. Add a scene that shows a canvas view first." };
   if (view.kind !== "canvas") return { refused: `A view of kind ${view.kind} draws its parts from its source. Add the text in a canvas view.` };
   const name = nextText(plan);
-  const at = placeIn(view, TEXT_SIZE, target.center ?? null);
+  const size = target.size ?? TEXT_SIZE;
+  const at = placeIn(view, size, target.center ?? null);
   const operations: Operation[] = [
-    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{id: ${name}, shape: text, at: [${at[0]}, ${at[1]}], size: [${TEXT_SIZE[0]}, ${TEXT_SIZE[1]}], text: ${TEXT_START}}` } },
+    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{id: ${name}, shape: text, at: [${at[0]}, ${at[1]}], size: [${size[0]}, ${size[1]}], text: ${TEXT_START}}` } },
   ];
   if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
   return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added a text at ${at[0]}, ${at[1]}. Type its words, then press Enter.` };

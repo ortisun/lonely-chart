@@ -123,9 +123,9 @@ choosing one gives the canvas the focus and says how it is used in the status li
 | Tool | Keys on the canvas | A press on the canvas | Enter on the canvas |
 |---|---|---|---|
 | **Selection** | V, 1 | Selects, moves, resizes, turns, or selects by area | Edits the words of the one thing selected |
-| **Box** | R, 2 | [Adds a box](#add-a-box-a-text-and-a-scene), its middle at the press | Adds a box at the free place nearest the middle |
+| **Box** | R, 2 | A drag draws a dashed rectangle and the release [adds a box](#add-a-box-a-text-and-a-scene) of its size, each side 20 units at least; a click adds one of 320 by 200, its middle at the press | Adds a box at the free place nearest the middle |
 | **Arrow** | A, 3, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box [connects them](#the-connection). Off a box: "Drag from a box to another box to connect them." | Nothing |
-| **Text** | T, 4 | [Adds a text](#add-a-box-a-text-and-a-scene), its middle at the press, and opens its field | Adds a text in the middle, and opens its field |
+| **Text** | T, 4 | As Box, [adds a text](#add-a-box-a-text-and-a-scene) of the size dragged, or of 320 by 80 at a click, and opens its field | Adds a text in the middle, and opens its field |
 | **Assets** | | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search, and the focus comes back to it when the drawer closes | |
 
 | What the tool says | When |
@@ -458,7 +458,10 @@ does not scroll the page while the canvas has the focus.
 
 **Enter**, with one thing selected and the canvas focused, or a **double click** on a box,
 puts an HTML field over it, at the size its label is drawn and aligned as its words are, on
-their line when they stand at the top or the bottom, focused with its words selected
+their line when they stand at the top or the bottom, focused with its words selected. The
+field has no border and no background, and the renderer leaves out the words of that box
+(`setHiddenWords`) while it is open, so only the words typed and the caret show; the field of
+a box of shape `text` widens as the words grow, keeping its side or its middle
 (`apps/studio/src/text.ts`, tested by `apps/studio/test/text.test.ts` and
 `apps/studio/test/shell.test.tsx`; [design 10, decision 18](../architecture/designs/10-the-studio.md)).
 The edit changes the value that produced the words:
@@ -1057,6 +1060,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of "The text" has no border or background, and the canvas leaves out the words it holds ([the note](../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "The tools": Selection, Box, Arrow and Text over the canvas, with their keys, and **Assets** among them; **Add a box** leaves the top bar; Add a text, by the tool and by a double click on the empty canvas; a text grows to hold its words; "Where the words stand" ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; nodes not shown yet drawn at 0.3 and selected; the target of a drawing; the handles beside the ports and the round handle at the corner; Delete changes the groups and the actions that named what goes, and the inspector's Delete, Group and Ungroup; the ports of the box selected; any box connects, by an elbow; "The style of a connector"; text written on a box with no thing; the code hidden at first ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | A list of parts: its rows, Move up, Move down, Copy, Remove, Edit as text; the view under the scene; fields of several lines; an action written over several lines ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |

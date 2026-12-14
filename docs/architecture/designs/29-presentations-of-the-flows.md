@@ -12,15 +12,20 @@ summary: "The specification of the structure of plugins and skills with which lo
 
 *   **Status:** Drafted on 2026-12-13, reviewed the same day by an expert in program analysis
     and the security of tools for agents and by one in teaching software through diagrams,
-    and rewritten with their recommendations (the brief says which). Build step 2 is built on
-    2026-12-13; the other steps are not.
+    and rewritten with their recommendations (the brief says which). Build steps 1 to 5 are
+    built on 2026-12-13, and Build step 8 the same day but for **Accept** in the studio;
+    steps 6, 7, 9 and 10 are not.
 *   **What works:** `lonely-chart discover` sweeps every file the index of Git tracks, gives
     each a kind and writes `<repository>.inventory.json` with the analyzer that read it or
     the reason none did, and the coverage; past a budget it reads in part, and `--scope`
-    limits it ([the inventory](../../reference/inventory.md)). It still reads only TypeScript
-    and an OpenAPI description, and writes one canvas of every entity, revealed in order
-    ([design 26](26-from-a-repository-to-a-story.md)); the later steps replace that story
-    with a presentation of the flows.
+    limits it ([the inventory](../../reference/inventory.md)). Its analyzers read TypeScript,
+    an OpenAPI description, manifests and Markdown, `--facts` writes what they read and
+    `--flows` the flows the tracer follows ([the facts](../../reference/facts.md),
+    [the flows](../../reference/flows.md)). It still writes one canvas of every entity,
+    revealed in order ([design 26](26-from-a-repository-to-a-story.md)); the recipes and the
+    pattern replace that story with a presentation of the flows. `lonely-chart mcp --root`
+    serves the seven tools of Contract 5 to an agent, and `lonely-chart apply` accepts the
+    proposal an agent wrote ([the tools for agents](../../reference/agent-tools.md)).
 *   **Owner's request:** [the brief](../../project/briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md),
     "Quero definir uma estrutura de skills e plugins para que através da estrutura do
     projeto, essa ferramenta seja capaz de definir os desenhos", "Definir os desenhos e
@@ -590,3 +595,23 @@ from a comment; nothing is kept without the person's acceptance.
     gap, and its router's call `route.handler(...)` is a step of kind `routes` in
     `every-request` ([the flows](../../reference/flows.md),
     [discovery](../discovery.md)).
+*   **Build step 8, the server and `apply`, without Accept.** `lonely-chart mcp` is written
+    in `apps/cli/src/mcp.rs` with `serde_json` and no library of the protocol: it answers
+    `initialize`, `ping`, `tools/list` and `tools/call`, and speaks the versions 2025-11-25,
+    2025-06-18, 2025-03-26 and 2024-11-05. `sweep`, `flows`, `facts` and `validate` run in its
+    process, and `discover` and `build` run the program's own commands in a child process,
+    since the functions of the command line print to the standard output that carries the
+    protocol. Each call of a tool of discovery runs discovery again, which on the sample took
+    under 300 milliseconds in a debugging build
+    ([the note](../../verification/2026-12-13-the-tools-for-agents.md)). The scan for
+    secrets of every string of an answer lets the revision of a discovery through, a
+    commit's hash having the form of a token. `facts` takes exactly one of `file`, `symbol`
+    and `flow`, keeps in every list the facts about it, and leaves out every field `quoted`
+    unless asked. The form of a proposal is
+    [decision record 49](../decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md),
+    proposed: six keys, the SHA-256 of the document before and after, its type
+    `lcl::transaction::proposal::Proposal` and its schema in `packages/contracts`. `propose`
+    refuses a generated layer and operations that leave more errors than the document has.
+    `apply` shows the difference with every control character escaped, and refuses a
+    document that changed. **Accept** in the studio reads the same type, and is the next
+    part of this step ([the tools for agents](../../reference/agent-tools.md)).

@@ -69,6 +69,7 @@ nav:
           - "Discover a repository": guide/repository/discover-a-repository.md
           - "Correct a generated story": guide/repository/correct-a-generated-story.md
           - "Explore a repository": guide/repository/explore-a-repository.md
+          - "Work with an agent": guide/repository/work-with-an-agent.md
       - Libraries:
           - guide/libraries/README.md
           - "Start from a reference of the diagram gallery": guide/libraries/start-from-a-diagram-reference.md
@@ -97,6 +98,7 @@ nav:
       - "The inventory": reference/inventory.md
       - "The facts": reference/facts.md
       - "The flows": reference/flows.md
+      - "The tools for agents": reference/agent-tools.md
       - "The XML spelling and its XSD": reference/xml.md
       - "Diagnostics": reference/diagnostics.md
       - "Glossary": reference/glossary.md
