@@ -212,7 +212,8 @@ info[LCL-D002]: A viewer can finish the story without meeting the objective `rec
 
 Wrote `examples/golden/kubernetes-internals/document.plan.json`.
 Wrote `examples/golden/osi-model/document.plan.json`.
-Checked 2 files: 0 errors, 0 warnings, 1 info. Built 2 plans.
+Wrote `examples/golden/refund-journey/document.plan.json`.
+Checked 3 files: 0 errors, 0 warnings, 1 info. Built 3 plans.
 ```
 
 The information is the didactic pass's, on the branches of the Kubernetes story; it does not
@@ -476,6 +477,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `build examples` writes the plans of the three golden presentations, with the refund journey. |
 | 2026-12-13 | `build --html` and the player's page of `serve` carry the pictures of hooks, without their metadata. |
 | 2026-12-13 | The example of `validate` points into fixture 80 in XML, `document.lcl.xml`, as the fixtures are now written. |
 | 2026-12-12 | Correction: `explore` names the folder of a run by a count of the runs of its process; the clock, which counts microseconds on macOS, gave two runs started together one folder ([the note](../verification/2026-12-12-the-tests-that-failed-at-random.md)). |

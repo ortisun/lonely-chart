@@ -416,9 +416,16 @@ two wrong versions, and the story played in Chrome, moment by moment. On the sam
 the copy without metadata in both offline files, the section on pictures and its wrong
 versions, and the three pictures played in Chrome. On 2026-12-14
 ([the note on drill-downs](../../verification/2026-12-14-bpmn-drill-downs.md)): fixture 139,
-two levels of drill-downs dived and risen in Chrome.
+two levels of drill-downs dived and risen in Chrome. On the same day
+([the note on the refund journey](../../verification/2026-12-14-the-refund-journey.md)): the
+golden presentation, eight scenes over an Excalidraw sketch, a picture, a Draw.io drawing
+and a BPMN process, played in Chrome and on a phone.
 
 ## Related pages
+
+*   [A refund, from the sketch to the process](../../../examples/golden/refund-journey/README.md):
+    a whole story told over hooks, from one sketch to a process two levels deep, to read or
+    copy from.
 
 *   [Draw a view from an Excalidraw file](draw-a-view-from-an-excalidraw-file.md),
     [a Draw.io file](draw-a-view-from-a-drawio-file.md) and
@@ -442,3 +449,4 @@ two levels of drill-downs dived and risen in Chrome.
 | 2026-12-13 | Hooks that show a picture, the limits and the cleaning of pictures, `LCL-R094` to `LCL-R096` (build step 4b). |
 | 2026-12-14 | The hooks of a BPMN view that no line writes, its drill-downs (build step 4c); `open` is checked in a document with no hook. |
 | 2026-12-14 | A viewer opens every hook by hand, from its mark, the keyboard or the outline (build step 5): the limit that said a viewer could not is gone, and "Open it by hand" points to the player's guide. |
+| 2026-12-14 | The golden presentation of a refund journey, a whole story over hooks, under "What was verified" and the related pages. |

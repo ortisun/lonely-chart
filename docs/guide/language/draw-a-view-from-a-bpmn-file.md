@@ -391,3 +391,4 @@ was again not read.
 | 2026-12-13 | First written, with BPMN views ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 3). |
 | 2026-12-14 | "Dive into a subprocess": a collapsed subprocess with a diagram of its own dives into it by itself (design 30, build step 4c), with the warning of a drill-down too deep. |
 | 2026-12-14 | A viewer dives into a subprocess by hand, from the mark of its hook, and rises back by Escape or the breadcrumb (build step 5): the limit "Opened by the story only" is gone. |
+| 2026-12-14 | Corrected: the outline said "Rises to process." with the identifier of a view that writes no title; it says "Rises to Process.", as the breadcrumb does ([the note](../../verification/2026-12-14-the-refund-journey.md)). |

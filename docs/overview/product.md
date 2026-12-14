@@ -110,6 +110,13 @@ story here needs what the one before it proved.
 | 4 | Essence of Derivatives | Equations that transform term by term, a slider that moves the graph and the formula together, labeled verification |
 | 5 | Market Structure and Trading | Replay with a market clock, no leak of future data, hypothetical trades with their costs, hindsight kept apart |
 
+The first two are built. A sixth, "A refund, from the sketch to the process", came with
+drawings from other tools, before the third: it proves that a story can be told over the
+drawings a team already keeps in Excalidraw, Draw.io and BPMN, whose tags open a picture, a
+diagram beside them, or a dive into a process two levels deep, as Prezi does
+([design 30](../architecture/designs/30-drawings-with-hooks.md),
+[the presentation](../../examples/golden/refund-journey/README.md)).
+
 ## The license
 
 lonely-chart is open source. The code and the documents are under the MIT license, and the
@@ -137,6 +144,7 @@ the public domain, so a story made with them owes no attribution
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The golden presentation of a refund journey, over drawings with hooks, is built. |
 | 2026-12-12 | Mermaid views are built. |
 | 2026-12-11 | The note that nothing is built is replaced: the first parts are, and the roadmap says which. |
 | 2026-12-10 | The license ([decision record 9](../architecture/decisions/0009-the-product-is-open-source-under-the-mit-license.md)). |

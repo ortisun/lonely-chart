@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-14 | [The refund journey, played in Chrome](2026-12-14-the-refund-journey.md) | The golden presentation of drawings with hooks plays its eight scenes in Chrome, light and dark, from the Excalidraw sketch through a picture, a Draw.io drawing and a BPMN process two levels deep and back; its hooks open by hand on a phone; three faults corrected, among them marks drawn over an open callout |
 | 2026-12-14 | [Hooks opened by hand](2026-12-14-hooks-by-hand.md) | Every hook of fixtures 134 and 139 opened by a click, the keyboard alone and a touch screen 375 pixels wide in Chrome, two dives down and back by Escape and the breadcrumb, light and dark; a frame of a motion by hand costs 0.045 ms at most; three faults corrected, one of them the stage a phone did not show |
 | 2026-12-14 | [The drill-downs of a BPMN view](2026-12-14-bpmn-drill-downs.md) | A collapsed subprocess with a diagram of its own dives into it with no hook written, two levels deep and back in Chrome; a hook of the document takes its place; the fourth level is a warning; following 63 drill-downs adds 5.3 ms to `validate`; one fault corrected |
 | 2026-12-13 | [Hooks that show a picture](2026-12-13-image-hooks.md) | A sketch's tags open a PNG, a JPEG and a WebP picture beside them; fixture 138 gives 8 diagnostics; the offline files carry a copy without EXIF; the browser's compiler gives the command line's plan; 8 pictures of 16 MB take 8.1 ms to check; two faults corrected |
