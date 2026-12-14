@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import * as runtime from "@lonely-chart/visual-runtime";
-import { COLOR_WORDS, type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
+import { COLOR_WORDS, PlanIndex, type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
 import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
@@ -20,6 +20,7 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, colorsOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
+import { handTour, hasDive } from "../src/showroom/hooks.ts";
 import { assetDocuments, bindingDocuments, hookDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
 import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
@@ -337,6 +338,18 @@ describe("the stories of the showroom", () => {
       // A story that opens a hook: one the document writes, or a drill-down of a BPMN view.
       expect(readFileSync(document, "utf8")).toContain("<open hook=");
     }
+  });
+
+  test("show a viewer two dives down by hand, with the breadcrumb and the marks", () => {
+    const hooked = new PlanIndex(JSON.parse(inject("plans")["hooks"] ?? "null") as Plan);
+    const tour = handTour(hooked);
+    expect(tour?.breadcrumb).toEqual(["Journey", "Process", "Check the return"]);
+    expect(tour?.marks).toEqual(["Diagram: The refund policy", "Zoom into: Process"]);
+    expect(tour?.exploration.view).toBe("process.SubProcess_return");
+    // A story whose first view has no dive has no tour.
+    const images = new PlanIndex(JSON.parse(inject("plans")["image-hooks"] ?? "null") as Plan);
+    expect(hasDive(images.plan)).toBe(false);
+    expect(handTour(images)).toBeUndefined();
   });
 
   test("name hooks, open and close, and the dive and the rise of a story that uses them", () => {

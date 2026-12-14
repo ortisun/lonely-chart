@@ -8,7 +8,6 @@
 import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import {
-  type Exploration,
   PlanIndex,
   type TexRenderer,
   type TextMeasure,
@@ -18,14 +17,10 @@ import {
   estimateText,
   exploreFrame,
   frameAt,
-  hooksIn,
   keptPlate,
   markPlate,
-  openHook,
   pathTo,
   record,
-  storyHooks,
-  trail,
 } from "@lonely-chart/visual-runtime";
 import { BOUND, DIAGRAMS, HOOKED, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
@@ -40,6 +35,7 @@ import { AREAS, ASSETS, BADGES, SPECIMENS, type Specimen } from "./showroom/inde
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
+import { handTour, hasDive } from "./showroom/hooks.ts";
 import { EDITED_SCENE, type EditorState } from "./showroom/presentation-edit.ts";
 import { slideShowTile } from "./showroom/presentation.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
@@ -475,50 +471,32 @@ function firstHook(plan: Plan): { path: string[]; timeMs: number } | undefined {
 
 /**
  * A tile of hooks opened by hand (design 30, decision 16), for the first story whose first
- * view has a dive: from the start of the story, the viewer dives through the first dive of
- * each view, as deep as the hooks go, and the tile draws where they end, with the breadcrumb
- * and the words of the marks of the first view, as the player's marks and outline give them.
+ * view has a dive: where {@link handTour} ends, drawn, with the breadcrumb and the words of the
+ * marks of the first view.
  */
 function byHandTile(story: (typeof HOOKED)[number]): HTMLElement | undefined {
-  const plan = story.plan as Plan;
-  const index = new PlanIndex(plan, { images: imagesOf(story.images) });
-  const first = plan.stories[0];
-  const scene = first?.scenes[0];
-  if (!first || !scene || story !== HOOKED.find((each) => hasDive(each.plan as Plan))) return undefined;
-  const position = { story: first.id, path: [scene.id], timeMs: 0 };
-  const start = storyHooks(index, position);
-  let here: Exploration = start;
-  for (let depth = 0; depth < 3; depth += 1) {
-    const dive = hooksIn(index, here.view).find((hook) => hook.kind === "dive");
-    if (!dive) break;
-    here = openHook(index, here, dive.id);
-  }
-  const crumbs = trail(index, here.view, here.dives ?? []).map((crumb) => crumb.title);
-  const svg = canvas(`${story.title}: opened by hand, ${crumbs.join(" › ")}`);
+  if (story !== HOOKED.find((each) => hasDive(each.plan as Plan))) return undefined;
+  const index = new PlanIndex(story.plan as Plan, { images: imagesOf(story.images) });
+  const tour = handTour(index);
+  if (!tour) return undefined;
+  const svg = canvas(`${story.title}: opened by hand, ${tour.breadcrumb.join(" › ")}`);
   const stage = element("div", { class: "sr-canvas" });
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(themeName));
   const redraw = (): void => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
-    renderer.render(exploreFrame(index, position, here));
+    renderer.render(exploreFrame(index, tour.position, tour.exploration));
   };
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);
-  const marks = hooksIn(index, start.view).map((hook) => hook.label);
   return element(
     "article",
     { class: "sr-tile", id: `hook-by-hand-${story.id}` },
     stage,
     element("h3", {}, `${story.title}, by hand`),
-    element("p", { class: "sr-muted" }, `The breadcrumb: ${crumbs.join(" › ")}.`),
-    element("p", { class: "sr-muted" }, `The marks of the first view: ${marks.join("; ")}.`),
+    element("p", { class: "sr-muted" }, `The breadcrumb: ${tour.breadcrumb.join(" › ")}.`),
+    element("p", { class: "sr-muted" }, `The marks of the first view: ${tour.marks.join("; ")}.`),
   );
-}
-
-/** Whether the first view of a plan has a hook that dives. */
-function hasDive(plan: Plan): boolean {
-  const view = plan.stories[0]?.scenes[0]?.view ?? plan.views[0]?.id;
-  return plan.views.find((each) => each.id === view)?.hooks?.some((hook) => hook.kind === "dive") ?? false;
 }
 
 /** A tile of an edit: the same scene before and after the patch of a drag, side by side. */
