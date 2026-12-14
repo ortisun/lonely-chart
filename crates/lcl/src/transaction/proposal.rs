@@ -2,7 +2,7 @@
 //! (design 29, Decision 7; decision record 49).
 //!
 //! An agent never changes an author's document. It writes a proposal into the folder
-//! `proposals/` of the project: the operations of a [`Transaction`](super::Transaction), the
+//! `proposals/` of the project: the operations of a [`Transaction`], the
 //! digest of the document they were written against, the digest of the document they give,
 //! and one sentence that says what they do. A person reads its difference and accepts it
 //! with `lonely-chart apply`, which refuses a proposal whose document changed since: the
