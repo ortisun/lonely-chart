@@ -217,6 +217,13 @@ fn a_capture_needs_its_picture_and_page_and_backs_only_what_was_seen() {
         "LCL-S005"
     );
 
+    // A capture that sent nothing names no request, rather than an empty list.
+    let empty = found("claim: observed, image: captures/checkout.png, route: GET /, requests: []");
+    assert_eq!(
+        empty,
+        [("LCL-S006", "`requests` takes operations in the order they were sent, as a list such as `[POST /payments, POST /payments/{id}/capture]`, and this list is empty.".to_owned())]
+    );
+
     // A capture shows what the application did, not what its source says.
     let strong = found("claim: source-backed, image: captures/checkout.png, route: GET /");
     assert_eq!(strong.len(), 1, "{strong:?}");

@@ -125,8 +125,8 @@ fn every_fixture_that_parses_keeps_its_meaning_and_its_comments() {
         formatted += 1;
     }
     // The fixtures the parser refuses are not formatted: 13 to 19, and 41, all of YAML. The
-    // others are 88 documents and the twin of XML of fixture 2.
-    assert_eq!(formatted, 89);
+    // others are 89 documents and the twin of XML of fixture 2.
+    assert_eq!(formatted, 90);
 }
 
 #[test]

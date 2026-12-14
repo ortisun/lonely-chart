@@ -693,6 +693,7 @@ impl<'a> Checker<'a> {
                 let text = crate::xml::read::decode(text, true).unwrap_or_else(|_| text.to_owned());
                 format!("`{text}` is not one")
             }
+            NodeKind::Sequence { items, .. } if items.is_empty() => "this list is empty".to_owned(),
             NodeKind::Sequence { .. } => "this is a list".to_owned(),
             NodeKind::Scalar(scalar) => format!("`{}` is not one", scalar.value),
             NodeKind::Empty => "it has none".to_owned(),
