@@ -49,7 +49,7 @@ The module knows every official asset set by its name and version and holds none
 drawings ([decision record 42](../architecture/decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)).
 `sets` gives the [bundle](#a-bundle-of-an-asset-set) of a set by its name, or `undefined`
 when the page does not have it. Before `compile` or `open`, the compiler takes from it the
-sets the document imports; before `assetSets`, every set; after an `apply` whose document
+sets the document imports; before `assetSets` and `assetCatalog`, every set; after an `apply` whose document
 waits for a set, the sets it imports, and it compiles the document again. Without `sets`, a
 document that imports a set gets `LCL-R063` until [`provideSet`](#compilerprovideset) gives
 it. `sets` is called synchronously: a page fetches the bundles first, as the studio's worker
@@ -312,6 +312,55 @@ compiler.assetSets().sets.map((set) => [set.name, set.alias, set.imported, set.l
 //  ["lonely-chart/shapes", "forms", true, true, 11]]
 ```
 
+### `Compiler.assetCatalog`
+
+```ts
+assetCatalog(): AssetSets;
+```
+
+Gives the sets of [`assetSets`](#compilerassetsets) without the paths of their drawings:
+each asset keeps its name, its tags, its license and the `view_box` and `stroke_width` of its
+drawing, which a box placed from the drawer takes its proportions from, and its `paths` are
+empty. The sets with their drawings are about 21 MB of JSON and the catalog about 2 MB, so the
+studio's drawer reads the catalog once for a session and asks
+[`assetDrawings`](#compilerassetdrawings) for the tiles it shows. What the document imports is
+read again on every call.
+
+```ts
+compiler.assetCatalog().sets.find((set) => set.name === "lonely-chart/shapes")?.assets[0]?.drawing.paths; // []
+```
+
+### `Compiler.assetDrawings`
+
+```ts
+assetDrawings(name: string, ids: readonly string[]): AssetDrawings;
+```
+
+Gives the drawings of the assets `ids` of the set `name`, by identifier, as
+`{ drawings: { [id]: OfferedDrawing } }`; an identifier the set lacks is left out.
+
+```ts
+Object.keys(compiler.assetDrawings("lonely-chart/shapes", ["cylinder", "no-such-drawing"]).drawings); // ["cylinder"]
+```
+
+### `Compiler.assetImports`
+
+```ts
+assetImports(): AssetImports;
+```
+
+Gives [what the open document imports](#the-answer-of-assetimports) of each set: its name, its
+alias and whether it is imported, a few hundred bytes. The drawer reads it after each edit.
+
+```ts
+compiler.assetImports().sets.find((set) => set.name === "lonely-chart/shapes");
+// { name: "lonely-chart/shapes", alias: "forms", imported: true }
+```
+
+The compiler reads the sets with their drawings from the module once, and keeps them until
+[`provideSet`](#compilerprovideset) gives a set: serializing them takes the module about a
+third of a second ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)).
+
 ### `Compiler.refresh`
 
 ```ts
@@ -503,6 +552,12 @@ Each change replaces one whole part of the plan, found by its identifier, in the
 |---|---|---|
 | `sets` | list of [an offered set](#an-offered-set) | Every official set, in the order the compiler holds them |
 
+### The answer of `assetImports`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `sets` | list of a set import | Every official set, in the order of `assetSets`, each with `name`, `alias` and `imported` as [an offered set](#an-offered-set) has them |
+
 ### An offered set
 
 | Key | Type | Meaning |
@@ -647,6 +702,7 @@ these exports; a page calls them only to load the module without the package.
 | `lcl_path_at` | `(index) → length` | Answers the path at `index`, in units of UTF-16 |
 | `lcl_describe` | `(length) → length` | Answers what the part at the path in the first `length` bytes of the input may hold |
 | `lcl_asset_sets` | `() → length` | Answers every official asset set, with what the open document imports, or with nothing imported when no document is open |
+| `lcl_asset_imports` | `() → length` | Answers what the open document imports of each official set, or nothing imported when no document is open |
 | `lcl_provide` | `(length) → length` | Gives the compiler the bundle in the first `length` bytes of the input, and answers [`provideSet`](#the-answer-of-provideset) |
 | `lcl_missing` | `(length) → length` | Answers the sets the document in the first `length` bytes of the input imports that the compiler lacks |
 | `lcl_refresh` | `() → length` | Compiles the open document again and answers as `apply` does |
@@ -676,6 +732,8 @@ The Rust side, for a native program or a test that wants the browser's answer.
 | `Editing::describe(&self, path: &str) -> String` | The answer of `describe` |
 | `Editing::asset_sets(&self) -> String` | The answer of `assetSets` for the open document |
 | `lcl_wasm::asset_sets(source: &str) -> String` | The answer of `assetSets` for a document's text, which may be empty |
+| `Editing::asset_imports(&self) -> String` | The answer of `assetImports` for the open document |
+| `lcl_wasm::asset_imports(source: &str) -> String` | The answer of `assetImports` for a document's text |
 | `Editing::refresh(&mut self) -> String` | The answer of `refresh` |
 | `lcl_wasm::provide_set(bundle: &str) -> String` | The answer of `provideSet` |
 | `lcl_wasm::missing_sets(source: &str) -> String` | The answer of `lcl_missing` for a document's text |
@@ -709,6 +767,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `assetCatalog`, `assetDrawings` and `assetImports`, with the export `lcl_asset_imports`; the sets with their drawings are read from the module once until a set is given ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-13 | The basic keys of a box add `text-align` and `vertical-align`, after `text`. |
 | 2026-12-13 | `describe` gives a connector its own part, `connector`, with the keys of its style first. |
 | 2026-12-13 | An offered path carries the colors of a drawing that keeps its owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |

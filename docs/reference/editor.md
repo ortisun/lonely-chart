@@ -53,6 +53,9 @@ gives them, called directly or through a worker.
 | `pathAt` | `(index: number) => Promise<PathAt>` |
 | `describe` | `(path: string) => Promise<Described>` |
 | `assetSets` | `() => Promise<AssetSets>` |
+| `assetCatalog` | `() => Promise<AssetSets>` |
+| `assetDrawings` | `(name: string, ids: readonly string[]) => Promise<AssetDrawings>` |
+| `assetImports` | `() => Promise<AssetImports>` |
 
 ## `Editor`
 
@@ -68,7 +71,10 @@ gives them, called directly or through a worker.
 | `locate` | `(path: string) => Promise<Located>` | Where a path is written, as the session answers |
 | `pathAt` | `(index: number) => Promise<PathAt>` | The path that holds a place of the text, in units of UTF-16 |
 | `describe` | `(path: string) => Promise<Described>` | What the part at a path may hold: its keys, their types, which are basic, and their values, as the session answers; the inspector asks it, after the edits before it |
-| `assetSets` | `() => Promise<AssetSets>` | Every official asset set with what the document imports of them, as the session answers, after the edits before it; the asset drawer asks it |
+| `assetSets` | `() => Promise<AssetSets>` | Every official asset set with what the document imports of them, as the session answers, after the edits before it; the showroom asks it |
+| `assetCatalog` | `() => Promise<AssetSets>` | The sets without the paths of their drawings, as the session answers: what the asset drawer lists, read once a session |
+| `assetDrawings` | `(name, ids) => Promise<AssetDrawings>` | The drawings of some assets of one set, by identifier: the drawer asks for the tiles it shows |
+| `assetImports` | `() => Promise<AssetImports>` | What the document imports of each set, as the session answers after the edits before it: the drawer asks it after each edit |
 | `getState` | `() => EditorState` | The state: the same object until something changes, as `useSyncExternalStore` needs |
 | `subscribe` | `(listener: () => void) => () => void` | Calls the listener after every change of the state; gives the function that stops it |
 | `onSplices` | `(listener: (splices, origin) => void) => () => void` | Gives the listener the splices of every change of the text with its origin, so a code editor replays those it did not make |
@@ -128,6 +134,7 @@ One entry of the history (design 10, contract 2).
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `assetCatalog`, `assetDrawings` and `assetImports` on the session and the editor, so the drawer no longer reads every drawing after each edit ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-12 | `assetSets` on the session and the editor, for the asset drawer. |
 | 2026-12-12 | `describe` on the session and the editor, for the inspector. |
 | 2026-12-12 | `keepValid` refuses an edit that adds an error, with the compiler's message |
