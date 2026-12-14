@@ -38,10 +38,11 @@ export const BINDING_FIXTURES: readonly string[] = ["10-expressions-and-signals"
 /**
  * The fixtures of the language that the showroom shows in its section Hooks, by folder of
  * `tests/fixtures/valid/`: an Excalidraw sketch whose tag opens a canvas beside it and whose
- * other tag dives into a BPMN process (design 30, build step 4), compiled when the page is
- * built with the files of their folders.
+ * other tag dives into a BPMN process (design 30, build step 4a), and a sketch whose tags
+ * open pictures beside them (build step 4b), compiled when the page is built with the files
+ * of their folders.
  */
-export const HOOK_FIXTURES: readonly string[] = ["134-hooks-open-a-view-and-dive"];
+export const HOOK_FIXTURES: readonly string[] = ["134-hooks-open-a-view-and-dive", "137-hook-opens-an-image"];
 
 /**
  * The folder of the diagram gallery, from the root of the repository: every folder of it that
