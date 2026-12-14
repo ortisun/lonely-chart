@@ -26,6 +26,35 @@ describe("what an entity rests on", () => {
     expect(details.evidence[1]?.link?.href).toBe(`https://github.com/ortisun/lonely-chart/blob/${REVISION}/examples/repositories/payment-platform/openapi.json`);
   });
 
+  test("says what a capture saw: the element on its page, what it sent, and what the picture shows", () => {
+    const capture = (fields: Partial<Evidence>) => {
+      const own = new PlanIndex({
+        ...plan,
+        repositories: [repository("https://github.com/acme/shop")],
+        evidence: [record({ kind: "capture", claim: "observed", path: "src/page.ts", image: "generated/captures/root.png", route: "GET /", ...fields })],
+      });
+      return evidenceOf(own, ["pay"])[0];
+    };
+    const pay = capture({ selector: '[data-test="pay"]', region: [864, 859, 832, 81], requests: ["POST /payments", "POST /payments/{id}/capture"] });
+    expect(pay?.cited).toBe("Cited as observed");
+    expect(pay?.what).toBe('[data-test="pay"] on GET /, which sent POST /payments, then POST /payments/{id}/capture');
+    expect(pay?.capture).toEqual({
+      image: "generated/captures/root.png",
+      route: "GET /",
+      selector: '[data-test="pay"]',
+      region: [864, 859, 832, 81],
+      requests: ["POST /payments", "POST /payments/{id}/capture"],
+      description: 'The page GET / as a browser saw it, with the element [data-test="pay"] outlined.',
+    });
+    // A capture points at a picture beside the story, not at a line on a host.
+    expect(pay?.link).toBeNull();
+    const page = capture({});
+    expect(page?.what).toBe("The page GET /");
+    expect(page?.capture?.region).toBeNull();
+    expect(page?.capture?.description).toBe("The page GET / as a browser saw it.");
+    expect(evidenceOf(index, plan.evidence.map((each) => each.id)).every((line) => line.capture === null)).toBe(true);
+  });
+
   test("says a record is cited, never that it is verified", () => {
     const words = plan.evidence.flatMap((each) => evidenceOf(index, [each.id]).map((line) => line.cited));
     expect(words.every((word) => word.startsWith("Cited as "))).toBe(true);

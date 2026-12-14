@@ -115,14 +115,19 @@ The compiler checks how a record is written, never whether it still holds.
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The identifier of the record |
-| `kind` | `"source"`, `"interface"`, `"test"` or `"document"` | What it points at |
-| `claim` | `"source-backed"`, `"test-backed"`, `"documented"`, `"inferred"` or `"unverified"` | How strong a claim it backs; a player says "cited as", never "verified" |
+| `kind` | `"source"`, `"interface"`, `"test"`, `"document"` or `"capture"` | What it points at |
+| `claim` | `"observed"`, `"source-backed"`, `"test-backed"`, `"documented"`, `"inferred"` or `"unverified"` | How strong a claim it backs; a player says "cited as", never "verified" |
 | `repository` | string | The `id` of the repository it points into |
 | `path` | string | The file, relative to the repository's root |
 | `symbol` | string or null | For a `source`, the symbol, such as `PaymentStore.save` |
 | `lines` | `[first, last]` or null | For a `source`, its first and last line, from 1 |
 | `operation` | string or null | For an `interface`, the operation, such as `POST /payments` |
 | `test` | array of strings or null | For a `test`, its names, from the outermost group to the test |
+| `image` | string or null | For a `capture`, its picture, relative to the folder of the document that reads it, such as `generated/captures/root.png` |
+| `route` | string or null | For a `capture`, the page, as an operation, such as `GET /` |
+| `selector` | string or null | For a `capture`, how it finds its element, such as `[data-test="pay"]` |
+| `region` | `[x, y, width, height]` or null | For a `capture`, where the element is in the picture, in whole pixels of the picture |
+| `requests` | array of strings or null | For a `capture`, the operations a click on the element sent, in order |
 | `revision` | string or null | The revision it was read at, when it is not the repository's |
 | `stale` | string or null | The last revision where it held, when it no longer does |
 | `note` | string or null | A note for the reader |
@@ -325,6 +330,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A record of evidence of kind `capture`, with `image`, `route`, `selector`, `region` and `requests`, and the class `observed` ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The keys `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd` of a path of a drawing that keeps its owners' colors, with the first path of AWS Lambda ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | An asset gives the `badge` of a product, a name and a color drawn in the frame of a drawing without paths ([decision record 41](../architecture/decisions/0041-a-product-without-a-licensed-logo-is-named-by-a-badge.md)). |

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="capture" title="What the button Pay sends" language="en"/>
+
+  <repositories>
+    <repository id="payment-platform" title="The payment platform" revision="076d833c88aebe2da6ed245dddd7b36daf2badcd" url="https://github.com/ortisun/lonely-chart" root="examples/repositories/payment-platform"/>
+  </repositories>
+
+  <!-- A capture is what a browser saw of the running application: the picture, beside the
+       document, the page it showed, the element and where it is in the picture, and the
+       operations that a click on it sent, in order. Only a capture backs a claim as observed. -->
+  <evidence>
+    <capture id="pay-seen" claim="observed" repository="payment-platform" path="src/page.ts" image="captures/checkout.png" route="GET /" selector="[data-test=&quot;pay&quot;]" region="864, 859, 832, 81">
+      <requests>
+        <operation>POST /payments</operation>
+        <operation>POST /payments/{id}/authorize</operation>
+        <operation>POST /payments/{id}/capture</operation>
+      </requests>
+      <note>Seen by HeadlessChrome/157.0.8103.50 in a sandbox, at 1280 by 800 pixels of the page, 2 pixels of the picture to one.</note>
+    </capture>
+    <capture id="checkout-seen" claim="observed" repository="payment-platform" path="src/page.ts" image="captures/checkout.png" route="GET /"/>
+    <interface id="capture-operation" claim="documented" repository="payment-platform" path="openapi.json" operation="POST /payments/{id}/capture"/>
+  </evidence>
+
+  <model>
+    <entities>
+      <entity id="checkout" title="The checkout page" evidence="checkout-seen"/>
+      <entity id="pay" title="Pay" evidence="pay-seen"/>
+      <entity id="capture" title="Capture the payment" evidence="capture-operation pay-seen"/>
+    </entities>
+    <relations>
+      <relation id="sends" from="pay" to="capture" label="sends" evidence="pay-seen"/>
+    </relations>
+  </model>
+
+  <views>
+    <canvas id="flow" size="1920, 1080">
+      <appearances>
+        <appearance entity="checkout" at="160, 480" size="400, 120"/>
+        <appearance entity="pay" at="760, 480" size="400, 120"/>
+        <appearance entity="capture" at="1360, 480" size="400, 120"/>
+        <appearance relation="sends"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="a-click-on-pay" audience="student">
+      <objectives>
+        <objective id="see-what-pay-sends">
+          <statement>See that a click on Pay captures the payment.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="sent" view="flow" covers="see-what-pay-sends">
+          <actions>
+            <reveal target="checkout pay capture sends"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

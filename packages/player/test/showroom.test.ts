@@ -20,7 +20,7 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, colorsOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { assetDocuments, bindingDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
+import { assetDocuments, bindingDocuments, layoutDocuments, picturesOf, repositoryDocuments } from "../src/golden-stories.ts";
 import { ASSET_FIXTURES, BINDING_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
@@ -285,6 +285,15 @@ describe("the stories of the showroom", () => {
     expect(documents.map((document) => document.slice(repository.length))).toEqual([...REPOSITORY_DOCUMENTS]);
     // A document of YAML lists `evidence:`, one of XML `<evidence>`.
     for (const document of documents) expect(readFileSync(document, "utf8")).toMatch(/^(evidence:|\s*<evidence>)$/m);
+  });
+
+  test("carry the picture of a capture to the player, and no file that is not a picture", () => {
+    const folder = resolve(repository, "tests/fixtures/valid/118-capture");
+    const plan = (images: string[]) => JSON.stringify({ evidence: images.map((image) => ({ image })) });
+    const pictures = picturesOf(folder, plan(["captures/checkout.png", "captures/checkout.png", "document.lcl.xml", "captures/none.png"]));
+    expect(Object.keys(pictures)).toEqual(["captures/checkout.png"]);
+    expect(pictures["captures/checkout.png"]).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+    expect(picturesOf(folder, "{}")).toEqual({});
   });
 
   test("say under each story what the didactic pass found, from the output of the command line", () => {

@@ -1,0 +1,4 @@
+{
+  "summary": "A capture of the running application backs claims as observed: the picture beside the document, the page `GET /`, the element `[data-test=\"pay\"]` with its region in the picture's pixels, and the three operations a click on it sent, in order. A second capture names the page alone. The compiler checks that the picture is in the folder and opens it no further, so the document has no diagnostic.",
+  "diagnostics": []
+}

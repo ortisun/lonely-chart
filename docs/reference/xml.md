@@ -69,6 +69,7 @@ it, so the three cannot spell a field in two ways.
 | A point, a size, a region, a range, lines | An attribute, the numbers separated by commas | `at: [760, 490]` | `at="760, 490"` |
 | A view | An element named by its `kind`, inside `<views>`, which never writes `kind` again as an attribute, also when the kind is one the schema does not know and the compiler refuses. A kind that is no name, such as `mermaXd`, is written `<view kind="mermaXd">`, and read back as that kind | `- {id: stack, kind: canvas, ...}` | `<canvas id="stack" ...>` |
 | A record of evidence | An element named by its `kind`, inside `<evidence>`, as a view is | `- {id: capture-test, kind: test, ...}` | `<test id="capture-test" ...>` |
+| The operations of a capture | `<requests>`, one `<operation>` each, in order | `requests: [POST /payments, ...]` | `<requests><operation>POST /payments</operation>...</requests>` |
 | An action | An element named by the action. Its short form, `reveal: x`, is the attribute it stands for | `- reveal: {target: application, duration: 400ms}` | `<reveal target="application" duration="400ms"/>` |
 | An action with no field | An empty element | `- zoom: {}` | `<zoom/>` |
 | `together`, `then` | An element holding its actions, in order | `- together: [...]` | `<together>...</together>` |
@@ -200,6 +201,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A capture: `<capture>` with its `<requests>` of `<operation>` elements ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | Correction: the reader read `<view kind="...">` as a view of the kind `view`, and passed over an element nested past the limit a byte at a time, which panicked inside a character of several bytes. The fuzzer found both on the fixtures in XML. |
 | 2026-12-13 | Correction: the formatter and the converter wrote `version="1.0"` on a root that had none, which hid `LCL-S001`; and an element inside `<views>` or `<evidence>` of a kind the schema does not know was written back with `kind` as an attribute too, so each formatting added one more. The fuzzer found both on the fixtures in XML. |
 | 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML; the checks of the fixtures say what each proves in both spellings, `"xsd"` of `expected.json` replaces the list `XSD_REFUSES`, and `make fixtures` checks the location of the XSD ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |

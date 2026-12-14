@@ -9,8 +9,10 @@ import {
   EDIT_MARKER,
   EMBEDDED_COMPILER,
   EMBEDDED_EDIT,
+  EMBEDDED_PICTURES,
   EMBEDDED_PLAN,
   type FileSource,
+  PICTURES_MARKER,
   PLAN_MARKER,
   POLICIES,
   POLICY_MARKER,
@@ -27,21 +29,22 @@ describe("the template of the offline file", () => {
   test("holds each marker once, in the order the command line fills them, the data before the script", () => {
     const page = offlineTemplate(built);
     let at = -1;
-    for (const marker of [POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, COMPILER_MARKER]) {
+    for (const marker of [POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, PICTURES_MARKER, COMPILER_MARKER]) {
       expect(page.split(marker)).toHaveLength(2);
       expect(page.indexOf(marker)).toBeGreaterThan(at);
       at = page.indexOf(marker);
     }
     expect(page).toContain(`<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`);
     expect(page).toContain(`<script id="${EMBEDDED_EDIT}" type="application/json">${EDIT_MARKER}</script>`);
+    expect(page).toContain(`<script id="${EMBEDDED_PICTURES}" type="application/json">${PICTURES_MARKER}</script>`);
     expect(page).toContain(`<script id="${EMBEDDED_COMPILER}" type="application/wasm">${COMPILER_MARKER}</script>`);
     expect(page.indexOf(COMPILER_MARKER)).toBeLessThan(page.indexOf("<script type=\"module\">run()</script>"));
   });
 
-  test("allows only its own script and style sheet, the images it makes itself, and what the command line adds", () => {
+  test("allows only its own script and style sheet, the images it makes itself or carries, and what the command line adds", () => {
     const page = offlineTemplate(built);
     expect(page).toContain(
-      `default-src 'none'; script-src 'sha256-SCRIPT='${POLICY_MARKER}; style-src 'sha256-STYLE='; img-src blob:; base-uri 'none'; form-action 'none'`,
+      `default-src 'none'; script-src 'sha256-SCRIPT='${POLICY_MARKER}; style-src 'sha256-STYLE='; img-src blob: data:; base-uri 'none'; form-action 'none'`,
     );
     expect(page).not.toContain("unsafe-inline");
     expect(page).not.toContain("connect-src");
@@ -57,16 +60,20 @@ describe("the template of the offline file", () => {
 
   test("is filled as the command line fills an editable file, with every < of the data escaped", () => {
     const source: FileSource = { mode: "file", path: "a.lcl", text: "lcl: 1.0\n# </script><!--\n", files: ["b.mmd"], texts: { "z.mmd": "z", "b.mmd": "flowchart TD\n" } };
-    const page = fillPage(offlineTemplate(built), { title: '<A & "B">', plan: '{"t":"</script>"}', source, compiler: "AGFzbQ==" });
+    const pictures = '{"generated/captures/root.png":"data:image/png;base64,iVBORw0KGgo="}';
+    const page = fillPage(offlineTemplate(built), { title: '<A & "B">', plan: '{"t":"</script>"}', source, pictures, compiler: "AGFzbQ==" });
     expect(page).toContain(`script-src 'sha256-SCRIPT='${POLICIES.file}; style-src`);
     expect(page).toContain("<title>&lt;A &amp; &quot;B&quot;&gt;</title>");
     expect(page).toContain(`<script id="${EMBEDDED_PLAN}" type="application/json">{"t":"\\u003c/script>"}</script>`);
     expect(page).toContain(`<script id="${EMBEDDED_COMPILER}" type="application/wasm">AGFzbQ==</script>`);
+    expect(page).toContain(`<script id="${EMBEDDED_PICTURES}" type="application/json">${pictures}</script>`);
+    // A picture of a capture is a data: address the page carries; nothing is fetched.
+    expect(page).toContain("img-src blob: data:;");
     expect(page).not.toContain("<!--lonely-chart:");
     // The keys in the order serde_json writes them, the texts sorted by path.
     expect(sourceJson(source)).toBe('{"files":["b.mmd"],"mode":"file","path":"a.lcl","sets":[],"text":"lcl: 1.0\\n# </script><!--\\n","texts":{"b.mmd":"flowchart TD\\n","z.mmd":"z"}}');
-    expect(page.match(/<script/g)).toHaveLength(4);
-    expect(() => fillPage("<html></html>", { title: "", plan: "{}", source, compiler: "" })).toThrow("must hold");
+    expect(page.match(/<script/g)).toHaveLength(5);
+    expect(() => fillPage("<html></html>", { title: "", plan: "{}", source, pictures: "{}", compiler: "" })).toThrow("must hold");
   });
 
   test("refuses a script or a style sheet that would end its element early", () => {

@@ -252,6 +252,48 @@ impl Previous {
         &self.layer
     }
 
+    /// The written value of `key` of the record `record`.
+    fn field<'a>(record: &'a Record, key: &str) -> Option<&'a str> {
+        record
+            .fields
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// The records of kind `interface` that still hold, `stale` ones left out: each
+    /// identifier and operation, such as `POST /payments/{id}/capture`.
+    pub(crate) fn interfaces(&self) -> Vec<(&str, &str)> {
+        self.records
+            .iter()
+            .filter(|record| record.stale.is_none())
+            .filter_map(|record| match &record.pointer {
+                Some(Pointer::Interface(operation)) => {
+                    Some((record.id.as_str(), operation.as_str()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Each entity of the old layer: its identifier and the records it cites, in order.
+    pub(crate) fn citations(&self) -> Vec<(&str, &[String])> {
+        self.entities
+            .iter()
+            .map(|entity| (entity.id.as_str(), entity.evidence.as_slice()))
+            .collect()
+    }
+
+    /// The records of kind `capture`: each identifier and the picture it names, which the
+    /// next capture replaces (decision record 48).
+    pub(crate) fn captures(&self) -> Vec<(&str, Option<&str>)> {
+        self.records
+            .iter()
+            .filter(|record| Self::field(record, "kind") == Some("capture"))
+            .map(|record| (record.id.as_str(), Self::field(record, "image")))
+            .collect()
+    }
+
     pub(crate) fn record(&self, pointer: &Pointer) -> Option<&str> {
         self.records
             .iter()

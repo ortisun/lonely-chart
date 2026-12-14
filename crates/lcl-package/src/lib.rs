@@ -266,21 +266,26 @@ pub fn sha256(bytes: &[u8]) -> String {
         })
 }
 
-/// The paths a document's views name with `source`, in the order written: the files a
-/// bundle of it holds beside it.
+/// The paths a document names with `source` in its views and with `image` in its captures
+/// (decision record 48), in the order written: the files a bundle of it holds beside it.
 ///
 /// ```
-/// let document = "views:\n  - {id: flow, kind: mermaid, source: diagrams/payment.mmd}\n";
-/// assert_eq!(lcl_package::sources(document), ["diagrams/payment.mmd"]);
+/// let document = "views:\n  - {id: flow, kind: mermaid, source: diagrams/payment.mmd}\nevidence:\n  - {id: seen, kind: capture, image: generated/captures/checkout.png}\n";
+/// assert_eq!(
+///     lcl_package::sources(document),
+///     ["diagrams/payment.mmd", "generated/captures/checkout.png"]
+/// );
 /// ```
 #[must_use]
 pub fn sources(document: &str) -> Vec<String> {
     let tree = lcl::parse(document);
-    list(&tree.root, "views")
+    let views = list(&tree.root, "views")
         .iter()
-        .filter_map(|view| text(view, "source"))
-        .map(str::to_owned)
-        .collect()
+        .filter_map(|view| text(view, "source"));
+    let images = list(&tree.root, "evidence")
+        .iter()
+        .filter_map(|record| text(record, "image"));
+    views.chain(images).map(str::to_owned).collect()
 }
 
 /// The paths of the libraries of the author's own that a document imports, in the order
@@ -339,14 +344,23 @@ pub fn layers(document: &str) -> Vec<[String; 2]> {
 
 /// The files a document names: its sources, each with one path, and its libraries of the
 /// author's own and its generated layers, each with the paths of its two spellings, of which
-/// a bundle holds one.
-fn named(document: &str) -> Vec<Vec<String>> {
+/// a bundle holds one. The sources a layer among `files` names are named too: a path in a
+/// layer is from the story's folder, as the document's own (decision record 48).
+fn named(document: &str, files: &BTreeMap<String, Vec<u8>>) -> Vec<Vec<String>> {
+    let layers = layers(document);
+    let of_layers = layers
+        .iter()
+        .flatten()
+        .filter_map(|path| files.get(path))
+        .flat_map(|bytes| sources(&String::from_utf8_lossy(bytes)))
+        .collect::<Vec<_>>();
     let mut named: Vec<Vec<String>> = Vec::new();
     for group in sources(document)
         .into_iter()
+        .chain(of_layers)
         .map(|path| vec![path])
         .chain(libraries(document).into_iter().map(Vec::from))
-        .chain(layers(document).into_iter().map(Vec::from))
+        .chain(layers.into_iter().map(Vec::from))
     {
         if !named.contains(&group) {
             named.push(group);
@@ -472,7 +486,7 @@ pub fn write(
     written_by: &str,
 ) -> Result<Vec<u8>, Vec<Refusal>> {
     let mut refusals = Vec::new();
-    let named = named(document);
+    let named = named(document, files);
     for group in &named {
         let given: Vec<&String> = group
             .iter()
@@ -1080,7 +1094,7 @@ fn against_document(
         )];
     };
     let document = String::from_utf8_lossy(document);
-    let named = named(&document);
+    let named = named(&document, files);
     for path in files.keys() {
         if path != main && !is_named(&named, path) {
             refusals.push(not_named(path));

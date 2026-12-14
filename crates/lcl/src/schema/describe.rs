@@ -320,7 +320,7 @@ fn items_of(
         Type::List(inner @ (Type::Object(_) | Type::View | Type::Evidence | Type::Action)) => {
             Some(*inner)
         }
-        Type::TestNames => None,
+        Type::TestNames | Type::Operations => None,
         _ => return None,
     };
     let items = value.and_then(Node::items).unwrap_or_default();
@@ -474,6 +474,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Url => "url",
         Type::Symbol => "symbol",
         Type::TestNames => "test-names",
+        Type::Operations => "operations",
     }
 }
 

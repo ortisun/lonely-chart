@@ -405,7 +405,7 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);
   const open = element("button", { type: "button", class: "lc-primary" }, "Open the story");
-  open.addEventListener("click", () => openStory(story.title, plan));
+  open.addEventListener("click", () => openStory(story.title, plan, story.pictures));
   const scenes = plan.stories.reduce((total, each) => total + each.scenes.length, 0);
   return element(
     "article",
@@ -717,7 +717,7 @@ function openTimeline(entry: GalleryEntry, timeline: Timeline): void {
   openPlayer = new TimelinePlayer(host, timeline, rendererTheme(themeName), { title: entry.title, description: entry.description, reducedMotion });
 }
 
-function openStory(title: string, plan: Plan): void {
+function openStory(title: string, plan: Plan, pictures: Readonly<Record<string, string>> = {}): void {
   const { host } = openDialog(title);
-  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion });
+  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion, pictures });
 }

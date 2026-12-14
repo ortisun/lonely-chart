@@ -154,18 +154,23 @@ reader when the second notation arrives.
 ### Evidence and the knowledge graph
 
 A record of evidence points at a place in a repository declared at one commit: a symbol and
-its lines, an operation of an interface description, a test by its names, or a written page;
-a captured screenshot with its viewport and time comes with `explore`, and a trace later.
-An entity or a relation cites the records it rests on, and each record carries one class:
-source-backed, test-backed, documented, inferred or unverified, with observed to come for
-captures. The class must fit the kind, so no record claims more than it points at. Whether
+its lines, an operation of an interface description, a test by its names, a written page, or
+a capture, what a browser saw of the running application, with its picture in the story's
+folder; a trace comes later. An entity or a relation cites the records it rests on, and each
+record carries one class: observed, source-backed, test-backed, documented, inferred or
+unverified. The class must fit the kind, so no record claims more than it points at, and
+only a capture is observed. Whether
 a record still holds is a separate key, `stale`, the last revision where it held, written by
 the commands that read the repository; the compiler checks the form of evidence and never
 opens a repository ([decision record 32](decisions/0032-a-story-cites-its-evidence-in-the-document.md),
-[design 26](designs/26-from-a-repository-to-a-story.md)). Built on 2026-12-12 in the
-language and the plan, and `lonely-chart discover`, which writes records for the source, the
-operations and the tests of a repository of TypeScript, each `unverified` or `documented`
-([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)); `explore` and regeneration with `stale` are planned for Phase 2.
+[design 26](designs/26-from-a-repository-to-a-story.md)). Built in the language and the plan;
+`lonely-chart discover` writes records for the source, the operations and the tests of a
+repository of TypeScript, each `unverified` or `documented`
+([decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md)),
+`discover --regenerate` writes `stale`, and `explore` runs the tests in the sandbox for
+`test-backed` and, with `--capture`, drives a headless Chromium in the same sandbox for
+`observed` ([decision record 36](decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md),
+[decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
 
 ```mermaid
 flowchart LR
@@ -327,6 +332,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Evidence: the kind `capture` and the class `observed`, written by `explore --capture` with a headless Chromium in the sandbox ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | A generated layer is written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The compiler's module holds no drawing of an asset set, with its measured size ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | XML is the primary spelling of LCL: the parser row names both spellings, and `@codemirror/lang-xml` and `xmllint` are adopted, the crates of XML not ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

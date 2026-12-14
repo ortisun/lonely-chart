@@ -510,6 +510,7 @@ impl<'a> Checker<'a> {
                     self.wrong_type(node, field, expected);
                 }
             }
+            Type::Operations => self.operations(node, field),
         }
     }
 
@@ -625,6 +626,21 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Operations in the order they were sent, each checked as [`Self::operation`] does.
+    fn operations(&mut self, node: &Node, field: Field<'_>) {
+        if let Some(items) = node.items().filter(|items| !items.is_empty()) {
+            for item in items {
+                self.operation(item, field);
+            }
+        } else {
+            let expected = self.spelled(
+                "operations in the order they were sent, as a list such as `[POST /payments, POST /payments/{id}/capture]`",
+                "operations in the order they were sent, one `<operation>` each, such as `<operation>POST /payments</operation>`",
+            );
+            self.wrong_type(node, field, expected);
+        }
+    }
+
     fn url(&mut self, node: &Node, field: Field<'_>) {
         let Some(scalar) = node.scalar() else {
             self.wrong_type(node, field, "an `https` address");
@@ -677,6 +693,7 @@ impl<'a> Checker<'a> {
                 let text = crate::xml::read::decode(text, true).unwrap_or_else(|_| text.to_owned());
                 format!("`{text}` is not one")
             }
+            NodeKind::Sequence { items, .. } if items.is_empty() => "this list is empty".to_owned(),
             NodeKind::Sequence { .. } => "this is a list".to_owned(),
             NodeKind::Scalar(scalar) => format!("`{}` is not one", scalar.value),
             NodeKind::Empty => "it has none".to_owned(),

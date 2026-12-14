@@ -141,14 +141,19 @@ enum Command {
         flows: Option<PathBuf>,
     },
     /// Run a repository's own tests inside the sandbox of the operating system, and mark
-    /// `test-backed` each record of the generated layer whose test passed.
+    /// `test-backed` each record of the generated layer whose test passed; with `--capture`,
+    /// also capture the running application.
     ///
     /// The folder is copied without `.git` into a new folder, and `node --test` runs there in
     /// Seatbelt on macOS or bubblewrap on Linux: it reads only the system, Node.js and the
     /// copy, writes only the copy, reaches no network but its own `localhost`, and sees no
     /// variable of yours. Without a sandbox nothing runs. The layer must have been read at
     /// the commit the folder is at. A record whose test failed, was skipped or did not run is
-    /// `unverified`. With `--dry-run`, nothing runs, and the command says what would.
+    /// `unverified`. With `--capture`, the application and a headless Chromium run in a new
+    /// copy, in the same sandbox, which lets them reach one port; a click on each button and
+    /// link with a `data-test` name is seen sending operations of the layer, and becomes a
+    /// record of kind `capture`, `observed`, with a picture beside the layer. With
+    /// `--dry-run`, nothing runs, and the command says what would.
     Explore {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
@@ -161,6 +166,20 @@ enum Command {
         /// Say what would run, with what the sandbox lets it reach, and run nothing.
         #[arg(long)]
         dry_run: bool,
+        /// After the tests, start the application with its `scripts.start` and a headless
+        /// Chromium beside it in the sandbox, and write what the browser saw as records of
+        /// kind `capture`, with a picture of each page.
+        #[arg(long)]
+        capture: bool,
+        /// The headless shell of Chrome for Testing that `--capture` drives; by default the
+        /// file `LONELY_CHART_BROWSER` names, else the newest that Puppeteer or Playwright
+        /// installed.
+        #[arg(long, requires = "capture")]
+        browser: Option<PathBuf>,
+        /// A page that `--capture` loads, as a path such as `/checkout`; by default `/`.
+        /// Give it once for each page.
+        #[arg(long, requires = "capture")]
+        page: Vec<String>,
     },
     /// Write a document in the other spelling of LCL: XML, the primary one, or YAML.
     ///
@@ -242,7 +261,19 @@ fn main() -> ExitCode {
             out,
             revision,
             dry_run,
-        } => explore::explore(&folder, out.as_deref(), revision.as_deref(), dry_run),
+            capture,
+            browser,
+            page,
+        } => explore::explore(
+            &folder,
+            out.as_deref(),
+            revision.as_deref(),
+            dry_run,
+            capture.then_some(explore::Capture {
+                browser: browser.as_deref(),
+                pages: page,
+            }),
+        ),
         Command::Discover {
             folder,
             out,
@@ -532,12 +563,12 @@ fn offline_source(file: &Path, source: &str) -> Result<offline::Source, ExitCode
     ))
 }
 
-/// Write the offline file of `file` beside it as `html` asks, and say whether it carries the
-/// text of its document to edit it.
+/// Write the offline file of `file` beside it as `html` asks, with the pictures its captures
+/// name, and say whether it carries the text of its document to edit it.
 fn write_offline(
     file: &Path,
     source: &str,
-    title: &str,
+    plan: &lcl::lowering::Plan,
     plan_json: &str,
     html: Html,
 ) -> Result<bool, ExitCode> {
@@ -549,7 +580,8 @@ fn write_offline(
     let mode = source
         .as_ref()
         .map_or(offline::Mode::PlayOnly, offline::Mode::File);
-    let page = offline::page(title, plan_json, mode);
+    let pictures = offline::pictures(plan, |path| package::named_file(file, path));
+    let page = offline::page(&plan.document.title, plan_json, &pictures, mode);
     write_output(&beside(file, "html"), page.as_bytes())?;
     Ok(source.is_some())
 }
@@ -609,7 +641,7 @@ fn build(path: &Path, html: Html, packing: bool) -> ExitCode {
             if let Err(status) = write_output(&beside(file, "plan.json"), json.as_bytes()) {
                 return status;
             }
-            match write_offline(file, &compiled.source, &plan.document.title, &json, html) {
+            match write_offline(file, &compiled.source, plan, &json, html) {
                 Ok(written) => editable += usize::from(written),
                 Err(status) => return status,
             }
@@ -778,6 +810,17 @@ fn compile_plan(
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    // A generated layer names its files from the story's folder, the one that holds
+    // `generated/`, since it is played through the document there (decision record 48).
+    let layer = lcl::layers::is_layer(&file.to_string_lossy());
+    let folder = if layer {
+        folder
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+    } else {
+        folder
+    };
     if let Ok(text) = std::str::from_utf8(bytes) {
         let mut compilation =
             lcl::compile_as(text, syntax_of(file, text), &Folder(folder.to_path_buf()));
@@ -789,7 +832,7 @@ fn compile_plan(
         }
         // A generated layer is played through the author's document that reads it
         // (decision record 34), so it is checked and has no plan of its own.
-        if lcl::layers::is_layer(&file.to_string_lossy()) {
+        if layer {
             compilation.plan = None;
         }
         (text.to_owned(), compilation.diagnostics, compilation.plan)

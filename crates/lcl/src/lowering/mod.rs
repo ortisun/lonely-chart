@@ -208,6 +208,8 @@ pub enum EvidenceKind {
     Test,
     /// A written page of the repository.
     Document,
+    /// A capture of the running application: a picture, the page and an element of it.
+    Capture,
 }
 
 /// How strong a claim is. The player says that a claim is cited as such, never that it is
@@ -225,6 +227,8 @@ pub enum Claim {
     Inferred,
     /// Pointed at, and not checked.
     Unverified,
+    /// Seen in a capture of the running application.
+    Observed,
 }
 
 /// A record of evidence: what it points at, in which repository, and how strong a claim it
@@ -249,6 +253,16 @@ pub struct Evidence {
     pub operation: Option<String>,
     /// The names of a test, from the outermost group to the test.
     pub test: Option<Vec<String>>,
+    /// The picture of a capture, relative to the folder of the document that reads it.
+    pub image: Option<String>,
+    /// The page of a capture, as an operation, such as `GET /`.
+    pub route: Option<String>,
+    /// How a capture finds its element in the page, such as `[data-test="pay"]`.
+    pub selector: Option<String>,
+    /// Where the element is in the picture, `[x, y, width, height]` in its pixels.
+    pub region: Option<[u32; 4]>,
+    /// The operations that acting on the element sent, in order.
+    pub requests: Option<Vec<String>>,
     /// The revision it was read at, when it is not the repository's.
     pub revision: Option<String>,
     /// The last revision where it held, when it no longer does.
@@ -901,6 +915,16 @@ fn repositories(root: &Node) -> Vec<Repository> {
         .collect()
 }
 
+/// A number of the region of a capture as whole pixels: rounded, and kept between 0 and the
+/// largest a pixel count holds.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn pixels(number: &str) -> Option<u32> {
+    let number: f64 = number.trim().parse().ok()?;
+    number
+        .is_finite()
+        .then(|| number.round().clamp(0.0, f64::from(u32::MAX)) as u32)
+}
+
 fn evidence(root: &Node) -> Vec<Evidence> {
     list(root, "evidence")
         .iter()
@@ -910,6 +934,7 @@ fn evidence(root: &Node) -> Vec<Evidence> {
                 "interface" => EvidenceKind::Interface,
                 "test" => EvidenceKind::Test,
                 "document" => EvidenceKind::Document,
+                "capture" => EvidenceKind::Capture,
                 _ => return None,
             };
             let claim = match text(record, "claim")? {
@@ -918,6 +943,7 @@ fn evidence(root: &Node) -> Vec<Evidence> {
                 "documented" => Claim::Documented,
                 "inferred" => Claim::Inferred,
                 "unverified" => Claim::Unverified,
+                "observed" => Claim::Observed,
                 _ => return None,
             };
             let names = |key: &str| -> Option<Vec<String>> {
@@ -943,6 +969,17 @@ fn evidence(root: &Node) -> Vec<Evidence> {
                 lines,
                 operation: owned(record, "operation"),
                 test: names("test"),
+                image: owned(record, "image"),
+                route: owned(record, "route"),
+                selector: owned(record, "selector"),
+                region: names("region").and_then(|region| {
+                    let numbers: Vec<u32> = region
+                        .iter()
+                        .map(|number| pixels(number))
+                        .collect::<Option<_>>()?;
+                    <[u32; 4]>::try_from(numbers).ok()
+                }),
+                requests: names("requests"),
                 revision: owned(record, "revision"),
                 stale: owned(record, "stale"),
                 note: owned(record, "note"),

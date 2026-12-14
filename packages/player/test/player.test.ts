@@ -408,6 +408,39 @@ describe("the player", () => {
     expect(second[1]?.textContent).toContain("src/a.ts in elsewhere, at 2222222");
   });
 
+  test("shows the picture of a capture the page carries, cropped around the element it outlines", () => {
+    const cited = plan("evidence");
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    cited.evidence.push(
+      { id: "seen", kind: "capture", claim: "observed", repository: cited.repositories[0]?.id ?? "", path: "src/page.ts", image: "generated/captures/root.png", route: "GET /", selector: '[data-test="pay"]', region: [864, 859, 832, 81], requests: ["POST /payments/{id}/capture"] },
+      { id: "elsewhere", kind: "capture", claim: "observed", repository: cited.repositories[0]?.id ?? "", path: "src/page.ts", image: "generated/captures/other.png", route: "GET /other" },
+    );
+    cited.model.entities.find((entity) => entity.id === "capture")?.evidence.push("seen", "elsewhere");
+    const pictures = { "generated/captures/root.png": png, "generated/captures/other.png": "https://example.com/x.png" };
+    player = new Player(root, cited, theme, { reducedMotion: false, pictures });
+    player.explore("capture");
+    const items = [...root.querySelectorAll(".lc-explore .lc-evidence li")];
+    const seen = items[3] as HTMLElement;
+    expect([...seen.querySelectorAll("p")].map((line) => line.textContent).slice(0, 2)).toEqual([
+      "Cited as observed",
+      '[data-test="pay"] on GET /, which sent POST /payments/{id}/capture',
+    ]);
+    const image = seen.querySelector(".lc-capture img") as HTMLImageElement;
+    expect(image.getAttribute("src")).toBe(png);
+    expect(image.alt).toBe('The page GET / as a browser saw it, with the element [data-test="pay"] outlined.');
+    expect(seen.querySelector("figcaption")?.textContent).toBe("Seen at GET /, the element outlined.");
+    // Once the picture's size is known, the crop and the outline are placed as shares of it.
+    Object.defineProperty(image, "naturalWidth", { value: 2560 });
+    Object.defineProperty(image, "naturalHeight", { value: 1600 });
+    image.dispatchEvent(new Event("load"));
+    const outline = seen.querySelector(".lc-capture-outline") as HTMLElement;
+    expect(outline.hidden).toBe(false);
+    expect(outline.style.width).not.toBe("");
+    // A picture at another address than a data:image/png one is not drawn.
+    expect((items[4] as HTMLElement).querySelector("img")).toBeNull();
+    expect(items[4]?.textContent).toContain("The page GET /other");
+  });
+
   test("shows no list of evidence for a plan that has none", () => {
     player = new Player(root, plan("osi-model"), theme, { reducedMotion: false });
     player.explore("transport");

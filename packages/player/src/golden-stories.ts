@@ -14,14 +14,38 @@ import { ASSET_FIXTURES, BINDING_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
 /**
- * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, and
- * what the didactic pass found in it.
+ * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, what
+ * the didactic pass found in it, and the pictures its captures name, by path, as `data:`
+ * addresses, as the offline file carries them (decision record 48).
  */
 export interface CompiledStory {
   readonly id: string;
   readonly title: string;
   readonly plan: string;
   readonly findings: readonly Finding[];
+  readonly pictures?: Readonly<Record<string, string>>;
+}
+
+/** The most bytes of a picture the showroom carries, as the command line's offline file. */
+const MOST_PICTURE = 6 * 1024 * 1024;
+
+/**
+ * The pictures the captures of `plan` name, read from `folder`: a regular file only, never a
+ * link, that is a PNG no larger than the offline file carries, as a `data:` address.
+ */
+export function picturesOf(folder: string, plan: string): Record<string, string> {
+  const records = (JSON.parse(plan) as { evidence?: ReadonlyArray<{ image?: string | null }> }).evidence ?? [];
+  const found: Record<string, string> = {};
+  for (const image of records.flatMap((record) => (record.image ? [record.image] : []))) {
+    if (image in found) continue;
+    const path = join(folder, ...image.split("/"));
+    const status = lstatSync(path, { throwIfNoEntry: false });
+    if (!status?.isFile() || status.size > MOST_PICTURE) continue;
+    const bytes = readFileSync(path);
+    if (!bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) continue;
+    found[image] = `data:image/png;base64,${bytes.toString("base64")}`;
+  }
+  return found;
 }
 
 /**
@@ -165,7 +189,7 @@ export function compileDocuments(repository: string, documents: readonly string[
       const output = execFileSync(program, ["build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
       const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
-      return { id, title, plan, findings: didacticFindings(output) };
+      return { id, title, plan, findings: didacticFindings(output), pictures: picturesOf(target, plan) };
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -187,7 +211,12 @@ export function goldenModule(
   bound: readonly CompiledStory[] = [],
 ): string {
   const entries = (list: readonly CompiledStory[]) =>
-    list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
+    list
+      .map(
+        (story) =>
+          `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)}, pictures: ${JSON.stringify(story.pictures ?? {})} }`,
+      )
+      .join(",\n");
   return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\n`;
 }
 

@@ -381,6 +381,11 @@
           "description": "Pointed at, and not checked.",
           "type": "string",
           "const": "unverified"
+        },
+        {
+          "description": "Seen in a capture of the running application.",
+          "type": "string",
+          "const": "observed"
         }
       ]
     },
@@ -672,6 +677,13 @@
           "description": "The identifier of the record.",
           "type": "string"
         },
+        "image": {
+          "description": "The picture of a capture, relative to the folder of the document that reads it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "kind": {
           "description": "What it points at.",
           "$ref": "#/$defs/EvidenceKind"
@@ -708,12 +720,50 @@
           "description": "The path of the file, relative to the repository's root.",
           "type": "string"
         },
+        "region": {
+          "description": "Where the element is in the picture, `[x, y, width, height]` in its pixels.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
         "repository": {
           "description": "The identifier of the repository it points into.",
           "type": "string"
         },
+        "requests": {
+          "description": "The operations that acting on the element sent, in order.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "revision": {
           "description": "The revision it was read at, when it is not the repository's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "route": {
+          "description": "The page of a capture, as an operation, such as `GET /`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selector": {
+          "description": "How a capture finds its element in the page, such as `[data-test=\"pay\"]`.",
           "type": [
             "string",
             "null"
@@ -774,6 +824,11 @@
           "description": "A written page of the repository.",
           "type": "string",
           "const": "document"
+        },
+        {
+          "description": "A capture of the running application: a picture, the page and an element of it.",
+          "type": "string",
+          "const": "capture"
         }
       ]
     },

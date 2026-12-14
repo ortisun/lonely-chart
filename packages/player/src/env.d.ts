@@ -5,8 +5,14 @@
 declare module "virtual:golden-stories" {
   import type { Plan } from "@lonely-chart/contracts";
   import type { Finding } from "./showroom/stories.ts";
-  /** A story compiled when the page was built, with what the didactic pass found in it. */
-  type Compiled = { readonly id: string; readonly title: string; readonly plan: Plan; readonly findings: readonly Finding[] };
+  /** A story compiled when the page was built, with what the didactic pass found in it and the pictures of its captures. */
+  type Compiled = {
+    readonly id: string;
+    readonly title: string;
+    readonly plan: Plan;
+    readonly findings: readonly Finding[];
+    readonly pictures: Readonly<Record<string, string>>;
+  };
   /** Every golden presentation of `examples/golden/`, compiled when the page was built. */
   export const STORIES: ReadonlyArray<Compiled>;
   /** The fixtures of `tests/fixtures/valid/` that the showroom shows laid out, compiled with the stories. */
