@@ -377,7 +377,8 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     OpenAPI description, tests. Other languages are out of this milestone.
 *   Each generated entity and relation links to evidence with a claim class. A reviewer can
     open the source line, the test or the capture behind any claim. The evidence a story
-    cites is built in the language on 2026-12-12: `repositories` and `evidence`, four kinds,
+    cites is built in the language on 2026-12-12: `repositories` and `evidence`, four kinds
+    and a fifth, `capture`, on 2026-12-13,
     a class that must fit its kind, places written plainly, carried in the plan
     ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)).
     `lonely-chart discover` generates the first such story from the sample on 2026-12-12,
@@ -391,8 +392,13 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     since 2026-12-12: `lonely-chart explore` runs `node --test` inside Seatbelt or
     bubblewrap and marks `test-backed` each record whose test passed
     ([Explore a repository](../guide/repository/explore-a-repository.md),
-    [decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)); the capture of screens is
-    not built.
+    [decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)).
+    Its capture since 2026-12-13: `explore --capture` drives the headless shell of Chrome
+    for Testing in the same sandbox, sees the button Pay of the sample's checkout page send
+    the three operations of a payment, and writes a record of kind `capture`, class
+    `observed`, with a picture that the player shows with the element outlined
+    ([Explore a repository](../guide/repository/explore-a-repository.md#capture-the-pages),
+    [decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
 *   The story shows one model as a C4 container view, a sequence diagram, a flowchart and
     screenshots, and navigates between them by entity. BPMN waits for milestone 7.
 *   The technologies of Payment Lifecycle are drawn by their marks and by generic concepts,
@@ -534,6 +540,7 @@ reason for each is in
 |---|---|
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | The canvas after its usability sessions: selection by area, faint boxes not shown yet, Delete that cleans actions and groups, any two boxes connected, the style of a connector ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
+| 2026-12-13 | `explore --capture` captures the running application as `observed` evidence with a picture ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The tracer of design 29 is built: `discover --flows`. |
 | 2026-12-13 | The second sample repository, the lending library, has 40 routes over three records. |
 | 2026-12-13 | The analyzers of design 29 are built, and `discover --facts` writes what they read ([the note](../verification/2026-12-13-the-facts-of-a-repository.md)). |

@@ -11,6 +11,12 @@ export const EMBEDDED_PLAN = "lc-plan";
 /** The id of the element that holds what the editor of the page edits, as JSON. */
 export const EMBEDDED_EDIT = "lc-edit";
 
+/**
+ * The id of the element that holds the pictures the plan's captures name, as JSON: each path
+ * from the story's folder with its `data:image/png` address (decision record 48).
+ */
+export const EMBEDDED_PICTURES = "lc-pictures";
+
 /** The id of the element that holds the compiler's WebAssembly in base 64, in an editable file. */
 export const EMBEDDED_COMPILER = "lc-compiler";
 
@@ -25,6 +31,9 @@ export const PLAN_MARKER = "<!--lonely-chart:plan-->";
 
 /** The marker of what the editor edits: `{"mode":"served"}`, the source of an editable file, or `null`. */
 export const EDIT_MARKER = "<!--lonely-chart:edit-->";
+
+/** The marker of the pictures of the plan's captures, as JSON: `{}` when it names none. */
+export const PICTURES_MARKER = "<!--lonely-chart:pictures-->";
 
 /** The marker of the compiler in base 64, empty unless the file is editable. */
 export const COMPILER_MARKER = "<!--lonely-chart:compiler-->";
@@ -76,6 +85,8 @@ export interface PageParts {
   /** The plan as JSON text. */
   readonly plan: string;
   readonly source: FileSource;
+  /** The pictures of the captures as JSON text, as the page carries them. */
+  readonly pictures: string;
   /** The compiler's module in base 64. */
   readonly compiler: string;
 }
@@ -109,7 +120,7 @@ function escapeText(text: string): string {
  * escaped, and the compiler in base 64. The page saves a new copy of itself with it.
  *
  * @example
- * fillPage(template, { title: "A & B", plan: "{}", source, compiler: "AGFzbQ==" }).includes("<title>A &amp; B</title>"); // true
+ * fillPage(template, { title: "A & B", plan: "{}", source, pictures: "{}", compiler: "AGFzbQ==" }).includes("<title>A &amp; B</title>"); // true
  *
  * @throws Error when the template lacks a marker, or holds one twice.
  */
@@ -119,6 +130,7 @@ export function fillPage(template: string, parts: PageParts): string {
     [TITLE_MARKER, escapeText(parts.title)],
     [PLAN_MARKER, safeJson(parts.plan)],
     [EDIT_MARKER, safeJson(sourceJson(parts.source))],
+    [PICTURES_MARKER, safeJson(parts.pictures)],
     [COMPILER_MARKER, parts.compiler],
   ];
   let rest = template;
@@ -168,7 +180,7 @@ export interface BuiltPlayer {
  * The content security policy allows that script and that style sheet by their hash, and
  * what the command line adds for each kind of page ({@link POLICIES}): an offline file makes no
  * request, so it plays without a network and a plan cannot make it load anything. The plan
- * and what the editor edits sit in `<script type="application/json">` elements, and the
+ * what the editor edits and the pictures of the captures sit in `<script type="application/json">` elements, and the
  * compiler in a `<script type="application/wasm">` element, which the browser never runs.
  *
  * @example
@@ -184,7 +196,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     ["script", player.script],
     ["style sheet", player.style],
   ] as const) {
-    if ([POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, COMPILER_MARKER].some((marker) => text.includes(marker))) {
+    if ([POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, PICTURES_MARKER, COMPILER_MARKER].some((marker) => text.includes(marker))) {
       throw new Error(`The built ${name} holds a marker of the template.`);
     }
     const closing = name === "script" ? unsafeInScript(text) : text.toLowerCase().includes("</style") ? "</style" : undefined;
@@ -197,8 +209,9 @@ export function offlineTemplate(player: BuiltPlayer): string {
     // The command line adds the compiler's WebAssembly and the requests of each kind of page.
     `script-src 'sha256-${player.scriptHash}'${POLICY_MARKER}`,
     `style-src 'sha256-${player.styleHash}'`,
-    // The PNG of "Export frame" is drawn from an image of the exported SVG at a blob: address.
-    "img-src blob:",
+    // The PNG of "Export frame" is drawn from an image of the exported SVG at a blob: address,
+    // and the picture of a capture is a data: address the page carries (decision record 48).
+    "img-src blob: data:",
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");
@@ -217,6 +230,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     '<div id="app"></div>',
     `<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`,
     `<script id="${EMBEDDED_EDIT}" type="application/json">${EDIT_MARKER}</script>`,
+    `<script id="${EMBEDDED_PICTURES}" type="application/json">${PICTURES_MARKER}</script>`,
     `<script id="${EMBEDDED_COMPILER}" type="application/wasm">${COMPILER_MARKER}</script>`,
     `<script type="module">${player.script}</script>`,
     "</body>",

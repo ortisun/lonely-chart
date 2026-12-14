@@ -133,7 +133,7 @@ fn validate_checks_every_document_of_a_folder_and_passes_with_warnings() {
     assert!(text.contains("warning[LCL-S011]"), "{text}");
     assert!(text.contains("warning[LCL-L002]"), "{text}");
     assert!(
-        text.ends_with("Checked 39 files: 0 errors, 15 warnings, 6 info.\n"),
+        text.ends_with("Checked 40 files: 0 errors, 15 warnings, 6 info.\n"),
         "{text}"
     );
 }
@@ -2234,6 +2234,160 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
     ]);
     assert_eq!(other.status.code(), Some(2));
     assert!(stderr(&other).contains("Regenerate the layer with `discover --regenerate` first."));
+}
+
+/// The headless shell of Chrome for Testing, when Node.js, the sandbox and it are here;
+/// otherwise the test is skipped, or fails where `LONELY_CHART_CAPTURE_REQUIRED` is set.
+fn browser_here() -> Option<std::path::PathBuf> {
+    let browser = lcl_discover_sandbox_found()
+        .then(|| lcl_discover::explore::capture::Browser::find(None).ok())
+        .flatten();
+    if browser.is_none() {
+        assert!(
+            std::env::var_os("LONELY_CHART_CAPTURE_REQUIRED").is_none(),
+            "Node.js, the sandbox and the headless shell of Chrome for Testing are required here, and one is missing"
+        );
+        eprintln!("skipped: Node.js, the sandbox or the browser is missing");
+    }
+    browser.map(|browser| browser.program)
+}
+
+#[test]
+fn explore_capture_writes_a_picture_and_records_the_story_plays_and_packs() {
+    let alone = run(&["explore", "x", "--out", "y", "--browser", "z"]);
+    assert_eq!(alone.status.code(), Some(2));
+    assert!(stderr(&alone).contains("--capture"), "{}", stderr(&alone));
+    if !sandbox_here() {
+        return;
+    }
+    let story = Path::new(env!("CARGO_TARGET_TMPDIR")).join("captured-story");
+    let _ = std::fs::remove_dir_all(&story);
+    let layer = story.join("generated/payment-platform.lcl.xml");
+    let layer_text = layer.to_str().unwrap();
+    let revision = "076d833c88aebe2da6ed245dddd7b36daf2badcd";
+    let sample = "examples/repositories/payment-platform";
+    let written = run(&[
+        "discover",
+        sample,
+        "--revision",
+        revision,
+        "--out",
+        layer_text,
+    ]);
+    assert!(written.status.success(), "{}", stderr(&written));
+    let explore = |extra: &[&str]| {
+        let mut arguments = vec![
+            "explore",
+            sample,
+            "--revision",
+            revision,
+            "--out",
+            layer_text,
+            "--capture",
+        ];
+        arguments.extend_from_slice(extra);
+        run(&arguments)
+    };
+    let missing = explore(&["--browser", "/nonexistent/chrome-headless-shell"]);
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(
+        stderr(&missing)
+            .starts_with("error: The browser `/nonexistent/chrome-headless-shell` cannot be read:"),
+        "{}",
+        stderr(&missing)
+    );
+    let page = explore(&["--page", "/a?b"]);
+    assert_eq!(page.status.code(), Some(2));
+    assert!(
+        stderr(&page).contains("`--page` takes a path"),
+        "{}",
+        stderr(&page)
+    );
+    let Some(browser) = browser_here() else {
+        return;
+    };
+    let browser = browser.to_str().unwrap();
+    let before = std::fs::read_to_string(&layer).unwrap();
+    let dry = explore(&["--browser", browser, "--dry-run"]);
+    assert!(dry.status.success(), "{}", stderr(&dry));
+    assert!(stdout(&dry).contains("`node src/main.ts` starts with `PORT` set to one free port"));
+    assert!(stdout(&dry).contains("clicks each button and link with a `data-test` name"));
+    assert_eq!(std::fs::read_to_string(&layer).unwrap(), before);
+    assert!(!story.join("generated/captures").exists());
+
+    let ran = explore(&["--browser", browser]);
+    assert!(ran.status.success(), "{}", stderr(&ran));
+    let printed = stdout(&ran);
+    assert!(
+        printed.contains("1 element seen sending 3 operations."),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("Wrote 1 record of kind `capture`, `observed`"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("Look at each picture before you share the story"),
+        "{printed}"
+    );
+    let again = stdout(&explore(&["--browser", browser]));
+    assert!(
+        again.contains("Found the same 1 record of kind `capture`, `observed`, and `")
+            && again.contains("generated/captures/root.png` again.")
+            && again.contains("is unchanged."),
+        "{again}"
+    );
+    let picture = std::fs::read(story.join("generated/captures/root.png")).unwrap();
+    assert!(picture.starts_with(b"\x89PNG"));
+    let after = std::fs::read_to_string(&layer).unwrap();
+    assert_eq!(after.matches(r#"claim="test-backed""#).count(), 13);
+    assert!(
+        after.contains(r#"image="generated/captures/root.png""#),
+        "{after}"
+    );
+    the_captured_story_plays_and_packs(&story, layer_text);
+}
+
+/// The layer of a capture checks against the story's folder, and the author's document that
+/// reads it carries the picture in its offline file and its bundle, and misses it once gone.
+fn the_captured_story_plays_and_packs(story: &Path, layer_text: &str) {
+    let valid = run(&["validate", layer_text]);
+    assert!(valid.status.success(), "{}", stdout(&valid));
+    let document = story.join("document.lcl");
+    std::fs::write(
+        &document,
+        "lcl: 1.0\ndocument: {id: payments, title: Payments}\ngenerated:\n  - repository: payment-platform\n",
+    )
+    .unwrap();
+    let played = run(&["build", "--html", document.to_str().unwrap()]);
+    assert!(played.status.success(), "{}", stderr(&played));
+    let page = std::fs::read_to_string(story.join("document.html")).unwrap();
+    assert!(
+        page.contains(r#"{"generated/captures/root.png":"data:image/png;base64,iVBORw0KGgo"#),
+        "the offline file carries the picture"
+    );
+    let built = run(&["build", "--package", document.to_str().unwrap()]);
+    assert!(
+        built.status.success(),
+        "{}{}",
+        stdout(&built),
+        stderr(&built)
+    );
+    let bundle = std::fs::read(story.join("document.lcpkg")).unwrap();
+    assert!(
+        bundle
+            .windows(27)
+            .any(|w| w == b"generated/captures/root.png"),
+        "the bundle holds the picture"
+    );
+    std::fs::remove_file(story.join("generated/captures/root.png")).unwrap();
+    let without = run(&["validate", document.to_str().unwrap()]);
+    assert!(!without.status.success());
+    assert!(
+        stdout(&without).contains("LCL-R004"),
+        "{}",
+        stdout(&without)
+    );
 }
 
 #[test]

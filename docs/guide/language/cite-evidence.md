@@ -21,8 +21,10 @@ of evidence points at one place in a repository and says how strong a claim it b
 entity or a relation names the records it rests on. The compiler checks that each record is
 written plainly and that its class fits what it points at, then carries the records into the
 plan, so a player can show them. It never opens the repository: whether a record still holds
-is the work of the commands that read the repository, which are not built yet
-([design 26](../../architecture/designs/26-from-a-repository-to-a-story.md)).
+is the work of the commands that read it, `discover --regenerate` and `explore`
+([design 26](../../architecture/designs/26-from-a-repository-to-a-story.md)). The one file a
+record names that the compiler checks is a capture's picture, since it lies in the story's
+folder.
 
 ```mermaid
 flowchart LR
@@ -71,6 +73,28 @@ of its kind:
 | `interface` | An operation of an interface description | `operation`, such as `POST /payments/{id}/capture`, as the description writes it |
 | `test` | A test | `test`, its names from the outermost group to the test, as a list |
 | `document` | A written page of the repository | Nothing more |
+| `capture` | What a browser saw of the running application | `image`, the picture, from the story's folder; `route`, the page, such as `GET /`; if you want, `selector`, the element; `region`, `[x, y, width, height]` of the element in the picture's pixels; `requests`, the operations a click on it sent, in order |
+
+A capture's `path` is the file of the repository that names the element. Its `image` is a
+file of the story, not of the repository, so the compiler checks that it is in the story's
+folder. `lonely-chart explore --capture` writes captures
+([Explore a repository](../repository/explore-a-repository.md#capture-the-pages)):
+
+```yaml
+  - id: pay-seen
+    kind: capture
+    claim: observed
+    repository: payment-platform
+    path: src/page.ts
+    image: captures/checkout.png
+    route: GET /
+    selector: '[data-test="pay"]'
+    region: [864, 859, 832, 81]
+    requests: [POST /payments, 'POST /payments/{id}/authorize', 'POST /payments/{id}/capture']
+```
+
+Fixture 118 (`tests/fixtures/valid/118-capture/`) holds this record in XML, where each
+operation of `requests` is an `<operation>` element.
 
 Every kind may also have a `note` for the reader, and a `revision` when the record was read
 at another commit than the repository's.
@@ -86,13 +110,15 @@ show:
 | `interface` | `documented`, `inferred`, `unverified` |
 | `test` | `test-backed`, `inferred`, `unverified` |
 | `document` | `documented`, `inferred`, `unverified` |
+| `capture` | `observed`, `inferred`, `unverified` |
 
 An interface description is written by hand and states what is intended, so it documents a
 claim and never backs it as source. `test-backed` means that the test asserts the claim and
 passed in a run you recorded; a test you only read is `unverified`. `lonely-chart explore`
 runs a repository's tests in a sandbox and writes `test-backed` for each test that passed
-([Explore a repository](../repository/explore-a-repository.md)). When in doubt, choose the
-weaker class: a reader trusts a story by its classes.
+([Explore a repository](../repository/explore-a-repository.md)). `observed` means that a
+browser saw the running application do it, and only a capture takes it. When in doubt,
+choose the weaker class: a reader trusts a story by its classes.
 
 ## Cite the records
 
@@ -217,6 +243,12 @@ Checked 1 file: 1 error, 0 warnings, 0 info.
 | `` error[LCL-S005]: `symbol` is missing, and all evidence of the kind `source` needs it. `` | A key of the kind is missing | Add it |
 | `` error[LCL-S004]: Evidence of the kind `test` has no key `operation`. `` | A key of another kind | Remove it, or change the kind |
 | `` error[LCL-V016]: Evidence of the kind `interface` cannot be `source-backed`. ... `` | The class claims more than the kind shows | Choose a class the message lists |
+| `` error[LCL-V016]: Evidence of the kind `source` cannot be `observed`. Only a capture of the running application shows a claim as observed. ... `` | `observed` on a kind that does not see the application | Choose a class the message lists |
+| `` error[LCL-S005]: `image` is missing, and all evidence of the kind `capture` needs it. `` | A capture without its picture or its `route` | Add it |
+| `` error[LCL-R004]: The package has no file `captures/none.png`. ... `` | The picture is not in the story's folder | Correct the path, or run `explore --capture` again |
+| `` error[LCL-R003]: `../x.png` leaves the package. ... `` | The picture's path climbs out of the folder | Keep the picture inside the story's folder |
+| `` error[LCL-S006]: `region` takes a region `[x, y, width, height]`, and this is a list. `` | Not four numbers | Write the element's place in the picture's pixels |
+| `` error[LCL-S006]: `requests` takes operations in the order they were sent, ..., and this list is empty. `` | A click that sent nothing | Leave `requests` out |
 | `` error[LCL-R001]: Nothing in this document is named `payments-platform`. ... `` | A record names a repository, or an entity a record, that the document does not hold | Correct the identifier; the fix gives the nearest one |
 | `` warning[LCL-R046]: No entity and no relation cites the evidence `store-source`. ... `` | A record nothing cites | Cite it, or remove it |
 
@@ -235,7 +267,9 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
     lists its records with a link to the line on GitHub, GitLab or Codeberg
     ([Read what a claim rests on](../player/play-a-story.md#read-what-a-claim-rests-on));
     a relation cannot be selected, so its records stay in the plan.
-*   **No screenshot yet.** The kind `capture` and the class `observed` come with `explore`.
+*   **A picture is shown, not read.** The player shows a capture's picture with its
+    element outlined; nothing checks what the picture shows, so look at it before you share
+    the story, since a page can show a secret.
 *   **What a story publishes.** The plan, a bundle and an offline file carry the repository's
     address and its paths. Leave `url` out of a story about a private repository that you
     share outside its team.
@@ -255,6 +289,7 @@ Each code has its entry in [the reference of diagnostics](../../reference/diagno
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The kind `capture` and the class `observed` ([decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | `explore` writes `test-backed`. |
 | 2026-12-12 | `stale` is written by regeneration. |
 | 2026-12-12 | The player shows the evidence of an entity; the limit that said it showed none now says it shows no relation's. |

@@ -5,7 +5,7 @@
 // of the asset sets a document imports, which the module does not carry (decision record 42).
 import { setFile } from "@lonely-chart/compiler";
 
-import { type FileSource, fillPage } from "../offline.ts";
+import { EMBEDDED_PICTURES, type FileSource, fillPage } from "../offline.ts";
 import { ownTemplate } from "./own-page.ts";
 
 /** The document as the editor opens it. */
@@ -218,7 +218,9 @@ export function fileStorage(source: FileSource, host: FileHost): Storage {
         return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
       }
       const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
-      const page = fillPage(template, { title, plan, source: { ...source, text }, compiler: compilerText() });
+      // The copy carries the pictures of the captures this page carries.
+      const pictures = host.document.getElementById(EMBEDDED_PICTURES)?.textContent || "{}";
+      const page = fillPage(template, { title, plan, source: { ...source, text }, pictures, compiler: compilerText() });
       const blob = new Blob([page], { type: "text/html" });
       if (!host.pick) {
         host.download(blob, host.fileName);

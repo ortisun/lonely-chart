@@ -1083,11 +1083,16 @@ impl<'a> Resolver<'a> {
     // ------------------------------------------------------------------ paths
 
     fn paths(&mut self, root: &Node, package: Option<&dyn Package>) {
-        // Every view backed by a file names it with `source`.
-        for view in list(root, "views") {
-            let Some((path, span)) = text(view, "source") else {
-                continue;
-            };
+        // Every view backed by a file names it with `source`, and every capture its picture
+        // with `image` (decision record 48).
+        let views = list(root, "views")
+            .iter()
+            .filter_map(|view| text(view, "source"));
+        let images = list(root, "evidence")
+            .iter()
+            .filter_map(|record| text(record, "image"));
+        let named: Vec<_> = views.chain(images).collect();
+        for (path, span) in named {
             if let Some(problem) = leaves_package(path) {
                 self.diagnostics.push(Diagnostic::error(
                     "LCL-R003",

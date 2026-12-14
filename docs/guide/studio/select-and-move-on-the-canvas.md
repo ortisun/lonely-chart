@@ -449,7 +449,7 @@ a side, half their size away from it. The words of a drawing stand under it by d
 `top` puts them over it and `middle` on it. The field of text opens where the words stand.
 
 On 2026-12-13, in the document of
-[fixture 118](../language/build-a-plan.md#place-the-words-of-a-box), **Browser** selected
+[fixture 119](../language/build-a-plan.md#place-the-words-of-a-box), **Browser** selected
 showed its Text position, bottom; **The network** stands at the top left of its area, and
 **Server** at the top right:
 

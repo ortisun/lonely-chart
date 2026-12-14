@@ -17,11 +17,11 @@ code. The studio was served by a release build of `lonely-chart serve` from the 
 `feature/canvas-text`, with the studio built from the same tree. After each step the session
 read the status line, the tools pressed, the canvas and the file on disk. A second run, in
 the light theme at 1280 by 800 pixels, took the pictures of the guide and opened the
-document of fixture 118 in the studio and in the player.
+document of fixture 119 in the studio and in the player.
 
 **On what:** a new document from the blank template, `tools.lcl.xml`, in XML, in a window
-of 1440 by 900 pixels in the dark theme; then a copy of fixture 118,
-`tests/fixtures/valid/118-text-align-in-a-box`.
+of 1440 by 900 pixels in the dark theme; then a copy of fixture 119,
+`tests/fixtures/valid/119-text-align-in-a-box`.
 
 **The result: every tool did what its line in the status bar said, once, and gave the
 canvas back to Selection; the file held what the status line said; the words of a box moved
@@ -48,8 +48,8 @@ frame.
 | Put a text by double click | Double click the empty canvas near the bottom | The field open, holding "Text"; "A note" written as `text-2` |
 | Place the words of a box | Select Box; **Text position** top, **Text align** left | "Changed text position of Box to top.", "Changed text align of Box to left."; the word drawn at 20, 40 of the box, anchored at its start |
 | A long text | **Text**, click, "A browser asks a server", Enter | Before: 320 wide, its words at 22 units. After: `size="687, 80"`, `at="617, 166"`, its words at 48 units |
-| Fixture 118 in the studio | Select Browser | Text align "(not set)", Text position "bottom"; The network at the top left of its area, Server at the top right |
-| Fixture 118 in the player | Play to the end | The same places as in the studio |
+| Fixture 119 in the studio | Select Browser | Text align "(not set)", Text position "bottom"; The network at the top left of its area, Server at the top right |
+| Fixture 119 in the player | Play to the end | The same places as in the studio |
 
 ## How it was done
 

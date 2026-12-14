@@ -176,7 +176,8 @@ export type PropertyValue = number | Binding | string | PropertyValue[];
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "Claim".
  */
-export type Claim = "source-backed" | "test-backed" | "documented" | "inferred" | "unverified";
+export type Claim =
+  "source-backed" | "test-backed" | "documented" | "inferred" | "unverified" | "observed";
 /**
  * How an action moves through its duration.
  *
@@ -197,7 +198,7 @@ export type Effect = "morph" | "crossfade" | "zoom" | "cut";
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "EvidenceKind".
  */
-export type EvidenceKind = "source" | "interface" | "test" | "document";
+export type EvidenceKind = "source" | "interface" | "test" | "document" | "capture";
 
 /**
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
@@ -416,15 +417,19 @@ export interface Evidence {
   /**
    * How strong a claim it backs.
    */
-  claim: "source-backed" | "test-backed" | "documented" | "inferred" | "unverified";
+  claim: "source-backed" | "test-backed" | "documented" | "inferred" | "unverified" | "observed";
   /**
    * The identifier of the record.
    */
   id: string;
   /**
+   * The picture of a capture, relative to the folder of the document that reads it.
+   */
+  image?: string | null;
+  /**
    * What it points at.
    */
-  kind: "source" | "interface" | "test" | "document";
+  kind: "source" | "interface" | "test" | "document" | "capture";
   /**
    * The first and the last line, from 1.
    *
@@ -445,13 +450,32 @@ export interface Evidence {
    */
   path: string;
   /**
+   * Where the element is in the picture, `[x, y, width, height]` in its pixels.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  region?: [number, number, number, number] | null;
+  /**
    * The identifier of the repository it points into.
    */
   repository: string;
   /**
+   * The operations that acting on the element sent, in order.
+   */
+  requests?: string[] | null;
+  /**
    * The revision it was read at, when it is not the repository's.
    */
   revision?: string | null;
+  /**
+   * The page of a capture, as an operation, such as `GET /`.
+   */
+  route?: string | null;
+  /**
+   * How a capture finds its element in the page, such as `[data-test="pay"]`.
+   */
+  selector?: string | null;
   /**
    * The last revision where it held, when it no longer does.
    */

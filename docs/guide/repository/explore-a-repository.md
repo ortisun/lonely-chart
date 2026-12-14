@@ -3,7 +3,7 @@ title: "Explore a repository"
 type: guide
 area: repository
 date: 2026-12-12
-summary: "Run a repository's own tests inside the sandbox of the operating system with lonely-chart explore, and mark test-backed each claim whose test passed."
+summary: "Run a repository's tests in the sandbox with lonely-chart explore to mark claims test-backed, and capture the running application's pages as observed evidence with a picture."
 ---
 
 # Explore a repository
@@ -11,9 +11,11 @@ summary: "Run a repository's own tests inside the sandbox of the operating syste
 What discovery writes says where each claim comes from, but a claim about a test stays
 `unverified`: discovery reads the test and never runs it. `lonely-chart explore` runs the
 repository's own tests inside the sandbox of the operating system and rewrites the layer, so
-that a record whose test passed reads `test-backed`. This page runs it on the sample payment
-platform, shows what the sandbox lets the code reach, and lists what it refuses. Capturing
-the screens of the application is the next part of the same command, not built yet.
+that a record whose test passed reads `test-backed`. With `--capture` it also starts the
+application and a headless browser in the same sandbox, clicks the page's named controls,
+and writes what the browser saw as records of kind `capture`, class `observed`, each with a
+picture. This page runs both on the sample payment platform, shows what the sandbox lets the
+code reach, and lists what it refuses.
 
 ## Before you start
 
@@ -118,6 +120,96 @@ write beside the copy and to reach `1.1.1.1`; if it succeeds at any, nothing of 
 repository runs. The tests run in a process group of their own, stopped whole after five
 minutes. The copy leaves out `.git` and every link, and is removed after the run.
 
+## Capture the pages
+
+Give `--capture` to see the application run. The command starts it with its own
+`scripts.start`, beside the headless shell of Chrome for Testing, in the sandbox of the
+tests; the browser loads each page, takes a picture of it, and clicks each button and link
+that has a `data-test` name, one by one, on a fresh load. The operations of the interface
+that a click sends to the application become a record of kind `capture`, which the entities
+of those operations cite as `observed`, the strongest class.
+
+1.  **Install the browser** once. A capture drives only the headless shell, never your own
+    Chrome, where you are signed in:
+
+    ```bash
+    npx @puppeteer/browsers install chrome-headless-shell@stable
+    ```
+
+    `explore` finds the newest one Puppeteer or Playwright installed. Name another with
+    `--browser <path>` or the variable `LONELY_CHART_BROWSER`.
+
+2.  **Check that the application starts with `node <file>`.** The sample's `package.json`
+    has `"start": "node src/main.ts"`, and its server listens on the port in `PORT`. A
+    capture starts nothing else, so no package manager runs.
+
+3.  **Look before it runs.** The dry run says the same as for the tests, then what the
+    capture adds. Here the home folder is written `~`; the command prints it in full:
+
+    ```bash
+    lonely-chart explore examples/repositories/payment-platform \
+      --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd \
+      --out generated/payment-platform.lcl.xml --capture --dry-run
+    ```
+
+    ```text
+    Then a new copy is made, and in the same sandbox `node src/main.ts` starts with `PORT` set to one free port of localhost, beside `~/.cache/puppeteer/chrome-headless-shell/mac_arm-157.0.8103.50/chrome-headless-shell-mac-arm64/chrome-headless-shell` with the Chrome DevTools Protocol on a pipe and no port of its own.
+    The sandbox lets them reach that port only and, on macOS, the service `org.chromium.Chromium.MachPortRendezvousServer` through which Chromium's processes meet, and read the browser's folder `~/.cache/puppeteer/chrome-headless-shell/mac_arm-157.0.8103.50/chrome-headless-shell-mac-arm64`.
+    The browser loads `GET /` at 1280 by 800 pixels, and clicks each button and link with a `data-test` name, each on a fresh load: a click can change the copy's data.
+    It would write a picture of each page into `generated/captures` and the records of kind `capture` of `generated/payment-platform.lcl.xml`.
+    ```
+
+4.  **Run it** without `--dry-run`. The tests run first, then the capture:
+
+    ```text
+    Ran the tests of `payment-platform` at 076d833 in Seatbelt, with no network and nothing outside a copy of the folder: 19 passed and 0 failed.
+    6 tests that ran are cited by no record of the layer, and change nothing.
+    Captured `GET /` of `payment-platform` at 076d833 with HeadlessChrome/157.0.8103.50 in Seatbelt, reaching only the application: 1 element seen sending 3 operations.
+    Raised 13 records to `test-backed`. Wrote 1 record of kind `capture`, `observed`, and `generated/captures/root.png`. Rewrote `generated/payment-platform.lcl.xml`.
+    Look at each picture before you share the story: no scan reads what a picture shows, and a page can show a secret.
+    ```
+
+    The layer now holds the record, and `createPayment`, `authorizePayment` and
+    `capturePayment` cite it:
+
+    ```xml
+    <capture id="capture-root-pay" claim="observed" repository="payment-platform" path="src/page.ts" image="generated/captures/root.png" route="GET /" selector="[data-test=&quot;pay&quot;]" region="864, 859, 832, 81">
+      <requests>
+        <operation>POST /payments</operation>
+        <operation>POST /payments/{id}/authorize</operation>
+        <operation>POST /payments/{id}/capture</operation>
+      </requests>
+      <note>Seen by HeadlessChrome/157.0.8103.50 in a sandbox, at 1280 by 800 pixels of the page, 2 pixels of the picture to one.</note>
+    </capture>
+    ```
+
+5.  **Look at the picture.** `generated/captures/root.png` is the checkout page, 2,560 by
+    1,600 pixels; `region` is where the button Pay lies in it. Open the story in the player
+    and explore one of the three entities: the panel shows the picture with the button
+    outlined ([Play a story](../player/play-a-story.md#read-what-a-claim-rests-on)).
+
+A second capture of the same commit writes the same layer and says
+``Found the same 1 record of kind `capture`, `observed`, and `generated/captures/root.png` again.``
+Each capture replaces every record of kind `capture` of the layer and removes the pictures
+no record names, so a page that changed is seen as it is now.
+
+Give `--page /checkout` once for each page to load other paths than `/`. A page is a path
+from `/` with no query; the record's `route` is `GET` and that path, and an entity named by
+that route cites a record of the page alone.
+
+### What a capture records, and what it leaves out
+
+| The browser saw | Written |
+|---|---|
+| A click that sent an operation of the layer's interface | A record with `selector`, `region` and `requests`, cited by each entity of those operations |
+| A click that sent nothing, or only requests that match no operation | Nothing; the report counts the requests that matched no operation |
+| An element whose `data-test` name is in no source file, or in more than one | Nothing; a `note:` line names it and says why |
+| A request to another address than the application's | Refused before it leaves, and counted in the report |
+| An element without a `data-test` name | Not clicked |
+
+The name is looked for in the repository's files that are not tests, since tests often
+name the same control: the record's `path` is the file that names it.
+
 ## When a test fails
 
 A record whose test failed, was skipped or did not run is `unverified`, and the command
@@ -152,6 +244,12 @@ the tests anew. `explore` refuses a layer read at another commit than the folder
 | `` error: ... bubblewrap cannot start here: ... `` | The sandbox cannot make its namespaces | Add the AppArmor profile above |
 | `` error: The sandbox let a probe that runs before the tests do what it must not: ... `` | The sandbox is not confining | Nothing ran; check the sandbox of the system |
 | `` error: The tests ran past the limit of 300 seconds and were stopped, ... `` | A test never ended | Nothing was written; find the test that hangs |
+| `` error: A capture drives the headless shell of Chrome for Testing, and none was found: ... `` | No browser installed | Install it with `npx @puppeteer/browsers install chrome-headless-shell@stable`, or name it with `--browser` |
+| `` error: The browser `...` cannot be read: ... `` | `--browser` or `LONELY_CHART_BROWSER` names no file | Give the path of the program `chrome-headless-shell` |
+| `` error: The browser names itself `HeadlessChrome/110...`, and a capture drives the headless shell of Chrome for Testing 120 or newer. ... `` | Another browser, or one too old | Install the headless shell |
+| `` error: The application of this repository starts with `npm run serve`, and a capture starts only `node <file>`, ... `` | `scripts.start` is not `node <file>` | Not supported yet |
+| `` error: `--page` takes a path of the application from `/`, with no query, ... `` | A page with `?`, `#` or `..` | Give a path such as `/checkout` |
+| `` error: the following required arguments were not provided: --capture `` | `--browser` or `--page` without `--capture` | Add `--capture` |
 
 The refusals of the input and the machine end with status `2`; a failed probe or tests
 that give no result end with `1`.
@@ -167,9 +265,14 @@ that give no result end with `1`.
     whose tests need packages installed by a script is not explored yet.
 *   **A changed working tree is not seen.** The commit is read from Git without running it;
     changes not committed run as they are.
-*   **Screens are not captured yet.** The kind `capture` and the class `observed` come with
-    the next part of [design 26](../../architecture/designs/26-from-a-repository-to-a-story.md),
-    Build step 6.
+*   **A capture clicks only what has a `data-test` name.** A page reached only through a
+    form, a sign-in or several clicks is not captured, and the application must start with
+    `node <file>`.
+*   **No scan reads a picture.** A page can show a key or a person's data. Look at each
+    picture before you share the story or its bundle.
+*   **One browser.** The headless shell of Chrome for Testing, 120 or newer, inside the
+    sandbox, with Chromium's own sandbox turned off since it cannot nest inside it
+    ([decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
 
 ## Related pages
 
@@ -180,11 +283,14 @@ that give no result end with `1`.
     classes of claim.
 *   [The commands](../../reference/commands.md#explore) has the full entry of `explore`.
 *   [Decision record 36](../../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)
-    decides the sandbox.
+    decides the sandbox, and
+    [decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)
+    the capture.
 
 ## History
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `--capture`, `--browser` and `--page`: the application's pages captured with a headless Chromium in the sandbox, as `observed` records with a picture ([decision record 48](../../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | Correction: the folder of a run is named by a count of the runs of the process, not by the clock, whose microseconds gave two runs started together the same folder ([the note](../../verification/2026-12-12-the-tests-that-failed-at-random.md)). |
 | 2026-12-12 | First written, with `explore` running the tests ([decision record 36](../../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |

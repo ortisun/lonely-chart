@@ -284,6 +284,40 @@ button[aria-pressed="true"]:not(.lc-primary) {
   text-underline-offset: 2px;
 }
 
+/* The picture of a capture (decision record 48): cropped around the element, which a ring of
+   the accent outlines a few pixels outside it, over a ring of the panel, so that it shows on
+   any page and even around an element of the accent's own color. */
+.lc-capture {
+  margin: 8px 0 4px;
+}
+
+.lc-capture-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--lc-border);
+  border-radius: 6px;
+  background: var(--lc-panel);
+}
+
+.lc-capture-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.lc-capture-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 4px;
+  outline: 3px solid var(--lc-accent);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--lc-panel);
+}
+
+.lc-capture figcaption {
+  margin-top: 4px;
+}
+
 .lc-explore-actions {
   display: flex;
   flex-wrap: wrap;

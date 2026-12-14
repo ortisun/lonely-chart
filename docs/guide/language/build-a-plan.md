@@ -451,7 +451,7 @@ alignment of draw.io does, and the inspector shows them under **Text**:
 
 Words against a side stand half their size away from it, and at least 8 units. The title
 of an area belongs at its top left, out of the way of what the area holds. This document,
-fixture 118, puts a network around a browser and a server:
+fixture 119, puts a network around a browser and a server:
 
 ```xml
 <appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="The network" text-align="left" vertical-align="top"/>
@@ -576,7 +576,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
-| 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 118. |
+| 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |
 | 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |
 | 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |
 | 2026-12-12 | "A view shows each thing once": a second appearance of one entity or relation in a view is `LCL-V017`. |

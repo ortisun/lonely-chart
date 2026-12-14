@@ -260,7 +260,8 @@ pub(crate) fn example(ty: &Type, syntax: Syntax) -> Option<&'static str> {
         | Type::Action
         | Type::Extensions
         | Type::Evidence
-        | Type::TestNames => None,
+        | Type::TestNames
+        | Type::Operations => None,
     }
 }
 

@@ -59,6 +59,7 @@
             <xs:element name="interface" type="lcl:InterfaceEvidence"/>
             <xs:element name="test" type="lcl:TestEvidence"/>
             <xs:element name="document" type="lcl:DocumentEvidence"/>
+            <xs:element name="capture" type="lcl:CaptureEvidence"/>
           </xs:choice>
         </xs:complexType>
       </xs:element>
@@ -379,6 +380,32 @@
     <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
     <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
     <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
+    <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="CaptureEvidence">
+    <xs:annotation>
+      <xs:documentation>The fields of evidence of the kind `capture`; its kind is the name of its element.</xs:documentation>
+    </xs:annotation>
+    <xs:all>
+      <xs:element name="requests" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="operation" type="xs:string" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="note" type="xs:string" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="claim" type="lcl:ClaimChoice" use="required"/>
+    <xs:attribute name="repository" type="lcl:Identifier" use="required"/>
+    <xs:attribute name="path" type="lcl:RepositoryPath" use="required"/>
+    <xs:attribute name="image" type="xs:string" use="required"/>
+    <xs:attribute name="route" type="lcl:Operation" use="required"/>
+    <xs:attribute name="selector" type="xs:string" use="optional"/>
+    <xs:attribute name="region" type="lcl:Region" use="optional"/>
     <xs:attribute name="revision" type="lcl:Revision" use="optional"/>
     <xs:attribute name="stale" type="lcl:Revision" use="optional"/>
   </xs:complexType>
@@ -1073,7 +1100,7 @@
 
   <xs:simpleType name="ClaimChoice">
     <xs:annotation>
-      <xs:documentation>One of `source-backed`, `test-backed`, `documented`, `inferred`, `unverified`.</xs:documentation>
+      <xs:documentation>One of `source-backed`, `test-backed`, `documented`, `inferred`, `unverified`, `observed`.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="source-backed"/>
@@ -1081,6 +1108,7 @@
       <xs:enumeration value="documented"/>
       <xs:enumeration value="inferred"/>
       <xs:enumeration value="unverified"/>
+      <xs:enumeration value="observed"/>
     </xs:restriction>
   </xs:simpleType>
 

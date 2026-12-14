@@ -42,7 +42,9 @@ jobs:
       - run: make test-typescript licenses-npm repositories
 
   # A repository's code runs only inside the sandbox (decision record 36): these tests run the
-  # sample's tests and a hostile repository in bubblewrap, and fail rather than skip.
+  # sample's tests and a hostile repository in bubblewrap, and capture the sample's checkout
+  # page with a headless Chromium in the same sandbox (decision record 48), and fail rather
+  # than skip.
   explore:
     runs-on: ubuntu-latest
     steps:
@@ -60,9 +62,13 @@ jobs:
           sudo apt-get install -y -q bubblewrap
           printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
-      - run: cargo test -p lcl-discover --test explore && cargo test -p lonely-chart --test cli explore
+      - name: Install the headless shell of Chromium, with the libraries it needs
+        # The version of Playwright is fixed, so the browser it installs changes only with it.
+        run: npx -y playwright@1.66.0 install --with-deps chromium-headless-shell
+      - run: cargo test -p lcl-discover --test explore --test capture && cargo test -p lonely-chart --test cli explore
         env:
           LONELY_CHART_SANDBOX_REQUIRED: "1"
+          LONELY_CHART_CAPTURE_REQUIRED: "1"
 
   licenses:
     runs-on: ubuntu-latest

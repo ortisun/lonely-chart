@@ -3,7 +3,7 @@
 // rule 3).
 export { clamp01, ease, lerp } from "./easing.ts";
 export { MAX_TREE_DEPTH, bound, evaluate, holdsBinding, isBinding, signalReader } from "./expression.ts";
-export { type EvidenceLine, type SourceLink, evidenceOf, sourceLink } from "./evidence.ts";
+export { type CaptureLine, type EvidenceLine, type SourceLink, captureOf, evidenceOf, sourceLink } from "./evidence.ts";
 export { CONNECTOR_END_GAP, DEFAULT_SIZE, ELBOW_STRAIGHT_OVERLAP, type Frame, type FrameOptions, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, connect, frameAt, stateLabel } from "./frame.ts";
 export {
   type EntityDetails,
