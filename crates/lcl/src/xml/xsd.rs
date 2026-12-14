@@ -583,12 +583,14 @@ fn simple_name(ty: &Type) -> &'static str {
 
 /// The name of a list of words the schema shares between fields.
 fn choice_name(words: &'static [&'static str]) -> Option<&'static str> {
-    let named: [(&[&str], &str); 10] = [
+    let named: [(&[&str], &str); 12] = [
         (definition::EASINGS, "Easing"),
         (definition::SHAPES, "Shape"),
         (definition::CONNECTORS, "Connector"),
         (definition::LINE_STYLES, "LineStyle"),
         (definition::HEADS, "Head"),
+        (definition::TEXT_ALIGNS, "TextAlign"),
+        (definition::VERTICAL_ALIGNS, "VerticalAlign"),
         (definition::EFFECTS, "Effect"),
         (definition::VIEW_KINDS, "ViewKind"),
         (definition::EVIDENCE_KINDS, "EvidenceKind"),

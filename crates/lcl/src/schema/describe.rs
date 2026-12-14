@@ -495,7 +495,19 @@ mod tests {
             .filter(|key| key.basic)
             .map(|key| key.name)
             .collect();
-        assert_eq!(basic, ["shape", "at", "size", "text", "fill", "stroke"]);
+        assert_eq!(
+            basic,
+            [
+                "shape",
+                "at",
+                "size",
+                "text",
+                "text-align",
+                "vertical-align",
+                "fill",
+                "stroke"
+            ]
+        );
         let at = transport
             .keys
             .iter()

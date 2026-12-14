@@ -439,6 +439,43 @@ In the studio, the inspector shows these keys first when a connector is selected
 of an asset is a box, so it takes none of them (`LCL-S017`). A link of a Mermaid view takes
 its line and its ends from its file.
 
+## Place the words of a box
+
+A box of a canvas view takes two keys that say where its words stand, as the text
+alignment of draw.io does, and the inspector shows them under **Text**:
+
+| Key | Values | When absent |
+|---|---|---|
+| `text-align` | `left`, `center`, `right`: across the box | `center` |
+| `vertical-align` | `top`, `middle`, `bottom`: up and down the box | `middle`; under the drawing of an asset |
+
+Words against a side stand half their size away from it, and at least 8 units. The title
+of an area belongs at its top left, out of the way of what the area holds. This document,
+fixture 118, puts a network around a browser and a server:
+
+```xml
+<appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="The network" text-align="left" vertical-align="top"/>
+<appearance entity="browser" shape="rectangle" at="320, 420" size="480, 240" vertical-align="bottom"/>
+<appearance entity="server" shape="rectangle" at="1120, 420" size="480, 240" text-align="right" vertical-align="top"/>
+```
+
+```bash
+lonely-chart build words
+```
+
+```text
+Wrote `words/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan keeps the keys as written, and only when written: `browser` holds
+`{"vertical-align": "bottom"}` beside its shape, place and size. The player draws them so:
+
+![The player at the end of the scene in the light theme: the area The network with its title at its top left, Browser with its word at the bottom middle, Server with its word at the top right, and a caption in the middle under them](../../assets/language/text-align-in-a-box-light.jpg)
+
+A value out of the lists is refused by the schema, with the values it takes. On the drawing
+of an asset, `vertical-align="top"` puts its words over it, and `middle` on it.
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -539,6 +576,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 118. |
 | 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |
 | 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |
 | 2026-12-12 | "A view shows each thing once": a second appearance of one entity or relation in a view is `LCL-V017`. |
