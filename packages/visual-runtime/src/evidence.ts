@@ -1,7 +1,8 @@
 // What a claim rests on, as the player shows it (design 26, Build step 4): each record of
 // evidence that an entity cites, in words, with a link to its place only on a host whose form
 // of link the player knows. Every text of a record is a string the player shows as text,
-// never as markup, since a record comes from a repository the author does not control.
+// never as markup, since a record comes from a repository the author does not control. A
+// capture also gives what the browser saw, which the player draws over its picture.
 import type { Claim, Evidence, EvidenceKind, Repository } from "@lonely-chart/contracts";
 
 import type { PlanIndex } from "./plan.ts";
@@ -12,6 +13,25 @@ export interface SourceLink {
   readonly href: string;
   /** The host the address leads to, such as `github.com`, which the player shows beside the link. */
   readonly host: string;
+}
+
+/**
+ * What a capture of the running application saw (decision record 48): the page, the element,
+ * where it is in the picture, and the operations acting on it sent.
+ */
+export interface CaptureLine {
+  /** The picture, by its path from the story's folder: the key of the page's pictures. */
+  readonly image: string;
+  /** The page, such as `GET /`. */
+  readonly route: string;
+  /** The element, such as `[data-test="pay"]`, or null for the page itself. */
+  readonly selector: string | null;
+  /** Where the element is in the picture, `[x, y, width, height]` in its pixels, or null. */
+  readonly region: readonly [number, number, number, number] | null;
+  /** The operations acting on it sent, in order. */
+  readonly requests: readonly string[];
+  /** What the picture shows, for a person who does not see it. */
+  readonly description: string;
 }
 
 /** A record of evidence that an entity cites, in the words of the player. */
@@ -36,6 +56,8 @@ export interface EvidenceLine {
   readonly stale: string | null;
   /** A link to the place, or null when the repository has no address or its host is not one the player knows. */
   readonly link: SourceLink | null;
+  /** What a capture saw, or null for a record of another kind. */
+  readonly capture: CaptureLine | null;
 }
 
 /** The words of a test's names, from the outermost group to the test. */
@@ -114,7 +136,35 @@ function whatOf(record: Evidence): string {
       return record.test && record.test.length > 0 ? record.test.join(TEST_SEPARATOR) : record.path;
     case "document":
       return lines ?? record.path;
+    case "capture": {
+      const route = record.route ?? record.path;
+      const sent = record.requests && record.requests.length > 0 ? `, which sent ${record.requests.join(", then ")}` : "";
+      return record.selector ? `${record.selector} on ${route}${sent}` : `The page ${route}`;
+    }
   }
+}
+
+/**
+ * What a capture saw, or null for a record of another kind or one without its picture or page.
+ *
+ * @example
+ * captureOf({ id: "seen", kind: "capture", claim: "observed", repository: "shop", path: "src/page.ts",
+ *   image: "generated/captures/root.png", route: "GET /", selector: '[data-test="pay"]',
+ *   region: [864, 859, 832, 81], requests: ["POST /payments"] })?.description;
+ * // 'The page GET / as a browser saw it, with the element [data-test="pay"] outlined.'
+ */
+export function captureOf(record: Evidence): CaptureLine | null {
+  if (record.kind !== "capture" || !record.image || !record.route) return null;
+  const region = record.region && record.region.length === 4 ? ([...record.region] as [number, number, number, number]) : null;
+  const selector = record.selector ?? null;
+  return {
+    image: record.image,
+    route: record.route,
+    selector,
+    region: selector ? region : null,
+    requests: record.requests ?? [],
+    description: selector ? `The page ${record.route} as a browser saw it, with the element ${selector} outlined.` : `The page ${record.route} as a browser saw it.`,
+  };
 }
 
 /**
@@ -143,7 +193,8 @@ export function evidenceOf(index: PlanIndex, ids: readonly string[]): EvidenceLi
         revision: (record.revision ?? repository.revision).slice(0, 7),
         note: record.note ? record.note : null,
         stale: record.stale ? `Held last at ${record.stale.slice(0, 7)}` : null,
-        link: sourceLink(repository, record),
+        link: record.kind === "capture" ? null : sourceLink(repository, record),
+        capture: captureOf(record),
       },
     ];
   });

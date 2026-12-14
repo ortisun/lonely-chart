@@ -4,6 +4,7 @@ import {
   type CanvasObject,
   type Direction,
   type EntityDetails,
+  type CaptureLine,
   type EvidenceLine,
   type Exploration,
   type Frame,
@@ -97,8 +98,12 @@ export class Player {
   /** The size the canvas was fitted to during a slide show, as "width x height". */
   private fitted = "";
 
-  constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean }) {
+  /** The pictures of the plan's captures the page carries, by their path from the story's folder. */
+  private readonly pictures: Readonly<Record<string, string>>;
+
+  constructor(root: HTMLElement, plan: Plan, theme: Theme, options: { reducedMotion: boolean; pictures?: Readonly<Record<string, string>> }) {
     const player = this;
+    this.pictures = options.pictures ?? {};
     this.index = new PlanIndex(plan);
     const story = plan.stories[0];
     if (!story || story.scenes.length === 0) {
@@ -779,7 +784,7 @@ export class Player {
     const cites = this.index.plan.evidence.length > 0;
     exploreEvidenceTitle.hidden = !cites;
     exploreEvidence.hidden = !cites;
-    exploreEvidence.replaceChildren(...(cites ? evidenceItems(details.evidence) : []));
+    exploreEvidence.replaceChildren(...(cites ? evidenceItems(details.evidence, this.pictures) : []));
     exploreBack.disabled = this.trail.length === 0;
   }
 
@@ -1037,9 +1042,10 @@ function canvasLabel(title: string): string {
  * The items of the list of evidence: for each record, the class in words, what it points at,
  * its place, and a link only when the runtime made one for a host it knows, with the host
  * shown. Every text of a record goes in as text, never as markup, since a record comes from a
- * repository the author does not control.
+ * repository the author does not control. A capture shows its picture when the page carries
+ * it, cropped around the element it outlines (decision record 48).
  */
-function evidenceItems(lines: readonly EvidenceLine[]): HTMLElement[] {
+function evidenceItems(lines: readonly EvidenceLine[], pictures: Readonly<Record<string, string>>): HTMLElement[] {
   if (lines.length === 0) {
     const none = document.createElement("li");
     none.textContent = "Cites no evidence.";
@@ -1068,10 +1074,67 @@ function evidenceItems(lines: readonly EvidenceLine[]): HTMLElement[] {
     } else {
       place.textContent = `${line.path} in ${line.repository}, at ${line.revision}`;
     }
+    if (line.capture) {
+      const address = pictures[line.capture.image];
+      if (address && address.startsWith("data:image/png;base64,")) item.append(captureFigure(line.capture, address));
+    }
     if (line.stale) paragraph(line.stale);
     if (line.note) paragraph(line.note);
     return item;
   });
+}
+
+/** The margin kept around an outlined element, in the picture's pixels, at least. */
+const CAPTURE_MARGIN = 96;
+
+/**
+ * The picture of a capture, cropped around the element it outlines, or whole for the page
+ * itself. The crop and the outline are placed once the picture's size is known, as shares of
+ * it, so the figure scales with the panel.
+ */
+function captureFigure(capture: CaptureLine, address: string): HTMLElement {
+  const figure = document.createElement("figure");
+  figure.className = "lc-capture";
+  const frame = document.createElement("div");
+  frame.className = "lc-capture-frame";
+  const image = document.createElement("img");
+  image.alt = capture.description;
+  image.decoding = "async";
+  const outline = document.createElement("div");
+  outline.className = "lc-capture-outline";
+  outline.hidden = true;
+  frame.append(image, outline);
+  image.addEventListener("load", () => {
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    if (width === 0 || height === 0) return;
+    let crop: [number, number, number, number] = [0, 0, width, height];
+    const region = capture.region;
+    if (region) {
+      const margin = Math.max(CAPTURE_MARGIN, region[3] * 2);
+      const left = Math.max(0, region[0] - margin);
+      const top = Math.max(0, region[1] - margin);
+      crop = [left, top, Math.min(width, region[0] + region[2] + margin) - left, Math.min(height, region[1] + region[3] + margin) - top];
+    }
+    const share = (value: number, of: number) => `${(value / of) * 100}%`;
+    frame.style.aspectRatio = `${crop[2]} / ${crop[3]}`;
+    image.style.width = share(width, crop[2]);
+    image.style.left = share(-crop[0], crop[2]);
+    image.style.top = share(-crop[1], crop[3]);
+    if (region) {
+      outline.style.left = share(region[0] - crop[0], crop[2]);
+      outline.style.top = share(region[1] - crop[1], crop[3]);
+      outline.style.width = share(region[2], crop[2]);
+      outline.style.height = share(region[3], crop[3]);
+      outline.hidden = false;
+    }
+  });
+  image.src = address;
+  const caption = document.createElement("figcaption");
+  caption.className = "lc-muted";
+  caption.textContent = capture.selector ? `Seen at ${capture.route}, the element outlined.` : `Seen at ${capture.route}.`;
+  figure.append(frame, caption);
+  return figure;
 }
 
 /** The structure of the player, built with the DOM: every text is set as text. */

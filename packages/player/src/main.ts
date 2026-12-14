@@ -12,7 +12,7 @@ import { acceptDrops, choosePlan } from "./drop.ts";
 import { EditPanel } from "./edit/panel.ts";
 import { type Storage, fileStorage, servedAddress, servedStorage } from "./edit/storage.ts";
 import { saveFile } from "./export-menu.ts";
-import { EMBEDDED_EDIT, EMBEDDED_PLAN, type EditSource } from "./offline.ts";
+import { EMBEDDED_EDIT, EMBEDDED_PICTURES, EMBEDDED_PLAN, type EditSource } from "./offline.ts";
 import { Player } from "./player.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import "./styles.css";
@@ -82,7 +82,7 @@ async function load(url: string): Promise<void> {
 function start(plan: Plan): void {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // The new player is made before the old one goes, so a plan it refuses leaves the story on screen.
-  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion });
+  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion, pictures: embeddedPictures() });
   player?.dispose();
   player = next;
   document.title = `${plan.document.title} · lonely-chart`;
@@ -90,6 +90,26 @@ function start(plan: Plan): void {
   if (editor && header) editor.attach(header);
   // Exposed for the tests in a browser and for the console; not an interface.
   (window as unknown as { lonelyChart: Player }).lonelyChart = player;
+}
+
+/**
+ * The pictures of the captures the page carries, by their path from the story's folder: only
+ * `data:image/png` addresses are kept, and a page without them has none (decision record 48).
+ */
+function embeddedPictures(): Record<string, string> {
+  const element = document.getElementById(EMBEDDED_PICTURES);
+  if (!element) return {};
+  try {
+    const parsed = JSON.parse(element.textContent ?? "") as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].startsWith("data:image/png;base64,"),
+      ),
+    );
+  } catch {
+    return {};
+  }
 }
 
 /**

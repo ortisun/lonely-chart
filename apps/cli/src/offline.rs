@@ -25,6 +25,14 @@ const PLAN_MARKER: &str = "<!--lonely-chart:plan-->";
 /// type="application/json">`.
 const EDIT_MARKER: &str = "<!--lonely-chart:edit-->";
 
+/// The marker of the pictures of the plan's captures, inside `<script id="lc-pictures"
+/// type="application/json">`: each path with its `data:image/png` address (decision record 48).
+const PICTURES_MARKER: &str = "<!--lonely-chart:pictures-->";
+
+/// The most bytes of one picture a page carries: its `data:` address stays under the 8 MiB the
+/// player draws.
+pub const MOST_PICTURE: usize = 6 * 1024 * 1024;
+
 /// The marker of the compiler, inside `<script id="lc-compiler" type="application/wasm">`,
 /// filled with the module in base 64 in an editable file and left empty otherwise.
 const COMPILER_MARKER: &str = "<!--lonely-chart:compiler-->";
@@ -116,21 +124,58 @@ fn sets_of(text: &str) -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// The pictures the captures of `plan` name, as the JSON the page carries: each path once,
+/// with its `data:image/png` address, read with `read`. A picture that cannot be read, is not
+/// a PNG or is larger than [`MOST_PICTURE`] is left out, and the player shows its record
+/// without it.
+///
+/// ```text
+/// pictures(&plan, |path| std::fs::read(folder.join(path)).ok())
+/// // {"generated/captures/root.png":"data:image/png;base64,iVBORw0KGgo..."}
+/// ```
+pub fn pictures(plan: &lcl::lowering::Plan, read: impl Fn(&str) -> Option<Vec<u8>>) -> String {
+    let mut found = serde_json::Map::new();
+    for path in plan
+        .evidence
+        .iter()
+        .filter_map(|record| record.image.as_deref())
+    {
+        if found.contains_key(path) {
+            continue;
+        }
+        if let Some(bytes) = read(path)
+            .filter(|bytes| bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.len() <= MOST_PICTURE)
+        {
+            found.insert(
+                path.to_owned(),
+                serde_json::Value::String(format!("data:image/png;base64,{}", base64(&bytes))),
+            );
+        }
+    }
+    serde_json::Value::Object(found).to_string()
+}
+
 /// The offline page of a plan: the template with the title, the plan, the policy, what the
-/// editor reads, and in an editable file the compiler, each in its place.
+/// editor reads, the pictures of its captures, and in an editable file the compiler, each in
+/// its place.
 ///
 /// The title is escaped as HTML text. In the plan and in the JSON of the editor every `<`
 /// becomes `\u003c`, which JSON reads as the same character, so that no text of the document
 /// can end the element that holds it, or open a comment in it, and run as part of the page.
 /// The compiler is base 64, which holds no `<`.
-pub fn page(title: &str, plan_json: &str, mode: Mode) -> String {
+pub fn page(title: &str, plan_json: &str, pictures_json: &str, mode: Mode) -> String {
     let edit = mode.edit_json();
     let compiler = match mode {
         Mode::File(_) => base64(crate::studio::COMPILER),
         Mode::Served | Mode::PlayOnly => String::new(),
     };
     let mut page = String::with_capacity(
-        TEMPLATE.len() + title.len() + plan_json.len() + edit.len() + compiler.len(),
+        TEMPLATE.len()
+            + title.len()
+            + plan_json.len()
+            + edit.len()
+            + pictures_json.len()
+            + compiler.len(),
     );
     let rest = TEMPLATE;
     let (before, rest) = split_once_exactly(rest, POLICY_MARKER);
@@ -145,6 +190,9 @@ pub fn page(title: &str, plan_json: &str, mode: Mode) -> String {
     let (before, rest) = split_once_exactly(rest, EDIT_MARKER);
     page.push_str(before);
     push_json(&mut page, &edit);
+    let (before, rest) = split_once_exactly(rest, PICTURES_MARKER);
+    page.push_str(before);
+    push_json(&mut page, pictures_json);
     let (before, rest) = split_once_exactly(rest, COMPILER_MARKER);
     page.push_str(before);
     page.push_str(&compiler);
@@ -262,7 +310,7 @@ mod tests {
 
     #[test]
     fn the_page_holds_the_title_and_the_plan_and_no_marker() {
-        let page = page("Seven layers", r#"{"plan":0}"#, Mode::Served);
+        let page = page("Seven layers", r#"{"plan":0}"#, "{}", Mode::Served);
         assert!(page.contains("<title>Seven layers</title>"));
         assert_eq!(element(&page, "lc-plan"), r#"{"plan":0}"#);
         assert!(!page.contains("<!--lonely-chart:"));
@@ -270,21 +318,21 @@ mod tests {
 
     #[test]
     fn the_title_is_escaped() {
-        let page = page("<b>A & B</b>", "{}", Mode::PlayOnly);
+        let page = page("<b>A & B</b>", "{}", "{}", Mode::PlayOnly);
         assert!(page.contains("<title>&lt;b&gt;A &amp; B&lt;/b&gt;</title>"));
     }
 
     #[test]
     fn text_of_the_plan_cannot_end_its_element() {
         let plan = r#"{"title":"</script><script>alert(1)</script><!--"}"#;
-        let page = page("x", plan, Mode::PlayOnly);
+        let page = page("x", plan, "{}", Mode::PlayOnly);
         assert_eq!(element(&page, "lc-plan"), plan.replace('<', r"\u003c"));
     }
 
     #[test]
     fn an_offline_file_allows_no_request() {
         for mode in [Mode::File(&source()), Mode::PlayOnly] {
-            let page = page("x", "{}", mode);
+            let page = page("x", "{}", "{}", mode);
             let policy = policy(&page);
             assert!(
                 policy.starts_with("default-src 'none'; script-src 'sha256-"),
@@ -300,7 +348,7 @@ mod tests {
     #[test]
     fn the_page_of_serve_reaches_its_server_and_runs_the_compiler_but_carries_neither_text_nor_module()
      {
-        let page = page("x", "{}", Mode::Served);
+        let page = page("x", "{}", "{}", Mode::Served);
         assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'self'"));
         assert_eq!(element(&page, "lc-edit"), r#"{"mode":"served"}"#);
         assert_eq!(element(&page, "lc-compiler"), "");
@@ -308,7 +356,7 @@ mod tests {
 
     #[test]
     fn a_play_only_file_carries_neither_the_text_nor_the_compiler() {
-        let page = page("x", "{}", Mode::PlayOnly);
+        let page = page("x", "{}", "{}", Mode::PlayOnly);
         assert!(!policy(&page).contains("wasm-unsafe-eval"));
         assert_eq!(element(&page, "lc-edit"), "null");
         assert_eq!(element(&page, "lc-compiler"), "");
@@ -317,7 +365,7 @@ mod tests {
     #[test]
     fn an_editable_file_carries_its_text_its_files_and_the_compiler_safely() {
         let source = source();
-        let page = page("x", "{}", Mode::File(&source));
+        let page = page("x", "{}", "{}", Mode::File(&source));
         assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'none'"));
         let edit = element(&page, "lc-edit");
         assert!(!edit.contains('<'), "every < is escaped");
@@ -331,11 +379,49 @@ mod tests {
             "flowchart TD\n  a --> b\n"
         );
         // The page has exactly the script elements of the template: none came from the text.
-        assert_eq!(page.matches("<script").count(), 4);
+        assert_eq!(page.matches("<script").count(), 5);
         assert_eq!(
             element(&page, "lc-compiler"),
             base64(crate::studio::COMPILER)
         );
+    }
+
+    /// A page carries the picture of each capture once, as a `data:` address, and leaves out
+    /// a file that cannot be read, is not a PNG or is too large.
+    #[test]
+    fn a_page_carries_the_pictures_its_captures_name_and_nothing_else() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/valid/117-capture");
+        let source = std::fs::read_to_string(folder.join("document.lcl.xml")).unwrap();
+        let plan = lcl::compile_as(
+            &source,
+            lcl::Syntax::Xml,
+            &lcl::resolution::Folder(folder.clone()),
+        )
+        .plan
+        .expect("the fixture compiles");
+        let read = |path: &str| std::fs::read(folder.join(path)).ok();
+        let carried: serde_json::Value = serde_json::from_str(&pictures(&plan, read)).unwrap();
+        let address = carried["captures/checkout.png"].as_str().unwrap();
+        assert!(address.starts_with("data:image/png;base64,iVBORw0KGgo"));
+        assert_eq!(
+            carried.as_object().unwrap().len(),
+            1,
+            "two records, one picture"
+        );
+        for bytes in [b"GIF89a".to_vec(), vec![0x89; MOST_PICTURE + 1]] {
+            assert_eq!(pictures_of(&plan, &bytes), "{}");
+        }
+        let mut large = b"\x89PNG\r\n\x1a\n".to_vec();
+        large.resize(MOST_PICTURE + 1, 0);
+        assert_eq!(pictures_of(&plan, &large), "{}");
+        assert_eq!(pictures(&plan, |_| None), "{}");
+        let page = page("x", "{}", &pictures(&plan, read), Mode::PlayOnly);
+        assert!(element(&page, "lc-pictures").starts_with(r#"{"captures/checkout.png":"data:"#));
+    }
+
+    fn pictures_of(plan: &lcl::lowering::Plan, bytes: &[u8]) -> String {
+        pictures(plan, |_| Some(bytes.to_vec()))
     }
 
     #[test]
@@ -345,7 +431,7 @@ mod tests {
             text: "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: again}\n  - {assets: lonely-chart/nothing}\n".to_owned(),
             ..Source::default()
         };
-        let page = page("x", "{}", Mode::File(&source));
+        let page = page("x", "{}", "{}", Mode::File(&source));
         let read: serde_json::Value =
             serde_json::from_str(element(&page, "lc-edit")).expect("JSON");
         let sets = read["sets"].as_array().expect("a list of bundles");
@@ -366,8 +452,11 @@ mod tests {
             text: text.to_owned(),
             ..Source::default()
         };
-        serde_json::from_str(element(&page("x", "{}", Mode::File(&source)), "lc-edit"))
-            .expect("JSON")
+        serde_json::from_str(element(
+            &page("x", "{}", "{}", Mode::File(&source)),
+            "lc-edit",
+        ))
+        .expect("JSON")
     }
 
     #[test]
