@@ -152,8 +152,107 @@
   background: var(--lc-color-border);
 }
 
+/* The rows of a style panel: a small label over buttons of the size of a control, the chosen
+   one on the background of the current item with a ring of the accent, so it differs by
+   shape as well as by color. */
+.ds-choices {
+  display: grid;
+  gap: var(--lc-space-1);
+}
+
+.ds-choices-label {
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-sm);
+}
+
+.ds-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-1);
+}
+
+.ds-option {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--lc-size-control);
+  height: var(--lc-size-control);
+  padding: 0 var(--lc-space-1);
+  border: var(--lc-stroke-divider) solid transparent;
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-hover);
+  color: var(--lc-color-text-default);
+  font: inherit;
+  font-size: var(--lc-font-size-sm);
+  cursor: default;
+  outline: none;
+}
+
+.ds-option[data-hovered] {
+  background: var(--lc-color-pressed);
+}
+
+.ds-option[data-selected] {
+  background: var(--lc-color-selected);
+  color: var(--lc-color-accent);
+  box-shadow: inset 0 0 0 var(--lc-stroke-ring) var(--lc-color-accent);
+}
+
+.ds-option-swatch {
+  background: transparent;
+}
+
+.ds-swatch {
+  display: block;
+  width: var(--lc-size-icon-rail);
+  height: var(--lc-size-icon-rail);
+  box-sizing: border-box;
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+}
+
+/* No color: a swatch of the panel crossed from corner to corner. */
+.ds-swatch-none {
+  background: linear-gradient(to top right, transparent calc(50% - var(--lc-stroke-divider)), var(--lc-color-text-muted) calc(50% - var(--lc-stroke-divider)), var(--lc-color-text-muted) calc(50% + var(--lc-stroke-divider)), transparent calc(50% + var(--lc-stroke-divider))), var(--lc-color-panel);
+}
+
+.ds-quick-choice {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--lc-space-1);
+}
+
+/* The button More, apart from the quick options by a gap and a line before it. */
+.ds-quick-choice > .ds-option-more {
+  margin-left: var(--lc-space-1);
+  box-shadow: calc(-1 * var(--lc-space-1)) 0 0 calc(-1 * var(--lc-space-1) + var(--lc-stroke-divider)) var(--lc-color-divider);
+}
+
+.ds-quick-choice > .ds-option-more[data-chosen] {
+  background: var(--lc-color-selected);
+  color: var(--lc-color-accent);
+  box-shadow: inset 0 0 0 var(--lc-stroke-ring) var(--lc-color-accent);
+}
+
+.ds-more-dialog {
+  display: grid;
+  gap: var(--lc-space-3);
+  width: calc(8 * var(--lc-size-control));
+  padding: var(--lc-space-3);
+  outline: none;
+}
+
+.ds-visually-hidden {
+  position: absolute;
+  width: var(--lc-stroke-divider);
+  height: var(--lc-stroke-divider);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .ds-button[data-focus-visible],
 .ds-icon-button[data-focus-visible],
+.ds-option[data-focus-visible],
 .ds-tool[data-focus-visible],
 .ds-problems[data-focus-visible],
 .ds-menu-item[data-focus-visible],
@@ -524,4 +623,12 @@
   .ds-save[data-status="saving"] .ds-icon {
     animation: none;
   }
+}
+
+/* The panel of a popover button: rows of controls apart by a step of space. */
+.ds-popover-panel {
+  display: grid;
+  gap: var(--lc-space-3);
+  padding: var(--lc-space-3);
+  outline: none;
 }
