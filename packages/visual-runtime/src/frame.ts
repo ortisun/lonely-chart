@@ -30,10 +30,11 @@ export interface Label {
 }
 
 /**
- * How the line of a connector is drawn: solid, as every connector of a canvas view; dashed,
- * as a reply or a dotted edge of a Mermaid file; or thick (design 23).
+ * How the line of a connector or of a `line` shape is drawn: solid; dashed, as the `line` of a
+ * canvas or a reply or a dotted edge of a Mermaid file asks; dotted, as the `line` of a canvas
+ * asks; or thick, as a thick edge of a Mermaid file (design 23).
  */
-export type LineStyle = "solid" | "dashed" | "thick";
+export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
 /** What the end of a connector is drawn with (design 23). */
 export type HeadStyle = "arrow" | "open" | "cross" | "none";
@@ -70,10 +71,14 @@ export interface NodeFrame {
   readonly fill: string | null;
   readonly stroke: string | null;
   readonly strokeWidth: number | null;
-  /** For a connector, how its line is drawn; solid when absent. */
+  /** For a connector or a line, how its line is drawn; solid when absent. */
   readonly line?: LineStyle;
-  /** For a connector, what its end is drawn with; an arrow when absent. */
+  /** For a connector or a line, what its end is drawn with; an arrow for a connector and nothing for a line when absent. */
   readonly head?: HeadStyle;
+  /** For a connector or a line, what its start is drawn with; nothing when absent. */
+  readonly tail?: HeadStyle;
+  /** True for an edge or a message of a Mermaid file, whose label stands where Mermaid places it. */
+  readonly link?: boolean;
   /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
   readonly lifeline?: number;
   /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
@@ -94,6 +99,23 @@ export interface NodeFrame {
    * the drawing, a rounded box of the color with the name in black or white (decision record 41).
    */
   readonly badge?: Badge;
+  /**
+   * True for a node that the moment has not revealed, or has faded out, drawn faint by an
+   * editor that asked {@link FrameOptions.ghost} for it, so that it can still be selected.
+   */
+  readonly ghost?: boolean;
+}
+
+/** How {@link frameAt} composes a frame. */
+export interface FrameOptions extends StateOptions {
+  /**
+   * The opacity at which a node of the view that the moment does not show is drawn, marked
+   * {@link NodeFrame.ghost}; such a node is left out when absent, as the player leaves it.
+   * The studio asks for it, so that a box revealed in a later scene can be seen, selected,
+   * moved, resized and deleted at any moment (design 10, step 7). A frame in a transition
+   * draws no ghost.
+   */
+  readonly ghost?: number;
 }
 
 /** What the renderer draws at one moment. */
@@ -111,20 +133,28 @@ export interface Frame {
 }
 
 /** The frame of a story at a position: a pure function of the plan, the path and the time. */
-export function frameAt(index: PlanIndex, position: Position, options: StateOptions = {}): Frame {
-  return compose(index, stateAt(index, position, options));
+export function frameAt(index: PlanIndex, position: Position, options: FrameOptions = {}): Frame {
+  return compose(index, stateAt(index, position, options), options.ghost);
 }
 
-/** The frame of a state. */
-export function compose(index: PlanIndex, state: WorldState): Frame {
+/**
+ * The frame of a state; with `ghost`, the nodes of the view it does not show are drawn at that
+ * opacity and marked as ghosts, unless the state is in a transition.
+ *
+ * @example
+ * compose(index, state).nodes.some((node) => node.ghost); // false: the player draws what is shown
+ * compose(index, state, 0.3).filter((node) => node.ghost); // what a later scene reveals, faint
+ */
+export function compose(index: PlanIndex, state: WorldState, ghost?: number): Frame {
   const transition = state.transition;
   if (!transition) {
     const view = state.view;
+    const nodes = [...viewNodes(index, state, view).values()];
     return {
       view,
       camera: state.camera ?? wholeView(index, view),
       background: text(index.view(view)?.properties["background"]) ?? null,
-      nodes: [...viewNodes(index, state, view).values()].filter(visible),
+      nodes: ghost === undefined ? nodes.filter(visible) : nodes.map((node) => (visible(node) ? node : { ...node, opacity: ghost, ghost: true })),
       marks: [],
     };
   }
@@ -286,6 +316,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       fill: null,
       stroke: text(appearance.properties["stroke"]) ?? null,
       strokeWidth: number(appearance.properties["stroke-width"]) ?? null,
+      ...ends(appearance),
     });
   }
   return nodes;
@@ -339,12 +370,26 @@ function linkNode(
     strokeWidth: number(properties["stroke-width"]) ?? null,
     line: lineStyle(part.line),
     head: headStyle(part.head),
+    link: true,
     ...(part.backdrop ? { backdrop: true } : {}),
   };
 }
 
 function lineStyle(word: string | null | undefined): LineStyle {
-  return word === "dashed" || word === "thick" ? word : "solid";
+  return word === "dashed" || word === "dotted" || word === "thick" ? word : "solid";
+}
+
+/** The `line`, `head` and `tail` a canvas writes on a connector or a line, each only when written. */
+function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail"> {
+  const properties = appearance.properties;
+  const line = text(properties["line"]);
+  const head = text(properties["head"]);
+  const tail = text(properties["tail"]);
+  return {
+    ...(line ? { line: lineStyle(line) } : {}),
+    ...(head ? { head: headStyle(head) } : {}),
+    ...(tail ? { tail: headStyle(tail) } : {}),
+  };
 }
 
 function headStyle(word: string | null | undefined): HeadStyle {
@@ -405,6 +450,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...(shape === "line" ? ends(appearance) : {}),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }
@@ -527,27 +573,105 @@ function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): 
   return label ? [{ text: label, opacity: 1 }] : [];
 }
 
-/** The points of a connector between two boxes: from edge to edge, straight or with an elbow. */
-function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[] {
+/**
+ * How far the end of a connector stops short of the outline of the box it points at, in scene
+ * units, so that its arrowhead stands clear of the box's stroke, as Excalidraw leaves a gap
+ * between a bound arrow and its shape. Its start touches the outline it leaves.
+ */
+export const CONNECTOR_END_GAP = 6;
+
+/**
+ * How much two boxes side by side must share of their height, or two boxes one above the
+ * other of their width, in scene units, for an elbow between them to run as one straight
+ * segment through the middle of what they share, as draw.io routes an orthogonal edge.
+ */
+export const ELBOW_STRAIGHT_OVERLAP = 24;
+
+/**
+ * The points of a connector between two boxes. A straight one runs between the outlines of
+ * the two shapes along the line between their centers: the outline of an ellipse or a diamond,
+ * not of the box around it. An elbow runs orthogonally, as draw.io and Excalidraw draw an
+ * elbow arrow: it leaves the middle of the side that faces the other box and enters the middle
+ * of the facing side, in one straight segment when the boxes share enough of their height or
+ * width, otherwise in three, turning halfway between them; boxes that overlap on both axes are
+ * joined by one turn. The end stops {@link CONNECTOR_END_GAP} short of the outline.
+ *
+ * @example
+ * connect({ x: 0, y: 0, width: 100, height: 60, ... }, { x: 300, y: 200, width: 100, height: 60, ... }, true);
+ * // [[100, 30], [200, 30], [200, 230], [294, 230]]
+ */
+export function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[] {
   const a: Point = [from.x + from.width / 2, from.y + from.height / 2];
   const b: Point = [to.x + to.width / 2, to.y + to.height / 2];
-  if (elbow) {
-    const corner: Point = [b[0], a[1]];
-    return [edge(from, corner), corner, edge(to, corner)];
+  if (!elbow) return shortened([outline(from, b), outline(to, a)]);
+  const one = sides(from);
+  const other = sides(to);
+  const across = Math.max(other.left - one.right, one.left - other.right);
+  const down = Math.max(other.top - one.bottom, one.top - other.bottom);
+  if (across > 0 && across >= down) {
+    const rightward = other.left >= one.right;
+    const startX = rightward ? one.right : one.left;
+    const endX = rightward ? other.left : other.right;
+    const top = Math.max(one.top, other.top);
+    const bottom = Math.min(one.bottom, other.bottom);
+    if (bottom - top >= ELBOW_STRAIGHT_OVERLAP) {
+      const y = (top + bottom) / 2;
+      return shortened([[startX, y], [endX, y]]);
+    }
+    const middle = (startX + endX) / 2;
+    return shortened([[startX, a[1]], [middle, a[1]], [middle, b[1]], [endX, b[1]]]);
   }
-  return [edge(from, b), edge(to, a)];
+  if (down > 0) {
+    const downward = other.top >= one.bottom;
+    const startY = downward ? one.bottom : one.top;
+    const endY = downward ? other.top : other.bottom;
+    const left = Math.max(one.left, other.left);
+    const right = Math.min(one.right, other.right);
+    if (right - left >= ELBOW_STRAIGHT_OVERLAP) {
+      const x = (left + right) / 2;
+      return shortened([[x, startY], [x, endY]]);
+    }
+    const middle = (startY + endY) / 2;
+    return shortened([[a[0], startY], [a[0], middle], [b[0], middle], [b[0], endY]]);
+  }
+  const corner: Point = [b[0], a[1]];
+  return shortened([outline(from, corner), corner, outline(to, corner)]);
 }
 
-/** Where the segment from the center of a box toward a point leaves the box. */
-function edge(box: NodeFrame, toward: Point): Point {
+/** The four sides of a box, in scene units. */
+function sides(box: NodeFrame): { left: number; right: number; top: number; bottom: number } {
+  return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height };
+}
+
+/**
+ * The points with the last one moved {@link CONNECTOR_END_GAP} back along the last segment,
+ * when that segment is long enough to keep a length of its own.
+ */
+function shortened(points: Point[]): Point[] {
+  const end = points.at(-1);
+  const before = points.at(-2);
+  if (!end || !before) return points;
+  const length = Math.hypot(end[0] - before[0], end[1] - before[1]);
+  if (length <= 2 * CONNECTOR_END_GAP) return points;
+  const k = (length - CONNECTOR_END_GAP) / length;
+  return [...points.slice(0, -1), [before[0] + (end[0] - before[0]) * k, before[1] + (end[1] - before[1]) * k]];
+}
+
+/**
+ * Where the segment from the center of a node toward a point crosses its outline: the ellipse
+ * of an ellipse, the four edges of a diamond, otherwise the rectangle of the box.
+ */
+function outline(box: NodeFrame, toward: Point): Point {
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const dx = toward[0] - cx;
   const dy = toward[1] - cy;
   if (dx === 0 && dy === 0) return [cx, cy];
-  const scale = Math.min(
-    dx === 0 ? Infinity : box.width / 2 / Math.abs(dx),
-    dy === 0 ? Infinity : box.height / 2 / Math.abs(dy),
-  );
+  const rx = box.width / 2;
+  const ry = box.height / 2;
+  let scale: number;
+  if (box.shape === "ellipse" && rx > 0 && ry > 0) scale = 1 / Math.hypot(dx / rx, dy / ry);
+  else if (box.shape === "diamond" && rx > 0 && ry > 0) scale = 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry);
+  else scale = Math.min(dx === 0 ? Infinity : rx / Math.abs(dx), dy === 0 ? Infinity : ry / Math.abs(dy));
   return [cx + dx * Math.min(scale, 1), cy + dy * Math.min(scale, 1)];
 }

@@ -1,12 +1,12 @@
 ---
-title: "Select, move, resize, turn, delete, copy and type on the canvas"
+title: "Select, move, resize, turn, delete, copy, connect and type on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas, drag or nudge them, resize or turn one with its handles, delete, copy or connect them, type their words, and undo."
+summary: "Select boxes on the studio's canvas, one by one or by area, drag or nudge them, resize or turn one with its handles, delete, copy, group or connect them, style a connector, type their words, and undo."
 ---
 
-# Select, move, resize, turn, delete, copy and type on the canvas
+# Select, move, resize, turn, delete, copy, connect and type on the canvas
 
 The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
 resize them, turn them, delete them and copy them, and the code beside it changes to say
@@ -48,6 +48,7 @@ only the release changes the document.
 |---|---|
 | Select a box | Click it. Its text is selected in the code |
 | Add a box, or take it out | Click it with **Shift** held |
+| Select several boxes by area | Press on the empty canvas and drag: a dashed rectangle follows the pointer, and on release every box and connector wholly inside it is selected. With **Shift** held, they are added to what was selected |
 | Go from box to box by keyboard | Press **F6** until the canvas has the focus, then **Tab**, or **Shift Tab** to go back. The boxes come in reading order, by rows from the top, then from the left |
 | Select nothing | Click the empty canvas, or press **Escape** |
 | Leave the canvas by keyboard | Press **Escape** with nothing selected, then **Tab** |
@@ -56,6 +57,19 @@ In this run, Tab from the canvas selected "The seven layers of the OSI model", t
 the top, then "Application", and the status line read by screen readers said each one, such as "Application is
 selected." A click on **4 Transport** and a Shift click on **5 Session** selected both, and
 it said "Transport and Session are selected."
+
+On 2026-12-13, a drag from above the left of **5 Session** to below the right of **4
+Transport** drew the rectangle of the selection, the two layers inside it, and the release
+selected both: the status line said "Session and Transport are selected.", and the inspector
+offered **Group** and **Delete**:
+
+![The studio during a selection by area: a dashed blue rectangle, faintly filled, stands around 5 Session and 4 Transport; the other layers are outside it](../../assets/studio/select-area-light.jpg)
+
+A box that the moment on screen does not show yet, because the scene reveals it later or
+another scene does, is drawn faint, at 30% of its opacity, so that it can still be clicked,
+moved, resized and deleted. A box drawn from the asset drawer, such as a rectangle of the set
+`shapes` whose inside is not filled, is selected by a click anywhere inside its box, not only
+on its lines.
 
 ## Drag
 
@@ -134,8 +148,9 @@ to 770, 360." Each key press is one step of undo.
 ## Resize with the handles
 
 Select one box: eight small squares appear on its outline, one at each corner and one in the
-middle of each side. Drag one, and that side or corner follows the pointer while the
-opposite one stays where it is. Hold **Shift** on a corner to keep the box's proportions.
+middle of each side, and the four round ports of [the connection](#connect-two-boxes) stand
+further out, so a pointer over the box reaches both. Drag a square, and that side or corner
+follows the pointer while the opposite one stays where it is. Hold **Shift** on a corner to keep the box's proportions.
 On release, the code changes the `size` of the box, and its `at` too when the left or the
 top side moved.
 
@@ -157,8 +172,8 @@ their own: by keyboard, change `size` in the code.
 
 ## Turn with the round handle
 
-Above the outline of the box selected, a thin stem holds a round handle. Drag it around the
-box, and the box turns around its center; hold **Shift** to snap to steps of 15 degrees. On
+At the top right corner of the outline of the box selected, a thin stem holds a round
+handle, out of the way of the port above the box. Drag it around the box, and the box turns around its center; hold **Shift** to snap to steps of 15 degrees. On
 release, the code writes `rotate` in degrees.
 
 In this run, dragging the round handle of **4 Transport** a twelfth of a turn clockwise
@@ -173,18 +188,34 @@ before, and the square handles came back.
 
 ## Delete what is selected
 
-Press **Delete** or **Backspace** while the canvas has the focus. What is selected leaves
-the view, with the connectors that join a box, and the code loses their lines. The model
-keeps its entities and relations, since another view or an action of a story may name them.
+Press **Delete** or **Backspace** while the canvas has the focus, or press **Delete** at the
+top of the inspector. What is selected leaves the view, with the connectors that join a box,
+and the code loses their lines. The model keeps its entities and relations, since another
+view or an action of a story may name them.
+
+What named the box goes with it, so the document stays valid:
+
+*   A group that lists the box in its `members` loses it from the list, and a group left
+    with no member goes too.
+*   An action whose only target was the box, such as `reveal: transport`, is removed; one
+    that names others too keeps them, `reveal: [session, transport]` becoming
+    `reveal: session`.
+*   An action names a box by its entity or its relation only while no other appearance of
+    the view draws it, so the actions of a thing another view also shows are kept.
 
 In this run, selecting **4 Transport** and pressing Delete removed its line from the view
 `stack` and from the file, kept `- {id: transport, title: Transport, ...}` in the model, and
 the status line said "Deleted Transport." The top bar still said **No problems**. Ctrl Z
 brought the line and the box back.
 
-When removing would break the document, nothing goes, and the status line gives the
-compiler's reason after "Not deleted:". A box that a group lists in its `members` is the
-usual case: remove it from `members` in the code first, or delete the group's frame.
+On 2026-12-13, in a document of the payments, deleting a rectangle of the drawer that the
+first scene revealed with another box removed the rectangle and kept the other in the
+reveal: the status line said "Deleted Square. 1 action no longer names it." Deleting the Help
+desk and its two connectors said "Deleted Help desk and its connectors. 2 actions no longer
+name them." Undo and redo gave back each state of the file.
+
+When removing would still break the document, nothing goes, and the status line gives the
+compiler's reason after "Not deleted:".
 
 ## Duplicate, copy and paste
 
@@ -212,9 +243,10 @@ Ctrl C then copied the copy, the system's clipboard held its line, and Ctrl V ad
 
 ## Group and ungroup
 
-With two boxes or more selected, press **Ctrl G**, or **Cmd G** on a Mac. A frame is drawn
+With two boxes or more selected, press **Ctrl G**, or **Cmd G** on a Mac, or press **Group**
+at the top of the inspector. A frame is drawn
 around them, and the code gains a group written before its first member and a reveal of it
-at the end of the scene. **Ctrl Shift G** on a group's frame takes it apart: the group goes,
+at the end of the scene. **Ctrl Shift G**, or **Ungroup** in the inspector, on a group's frame takes it apart: the group goes,
 and every reveal, hide, spotlight, zoom, pan or fade that named it names its members.
 
 In this run, selecting **5 Session**, then **4 Transport** with Shift, and pressing Cmd G
@@ -230,27 +262,85 @@ the move in the code first.
 
 ## Connect two boxes
 
-Point at a box: four ports appear outside the middles of its sides. Drag from one onto
-another box, which is outlined while the pointer is over it, and release. The code gains a
-relation of the model, its connector in the view, and a reveal at the end of the scene. By
-keyboard, select a box and press **A**: the list "Connect ... to" names the other boxes;
-choose one with the arrows and press **Enter**, or **Escape** to close it.
+Select a box, or point at one: four round ports, filled with the blue of the selection,
+appear outside the middles of its sides, and stay while the box is selected. Drag from one
+onto another box, which is outlined while the pointer is over it, and release. The code
+gains a relation of the model, its connector in the view, drawn as an elbow that leaves and
+reaches the facing sides of the two boxes, and a reveal at the end of the scene. By keyboard,
+select a box and press **A**: the list "Connect ... to" names the other boxes; choose one
+with the arrows and press **Enter**, or **Escape** to close it.
 
-In this run, dragging from the bottom port of **4 Transport** to **2 Data link** outlined
-Data link while the pointer was over it:
+On 2026-12-13, with **4 Transport** selected, its square handles and its ports showed
+together, and a drag from the port under it outlined **2 Data link** while the pointer was
+over it:
 
-![The studio during a drag from the bottom port of 4 Transport: its four ports show, a dashed line runs down to 2 Data link, which is outlined thickly as the place to drop](../../assets/studio/connect-light.jpg)
+![The studio during a drag from the bottom port of 4 Transport: Transport shows its eight square handles, the round handle at its top right corner and four blue ports further out; a dashed line runs down to 2 Data link, which is outlined thickly as the place to drop](../../assets/studio/connect-light.jpg)
 
-The release added `{id: transport-to-data-link, from: transport, to: data-link}`, its
-connector and its reveal, and the status line said "Connected Transport to Data link." Then
-**5 Session** selected and **A** opened the list with the six other layers, Application
-focused; End and Enter connected Session to Physical, the list closed, and the focus was back
-on the canvas:
+The release added these three lines, and the status line said "Connected Transport to Data
+link.":
+
+```xml
+<relation id="transport-to-data-link" from="transport" to="data-link"/>
+<appearance relation="transport-to-data-link" connector="elbow"/>
+<reveal target="transport-to-data-link"/>
+```
+
+Before that, **5 Session** selected and **A** opened the list with the six other layers,
+Application focused; End and Enter connected Session to Physical, the list closed, and the
+focus was back on the canvas:
 
 ![The list Connect Session to over the canvas, naming Application, Presentation, Transport, Network, Data link and Physical, the first focused; Session shows its four ports](../../assets/studio/connect-list-light.jpg)
 
-Only a box that shows a thing of the model connects: a text with only an `id` says "This box
-shows no thing of the model, so there is nothing to join. Give it an entity in the code."
+A connector draws a relation between two things of the model, so a box that shows no thing,
+such as a drawing of the asset drawer or a text with only an `id`, becomes one as it is
+connected: the model gains an entity of the box's name, titled as the box says, and the
+appearance shows that entity in place of its `id`. A drawing with no words of its own keeps
+none (`text=""`), rather than showing the title of its new thing. In this run, connecting two
+rectangles of the set `shapes` in a document with no model wrote:
+
+```xml
+<model>
+  <entities>
+    <entity id="rectangle" title="Rectangle"/>
+    <entity id="square-2" title="Square 2"/>
+  </entities>
+  <relations>
+    <relation id="rectangle-to-square-2" from="rectangle" to="square-2"/>
+  </relations>
+</model>
+...
+<appearance entity="rectangle" asset="shapes.rectangle" at="400, 400" size="240, 160" text=""/>
+<appearance entity="square-2" asset="shapes.rectangle" at="1200, 700" size="240, 160" text=""/>
+<appearance relation="rectangle-to-square-2" connector="elbow"/>
+```
+
+The reveal that named `rectangle` names its entity now, by the same word, so the story is
+unchanged. A box whose name a thing of the model already has is refused, with "The model
+already has a thing named ... Give this box another name in the code to connect it."
+
+## Style a connector
+
+Select a connector: the inspector shows first its **Route**, `straight` or `elbow`, its
+**Line**, `solid`, `dashed` or `dotted`, its **End** and its **Start**, each `arrow`, `open`,
+`cross` or `none`, and its **Stroke**, the color. Choose a value, and the code writes the key
+of the appearance, as draw.io and Excalidraw write the style of an arrow. **(not set)** removes
+the key, so the connector takes its default again: a solid line, an arrow at its end, and
+nothing at its start.
+
+In this run, the connector from Transport to Data link selected, **Line** set to `dashed`
+and **End** to `open` changed its line to:
+
+```xml
+<appearance relation="transport-to-data-link" connector="elbow" line="dashed" head="open"/>
+```
+
+and the status line said "Changed line of transport-to-data-link to dashed." then "Changed
+end of transport-to-data-link to open.":
+
+![The studio with the connector from 4 Transport to 2 Data link selected: it is dashed, with an open arrowhead at Data link; the inspector shows Route elbow, Line dashed, End open, Start not set, and Stroke from the theme](../../assets/studio/connector-style-light.jpg)
+
+The same keys draw a `line` shape, whose ends have nothing unless it says so. The language
+gives them in [Build a plan](../language/build-a-plan.md#draw-the-line-and-the-ends-of-a-connector).
 
 ## Align and distribute
 
@@ -290,11 +380,17 @@ throughout.
 
 ## Type the words of a box
 
-Select a box and press **Enter**, or double click it. A field takes the place of its words,
+Select a box and press **Enter**, or double click it, a box just added by **Add a box** or a
+drawing just placed from the drawer included. A field takes the place of its words,
 with them selected: type, then press **Enter** to keep the new words or **Escape** to leave
 them. With an input method that composes characters, Enter first takes the candidate; the
 next Enter keeps the words. If the view writes its own `text` for the box, that changes; if
-the box shows the title of its thing, the title changes in every view.
+the box shows the title of its thing, the title changes in every view. A box that shows no
+thing and has no words, such as a rectangle of the drawer, gains its own `text`.
+
+On 2026-12-13, a double click on a box just added and "Payment gateway" with Enter said
+"Renamed Box 2 to Payment gateway in every view.", and a double click on a rectangle of the
+drawer and "Queue" wrote `text="Queue"` on its appearance.
 
 In this run, double clicking **4 Transport** and typing put the words in a field over the
 box, at the size of its label:
@@ -348,6 +444,13 @@ compiler's reason, and the code is unchanged.
 *   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
     degrees.
 *   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
+*   **A connector takes its route from its boxes.** An elbow leaves and reaches the sides
+    that face each other, and turns halfway between them; its bends are not dragged by
+    hand.
+*   **A selection by area takes what is wholly inside.** A box the rectangle only crosses
+    stays out, as in draw.io.
+*   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
+    the connectors of a canvas view.
 
 ## What was measured
 
@@ -372,6 +475,11 @@ zooming and drawing, took 0.60 milliseconds (median of 10)
 A drag of a box that a move places wrote that move's `to`, kept the appearance, and two
 undos gave back the file byte for byte ([the drag of a moved box](../../verification/2026-12-12-the-drag-of-a-moved-box.md)).
 
+On 2026-12-13, five sessions in Google Chrome, driven by real pointer and keyboard events,
+selected, resized, moved, turned, added, connected, styled, grouped, named and deleted
+boxes in new documents, each change checked in the file and undone
+([the usability of the canvas](../../verification/2026-12-13-usability-of-the-canvas.md)).
+
 ## Related pages
 
 *   [Edit a document in code](edit-a-document-in-code.md): the code, the selection both
@@ -385,6 +493,7 @@ undos gave back the file byte for byte ([the drag of a moved box](../../verifica
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A selection by area; faint boxes the moment does not show yet; a drawing selected inside its box; the handles and the ports of one box together, the round handle at the top right corner; Delete removes what names the box from groups and actions, and the inspector offers Delete, Group and Ungroup; the ports show on the box selected, any box connects, and a connector is an elbow; "Style a connector"; double click writes the words of any box ([the note](../../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-12 | A drag of a box that a `move` places changes that move's `to`, at the moment shown; "Drag a box that a move places" ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The canvas shows the scene chosen in the storyboard, and a box an earlier scene moves is refused naming that scene. |
 | 2026-12-12 | Zoom and pan, from a run in Chrome ([the note](../../verification/2026-12-12-pan-and-zoom-on-the-canvas.md)). |

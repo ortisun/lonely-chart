@@ -171,6 +171,8 @@ const person = {
   },
 };
 
+// It drives the whole shell through a story of three scenes: about 2 seconds alone, and over
+// the default 5 when every test file runs at once on a busy machine, so it has 20.
 test("How tea is made, made on the canvas, compiles to the plan of the same story written in code", async () => {
   vi.useFakeTimers();
   // The home page makes the story from the blank template under the title the person types.
@@ -214,7 +216,7 @@ test("How tea is made, made on the canvas, compiles to the plan of the same stor
   // The texts differ only in their comments: the canvas keeps the blank template's.
   const uncommented = (text: string) => text.replace(/\n *<!--[\s\S]*?-->/g, "");
   expect(uncommented(onCanvas)).toBe(uncommented(IN_CODE));
-});
+}, 20_000);
 
 test("the story written in code is in the canonical form, as the studio writes", () => {
   expect(compiler.format(IN_CODE).text).toBe(IN_CODE);

@@ -62,7 +62,7 @@ describe("a connection", () => {
     const { text, errors } = applied(LONE, made);
     expect(errors).toEqual([]);
     expect(text).toContain("{id: pod-to-node, from: pod, to: node}");
-    expect(text).toContain("      - {relation: pod-to-node, connector: straight}\n");
+    expect(text).toContain("      - {relation: pod-to-node, connector: elbow}\n");
     expect(text).toContain("          - reveal: pod-to-node\n");
   });
 
@@ -76,12 +76,64 @@ describe("a connection", () => {
     expect((connection(plan, "wire", "sender", "receiver") as Connection).relation).toBe("sender-to-receiver");
   });
 
-  test("joins two things of the model, never a box with none, a connector or itself", () => {
+  test("joins two boxes, never a connector or a box with itself", () => {
     const plan = compiler.compile(LONE).plan as Plan;
-    expect(connectable(plan, "v", "v/note")).toMatchObject({ refused: "This box shows no thing of the model, so there is nothing to join. Give it an entity in the code." });
     expect(connection(plan, "v", "pod", "pod")).toMatchObject({ refused: "A box is not connected to itself. Drop on another box." });
-    expect(targetsOf(plan, "v", "pod", ["pod", "node", "v/note"]).map((each) => each.title)).toEqual(["Node"]);
+    expect(targetsOf(plan, "v", "pod", ["pod", "node", "v/note"]).map((each) => each.title)).toEqual(["Node", "A note"]);
     const wire = compiler.compile(WIRE).plan as Plan;
     expect(connectable(wire, "wire", "sends-to")).toMatchObject({ refused: "A connector joins two boxes; connect the boxes themselves." });
+  });
+
+  test("gives a box with no thing of the model a thing of its name as it connects it", () => {
+    const plan = compiler.compile(LONE).plan as Plan;
+    expect(connectable(plan, "v", "v/note")).toMatchObject({ entity: "note", title: "A note", promote: "views/v/appearances/note" });
+    const made = connection(plan, "v", "pod", "v/note", { story: "main", scene: "only" }) as Connection;
+    const { text, errors } = applied(LONE, made);
+    expect(errors).toEqual([]);
+    expect(text).toContain("{id: note, title: A note}");
+    expect(text).toContain("{shape: text, at: [100, 400], size: [200, 60], text: A note, entity: note}");
+    expect(text).toContain("{id: pod-to-note, from: pod, to: note}");
+    // The reveal that named the box names its thing now, by the same word.
+    expect(text).toContain("- reveal: [pod, node, note]");
+  });
+
+  test("keeps a drawing of an asset without words as it gives it a thing, in XML too", () => {
+    const placed = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">',
+      '  <document id="p" title="P" language="en"/>',
+      "  <imports>",
+      '    <import assets="lonely-chart/shapes" version="0.1.0"/>',
+      "  </imports>",
+      "  <views>",
+      '    <canvas id="v" size="1920, 1080">',
+      "      <appearances>",
+      '        <appearance id="rectangle" asset="shapes.rectangle" at="100, 100" size="120, 80"/>',
+      '        <appearance id="square-2" asset="shapes.rectangle" at="600, 100" size="120, 80"/>',
+      "      </appearances>",
+      "    </canvas>",
+      "  </views>",
+      "  <stories>",
+      '    <story id="main" title="P">',
+      "      <scenes>",
+      '        <scene id="one" title="One" view="v">',
+      "          <actions>",
+      '            <reveal target="rectangle square-2"/>',
+      "          </actions>",
+      "        </scene>",
+      "      </scenes>",
+      "    </story>",
+      "  </stories>",
+      "</lcl>",
+      "",
+    ].join("\n");
+    const plan = compiler.compile(placed).plan as Plan;
+    const made = connection(plan, "v", "v/rectangle", "v/square-2", { story: "main", scene: "one" }) as Connection;
+    expect(made.titles).toEqual(["Rectangle", "Square 2"]);
+    const { text, errors } = applied(placed, made);
+    expect(errors).toEqual([]);
+    expect(text).toContain('<entity id="rectangle" title="Rectangle"/>');
+    expect(text).toContain('<appearance entity="rectangle" asset="shapes.rectangle" at="100, 100" size="120, 80" text=""/>');
+    expect(text).toContain('<appearance relation="rectangle-to-square-2" connector="elbow"/>');
   });
 });

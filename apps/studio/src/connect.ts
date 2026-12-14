@@ -1,7 +1,9 @@
 // Connect two boxes on the canvas (design 10, decision 17). A connector draws a relation of the
 // model, so connecting two boxes joins their entities: a relation from the first to the
 // second, unless the model already has one that this view does not draw yet, and its
-// connector in the view. A scene shows only what it reveals, so the connector is revealed at
+// connector in the view. A box that shows no thing of the model, such as a drawing of the asset
+// drawer, becomes one as it is connected: the model takes an entity of its name, and the box
+// shows it, so any two boxes can be joined, as any two shapes of draw.io or Excalidraw can. A scene shows only what it reveals, so the connector is revealed at
 // the end of the scene on screen, as a paste reveals its copies.
 import type { Operation, Plan } from "@lonely-chart/contracts";
 
@@ -14,6 +16,10 @@ export interface Connectable {
   readonly key: string;
   readonly entity: string;
   readonly title: string;
+  /** For a box that shows no thing of the model: the path of its appearance, which takes the entity `entity` as it is connected. */
+  readonly promote?: string;
+  /** For a drawing of an asset with no words: it keeps none, rather than showing the title of its new thing. */
+  readonly unlabeled?: boolean;
 }
 
 /**
@@ -32,7 +38,12 @@ export function connectable(plan: Plan, view: string | null, key: string): Conne
   if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} draws its parts from its source. Connect them in the source.` };
   if (appearance.relation) return { key, refused: "A connector joins two boxes; connect the boxes themselves." };
   if (appearance.members) return { key, refused: "A group stands around its members. Connect the members." };
-  if (!appearance.entity) return { key, refused: "This box shows no thing of the model, so there is nothing to join. Give it an entity in the code." };
+  if (!appearance.entity) {
+    // Its name becomes the name of a thing of the model, unless a thing already has it.
+    if (plan.model.entities.some((each) => each.id === appearance.name)) return { key, refused: `The model already has a thing named ${appearance.name}. Give this box another name in the code to connect it.` };
+    const title = titleOf(plan, path);
+    return { key, entity: appearance.name, title: title === appearance.name ? spoken(title) : title, promote: path, ...(appearance.properties["asset"] !== undefined && appearance.properties["text"] === undefined ? { unlabeled: true } : {}) };
+  }
   return { key, entity: appearance.entity, title: titleOf(plan, path) };
 }
 
@@ -48,12 +59,12 @@ export interface Connection {
 /**
  * The operations that connect the box `from` to the box `to` of the canvas `view`: a relation
  * `<from>-to-<to>`, or the first free name after it, unless the model has a relation from the
- * one to the other that the view does not draw; its connector, straight, at the end of the
+ * one to the other that the view does not draw; its connector, an elbow as draw.io draws a new edge, at the end of the
  * view; and a `reveal` of it at the end of `scene` when it is given.
  *
  * @example
  * connection(plan, "wire", "sender", "receiver").operations;
- * // add {id: sender-to-receiver, from: sender, to: receiver}; add {relation: sender-to-receiver, connector: straight}
+ * // add {id: sender-to-receiver, from: sender, to: receiver}; add {relation: sender-to-receiver, connector: elbow}
  */
 export function connection(
   plan: Plan,
@@ -72,6 +83,29 @@ export function connection(
   const drawn = new Set(shown.appearances.flatMap((each) => (each.relation ? [each.relation] : [])));
   const existing = plan.model.relations.find((each) => each.from === one.entity && each.to === other.entity && !drawn.has(each.id));
   const operations: Operation[] = [];
+  // A box with no thing of the model takes one: an entity of its name and title, which the box
+  // then shows in place of its own name.
+  let entities = plan.model.entities.length;
+  // A document of drawings alone may have no model yet: one with no thing, relation, signal or
+  // component of its own is written whole.
+  const model = plan.model;
+  let modelWritten = entities > 0 || model.relations.length > 0 || model.signals.length > 0 || model.components.some((each) => !each.id.includes("."));
+  for (const end of [one, other]) {
+    if (!end.promote) continue;
+    const entity = `{id: ${end.entity}, title: ${quoted(end.title)}}`;
+    operations.push(
+      entities > 0
+        ? { op: "add", path: "model/entities", value: { source: entity } }
+        : modelWritten
+          ? { op: "set", path: "model/entities", value: { source: `[${entity}]` } }
+          : { op: "set", path: "model", value: { source: `{entities: [${entity}]}` } },
+    );
+    entities += 1;
+    modelWritten = true;
+    operations.push({ op: "set", path: `${end.promote}/entity`, value: { source: end.entity } });
+    operations.push({ op: "remove", path: `${end.promote}/id` });
+    if (end.unlabeled) operations.push({ op: "set", path: `${end.promote}/text`, value: { text: "" } });
+  }
   let relation: string;
   if (existing) {
     relation = existing.id;
@@ -81,9 +115,20 @@ export function connection(
     relation = taken.has(base) ? freshName(taken, base) : base;
     operations.push({ op: "add", path: "model/relations", value: { source: `{id: ${relation}, from: ${one.entity}, to: ${other.entity}}` } });
   }
-  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: straight}` } });
+  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: elbow}` } });
   if (scene) operations.push({ op: "add", path: `stories/${scene.story}/scenes/${scene.scene}/actions`, value: { source: `reveal: ${relation}` } });
   return { operations, relation, made: !existing, path: `views/${shown.id}/appearances/${relation}`, titles: [one.title, other.title] };
+}
+
+/** A name said as words: `square-2` as "Square 2". */
+function spoken(name: string): string {
+  const words = name.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A title written as a value: as it is when it reads as one word or a few, quoted otherwise. */
+function quoted(title: string): string {
+  return /^[A-Za-z][\w .-]*$/.test(title) && !/[:#]/.test(title) ? title : JSON.stringify(title);
 }
 
 /**

@@ -132,6 +132,11 @@ const fn optional(name: &'static str, ty: Type) -> Field {
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
 pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
 pub const CONNECTORS: &[&str] = &["straight", "elbow"];
+/// How the line of a connector or of a `line` shape is drawn: solid when absent.
+pub const LINE_STYLES: &[&str] = &["solid", "dashed", "dotted"];
+/// What an end of a connector or of a `line` shape is drawn with: the end of a connector has
+/// an arrow when absent, its start and both ends of a line have none.
+pub const HEADS: &[&str] = &["arrow", "open", "cross", "none"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
 /// The kinds of evidence (decision record 32).
@@ -412,8 +417,27 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("stroke-width", Type::Length),
         optional("rotate", Type::Angle),
         optional("connector", Type::Choice(CONNECTORS)),
+        optional("line", Type::Choice(LINE_STYLES)),
+        optional("head", Type::Choice(HEADS)),
+        optional("tail", Type::Choice(HEADS)),
     ],
 };
+
+/// The keys a connector shows in the studio's inspector: the relation it draws, its route,
+/// its line, its two ends and its color. Its place comes from the boxes it joins.
+pub const CONNECTOR_KEYS: &[&str] = &[
+    "relation",
+    "connector",
+    "line",
+    "head",
+    "tail",
+    "stroke",
+    "stroke-width",
+];
+
+/// The keys of [`CONNECTOR_KEYS`] shown first, as the style bar of draw.io or Excalidraw shows
+/// the route, the dashes and the arrowheads of an arrow.
+pub const CONNECTOR_BASIC: &[&str] = &["connector", "line", "head", "tail", "stroke"];
 
 /// The keys a group may have (design 6, section 8, change c): its name, its members, and the
 /// look of its frame. Its place and its size come from its members.

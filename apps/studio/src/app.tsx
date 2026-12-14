@@ -48,8 +48,12 @@ export const LOADING_DELAY_MS = 300;
 /** Where the studio keeps the code region's place between visits, in the browser's storage. */
 export const CODE_PREFERENCE = "lonely-chart:studio:code";
 
-/** The code region's place when nothing is kept: open, 480 pixels wide. */
-const CODE_DEFAULT = { open: true, width: 480 };
+/**
+ * The code region's place when nothing is kept: closed, 480 pixels wide. The code is a hidden
+ * region that a person opens on purpose, by the button Code or by a problem they choose to see,
+ * so the studio always opens on the canvas, whatever was kept; only its width is kept.
+ */
+const CODE_DEFAULT = { open: false, width: 480 };
 
 /** Where the studio keeps the inspector's place between visits. */
 export const INSPECTOR_PREFERENCE = "lonely-chart:studio:inspector";
@@ -106,7 +110,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saver, setSaver] = useState<Saver | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "saved" });
-  const [code, setCode] = useState(() => keptRegion(storage, CODE_PREFERENCE, CODE_DEFAULT, CODE_MIN, CODE_MAX));
+  const [code, setCode] = useState(() => ({ ...keptRegion(storage, CODE_PREFERENCE, CODE_DEFAULT, CODE_MIN, CODE_MAX), open: false }));
   const [inspecting, setInspecting] = useState(() => keptRegion(storage, INSPECTOR_PREFERENCE, INSPECTOR_DEFAULT, INSPECTOR_MIN, INSPECTOR_MAX));
   const [storyboarding, setStoryboarding] = useState(() => keptRegion(storage, STORYBOARD_PREFERENCE, STORYBOARD_DEFAULT, STORYBOARD_MIN, STORYBOARD_MAX));
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -307,6 +311,24 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
           if (start && end) controller.current?.show(start.index, end.index);
         })
         .catch(() => undefined);
+    },
+    [editor],
+  );
+
+  // A drag over the empty canvas selects what stands inside its rectangle; with Shift, besides
+  // what was selected.
+  const onPickMany = useCallback(
+    (keys: readonly string[], view: string | null, additive: boolean) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const found = keys.flatMap((key) => {
+        const path = pathOfKey(plan, view, key);
+        return path ? [path] : [];
+      });
+      const now = editor.getState().selection;
+      const paths = additive ? [...now, ...found.filter((path) => !now.includes(path))] : found;
+      editor.select(paths);
+      setSpoken(spokenSelection(plan, paths));
     },
     [editor],
   );
@@ -927,6 +949,12 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // The storyboard: the cards of the story on screen; a card chosen shows its scene, and a
   // card moved by the keyboard is one move of the scene, as one step of undo.
   const place = plan ? placeOf(plan, scene) : null;
+  // The view of the scene on screen, and whether what is selected is drawn in it, so the
+  // inspector offers Delete as the key does.
+  const viewShown = plan && place ? (plan.stories.find((story) => story.id === place.story)?.scenes.find((each) => each.id === place.scene)?.view ?? null) : null;
+  const deletable = outlined.length > 0 && selected.every((path) => path.startsWith(`views/${viewShown}/appearances/`));
+  const groupable = deletable && outlined.length >= 2;
+  const isGroup = deletable && outlined.length === 1 && Boolean(plan?.views.find((each) => each.id === viewShown)?.appearances.find((each) => `views/${viewShown}/appearances/${each.name}` === selected[0])?.members);
   const board = useMemo(() => (plan ? storyboardOf(plan, place?.story ?? null, diagnostics) : null), [plan, place?.story, diagnostics]);
   const onChooseScene = useCallback(
     (id: string) => {
@@ -1109,6 +1137,9 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
                     labels={itemLabels}
                     moments={selected.length === 0 && place ? { moments, current: moment?.source ?? null, onChoose: onChooseMoment } : null}
                     adding={adding}
+                    onDelete={deletable ? () => onDelete(outlined, viewShown) : undefined}
+                    onGroup={groupable ? () => onGroup(false, outlined, viewShown) : undefined}
+                    onUngroup={isGroup ? () => onGroup(true, outlined, viewShown) : undefined}
                   />
                 ),
               }
@@ -1138,7 +1169,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         firstSteps={stepsPanel}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
-        selection={editor ? { keys: outlined, spoken, onPick, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox } : undefined}
       />
     </>
   );

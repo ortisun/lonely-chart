@@ -267,14 +267,41 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
     let schema = object_schema(ty, Some(node))?;
     node.entries()?;
     let group = schema.name == "appearance" && node.get("members").is_some();
-    let keys = schema
+    // A connector draws a relation between two boxes: it has no place or size of its own.
+    let connector = schema.name == "appearance"
+        && !group
+        && node.get("relation").is_some()
+        && node.get("entity").is_none();
+    let mut keys: Vec<KeyDescription> = schema
         .fields
         .iter()
         .filter(|field| !group || definition::GROUP_KEYS.contains(&field.name))
-        .map(|field| key(field, node.get(field.name), field.basic))
+        .filter(|field| !connector || definition::CONNECTOR_KEYS.contains(&field.name))
+        .map(|field| {
+            let basic = if connector {
+                definition::CONNECTOR_BASIC.contains(&field.name)
+            } else {
+                field.basic
+            };
+            key(field, node.get(field.name), basic)
+        })
         .collect();
+    // A connector lists its keys in the order of its style: route, line, ends, color.
+    if connector {
+        keys.sort_by_key(|key| {
+            definition::CONNECTOR_KEYS
+                .iter()
+                .position(|name| *name == key.name)
+        });
+    }
     Some(Description {
-        part: if group { "group" } else { schema.name },
+        part: if group {
+            "group"
+        } else if connector {
+            "connector"
+        } else {
+            schema.name
+        },
         path: path.to_owned(),
         spelling,
         keys,
@@ -503,6 +530,32 @@ mod tests {
         let view = describe(&tree, "views/stack").expect("the view is there");
         assert_eq!(view.part, "view");
         assert!(view.keys.iter().any(|key| key.name == "appearances"));
+    }
+
+    #[test]
+    fn a_connector_gives_its_route_its_line_and_its_ends_first() {
+        let tree = crate::parse(
+            "lcl: 1.0\ndocument: {id: d, title: D}\nmodel:\n  entities: [{id: a}, {id: b}]\n  relations: [{id: a-to-b, from: a, to: b}]\nviews:\n  - id: v\n    kind: canvas\n    appearances:\n      - {entity: a}\n      - {entity: b}\n      - {relation: a-to-b, connector: elbow, line: dashed, head: open}\n",
+        );
+        let connector =
+            describe(&tree, "views/v/appearances/a-to-b").expect("the connector is there");
+        assert_eq!(connector.part, "connector");
+        let names: Vec<&str> = connector.keys.iter().map(|key| key.name).collect();
+        assert_eq!(names, crate::schema::definition::CONNECTOR_KEYS);
+        let basic: Vec<&str> = connector
+            .keys
+            .iter()
+            .filter(|key| key.basic)
+            .map(|key| key.name)
+            .collect();
+        assert_eq!(basic, crate::schema::definition::CONNECTOR_BASIC);
+        let head = connector
+            .keys
+            .iter()
+            .find(|key| key.name == "head")
+            .expect("a head");
+        assert_eq!(head.choices, ["arrow", "open", "cross", "none"]);
+        assert_eq!(head.value.as_deref(), Some("open"));
     }
 
     #[test]

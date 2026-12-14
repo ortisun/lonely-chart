@@ -248,6 +248,10 @@ sets the basic keys first ([design 2](../architecture/designs/02-the-studio-and-
 *   **A view takes the keys of its `kind`**, so a canvas view and a Mermaid view differ.
 *   **An appearance with `members` is a group** and takes only the keys a group may have:
     `id`, `members`, `shape`, `fill`, `stroke` and `stroke-width`. Its `part` is `group`.
+*   **An appearance of a relation is a connector** and takes only the keys of its style and
+    its relation, in the order a style bar shows them: `relation`, `connector`, `line`,
+    `head`, `tail`, `stroke` and `stroke-width`, the first five after `relation` basic. Its
+    `part` is `connector`.
 *   **An action is described under its name**: `stories/main/scenes/down-the-sender/actions/#3/move`
     gives the keys of `move`, each basic. An action written short, `<reveal target="message"/>`
     or `reveal: message`, gives its target as the value and no value for its other keys.
@@ -705,6 +709,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `describe` gives a connector its own part, `connector`, with the keys of its style first. |
 | 2026-12-13 | An offered path carries the colors of a drawing that keeps its owners' colors ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The `manifest` of a bundle is XML, and one of YAML is still read; `@lonely-chart/compiler/folder` reads `manifest.xml` or `manifest.yaml`, refuses a folder with both, and gives `versionOf` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-13 | `describe` gives a key that holds parts from its first column, with its `items`; a `written` value sets a list of parts as its element and adds an item; an edit of XML rewrites only its element; an action written short over several lines takes a key ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |

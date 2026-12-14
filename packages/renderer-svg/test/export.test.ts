@@ -132,6 +132,17 @@ describe("the PDF export", () => {
     expect(Number(x) + width / 2).toBeCloseTo(200, 1);
   });
 
+  test("draws both tips of a connector with two ends, and the round caps of its dots", () => {
+    const wire: NodeFrame = { ...box("w", ""), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]], line: "dotted", tail: "arrow" };
+    const file = text(pdfFromSvg(exportSvg(frame([wire]), theme, { title: "Two ends", description: "" }), { title: "Two ends", producer: "test" }));
+    // Two tips, each a filled path placed by its own matrix at its point (the page has its own at 0): one at the end, one turned back at the start.
+    const tips = [...file.matchAll(/^(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+) cm 1 0 0 1/gm)].map((match) => [Number(match[1]), Number(match[5])]).filter(([, x]) => x !== 0);
+    expect(tips.map(([cos]) => Math.sign(cos as number))).toEqual([1, -1]);
+    expect(tips.map(([, x]) => x)).toEqual([500, 100]);
+    expect(file).toContain("1 J\n");
+    expect(file).toContain("[0 9] 0 d\n");
+  });
+
   test("draws the last scene of each golden presentation", () => {
     for (const name of ["osi-model", "kubernetes-internals"]) {
       const index = new PlanIndex(JSON.parse(inject("plans")[name] as string) as Plan);

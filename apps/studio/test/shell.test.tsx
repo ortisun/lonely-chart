@@ -670,8 +670,10 @@ describe("the move", () => {
     const text = codeView().state.doc.toString();
     expect(text).not.toContain("{entity: receiver, shape: rectangle");
     expect(text).not.toContain("{relation: sends-to, connector: straight}");
+    // The entity stays in the model; the actions that revealed the box and its connector, which
+    // no view draws any more, go with them.
     expect(text).toContain("- id: receiver");
-    expect(said()).toBe("Deleted Receiver and its connector.");
+    expect(said()).toBe("Deleted Receiver and its connector. 2 actions no longer name them.");
     expect(host.querySelector("[data-key='receiver']")).toBeNull();
     expect(host.querySelectorAll("[data-selection] rect")).toHaveLength(0);
     await act(async () => {
@@ -681,7 +683,7 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
-  test("Delete refuses what would break the document, with the compiler's reason, and changes nothing", async () => {
+  test("Delete takes a member out of its group and out of the actions that name it", async () => {
     vi.useFakeTimers();
     const grouped = [
       "lcl: 1.0",
@@ -713,7 +715,46 @@ describe("the move", () => {
     await settle();
     await nudge("Backspace");
     await settle();
-    expect(codeView().state.doc.toString()).toBe(grouped);
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("{id: pair, members: [b], shape: rectangle}");
+    expect(text).toContain("- reveal: [pair, b]");
+    expect(text).not.toContain("{id: a,");
+    expect(said()).toBe("Deleted A. 1 action no longer names it.");
+  });
+
+  test("Delete refuses what would break the document, with the compiler's reason, and changes nothing", async () => {
+    vi.useFakeTimers();
+    // The only action of a `together` names the box: without it the `together` would hold
+    // nothing, which the compiler refuses.
+    const together = [
+      "lcl: 1.0",
+      "document: {id: together, title: Together, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    size: [1920, 1080]",
+      "    appearances:",
+      "      - {id: a, shape: rectangle, at: [100, 100], size: [200, 100], text: A}",
+      "stories:",
+      "  - id: main",
+      "    audience: anyone",
+      "    objectives:",
+      "      - {id: see, statement: See it.}",
+      "    scenes:",
+      "      - id: only",
+      "        view: v",
+      "        covers: [see]",
+      "        actions:",
+      "          - together: [{reveal: a}]",
+      "",
+    ].join("\n");
+    await render("document.lcl", fakeServe({ text: together }).fetcher);
+    await settle();
+    await press("v/a", 0, 0);
+    await settle();
+    await nudge("Backspace");
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(together);
     expect(said()).toMatch(/^Not deleted: /);
     expect(host.querySelector(".ds-save")?.textContent).toContain("Saved");
   });
@@ -772,7 +813,7 @@ describe("the move", () => {
     await settle();
     await chord("x");
     await settle();
-    expect(said()).toBe("Cut Sender → network and its connector.");
+    expect(said()).toBe("Cut Sender → network and its connector. 2 actions no longer name them.");
     expect(codeView().state.doc.toString()).not.toContain("{entity: sender, shape");
   });
 
@@ -889,7 +930,7 @@ describe("the move", () => {
     const text = codeView().state.doc.toString();
     // The model has a relation from Sender to Receiver that this view draws: a second one.
     expect(text).toContain("{id: sender-to-receiver, from: sender, to: receiver}");
-    expect(text).toContain("  - {relation: sender-to-receiver, connector: straight}\n");
+    expect(text).toContain("  - {relation: sender-to-receiver, connector: elbow}\n");
     expect(text).toContain("reveal: sender-to-receiver");
     expect(said()).toBe("Connected Sender → network to Receiver.");
     await act(async () => {
@@ -2112,12 +2153,19 @@ describe("the code", () => {
     expect(codeView().hasFocus).toBe(true);
   });
 
-  test("folds with its button and its divider, and keeps its place for the next visit", async () => {
+  test("opens hidden, unfolds with its button, folds with its divider, and keeps its width for the next visit", async () => {
     vi.useFakeTimers();
     const storage = memoryStorage();
+    // Kept open by an earlier visit, the code still opens hidden: a person opens it on purpose.
+    storage.items.set(CODE_PREFERENCE, JSON.stringify({ open: true, width: 480 }));
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher, storage);
     await settle();
     const region = host.querySelector("#studio-code") as HTMLElement;
+    expect(region.hidden).toBe(true);
+    const toggle = [...host.querySelectorAll("header button")].find((element) => element.getAttribute("aria-label") === "Code") as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
     const divider = host.querySelector('[role="separator"]') as HTMLElement;
     expect(region.hidden).toBe(false);
     expect(divider.getAttribute("aria-valuenow")).toBe("480");
@@ -2153,6 +2201,11 @@ describe("the keys between regions", () => {
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "F6", shiftKey, bubbles: true }));
       });
+    // The code opens hidden; its button shows it.
+    const toggle = host.querySelector("header [aria-label='Code']") as HTMLButtonElement;
+    await act(async () => {
+      toggle.click();
+    });
     await press();
     expect(document.activeElement).toBe(top);
     await press();
@@ -2177,7 +2230,6 @@ describe("the keys between regions", () => {
     expect(code.getAttribute("aria-label")).toBe("Code");
     expect(canvas.getAttribute("aria-label")).toBe("Canvas");
     // Folded, the code is skipped: the focus goes from the top bar to the canvas.
-    const toggle = host.querySelector("header [aria-label='Code']") as HTMLButtonElement;
     await act(async () => {
       toggle.click();
     });

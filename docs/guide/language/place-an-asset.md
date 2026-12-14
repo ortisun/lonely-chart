@@ -565,7 +565,7 @@ error[LCL-R001]: `check` names no asset set. Write it after the alias of its set
 |---|---|---|
 | `LCL-R060` There is no asset set | The name is not one the compiler holds | Use the name the message offers, or one of [the asset sets](../../reference/assets.md) |
 | `LCL-R001` The asset set imported as `x` has no asset | The set holds no drawing of that name | Use the nearest name the message offers |
-| `LCL-S017` An appearance is drawn by its `shape` or by an `asset` | The appearance also writes `shape`, `fill`, `from`, `to`, `connector` or `relation` | Remove the key the message names |
+| `LCL-S017` An appearance is drawn by its `shape` or by an `asset` | The appearance also writes `shape`, `fill`, `from`, `to`, `connector`, `line`, `head`, `tail` or `relation` | Remove the key the message names |
 | `LCL-R062` A badge takes no `stroke` | The appearance is drawn by a badge, which is drawn on its product's color | Remove the `stroke` or `stroke-width`; to color the box, draw it with an icon and name the product in `text` |
 | `LCL-R061` A mark takes no `stroke` | The appearance is drawn by the mark of a product, which is drawn in its owner's color and width | Remove the `stroke` or `stroke-width`; to color the box, draw it with a concept of the set and name the product in `text` |
 | `LCL-S018` An import brings one thing | An import names a library and a set at once | Write one import for each |
@@ -614,6 +614,7 @@ Each code is in [the diagnostics](../../reference/diagnostics.md).
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too. |
 | 2026-12-13 | The worked examples quote fixtures 60, 102 and 116 in XML, as the fixtures are now written, and check and build each fixture under its name of XML. |
 | 2026-12-13 | "Show a service of a cloud by its icon", with fixture 116 and the drawings in color of `aws`, `azure`, `gcp` and `brands`; the limit of one color a drawing names them ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | "Show a product by its logo", with fixtures 108 and 109 and the 3,477 logos of `lonely-chart/logos` ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
