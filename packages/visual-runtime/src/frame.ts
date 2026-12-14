@@ -71,8 +71,10 @@ export interface NodeFrame {
   readonly fill: string | null;
   readonly stroke: string | null;
   readonly strokeWidth: number | null;
-  /** For a connector or a line, how its line is drawn; solid when absent. */
+  /** How its line is drawn, for a connector, a line or a box of a canvas; solid when absent. */
   readonly line?: LineStyle;
+  /** The size of its words in scene units, when its canvas writes `font-size`; the renderer fits them to the box when absent. */
+  readonly fontSize?: number;
   /** For a connector or a line, what its end is drawn with; an arrow for a connector and nothing for a line when absent. */
   readonly head?: HeadStyle;
   /** For a connector or a line, what its start is drawn with; nothing when absent. */
@@ -393,6 +395,16 @@ function aligned(appearance: Appearance): Pick<NodeFrame, "textAlign" | "vertica
   };
 }
 
+/** The `line` and `font-size` a canvas writes on a box, each only when written and usable. */
+function boxStyle(appearance: Appearance): Pick<NodeFrame, "line" | "fontSize"> {
+  const line = text(appearance.properties["line"]);
+  const size = number(appearance.properties["font-size"]);
+  return {
+    ...(line ? { line: lineStyle(line) } : {}),
+    ...(size !== undefined && size !== null && size > 0 ? { fontSize: size } : {}),
+  };
+}
+
 /** The `line`, `head` and `tail` a canvas writes on a connector or a line, each only when written. */
 function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail"> {
   const properties = appearance.properties;
@@ -464,7 +476,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     fill: text(properties["fill"]) ?? null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    ...(shape === "line" ? ends(appearance) : aligned(appearance)),
+    ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }

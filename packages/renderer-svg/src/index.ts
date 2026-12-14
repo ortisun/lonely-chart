@@ -898,6 +898,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     if (shape) {
       setAttribute(shape, "stroke", stroke);
       setAttribute(shape, "stroke-width", String(strokeWidth));
+      if (kind !== "asset" && !connector) {
+        // The line of a box: dashes for something planned, dots for something outside, as the
+        // style panel offers; round ends make the dots round.
+        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : node.line === "dotted" ? DOTS : "");
+        setAttribute(shape, "stroke-linecap", node.line === "dotted" ? "round" : "");
+      }
       if (kind === "rectangle" || kind === "rounded" || kind === "note") {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
@@ -1223,28 +1229,32 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
 }
 
 /**
- * The size of the label of a node, in scene units: 22 on a connector; otherwise a part of the
- * node's height, shrunk until the longest label fits its width, at letters of about 0.56 of
+ * The width a box of shape `text` and of `height` needs to draw `words` at its full size, six
+ * tenths of its height or the `fontSize` it writes, by the same measure {@link labelSize} fits
+ * words with: a character is 0.56 of the size wide, and the words fill nine tenths of the box.
+ * The studio widens a text to it, as a text of Excalidraw grows while it is typed.
+ *
+ * @example
+ * textWidth("A browser asks a server", 80); // 687
+ * textWidth("A browser asks a server", 80, 24); // 344
+ */
+export function textWidth(words: string, height: number, fontSize?: number): number {
+  return Math.ceil((words.length * 0.56 * (fontSize ?? height * 0.6)) / 0.9);
+}
+
+/**
+ * The size of the label of a node, in scene units: 22 on a connector; the `fontSize` its canvas
+ * writes; otherwise a part of the node's height, shrunk until the longest label fits its width, at letters of about 0.56 of
  * their size wide. The studio's field of text takes the same size, so typing looks as drawn.
  *
  * @example
  * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [{ text: "4 Transport", opacity: 1 }] }); // 38
+ * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [], fontSize: 56 }); // 56
  */
-/**
- * The width a box of shape `text` and of `height` needs to draw `words` at its full size, six
- * tenths of its height, by the same measure {@link labelSize} fits words with: a character is
- * 0.56 of the size wide, and the words fill nine tenths of the box. The studio widens a text to
- * it, as a text of Excalidraw grows while it is typed.
- *
- * @example
- * textWidth("A browser asks a server", 80); // 688
- */
-export function textWidth(words: string, height: number): number {
-  return Math.ceil((words.length * 0.56 * height * 0.6) / 0.9);
-}
-
-export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels">): number {
+export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels" | "fontSize">): number {
   if (node.shape === "connector" || node.shape === "line") return 22;
+  // A size the document wrote is kept, as the author chose it.
+  if (node.fontSize) return node.fontSize;
   const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
   // Under an asset, a label may be twice as wide as the drawing.
   if (node.shape === "asset") return Math.max(12, Math.min(22, (node.width * 1.8) / (longest * 0.56)));

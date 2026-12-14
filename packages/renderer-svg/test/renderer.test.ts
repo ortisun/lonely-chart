@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -343,6 +343,21 @@ describe("the SVG renderer", () => {
     expect(width).toBe(687);
     const text = { ...box("t", 0, ["A browser asks a server"]), shape: "text" as const, width, height: 80 };
     expect(labelSize(text)).toBeCloseTo(48, 1);
+    // A text that writes its font size is as wide as its words at that size, and keeps it.
+    expect(textWidth("A browser asks a server", 80, 24)).toBe(344);
+    expect(labelSize({ ...text, fontSize: 24 })).toBe(24);
+  });
+
+  test("draws the line of a box dashed or dotted, and the words at the size it writes", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([{ ...box("planned", 0), line: "dashed", fontSize: 56 }, { ...box("outside", 500), line: "dotted" }, box("plain", 1000)]));
+    const shape = (key: string) => element.querySelector(`[data-key="${key}"] rect`);
+    expect(shape("planned")?.getAttribute("stroke-dasharray")).toBe(DASH);
+    expect(shape("outside")?.getAttribute("stroke-dasharray")).toBe(DOTS);
+    expect(shape("outside")?.getAttribute("stroke-linecap")).toBe("round");
+    expect(shape("plain")?.getAttribute("stroke-dasharray")).toBeNull();
+    expect(element.querySelector('[data-key="planned"] text')?.getAttribute("font-size")).toBe("56");
   });
 
   test("draws a round handle up and to the right of the outline, and turns the outline and the handles with a turned box", () => {

@@ -99,7 +99,8 @@ export function grownText(plan: Plan, text: EditableText, value: string): Operat
   const at = appearanceAt(appearance);
   const size = appearanceSize(appearance);
   if (!at || !size) return [];
-  const width = textWidth(words, size[1]);
+  const written = Number(appearance.properties["font-size"]);
+  const width = textWidth(words, size[1], Number.isFinite(written) && written > 0 ? written : undefined);
   if (width <= size[0]) return [];
   const x = Math.round(at[0] - (width - size[0]) / 2);
   return [

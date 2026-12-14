@@ -119,6 +119,20 @@ describe("where the words of a box stand", () => {
     const plain = frame.nodes.find((each) => each.key === second.entity);
     expect([plain?.textAlign, plain?.verticalAlign]).toEqual([undefined, undefined]);
   });
+
+  test("a box takes the line and the font size its canvas writes, and leaves out a size that is not a length", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second] = view.appearances.filter((each) => each.entity);
+    if (!first || !second) throw new Error("The stack has no two boxes.");
+    Object.assign(first.properties, { line: "dashed", "font-size": 48 });
+    Object.assign(second.properties, { "font-size": 0 });
+    const frame = frameAt(new PlanIndex(plan), position);
+    expect(frame.nodes.find((each) => each.key === first.entity)).toMatchObject({ line: "dashed", fontSize: 48 });
+    const plain = frame.nodes.find((each) => each.key === second.entity);
+    expect([plain?.line, plain?.fontSize]).toEqual([undefined, undefined]);
+  });
 });
 
 describe("a frame for an editor", () => {
