@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="style-of-a-box" title="The style of a box" language="en"/>
+  <model>
+    <entities>
+      <entity id="queue" title="Queue"/>
+      <entity id="worker" title="Worker"/>
+    </entities>
+    <relations>
+      <relation id="queue-to-worker" from="queue" to="worker" label="Sends jobs"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="page" size="1920, 1080">
+      <appearances>
+        <appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="Planned" text-align="left" vertical-align="top" font-size="24" stroke="gray" line="dashed"/>
+        <appearance entity="queue" shape="rectangle" at="320, 420" size="480, 240" fill="pale-blue" stroke="blue" stroke-width="4"/>
+        <appearance entity="worker" shape="ellipse" at="1120, 420" size="480, 240" font-size="48" fill="pale-orange" stroke="orange" line="dotted"/>
+        <appearance relation="queue-to-worker" connector="straight" line="dashed" head="open"/>
+        <appearance id="title" shape="text" at="320, 780" size="1280, 120" text="Colors, lines and sizes from the style panel" font-size="56"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="A queue and its worker" audience="Anyone who styles boxes on a canvas.">
+      <objectives>
+        <objective id="style">
+          <statement>Tell a planned part from a built one by its dashed line, and two kinds of box by their fill.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-page" title="A queue feeds a worker" view="page" covers="style">
+          <actions>
+            <reveal target="zone queue worker queue-to-worker title"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

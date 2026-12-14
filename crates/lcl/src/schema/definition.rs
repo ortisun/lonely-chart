@@ -436,6 +436,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("text", Type::Text).basic(),
         optional("text-align", Type::Choice(TEXT_ALIGNS)).basic(),
         optional("vertical-align", Type::Choice(VERTICAL_ALIGNS)).basic(),
+        optional("font-size", Type::Length),
         optional("fill", Type::Color).basic(),
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),

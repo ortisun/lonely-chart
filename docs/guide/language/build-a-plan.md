@@ -382,7 +382,7 @@ lonely-chart build colors
 ```
 
 ```text
-error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.
+error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
   --> colors/document.lcl:18:89
    |
 18 |       - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}

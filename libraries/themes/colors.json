@@ -11,5 +11,12 @@
   "purple": "category.purple",
   "sky": "category.sky",
   "yellow": "category.yellow",
-  "gray": "category.gray"
+  "gray": "category.gray",
+  "pale-blue": "pale.blue",
+  "pale-orange": "pale.orange",
+  "pale-teal": "pale.teal",
+  "pale-vermilion": "pale.vermilion",
+  "pale-purple": "pale.purple",
+  "pale-yellow": "pale.yellow",
+  "pale-gray": "pale.gray"
 }

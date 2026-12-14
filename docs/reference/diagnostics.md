@@ -1349,7 +1349,7 @@ views:
 ```
 
 ```text
-error LCL-S014 at 9:45: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`.
+error LCL-S014 at 9:45: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
 ```
 
 **What to do.** Write one of the words, such as `gray`, or a quoted hexadecimal color, such as `"#6B7280"`. There is no fix, because the color meant is not certain.

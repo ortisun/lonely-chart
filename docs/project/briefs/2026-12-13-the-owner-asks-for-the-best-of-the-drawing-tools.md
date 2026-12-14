@@ -40,7 +40,7 @@ proven good in the tools of Excalidraw, draw.io and BPMN.
     the keys that are not seen, such as names, scenes and actions.
 *   **Colors stay tokens.** A swatch writes a color word of the theme, so a story keeps its
     contrast in both themes. The pale fills a box takes are new tokens, `color.pale.*`, each
-    6:1 or more for the text on it.
+    4.5:1 or more for the text on it in both themes.
 *   **Eight waves, each a branch**, built in this order under the instruction of 2026-12-12
     ([the brief](2026-12-12-the-owner-asks-to-build-everything.md)), each with its tests, its
     specimens in the showroom, its pages and a session in Chrome:
