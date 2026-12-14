@@ -42,12 +42,17 @@ export interface CalloutState {
   readonly reduced: boolean;
 }
 
-/** A view the story dived from, with the camera it had then, to which a rise returns. */
+/**
+ * A view the story or the viewer dived from, with the camera it had then, to which a rise
+ * returns, and the region of the hook it dived through.
+ */
 export interface DiveState {
   /** The view the dive started from. */
   readonly view: string;
   /** Its camera when the dive started; null for the whole view. */
   readonly camera: Rect | null;
+  /** The region of the hook in that view, which a rise shrinks back into; null when unknown. */
+  readonly anchor: Rect | null;
 }
 
 /** A change of a component's state, from one state to the next. */
@@ -370,7 +375,7 @@ function transition(
     // transition leaves every dive (design 30, decision 13).
     let camera: Rect | null = null;
     if (step.effect === "dive" && state.view) {
-      state.dives = [...state.dives, { view: state.view, camera: state.camera }];
+      state.dives = [...state.dives, { view: state.view, camera: state.camera, anchor: step.anchor ? rectOf(step.anchor) : null }];
     } else if (step.effect === "rise") {
       camera = state.dives.at(-1)?.camera ?? null;
       state.dives = state.dives.slice(0, -1);

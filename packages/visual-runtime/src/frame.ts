@@ -3,7 +3,9 @@ import type { Appearance, Badge, Drawing, Mark as ProductMark, PropertyValue } f
 import { lerp } from "./easing.ts";
 import { bound, holdsBinding, signalReader } from "./expression.ts";
 import {
+  CALLOUT_MARGIN,
   CALLOUT_PADDING,
+  CAPTION_SIZE,
   type Placement,
   compound,
   grow,
@@ -225,19 +227,30 @@ export interface Frame {
 }
 
 /** The frame of a story at a position: a pure function of the plan, the path and the time. */
-export function frameAt(index: PlanIndex, position: Position, options: StateOptions = {}): Frame {
-  return compose(index, stateAt(index, position, options));
+export function frameAt(index: PlanIndex, position: Position, options: FrameOptions = {}): Frame {
+  return compose(index, stateAt(index, position, options), options);
+}
+
+/** How a frame is drawn for the screen that shows it, apart from the state. */
+export interface FrameOptions extends StateOptions {
+  /**
+   * The proportions of a small stage, its width over its height, when a callout is to be a
+   * sheet over the lower half of the stage instead of a panel beside its region (design 30,
+   * decision 16). The player gives it below 600 pixels of stage; the plan stays the same.
+   */
+  readonly sheet?: number;
 }
 
 /** The frame of a state. */
-export function compose(index: PlanIndex, state: WorldState): Frame {
+export function compose(index: PlanIndex, state: WorldState, options: FrameOptions = {}): Frame {
   const transition = state.transition;
   if (!transition) {
     const view = state.view;
-    const callout = calloutLayer(index, state);
+    const sheet = options.sheet !== undefined && options.sheet > 0 ? sheetLayout(index, state, options.sheet) : undefined;
+    const callout = calloutLayer(index, state, sheet);
     return {
       view,
-      camera: state.camera ?? wholeView(index, view),
+      camera: sheet?.camera ?? state.camera ?? wholeView(index, view),
       background: text(index.view(view)?.properties["background"]) ?? null,
       nodes: [...viewNodes(index, state, view).values(), ...callout.nodes].filter(visible),
       marks: callout.marks,
@@ -284,14 +297,14 @@ export function compose(index: PlanIndex, state: WorldState): Frame {
  * closes; with reduced motion it fades where it stands. The view is drawn with everything
  * shown, whatever the story has revealed of it.
  */
-function calloutLayer(index: PlanIndex, state: WorldState): { nodes: NodeFrame[]; marks: Mark[] } {
+function calloutLayer(index: PlanIndex, state: WorldState, sheet?: SheetLayout): { nodes: NodeFrame[]; marks: Mark[] } {
   const open = state.callout;
   const hook = open ? hookOf(index, open.view, open.hook) : undefined;
   if (!open || !hook?.callout || open.progress <= 0) return { nodes: [], marks: [] };
   const opacity = open.progress;
-  const place = rectOf(hook.callout);
+  const place = sheet?.content ?? rectOf(hook.callout);
   const box = open.reduced ? place : lerpRect(within_(rectOf(hook.region), place), place, open.progress);
-  const panel = grow(box, CALLOUT_PADDING * (box.width / place.width));
+  const panel = sheet ? (open.reduced ? sheet.panel : lerpRect(grow(within_(rectOf(hook.region), place), CALLOUT_PADDING), sheet.panel, open.progress)) : grow(box, CALLOUT_PADDING * (box.width / place.width));
   const nodes: NodeFrame[] = [
     {
       key: `hook/${hook.id}/panel`,
@@ -328,6 +341,38 @@ function calloutLayer(index: PlanIndex, state: WorldState): { nodes: NodeFrame[]
     });
   }
   return { nodes, marks: hookMarks(hook, opacity, box) };
+}
+
+/** Where a callout drawn as a sheet stands: the camera, the sheet, and the content in it. */
+interface SheetLayout {
+  /** The camera, which holds the region in its upper half. */
+  readonly camera: Rect;
+  /** The sheet over the lower half of the camera. */
+  readonly panel: Rect;
+  /** The image or the view in the sheet, at its own proportions, above the caption's line. */
+  readonly content: Rect;
+}
+
+/**
+ * A callout as a sheet over the lower half of a small stage of proportions `aspect`: the
+ * camera frames the region with a margin in its upper half, so the region stays in sight and
+ * outlined, and the sheet fills the lower half. The camera moves there as the callout opens
+ * and back to where it was as it closes; with reduced motion it is there at once.
+ */
+function sheetLayout(index: PlanIndex, state: WorldState, aspect: number): SheetLayout | undefined {
+  const open = state.callout;
+  const hook = open ? hookOf(index, open.view, open.hook) : undefined;
+  if (!open || !hook?.callout || open.progress <= 0) return undefined;
+  const upper = toShape(grow(rectOf(hook.region), CALLOUT_MARGIN), { x: 0, y: 0, width: aspect, height: 0.5 });
+  const target: Rect = { ...upper, height: upper.height * 2 };
+  const from = wholeView(index, state.view);
+  const camera = open.reduced ? target : lerpRect(from, target, open.progress);
+  const gap = target.width * 0.03;
+  const panel: Rect = { x: target.x + gap, y: target.y + target.height / 2, width: target.width - 2 * gap, height: target.height / 2 - gap };
+  const below = hook.caption ? CAPTION_SIZE * 1.6 : 0;
+  const inner = grow(panel, -CALLOUT_PADDING);
+  const content = within_({ ...inner, height: Math.max(1, inner.height - below) }, rectOf(hook.callout));
+  return { camera, panel, content };
 }
 
 /** The largest region of the proportions of `shape` centered inside `region`. */

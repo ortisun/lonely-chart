@@ -750,10 +750,36 @@ and architecture. What each changed:
     *   **`LCL-V023` is given in a document with no hook.** The check along a story stopped
         when no view had a hook, so an `open` in such a document was not reported; it is now,
         with a test.
+*   **Build step 5** is built on 2026-12-14: decision 16's hook marks, the cursor, Escape,
+    the breadcrumb, focus, the outline's **In this view**, the slide show, the small screen's
+    sheet and what is said, in the runtime (`hooksIn`, `storyHooks`, `openHook`,
+    `closeInnermost`, `riseTo`, `trail`, the motions of `exploreState`, `FrameOptions.sheet`)
+    and the player, with a tile in the showroom's section Hooks
+    ([the guide](../../guide/player/play-a-story.md#open-the-hooks-of-a-drawing),
+    [the note](../../verification/2026-12-14-hooks-by-hand.md)). It changed six things:
+    *   **A mark is a button over the canvas, not a part of the frame.** It is HTML in the
+        player's layer, so a pointer, a finger and a screen reader reach it as a button, it
+        is not a stop of Tab since the cursor and the outline reach it, and an exported frame
+        does not hold it.
+    *   **A mark moves aside from another mark, not from a label.** The player knows where
+        the marks stand in pixels, not where the renderer drew each label; a mark that would
+        cover another moves down.
+    *   **Escape closes what the story opened, once the viewer explores.** When exploring
+        starts, the story's open callout and its dives go with the viewer, so the breadcrumb
+        shows them and Escape closes the innermost thing on screen, whoever opened it.
+    *   **A second press on a callout's mark closes it,** as a disclosure does, with
+        `aria-expanded` saying which.
+    *   **The panel lists the hooks whose region overlaps the entity.** The plan does not
+        say which entity a hook hangs on, only its region, so the panel's **Opens** lists the
+        hooks of the view whose region overlaps the selection's box.
+    *   **A motion by hand plays on the player's own clock,** the story's being stopped, and
+        `DiveState` keeps the region of the hook, so a rise by hand shrinks back into it. On
+        a screen narrower than 800 pixels the page now scrolls and the stage keeps 62% of the
+        screen's height; it used to shrink to nothing, so a phone showed no stage at all.
 *   **Not built:** the pictures in the studio, in a bundle and in a plan dropped alone, and
     the PDF export of a frame that holds one (it refuses it), the didactic warning at a third
-    dive and the warning of a callout too small to read (decisions 14 and 15), the hook
-    marks, the breadcrumb and everything a viewer opens by hand (Build step 5), and the
-    golden presentation (Build step 6). A file saved by Draw.io itself, or by a BPMN modeler
+    dive and the warning of a callout too small to read (decisions 14 and 15), VoiceOver's
+    reading of the marks (verification 5 asks for it; the names were checked in the page, not
+    heard), and the golden presentation (Build step 6). A file saved by Draw.io itself, or by a BPMN modeler
     itself, was not read: the fixtures are written by hand or by a script in each format (the
     notes say how).

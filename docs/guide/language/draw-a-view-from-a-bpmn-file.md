@@ -359,9 +359,6 @@ explains each code with an example.
 *   **A drill-down's view names nothing.** Its parts are all backdrop, so a story opens it
     and rises from it but cannot reveal or point at one of its parts; a view that writes
     `diagram` can. Three levels of drill-downs are read below a view.
-*   **Opened by the story only.** A viewer cannot open a hook by hand yet: the hook marks of
-    [design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 5, are not
-    built.
 
 ## What was verified
 
@@ -393,3 +390,4 @@ was again not read.
 |---|---|
 | 2026-12-13 | First written, with BPMN views ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 3). |
 | 2026-12-14 | "Dive into a subprocess": a collapsed subprocess with a diagram of its own dives into it by itself (design 30, build step 4c), with the warning of a drill-down too deep. |
+| 2026-12-14 | A viewer dives into a subprocess by hand, from the mark of its hook, and rises back by Escape or the breadcrumb (build step 5): the limit "Opened by the story only" is gone. |

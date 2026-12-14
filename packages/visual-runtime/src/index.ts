@@ -4,7 +4,7 @@
 export { clamp01, ease, lerp } from "./easing.ts";
 export { MAX_TREE_DEPTH, bound, evaluate, holdsBinding, isBinding, signalReader } from "./expression.ts";
 export { type EvidenceLine, type SourceLink, evidenceOf, sourceLink } from "./evidence.ts";
-export { BORDER_STYLES, type BorderStyle, DEFAULT_SIZE, type Frame, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, frameAt, stateLabel } from "./frame.ts";
+export { BORDER_STYLES, type BorderStyle, DEFAULT_SIZE, type Frame, type FrameOptions, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, frameAt, stateLabel } from "./frame.ts";
 export {
   type EntityDetails,
   type Exploration,
@@ -20,6 +20,21 @@ export {
   viewTitle,
   viewsOf,
 } from "./explore.ts";
+export {
+  type Crumb,
+  HAND_CALLOUT_MS,
+  HAND_DIVE_MS,
+  HAND_REDUCED_MS,
+  type HandMotion,
+  type HookChoice,
+  closeInnermost,
+  handDuration,
+  hooksIn,
+  openHook,
+  riseTo,
+  storyHooks,
+  trail,
+} from "./hand.ts";
 export { type CanvasObject, type Direction, describeObject, nearest, objectsAt, objectsIn } from "./navigation.ts";
 export { type Outline, outlineAt } from "./outline.ts";
 export {

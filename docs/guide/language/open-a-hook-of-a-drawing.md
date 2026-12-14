@@ -261,6 +261,18 @@ the callout. The whole document is
 [fixture 137](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/137-hook-opens-an-image),
 with its three pictures.
 
+## Open it by hand
+
+Every hook a view declares is also open to the viewer, with no line more in the document.
+When the story is paused, the player draws a round mark at the top-right corner of each
+hook's region, and lists the hooks under **In this view** in its outline. A click on a mark,
+or Enter with the keyboard's ring on it, opens the hook; Escape closes it again, and a dive
+shows a breadcrumb that rises back. In fixture 134 the marks of the sketch read "Diagram: The
+refund policy" and "Zoom into: Process": the caption names a callout, and the title of the
+view names a dive, so give a hook a `caption` that says what it shows. How a viewer uses the
+marks, with the keys and what a screen reader hears, is in
+[Play a story](../player/play-a-story.md#open-the-hooks-of-a-drawing).
+
 ## Check it and read the plan
 
 The whole document is [fixture 134](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/134-hooks-open-a-view-and-dive),
@@ -383,10 +395,6 @@ code with an example.
 
 ## Limits
 
-*   **The story opens hooks; a viewer cannot yet.** The hook marks on the drawing, opening a
-    hook by a click or the keyboard, the breadcrumb of a dive, Escape, the outline's list
-    **In this view** and the sheet of a small screen are build step 5 of
-    [design 30](../../architecture/designs/30-drawings-with-hooks.md), not built.
 *   **A picture plays where its bytes travel.** The offline file and `serve` carry them; a
     plan dropped on the player alone, a bundle (`.lcpkg`) and the studio do not yet, and show
     the caption with the words "The image is not with this plan."; the studio's compiler
@@ -417,6 +425,8 @@ two levels of drill-downs dived and risen in Chrome.
     [a BPMN file](draw-a-view-from-a-bpmn-file.md): the drawings that hooks hang on.
 *   [The plan](../../reference/plan.md#a-hook): what a hook holds, and the steps `open-hook`
     and `close-hook`.
+*   [Play a story](../player/play-a-story.md#open-the-hooks-of-a-drawing): how a viewer opens
+    the hooks by hand.
 *   [The player](../../reference/player.md#a-hook-in-a-story): how a callout, a dive and a
     rise are drawn.
 *   [Diagnostics](../../reference/diagnostics.md): `LCL-R090` to `LCL-R096` and `LCL-V023`
@@ -431,3 +441,4 @@ two levels of drill-downs dived and risen in Chrome.
 | 2026-12-13 | First written, with hooks that open a view and dive ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | Hooks that show a picture, the limits and the cleaning of pictures, `LCL-R094` to `LCL-R096` (build step 4b). |
 | 2026-12-14 | The hooks of a BPMN view that no line writes, its drill-downs (build step 4c); `open` is checked in a document with no hook. |
+| 2026-12-14 | A viewer opens every hook by hand, from its mark, the keyboard or the outline (build step 5): the limit that said a viewer could not is gone, and "Open it by hand" points to the player's guide. |

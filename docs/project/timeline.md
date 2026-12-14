@@ -212,3 +212,4 @@ enters it when the tool is run.
 ## 2026-12-14
 
 *   **Measured.** [The drill-downs of a BPMN view](../verification/2026-12-14-bpmn-drill-downs.md)
+*   **Measured.** [Hooks opened by hand](../verification/2026-12-14-hooks-by-hand.md)
