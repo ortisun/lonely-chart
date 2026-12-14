@@ -313,7 +313,7 @@ function drawHomePicture(frame: HTMLElement, theme: ThemeName, which: number): v
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null, chosen?: string | null): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null, chosen?: string | null, ghost?: number, marquee?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
@@ -327,11 +327,13 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   renderer.setHandles(handles);
   renderer.setConnecting(connecting);
   renderer.setGuides(guides);
+  renderer.setMarquee(marquee ?? null);
   const index = new PlanIndex(plan);
   requestAnimationFrame(() => {
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 200);
     // A state at a moment of the scene draws that time; the others its end.
-    const frame = frameAt(index, { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: timeMs ?? scene.durationMs });
+    // What the moment does not show yet is drawn faint, as the studio's canvas draws it.
+    const frame = frameAt(index, { story: story.id, path: pathTo(story, scene.id) ?? [scene.id], timeMs: timeMs ?? scene.durationMs }, ghost === undefined ? {} : { ghost });
     // A state zoomed in shows the part of the scene its view shows.
     renderer.render(camera ? { ...frame, camera } : frame);
   });

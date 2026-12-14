@@ -9,7 +9,7 @@
 // the document writes it, an element of XML or lines of YAML, to change in place.
 import type { Described } from "@lonely-chart/contracts";
 import { Button, ChoiceField, Field, IconButton } from "@lonely-chart/design-system";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Group, Trash2, Ungroup } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { type FieldInput, type Inspected, type InspectedPart, type InspectorField, type ItemAction, fieldsOf, itemLabel, startingText } from "./inspector.ts";
@@ -71,6 +71,16 @@ export interface InspectorProps {
   readonly labels?: ReadonlyMap<string, string> | undefined;
   /** A list of parts shown open at first, as the showroom shows it: an item opened, or the list as text. */
   readonly initial?: InitialParts | undefined;
+  /**
+   * Delete what is selected on the canvas, as Delete does: the button stands in the head of
+   * the inspector, as Excalidraw shows a bin with the properties of a shape, so that a person
+   * who does not know the key finds it.
+   */
+  readonly onDelete?: (() => void) | undefined;
+  /** Group the boxes selected, as Ctrl G does; offered when two or more are selected. */
+  readonly onGroup?: (() => void) | undefined;
+  /** Take the group selected apart, as Ctrl Shift G does; offered when one group is selected. */
+  readonly onUngroup?: (() => void) | undefined;
 }
 
 /** A list of parts as it stands at first, for the showroom. */
@@ -502,13 +512,36 @@ function Fields({ part, fields, ...actions }: { readonly part: InspectedPart; re
  * @example
  * <Inspector inspected={inspectedParts(plan, selection, place)} sections={sections} onCommit={write} />
  */
-export function Inspector({ inspected, sections, onCommit, onShowInCode, onDescribe, onItem, labels, initial, advancedOpen = false, moments = null, adding = null }: InspectorProps) {
+export function Inspector({ inspected, sections, onCommit, onShowInCode, onDescribe, onItem, labels, initial, advancedOpen = false, moments = null, adding = null, onDelete, onGroup, onUngroup }: InspectorProps) {
   const actions: FieldActions = { onCommit, onShowInCode, onDescribe, onItem, labels, initial };
   if (!inspected) return null;
+  // What can be done to what is selected: the buttons of the head, also over several boxes,
+  // which show no properties but can be grouped or deleted together.
+  const selectionActions =
+    onDelete || onGroup || onUngroup ? (
+      <div className="studio-inspector-actions">
+        {onGroup ? (
+          <Button variant="secondary" onPress={onGroup}>
+            <Group aria-hidden="true" className="ds-icon" /> Group
+          </Button>
+        ) : null}
+        {onUngroup ? (
+          <Button variant="secondary" onPress={onUngroup}>
+            <Ungroup aria-hidden="true" className="ds-icon" /> Ungroup
+          </Button>
+        ) : null}
+        {onDelete ? (
+          <Button variant="secondary" onPress={onDelete}>
+            <Trash2 aria-hidden="true" className="ds-icon" /> Delete
+          </Button>
+        ) : null}
+      </div>
+    ) : null;
   if ("message" in inspected) {
     return (
       <div className="studio-inspector-body">
         <p className="studio-muted">{inspected.message}</p>
+        {selectionActions}
       </div>
     );
   }
@@ -542,6 +575,7 @@ export function Inspector({ inspected, sections, onCommit, onShowInCode, onDescr
       <header className="studio-inspector-head">
         <h2 className="studio-inspector-title">{inspected.title}</h2>
         <p className="studio-muted">{inspected.subtitle}</p>
+        {selectionActions}
       </header>
       {sections.filter((section) => section.part.scope !== "action").map(part)}
       {moments ? (

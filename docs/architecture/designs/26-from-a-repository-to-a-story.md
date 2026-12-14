@@ -33,7 +33,7 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
     and `explore --capture` drives a headless Chromium in the same sandbox: it sees the
     button Pay of the checkout page send the three operations of a payment and writes a
     record of kind `capture`, class `observed`, with a picture the player shows outlined
-    (fixture 117, [decision record 48](../decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
+    (fixture 118, [decision record 48](../decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)).
 *   **Owner's request:** milestone 4 of [the roadmap](../../project/roadmap.md#milestone-4-a-story-is-generated-and-stays-true):
     "The sample payment application in `examples/repositories/` is analyzed, and Payment
     Lifecycle is generated, corrected by hand, and regenerated after a code change", and

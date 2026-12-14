@@ -78,8 +78,9 @@ the `placed` place the compiler's automatic layout gave it (`appearanceAt`, `app
 the runtime computes no layout of its own
 ([decision record 14](decisions/0014-automatic-layout-runs-in-the-compiler.md)). A connector
 follows the `route` the compiler gave it while both its boxes stand where the layout put
-them; once a `move` takes one away, it runs from edge to edge, straight or with an elbow. The
-label of a routed connector sits halfway along its route.
+them; once a `move` takes one away, or when no layout placed them, `connect` draws it from
+the outlines of its two boxes, as described in [the line between two boxes](#the-line-between-two-boxes).
+The label of a routed connector sits halfway along its route.
 
 **The renderer** keeps one SVG group per key from frame to frame and changes only what
 differs. **The player** builds the page, owns the clock, and turns controls and keys into
@@ -173,6 +174,53 @@ flowchart LR
 
 The diagram shows how the plan's part becomes a node of the frame, and how the renderer
 draws it: the same path as any appearance, with the shapes and lines of the file.
+
+### The line between two boxes
+
+A connector of a canvas runs between the outlines of its boxes, never their corners or
+middles, so its tip shows where it arrives, as draw.io and Excalidraw draw an arrow:
+
+*   **Straight** (`connector: straight`, or absent). The line points from the center of one
+    box to the center of the other, and leaves and reaches each box where that line crosses
+    its outline: the rectangle's sides, the true curve of an ellipse, the four edges of a
+    diamond.
+*   **Elbow** (`connector: elbow`, what the studio writes). The line leaves and reaches the
+    sides that face each other, across the axis on which the boxes stand further apart.
+    When the boxes share at least `ELBOW_STRAIGHT_OVERLAP` (24) units across that axis, it
+    is one straight segment through the middle of what they share; otherwise it turns
+    twice, halfway between them, in a Z. Boxes that overlap on both axes get an L.
+*   **The gap.** The end stops `CONNECTOR_END_GAP` (6) units before the outline it reaches,
+    so the tip of the arrow is not drawn into the box's stroke.
+
+```mermaid
+flowchart LR
+    boxes["two NodeFrames<br/>shape, place, size"] --> facing{"elbow?"}
+    facing -- "no" --> straight["center to center,<br/>clipped by each outline"]
+    facing -- "yes" --> overlap{"share 24 units<br/>across?"}
+    overlap -- "yes" --> one["one segment<br/>through what they share"]
+    overlap -- "no" --> z["a Z, turning halfway"]
+    straight --> gap["end pulled back<br/>CONNECTOR_END_GAP"]
+    one --> gap
+    z --> gap
+```
+
+The diagram follows `connect(from, to, elbow)` of `packages/visual-runtime/src/frame.ts`:
+the choice of the route, then the gap at the end. Its tests are in
+`packages/visual-runtime/test/runtime.test.ts`, "a connector between two boxes".
+
+A connector of a canvas, and a `line` shape, carry the `line`, `head` and `tail` their
+appearance writes, and only those, so a document that writes none draws as before: a solid
+line, the arrow `lc-arrow` at the end of a connector and no tip on a line. `dotted` is drawn
+as dots 9 units apart (`DOTS`), dashes of no length that the round cap of the line makes
+round. The marker of `tail` is the marker of the same word, which `orient="auto-start-reverse"`
+turns to point out of the start; the PDF export turns it the same way. A link of a Mermaid
+view says so with `link`, so its label stands where Mermaid places it, while the label of a
+connector of a canvas stands above a line that runs across and beside one that runs up or
+down, never on it.
+
+**For the editor.** `frameAt` takes `{ghost}`: a node the moment does not show is then kept,
+at that opacity and marked `ghost`, so the studio can select and change it; the player never
+passes it, so the frame it draws is unchanged.
 
 A node's group is created once and kept while its key is in the frame. Its content is
 rebuilt only when what it draws changes, which a signature of its shape, size, labels and
@@ -744,6 +792,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "The line between two boxes": the outline of each shape, the elbow from the facing sides, the gap before the end, `line`, `head` and `tail` of a canvas, and the ghosts of a frame for the editor ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | The offline file carries the pictures of captures in a sixth marker, `lc-pictures` ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

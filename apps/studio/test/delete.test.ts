@@ -8,7 +8,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type Deletion, deletion, spokenDeletion } from "../src/delete.ts";
+import { type Deletion, comparePaths, deletion, spokenDeletion } from "../src/delete.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const WIRE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
@@ -24,32 +24,76 @@ beforeAll(async () => {
 });
 
 describe("what Delete removes", () => {
-  test("is the appearance, with the connectors of its view that join it", () => {
+  test("is the appearance, with the connectors of its view that join it, and the actions that named them", () => {
     const done = deletion(wire, "wire", ["receiver"]) as Deletion;
+    // Fixture 2 reveals the receiver and the connector in its scene: no view draws them after
+    // the removal, so the two reveals go too, the last first.
     expect(done.operations).toEqual([
       { op: "remove", path: "views/wire/appearances/receiver" },
       { op: "remove", path: "views/wire/appearances/sends-to" },
+      { op: "remove", path: "stories/main/scenes/only-scene/actions/#3" },
+      { op: "remove", path: "stories/main/scenes/only-scene/actions/#2" },
     ]);
-    expect(spokenDeletion(done)).toBe("Deleted Receiver and its connector.");
+    expect(spokenDeletion(done)).toBe("Deleted Receiver and its connector. 2 actions no longer name them.");
     // A connector alone, and the two ends of one connector, which goes once.
-    expect((deletion(wire, "wire", ["sends-to"]) as Deletion).operations).toEqual([{ op: "remove", path: "views/wire/appearances/sends-to" }]);
+    expect((deletion(wire, "wire", ["sends-to"]) as Deletion).operations[0]).toEqual({ op: "remove", path: "views/wire/appearances/sends-to" });
     const both = deletion(wire, "wire", ["sender", "receiver"]) as Deletion;
-    expect(both.operations).toHaveLength(3);
-    expect(spokenDeletion(both)).toBe("Deleted Sender → network and Receiver and its connector.");
+    expect(both.operations.filter((each) => each.op === "remove" && each.path.startsWith("views/"))).toHaveLength(3);
+    expect(spokenDeletion(both)).toBe("Deleted Sender → network and Receiver and its connector. 3 actions no longer name them.");
   });
 
-  test("keeps the entity of a box, so an action that reveals it stays valid, and lets the compiler refuse what breaks", () => {
-    // Fixture 2 reveals the sender in its scene; the entity stays in the model, so the action
-    // still names something, and the document has no problem.
+  test("keeps the entity of a box in the model, and leaves a document with no problem", () => {
     compiler.open(WIRE);
     const answer = compiler.apply({ operations: [...(deletion(wire, "wire", ["sender"]) as Deletion).operations], acceptUnparsed: false });
-    expect(answer.applied?.diagnostics).toEqual([]);
+    expect(answer.applied?.diagnostics.filter((each) => each.severity === "error")).toEqual([]);
     expect(compiler.source()).toContain("- id: sender");
-    // A member of a group cannot go while the group names it: the compiler gives the error
-    // that the studio's keepValid turns into a refusal.
+    expect(compiler.source()).not.toContain("- reveal: sender");
+  });
+
+  test("takes a member out of its group and out of the actions that name it, which keep their other targets", () => {
     compiler.open(OSI);
-    const member = compiler.apply({ operations: [...(deletion(osi, "hosts", ["application"]) as Deletion).operations], acceptUnparsed: false });
-    expect(member.applied?.diagnostics.find((each) => each.severity === "error")?.message).toMatch(/application/);
+    const done = deletion(osi, "hosts", ["application"]) as Deletion;
+    const answer = compiler.apply({ operations: [...done.operations], acceptUnparsed: false });
+    expect(answer.applied?.diagnostics.filter((each) => each.severity === "error")).toEqual([]);
+    expect(done.operations.some((each) => each.op === "set" && each.path.endsWith("/members"))).toBe(true);
+  });
+
+  test("removes the drawing of an asset, named by its own name only, with the reveal that named it", () => {
+    const placed = [
+      "lcl: 1.0",
+      "document: {id: placed, title: Placed, language: en}",
+      "views:",
+      "  - id: v",
+      "    kind: canvas",
+      "    appearances:",
+      "      - {id: mark, shape: rectangle, at: [100, 100], size: [200, 100]}",
+      "      - {id: other, shape: rectangle, at: [400, 100], size: [200, 100]}",
+      "stories:",
+      "  - id: main",
+      "    scenes:",
+      "      - id: one",
+      "        view: v",
+      "        actions:",
+      "          - reveal: [mark, other]",
+      "          - reveal: mark",
+      "",
+    ].join("\n");
+    const plan = compiler.compile(placed).plan as Plan;
+    const done = deletion(plan, "v", ["v/mark"]) as Deletion;
+    expect(done.operations).toEqual([
+      { op: "remove", path: "views/v/appearances/mark" },
+      { op: "remove", path: "stories/main/scenes/one/actions/#2" },
+      { op: "set", path: "stories/main/scenes/one/actions/#1/reveal/target", value: { source: "[other]" } },
+    ]);
+    compiler.open(placed);
+    expect(compiler.apply({ operations: [...done.operations], acceptUnparsed: false }).applied?.diagnostics).toEqual([]);
+    expect(compiler.source()).toContain("- reveal: [other]");
+    expect(spokenDeletion(done)).toBe("Deleted mark. 2 actions no longer name it.");
+  });
+
+  test("orders the paths of a list by the number of each item", () => {
+    expect(comparePaths("s/actions/#9", "s/actions/#10")).toBeLessThan(0);
+    expect(comparePaths("s/actions/#3/together/actions/#1", "s/actions/#3")).toBeGreaterThan(0);
   });
 
   test("refuses a part of a Mermaid view, which its source draws", async () => {

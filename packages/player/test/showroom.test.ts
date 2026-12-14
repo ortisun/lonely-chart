@@ -288,7 +288,7 @@ describe("the stories of the showroom", () => {
   });
 
   test("carry the picture of a capture to the player, and no file that is not a picture", () => {
-    const folder = resolve(repository, "tests/fixtures/valid/117-capture");
+    const folder = resolve(repository, "tests/fixtures/valid/118-capture");
     const plan = (images: string[]) => JSON.stringify({ evidence: images.map((image) => ({ image })) });
     const pictures = picturesOf(folder, plan(["captures/checkout.png", "captures/checkout.png", "document.lcl.xml", "captures/none.png"]));
     expect(Object.keys(pictures)).toEqual(["captures/checkout.png"]);

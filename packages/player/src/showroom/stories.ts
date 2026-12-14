@@ -53,7 +53,7 @@ export const DIAGRAM_GALLERY = "libraries/diagrams";
 export const REPOSITORY_DOCUMENTS: readonly string[] = [
   "tests/fixtures/valid/96-evidence/document.lcl.xml",
   "crates/lcl-discover/tests/payment-platform/document.lcl.xml",
-  "tests/fixtures/valid/117-capture/document.lcl.xml",
+  "tests/fixtures/valid/118-capture/document.lcl.xml",
 ];
 
 /** A finding of the didactic pass on a story, as the command line printed it. */

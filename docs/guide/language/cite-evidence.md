@@ -93,7 +93,7 @@ folder. `lonely-chart explore --capture` writes captures
     requests: [POST /payments, 'POST /payments/{id}/authorize', 'POST /payments/{id}/capture']
 ```
 
-Fixture 117 (`tests/fixtures/valid/117-capture/`) holds this record in XML, where each
+Fixture 118 (`tests/fixtures/valid/118-capture/`) holds this record in XML, where each
 operation of `requests` is an `<operation>` element.
 
 Every kind may also have a `note` for the reader, and a `revision` when the record was read

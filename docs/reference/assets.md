@@ -39,7 +39,7 @@ the author ([Place an asset from the drawer](../guide/studio/place-an-asset-from
 | Where | Key | Value |
 |---|---|---|
 | An entry of `imports` | `assets` | The name of a set, such as `lonely-chart/shapes`, with `version`, matched as a library's is, and an optional `as` for another alias |
-| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to` or `connector` (`LCL-S017`). On the mark of a product it takes no `stroke` or `stroke-width` either (`LCL-R061`), nor on a badge (`LCL-R062`) |
+| An appearance of a canvas view | `asset` | `<alias>.<id>`, such as `shapes.cylinder`. It replaces `shape`, and takes no `fill`, `from`, `to`, `connector`, `line`, `head` or `tail` (`LCL-S017`). On the mark of a product it takes no `stroke` or `stroke-width` either (`LCL-R061`), nor on a badge (`LCL-R062`) |
 
 The compiler reads the drawing into paths of the commands `M`, `L`, `C` and `Z`, which the
 plan carries once for each asset placed ([the plan](plan.md#an-asset)), and which the player
@@ -636,6 +636,7 @@ and why, are in the set's README and in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A drawing takes no `line`, `head` or `tail` either (`LCL-S017`). |
 | 2026-12-13 | `lonely-chart/aws`, `azure`, `gcp` and `brands` 0.1.0, which keep their owners' colors: the section on them, `colors="kept"`, the importer of the clouds' icons, their bundles and the drawer's first opening ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-13 | The manifests are `manifest.xml`, checked by their own XSD: the section on the manifest, the examples, the messages of the check in XML, the sizes of the bundles, and the importers run without ruamel.yaml ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | `lonely-chart/logos`, the 3,477 logos of Simple Icons as trademarks outside the project's licenses, its importer, its bundle and the exception of `make assets` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

@@ -391,7 +391,7 @@ mod tests {
     #[test]
     fn a_page_carries_the_pictures_its_captures_name_and_nothing_else() {
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/valid/117-capture");
+            .join("../../tests/fixtures/valid/118-capture");
         let source = std::fs::read_to_string(folder.join("document.lcl.xml")).unwrap();
         let plan = lcl::compile_as(
             &source,

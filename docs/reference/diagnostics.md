@@ -1425,8 +1425,8 @@ direction in its source, as `flowchart LR`.
 
 ### `LCL-S017` An asset is drawn with a key that does not fit it
 
-An appearance drawn by an `asset` also writes `shape`, `fill`, `from`, `to`, `connector` or
-`relation`.
+An appearance drawn by an `asset` also writes `shape`, `fill`, `from`, `to`, `connector`,
+`line`, `head`, `tail` or `relation`.
 
 | | |
 |---|---|
@@ -1437,7 +1437,7 @@ An appearance drawn by an `asset` also writes `shape`, `fill`, `from`, `to`, `co
 
 **Why.** The drawing of an asset is the look of its box ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)):
 it replaces the `shape`, it decides which of its paths are filled, and it is fitted into a
-box, so the ends of a line and a connector mean nothing for it. A relation is drawn as a line
+box, so the ends of a line, a connector and the style of a line mean nothing for it. A relation is drawn as a line
 between two boxes, which a drawing cannot be. Each key would do nothing or contradict the
 drawing, and a key that does nothing is an error, never ignored.
 
@@ -4168,6 +4168,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too, the keys of the style of a line. |
 | 2026-12-13 | `LCL-V016` takes the kind `capture` and the class `observed`; `LCL-R003` and `LCL-R004` check the picture of a capture; `LCL-S006` says when a list is empty ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |

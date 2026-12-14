@@ -265,8 +265,8 @@ impl<'a> Checker<'a> {
                 "relation" => {
                     "An asset is drawn in a box, and a relation is drawn as a line between two. Draw the asset as an appearance of its own, with its own `id`."
                 }
-                "from" | "to" | "connector" => {
-                    "An asset is drawn in a box, so it has no `from`, `to` or `connector`. Give it `at` and `size`."
+                "from" | "to" | "connector" | "line" | "head" | "tail" => {
+                    "An asset is drawn in a box, so it has no `from`, `to`, `connector`, `line`, `head` or `tail`. Give it `at` and `size`."
                 }
                 "fill" => {
                     "The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color."

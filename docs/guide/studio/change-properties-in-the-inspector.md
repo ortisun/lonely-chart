@@ -302,7 +302,7 @@ after it, and the spotlight written over three lines showed `application message
 
 ## Related pages
 
-*   [Select, move, resize, turn, delete, copy and type on the canvas](select-and-move-on-the-canvas.md): the canvas tools, which the inspector follows.
+*   [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas tools, which the inspector follows.
 *   [The studio, "The inspector"](../../reference/studio.md#the-inspector): every field, refusal, shortcut and key.
 *   [The compiler in the browser, `describe`](../../reference/compiler.md#compilerdescribe): what the inspector asks, and the basic keys of every part.
 *   [The shell of the studio](../../architecture/studio.md): the regions and the worker.

@@ -143,6 +143,8 @@ export interface SelectionRegion {
    * `additive` adds the node to the selection or takes it out.
    */
   readonly onPick: (key: string | null, view: string | null, additive: boolean) => void;
+  /** Select the nodes inside the rectangle of a drag over the empty canvas. */
+  readonly onPickMany?: ((keys: readonly string[], view: string | null, additive: boolean) => void) | undefined;
   /** Start moving these nodes, or say why they cannot move and give null. */
   readonly onMoveStart?: ((keys: readonly string[], view: string | null) => MoveSession | null) | undefined;
   /** The key of the box whose handles are drawn, or null for none. */
@@ -277,6 +279,7 @@ function CanvasSurface({
           tokens={tokens}
           label={`The canvas: ${place.label}, ${moment ? `after ${moment.label}` : "at the end of the scene"}`}
           {...(selection ? { selected: selection.keys, onPick: selection.onPick } : {})}
+          {...(selection?.onPickMany ? { onPickMany: selection.onPickMany } : {})}
           {...(selection?.onMoveStart ? { onMoveStart: selection.onMoveStart } : {})}
           {...(selection?.handles ? { handles: selection.handles } : {})}
           {...(selection?.onResizeStart ? { onResizeStart: selection.onResizeStart } : {})}

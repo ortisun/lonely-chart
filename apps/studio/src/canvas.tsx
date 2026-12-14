@@ -13,17 +13,26 @@
 // canvas looks at the scene is its own, never the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
-import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
+import { areaBetween, keysInside } from "./marquee.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
 export const DRAG_THRESHOLD_PIXELS = 3;
+/**
+ * The opacity of a box of the view that the moment on screen does not show: one a later scene
+ * reveals, or one hidden or faded out. It is drawn faint rather than left out, so it can be
+ * seen, selected, moved, resized and deleted at any moment, as an editor of slides shows every
+ * object of a slide whatever its animations.
+ */
+export const GHOST_OPACITY = 0.3;
+const EDITING = { ghost: GHOST_OPACITY } as const;
 
 /** How far an arrow nudges what is selected, in scene units, and with Shift. */
 export const NUDGE = 1;
@@ -74,6 +83,8 @@ export interface CanvasProps {
    * when Shift adds the node to the selection or takes it out.
    */
   readonly onPick?: (key: string | null, view: string | null, additive: boolean) => void;
+  /** Select these nodes, by a drag over the empty canvas; with `additive`, besides what is selected. */
+  readonly onPickMany?: (keys: readonly string[], view: string | null, additive: boolean) => void;
   /** Asked to move these nodes; null when one of them cannot move, which the studio says. */
   readonly onMoveStart?: (keys: readonly string[], view: string | null) => MoveSession | null;
   /** The key of the box whose handles are drawn, or null for none. */
@@ -141,13 +152,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox });
-  latest.current = { selected, onPick, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -156,9 +167,17 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   const cameraNow = () => (shown.current ? viewedCamera(shown.current.frame.camera, viewing.current) : null);
   // The box under the pointer that shows its ports, and what the renderer draws of a connection.
   const hovered = useRef<string | null>(null);
+  // True while a drag moves, resizes or turns boxes or draws a selection by area: the ports of
+  // the box selected give way to it.
+  const dragging = useRef(false);
   const connecting = (state: Connecting | null) => {
     const from = latest.current.connectList?.from ?? null;
-    drawing.current?.renderer.setConnecting(state ?? (from ? { from } : hovered.current ? { from: hovered.current } : null));
+    // The ports of the box under the pointer, or else of the one box selected, which keeps them
+    // in view as draw.io keeps the arrows of a shape selected.
+    const [only] = latest.current.selected;
+    const chosen = !dragging.current && latest.current.selected.length === 1 && only !== undefined && latest.current.connectables.has(only) ? only : null;
+    const owner = from ?? hovered.current ?? chosen;
+    drawing.current?.renderer.setConnecting(state ?? (owner ? { from: owner } : null));
   };
 
   const size = () => {
@@ -170,7 +189,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   const snapBoxes = (moving: MoveSession): Press["snapping"] => {
     const now = shown.current;
     if (!now) return null;
-    const probe = frameAt(new PlanIndex(moving.preview(1, 1)), now.position);
+    const probe = frameAt(new PlanIndex(moving.preview(1, 1)), now.position, EDITING);
     const shifted = new Set(probe.nodes.filter((node) => node.points.length === 0 && now.frame.nodes.some((before) => before.key === node.key && before.x !== node.x)).map((node) => node.key));
     const boxes = now.frame.nodes.filter((node) => node.points.length === 0 && node.width > 0 && node.height > 0);
     const bounds = boundsOf(boxes.filter((node) => shifted.has(node.key)));
@@ -222,7 +241,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
     // A later scene is drawn after the scenes a viewer passes through to reach it.
     const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
-    const frame = frameAt(index, position);
+    const frame = frameAt(index, position, EDITING);
     // Another view of the document opens at its whole scene.
     if (shown.current && shown.current.frame.view !== frame.view) {
       viewing.current = FIT;
@@ -332,7 +351,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       // On a port, the ports stay, even where the port stands over another box.
       if ((event.target as Element).closest?.("[data-port]")) return;
       const point = toScene(event.clientX, event.clientY);
-      const reach = (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf();
+      const reach = (SELECTION_GAP_PIXELS + (hovered.current === latest.current.handles ? PORT_OFFSET_HANDLED_PIXELS : PORT_OFFSET_PIXELS) + PORT_TARGET_PIXELS / 2) * scaleOf();
       const current = shown.current.frame.nodes.find((node) => node.key === hovered.current);
       const near =
         current !== undefined &&
@@ -358,7 +377,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       if (event.button !== 0) return;
       const port = (event.target as Element).closest("[data-port]")?.getAttribute("data-port");
-      const from = latest.current.connectList?.from ?? hovered.current;
+      const [only] = latest.current.selected;
+      const from = latest.current.connectList?.from ?? hovered.current ?? (latest.current.selected.length === 1 && only !== undefined && latest.current.connectables.has(only) ? only : null);
       const side = PORTS.find((each) => each === port) ?? null;
       if (side && from) {
         press = { pointer: event.pointerId, handle: "port", port: side, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, snapping: null, dragged: false };
@@ -410,8 +430,23 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         hover(event);
         return;
       }
-      if (event.pointerId !== press.pointer || press.key === null) return;
+      if (event.pointerId !== press.pointer) return;
       const pixels = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      if (press.key === null) {
+        // A drag over the empty canvas draws the rectangle of a selection by area.
+        if (press.handle !== null || !latest.current.onPickMany || (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS)) return;
+        press.dragged = true;
+        dragging.current = true;
+        hovered.current = null;
+        connecting(null);
+        const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          drawing.current?.renderer.setMarquee(area);
+          if (shown.current) paint(shown.current.frame);
+        });
+        return;
+      }
       if (press.handle === "port") {
         // A drag from a port draws its line to the pointer and outlines the box it would join.
         if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
@@ -429,6 +464,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (!press.dragged) {
         if (pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
+        dragging.current = true;
+        connecting(null);
         if (press.handle === "rotate") press.rotating = latest.current.onRotateStart?.(press.key, view()) ?? null;
         else if (press.handle) press.resizing = latest.current.onResizeStart?.(press.key, press.handle, view()) ?? null;
         else {
@@ -458,7 +495,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
           guiding(place, free);
           next = moving.preview(place.dx, place.dy);
         }
-        if (next) paint(frameAt(new PlanIndex(next), position));
+        if (next) paint(frameAt(new PlanIndex(next), position, EDITING));
       });
     };
     const up = (event: PointerEvent) => {
@@ -470,6 +507,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (!press || event.pointerId !== press.pointer) return;
       const done = press;
       press = null;
+      dragging.current = false;
       cancelAnimationFrame(frameRequest);
       if (done.handle === "port") {
         connecting(null);
@@ -477,7 +515,17 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view());
         return;
       }
+      if (done.dragged && done.key === null) {
+        drawing.current?.renderer.setMarquee(null);
+        const area = areaBetween(toScene(done.x, done.y), toScene(event.clientX, event.clientY));
+        const inside = shown.current ? keysInside(shown.current.frame.nodes, area) : [];
+        latest.current.onPickMany?.(inside, view(), done.shift);
+        if (shown.current) paint(shown.current.frame);
+        return;
+      }
       if (done.dragged) {
+        // The ports of the box selected come back with the end of the drag.
+        connecting(null);
         const dx = (event.clientX - done.x) * done.scale;
         const dy = (event.clientY - done.y) * done.scale;
         if (done.rotating) done.rotating.commit(deltaOf(done, event.clientX, event.clientY), event.shiftKey);
@@ -504,6 +552,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     };
     const cancel = () => {
       press = null;
+      dragging.current = false;
+      drawing.current?.renderer.setMarquee(null);
       cancelAnimationFrame(frameRequest);
       connecting(null);
       guiding(null);

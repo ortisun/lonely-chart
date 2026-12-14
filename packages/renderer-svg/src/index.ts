@@ -2,7 +2,7 @@
 // the three rules the renderer spike measured (docs/verification/2026-12-11-the-renderer-spike.md):
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
-import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, keptColors, keptPlate, mixPaint, type NodeFrame, type Paint, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
+import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, keptColors, keptPlate, mixPaint, type NodeFrame, type Paint, type Rect, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -66,9 +66,10 @@ export const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 export type Handle = (typeof HANDLES)[number];
 
 /**
- * How far the round handle that turns a box stands above the middle of its outline, in pixels
- * on screen, joined to it by a thin stem. It is round where the eight others are square, so
- * its shape says that it does something else.
+ * How far the round handle that turns a box stands up and to the right of the top right corner
+ * of its outline, in pixels on screen along each axis, joined to the corner by a thin stem, as
+ * draw.io places it. It is round where the eight others are square, so its shape says that it
+ * does something else, and it stands off the middles of the sides, where the ports are.
  */
 export const ROTATE_HANDLE_PIXELS = 24;
 
@@ -78,14 +79,25 @@ export const PORTS = ["n", "e", "s", "w"] as const;
 /** A port of a box: the side it stands on. */
 export type Port = (typeof PORTS)[number];
 
-/** The width of a port on screen, in pixels: a dot, round like the handle that turns. */
-export const PORT_PIXELS = 10;
+/**
+ * The width of a port on screen, in pixels: a dot filled with the color of the selection, round
+ * like the handle that turns, which stands out as the blue arrows of draw.io do.
+ */
+export const PORT_PIXELS = 12;
 
 /** The width, in pixels, of the circle around a port that answers the pointer. */
 export const PORT_TARGET_PIXELS = 20;
 
-/** How far a port stands outside the outline of its box, in pixels, beyond its handles. */
+/** How far a port stands outside the outline of its box, in pixels, when the box shows no handles. */
 export const PORT_OFFSET_PIXELS = 14;
+
+/**
+ * How far a port stands outside the outline of a box that also shows its handles, in pixels:
+ * beyond the target of the handle in the middle of the side, so that the box under the pointer
+ * can be resized and connected at once, as a shape selected in draw.io shows its handles and
+ * its arrows together.
+ */
+export const PORT_OFFSET_HANDLED_PIXELS = 28;
 
 /**
  * What {@link Renderer.setConnecting} draws: the ports of the box `from`, and while a drag
@@ -121,6 +133,9 @@ export interface Guides {
 /** The size of a dot of the grid, and the half length of the tick at each end of a gap, in pixels. */
 export const GRID_DOT_PIXELS = 1.5;
 export const GAP_TICK_PIXELS = 4;
+
+/** The opacity of the tint inside the rectangle of a selection by area, so the boxes under it stay readable. */
+export const MARQUEE_FILL_OPACITY = 0.08;
 
 /** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns. */
 export interface HandleKinds {
@@ -177,8 +192,8 @@ export interface Renderer {
    * with `resize`, the eight square handles of design 10, decision 10, each an element with
    * `data-handle` set to its compass point (`nw`, `n`, ... `w`) that answers the pointer in a
    * square of {@link HANDLE_TARGET_PIXELS} and shows the cursor of its direction; with
-   * `rotate`, a round handle {@link ROTATE_HANDLE_PIXELS} above the outline, `data-handle`
-   * set to `rotate`. Both kinds by default. The handles turn with a turned box, which gets no
+   * `rotate`, a round handle {@link ROTATE_HANDLE_PIXELS} up and to the right of the top
+   * right corner, `data-handle` set to `rotate`. Both kinds by default. The handles turn with a turned box, which gets no
    * square handles; a line or a connector gets none.
    *
    * @example
@@ -190,9 +205,9 @@ export interface Renderer {
   /**
    * Draw the four ports of a box from the next frame on, {@link PORT_OFFSET_PIXELS} outside
    * the middles of its outline, each a dot with `data-port` set to its side that answers the
-   * pointer in a circle of {@link PORT_TARGET_PIXELS}; with `port` and `to`, a dashed line
-   * from that port to the point; with `target`, a thick outline around that box, the place
-   * to drop. The box's handles are not drawn while it shows its ports. Nothing with null.
+   * pointer in a circle of {@link PORT_TARGET_PIXELS}, or {@link PORT_OFFSET_HANDLED_PIXELS}
+   * outside when the box also shows its handles; with `port` and `to`, a dashed line from that
+   * port to the point; with `target`, a thick outline around that box, the place to drop. Nothing with null.
    *
    * @example
    * renderer.setConnecting({ from: "sender", port: "e", to: [1200, 540], target: "receiver" });
@@ -210,6 +225,17 @@ export interface Renderer {
    * renderer.render(frame); // dots every 20 units behind the boxes, a guide down their left edges
    */
   setGuides(state: Guides | null): void;
+  /**
+   * Draw, from the next frame on, the rectangle of a selection by area, in scene units: a
+   * dashed outline of one pixel in `color.selection` over a tint of it, as Excalidraw and
+   * draw.io draw the rubber band of a drag over the empty canvas; nothing with null. It takes
+   * no pointer.
+   *
+   * @example
+   * renderer.setMarquee({ x: 100, y: 100, width: 600, height: 300 });
+   * renderer.render(frame); // a dashed, tinted rectangle over the boxes it would select
+   */
+  setMarquee(area: Rect | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -228,6 +254,8 @@ interface Drawn {
   shapeKind: string;
   /** The dashed lifeline under a participant of a sequence diagram. */
   lifeline: SVGPolylineElement | null;
+  /** The invisible rectangle over the box of an asset, which takes the pointer inside a drawing of lines. */
+  hit: SVGRectElement | null;
   labels: SVGTextElement[];
   last: string;
 }
@@ -237,10 +265,23 @@ interface Drawn {
  * an arrow, an open arrow for an asynchronous message, and a cross (design 23).
  */
 const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string }> = [
-  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 z", refX: "9" },
+  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 L 3 5 z", refX: "9" },
   { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9" },
   { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5" },
 ];
+
+/**
+ * The length of the tip of a connector, in widths of its line: 8, so the arrowhead of a
+ * connector of 3 units is 24 units long and reads at the size a whole view is shown, as the
+ * arrowheads of Excalidraw and draw.io stand several times wider than their line.
+ */
+export const TIP_STROKES = 8;
+
+/**
+ * The dots of a dotted connector or line, in scene units: dashes of no length, which the round
+ * end of the line draws as dots.
+ */
+export const DOTS = "0 9";
 
 /** The dashes of a dashed connector and of a lifeline, in scene units. */
 export const DASH = "10 6";
@@ -261,8 +302,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     marker.setAttribute("viewBox", "0 0 10 10");
     marker.setAttribute("refX", kind.refX);
     marker.setAttribute("refY", "5");
-    marker.setAttribute("markerWidth", "6");
-    marker.setAttribute("markerHeight", "6");
+    marker.setAttribute("markerWidth", String(TIP_STROKES));
+    marker.setAttribute("markerHeight", String(TIP_STROKES));
     marker.setAttribute("orient", "auto-start-reverse");
     const tip = make("path");
     tip.setAttribute("d", kind.d);
@@ -313,9 +354,21 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   const guideLayer = make("g");
   guideLayer.dataset["guides"] = "";
   guideLayer.setAttribute("pointer-events", "none");
-  svg.append(defs, background, gridLayer, layer, markLayer, selectionLayer, guideLayer, ring, handleLayer, connectLayer);
+  // The rectangle of a selection by area, drawn while the pointer drags over the empty canvas.
+  const marqueeBox = make("rect");
+  marqueeBox.dataset["marquee"] = "";
+  marqueeBox.setAttribute("pointer-events", "none");
+  marqueeBox.setAttribute("stroke-width", "1");
+  marqueeBox.setAttribute("stroke-dasharray", "4 3");
+  marqueeBox.setAttribute("fill-opacity", String(MARQUEE_FILL_OPACITY));
+  marqueeBox.setAttribute("vector-effect", "non-scaling-stroke");
+  marqueeBox.setAttribute("display", "none");
+  svg.append(defs, background, gridLayer, layer, markLayer, selectionLayer, guideLayer, marqueeBox, ring, handleLayer, connectLayer);
   let guides: Guides | null = null;
+  let marquee: Rect | null = null;
   let connecting: Connecting | null = null;
+  // The box whose handles the last frame drew, whose ports then stand beyond them.
+  let handlesOn: string | null = null;
   let cursor: string | null = null;
   let selected: readonly string[] = [];
   let handled: string | null = null;
@@ -347,7 +400,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       if (!entry) {
         const group = make("g");
         group.dataset["key"] = node.key;
-        entry = { group, shape: null, shapeKind: "", lifeline: null, labels: [], last: "" };
+        entry = { group, shape: null, shapeKind: "", lifeline: null, hit: null, labels: [], last: "" };
         drawn.set(node.key, entry);
       }
       update(entry, node, scale);
@@ -368,7 +421,22 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     renderMarks(frame.marks);
     placeSelection(frame, scale);
     placeGuides(frame, scale);
+    placeMarquee();
     placeRing(frame);
+  }
+
+  function placeMarquee(): void {
+    if (!marquee) {
+      setAttribute(marqueeBox, "display", "none");
+      return;
+    }
+    setAttribute(marqueeBox, "display", "inline");
+    setAttribute(marqueeBox, "x", String(round(marquee.x)));
+    setAttribute(marqueeBox, "y", String(round(marquee.y)));
+    setAttribute(marqueeBox, "width", String(round(marquee.width)));
+    setAttribute(marqueeBox, "height", String(round(marquee.height)));
+    setAttribute(marqueeBox, "stroke", theme.selection);
+    setAttribute(marqueeBox, "fill", theme.selection);
   }
 
   function placeGuides(frame: Frame, scale: number): void {
@@ -453,7 +521,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       return;
     }
     const unit = 1 / (scale > 0 ? scale : 1);
-    const offset = gap + PORT_OFFSET_PIXELS * unit;
+    const offset = gap + (handlesOn === node.key ? PORT_OFFSET_HANDLED_PIXELS : PORT_OFFSET_PIXELS) * unit;
     const center: [number, number] = [node.x + node.width / 2, node.y + node.height / 2];
     const local: Readonly<Record<Port, readonly [number, number]>> = {
       n: [center[0], node.y - offset],
@@ -506,8 +574,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       }
       const dot = ports.children[at * 2 + 1];
       if (dot) {
-        setAttribute(dot, "fill", theme.canvas);
-        setAttribute(dot, "stroke", theme.selection);
+        setAttribute(dot, "fill", theme.selection);
+        setAttribute(dot, "stroke", theme.canvas);
       }
     });
     // The line leaves the port where it stands on screen, the box turned or not.
@@ -539,16 +607,18 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   }
 
   function placeHandles(frame: Frame, scale: number, gap: number): void {
-    // A box that shows its ports shows no handles, which would stand in their way.
-    const node = handled === null || handled === connecting?.from ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
+    // A box shows its handles under the pointer too, its ports standing further out.
+    const node = handled === null ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
     const squares = handleKinds.resize !== false && node !== undefined && !node.rotate;
     const turning = handleKinds.rotate !== false;
+    handlesOn = null;
     if (!node || node.points.length > 0 || !inside(node, frame.camera) || (!squares && !turning)) {
       handleLayer.replaceChildren();
       handleLayer.removeAttribute("transform");
       delete handleLayer.dataset["shape"];
       return;
     }
+    handlesOn = node.key;
     const unit = 1 / (scale > 0 ? scale : 1);
     const side = HANDLE_PIXELS * unit;
     const target = HANDLE_TARGET_PIXELS * unit;
@@ -631,17 +701,19 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       const stem = handleLayer.children[first] as SVGLineElement;
       const area = handleLayer.children[first + 1] as SVGCircleElement;
       const dot = handleLayer.children[first + 2] as SVGCircleElement;
+      const x = right + ROTATE_HANDLE_PIXELS * unit;
       const y = top - ROTATE_HANDLE_PIXELS * unit;
-      setAttribute(stem, "x1", String(round(middleX)));
-      setAttribute(stem, "y1", String(round(top - (squares ? side / 2 : 0))));
-      setAttribute(stem, "x2", String(round(middleX)));
-      setAttribute(stem, "y2", String(round(y + side / 2)));
+      const away = squares ? side / 2 : 0;
+      setAttribute(stem, "x1", String(round(right + away)));
+      setAttribute(stem, "y1", String(round(top - away)));
+      setAttribute(stem, "x2", String(round(x - (side / 2) * Math.SQRT1_2)));
+      setAttribute(stem, "y2", String(round(y + (side / 2) * Math.SQRT1_2)));
       setAttribute(stem, "stroke", theme.selection);
       for (const [circle, radius] of [
         [area, target / 2],
         [dot, side / 2],
       ] as const) {
-        setAttribute(circle, "cx", String(round(middleX)));
+        setAttribute(circle, "cx", String(round(x)));
         setAttribute(circle, "cy", String(round(y)));
         setAttribute(circle, "r", String(round(radius)));
       }
@@ -779,6 +851,8 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       : `translate(${node.x} ${node.y})${node.rotate ? ` rotate(${node.rotate} ${node.width / 2} ${node.height / 2})` : ""}`;
     setAttribute(group, "transform", transform);
     setAttribute(group, "opacity", String(round(node.opacity)));
+    // A ghost is a node the moment does not show, drawn faint for an editor to select.
+    setAttribute(group, "data-ghost", node.ghost ? "true" : "");
 
     const kind = node.shape === "line" ? "connector" : node.shape;
     if (entry.shapeKind !== kind) {
@@ -844,9 +918,15 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       } else {
         setAttribute(shape, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
         setAttribute(shape, "fill", "none");
-        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : "");
-        const tip = TIPS.find((each) => each.head === (node.head ?? "arrow"));
-        setAttribute(shape, "marker-end", node.shape === "connector" && tip ? `url(#${tip.id})` : "");
+        // Round joins and ends, so the turns of an elbow read as one line.
+        setAttribute(shape, "stroke-linejoin", "round");
+        setAttribute(shape, "stroke-linecap", "round");
+        setAttribute(shape, "stroke-dasharray", node.line === "dashed" ? DASH : node.line === "dotted" ? DOTS : "");
+        // A connector ends with an arrow unless it says otherwise; a line, with nothing.
+        const head = TIPS.find((each) => each.head === (node.head ?? (node.shape === "connector" ? "arrow" : "none")));
+        const tail = TIPS.find((each) => each.head === (node.tail ?? "none"));
+        setAttribute(shape, "marker-end", head ? `url(#${head.id})` : "");
+        setAttribute(shape, "marker-start", tail ? `url(#${tail.id})` : "");
       }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
@@ -854,7 +934,32 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
     }
     lifeline(entry, node);
+    hit(entry, node, kind === "asset");
     labels(entry, node, scale);
+  }
+
+  /**
+   * The rectangle over the whole box of an asset, painted nowhere but answering the pointer:
+   * a drawing of lines, such as the rectangle of the shapes, is otherwise a target only where
+   * its strokes pass, and a press inside it would select nothing, where Excalidraw and draw.io
+   * select a shape by its inside too.
+   */
+  function hit(entry: Drawn, node: NodeFrame, wanted: boolean): void {
+    if (!wanted) {
+      entry.hit?.remove();
+      entry.hit = null;
+      return;
+    }
+    if (!entry.hit) {
+      entry.hit = make("rect");
+      entry.hit.dataset["hit"] = "";
+      entry.hit.setAttribute("fill", "none");
+      entry.hit.setAttribute("stroke", "none");
+      entry.hit.setAttribute("pointer-events", "all");
+      entry.group.append(entry.hit);
+    }
+    setAttribute(entry.hit, "width", String(node.width));
+    setAttribute(entry.hit, "height", String(node.height));
   }
 
   /**
@@ -1025,16 +1130,20 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
     // The label of an asset stands under its drawing, which fills the box.
     const [cx, cy] = connector
-      ? node.line !== undefined
+      ? node.link
         ? linkLabelAt(node)
         : middle(node)
       : node.shape === "asset"
         ? [node.width / 2, node.height + size * 0.8]
         : [node.width / 2, node.height / 2];
+    // The label of a connector of a canvas stands above a line that runs across, and beside
+    // one that runs up or down, so that the line never crosses its words.
+    const beside = connector && !node.link && steep(node);
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
-      setAttribute(element, "x", String(round(cx)));
-      setAttribute(element, "y", String(round(connector ? cy - 18 : cy)));
+      setAttribute(element, "text-anchor", beside ? "start" : "middle");
+      setAttribute(element, "x", String(round(beside ? cx + LABEL_BESIDE : cx)));
+      setAttribute(element, "y", String(round(connector && !beside ? cy - 18 : cy)));
       setAttribute(element, "font-size", String(round(size)));
       setAttribute(element, "font-family", theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
@@ -1075,6 +1184,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     setGuides(state: Guides | null): void {
       guides = state;
     },
+    setMarquee(area: Rect | null): void {
+      marquee = area;
+    },
     get drawn(): number {
       return count;
     },
@@ -1086,6 +1198,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       guideLayer.remove();
       markLayer.remove();
       selectionLayer.remove();
+      marqueeBox.remove();
       ring.remove();
       handleLayer.remove();
       connectLayer.remove();
@@ -1180,6 +1293,29 @@ function boundsOf(node: NodeFrame): { x: number; y: number; width: number; heigh
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/** How far the label of a connector that runs up or down stands to the right of it, in scene units. */
+const LABEL_BESIDE = 12;
+
+/**
+ * True when a connector runs more up or down than across where its label stands: the segment
+ * halfway along it, or the whole line when it is straight. A connector with one corner has its
+ * label at the corner, which stands above it.
+ */
+function steep(node: NodeFrame): boolean {
+  const points = node.points;
+  if (points.length === 3 || points.length < 2) return false;
+  const lengths = points.slice(1).map((point, i) => Math.hypot(point[0] - (points[i] as readonly [number, number])[0], point[1] - (points[i] as readonly [number, number])[1]));
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [i, length] of lengths.entries()) {
+    if (left <= length) {
+      const [a, b] = [points[i] as readonly [number, number], points[i + 1] as readonly [number, number]];
+      return Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]);
+    }
+    left -= length;
+  }
+  return false;
 }
 
 /** The middle of a connector, where its label goes. */

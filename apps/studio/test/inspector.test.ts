@@ -106,7 +106,7 @@ describe("the fields of a part", () => {
     expect(field(basic, "at")).toMatchObject({ pair: ["760", "490"], pairLabels: ["X", "Y"], label: "Position" });
     expect(field(basic, "size").pairLabels).toEqual(["Width", "Height"]);
     expect(field(basic, "shape").choices).toEqual(["rectangle", "ellipse", "text", "line"]);
-    expect(advanced.map((each) => each.key)).toEqual(["entity", "relation", "id", "members", "asset", "from", "to", "stroke-width", "rotate", "connector"]);
+    expect(advanced.map((each) => each.key)).toEqual(["entity", "relation", "id", "members", "asset", "from", "to", "stroke-width", "rotate", "connector", "line", "head", "tail"]);
     expect(field(advanced, "members")).toMatchObject({ kind: "source", help: "The names of the boxes it frames, separated by spaces, such as web database." });
     expect(field(basic, "at").spelling).toBe("xml");
   });

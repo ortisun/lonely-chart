@@ -235,6 +235,13 @@
   overflow-wrap: anywhere;
 }
 
+.studio-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lc-space-2);
+  margin-top: var(--lc-space-2);
+}
+
 .studio-inspector-head p,
 .studio-inspector-body > p {
   margin: 0;

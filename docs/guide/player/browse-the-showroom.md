@@ -96,7 +96,7 @@ A reference added to the folder appears here by itself.
 The section Repositories shows three stories whose every entity and relation cites what it
 rests on: fixture 96 of the language, with a record of each kind that reads a repository,
 the story `lonely-chart discover` wrote from the sample payment platform, kept beside the
-test of discovery, and fixture 117, "What the button Pay sends", whose records are captures
+test of discovery, and fixture 118, "What the button Pay sends", whose records are captures
 of the sample's checkout page. Open one, select an entity, and the panel lists its evidence
 with a link to the line on GitHub, or for a capture its picture with the element outlined
 ([Read what a claim rests on](play-a-story.md#read-what-a-claim-rests-on)).
@@ -302,7 +302,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
-| 2026-12-13 | The section Repositories shows a third story, fixture 117, whose captures show their picture in the panel. |
+| 2026-12-13 | The section Repositories shows a third story, fixture 118, whose captures show their picture in the panel. |
 | 2026-12-13 | The section Assets shows `aws`, `azure`, `gcp` and `brands`, each drawing in its owner's colors and on a plate only where none of its colors shows on the canvas; the logos load as they come into view, and the file grows to 33.8 MiB ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | The section Assets shows the 3,477 logos of `lonely-chart/logos`, each in its brand color and captioned "A trademark of its owner", and the file grows to 20.1 MiB ([decision record 44](../../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |
 | 2026-12-12 | The section Assets shows the set `messaging` and fixture 100, a product mark in its owner's color. The concepts are drawn in the theme's text color, so they show in the dark theme, where they were black; a mark stands on a plate where the canvas would hide it ([the note](../../verification/2026-12-12-product-marks.md)). |

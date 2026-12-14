@@ -108,7 +108,7 @@ real compiler and a fake `serve`.
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
 | **Add a box** | With a scene on screen | [Adds a box](#add-a-box-and-add-a-scene) to the view on screen, as R does on the canvas |
 | **Assets** | With a document | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search |
-| **Code** | With a document | A toggle, pressed while the code is shown |
+| **Code** | With a document | A toggle, pressed while the code is shown; not pressed when a document opens |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown |
 | **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
@@ -124,6 +124,7 @@ The region `#studio-code`, named "Code", sits left of the canvas, with a divider
 | Its history | None of its own. Each change goes to the editor's core as splices, origin `code`, typing within 500 milliseconds being one entry; a change of another origin, such as an undo or a change from disk, is put in the code by the studio | `apps/studio/test/code.test.ts` |
 | The diagnostics | Each underlined from its index to its end, wavy in the color of danger or warning, a mark in the gutter, and its message and code on hover | `apps/studio/test/code.test.ts` |
 | Its width | 480 pixels at first, from 280 to 960; the divider moves by 8 pixels a press of an arrow, and **Enter** folds the code | `apps/studio/test/shell.test.tsx` |
+| Hidden at first | A document opens with the code folded, whatever the last visit left, so the canvas has the room and the code is opened on purpose; **Code** in the top bar shows it, at the width the last visit kept (`CODE_DEFAULT` in `apps/studio/src/app.tsx`) | `apps/studio/test/shell.test.tsx` |
 
 ## The selection
 
@@ -137,10 +138,13 @@ The editor's core keeps what is selected as paths; the code and the canvas show 
 | A click on a node of the canvas | `views/<view>/appearances/<name>` of the appearance that draws it, in the view on screen first; nothing for a node no appearance writes | The outline, and the code selects the span `locate` gives for the path, scrolled to the middle, without taking the focus |
 | A click with Shift on a node | That appearance added to the selection, or taken out of it when it is there | One outline a node; the code selects the text of the node clicked |
 | Tab, Shift Tab while the canvas has the focus | The next object of the canvas, or the one before, in reading order (by rows from the top, then from the left), wrapping; the first or the last when nothing is selected | As a click |
+| A drag over the empty canvas, 3 pixels or more | Every box and connector wholly inside the rectangle from the press to the pointer, by `keysInside` of `apps/studio/src/marquee.ts`; with Shift, added to what was selected. A part of a Mermaid view's backdrop and a node of an earlier scene are left out | A dashed rectangle in `color.selection`, filled at `MARQUEE_FILL_OPACITY` (0.08), while the pointer moves; then one outline a node. "Session and Transport are selected." |
 | A click on the empty canvas, or Escape while the canvas has the focus | Nothing | No outline |
 
 | Item | What it is |
 |---|---|
+| A node not shown yet | A node the moment on screen does not show, because the scene reveals it later or hides it, is drawn at `GHOST_OPACITY` (0.3) and marked `data-ghost`, so it is selected, moved, resized and deleted as the others; the player leaves it out (`frameAt` with `{ghost}`) |
+| The target of a drawing | A drawing of an asset carries a rectangle of its box that takes the pointer (`data-hit`), so a drawing whose inside is not filled is selected anywhere inside |
 | The outline | A rectangle one pixel wide (`vector-effect: non-scaling-stroke`), square, `SELECTION_GAP_PIXELS` (4) pixels outside the node or around the points of a connector, in `color.selection`, drawn over the nodes and under the cursor's ring, taking no pointer |
 | What is said | A status line read by screen readers (`aria-live="polite"`, class `studio-announce`), not shown, after a selection made on the canvas: "<title> is selected.", "<title> and <title> are selected." by the entity's title, the relation's label or the appearance's own text, or "Nothing is selected."; after a move, what moved and where, or why it did not |
 
@@ -231,6 +235,7 @@ size is an expression; and none on two boxes or more.
 
 | Item | What it is |
 |---|---|
+| The ports beside them | The four ports of [the connection](#the-connection) stay drawn with the handles, `PORT_OFFSET_HANDLED_PIXELS` (28) pixels outside the outline rather than `PORT_OFFSET_PIXELS` (14), beyond the targets of the handles |
 | A handle | A square of `HANDLE_PIXELS` (8) pixels on screen, filled with the color of the canvas and stroked in `color.selection`, centered on the outline, answering the pointer in a square of `HANDLE_TARGET_PIXELS` (24) pixels, with the cursor of its direction (`nwse-resize`, `ns-resize`, `nesw-resize`, `ew-resize`) |
 | What is said | "Resized <title> to <width> by <height>.", or "Not resized:" and the compiler's refusal |
 
@@ -238,8 +243,9 @@ The handles have no key of their own: by keyboard, change `size` in the code.
 
 ## The turn
 
-The same box carries a round handle, joined by a thin stem `ROTATE_HANDLE_PIXELS` (24)
-pixels above the middle of its outline (`apps/studio/src/rotate.ts`, tested by
+The same box carries a round handle, joined by a thin stem that leaves the top right corner
+of its outline and goes `ROTATE_HANDLE_PIXELS` (24) pixels up and right, out of the way of
+the port above the box (`apps/studio/src/rotate.ts`, tested by
 `apps/studio/test/rotate.test.ts` and `apps/studio/test/shell.test.tsx`). It is drawn on a
 box of a canvas that is neither a connector, a group nor a line, and whose `rotate` is a
 number of degrees or absent; a box a `move` of the scene places can be turned, since its
@@ -257,9 +263,9 @@ or to resize it, change `rotate` and `size` in the code. The status line says "T
 
 ## The delete
 
-**Delete** or **Backspace**, while the canvas has the focus and something is selected,
-removes it (`apps/studio/src/delete.ts`, tested by `apps/studio/test/delete.test.ts` and
-`apps/studio/test/shell.test.tsx`).
+**Delete** or **Backspace**, while the canvas has the focus and something is selected, or the
+button **Delete** at the top of the inspector, removes it (`apps/studio/src/delete.ts`,
+tested by `apps/studio/test/delete.test.ts` and `apps/studio/test/shell.test.tsx`).
 
 | What is selected | What goes |
 |---|---|
@@ -267,14 +273,24 @@ removes it (`apps/studio/src/delete.ts`, tested by `apps/studio/test/delete.test
 | A connector | Its appearance |
 | A group's frame | Its appearance; its members stay |
 
-The entities and relations of the model stay, since another view or an action may name them:
-a `reveal` of a removed box still names its entity, and the document stays valid. The removal
-is one transaction with `keepValid`, one entry of the history, origin `canvas`, and the
-selection empties. When it would give the document an error, such as a group whose `members`
-still name the box, nothing changes and the status line says "Not deleted:" and the
-compiler's message. Otherwise it says "Deleted <titles>." with "and its connector" or "and
-<n> connectors" when connectors went too. A part of a Mermaid view is refused, since its
-source draws it.
+The entities and relations of the model stay, since another view may show them. What named
+an appearance that goes is changed with it, so the document stays valid:
+
+| What names it | What changes |
+|---|---|
+| The `members` of a group | A `set` of `members` without it; a group left with no member is removed too, and so on outward |
+| An action whose targets it alone fills, such as `reveal: transport` or `set-state` of it | The action is removed |
+| An action that names others too | A `set` of `{action}/target` to the targets that stay: `reveal: [session, transport]` becomes `reveal: [session]` |
+
+An action names an appearance by `<view>/<name>`, by its `id`, or by its entity or relation
+while no appearance that stays in the view draws it. The removals of actions go from the
+last to the first, by `comparePaths`, so each path still points at its action. The whole is
+one transaction with `keepValid`, one entry of the history, origin `canvas`, and the
+selection empties. When it would still give the document an error, nothing changes and the
+status line says "Not deleted:" and the compiler's message. Otherwise it says "Deleted
+<titles>." with "and its connector" or "and <n> connectors" when connectors went too, and
+"1 action no longer names it." or "<n> actions no longer name them." when actions changed. A
+part of a Mermaid view is refused, since its source draws it.
 
 ## The copy and the paste
 
@@ -306,7 +322,8 @@ copies are selected and the code shows the first. The reveal may bring a warning
 ## The group
 
 While the canvas has the focus, Ctrl or Cmd with **G** groups what is selected, and with
-**Shift G** takes the group selected apart (`apps/studio/src/group.ts`, tested by
+**Shift G** takes the group selected apart; the buttons **Group** and **Ungroup** at the top
+of the inspector do the same (`apps/studio/src/group.ts`, tested by
 `apps/studio/test/group.test.ts` and `apps/studio/test/shell.test.tsx`).
 
 | Keys | What happens |
@@ -321,21 +338,46 @@ block. Change that move in the code first." A connector is not grouped. Both edi
 
 ## The connection
 
-A box that shows a thing of the model shows four ports under the pointer, outside the middles
-of its sides, and keeps them while the pointer goes out to one (`apps/studio/src/connect.ts`,
+A box shows four ports while it is the one box selected or under the pointer, outside the
+middles of its sides, and keeps them while the pointer goes out to one; they give way while a
+drag moves, resizes, turns or selects by area (`apps/studio/src/connect.ts`,
 tested by `apps/studio/test/connect.test.ts` and `apps/studio/test/shell.test.tsx`;
 [design 10, decision 17](../architecture/designs/10-the-studio.md)).
 
 | Made by | What happens |
 |---|---|
 | A drag from a port, 3 pixels or more | A dashed line follows the pointer from the port, and the box under the pointer that can be connected is outlined as the place to drop |
-| The release over such a box | One transaction with `keepValid`: a relation `{id: <from>-to-<to>, from, to}` at the end of `model/relations`, made when the model has no relation from the one to the other that the view does not draw yet, then `{relation: ..., connector: straight}` at the end of the view and a `reveal` of it at the end of the scene on screen. One entry of the history, origin `canvas`; the connector is selected and the code shows it. "Connected <title> to <title>." |
+| The release over such a box | One transaction with `keepValid`: for an end that shows no thing of the model, an entity `{id: <name>, title: <title>}` and its appearance's `entity` in place of its `id` (below); a relation `{id: <from>-to-<to>, from, to}` at the end of `model/relations`, made when the model has no relation from the one to the other that the view does not draw yet; then `{relation: ..., connector: elbow}` at the end of the view and a `reveal` of it at the end of the scene on screen. One entry of the history, origin `canvas`; the connector is selected and the code shows it. "Connected <title> to <title>." |
 | The release anywhere else | Nothing |
 | **A**, one such box selected | The list "Connect <title> to", over the canvas, with the other boxes of the view that show a thing of the model, the first focused; the box shows its ports. The arrows move, Enter connects as a drop does, Escape closes the list, and the focus comes back to the canvas |
 
-A box with only an `id`, a group, a connector and a part of a Mermaid view are not connected,
-and the studio says why. The label of a connection is written in the code until text is
-edited on the canvas.
+| Item | What it is |
+|---|---|
+| A port | A circle of `PORT_PIXELS` (12) pixels on screen, filled with `color.selection` and ringed with the color of the canvas, `PORT_OFFSET_PIXELS` (14) pixels outside the middle of a side, or `PORT_OFFSET_HANDLED_PIXELS` (28) on a box that shows its handles; the cursor is a crosshair |
+| The connector made | An elbow: it leaves and reaches the sides of the two boxes that face each other, is one straight segment when they overlap by `ELBOW_STRAIGHT_OVERLAP` (24) units across, and otherwise turns halfway between them; its end stops `CONNECTOR_END_GAP` (6) units before the outline of the box, a rectangle's, an ellipse's or a diamond's own, so its tip is seen |
+| A box with no thing | A drawing of an asset or a box with only an `id` takes the entity of its name, titled as it shows: its `text`, otherwise its name in words, `square-2` as "Square 2". A drawing with no words keeps none, with `text=""`. A document with no `model` gains one. The `reveal` that named the box by its `id` names the entity by the same word. Refused when a thing of the model already has the name: "The model already has a thing named <name>. Give this box another name in the code to connect it." |
+
+A group, a connector and a part of a Mermaid view are not connected, and the studio says
+why. The label of a connection is written in the code until text is edited on the canvas.
+
+### The style of a connector
+
+A connector selected shows in [the inspector](#the-inspector) the part `connector`, whose
+keys are, in this order, the basic ones first: **Route** (`connector`), **Line** (`line`),
+**End** (`head`), **Start** (`tail`) and **Stroke** (`stroke`), then **Stroke width** and
+**Relation** under Advanced. It has no place, size or shape, which come from its boxes.
+
+| Key | Values | When absent |
+|---|---|---|
+| `connector` | `straight`, `elbow` | `straight` |
+| `line` | `solid`, `dashed`, `dotted` | `solid` |
+| `head` | `arrow`, `open`, `cross`, `none` | `arrow` |
+| `tail` | `arrow`, `open`, `cross`, `none` | `none` |
+
+A choice writes the key, "(not set)" removes it. The status line says "Changed <label> of
+<name> to <value>." The renderer draws `dashed` as dashes of 10 and 6 units and `dotted` as
+dots 9 units apart with round caps (`DOTS`), and `tail` with the same marker as `head`,
+turned to point out of the start.
 
 ## The alignment
 
@@ -399,6 +441,7 @@ The edit changes the value that produced the words:
 |---|---|---|
 | A `text` its appearance writes | That `text` | Remove it, when the box shows an entity, which then shows its title; otherwise refused |
 | The title of its entity, no `text` written | The entity's `title`, which every view that shows it by its name then says | Refused: "A thing of the model keeps a title." |
+| Nothing: a drawing or a box with only an `id`, and no `text` | A new `text` of its appearance. "Wrote <words> on <title>." | Nothing changes |
 | A connector | The `label` of its relation | Remove it |
 
 | Keys in the field | What they do |
@@ -426,7 +469,8 @@ the document or of the selection.
 | Selected | Title, then the parts |
 |---|---|
 | Nothing | The scene on the canvas, then **This scene**: its keys, such as `title` and `view`; then **The view stack**: the keys of the view the scene shows, such as its `appearances` |
-| One box, group or connector | Its name and "A box of the view stack", then **In this view**: the keys of its appearance; then **Transport, in every view**: the keys of the entity or the relation it shows |
+| One box, group or connector | Its name and "A box of the view stack", then **In this view**: the keys of its appearance, a connector's [style](#the-style-of-a-connector) first; then **Transport, in every view**: the keys of the entity or the relation it shows. Above the parts, **Delete**, and **Ungroup** for a group |
+| Several boxes | "<n> things are selected", **Group** and **Delete** |
 | An entity or a relation, from the cursor of the code | Its name, then **In every view** |
 | Several things | "3 things are selected. Select one to see its properties." |
 | A document that does not compile | "The document does not compile yet, so there are no properties to show. Correct it in the code." |
@@ -860,7 +904,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 
 | Key of `localStorage` | Value | What it does |
 |---|---|---|
-| `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | Whether the code is shown and its width, for the next document; when it cannot be read, the code is shown at 480 pixels |
+| `lonely-chart:studio:code` | `{"open": <boolean>, "width": <pixels>}` | The width of the code, for the next document, and whether it was shown when the page was left; a document opens with the code hidden whatever `open` says. When it cannot be read, the code shows at 480 pixels |
 | `lonely-chart:studio:inspector` | `{"open": <boolean>, "width": <pixels>}` | Whether the inspector is shown and its width; when it cannot be read, it is shown at 288 pixels |
 | `lonely-chart:studio:first-steps` | `{"<path>": "open" \| "folded" \| "closed"}` | How [the first steps](#the-first-steps) show for each document, by its path, the 50 most recent; a document not listed, and not blank when first opened, is offered none |
 | `lonely-chart:studio:storyboard` | `{"open": <boolean>, "width": <pixels>}` | Whether the storyboard is shown and its height, kept under `width` as the other regions keep their size; when it cannot be read, it is shown at 136 pixels |
@@ -922,7 +966,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     of build step 7. The tool rail, with V and H as tools, is not built.
 *   Align and distribute have keys only until the command palette shows them.
 *   The inspector shows one thing at a time; with several selected it says so and shows no
-    field. It does not name the action that placed a box ("Position set by Move in ..."),
+    field, only **Group** and **Delete**. It does not name the action that placed a box ("Position set by Move in ..."),
     does not lock a value written as an expression, and its "In this scene" adds actions
     without removing or changing one, and offers nothing for several boxes (design 10,
     decisions 15 and 21). A list of parts moves an item one place a press, with no drag,
@@ -939,7 +983,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   The asset drawer offers the official sets only, covers the left of the canvas while it
     is open, places one drawing at a time, and puts its reveal at the end of the scene.
 *   A resize does not snap to other boxes or to the grid.
-*   A connector is always `straight`; its label is edited with Enter once it is selected.
+*   A connector made on the canvas is an elbow; its route comes from its boxes, and its bends
+    are not dragged. Its label is edited with Enter once it is selected.
 *   The field edits one line; a label of several lines is written in the code.
 *   An ungroup keeps the `reveal` that a group added: it then reveals the members again,
     which changes nothing a viewer sees.
@@ -948,7 +993,8 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   Delete removes appearances, never entities: an entity no view shows stays in the model
     until it is removed in the code.
 *   A turned box is not resized from the canvas.
-*   The cursor of the code selects one thing; Shift on the canvas selects more.
+*   The cursor of the code selects one thing; Shift and a drag over the empty canvas select
+    more.
 *   The canvas shows the end of one scene. A node a `move` places, in that scene or in one a
     viewer passes through to reach it, is not moved by a drag yet: the plan does not say
     which action of the text wrote the step. The refusal names the scene of that `move`.
@@ -960,6 +1006,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A selection by area; nodes not shown yet drawn at 0.3 and selected; the target of a drawing; the handles beside the ports and the round handle at the corner; Delete changes the groups and the actions that named what goes, and the inspector's Delete, Group and Ungroup; the ports of the box selected; any box connects, by an elbow; "The style of a connector"; text written on a box with no thing; the code hidden at first ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | A list of parts: its rows, Move up, Move down, Copy, Remove, Edit as text; the view under the scene; fields of several lines; an action written over several lines ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | **Add a box** in XML; an imported bundle writes its document as `document.lcl.xml` when it is in XML, and the report's `path` names that file. |
 | 2026-12-13 | The inspector shows and takes each value in the document's own spelling, and the action chosen in "In this scene" shows its fields ([the note](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |

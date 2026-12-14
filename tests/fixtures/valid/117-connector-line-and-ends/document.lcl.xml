@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="connector-line-and-ends" title="A connector's line and ends" language="en"/>
+  <model>
+    <entities>
+      <entity id="client" title="Client"/>
+      <entity id="server" title="Server"/>
+      <entity id="cache" title="Cache"/>
+      <entity id="log" title="Log"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="client" to="server" label="asks"/>
+      <relation id="reads" from="server" to="cache" label="reads"/>
+      <relation id="writes" from="server" to="log" label="writes later"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="talk" size="1920, 1080">
+      <appearances>
+        <appearance entity="client" shape="rectangle" at="200, 260" size="320, 160"/>
+        <appearance entity="server" shape="rectangle" at="800, 260" size="320, 160"/>
+        <appearance entity="cache" shape="ellipse" at="1400, 260" size="320, 160"/>
+        <appearance entity="log" shape="rectangle" at="800, 620" size="320, 160"/>
+        <appearance relation="asks" connector="straight"/>
+        <appearance relation="reads" connector="straight" line="dotted" head="arrow" tail="arrow"/>
+        <appearance relation="writes" connector="elbow" line="dashed" head="open"/>
+        <appearance id="note" shape="line" from="200, 900" to="1720, 900" line="dashed" head="cross" tail="none"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="A request" audience="Anyone who reads a diagram of a request.">
+      <objectives>
+        <objective id="read">
+          <statement>Tell a request from what it reads and what it writes later by the line.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" title="A request, a read and a write" view="talk" covers="read">
+          <actions>
+            <reveal target="client server cache log asks reads writes note"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
