@@ -147,6 +147,20 @@ describe("a callout opened by hand", () => {
     expect(x).toBeLessThan(980);
     expect(y).toBeLessThan(440);
   });
+
+  test("covers the marks of the hooks under its panel, as it covers their regions", () => {
+    player = new Player(root, plan("refund-journey"), theme, { reducedMotion: true });
+    player.jump("the-refund-page");
+    player.seek(99_999);
+    // The picture of the page stands over the boxes of the services and the check.
+    expect(mark("the-page").hidden).toBe(false);
+    expect(mark("the-services").hidden).toBe(true);
+    expect(mark("into-the-process").hidden).toBe(true);
+    // Closed, the sketch shows every mark again.
+    mark("the-page").click();
+    settle();
+    expect(marks().map((each) => each.hidden)).toEqual([false, false, false]);
+  });
 });
 
 describe("a dive by hand", () => {

@@ -13,6 +13,7 @@ const repository = resolve(import.meta.dirname, "../../..");
 const DOCUMENTS: Record<string, string> = {
   "osi-model": "examples/golden/osi-model/document.lcl.xml",
   "kubernetes-internals": "examples/golden/kubernetes-internals/document.lcl.xml",
+  "refund-journey": "examples/golden/refund-journey/document.lcl.xml",
   "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl.xml",
   "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl.xml",
   "expressions-and-signals": "tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml",
