@@ -497,8 +497,9 @@ YAML ([the expressions](../reference/expressions.md)).
     2026-12-13); hooks that show a PNG, a JPEG or a WebP picture, checked and cleaned by the
     compiler and carried by the offline file (Build step 4b, 2026-12-13); a collapsed
     subprocess whose file has a diagram of its own dives into it by itself, three levels
-    down (Build step 4c, 2026-12-14). Not built: hooks opened by hand (Build step 5) and the
-    golden presentation (Build step 6).
+    down (Build step 4c, 2026-12-14); a viewer opens every hook by hand, from its mark, the
+    keyboard or the outline, with Escape, the breadcrumb and a sheet on a small screen
+    (Build step 5, 2026-12-14). Not built: the golden presentation (Build step 6).
 *   Payment Lifecycle gains its BPMN view.
 *   The tools' hosted editors open inside the studio, if the usability sessions ask for it
     (design 30, question 1).
@@ -527,6 +528,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Hooks opened by hand are built, Build step 5 of design 30. |
 | 2026-12-14 | The drill-downs of a BPMN view are built, Build step 4c of design 30. |
 | 2026-12-13 | Hooks that show a picture are built, Build step 4b of design 30. |
 | 2026-12-13 | Hooks that open a view or dive are built, Build step 4a of design 30. |

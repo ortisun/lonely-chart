@@ -3,7 +3,7 @@ title: "Play a story"
 type: guide
 area: player
 date: 2026-12-11
-summary: "Start the player from the repository, open a plan, follow a story with the controls and the keyboard, take a choice and reduce motion."
+summary: "Start the player from the repository, open a plan, follow a story with the controls and the keyboard, open the hooks of a drawing by hand, take a choice and reduce motion."
 ---
 
 # Play a story
@@ -170,7 +170,7 @@ its first object. Then:
 | Key, on the canvas | Action |
 |---|---|
 | Up, Down, Left, Right arrow | Move the ring to the nearest object that way, keeping to the row or the column when there is one |
-| Enter | Explore the object under the ring, when it is an entity ([Explore an entity](#explore-an-entity)) |
+| Enter | Explore the object under the ring, when it is an entity ([Explore an entity](#explore-an-entity)), or open the hook when the ring is on a hook mark ([Open the hooks of a drawing](#open-the-hooks-of-a-drawing)) |
 | O | Open the outline: the focus moves to it, to read the whole scene |
 | Tab | Leave the canvas for the controls; the ring hides and keeps its place |
 
@@ -234,6 +234,62 @@ built again.
 Only entities can be selected: a box drawn with a text of its own, such as the receiver's
 layers in the view Hosts, is a drawing and not part of the model, so clicking it does
 nothing.
+
+## Open the hooks of a drawing
+
+A view drawn in Excalidraw, Draw.io or BPMN can carry hooks: a tag of the drawing that opens a
+picture or another diagram beside it, or dives into a view of its own
+([Open a hook of a drawing](../language/open-a-hook-of-a-drawing.md)). The story opens them as
+it plays; you open them yourself whenever the story is paused. The story's position does not
+move: what you open is exploring, and **Return to the story** or Escape brings you back.
+
+1.  **Pause the story.** A round mark appears at the top-right corner of each hook's region.
+    Its glyph says what it opens: a picture, two boxes joined for a diagram, a magnifier for a
+    zoom into a view. The outline lists the same hooks under **In this view**.
+2.  **Open a hook.** Click its mark, press its button in **In this view**, or move the ring of
+    the keyboard to the mark with the arrows and press Enter. A picture or a diagram grows out
+    of its region into a callout beside it, and a second press closes it. A zoom dives into
+    its view, and a breadcrumb at the top-left of the stage shows where you are.
+3.  **Go deeper.** The view you dived into has marks of its own. A BPMN subprocess with a
+    diagram of its own dives by itself, so a process opens level by level.
+4.  **Come back.** Escape closes the innermost thing first: the callout, then the last dive.
+    A name of the breadcrumb rises straight to its view. One more Escape, once nothing is
+    open, returns to the story.
+
+A mark you opened shows a tick beside its glyph, so you see by shape what you explored. When
+you select an entity, the panel of exploring lists the hooks that hang on it under **Opens**.
+
+![The player paused at the first scene of fixture 134, in the light theme: the Excalidraw sketch "Refund journey" with two round blue marks, a diagram glyph at the corner of the check and a magnifier at the corner of the refund, and the outline listing them under In this view as "Diagram: The refund policy" and "Zoom into: Process".](../../assets/player/hooks-by-hand-marks.jpg)
+
+In fixture 134, paused at the start, a click on each mark in turn, then the breadcrumb, goes
+like this in Chrome, with what a screen reader hears:
+
+| Action | Canvas | What is said | Breadcrumb |
+|---|---|---|---|
+| Click the mark of the check | The policy grows into a callout under the check, the camera following | "Opened The refund policy." | None |
+| Click the mark of the refund | The camera zooms into the refund and the BPMN process fills the stage | "Entered Process, inside Journey. Escape returns." | Journey › Process |
+| Click the mark of the return's check | One level deeper, into the subprocess's own diagram | "Entered Check the return, inside Process. Escape returns." | Journey › Process › Check the return |
+| Click **Journey** in the breadcrumb | The view shrinks back into the region of the refund | "Back in Journey." | None |
+
+![The callout opened by hand: the policy, two boxes "Within 30 days of delivery" and "With a receipt or an order number", drawn under the check of the sketch with the caption "The refund policy", the check outlined in blue and its mark ringed twice, with a tick.](../../assets/player/hooks-by-hand-callout.jpg)
+
+![Two dives down by hand: the diagram of the subprocess "Check the return" fills the stage, from "Parcel arrives" to "Inspect the item" to "Checked", with the breadcrumb "Journey › Process › Check the return" at the top-left and the dashed ring of the keyboard on its first object.](../../assets/player/hooks-by-hand-two-levels.jpg)
+
+With the keyboard alone, press Tab to the canvas: the ring reaches the marks after the
+objects of the view, each said by its words, such as "Diagram: The refund policy." Enter
+opens it and the ring stays on the mark. After a dive the ring is on the first object of the
+view entered; after a rise it is back on the mark you dived through.
+
+During a slide show the marks show too, and a click on one opens its hook rather than going
+to the next slide, so you can open a hook live while you present
+([Present a story](present-a-story.md)).
+
+On a screen narrower than 600 pixels of stage, such as a phone, a callout is a sheet over the
+lower half of the stage, the region still outlined above it, and the marks are 44 pixels
+across for a finger. The page scrolls, with the stage on top and the outline below the
+controls.
+
+![The same callout on a phone 375 pixels wide: the check of the sketch outlined at the top of the stage with its mark and tick, and the policy in a sheet over the lower half, with its caption "The refund policy".](../../assets/player/hooks-by-hand-small-sheet.jpg)
 
 ## Read what a claim rests on
 
@@ -326,6 +382,11 @@ when the system changes its appearance. The offline file reads it too, after its
 *   **The panel comes after the controls in the order of Tab.** From the canvas, Tab passes
     the playback controls before it reaches the panel; Escape and Backspace work from
     anywhere.
+*   **A hook mark moves aside from another mark, not from a label it covers.** During a slide
+    show a hook opens by a click only, since the keys of the show win.
+*   **A diagram in a callout on a phone can lose its labels:** a label under 6 pixels on the
+    screen is not drawn, so a small sheet may show the boxes of the policy without their
+    words. Its caption is drawn, and the outline names the hook.
 *   **The arrow keys reach objects, not their parts or their connectors.** The relations
     between objects are named in the outline and in the panel of exploring.
 *   **No control of the page chooses the theme;** it follows the system. Forced colors, the
@@ -362,6 +423,7 @@ player is 11.1 kilobytes compressed without content
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | A viewer opens the hooks of a drawing by hand: the marks, the keyboard, Escape, the breadcrumb, **In this view**, **Opens**, the slide show, and the sheet of a small stage. Correction: on a screen narrower than 800 pixels the stage keeps 62% of the screen's height and the page scrolls; the stage used to shrink to nothing above the outline ([the note](../../verification/2026-12-14-hooks-by-hand.md)). |
 | 2026-12-12 | E opens the source of the story in `serve` and in an offline file ([Edit a presentation](edit-a-presentation.md)). |
 | 2026-12-12 | **Present** and **From this scene** start a slide show in full screen ([Present a story](present-a-story.md)). |
 | 2026-12-12 | Exploring an entity lists the evidence it cites, with a link to the line on a host the player knows (design 26, Build step 4, [the section](#read-what-a-claim-rests-on)). |

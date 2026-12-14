@@ -7,24 +7,35 @@ import {
   type EvidenceLine,
   type Exploration,
   type Frame,
+  type FrameOptions,
+  type HandMotion,
+  type HookChoice,
   type Outline,
   PlanIndex,
   type Position,
+  closeInnermost,
   describeObject,
   detailsOf,
   drillTo,
+  ease,
   exploreFrame,
   exploreState,
   explorable,
   frameAt,
+  handDuration,
+  hooksIn,
   nearest,
   objectsAt,
   objectsIn,
   onlyNext,
   outlineAt,
+  openHook,
   pathTo,
+  riseTo,
   sceneTitle,
   startExploring,
+  storyHooks,
+  trail,
   viewTitle,
 } from "@lonely-chart/visual-runtime";
 
@@ -58,6 +69,18 @@ const RESTART_WINDOW_MS = 600;
  * player.setSpeed(SPEEDS[3]); // 2×
  */
 export const SPEEDS = [0.5, 1, 1.5, 2] as const;
+
+/**
+ * Below this width of stage, in pixels, a callout is a sheet over the lower half of the stage
+ * rather than a panel beside its region (design 30, decision 16).
+ */
+export const SMALL_STAGE = 600;
+
+/** The room kept between the middles of two hook marks, in pixels, so neither covers the other. */
+const MARK_GAP = 48;
+
+/** The key of the mark of a hook among the objects of the cursor. */
+const markKey = (hook: string) => `hook:${hook}`;
 
 /**
  * The player of one plan: it owns the one clock of the story, asks the runtime for the frame
@@ -96,6 +119,17 @@ export class Player {
   private stageSize = { width: 0, height: 0 };
   /** The size the canvas was fitted to during a slide show, as "width x height". */
   private fitted = "";
+  /** A motion by hand that plays on its own clock: where from, and when it started and is now. */
+  private motion: { from: Exploration; duration: number; start: number | null; now: number } | null = null;
+  private motionRequest = 0;
+  /** The hooks the viewer opened, as `<view>|<hook>`, whose marks show a tick. */
+  private readonly opened = new Set<string>();
+  /** What the story shows, as a place to explore from, kept while the story stands still. */
+  private story_: { key: string; here: Exploration } | null = null;
+  private marksKey = "";
+  private crumbsKey = "";
+  /** True while the player itself moves the focus to the canvas, which keeps its cursor. */
+  private focusing = false;
 
   /**
    * @param options.images The pictures the page carries for the plan's hooks, by path, each a
@@ -234,10 +268,154 @@ export class Player {
     this.afterExploring();
   }
 
+  /** The hooks of the view on screen, in reading order, as its marks and the outline offer them. */
+  get hooks(): HookChoice[] {
+    return hooksIn(this.index, this.here().view);
+  }
+
+  /**
+   * Open a hook of the view on screen by hand (design 30, decision 16): an image or a view in
+   * its callout, which a second press closes, or a dive into its view. It pauses the story and
+   * enters exploring, so the story's position does not move. After a dive the keyboard goes on
+   * from the canvas, on the first object of the view entered. Returns false when the view has
+   * no hook of that name.
+   *
+   * @example
+   * player.openHook("check"); // the status reads "Opened The refund policy."
+   */
+  openHook(id: string): boolean {
+    const from = this.here();
+    const hook = hooksIn(this.index, from.view).find((each) => each.id === id);
+    if (!hook || !from.view) return false;
+    if (this.state.playing) this.pause();
+    const to = hook.kind !== "dive" && from.callout === id ? { ...from, callout: null } : openHook(this.index, from, id);
+    this.opened.add(`${from.view}|${id}`);
+    this.go(from, to);
+    if (to.view !== from.view) {
+      this.cursorKey = this.objects()[0]?.key ?? null;
+      this.focusCanvas();
+      this.announce(`Entered ${viewTitle(this.index, to.view ?? "")}, inside ${viewTitle(this.index, from.view)}. Escape returns.`);
+    } else {
+      // The keyboard stays on the mark.
+      this.cursorKey = markKey(id);
+      this.announce(to.callout ? `Opened ${hook.title}.` : `Closed ${hook.title}.`);
+    }
+    this.draw();
+    return true;
+  }
+
+  /**
+   * Close the innermost thing on screen, as Escape does: the callout, then the last dive, which
+   * rises to the view it left, then exploring, which returns to the story.
+   */
+  closeInnermost(): void {
+    const from = this.exploration;
+    if (!from) return;
+    const to = closeInnermost(from);
+    if (!to) {
+      this.returnToStory();
+      return;
+    }
+    if (to.view !== from.view) {
+      this.rise(from, to);
+      return;
+    }
+    const hook = from.callout ? this.hooks.find((each) => each.id === from.callout) : undefined;
+    this.go(from, to);
+    this.cursorKey = from.callout ? markKey(from.callout) : this.cursorKey;
+    this.announce(`Closed ${hook?.title ?? "the callout"}.`);
+    this.draw();
+  }
+
+  /**
+   * Rise to a level of the breadcrumb, 0 being the view the first dive left, as its buttons
+   * do. The keyboard returns to the mark the viewer dived through.
+   */
+  riseTo(level: number): void {
+    const from = this.here();
+    if (!Number.isInteger(level) || level < 0 || level >= (from.dives?.length ?? 0)) return;
+    this.rise(from, riseTo(from, level));
+  }
+
+  /** The breadcrumb on screen: each view dived from, then the view on screen. */
+  get breadcrumb(): string[] {
+    const here = this.here();
+    return trail(this.index, here.view, here.dives ?? []).map((crumb) => crumb.title);
+  }
+
+  private rise(from: Exploration, to: Exploration): void {
+    if (this.state.playing) this.pause();
+    const kept = to.dives?.length ?? 0;
+    // The view the viewer comes back out of, and the mark of the hook that leads into it.
+    const child = from.dives?.[kept + 1]?.view ?? from.view;
+    const hook = this.index.view(to.view)?.hooks?.find((each) => each.kind === "dive" && each.target === child);
+    this.go(from, to);
+    this.cursorKey = hook ? markKey(hook.id) : null;
+    this.focusCanvas();
+    this.announce(`Back in ${viewTitle(this.index, to.view ?? "")}.`);
+    this.draw();
+  }
+
+  /** Move to another exploration, with the motion between the two on the player's own clock. */
+  private go(from: Exploration, to: Exploration): void {
+    const duration = handDuration(from, to, { reducedMotion: this.state.reducedMotion });
+    cancelAnimationFrame(this.motionRequest);
+    this.exploration = to;
+    this.state = { ...this.state, exploring: to.entity };
+    this.motion = duration > 0 ? { from, duration, start: null, now: 0 } : null;
+    if (this.motion) this.motionRequest = requestAnimationFrame(this.motionTick);
+  }
+
+  private readonly motionTick = (now: number): void => {
+    const motion = this.motion;
+    if (!motion) return;
+    if (motion.start === null) motion.start = now;
+    motion.now = now;
+    if (now - motion.start >= motion.duration) {
+      this.motion = null;
+      this.draw();
+      return;
+    }
+    this.draw();
+    this.motionRequest = requestAnimationFrame(this.motionTick);
+  };
+
+  /** The motion by hand at the time of the player's clock, eased, or none. */
+  private handMotion(): HandMotion | undefined {
+    const motion = this.motion;
+    if (!motion) return undefined;
+    const elapsed = motion.start === null ? 0 : motion.now - motion.start;
+    return { from: motion.from, progress: ease("ease-in-out", elapsed / motion.duration) };
+  }
+
+  /** Where the viewer is: the exploration, or what the story shows as a place to explore from. */
+  private here(): Exploration {
+    if (this.exploration) return this.exploration;
+    const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
+    const key = `${this.state.path.join(">")}|${started}|${this.state.reducedMotion}`;
+    if (this.story_?.key !== key) {
+      this.story_ = { key, here: storyHooks(this.index, this.position, { reducedMotion: this.state.reducedMotion }) };
+    }
+    return this.story_.here;
+  }
+
+  private focusCanvas(): void {
+    const canvas = this.elements.canvas;
+    // The focus moves by the player, not by the viewer's pointer: the ring shows, on the
+    // object the player chose.
+    this.keyboardCursor = true;
+    if (document.activeElement === canvas) return;
+    this.focusing = true;
+    canvas.focus();
+    this.focusing = false;
+  }
+
   /** Return to the story where the viewer left it: the same position, paused. */
   returnToStory(): void {
     if (!this.exploration) return;
     const inPanel = this.elements.explore.contains(document.activeElement);
+    cancelAnimationFrame(this.motionRequest);
+    this.motion = null;
     this.exploration = null;
     this.trail = [];
     this.set({ exploring: null });
@@ -249,7 +427,8 @@ export class Player {
   private afterExploring(): void {
     const exploration = this.exploration as Exploration;
     this.set({ exploring: exploration.entity });
-    const details = this.details(exploration);
+    if (exploration.entity === null) return;
+    const details = this.details(exploration.entity);
     const relations = details.relations.length === 1 ? "1 relation" : `${details.relations.length} relations`;
     const records = details.evidence.length === 1 ? " 1 record of evidence." : details.evidence.length > 1 ? ` ${details.evidence.length} records of evidence.` : "";
     this.announce(
@@ -257,14 +436,35 @@ export class Player {
     );
   }
 
-  private details(exploration: Exploration): EntityDetails {
-    return detailsOf(this.index, this.position, exploration.entity, { reducedMotion: this.state.reducedMotion });
+  private details(entity: string): EntityDetails {
+    return detailsOf(this.index, this.position, entity, { reducedMotion: this.state.reducedMotion });
   }
 
+  /** The objects of the cursor: those of the canvas, then the hook marks shown over it. */
   private objects(): CanvasObject[] {
     const options = { reducedMotion: this.state.reducedMotion };
-    if (this.exploration) return objectsIn(this.index, exploreState(this.index, this.position, this.exploration, options));
-    return objectsAt(this.index, this.position, options);
+    const drawn = this.exploration
+      ? objectsIn(this.index, exploreState(this.index, this.position, this.exploration, options))
+      : objectsAt(this.index, this.position, options);
+    if (!this.marksShown()) return drawn;
+    const here = this.here();
+    const size = this.index.size(here.view)[0] * 0.03;
+    const marks = hooksIn(this.index, here.view).map((hook) => ({
+      key: markKey(hook.id),
+      name: hook.label,
+      text: null,
+      focus: false,
+      x: hook.region.x + hook.region.width - size / 2,
+      y: hook.region.y - size / 2,
+      width: size,
+      height: size,
+    }));
+    return [...drawn, ...marks];
+  }
+
+  /** The marks show while the story is paused, ended, explored or presented, never during a motion by hand. */
+  private marksShown(): boolean {
+    return (!this.state.playing || this.show.active || this.exploration !== null) && this.motion === null;
   }
 
   private placeCursor(object: CanvasObject | null, otherwise: string): CanvasObject | null {
@@ -277,7 +477,7 @@ export class Player {
 
   /** What is said of an object: while exploring, the selection is "selected", not pointed at. */
   private say(object: CanvasObject): string {
-    if (!this.exploration) return describeObject(object);
+    if (!this.exploration || this.exploration.entity === null) return describeObject(object);
     const said = describeObject({ ...object, focus: false });
     return object.key === this.exploration.entity ? `${said.slice(0, -1)}, selected.` : said;
   }
@@ -562,6 +762,7 @@ export class Player {
 
   dispose(): void {
     cancelAnimationFrame(this.frameRequest);
+    cancelAnimationFrame(this.motionRequest);
     for (const remove of this.listeners) remove();
     this.show.dispose();
     this.exporter.dispose();
@@ -628,11 +829,16 @@ export class Player {
     this.draw();
   }
 
-  /** The frame on screen: the story's at the current time, or the one being explored. */
+  /**
+   * The frame on screen: the story's at the current time, or the one being explored, with the
+   * motion by hand that plays. On a small stage a callout is a sheet over its lower half.
+   */
   private frame(): Frame {
-    const options = { reducedMotion: this.state.reducedMotion };
+    const { width, height } = this.stageSize;
+    const small = width > 0 && height > 0 && width < SMALL_STAGE;
+    const options: FrameOptions = { reducedMotion: this.state.reducedMotion, ...(small ? { sheet: width / height } : {}) };
     return this.exploration
-      ? exploreFrame(this.index, this.position, this.exploration, options)
+      ? exploreFrame(this.index, this.position, this.exploration, options, this.handMotion())
       : frameAt(this.index, this.position, options);
   }
 
@@ -697,6 +903,7 @@ export class Player {
     const frame = this.frame();
     if (this.show.active) this.fit(frame.camera);
     this.renderer.render(frame);
+    this.overlay(frame);
     this.controls();
     this.show.update();
     this.panel();
@@ -735,15 +942,15 @@ export class Player {
     const { explore, exploreTitle, exploreWhere, exploreDescription, exploreState: stateLine, exploreRelations, exploreViews, exploreEvidenceTitle, exploreEvidence, exploreBack } =
       this.elements;
     const exploration = this.exploration;
-    explore.hidden = exploration === null;
-    if (!exploration) {
+    explore.hidden = exploration === null || exploration.entity === null;
+    if (!exploration || exploration.entity === null) {
       this.detailsKey = "";
       return;
     }
     const key = `${exploration.entity}|${exploration.view}|${this.trail.length}|${this.state.reducedMotion}`;
     if (key === this.detailsKey) return;
     this.detailsKey = key;
-    const details = this.details(exploration);
+    const details = this.details(exploration.entity);
     exploreTitle.textContent = details.title;
     const seconds = (this.state.timeMs / 1000).toFixed(1);
     exploreWhere.textContent = `The story waits at ${sceneTitle(this.scene)}, ${seconds} s.`;
@@ -786,6 +993,92 @@ export class Player {
     exploreEvidence.hidden = !cites;
     exploreEvidence.replaceChildren(...(cites ? evidenceItems(details.evidence) : []));
     exploreBack.disabled = this.trail.length === 0;
+    // The hooks that hang on the selection in this view, each a button that opens it.
+    const { exploreHooksTitle, exploreHooks } = this.elements;
+    const box = this.objects().find((object) => object.key === exploration.entity);
+    const hooks = box ? hooksIn(this.index, exploration.view).filter((hook) => overlaps(hook.region, box)) : [];
+    exploreHooksTitle.hidden = hooks.length === 0;
+    exploreHooks.hidden = hooks.length === 0;
+    exploreHooks.replaceChildren(...hooks.map((hook) => item(button(hook.label, () => this.openHook(hook.id)))));
+  }
+
+  /**
+   * What is drawn over the canvas: the hook marks, in screen pixels at the top-right corner of
+   * each region; the breadcrumb of a view entered by dives; and the outline's list of the
+   * hooks of the view on screen. The page's layout is read only while the marks show.
+   */
+  private overlay(frame: Frame): void {
+    const { marks, breadcrumb, outlineHooks, outlineHooksTitle, stage, canvas } = this.elements;
+    const here = this.here();
+    const crumbs = trail(this.index, here.view, here.dives ?? []);
+    const crumbsKey = crumbs.map((crumb) => crumb.view).join(">");
+    if (crumbsKey !== this.crumbsKey) {
+      this.crumbsKey = crumbsKey;
+      breadcrumb.hidden = crumbs.length === 0;
+      const list = document.createElement("ol");
+      crumbs.forEach((crumb, level) => {
+        const item = document.createElement("li");
+        if (level === crumbs.length - 1) {
+          const current = document.createElement("span");
+          current.textContent = crumb.title;
+          current.setAttribute("aria-current", "location");
+          item.append(current);
+        } else {
+          const rise = document.createElement("button");
+          rise.type = "button";
+          rise.dataset["level"] = String(level);
+          rise.textContent = crumb.title;
+          rise.title = `Rise to ${crumb.title}`;
+          item.append(rise);
+        }
+        list.append(item);
+      });
+      breadcrumb.replaceChildren(list);
+    }
+    const hooks = hooksIn(this.index, here.view);
+    const marksKey = `${here.view}|${here.callout ?? ""}|${hooks.map((hook) => (this.opened.has(`${here.view}|${hook.id}`) ? "1" : "0")).join("")}`;
+    if (marksKey !== this.marksKey) {
+      this.marksKey = marksKey;
+      marks.replaceChildren(...hooks.map((hook) => markButton(hook, this.opened.has(`${here.view}|${hook.id}`), here.callout === hook.id)));
+      outlineHooksTitle.hidden = hooks.length === 0;
+      outlineHooks.hidden = hooks.length === 0;
+      outlineHooks.replaceChildren(
+        ...hooks.map((hook) => {
+          const item = document.createElement("li");
+          const open = document.createElement("button");
+          open.type = "button";
+          open.dataset["hook"] = hook.id;
+          open.textContent = hook.label;
+          item.append(open);
+          return item;
+        }),
+      );
+    }
+    const shown = this.marksShown() && frame.view === here.view && hooks.length > 0;
+    marks.hidden = !shown;
+    if (!shown) return;
+    const stageBox = stage.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect();
+    const camera = frame.camera;
+    const scale = Math.min(box.width / camera.width, box.height / camera.height);
+    const left = box.left - stageBox.left + (box.width - camera.width * scale) / 2;
+    const top = box.top - stageBox.top + (box.height - camera.height * scale) / 2;
+    const placed: Array<[number, number]> = [];
+    const cursor = this.canvasFocused && this.keyboardCursor && !this.show.active ? this.cursorKey : null;
+    for (const mark of marks.querySelectorAll<HTMLButtonElement>("button[data-hook]")) {
+      const hook = hooks.find((each) => each.id === mark.dataset["hook"]);
+      if (!hook) continue;
+      const x = left + (hook.region.x + hook.region.width - camera.x) * scale;
+      let y = top + (hook.region.y - camera.y) * scale;
+      // A mark moves down out of the way of a mark already placed.
+      while (placed.some(([px, py]) => Math.abs(px - x) < MARK_GAP && Math.abs(py - y) < MARK_GAP)) y += MARK_GAP;
+      placed.push([x, y]);
+      const outside = stageBox.width > 0 && (x < 0 || y < 0 || x > stageBox.width || y > stageBox.height);
+      mark.hidden = outside;
+      mark.style.left = `${x}px`;
+      mark.style.top = `${y}px`;
+      mark.classList.toggle("lc-cursor", cursor === markKey(hook.id));
+    }
   }
 
   private outline(outline: Outline): void {
@@ -890,6 +1183,7 @@ export class Player {
     });
     on(canvas as unknown as HTMLElement, "focus", () => {
       this.canvasFocused = true;
+      if (this.focusing) return;
       if (this.pointerFocus) {
         this.pointerFocus = false;
         this.draw();
@@ -920,6 +1214,23 @@ export class Player {
       canvas.classList.toggle("lc-pointing", !this.show.active && key !== undefined && explorable(this.index, key));
     });
     on(this.elements.exploreBack, "click", () => this.back());
+    // A mark opens its hook, and a button of the breadcrumb rises; during a slide show the
+    // click goes no further, so it does not also go to the next slide.
+    on(this.elements.marks, "click", (event) => {
+      const mark = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-hook]");
+      if (!mark?.dataset["hook"]) return;
+      event.stopPropagation();
+      this.openHook(mark.dataset["hook"]);
+    });
+    on(this.elements.breadcrumb, "click", (event) => {
+      const rise = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-level]");
+      event.stopPropagation();
+      if (rise?.dataset["level"]) this.riseTo(Number(rise.dataset["level"]));
+    });
+    on(this.elements.outlineHooks, "click", (event) => {
+      const open = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-hook]");
+      if (open?.dataset["hook"]) this.openHook(open.dataset["hook"]);
+    });
     on(this.elements.exploreReturn, "click", () => this.returnToStory());
     on(canvas as unknown as HTMLElement, "blur", () => {
       this.canvasFocused = false;
@@ -951,12 +1262,13 @@ export class Player {
       }
       if (event.key === "Enter" && target === canvas && this.cursorKey) {
         event.preventDefault();
-        this.explore(this.cursorKey);
+        if (this.cursorKey.startsWith("hook:")) this.openHook(this.cursorKey.slice("hook:".length));
+        else this.explore(this.cursorKey);
         return;
       }
       if (event.key === "Escape" && this.exploration) {
         event.preventDefault();
-        this.returnToStory();
+        this.closeInnermost();
         return;
       }
       if (event.key === "Backspace" && this.exploration) {
@@ -1031,11 +1343,59 @@ interface Elements {
   exploreEvidence: HTMLElement;
   exploreBack: HTMLButtonElement;
   exploreReturn: HTMLButtonElement;
+  exploreHooksTitle: HTMLElement;
+  exploreHooks: HTMLElement;
+  marks: HTMLElement;
+  breadcrumb: HTMLElement;
+  outlineHooksTitle: HTMLElement;
+  outlineHooks: HTMLElement;
+}
+
+/** Whether two boxes share some of their area. */
+function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** The glyph of each kind of hook: a picture, a diagram, a zoom. Drawn on a grid of 24. */
+const GLYPHS: Record<HookChoice["kind"], string> = {
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
+  view: "M3 4h7v6H3zM14 14h7v6h-7zM6.5 10v4h11",
+  dive: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6",
+};
+
+/**
+ * The mark of a hook: a round button with the glyph of its kind, and a tick once the viewer
+ * opened it, so what was explored shows by shape, not by color alone. It is not a stop of the
+ * Tab key: the keyboard reaches it through the canvas's cursor and the outline.
+ */
+function markButton(hook: HookChoice, opened: boolean, open: boolean): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "lc-mark";
+  button.tabIndex = -1;
+  button.dataset["hook"] = hook.id;
+  button.dataset["kind"] = hook.kind;
+  button.setAttribute("aria-label", opened ? `${hook.label}, opened` : hook.label);
+  button.title = hook.label;
+  if (hook.kind !== "dive") button.setAttribute("aria-expanded", String(open));
+  const svg = (d: string, className: string) => {
+    const made = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    made.setAttribute("viewBox", "0 0 24 24");
+    made.setAttribute("aria-hidden", "true");
+    made.setAttribute("class", className);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    made.append(path);
+    return made;
+  };
+  button.append(svg(GLYPHS[hook.kind], "lc-mark-glyph"));
+  if (opened) button.append(svg("M5 12.5l4.5 4.5L19 7.5", "lc-mark-tick"));
+  return button;
 }
 
 /** What the canvas says it is, and the keys it answers outside a slide show. */
 function canvasLabel(title: string): string {
-  return `The canvas of ${title}. The arrow keys move between its objects, Enter explores the object, Escape returns to the story, and O opens the outline, which describes it.`;
+  return `The canvas of ${title}. The arrow keys move between its objects and the marks of its hooks, Enter explores the object or opens the hook, Escape closes what is open and then returns to the story, and O opens the outline, which describes it.`;
 }
 
 /**
@@ -1111,7 +1471,12 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   canvas.setAttribute("tabindex", "0");
   canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Enter Escape O");
   const status = element("p", { class: "lc-visually-hidden", "aria-live": "polite" });
-  stage.append(canvas, status);
+  // The hook marks and the breadcrumb, over the canvas in screen pixels.
+  const marks = element("div", { class: "lc-marks" });
+  marks.hidden = true;
+  const breadcrumb = element("nav", { class: "lc-breadcrumb", "aria-label": "Where you are" });
+  breadcrumb.hidden = true;
+  stage.append(canvas, marks, breadcrumb, status);
 
   const choices = element("div", { class: "lc-choices", role: "group", "aria-label": "Choices" });
   choices.hidden = true;
@@ -1153,12 +1518,18 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const outlineScene = element("h2", { "aria-live": "polite" });
   const outlineShown = element("p");
   const outlineChanges = element("ol");
+  const outlineHooksTitle = element("h3", {}, "In this view");
+  const outlineHooks = element("ul", { class: "lc-explore-list" });
+  outlineHooksTitle.hidden = true;
+  outlineHooks.hidden = true;
   outline.append(
     outlineScene,
     element("h3", {}, "Shown"),
     outlineShown,
     element("h3", {}, "In this scene"),
     outlineChanges,
+    outlineHooksTitle,
+    outlineHooks,
   );
 
   const explore = element("section", { class: "lc-explore", "aria-label": "Exploring" });
@@ -1171,6 +1542,10 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const exploreViews = element("ul", { class: "lc-explore-list" });
   const exploreEvidenceTitle = element("h3", {}, "Evidence");
   const exploreEvidence = element("ul", { class: "lc-evidence" });
+  const exploreHooksTitle = element("h3", {}, "Opens");
+  const exploreHooks = element("ul", { class: "lc-explore-list" });
+  exploreHooksTitle.hidden = true;
+  exploreHooks.hidden = true;
   const exploreBack = element("button", { type: "button", "aria-keyshortcuts": "Backspace", title: "Back (Backspace)" }, "Back");
   const exploreReturn = element(
     "button",
@@ -1189,6 +1564,8 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     exploreRelations,
     element("h3", {}, "Seen in"),
     exploreViews,
+    exploreHooksTitle,
+    exploreHooks,
     exploreEvidenceTitle,
     exploreEvidence,
     exploreActions,
@@ -1235,5 +1612,11 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
     exploreEvidence,
     exploreBack,
     exploreReturn,
+    exploreHooksTitle,
+    exploreHooks,
+    marks,
+    breadcrumb,
+    outlineHooksTitle,
+    outlineHooks,
   };
 }

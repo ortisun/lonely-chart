@@ -406,6 +406,47 @@ says "Cited as source-backed", never "verified", since the compiler checks how a
 written and not whether it holds, and it writes every text of a record as text, never as
 markup, since a record comes from a repository the author may not control.
 
+### Hooks opened by hand
+
+A viewer opens the hooks of a drawing by hand ([design 30](designs/30-drawings-with-hooks.md),
+decision 16), and that is exploring too: an exploration also holds the hook whose callout is
+open and the dives that led to its view, and its entity may be null when the viewer selected
+nothing. Each action is a pure function from one exploration to the next, so the position of
+the story stays as it was, and the frame on return is the frame that was left:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Story: paused, the marks show
+    Story --> Callout: openHook, an image or a view
+    Story --> Dived: openHook, a dive
+    Callout --> Dived: openHook, a dive
+    Dived --> Dived: openHook, one level deeper
+    Dived --> Callout: openHook, an image or a view
+    Callout --> Story: closeInnermost (Escape)
+    Dived --> Story: closeInnermost or riseTo,<br/>back to the first view
+    Story --> [*]: Escape, Return to the story
+```
+
+The states are those of the exploration; Story is the view the story showed when the viewer
+paused, with what it had open, which `storyHooks` gives. `openHook`, `closeInnermost` and
+`riseTo` give the next exploration, and `trail` the breadcrumb of its dives.
+
+The motion between two explorations, a callout growing or a dive zooming, plays on a clock of
+the player's own, apart from the story's clock, which is stopped. The player asks for
+`exploreFrame` with a `HandMotion`, `{ from, progress }`, and the runtime draws it as it
+draws the story's own `open`, `close`, dive and rise: the same callout, and the same
+transition with the hook's region as its anchor, which a `DiveState` now keeps so that a
+rise by hand shrinks back into the region the viewer dived through. So a hook looks the same
+whoever opened it, and the frame is still a function of what is given: the plan, the
+position, the exploration and the progress.
+
+The marks and the breadcrumb are a layer of the player, HTML over the canvas in screen
+pixels, not part of the frame: they are buttons a pointer, a finger and a screen reader can
+reach, and an exported frame does not hold them. So is the sheet of a small stage: the
+player passes the stage's proportions as `FrameOptions.sheet`, and `compose` places the
+callout over the lower half of a camera that frames the region in the upper half. The plan
+does not change with the size of the screen.
+
 ## The golden playthrough
 
 Every golden presentation of `examples/golden/` plays from its first scene to its last and
@@ -802,6 +843,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Hooks opened by hand: the exploration's callout and dives, the motion on the player's own clock, the marks and the breadcrumb as a layer of the player, and the sheet of a small stage (design 30, build step 5). |
 | 2026-12-13 | The pictures of hooks: the element `lc-images`, its marker, `img-src data:`, the player's second reading of each picture's first bytes, and the image mark of a callout (design 30, build step 4b). |
 | 2026-12-13 | Hooks: the callout, the dives of the state, the frame of a dive or a rise, and the marks of a story ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The parts of a BPMN view, in the notation of BPMN ([design 30](designs/30-drawings-with-hooks.md)). |
