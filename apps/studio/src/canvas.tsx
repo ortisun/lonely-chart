@@ -35,6 +35,9 @@ export const DRAG_THRESHOLD_PIXELS = 3;
 export const GHOST_OPACITY = 0.3;
 const EDITING = { ghost: GHOST_OPACITY } as const;
 
+/** The smallest side of a box or a text drawn by a drag of its tool, in scene units: a shorter drag gives this much. */
+export const SMALLEST_MADE = 20;
+
 /** How far an arrow nudges what is selected, in scene units, and with Shift. */
 export const NUDGE = 1;
 export const NUDGE_FAR = 10;
@@ -105,9 +108,9 @@ export interface CanvasProps {
   /** Asked to open the list of A for the one box selected, or to close it with null. */
   readonly onConnectList?: (from: string | null, view: string | null) => void;
   /** Add a box to the view on screen: its middle at `center`, where the tool Box was clicked, or at a free place for Enter. */
-  readonly onAddBox?: (view: string | null, center?: readonly [number, number] | null) => void;
+  readonly onAddBox?: (view: string | null, center?: readonly [number, number] | null, size?: readonly [number, number] | null) => void;
   /** Add a text to the view on screen: its middle at `center`, where the tool Text or a double click on the empty canvas was, or at a free place for Enter. */
-  readonly onAddText?: (view: string | null, center?: readonly [number, number] | null) => void;
+  readonly onAddText?: (view: string | null, center?: readonly [number, number] | null, size?: readonly [number, number] | null) => void;
   /** The tool in use; Selection when absent. */
   readonly tool?: Tool;
   /** Asked to change the tool, by its keys, by Escape, or once a tool is used. */
@@ -136,8 +139,8 @@ export interface CanvasProps {
 
 interface Press {
   readonly pointer: number;
-  /** The handle pressed, for a resize, a turn or a connection, or null for a press on a node or the empty canvas. */
-  readonly handle: Handle | "rotate" | "port" | null;
+  /** The handle pressed, for a resize, a turn or a connection; `create` for the tool Box or Text; null for a press on a node or the empty canvas. */
+  readonly handle: Handle | "rotate" | "port" | "create" | null;
   /** For a connection: the port pressed, and the box under the pointer that it would join. */
   readonly port?: Port | null;
   target?: string | null;
@@ -307,6 +310,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       fontSize,
       rotate: node.rotate ?? 0,
       align: words.anchor === "start" ? "left" : words.anchor === "end" ? "right" : "center",
+      grows: node.shape === "text",
     });
   }, [textEdit, viewShown]);
 
@@ -325,6 +329,9 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   useEffect(() => {
     if (editing.current && !textEdit) stage.current?.closest<HTMLElement>("main, [data-canvas-region]")?.focus();
     editing.current = textEdit !== null;
+    // Only the field shows the words while they are typed, as in Excalidraw.
+    drawing.current?.renderer.setHiddenWords(textEdit?.key ?? null);
+    if (shown.current) paint(shown.current.frame);
   }, [textEdit]);
 
   // The pointer: a press on a node selects it, a drag moves what is selected.
@@ -405,11 +412,10 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       // to Selection; Arrow starts a connection on the box pressed, from anywhere inside it.
       const tool = latest.current.tool;
       if (tool === "box" || tool === "text") {
+        // The release makes it: a click its usual size there, a drag the rectangle drawn.
         event.preventDefault();
-        const at = toScene(event.clientX, event.clientY);
-        const center = [Math.round(at[0]), Math.round(at[1])] as const;
-        (tool === "box" ? latest.current.onAddBox : latest.current.onAddText)?.(view(), center);
-        latest.current.onTool?.("select");
+        press = { pointer: event.pointerId, handle: "create", resizing: null, rotating: null, center: null, key: null, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [], moving: null, snapping: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
         return;
       }
       if (tool === "arrow") {
@@ -479,6 +485,19 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       if (event.pointerId !== press.pointer) return;
       const pixels = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      if (press.handle === "create") {
+        // A drag of Box or Text draws the rectangle of what it makes, as in Excalidraw.
+        if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
+        press.dragged = true;
+        dragging.current = true;
+        const area = areaBetween(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          drawing.current?.renderer.setMarquee(area);
+          if (shown.current) paint(shown.current.frame);
+        });
+        return;
+      }
       if (press.key === null) {
         // A drag over the empty canvas draws the rectangle of a selection by area.
         if (press.handle !== null || !latest.current.onPickMany || (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS)) return;
@@ -556,6 +575,20 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       press = null;
       dragging.current = false;
       cancelAnimationFrame(frameRequest);
+      if (done.handle === "create") {
+        const tool = latest.current.tool;
+        const add = tool === "box" ? latest.current.onAddBox : tool === "text" ? latest.current.onAddText : undefined;
+        const end = toScene(event.clientX, event.clientY);
+        if (done.dragged) {
+          drawing.current?.renderer.setMarquee(null);
+          if (shown.current) paint(shown.current.frame);
+          const area = areaBetween(toScene(done.x, done.y), end);
+          const size = [Math.max(SMALLEST_MADE, Math.round(area.width)), Math.max(SMALLEST_MADE, Math.round(area.height))] as const;
+          add?.(view(), [Math.round(area.x + area.width / 2), Math.round(area.y + area.height / 2)], size);
+        } else add?.(view(), [Math.round(end[0]), Math.round(end[1])], null);
+        latest.current.onTool?.("select");
+        return;
+      }
       if (done.handle === "port") {
         connecting(null);
         if (shown.current) paint(shown.current.frame);
@@ -908,6 +941,15 @@ const BOTH: HandleKinds = { resize: true, rotate: true };
  * when Enter takes its candidate; leaving the field ends it too; Escape leaves the words as
  * they were. Its keys stay its own: Ctrl Z undoes typing in the field, not the document.
  */
+/**
+ * The width of the field of text in pixels: the box's, or for a text that grows, what its words
+ * take at the field's size, measured as `textWidth` of the renderer measures them.
+ */
+function fieldWidth(box: FieldBox, words: string): number {
+  if (!box.grows) return box.width;
+  return Math.max(box.width, Math.ceil((words.length * 0.56 * box.fontSize) / 0.9) + box.fontSize);
+}
+
 /** Where the field of text stands on screen, in pixels, and how its words align. */
 interface FieldBox {
   readonly left: number;
@@ -917,6 +959,8 @@ interface FieldBox {
   readonly fontSize: number;
   readonly rotate: number;
   readonly align?: "left" | "center" | "right";
+  /** True for a box of shape `text`, whose field widens with the words typed, as the text does when they are kept. */
+  readonly grows?: boolean;
 }
 
 function TextField({
@@ -931,6 +975,9 @@ function TextField({
   const field = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const ended = useRef(false);
+  // A text widens with its words while they are typed, keeping its side or its middle.
+  const [width, setWidth] = useState(() => fieldWidth(box, edit.value));
+  const shift = box.align === "left" ? 0 : box.align === "right" ? width - box.width : (width - box.width) / 2;
   const end = (value: string | null) => {
     if (ended.current) return;
     ended.current = true;
@@ -951,14 +998,15 @@ function TextField({
         aria-describedby={hint}
         spellCheck
         style={{
-          left: `${box.left}px`,
+          left: `${box.left - shift}px`,
           top: `${box.top}px`,
-          width: `${box.width}px`,
+          width: `${width}px`,
           height: `${box.height}px`,
           fontSize: `${box.fontSize}px`,
           ...(box.align && box.align !== "center" ? { textAlign: box.align } : {}),
           ...(box.rotate ? { transform: `rotate(${box.rotate}deg)` } : {}),
         }}
+        onInput={(event) => setWidth(fieldWidth(box, event.currentTarget.value))}
         onCompositionStart={() => {
           composing.current = true;
         }}

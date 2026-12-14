@@ -25,12 +25,21 @@ used once, then the canvas is back to **Selection**; **Escape** goes back withou
 | Tool | Keys | What it does |
 |---|---|---|
 | **Selection** | **V** or **1** | The tool the canvas starts with: select, move, resize, turn. |
-| **Box** | **R** or **2** | A click puts a rectangle there, its middle on the point. **Enter** puts it at the free place nearest the middle of the view. |
+| **Box** | **R** or **2** | A drag draws the rectangle, at the size of the drag. A click puts one of 320 by 200 there, its middle on the point. **Enter** puts it at the free place nearest the middle of the view. |
 | **Arrow** | **A** or **3** | A drag from inside one box to another connects them. **A** with one box selected opens the list "Connect ... to" instead. |
-| **Text** | **T** or **4** | A click puts a text there and opens its field, its words selected. **Enter** puts it in the middle. |
+| **Text** | **T** or **4** | A drag draws the place of the text, a click puts it there; either opens its field, its words selected. **Enter** puts it in the middle. |
 
 A double click on the empty canvas puts a text there too. A tool chosen says in the status
-line how it is used, and the pointer is a crosshair until it is.
+line how it is used, and the pointer is a crosshair until it is. While **Box** or **Text** is
+dragged, a dashed rectangle shows what the release makes; a side shorter than 20 units is
+made 20.
+
+On 2026-12-13, in a blank document, **Box** and a drag from 150, 300 to 450, 380 pixels drew
+the dashed rectangle, and the release wrote
+`<appearance entity="box" shape="rectangle" at="279, 437" size="590, 157"/>`
+([the note](../../verification/2026-12-13-drawing-the-size-of-a-box.md)):
+
+![The studio in the light theme: Box in use in the tools at the top of the canvas, and a dashed blue rectangle over a light tint where the drag has reached](../../assets/studio/draw-a-box-light.jpg)
 
 On 2026-12-13, in a blank document, **Box** and a click put Box at 416, 500, and again Box 2
 at 1184, 500; **Arrow** and a drag from inside Box to Box 2 said "Connected Box to Box 2.";
@@ -416,7 +425,9 @@ throughout.
 
 Select a box and press **Enter**, or double click it, a box just added by the tool **Box** or a
 drawing just placed from the drawer included. A field takes the place of its words,
-with them selected: type, then press **Enter** to keep the new words or **Escape** to leave
+with them selected. It has no border and no background, as in Excalidraw: only the words and
+the caret show, where the canvas draws them, and the canvas leaves out the words of the box
+while the field is open. The field of a text widens as its words grow. In the field: type, then press **Enter** to keep the new words or **Escape** to leave
 them. With an input method that composes characters, Enter first takes the candidate; the
 next Enter keeps the words. If the view writes its own `text` for the box, that changes; if
 the box shows the title of its thing, the title changes in every view. A box that shows no
@@ -426,10 +437,11 @@ On 2026-12-13, a double click on a box just added and "Payment gateway" with Ent
 "Renamed Box 2 to Payment gateway in every view.", and a double click on a rectangle of the
 drawer and "Queue" wrote `text="Queue"` on its appearance.
 
-In this run, double clicking **4 Transport** and typing put the words in a field over the
-box, at the size of its label:
+In this run, **Text** dragged across the top and "Order service, version two" typed showed
+the words where they stand, wider than the text drawn, with the caret at their end; Enter
+kept them and widened the text to hold them:
 
-![The field over 4 Transport, with a blue border, reading 4 Transport, end to end; the box is selected and the code shows its line](../../assets/studio/text-light.jpg)
+![The text being typed over the canvas: Order service, version two, with the caret after two, no border or background around the words, inside the outline and handles of the selected text; Box stands below](../../assets/studio/text-light.jpg)
 
 Before that, Enter on Transport, a Japanese composition taken as `トランスポート`, " 4" and
 Enter wrote `text: トランスポート 4` into line 47 and the file, and the status line said
@@ -557,6 +569,7 @@ A sixth used each tool, the double click on the empty canvas and the two alignme
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A drag of **Box** or **Text** draws the size of what it makes; the field of text has no border or background and the canvas leaves out the words it holds ([the note](../../verification/2026-12-13-drawing-the-size-of-a-box.md)). |
 | 2026-12-13 | "Use the tools over the canvas": Selection, Box, Arrow and Text, with their keys, in place of Add a box in the top bar; a double click on the empty canvas puts a text; a text grows to hold its words; "Place the words of a box" ([the note](../../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; faint boxes the moment does not show yet; a drawing selected inside its box; the handles and the ports of one box together, the round handle at the top right corner; Delete removes what names the box from groups and actions, and the inspector offers Delete, Group and Ungroup; the ports show on the box selected, any box connects, and a connector is an elbow; "Style a connector"; double click writes the words of any box ([the note](../../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-12 | A drag of a box that a `move` places changes that move's `to`, at the moment shown; "Drag a box that a move places" ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)). |

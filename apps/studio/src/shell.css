@@ -98,14 +98,18 @@
   color: var(--lc-color-text-muted);
 }
 
+/* The field of text shows only the words and the caret, where the canvas draws them, as
+   Excalidraw does: no border and no background, the words of the box left out while it is
+   open. */
 .studio-text-field {
   position: absolute;
   box-sizing: border-box;
   margin: 0;
-  padding: 0 var(--lc-space-1);
-  border: var(--lc-stroke-ring) solid var(--lc-color-focus);
-  background: var(--lc-color-floating);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--lc-color-text-default);
+  caret-color: var(--lc-color-accent);
   font-family: var(--lc-font-family-sans);
   text-align: center;
   transform-origin: center;

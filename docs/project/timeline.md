@@ -201,6 +201,7 @@ enters it when the tool is run.
 *   **Decided.** [0048: Explore captures the running application with a headless Chromium in the sandbox](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)
 *   **Decided.** [0049: An agent proposes a change as a file that only a person applies](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)
 *   **Measured.** [The asset manifests in XML](../verification/2026-12-13-asset-manifests-in-xml.md)
+*   **Measured.** [Drawing the size of a box, and the field of a text](../verification/2026-12-13-drawing-the-size-of-a-box.md)
 *   **Measured.** [The capture of the checkout page](../verification/2026-12-13-the-capture-of-the-checkout-page.md)
 *   **Measured.** [The facts of a repository](../verification/2026-12-13-the-facts-of-a-repository.md)
 *   **Measured.** [The language fixtures in XML](../verification/2026-12-13-the-fixtures-in-xml.md)

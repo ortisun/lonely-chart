@@ -236,6 +236,15 @@ export interface Renderer {
    * renderer.render(frame); // a dashed, tinted rectangle over the boxes it would select
    */
   setMarquee(area: Rect | null): void;
+  /**
+   * Leave out, from the next frame on, the words of the node `key`, while an editor types them
+   * in a field over it, as Excalidraw shows only the words being typed; all words with null.
+   *
+   * @example
+   * renderer.setHiddenWords("transport");
+   * renderer.render(frame); // Transport drawn without its words
+   */
+  setHiddenWords(key: string | null): void;
   /** The number of node elements on screen, for tests and measurements. */
   readonly drawn: number;
   /** Remove everything the renderer added. */
@@ -370,6 +379,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   // The box whose handles the last frame drew, whose ports then stand beyond them.
   let handlesOn: string | null = null;
   let cursor: string | null = null;
+  let hiddenWords: string | null = null;
   let selected: readonly string[] = [];
   let handled: string | null = null;
   let handleKinds: HandleKinds = { resize: true, rotate: true };
@@ -1119,7 +1129,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     const connector = node.shape === "connector" || node.shape === "line";
     const size = labelSize(node);
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
-    const wanted = readable ? node.labels.filter((label) => label.text !== "") : [];
+    const wanted = readable && node.key !== hiddenWords ? node.labels.filter((label) => label.text !== "") : [];
     while (entry.labels.length > wanted.length) entry.labels.pop()?.remove();
     while (entry.labels.length < wanted.length) {
       const label = make("text");
@@ -1182,6 +1192,14 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     },
     setMarquee(area: Rect | null): void {
       marquee = area;
+    },
+    setHiddenWords(key: string | null): void {
+      // The nodes whose words come or go draw again, though their frames are the same.
+      for (const changed of [hiddenWords, key]) {
+        const entry = changed === null ? undefined : drawn.get(changed);
+        if (entry) entry.last = "";
+      }
+      hiddenWords = key;
     },
     get drawn(): number {
       return count;
