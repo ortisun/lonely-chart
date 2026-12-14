@@ -155,8 +155,12 @@ enum Command {
     /// `unverified`. With `--capture`, the application and a headless Chromium run in a new
     /// copy, in the same sandbox, which lets them reach one port; a click on each button and
     /// link with a `data-test` name is seen sending operations of the layer, and becomes a
-    /// record of kind `capture`, `observed`, with a picture beside the layer. With
-    /// `--dry-run`, nothing runs, and the command says what would.
+    /// record of kind `capture`, `observed`, with a picture beside the layer.
+    ///
+    /// Before it runs anything, it says what would run and asks on the terminal, and runs
+    /// only when the answer is `y` or `yes`. With `--yes`, it runs without the question;
+    /// with `--dry-run`, it says what would run and runs nothing. Without a terminal and
+    /// without `--yes`, it runs nothing.
     Explore {
         /// The folder of the repository, or a folder inside one.
         folder: PathBuf,
@@ -167,8 +171,12 @@ enum Command {
         #[arg(long)]
         revision: Option<String>,
         /// Say what would run, with what the sandbox lets it reach, and run nothing.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "yes")]
         dry_run: bool,
+        /// Run the repository's code without asking first, as a script or continuous
+        /// integration does: read what would run with `--dry-run` before you give it.
+        #[arg(long)]
+        yes: bool,
         /// After the tests, start the application with its `scripts.start` and a headless
         /// Chromium beside it in the sandbox, and write what the browser saw as records of
         /// kind `capture`, with a picture of each page.
@@ -295,6 +303,7 @@ fn main() -> ExitCode {
             out,
             revision,
             dry_run,
+            yes,
             capture,
             browser,
             page,
@@ -302,7 +311,13 @@ fn main() -> ExitCode {
             &folder,
             out.as_deref(),
             revision.as_deref(),
-            dry_run,
+            if dry_run {
+                explore::Consent::DryRun
+            } else if yes {
+                explore::Consent::Given
+            } else {
+                explore::Consent::Ask
+            },
             capture.then_some(explore::Capture {
                 browser: browser.as_deref(),
                 pages: page,
