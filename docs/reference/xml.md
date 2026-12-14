@@ -67,6 +67,7 @@ it, so the three cannot spell a field in two ways.
 | A list of identifiers or of references | An attribute, the names separated by spaces | `covers: [name-the-layers]` | `covers="name-the-layers"` |
 | The targets of an action | An attribute, the names separated by spaces | `reveal: [writer, reader]` | `<reveal target="writer reader"/>` |
 | A point, a size, a region, a range, lines | An attribute, the numbers separated by commas | `at: [760, 490]` | `at="760, 490"` |
+| The points of a line drawn by hand | An attribute, each point `x,y`, the points separated by spaces, as SVG writes the points of a polyline | `points: [[0, 0], [12, 4]]` | `points="0,0 12,4"` |
 | A view | An element named by its `kind`, inside `<views>`, which never writes `kind` again as an attribute, also when the kind is one the schema does not know and the compiler refuses. A kind that is no name, such as `mermaXd`, is written `<view kind="mermaXd">`, and read back as that kind | `- {id: stack, kind: canvas, ...}` | `<canvas id="stack" ...>` |
 | A record of evidence | An element named by its `kind`, inside `<evidence>`, as a view is | `- {id: capture-test, kind: test, ...}` | `<test id="capture-test" ...>` |
 | The operations of a capture | `<requests>`, one `<operation>` each, in order | `requests: [POST /payments, ...]` | `<requests><operation>POST /payments</operation>...</requests>` |
@@ -123,7 +124,7 @@ beside the JSON Schemas of the plan.
 |---|---|---|
 | A complex type for each part, with `xs:all` | Which elements and attributes a part may have, each at most once | `LCL-S004`, `LCL-P023` |
 | `use="required"`, `minOccurs="1"` | The fields a part must have | `LCL-S005` |
-| A simple type with a pattern: `Identifier`, `Duration`, `Length`, `Angle`, `HexColor`, `Version`, `Point`, `Size`, `Revision`, `RepositoryPath`, `Url` and others | The form of a value: an identifier in lower case with hyphens, a duration with its unit, a point of two numbers | `LCL-S006` to `LCL-S010`, `LCL-S030` to `LCL-S035` |
+| A simple type with a pattern: `Identifier`, `Duration`, `Length`, `Angle`, `HexColor`, `Version`, `Point`, `Points`, `Size`, `Revision`, `RepositoryPath`, `Url` and others | The form of a value: an identifier in lower case with hyphens, a duration with its unit, a point of two numbers | `LCL-S006` to `LCL-S010`, `LCL-S030` to `LCL-S035` |
 | An enumeration: `ShapeChoice`, `ConnectorChoice`, `EasingChoice`, `LayoutChoice`, `ClaimChoice`, `ThemeColor` | A value from a closed list | `LCL-S006`, `LCL-S014` |
 | `xs:choice` in the group `Action` | One element an action, each with its own attributes | `LCL-S004` |
 | `xs:unique` named `identifier`, on the root | An identifier names one thing, across every kind of thing | `LCL-R002` |
@@ -201,6 +202,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The `points` of a line drawn by hand, `x,y` pairs separated by spaces, and the simple type `Points` of the XSD, two points or more. |
 | 2026-12-13 | A capture: `<capture>` with its `<requests>` of `<operation>` elements ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | Correction: the reader read `<view kind="...">` as a view of the kind `view`, and passed over an element nested past the limit a byte at a time, which panicked inside a character of several bytes. The fuzzer found both on the fixtures in XML. |
 | 2026-12-13 | Correction: the formatter and the converter wrote `version="1.0"` on a root that had none, which hid `LCL-S001`; and an element inside `<views>` or `<evidence>` of a kind the schema does not know was written back with `kind` as an attribute too, so each formatting added one more. The fuzzer found both on the fixtures in XML. |

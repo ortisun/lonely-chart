@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-line-drawn-by-hand-of-one-point" title="A decision, and a line drawn by hand" language="en"/>
+  <model>
+    <entities>
+      <entity id="order" title="Order"/>
+      <entity id="paid" title="Paid?"/>
+    </entities>
+    <relations>
+      <relation id="order-to-paid" from="order" to="paid"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="page" size="1920, 1080">
+      <appearances>
+        <appearance entity="order" shape="rectangle" at="320, 420" size="400, 200"/>
+        <appearance entity="paid" shape="diamond" at="1040, 380" size="400, 280" fill="pale-yellow"/>
+        <appearance relation="order-to-paid" connector="elbow"/>
+        <appearance id="circled" shape="line" at="1000, 340" points="40,0" stroke="vermilion" stroke-width="4"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="Is the order paid?" audience="Anyone who draws a decision.">
+      <objectives>
+        <objective id="decide">
+          <statement>Tell a decision from a step by its diamond, and see the decision circled by hand.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-page" title="An order meets a decision" view="page" covers="decide">
+          <actions>
+            <reveal target="order paid order-to-paid"/>
+            <reveal target="circled"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

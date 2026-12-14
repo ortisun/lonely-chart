@@ -221,3 +221,4 @@ enters it when the tool is run.
 *   **Measured.** [Making from what is selected: the connected copy, the pad and the menu of the right button](../verification/2026-12-14-making-from-what-is-selected.md)
 *   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)
 *   **Measured.** [The style panel and the main menu](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)
+*   **Measured.** [The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock](../verification/2026-12-14-the-tools-of-drawing.md)

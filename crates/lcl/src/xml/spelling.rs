@@ -19,6 +19,9 @@ pub(crate) enum Split {
     /// The numbers of a point, a size, a region, a range or lines, separated by commas:
     /// `at="760, 100"`. A comma inside parentheses belongs to its expression.
     Commas,
+    /// Points, each `x,y`, separated by white space, as SVG writes the points of a polyline:
+    /// `points="0,0 12,4 30,9"`.
+    Pairs,
 }
 
 /// What a list holds, one element an item.
@@ -73,6 +76,7 @@ pub(crate) fn spelling(name: &str, ty: &Type) -> Spelling {
         Type::Point | Type::Size | Type::Region | Type::Range | Type::Lines => {
             Spelling::Attribute(Split::Commas)
         }
+        Type::Points => Spelling::Attribute(Split::Pairs),
         Type::Extensions => Spelling::Extensions,
         _ => Spelling::Attribute(Split::One),
     }

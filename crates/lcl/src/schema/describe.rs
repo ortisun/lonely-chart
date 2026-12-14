@@ -461,6 +461,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Size => "size",
         Type::Region => "region",
         Type::Range => "range",
+        Type::Points => "points",
         Type::Choice(_) => "choice",
         Type::Targets => "targets",
         Type::List(_) => "list",
@@ -520,7 +521,10 @@ mod tests {
             .iter()
             .find(|key| key.name == "shape")
             .expect("and a shape");
-        assert_eq!(shape.choices, ["rectangle", "ellipse", "text", "line"]);
+        assert_eq!(
+            shape.choices,
+            ["rectangle", "ellipse", "diamond", "text", "line"]
+        );
         let fill = transport
             .keys
             .iter()

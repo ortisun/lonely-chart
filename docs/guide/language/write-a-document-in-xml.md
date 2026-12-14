@@ -209,14 +209,14 @@ line, the column and the first sentence of each
 ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)):
 
 ```text
-60:48 Value 'hexagon' is not in the enumeration list. It must be one of the following: rectangle, ellipse, text, line
+60:48 Value 'hexagon' is not in the enumeration list. It must be one of the following: rectangle, ellipse, diamond, text, line
 16:8  Attribute 'id' is missing from element 'entity'.
 38:8  Element name 'frobnicate' is invalid. One of the following is expected: entity
 19:18 Duplicate unique value [application] found for identity constraint "identifier" of element "lcl".
 ```
 
 After `<` inside `<actions>`, it offers the 14 actions, from `reveal` to `together`; inside
-`shape=""`, `rectangle`, `ellipse`, `text` and `line`; and on a hover, the documentation of
+`shape=""`, `rectangle`, `ellipse`, `diamond`, `text` and `line`; and on a hover, the documentation of
 the XSD. A transition of a component to a state it does not declare is refused at the start
 of its `<component>` element, not at the transition. A reference to an entity that does not
 exist draws nothing: only the compiler checks it.
@@ -306,6 +306,7 @@ document of XML back as `document.lcl.xml`.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The shapes a completion offers include `diamond`. |
 | 2026-12-13 | The limit of the inspector is gone: it shows a value as the XML writes it ([Change properties in the inspector](../studio/change-properties-in-the-inspector.md#values-in-xml-and-in-yaml)). |
 | 2026-12-12 | A library and a generated layer are written in XML too, and checked by the same XSD ([decision record 43](../../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The editor's setup as LemMinX 0.40.1 answered it: the address on GitHub answers 404, the association of the files makes a new document checked, and what the server gives ([the note](../../verification/2026-12-12-editor-checks-from-the-xsd.md)). |

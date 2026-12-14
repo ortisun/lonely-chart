@@ -6,12 +6,21 @@
 import type { NodeFrame, Rect } from "@lonely-chart/visual-runtime";
 
 /**
- * The rectangle between two corners of a drag, in scene units, whichever way it went.
+ * The rectangle between two corners of a drag, in scene units, whichever way it went; with
+ * `square`, a square of the longer side, from the first corner toward the second.
  *
  * @example
  * areaBetween([600, 400], [100, 100]); // { x: 100, y: 100, width: 500, height: 300 }
  */
-export function areaBetween(from: readonly [number, number], to: readonly [number, number]): Rect {
+export function areaBetween(from: readonly [number, number], to: readonly [number, number], square = false): Rect {
+  if (square) {
+    // Equal sides, the longer of the two, growing from the press toward the pointer, as Shift
+    // draws a square, a circle or an even diamond in Excalidraw.
+    const side = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
+    const x = to[0] < from[0] ? from[0] - side : from[0];
+    const y = to[1] < from[1] ? from[1] - side : from[1];
+    return { x, y, width: side, height: side };
+  }
   const x = Math.min(from[0], to[0]);
   const y = Math.min(from[1], to[1]);
   return { x, y, width: Math.abs(to[0] - from[0]), height: Math.abs(to[1] - from[1]) };

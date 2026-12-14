@@ -239,6 +239,7 @@ LCL.
 | An angle: `45deg` | A number of degrees: `45` |
 | A duration: `1.2s` | A number of milliseconds: `1200` |
 | A point, a size, a region or a range: `[200, 480]` | An array of numbers: `[200, 480]` |
+| The `points` of a line drawn by hand: `0,0 12,4 30,9` in XML, `[[0, 0], [12, 4], [30, 9]]` in YAML | An array of points, each an array of two numbers from the line's `at`: `[[0, 0], [12, 4], [30, 9]]` |
 | An expression: `=height * 2` | A binding: `{"expression": "=height * 2", "tree": {"op": "*", "args": [{"signal": "height"}, {"number": 2}]}}`, the text as written and the tree the runtime evaluates ([the expressions](expressions.md#in-the-plan)) |
 | A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"`. A color stays as written, `"#E8F1FD"` or a word of the theme such as `"accent"`, which the renderer draws in the color of its theme (`COLOR_WORDS` of `@lonely-chart/visual-runtime`) |
 
@@ -330,6 +331,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The `points` of a line drawn by hand, an array of pairs from its `at`, with fixture 121. |
 | 2026-12-13 | A record of evidence of kind `capture`, with `image`, `route`, `selector`, `region` and `requests`, and the class `observed` ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The keys `fill`, `stroke`, `fill_opacity`, `stroke_opacity`, `stroke_width` and `even_odd` of a path of a drawing that keeps its owners' colors, with the first path of AWS Lambda ([decision record 46](../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |
 | 2026-12-12 | `mark.owner` is absent for a logo of `lonely-chart/logos` ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

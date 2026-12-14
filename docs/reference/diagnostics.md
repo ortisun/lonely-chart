@@ -1087,7 +1087,7 @@ views:
 
 ```text
 error LCL-S006 at 8:11: `size` takes a size `[width, height]`, and `1920` is not one.
-error LCL-S006 at 10:28: `shape` takes one of `rectangle`, `ellipse`, `text`, `line`, and `circle` is not one of them.
+error LCL-S006 at 10:28: `shape` takes one of `rectangle`, `ellipse`, `diamond`, `text`, `line`, and `circle` is not one of them.
 ```
 
 **What to do.** Write a value of the type the field takes ([design 3, contract 3](../architecture/designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)). The message names the type and, for a list of words, the words; a close word gets a fix.
@@ -4168,6 +4168,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The example of `LCL-S006` lists the shape `diamond`; a `points` of one point is `LCL-S006` too (fixture 122). |
 | 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too, the keys of the style of a line. |
 | 2026-12-13 | `LCL-V016` takes the kind `capture` and the class `observed`; `LCL-R003` and `LCL-R004` check the picture of a capture; `LCL-S006` says when a list is empty ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |

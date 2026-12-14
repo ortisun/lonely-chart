@@ -5,13 +5,13 @@
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton, ToolDivider, ToolGroup } from "@lonely-chart/design-system";
-import { Code, GalleryHorizontal, MousePointer2, MoveUpRight, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
+import { Circle, Code, Diamond, Eraser, GalleryHorizontal, Hand, Lock, LockOpen, Minus, MousePointer2, MoveUpRight, Pencil, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
-import { type Tool, TOOLS } from "./tools.ts";
+import { LOCK_KEY, type Tool, TOOLS } from "./tools.ts";
 
 /** What the canvas region shows. */
 export type Surface =
@@ -195,8 +195,14 @@ export interface SelectionRegion {
   readonly onClipboard?: ((verb: ClipboardVerb, keys: readonly string[], view: string | null) => void) | undefined;
   /** Place an asset dragged from the drawer at a point of the scene. */
   readonly onDropAsset?: CanvasProps["onDropAsset"] | undefined;
-  /** Add a box to the view on screen, from the tool Box. */
+  /** Add a box to the view on screen, from the tools Rectangle, Diamond and Ellipse. */
   readonly onAddBox?: CanvasProps["onAddBox"] | undefined;
+  /** Add a straight line, from the tool Line. */
+  readonly onAddLine?: CanvasProps["onAddLine"] | undefined;
+  /** Add a line drawn by hand, from the tool Draw. */
+  readonly onAddSketch?: CanvasProps["onAddSketch"] | undefined;
+  /** Copy what is selected to where a drag with Alt lets go. */
+  readonly onDuplicateMove?: CanvasProps["onDuplicateMove"] | undefined;
   /** Add a text to the view on screen, from the tool Text or a double click on the empty canvas. */
   readonly onAddText?: CanvasProps["onAddText"] | undefined;
 }
@@ -205,9 +211,24 @@ export interface SelectionRegion {
 export interface ToolsRegion {
   readonly tool: Tool;
   readonly onTool: (tool: Tool) => void;
+  /** Whether the tool in use stays after it is used, as Excalidraw's lock keeps it. */
+  readonly locked?: boolean;
+  /** Turn the lock on or off. */
+  readonly onLock?: (() => void) | undefined;
 }
 
-const TOOL_ICONS: Readonly<Record<Tool, typeof Square>> = { select: MousePointer2, box: Square, arrow: MoveUpRight, text: Type };
+const TOOL_ICONS: Readonly<Record<Tool, typeof Square>> = {
+  hand: Hand,
+  select: MousePointer2,
+  box: Square,
+  diamond: Diamond,
+  ellipse: Circle,
+  arrow: MoveUpRight,
+  line: Minus,
+  draw: Pencil,
+  text: Type,
+  eraser: Eraser,
+};
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
 function firstError(diagnostics: readonly Reported[]): string | null {
@@ -333,7 +354,11 @@ function CanvasSurface({
           {...(selection?.onDropAsset ? { onDropAsset: selection.onDropAsset } : {})}
           {...(selection?.onAddBox ? { onAddBox: selection.onAddBox } : {})}
           {...(selection?.onAddText ? { onAddText: selection.onAddText } : {})}
-          {...(tools ? { tool: tools.tool, onTool: tools.onTool } : {})}
+          {...(tools ? { tool: tools.tool, onTool: tools.onTool, locked: tools.locked ?? false } : {})}
+          {...(tools?.onLock ? { onLock: tools.onLock } : {})}
+          {...(selection?.onAddLine ? { onAddLine: selection.onAddLine } : {})}
+          {...(selection?.onAddSketch ? { onAddSketch: selection.onAddSketch } : {})}
+          {...(selection?.onDuplicateMove ? { onDuplicateMove: selection.onDuplicateMove } : {})}
         />
       );
     }
@@ -446,12 +471,27 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
               so its keys, Enter and Escape, answer at once. */}
           {showsDocument && place && (tools || drawer) ? (
             <ToolGroup className="studio-tools" label="Tools">
+              {tools?.onLock ? (
+                <>
+                  <ToolButton
+                    label="Keep the tool in use"
+                    keys={[LOCK_KEY]}
+                    icon={tools.locked ? Lock : LockOpen}
+                    isSelected={tools.locked ?? false}
+                    onChange={() => {
+                      tools.onLock?.();
+                      canvas.current?.focus();
+                    }}
+                  />
+                  <ToolDivider />
+                </>
+              ) : null}
               {tools
                 ? TOOLS.map((offer) => (
                     <ToolButton
                       key={offer.tool}
                       label={offer.label}
-                      keys={[offer.keys[0]]}
+                      keys={offer.keys.slice(0, 1)}
                       icon={TOOL_ICONS[offer.tool]}
                       isSelected={tools.tool === offer.tool}
                       onChange={() => {

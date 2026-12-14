@@ -1436,6 +1436,12 @@ impl<'a> Lowering<'a> {
                         .collect(),
                 )
             }
+            (Some(Type::Points), Some(items)) => PropertyValue::List(
+                items
+                    .iter()
+                    .map(|item| self.typed(item, Some(Type::Range)))
+                    .collect(),
+            ),
             (_, Some(items)) => {
                 PropertyValue::List(items.iter().map(|item| self.typed(item, None)).collect())
             }

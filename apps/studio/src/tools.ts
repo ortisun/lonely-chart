@@ -1,33 +1,49 @@
 // The tools of the canvas (design 10, decision 11: the tool rail), as Excalidraw and draw.io
-// offer them: Selection, the default; Box and Text, which put a box or a text where the canvas
-// is clicked; and Arrow, which connects the box a drag starts on to the box it ends on. A tool
-// is used once and gives the canvas back to Selection, as in Excalidraw. Each has a letter and
-// a number, the keys Excalidraw gives them.
+// offer them, in Excalidraw's order: the Hand, which only pans; Selection, the default;
+// Rectangle, Diamond and Ellipse, which put a box where the canvas is clicked or drawn; Arrow,
+// which connects the box a drag starts on to the box it ends on; Line, a straight line from
+// the press to the release; Draw, a line drawn by hand; Text; and the Eraser, which deletes what
+// it passes over. A tool is used once and gives the canvas back to Selection, as in Excalidraw,
+// unless the lock keeps it. Each has a letter and a number, the keys Excalidraw gives them.
 
 /** A tool of the canvas. */
-export type Tool = "select" | "box" | "arrow" | "text";
+export type Tool = "hand" | "select" | "box" | "diamond" | "ellipse" | "arrow" | "line" | "draw" | "text" | "eraser";
 
-/** A tool, the label its button and the status line say, and its keys. */
+/** A tool, the label its button and the status line say, and its keys: a letter, then a number when it has one. */
 export interface ToolOffer {
   readonly tool: Tool;
   readonly label: string;
-  readonly keys: readonly [string, string];
+  readonly keys: readonly string[];
 }
 
-/** The tools in the order of the toolbar. */
+/** The tools in the order of the toolbar, after the lock. */
 export const TOOLS: readonly ToolOffer[] = [
+  { tool: "hand", label: "Hand", keys: ["H"] },
   { tool: "select", label: "Selection", keys: ["V", "1"] },
-  { tool: "box", label: "Box", keys: ["R", "2"] },
-  { tool: "arrow", label: "Arrow", keys: ["A", "3"] },
-  { tool: "text", label: "Text", keys: ["T", "4"] },
+  { tool: "box", label: "Rectangle", keys: ["R", "2"] },
+  { tool: "diamond", label: "Diamond", keys: ["D", "3"] },
+  { tool: "ellipse", label: "Ellipse", keys: ["O", "4"] },
+  { tool: "arrow", label: "Arrow", keys: ["A", "5"] },
+  { tool: "line", label: "Line", keys: ["L", "6"] },
+  { tool: "draw", label: "Draw", keys: ["P", "7"] },
+  { tool: "text", label: "Text", keys: ["T", "8"] },
+  { tool: "eraser", label: "Eraser", keys: ["E", "0"] },
 ];
+
+/** The key of the lock, which keeps the tool in use after it is used, as Excalidraw's Q. */
+export const LOCK_KEY = "Q";
+
+/** The shape a tool of boxes writes: Rectangle a `rectangle`, Diamond a `diamond`, Ellipse an `ellipse`; null for the other tools. */
+export function shapeOfTool(tool: Tool): "rectangle" | "diamond" | "ellipse" | null {
+  return tool === "box" ? "rectangle" : tool === "diamond" || tool === "ellipse" ? tool : null;
+}
 
 /**
  * The tool of a key pressed on the canvas, without Shift, Ctrl, Cmd or Alt, or null.
  *
  * @example
  * toolOfKey("t"); // "text"
- * toolOfKey("3"); // "arrow"
+ * toolOfKey("5"); // "arrow"
  */
 export function toolOfKey(key: string): Tool | null {
   const pressed = key.toUpperCase();
@@ -42,13 +58,25 @@ export function toolOfKey(key: string): Tool | null {
  */
 export function toolHint(tool: Tool): string {
   switch (tool) {
+    case "hand":
+      return "Hand: drag to move the view. Nothing is selected or moved.";
     case "select":
       return "Selection: click a box to select it, or drag over the empty canvas to select by area.";
     case "box":
-      return "Box: click where the box goes, or press Enter to put it in the middle.";
+      return "Rectangle: click where the box goes, or drag its size; Shift makes it square. Enter puts it in the middle.";
+    case "diamond":
+      return "Diamond: click where the diamond goes, or drag its size; Shift makes it even. Enter puts it in the middle.";
+    case "ellipse":
+      return "Ellipse: click where the ellipse goes, or drag its size; Shift makes it a circle. Enter puts it in the middle.";
     case "arrow":
       return "Arrow: drag from a box to another box to connect them.";
+    case "line":
+      return "Line: drag from where the line starts to where it ends; Shift keeps its angle to steps of 15 degrees.";
+    case "draw":
+      return "Draw: drag to draw a line by hand.";
     case "text":
       return "Text: click where the words go, or press Enter to put them in the middle.";
+    case "eraser":
+      return "Eraser: click a thing, or drag over things, to delete them. Escape stops.";
   }
 }

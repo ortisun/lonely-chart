@@ -1641,6 +1641,35 @@ impl Mapper<'_> {
             }
             Split::Words | Split::Targets => words(raw),
             Split::Commas => commas(raw),
+            Split::Pairs => {
+                let items = pairs(raw)
+                    .into_iter()
+                    .map(|pair| {
+                        let start = pair.first().map_or(0, |piece| piece.0);
+                        let end = pair.last().map_or(0, |piece| piece.1);
+                        let numbers = pair
+                            .into_iter()
+                            .map(|(from, to)| {
+                                scalar(
+                                    raw[from..to].to_owned(),
+                                    Span::new(raw_span.start + from, raw_span.start + to),
+                                )
+                            })
+                            .collect();
+                        Node {
+                            span: Span::new(raw_span.start + start, raw_span.start + end),
+                            kind: NodeKind::Sequence {
+                                flow: true,
+                                items: numbers,
+                            },
+                        }
+                    })
+                    .collect();
+                return Node {
+                    span: raw_span,
+                    kind: NodeKind::Sequence { flow: true, items },
+                };
+            }
         };
         let mut items: Vec<Node> = pieces
             .into_iter()
@@ -1683,6 +1712,29 @@ pub(crate) fn words(raw: &str) -> Vec<(usize, usize)> {
         pieces.push((from, raw.len()));
     }
     pieces
+}
+
+/// The numbers of a text of points, `0,0 12,4`, as ranges of bytes, two a point: every piece
+/// between white space or commas, taken in pairs. A last number alone is a point of one,
+/// which the schema refuses.
+pub(crate) fn pairs(raw: &str) -> Vec<Vec<(usize, usize)>> {
+    let mut numbers = Vec::new();
+    let mut start = None;
+    for (at, byte) in raw.bytes().enumerate() {
+        let apart = is_space(byte) || byte == b',';
+        match (apart, start) {
+            (true, Some(from)) => {
+                numbers.push((from, at));
+                start = None;
+            }
+            (false, None) => start = Some(at),
+            _ => {}
+        }
+    }
+    if let Some(from) = start {
+        numbers.push((from, raw.len()));
+    }
+    numbers.chunks(2).map(<[(usize, usize)]>::to_vec).collect()
 }
 
 /// The pieces of a text between commas outside parentheses, each without the white space

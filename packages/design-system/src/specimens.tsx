@@ -63,7 +63,7 @@ const pressed = (className: string): Forced => ({ className, attributes: ["data-
 const focused = (className: string, index = 0): Forced => ({ className, index, attributes: ["data-focused", "data-focus-visible"] });
 const noop = () => {};
 
-const SHAPES = ["rectangle", "ellipse", "text", "line"].map((id) => ({ id, label: id }));
+const SHAPES = ["rectangle", "ellipse", "diamond", "text", "line"].map((id) => ({ id, label: id }));
 
 const LINES = [
   { value: "solid", label: "Solid", icon: Minus },

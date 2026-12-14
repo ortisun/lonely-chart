@@ -45,6 +45,9 @@ pub enum Type {
     Region,
     /// `[lowest, highest]`.
     Range,
+    /// The points of a line drawn by hand, each `[x, y]` of two numbers, two points or more:
+    /// `[[0, 0], [12, 4]]`; in XML `0,0 12,4`, as SVG writes them.
+    Points,
     /// One of a fixed list of words.
     Choice(&'static [&'static str]),
     /// A reference, or a list of references.
@@ -133,7 +136,7 @@ const fn optional(name: &'static str, ty: Type) -> Field {
 }
 
 pub const EASINGS: &[&str] = &["linear", "ease-in", "ease-out", "ease-in-out"];
-pub const SHAPES: &[&str] = &["rectangle", "ellipse", "text", "line"];
+pub const SHAPES: &[&str] = &["rectangle", "ellipse", "diamond", "text", "line"];
 /// How a connector runs between its boxes: in a straight line, at right angles, or in a curve
 /// that leaves and enters as an elbow does.
 pub const CONNECTORS: &[&str] = &["straight", "elbow", "curved"];
@@ -452,6 +455,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("size", Type::Size).basic(),
         optional("from", Type::Point),
         optional("to", Type::Point),
+        optional("points", Type::Points),
         optional("text", Type::Text).basic(),
         optional("text-align", Type::Choice(TEXT_ALIGNS)).basic(),
         optional("vertical-align", Type::Choice(VERTICAL_ALIGNS)).basic(),

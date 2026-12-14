@@ -110,7 +110,7 @@ const person = {
   /** Add a box as a person without a pointer does: the tool Box in the toolbar over the canvas, then Enter. */
   addBox: async () => {
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>(".studio-tools button")].find((each) => each.getAttribute("aria-label") === "Box")?.click();
+      [...host.querySelectorAll<HTMLButtonElement>(".studio-tools button")].find((each) => each.getAttribute("aria-label") === "Rectangle")?.click();
     });
     await act(async () => {
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));

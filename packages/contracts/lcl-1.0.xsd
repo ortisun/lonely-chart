@@ -547,6 +547,7 @@
     <xs:attribute name="size" type="lcl:Size" use="optional"/>
     <xs:attribute name="from" type="lcl:Point" use="optional"/>
     <xs:attribute name="to" type="lcl:Point" use="optional"/>
+    <xs:attribute name="points" type="lcl:Points" use="optional"/>
     <xs:attribute name="text" type="xs:string" use="optional"/>
     <xs:attribute name="text-align" type="lcl:TextAlignChoice" use="optional"/>
     <xs:attribute name="vertical-align" type="lcl:VerticalAlignChoice" use="optional"/>
@@ -970,6 +971,15 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:simpleType name="Points">
+    <xs:annotation>
+      <xs:documentation>The points of a line drawn by hand, each `x,y` of two numbers, separated by white space, as SVG writes them: `0,0 12,4 30,9`. Two points or more.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*-?[0-9]+(\.[0-9]+)?\s*,\s*-?[0-9]+(\.[0-9]+)?(\s+-?[0-9]+(\.[0-9]+)?\s*,\s*-?[0-9]+(\.[0-9]+)?)+\s*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:simpleType name="Qualified">
     <xs:annotation>
       <xs:documentation>An identifier, or the alias of an import and an identifier joined by `.`, such as `networking.packet` (LCL-S009).</xs:documentation>
@@ -1134,11 +1144,12 @@
 
   <xs:simpleType name="ShapeChoice">
     <xs:annotation>
-      <xs:documentation>One of `rectangle`, `ellipse`, `text`, `line`.</xs:documentation>
+      <xs:documentation>One of `rectangle`, `ellipse`, `diamond`, `text`, `line`.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="rectangle"/>
       <xs:enumeration value="ellipse"/>
+      <xs:enumeration value="diamond"/>
       <xs:enumeration value="text"/>
       <xs:enumeration value="line"/>
     </xs:restriction>

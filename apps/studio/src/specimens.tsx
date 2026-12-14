@@ -43,9 +43,10 @@ export interface RenderedShellState {
    * the states, 1 for the document with a Mermaid view, 2 for the document of the states after
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
-   * states with the connector of `styledDocument` styled, null when the canvas is empty.
+   * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
+   * null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -241,6 +242,28 @@ export function styledDocument(document: ShellDocument): ShellDocument {
     })),
   };
   return { plan, source };
+}
+
+/** What the state "Drawing with the tools" drew in the scene Two hosts: a diamond, and a line drawn by hand around it. */
+export const DRAWN = {
+  scene: "two-hosts",
+  diamond: '<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" fill="pale-yellow"/>',
+  sketch:
+    '<appearance id="sketch" shape="line" at="711, 347" points="163,18 261,0 354,26 426,68 491,117 509,183 466,243 409,293 333,336 232,341 143,314 61,280 0,227 1,160 37,102 84,45 170,9 270,13" stroke="vermilion" stroke-width="4"/>',
+} as const;
+
+/**
+ * The document of the states with what the tools of the toolbar draw, in the view of the two
+ * hosts: a diamond, from the tool Diamond, and a line drawn by hand around it, from the tool
+ * Draw, both revealed with the cable, at the end of the scene Two hosts.
+ *
+ * @example
+ * drawnDocument(source).includes('shape="diamond"'); // true
+ */
+export function drawnDocument(source: string): string {
+  const hosts = source.indexOf('<canvas id="hosts"');
+  const end = source.indexOf("      </appearances>", hosts);
+  return `${source.slice(0, end)}        ${DRAWN.diamond}\n        ${DRAWN.sketch}\n${source.slice(end)}`.replace('<reveal target="cable"/>', '<reveal target="cable same-layer sketch"/>');
 }
 
 /** The span of the text of the connector of {@link STYLED}, or of the box of {@link ALIGNED}. */
@@ -550,6 +573,8 @@ export function renderShellStates(options: {
   readonly describe?: DescribeIn;
   /** The compiler's asset sets, for the button Assets of each state with a document and a state with the drawer open. */
   readonly assetSets?: readonly OfferedSet[];
+  /** The document of the states with what the tools drew, {@link drawnDocument}, compiled. */
+  readonly drawn?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
 }): RenderedShellState[] {
@@ -568,7 +593,9 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4 | 5 | 6;
+    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    /** Whether the lock of the toolbar keeps the tool in use. */
+    locked?: boolean;
     /** The paths the inspector describes; the selection's when absent. */
     inspected?: readonly string[];
     spoken?: string;
@@ -857,6 +884,22 @@ export function renderShellStates(options: {
         ]
       : []),
     { name: "First steps, all done", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, steps: true },
+    ...(options.drawn
+      ? [
+          {
+            name: "Drawing with the tools",
+            path,
+            surface: { kind: "document", plan: options.drawn.plan, parses: true } as const,
+            plan: 7 as const,
+            scene: DRAWN.scene,
+            tool: "draw" as const,
+            locked: true,
+            code: { text: options.drawn.source, diagnostics: [] },
+            save: saved,
+            spoken: "Added a line drawn by hand, of 18 points.",
+          },
+        ]
+      : []),
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
     { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];
@@ -899,7 +942,7 @@ export function renderShellStates(options: {
         }
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
-        tools={state.code ? { tool: state.tool ?? "select", onTool: () => {} } : undefined}
+        tools={state.code ? { tool: state.tool ?? "select", onTool: () => {}, locked: state.locked ?? false, onLock: () => {} } : undefined}
         menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} /> : undefined}
         stylePanel={
           styled.length > 0 && styled.length === selectedPaths.length ? (
