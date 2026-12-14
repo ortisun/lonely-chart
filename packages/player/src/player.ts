@@ -449,7 +449,10 @@ export class Player {
     if (!this.marksShown()) return drawn;
     const here = this.here();
     const size = this.index.size(here.view)[0] * 0.03;
-    const marks = hooksIn(this.index, here.view).map((hook) => ({
+    const panel = calloutPanel(this.frame());
+    const marks = hooksIn(this.index, here.view)
+      .filter((hook) => !underPanel(hook, panel))
+      .map((hook) => ({
       key: markKey(hook.id),
       name: hook.label,
       text: null,
@@ -1064,6 +1067,7 @@ export class Player {
     const left = box.left - stageBox.left + (box.width - camera.width * scale) / 2;
     const top = box.top - stageBox.top + (box.height - camera.height * scale) / 2;
     const placed: Array<[number, number]> = [];
+    const panel = calloutPanel(frame);
     const cursor = this.canvasFocused && this.keyboardCursor && !this.show.active ? this.cursorKey : null;
     for (const mark of marks.querySelectorAll<HTMLButtonElement>("button[data-hook]")) {
       const hook = hooks.find((each) => each.id === mark.dataset["hook"]);
@@ -1074,7 +1078,8 @@ export class Player {
       while (placed.some(([px, py]) => Math.abs(px - x) < MARK_GAP && Math.abs(py - y) < MARK_GAP)) y += MARK_GAP;
       placed.push([x, y]);
       const outside = stageBox.width > 0 && (x < 0 || y < 0 || x > stageBox.width || y > stageBox.height);
-      mark.hidden = outside;
+      // A mark whose corner the open callout covers is under it, as its region is.
+      mark.hidden = outside || underPanel(hook, panel);
       mark.style.left = `${x}px`;
       mark.style.top = `${y}px`;
       mark.classList.toggle("lc-cursor", cursor === markKey(hook.id));
@@ -1352,6 +1357,21 @@ interface Elements {
 }
 
 /** Whether two boxes share some of their area. */
+/** The panel of the callout open in a frame, in units of its view, with the hook it belongs to. */
+function calloutPanel(frame: Frame): { hook: string; x: number; y: number; width: number; height: number } | undefined {
+  const node = frame.nodes.find((each) => each.key.startsWith("hook/") && each.key.endsWith("/panel"));
+  if (!node) return undefined;
+  return { hook: node.key.slice("hook/".length, -"/panel".length), x: node.x, y: node.y, width: node.width, height: node.height };
+}
+
+/** Whether the corner where a hook's mark stands is under the panel of another hook's callout. */
+function underPanel(hook: HookChoice, panel: ReturnType<typeof calloutPanel>): boolean {
+  if (!panel || panel.hook === hook.id) return false;
+  const x = hook.region.x + hook.region.width;
+  const y = hook.region.y;
+  return x >= panel.x && x <= panel.x + panel.width && y >= panel.y && y <= panel.y + panel.height;
+}
+
 function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
