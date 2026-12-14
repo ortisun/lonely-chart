@@ -1,0 +1,22 @@
+{
+  "summary": "A line drawn by hand takes two points or more, each two numbers; one point draws nothing, so the compiler refuses it, and so does the XSD.",
+  "xsd": "refuses",
+  "diagnostics": [
+    {
+      "code": "LCL-S006",
+      "severity": "error",
+      "message": "`points` takes points `x,y x,y ...`, two numbers each and two points or more, and `40,0` is not one.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 70
+        },
+        "end": {
+          "line": 22,
+          "column": 74
+        },
+        "text": "40,0"
+      }
+    }
+  ]
+}

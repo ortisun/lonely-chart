@@ -477,6 +477,52 @@ In the studio, the style panel offers these keys for what is selected
 of an asset is a box, so it takes none of them (`LCL-S017`). A link of a Mermaid view takes
 its line and its ends from its file.
 
+## Draw a decision and a line by hand
+
+A box takes the shape `diamond`, which a flowchart and BPMN use for a decision, beside
+`rectangle`, `ellipse` and `text`. A `line` takes `points` instead of `from` and `to` when it
+was drawn by hand, as the tool Draw of the studio writes it: each point is `x,y` from the
+line's `at`, the points separated by spaces, as SVG writes the points of a polyline. In YAML
+they are pairs: `points: [[240, 0], [364, 19], ...]`. Two points or more, of two numbers each.
+
+Fixture 121 draws an order that leads to a decision, and a line by hand around the decision:
+
+```xml
+<appearance entity="paid" shape="diamond" at="1040, 380" size="400, 280" fill="pale-yellow"/>
+<appearance relation="order-to-paid" connector="elbow"/>
+<appearance id="circled" shape="line" at="1000, 340" points="240,0 364,19 441,93 480,180 455,273 356,330 240,360 116,341 40,267 0,180 25,87 124,30 273,1" stroke="vermilion" stroke-width="4"/>
+```
+
+```bash
+lonely-chart build decision
+```
+
+```text
+Wrote `decision/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-14, the plan keeps `paid` as
+`{"shape": "diamond", "at": [1040, 380], "size": [400, 280], "fill": "pale-yellow"}`, and
+`circled` with its `points` as pairs of numbers, `[[240, 0], [364, 19], ...]`, from its `at`.
+The player draws the line through `at` plus each point, its box the box around them, and the
+elbow stops at the left corner of the diamond:
+
+![The player at the end of the scene in the light theme: Order in a white box with an arrow to a pale yellow diamond named Paid?, and a vermilion line drawn by hand around the diamond](../../assets/language/diamond-and-a-line-drawn-by-hand-light.jpg)
+
+A line of one point draws nothing, so the compiler refuses it, with the form it expects:
+
+```text
+error[LCL-S006]: `points` takes points `x,y x,y ...`, two numbers each and two points or more, and `40,0` is not one.
+  --> decision/document.lcl.xml:22:70
+   |
+22 |         <appearance id="circled" shape="line" at="1000, 340" points="40,0" stroke="vermilion" stroke-width="4"/>
+   |                                                                      ^^^^
+```
+
+In the studio, the tools Diamond and Draw write these keys
+([Draw with the tools](../studio/select-and-move-on-the-canvas.md#draw-with-the-tools)).
+
 ## Place the words of a box
 
 A box of a canvas view takes two keys that say where its words stand, as the text
@@ -614,6 +660,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
 | 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |
 | 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |

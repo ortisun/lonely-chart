@@ -530,6 +530,11 @@ pub(crate) fn ordered<'a>(entries: &'a [Entry], schema: Option<&ObjectSchema>) -
 pub(crate) fn attribute_text(node: &Node, split: Split) -> String {
     match &node.kind {
         NodeKind::Scalar(scalar) => scalar.value.clone(),
+        NodeKind::Sequence { items, .. } if split == Split::Pairs => items
+            .iter()
+            .map(|point| attribute_text(point, Split::Commas).replace(", ", ","))
+            .collect::<Vec<_>>()
+            .join(" "),
         NodeKind::Sequence { items, .. } => {
             let values: Vec<&str> = items
                 .iter()

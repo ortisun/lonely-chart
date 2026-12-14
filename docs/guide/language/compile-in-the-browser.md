@@ -268,7 +268,7 @@ It prints, from a run in Node 26 on 2026-12-14:
 
 ```text
 appearance views/board/appearances/app
-  shape  choice  - rectangle|ellipse|text|line
+  shape  choice  - rectangle|ellipse|diamond|text|line
   at     point   [200, 120]
   size   size    [240, 80]
   text   text    -
@@ -276,7 +276,7 @@ appearance views/board/appearances/app
   vertical-align choice  - top|middle|bottom
   fill   color   -
   stroke color   -
-others: entity, relation, id, members, asset, from, to, font-size, stroke-width, rotate, connector, line, head, tail
+others: entity, relation, id, members, asset, from, to, points, font-size, stroke-width, rotate, connector, line, head, tail
 a single value: {"description":null}
 ```
 
@@ -350,6 +350,7 @@ since it was added.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The answer of `describe` offers the shape `diamond` and the key `points`, from a run on 2026-12-14. |
 | 2026-12-14 | The output of `describe` was run again: a box lists its text align and text position among its basic keys, and `font-size`, `line`, `head` and `tail` among the others ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | `describe` gives a value in the document's spelling, and a `written` value takes it back ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |
 | 2026-12-12 | `describe` lists `asset` among the other keys of a box ([decision record 35](../../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)). |

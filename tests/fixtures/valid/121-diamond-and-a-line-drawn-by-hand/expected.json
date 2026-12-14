@@ -1,0 +1,4 @@
+{
+  "summary": "A box of a canvas takes the shape diamond, for a decision as in a flowchart, and a line takes points drawn by hand, each `x,y` from its `at`, as SVG writes the points of a polyline.",
+  "diagnostics": []
+}

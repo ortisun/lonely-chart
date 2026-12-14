@@ -621,7 +621,7 @@ an editable offline file carries under `sets`.
 |---|---|---|
 | `name` | string | The key, as it is written, such as `stroke-width` |
 | `kind` | string | The type of its value in one word: `text`, `identifier`, `name`, `reference`, `qualified`, `version`, `number`, `length`, `duration`, `angle`, `color`, `boolean`, `path`, `expression`, `number-or-expression`, `point`, `size`, `region`, `range`, `choice`, `targets`, `list`, `object`, `action`, `extensions`, `repository-path`, `revision`, `lines`, `operation`, `url`, `symbol` or `test-names` |
-| `choices` | list of strings | The words a `choice` takes, such as `rectangle`, `ellipse`, `text` and `line` for `shape`; empty for any other kind |
+| `choices` | list of strings | The words a `choice` takes, such as `rectangle`, `ellipse`, `diamond`, `text` and `line` for `shape`; empty for any other kind |
 | `required` | boolean | Whether the part needs it |
 | `basic` | boolean | Whether it is one of the few keys that matter first; every key of an action is |
 | `value` | string or null | Its value as the document writes it: in YAML `[200, 120]` or `{id: app, title: App}`; in XML the text of its attribute, `200, 120`, or the element as it is written for a part. `null` when the part does not have it |
@@ -767,6 +767,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The shapes `describe` offers include `diamond`, and the others of an appearance `points`. |
 | 2026-12-14 | `assetCatalog`, `assetDrawings` and `assetImports`, with the export `lcl_asset_imports`; the sets with their drawings are read from the module once until a set is given ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-13 | The basic keys of a box add `text-align` and `vertical-align`, after `text`. |
 | 2026-12-13 | `describe` gives a connector its own part, `connector`, with the keys of its style first. |

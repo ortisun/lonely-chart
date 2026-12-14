@@ -18,7 +18,7 @@ use crate::format::scalar_text;
 use crate::schema::definition::Type;
 use crate::span::Span;
 use crate::syntax::{Node, NodeKind, Scalar, ScalarStyle, Syntax};
-use crate::xml::read::{commas, words};
+use crate::xml::read::{commas, pairs, words};
 use crate::xml::spelling::{Spelling, Split, spelling};
 use crate::xml::write::attribute_text;
 
@@ -196,6 +196,29 @@ fn split_as(text: &str, split: Split) -> Node {
         Split::One => return scalar(text, Span::new(0, text.len())),
         Split::Words | Split::Targets => words(text),
         Split::Commas => commas(text),
+        Split::Pairs => {
+            let items = pairs(text)
+                .into_iter()
+                .map(|pair| {
+                    let start = pair.first().map_or(0, |piece| piece.0);
+                    let end = pair.last().map_or(0, |piece| piece.1);
+                    Node {
+                        span: Span::new(start, end),
+                        kind: NodeKind::Sequence {
+                            flow: true,
+                            items: pair
+                                .into_iter()
+                                .map(|(from, to)| scalar(&text[from..to], Span::new(from, to)))
+                                .collect(),
+                        },
+                    }
+                })
+                .collect();
+            return Node {
+                span: Span::new(0, text.len()),
+                kind: NodeKind::Sequence { flow: true, items },
+            };
+        }
     };
     let mut items: Vec<Node> = pieces
         .into_iter()
@@ -232,6 +255,7 @@ pub(crate) fn example(ty: &Type, syntax: Syntax) -> Option<&'static str> {
         Type::Region => pick("[0, 0, 400, 300]", "0, 0, 400, 300"),
         Type::Range => pick("[0, 100]", "0, 100"),
         Type::Lines => pick("[12, 40]", "12, 40"),
+        Type::Points => pick("[[0, 0], [12, 4], [30, 9]]", "0,0 12,4 30,9"),
         Type::Targets => pick("[application, message]", "application message"),
         Type::List(Type::Reference | Type::Identifier | Type::Name) => {
             pick("[web, database]", "web database")
@@ -287,6 +311,7 @@ mod tests {
         ("region", Type::Region, "[0, 0, 400, 300]", "0, 0, 400, 300"),
         ("range", Type::Range, "[0.5, 4]", "0.5, 4"),
         ("lines", Type::Lines, "[12, 40]", "12, 40"),
+        ("points", Type::Points, "[[0, 0], [12, 4], [30, 9]]", "0,0 12,4 30,9"),
         (
             "target",
             Type::Targets,
