@@ -24,7 +24,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 | 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Started on 2026-12-12, when milestone 3 closed on its side ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)): the sample repository runs and tests itself, with two traps planted for the analyzers, a story cites the evidence behind its claims, checked by the compiler and carried in the plan ([Cite the evidence behind a story](../guide/language/cite-evidence.md)), `discover` reads the sample into such a story ([Discover a repository](../guide/repository/discover-a-repository.md)), and the player lists what an entity rests on, with a link to the line ([Read what a claim rests on](../guide/player/play-a-story.md#read-what-a-claim-rests-on)) |
 | 3. Domains | 5. Mathematics | Essence of Derivatives | Not started as a milestone. Its drawing and motion are built ahead of it, at the owner's request: the animation engine records timelines of shapes, plots, formulas typeset by MathJax and solids, after Manim, played by the page of timelines ([Animate with a timeline](../guide/engine/animate-with-a-timeline.md), [decision record 13](../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). The language does not hold a timeline yet |
 | | 6. Markets | Market Structure and Trading | Not started |
-| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Its drawings opened on 2026-12-13, ahead of the rest, at the owner's request ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)): [design 30](../architecture/designs/30-drawings-with-hooks.md) plans Excalidraw, Draw.io and BPMN files as views, with tags that open hooks. Draw.io, Excalidraw and BPMN views are built ([Draw.io](../guide/language/draw-a-view-from-a-drawio-file.md), [Excalidraw](../guide/language/draw-a-view-from-an-excalidraw-file.md), [BPMN](../guide/language/draw-a-view-from-a-bpmn-file.md)); the hooks are not |
+| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Its drawings opened on 2026-12-13, ahead of the rest, at the owner's request ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)): [design 30](../architecture/designs/30-drawings-with-hooks.md) plans Excalidraw, Draw.io and BPMN files as views, with tags that open hooks. Draw.io, Excalidraw and BPMN views are built ([Draw.io](../guide/language/draw-a-view-from-a-drawio-file.md), [Excalidraw](../guide/language/draw-a-view-from-an-excalidraw-file.md), [BPMN](../guide/language/draw-a-view-from-a-bpmn-file.md)), and the hooks a story opens beside a drawing or dives into ([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)); image hooks and hooks opened by hand are not |
 | 4. Teams | 8. A shared server | Collaboration, permissions, registries, traces | Not started |
 
 The planning pages exist: [the product](../overview/product.md),
@@ -492,7 +492,10 @@ YAML ([the expressions](../reference/expressions.md)).
     Draw.io views, bound by tag or by id (Build step 1, 2026-12-13); Excalidraw views, tagged
     with a link `#tag` (Build step 2, 2026-12-13); BPMN views, in the notation of BPMN,
     tagged in an element's documentation, with a view for each diagram of a subprocess
-    (Build step 3, 2026-12-13).
+    (Build step 3, 2026-12-13); hooks that a story opens with `open`, a view in a callout
+    beside the region or a dive into it, and closes with `close` (Build step 4a,
+    2026-12-13). Not built: image hooks (4b), a collapsed subprocess that dives by itself
+    (4c), hooks opened by hand (Build step 5) and the golden presentation (Build step 6).
 *   Payment Lifecycle gains its BPMN view.
 *   The tools' hosted editors open inside the studio, if the usability sessions ask for it
     (design 30, question 1).
@@ -521,6 +524,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Hooks that open a view or dive are built, Build step 4a of design 30. |
 | 2026-12-13 | BPMN views are built, Build step 3 of design 30. |
 | 2026-12-13 | Excalidraw views are built, Build step 2 of design 30. |
 | 2026-12-13 | Draw.io views are built, Build step 1 of design 30. |

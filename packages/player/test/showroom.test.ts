@@ -20,8 +20,8 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, colorsOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { assetDocuments, bindingDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
-import { ASSET_FIXTURES, BINDING_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
+import { assetDocuments, bindingDocuments, hookDocuments, layoutDocuments, repositoryDocuments } from "../src/golden-stories.ts";
+import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -326,6 +326,20 @@ describe("the stories of the showroom", () => {
     const documents = layoutDocuments(repository);
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...LAYOUT_FIXTURES]);
     for (const document of documents) expect(existsSync(document)).toBe(true);
+  });
+
+  test("show a drawing with hooks, from a fixture that exists and writes them", () => {
+    const documents = hookDocuments(repository);
+    expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...HOOK_FIXTURES]);
+    for (const document of documents) {
+      expect(existsSync(document)).toBe(true);
+      expect(readFileSync(document, "utf8")).toContain("<hooks>");
+    }
+  });
+
+  test("name hooks, open and close, and the dive and the rise of a story that uses them", () => {
+    const hooked = JSON.parse(inject("plans")["hooks"] ?? "null") as Plan;
+    expect(storyFeatures(hooked)).toEqual(["routed connectors", "Excalidraw views", "BPMN views", "hooks", "reveal", "spotlight", "open", "close", "dive", "rise"]);
   });
 
   test("show a canvas bound to signals, from a fixture that exists and writes expressions", () => {

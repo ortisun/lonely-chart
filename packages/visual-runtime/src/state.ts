@@ -2,6 +2,7 @@ import type { Effect, Scene, Step, Story } from "@lonely-chart/contracts";
 import { evaluate, isBinding, signalReader } from "./expression.ts";
 
 import { clamp01, ease, lerp } from "./easing.ts";
+import { calloutCamera, hookOf, rectOf } from "./hooks.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf } from "./plan.ts";
 
 /**
@@ -19,6 +20,34 @@ export interface TransitionState {
   readonly matched: readonly string[];
   /** The eased progress, above 0 and below 1. */
   readonly progress: number;
+  /**
+   * For a dive or a rise, the region of the hook, in the view the dive starts from and the
+   * rise returns to; null for another transition.
+   */
+  readonly anchor: Rect | null;
+}
+
+/** The callout of a hook, open or opening or closing (design 30, decision 15). */
+export interface CalloutState {
+  /** The view the hook belongs to. */
+  readonly view: string;
+  /** The hook. */
+  readonly hook: string;
+  /** How far it is open, from 0 to 1. */
+  readonly progress: number;
+  /**
+   * True when it opened with reduced motion: it fades in and out where it stands, rather
+   * than growing out of its region (design 2, decision 7).
+   */
+  readonly reduced: boolean;
+}
+
+/** A view the story dived from, with the camera it had then, to which a rise returns. */
+export interface DiveState {
+  /** The view the dive started from. */
+  readonly view: string;
+  /** Its camera when the dive started; null for the whole view. */
+  readonly camera: Rect | null;
 }
 
 /** A change of a component's state, from one state to the next. */
@@ -55,6 +84,13 @@ export interface WorldState {
   highlight: readonly string[];
   /** The value of each signal that a `set` changed, at this moment. */
   signals: Record<string, number>;
+  /**
+   * The callout of a hook on screen, or null. A scene starts with none, unless it opens
+   * again the one the scene before left open.
+   */
+  callout: CalloutState | null;
+  /** The views the story dived from to reach the view on screen, the nearest last. */
+  dives: readonly DiveState[];
 }
 
 /** How a state is computed: `reducedMotion` plays the reduced form of every step. */
@@ -172,12 +208,24 @@ export function initialState(index: PlanIndex, story: Story): WorldState {
     transition: null,
     highlight: [],
     signals: {},
+    callout: null,
+    dives: [],
   };
 }
 
-/** A scene that names its view starts in it, cut from whatever was on screen. */
+/**
+ * A scene that names its view starts in it, cut from whatever was on screen, out of every
+ * dive. A callout left open by the scene before closes, unless this scene opens it again
+ * (design 30, decision 13); the camera stays where it is.
+ */
 function enterScene(index: PlanIndex, state: WorldState, scene: Scene): void {
+  const open = state.callout;
+  if (open && !scene.steps.some((step) => step.action === "open-hook" && step.view === open.view && step.hook === open.hook)) {
+    state.callout = null;
+  }
   if (scene.view && scene.view !== state.view && index.view(scene.view)) {
+    state.callout = null;
+    state.dives = [];
     state.view = scene.view;
     state.transition = null;
     state.camera = null;
@@ -261,6 +309,27 @@ function apply(index: PlanIndex, state: WorldState, step: Step, timeMs: number, 
       state.states[entity] = { from, to: step.state, progress };
       return;
     }
+    case "open-hook": {
+      const hook = hookOf(index, step.view, step.hook);
+      if (!hook?.callout) return;
+      const whole = wholeView(index, view);
+      const open = state.callout;
+      const same = open !== null && open.view === step.view && open.hook === step.hook;
+      const reduced = context.options.reducedMotion === true;
+      // The camera frames the region and the callout together; with reduced motion it is
+      // there at once, and only the callout fades in. Another callout gives way to this one.
+      const framed = calloutCamera(hook, whole);
+      state.camera = reduced ? framed : lerpRect(state.camera ?? whole, framed, progress);
+      state.callout = { view: step.view, hook: step.hook, progress: lerp(same ? open.progress : 0, 1, progress), reduced };
+      return;
+    }
+    case "close-hook": {
+      // The callout shrinks back into its region; the camera stays where it is.
+      const open = state.callout;
+      if (!open || open.view !== step.view || open.hook !== step.hook) return;
+      state.callout = progress >= 1 ? null : { ...open, progress: lerp(open.progress, 0, progress) };
+      return;
+    }
     case "set": {
       // The signal moves from the value it has to the value of `to`, which reads the signals
       // as the steps before it in the scene leave them.
@@ -289,20 +358,34 @@ function transition(
     // The viewer still sees what becomes what, for as long as the morph would have played.
     state.highlight = step.reduced.highlight;
   }
+  // A callout gives way to the change of view.
+  state.callout = null;
   // The spotlight and the camera of the old view end with it.
   state.dim = lerp(state.dim, 0, progress);
   for (const key of Object.keys(state.emphasis)) {
     state.emphasis[key] = lerp(state.emphasis[key] ?? 1, 1, progress);
   }
   if (progress >= 1) {
+    // A dive keeps the view it left and its camera, a rise returns to them, and any other
+    // transition leaves every dive (design 30, decision 13).
+    let camera: Rect | null = null;
+    if (step.effect === "dive" && state.view) {
+      state.dives = [...state.dives, { view: state.view, camera: state.camera }];
+    } else if (step.effect === "rise") {
+      camera = state.dives.at(-1)?.camera ?? null;
+      state.dives = state.dives.slice(0, -1);
+    } else {
+      state.dives = [];
+    }
     state.view = step.to;
     state.transition = null;
-    state.camera = null;
+    state.camera = camera;
     state.emphasis = {};
     state.dim = 0;
     return;
   }
-  state.transition = { from: state.view, to: step.to, effect, matched: step.matched, progress };
+  const anchor = step.anchor ? rectOf(step.anchor) : null;
+  state.transition = { from: state.view, to: step.to, effect, matched: step.matched, progress, anchor };
 }
 
 /** A transition at its end is no longer a transition. */

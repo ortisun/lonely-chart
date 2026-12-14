@@ -547,6 +547,13 @@
           </xs:sequence>
         </xs:complexType>
       </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
     </xs:all>
     <xs:attribute name="id" type="lcl:Identifier" use="required"/>
     <xs:attribute name="size" type="lcl:Size" use="optional"/>
@@ -576,6 +583,19 @@
     <xs:attribute name="connector" type="lcl:ConnectorChoice" use="optional"/>
   </xs:complexType>
 
+  <xs:complexType name="Hook">
+    <xs:annotation>
+      <xs:documentation>The fields of a hook.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="id" type="xs:string" use="optional"/>
+    <xs:attribute name="tag" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="part" type="xs:string" use="optional"/>
+    <xs:attribute name="on" type="lcl:Identifier" use="optional"/>
+    <xs:attribute name="view" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="dive" type="lcl:Reference" use="optional"/>
+    <xs:attribute name="caption" type="xs:string" use="optional"/>
+  </xs:complexType>
+
   <xs:complexType name="MermaidView">
     <xs:annotation>
       <xs:documentation>The fields of view; its kind is the name of its element.</xs:documentation>
@@ -585,6 +605,13 @@
         <xs:complexType>
           <xs:sequence>
             <xs:element name="appearance" type="lcl:MermaidAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element>
@@ -613,6 +640,13 @@
         <xs:complexType>
           <xs:sequence>
             <xs:element name="appearance" type="lcl:DrawnAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element>
@@ -645,6 +679,13 @@
           </xs:sequence>
         </xs:complexType>
       </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
     </xs:all>
     <xs:attribute name="id" type="lcl:Identifier" use="required"/>
     <xs:attribute name="source" type="xs:string" use="required"/>
@@ -659,6 +700,13 @@
         <xs:complexType>
           <xs:sequence>
             <xs:element name="appearance" type="lcl:DrawnAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element>
@@ -677,6 +725,13 @@
         <xs:complexType>
           <xs:sequence>
             <xs:element name="appearance" type="lcl:ImageAppearance" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="hooks" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="hook" type="lcl:Hook" minOccurs="0" maxOccurs="unbounded"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element>
@@ -778,6 +833,8 @@
       <xs:element name="zoom" type="lcl:ZoomAction"/>
       <xs:element name="pan" type="lcl:PanAction"/>
       <xs:element name="transition" type="lcl:TransitionAction"/>
+      <xs:element name="open" type="lcl:OpenAction"/>
+      <xs:element name="close" type="lcl:CloseAction"/>
       <xs:element name="set-state" type="lcl:SetStateAction"/>
       <xs:element name="set" type="lcl:SetAction"/>
       <xs:element name="wait" type="lcl:WaitAction"/>
@@ -858,6 +915,23 @@
     <xs:attribute name="to" type="lcl:Reference" use="required"/>
     <xs:attribute name="effect" type="lcl:EffectChoice" use="optional"/>
     <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="OpenAction">
+    <xs:annotation>
+      <xs:documentation>The action `open`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="hook" type="xs:string" use="required"/>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="CloseAction">
+    <xs:annotation>
+      <xs:documentation>The action `close`.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="duration" type="lcl:Duration" use="optional"/>
+    <xs:attribute name="easing" type="lcl:EasingChoice" use="optional"/>
   </xs:complexType>
 
   <xs:complexType name="SetStateAction">

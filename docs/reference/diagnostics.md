@@ -3600,6 +3600,212 @@ error[LCL-R089]: The tag `money` marks 2 parts of `diagrams/money.bpmn`, `Task_c
 error[LCL-R089]: The line `Flow_charge` joins `Task_review` (the entity `review`) and `Task_charge` (the entity `charge`), but the relation `refunds` goes from `review` to `refund`: bind the two boxes to `review` and `refund`, or draw another relation.
 ```
 
+### `LCL-R090` A hook hangs on nothing
+
+A hook names a tag or a part its drawing does not have, writes `tag` or `part` on a view that is not drawn from a file, or hangs `on` an appearance its view does not have.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook opens its view from a region of the drawing, the smallest rectangle around what it hangs on, and a name that matches nothing gives no region. Only a drawn view has tags and parts; any view has appearances, so a canvas, a Mermaid view or an image view hangs a hook `on` one of them ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 11).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="windw" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R090 at 16:19: The view `policy` has no appearance `windw` to hang this hook on. Write `window`.
+  fix: replace it with `window`
+```
+
+**What to do.** Write the tag, the part or the appearance as the drawing or the view writes it; the message offers the nearest name when one is close. On a view that is not drawn from a file, hang the hook `on` an appearance.
+
+### `LCL-R091` A hook opens no other view
+
+A hook's `view` or `dive` names a view the document does not have, or the hook's own view.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook shows another view beside the region or dives into it; a view that does not exist cannot be drawn, and a view that opens itself would draw itself inside itself.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="sumary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R091 at 16:33: The document has no view `sumary` to open. Write `summary`.
+  fix: replace it with `summary`
+```
+
+**What to do.** Name another view of the document; the message offers the nearest identifier when one is close.
+
+### `LCL-R092` A hook is written wrongly
+
+A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none of them; both `view` and `dive`, or neither; the same name as another hook of its view; or its view has more than 64 hooks.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook hangs on one thing and opens one view in one way, so a story that opens it means one thing. `open` names a hook by its `id`, or by the tag, part or appearance it hangs on, so two hooks of a view cannot share a name. 64 hooks are more than a viewer can tell apart on one drawing.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary" dive="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R092 at 16:9: This hook writes both `view` and `dive`, and a hook opens one thing: keep one of them.
+```
+
+**What to do.** Keep one of `tag`, `part` and `on`, and one of `view` and `dive`; give one of two hooks of the same name another `id`; split a view of more than 64 hooks.
+
+### `LCL-R093` A hook hangs on an appearance that moves
+
+A hook hangs `on` an appearance that a `move` of some scene moves, or whose `at`, `size`,
+`from` or `to` is an expression of signals.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** The compiler works out the region of a hook, and the place of its callout beside it, once, from where the appearance is written; an appearance that moves, by a `move` or by a signal while the story plays, would leave its hook and its callout behind.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" dive="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <move target="window" to="900, 400"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-R093 at 16:19: The appearance `window` moves in a scene, so the place this hook hangs on is not known when compiling. Hang the hook on an appearance that stands still.
+```
+
+**What to do.** Hang the hook on an appearance that stands still, such as the frame of a group, or move a copy of the appearance and hang the hook on the one that stays.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -4085,6 +4291,254 @@ error LCL-V022 at 8:29: This expression costs 527 operations with the signals it
 
 **What to do.** Write the expression more simply, or read a derived signal fewer times: a value read in several places costs each time it is read.
 
+### `LCL-V023` An open names no hook of the view on screen
+
+`open` names a hook that the view on screen at that moment of the story does not have, along some path of the story.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook belongs to its view: the story opens what the viewer can see, the region the callout or the dive starts from. The semantic pass follows the view on screen along every path, through each transition, dive and rise, and reports `open` only where every path agrees on the view.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <open hook="receipt"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-V023 at 34:25: The view `policy`, on screen here, has no hook `receipt`. Its hooks are `window`.
+```
+
+**What to do.** Open the hook once the story is in its view, or name a hook of the view on screen; the message lists them, and the views that have a hook of that name.
+
+### `LCL-V024` A close has nothing open to close
+
+`close` comes where no callout is open and the story has not dived into a view, along some path of the story.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** `close` closes the callout open, otherwise rises out of the last dive. With neither, it would do nothing, and an action that does nothing misleads the author reading the story.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <close/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-V024 at 34:14: Nothing is open here to close: `close` closes a view opened beside the drawing by `open`, or rises from a view the story dived into.
+```
+
+**What to do.** Remove the `close`, or open a hook before it. A callout closes by itself at the end of its scene.
+
+### `LCL-V025` The dives of a document go round
+
+The views a document dives into form a cycle: a view dives, through one or more views, back into itself.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** A dive goes down into a view, and `close` rises back up the same way. A cycle of dives has no top: a story could dive forever, and the viewer loses where they are. The pass reports each cycle once, at the dive that closes it.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="system" title="System"/>
+      <entity id="service" title="Service"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="system-view">
+      <appearances>
+        <appearance entity="system" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="system" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="service-view">
+      <appearances>
+        <appearance entity="service" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="service" dive="system-view"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-V025 at 16:33: The dives of this document go round: `service-view` dives into `system-view` and `system-view` back into `service-view`. A viewer who dives along them never comes back up: remove one of these dives, or show the view beside with `view`.
+```
+
+**What to do.** Remove one of the dives of the cycle, or open that view beside the drawing with `view`, which does not go down.
+
+### `LCL-V026` A chain of dives is too deep
+
+A view is reached by more than 3 dives from a view no dive enters.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** Each dive takes the viewer one level further from the overview, and each `close` climbs one level back. The limit of 3 keeps the way back to the overview short; [design 30](../architecture/designs/30-drawings-with-hooks.md), decision 14, sets it.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="system" title="System"/>
+      <entity id="service" title="Service"/>
+      <entity id="module" title="Module"/>
+      <entity id="component" title="Component"/>
+      <entity id="function" title="Function"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="system-view">
+      <appearances>
+        <appearance entity="system" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="system" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="service-view">
+      <appearances>
+        <appearance entity="service" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="service" dive="module-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="module-view">
+      <appearances>
+        <appearance entity="module" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="module" dive="component-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="component-view">
+      <appearances>
+        <appearance entity="component" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="component" dive="function-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="function-view">
+      <appearances>
+        <appearance entity="function" at="760, 440"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-V026 at 43:36: This dive is the fourth of a chain, `system-view` to `service-view` to `module-view` to `component-view` to `function-view`, and a chain goes at most 3 dives down: a viewer that deep has lost the overview. Dive into `function-view` from a view higher up, or show it beside with `view`.
+```
+
+**What to do.** Dive into the deepest view from a view higher up, or show it beside its parent with `view`.
+
 ## Didactic: `LCL-D`
 
 The didactic pass checks what a story teaches, without a model: that each objective is
@@ -4539,6 +4993,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `LCL-R090` to `LCL-R093` and `LCL-V023` to `LCL-V026`, for the hooks of a view and `open` and `close`, with fixtures 135 and 136 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from a BPMN file, with fixtures 130 to 133 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from an Excalidraw file, with fixtures 126 to 129 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089`, for views drawn from a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); a bundle holds `.drawio` files, which the message of `LCL-R027` names. |

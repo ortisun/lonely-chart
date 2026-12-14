@@ -14,6 +14,7 @@
 //! ```
 
 mod declared;
+pub mod hooks;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -47,6 +48,7 @@ pub(crate) fn check_with(tree: &SyntaxTree, shelf: &library::Shelf) -> Vec<Diagn
     let imported = library::imported(&tree.root, shelf);
     let components = components(&tree.root, &imported);
     let entities = entities(&tree.root, &components);
+    hooks::check(&tree.root, &mut diagnostics);
     for story in list(&tree.root, "stories") {
         let scenes = list(story, "scenes");
         reachability(scenes, &mut diagnostics);

@@ -125,6 +125,22 @@ function describe(index: PlanIndex, step: Step, view: string | null): string {
     case "set":
       return `Sets ${step.signal} to ${step.to}.`;
     case "transition":
+      if (step.effect === "dive") return `Dives into ${viewTitle(index, step.to)}.`;
+      if (step.effect === "rise") return `Rises to ${viewTitle(index, step.to)}.`;
       return `Changes to the view ${step.to}.`;
+    case "open-hook": {
+      const hook = index.view(step.view)?.hooks?.find((each) => each.id === step.hook);
+      return `Opens ${hook?.caption ?? (hook ? viewTitle(index, hook.target) : step.hook)}.`;
+    }
+    case "close-hook": {
+      const hook = index.view(step.view)?.hooks?.find((each) => each.id === step.hook);
+      return `Closes ${hook?.caption ?? (hook ? viewTitle(index, hook.target) : step.hook)}.`;
+    }
   }
+}
+
+/** The title of a view, or its identifier when it writes none. */
+function viewTitle(index: PlanIndex, view: string): string {
+  const title = index.view(view)?.properties["title"];
+  return typeof title === "string" ? title : view;
 }

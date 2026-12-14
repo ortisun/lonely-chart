@@ -199,7 +199,7 @@ fn report(
 }
 
 /// The span of a scalar without its quotes, for a fix that replaces its text.
-fn inside(source: &str, node: &Node) -> Span {
+pub(super) fn inside(source: &str, node: &Node) -> Span {
     let span = node.span;
     match source.as_bytes().get(span.start) {
         Some(b'"' | b'\'') if span.end >= span.start + 2 => Span::new(span.start + 1, span.end - 1),

@@ -119,9 +119,40 @@ positions.
     part bound to `h` follows `h` at every time and a seek gives the same place. A value that
     is not a finite number is left out, as if the part did not write it
     ([the expressions](../reference/expressions.md#in-the-player)).
-6.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
+6.  **Hooks.** `open-hook` frames the hook's region and its callout with the camera and
+    raises the callout's progress; `close-hook` lowers it, and the camera stays. The state
+    keeps one callout, which a change of view or a scene that does not open it again closes.
+    A dive and a rise are transitions that carry an `anchor`, the region they pass through.
+    At the end of a dive the state pushes the view it left and its camera onto `dives`; a
+    rise pops them and returns to that camera; any other change of view empties `dives`.
+    While a dive or a rise plays, the frame draws both views at once: the view entered placed
+    inside the region by a `place` on each of its nodes, `[scale, dx, dy]`, the camera
+    zooming between the two at an even rate (`zoomRect`), and an entity both show moved from
+    one place to the other, as a morph moves it
+    ([a hook in a story](../reference/player.md#a-hook-in-a-story)).
+7.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
-    lasts as long as the motion it replaces.
+    lasts as long as the motion it replaces. A callout fades in where it stands, without
+    growing out of its region.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "in a view" as view
+    state "a callout open" as callout
+    state "dived, one level deeper" as dived
+    [*] --> view
+    view --> callout: open-hook
+    callout --> view: close-hook, the next scene, a change of view
+    callout --> callout: open-hook of another hook
+    view --> dived: transition dive, push the view and its camera
+    dived --> view: transition rise, pop them
+    dived --> dived: a dive inside a dive
+```
+
+The diagram shows what a hook changes in the state: a callout is open or not, and each dive
+pushes the view it left onto a stack that each rise pops, so `close` always knows the way
+back.
 
 A spotlight dims what it does not name, apart from its opacity: each `NodeFrame` carries
 `dimmed`, from 0 to 1, and the renderer takes half of the shape's opacity at 1
@@ -204,7 +235,11 @@ the frame gives it. A path keeps its data, a text its matrix and its letters, an
 renderer resolves the paints of each with the color tokens of the theme. A text that is
 being written shows its first letters and keeps the rest in place, unseen. An image is
 drawn only from the page itself or from a `data:image` address, so a frame cannot make
-the page fetch anything ([the animation engine](animation-engine.md)).
+the page fetch anything ([the animation engine](animation-engine.md)). A story's frame has
+marks too while a hook is open: the region's outline, the leader line and the caption, in
+`color.focus` and `color.text`. A node with a `place` is drawn inside the matrix of its
+place, so the nodes of a callout or of a view a dive enters keep their own size and labels
+and are moved all at once.
 
 ## The themes
 
@@ -761,6 +796,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Hooks: the callout, the dives of the state, the frame of a dive or a rise, and the marks of a story ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The parts of a BPMN view, in the notation of BPMN ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of an Excalidraw view, with Excalidraw's corners ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The parts of a Draw.io view: the store, the text, the titled frame, Draw.io's rounding, wrapped labels, dotted lines, tips at both ends and labels where the drawing puts them ([design 30](designs/30-drawings-with-hooks.md)). |

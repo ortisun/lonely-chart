@@ -390,6 +390,7 @@ pub static CANVAS: ObjectSchema = ObjectSchema {
         optional("background", Type::Color).basic(),
         optional("layout", Type::Choice(LAYOUT_DIRECTIONS)),
         optional("appearances", Type::List(&Type::Object(&CANVAS_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -432,6 +433,7 @@ pub static MERMAID: ObjectSchema = ObjectSchema {
             "appearances",
             Type::List(&Type::Object(&MERMAID_APPEARANCE)),
         ),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -459,6 +461,7 @@ pub static DRAWIO: ObjectSchema = ObjectSchema {
         required("source", Type::Path),
         optional("page", Type::Text),
         optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -471,6 +474,7 @@ pub static EXCALIDRAW: ObjectSchema = ObjectSchema {
         required("kind", Type::Choice(VIEW_KINDS)),
         required("source", Type::Path),
         optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -485,6 +489,7 @@ pub static BPMN: ObjectSchema = ObjectSchema {
         required("source", Type::Path),
         optional("diagram", Type::Text),
         optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -502,6 +507,23 @@ pub static DRAWN_APPEARANCE: ObjectSchema = ObjectSchema {
     ],
 };
 
+/// A hook of a view (design 30, decision 11): what it hangs on, `tag` or `part` of a drawn
+/// view or `on`, the name of an appearance of any view, and what it opens, `view`, another
+/// view drawn whole in a callout beside it, or `dive`, another view entered by a zoom into it.
+/// `id` names it for `open`, its `tag`, `part` or `on` when absent.
+pub static HOOK: ObjectSchema = ObjectSchema {
+    name: "hook",
+    fields: &[
+        optional("id", Type::Text),
+        optional("tag", Type::Identifier),
+        optional("part", Type::Text),
+        optional("on", Type::Identifier),
+        optional("view", Type::Reference),
+        optional("dive", Type::Reference),
+        optional("caption", Type::Text),
+    ],
+};
+
 pub static IMAGE: ObjectSchema = ObjectSchema {
     name: "view",
     fields: &[
@@ -509,6 +531,7 @@ pub static IMAGE: ObjectSchema = ObjectSchema {
         required("kind", Type::Choice(VIEW_KINDS)),
         required("source", Type::Path),
         optional("appearances", Type::List(&Type::Object(&IMAGE_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -655,6 +678,23 @@ pub static ACTIONS: &[ActionSchema] = &[
             required("to", Type::Reference),
             optional("effect", Type::Choice(EFFECTS)),
             optional("duration", Type::Duration),
+        ],
+    ),
+    action(
+        "open",
+        Some("hook"),
+        &[
+            required("hook", Type::Text),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "close",
+        None,
+        &[
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
         ],
     ),
     action(

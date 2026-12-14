@@ -210,6 +210,7 @@ pub(crate) fn run_tree(
             sources = read;
             found.extend(more);
             found.extend(resolution::drawing::read(checked, package, &mut sources));
+            found.extend(resolution::hooks::check(checked, &sources));
         }
         found
     };

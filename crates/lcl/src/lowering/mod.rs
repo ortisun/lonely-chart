@@ -25,7 +25,7 @@
 //! assert_eq!((*effect, matched.as_slice()), (Effect::Morph, ["pod".to_owned()].as_slice()));
 //! ```
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Serialize, Serializer};
@@ -43,11 +43,22 @@ use crate::syntax::{Node, NodeKind, SyntaxTree};
 /// whose author did not time it.
 pub const DEFAULT_DURATION_MS: u32 = 500;
 
+/// The time of an `open` or a `close` of a callout whose author did not time it (design 30,
+/// decision 13): long enough to see the callout grow out of its region.
+pub const CALLOUT_DURATION_MS: u32 = 800;
+
+/// The time of a dive or a rise whose author did not time it (design 30, decision 13): the
+/// camera crosses a level of the drawing.
+pub const DIVE_DURATION_MS: u32 = 1200;
+
 mod json;
 
 pub use json::{PLAN_VERSION, plan_schema};
 
 mod diagram;
+mod hooks;
+
+pub use hooks::GAP as CALLOUT_GAP;
 
 /// What the compiler gives the player: the document, its model, the scene description and
 /// the execution plan.
@@ -300,6 +311,43 @@ pub struct View {
     /// `size` it writes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<[i64; 2]>,
+    /// The hooks of the view, in the order written (design 30, decision 11): what `open`
+    /// opens on it. Absent when it has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<Hook>,
+}
+
+/// A hook of a view: a region of it that opens another view, beside it in a callout or by a
+/// dive into it (design 30, decisions 11 and 14).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Hook {
+    /// Its name, which `open` writes: its `id`, or the tag, part or appearance it hangs on.
+    pub id: String,
+    /// How it opens its view.
+    pub kind: HookKind,
+    /// The view it opens.
+    pub target: String,
+    /// The region it hangs on, `[x, y, width, height]` in scene units of its view: the
+    /// smallest rectangle that holds every part it names.
+    pub region: [i64; 4],
+    /// The words written over the callout, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    /// For a hook of kind `view`, where its callout stands, `[x, y, width, height]` in scene
+    /// units of its view, at the proportions of the view it shows (design 30, decision 15).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub callout: Option<[i64; 4]>,
+}
+
+/// How a hook opens its view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum HookKind {
+    /// The view is drawn whole in a callout beside the region, over the view on screen.
+    View,
+    /// The camera dives into the region, and the view grows out of it to fill the screen.
+    Dive,
 }
 
 /// One showing of an entity, a relation or a shape of its own, inside one view.
@@ -646,6 +694,12 @@ pub enum Effect {
     Zoom,
     /// The new view replaces the old one at once.
     Cut,
+    /// The camera dives into the region of a hook, out of which the new view grows. Opened
+    /// by `open` on a hook of kind `dive`, never written as an effect.
+    Dive,
+    /// The reverse of a dive: the view shrinks back into the region of its hook in the view
+    /// it was entered from. Played by `close` after a dive.
+    Rise,
 }
 
 /// The form of a transition that the player plays when the viewer, or the system, asks for
@@ -690,6 +744,7 @@ fn transition(from: Option<&str>, to: &str, effect: Effect, matched: Vec<String>
         effect,
         matched,
         reduced,
+        anchor: None,
     }
 }
 
@@ -754,6 +809,27 @@ pub enum Action {
         matched: Vec<String>,
         /// What the player plays instead when the viewer asks for reduced motion.
         reduced: Reduced,
+        /// For a dive or a rise, the region of the hook, `[x, y, width, height]` in scene
+        /// units of the view the dive starts from and the rise returns to.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        anchor: Option<[i64; 4]>,
+    },
+    /// Open the callout of a hook of kind `view`: the view it names, drawn whole beside the
+    /// region, with the camera framing both (design 30, decision 15). Written `open` in a
+    /// document.
+    OpenHook {
+        /// The view the hook belongs to.
+        view: String,
+        /// The hook.
+        hook: String,
+    },
+    /// Close the callout of a hook: it shrinks back into its region, and the camera stays.
+    /// Written `close` in a document.
+    CloseHook {
+        /// The view the hook belongs to.
+        view: String,
+        /// The hook.
+        hook: String,
     },
     /// Change the state of an entity that has a component.
     SetState {
@@ -801,10 +877,17 @@ pub(crate) fn lower_in(
         diagnostics: Vec::new(),
         sources,
         generated_from,
+        hooks: BTreeMap::new(),
     };
-    let views: Vec<View> = list(&tree.root, "views")
+    let mut views: Vec<View> = list(&tree.root, "views")
         .iter()
         .filter_map(|view| lowering.view(view))
+        .collect();
+    hooks::place_callouts(&mut views);
+    lowering.hooks = views
+        .iter()
+        .filter(|view| !view.hooks.is_empty())
+        .map(|view| (view.id.clone(), view.hooks.clone()))
         .collect();
     let stories = list(&tree.root, "stories")
         .iter()
@@ -1169,6 +1252,33 @@ enum Known<'a> {
     Unknown,
 }
 
+/// Where a story stands at the start of a scene: the view on screen, and the views it dived
+/// from to reach it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Entry<'a> {
+    view: Known<'a>,
+    above: Vec<(&'a str, String)>,
+}
+
+impl Entry<'_> {
+    /// Two paths into one scene: the view as [`Known::merge`] joins it, and the dives only
+    /// when both paths took the same ones.
+    fn merge(&self, other: &Self) -> Self {
+        match (self.view, other.view) {
+            (Known::Nothing, _) => other.clone(),
+            (_, Known::Nothing) => self.clone(),
+            _ => {
+                let view = self.view.merge(other.view);
+                let same = self.above == other.above && matches!(view, Known::View(_));
+                Entry {
+                    view,
+                    above: if same { self.above.clone() } else { Vec::new() },
+                }
+            }
+        }
+    }
+}
+
 impl Known<'_> {
     fn merge(self, other: Self) -> Self {
         match (self, other) {
@@ -1193,6 +1303,8 @@ struct Lowering<'a> {
     sources: &'a Sources,
     /// Where the text of the generated layers starts; `usize::MAX` with none.
     generated_from: usize,
+    /// The hooks of each view, by its identifier, once the views are lowered.
+    hooks: BTreeMap<String, Vec<Hook>>,
 }
 
 /// The timeline of a scene while it is built.
@@ -1200,6 +1312,10 @@ struct Timeline<'a> {
     steps: Vec<Step>,
     checkpoints: Vec<Checkpoint>,
     view: Known<'a>,
+    /// Each view the story dived from, with the hook it dived through, the nearest last.
+    above: Vec<(&'a str, String)>,
+    /// The view and the hook of the callout open, if one is.
+    open: Option<(String, String)>,
     end_ms: u32,
     /// Whether the camera frames a part of the view: unknown at the start of a scene, which
     /// may keep the camera of the scene before, none after a transition, some after a zoom.
@@ -1251,7 +1367,7 @@ impl<'a> Lowering<'a> {
                 })
             })
             .collect();
-        let properties = self.properties(view, schema, &["id", "kind", "appearances"]);
+        let properties = self.properties(view, schema, &["id", "kind", "appearances", "hooks"]);
         let mut size = None;
         if kind == "canvas" {
             self.lay_out(view, &properties, &mut appearances);
@@ -1260,13 +1376,19 @@ impl<'a> Lowering<'a> {
         {
             (appearances, size) = diagram::lower(view, appearances, source);
         }
-        Some(View {
+        let mut lowered = View {
             id,
             kind,
             properties,
             appearances,
             size,
-        })
+            hooks: Vec::new(),
+        };
+        if !list(view, "hooks").is_empty() {
+            let relations = model(self.root, &crate::library::Shelf::default()).relations;
+            lowered.hooks = hooks::of_view(view, &lowered, &relations);
+        }
+        Some(lowered)
     }
 
     /// Places the boxes of a canvas view that write no `at` (design 8): every box takes part
@@ -1487,9 +1609,9 @@ impl<'a> Lowering<'a> {
                     "stories/{id}/scenes/{}/actions",
                     crate::transaction::segment_of(scene, at)
                 );
-                let timeline = self.scene(scene, entry[at], true, &actions);
+                let timeline = self.scene(scene, entry[at].clone(), true, &actions);
                 // A scene that names its view starts in it; another starts where it is entered.
-                let start = text(scene, "view").map_or(entry[at], Known::View);
+                let start = text(scene, "view").map_or(entry[at].view, Known::View);
                 Some(Scene {
                     id: text(scene, "id")?.to_owned(),
                     title: owned(scene, "title"),
@@ -1523,14 +1645,27 @@ impl<'a> Lowering<'a> {
 
     /// The view at the start of each scene, followed through the story until nothing
     /// changes, as the semantic pass follows states.
-    fn entry_views(&mut self, scenes: &'a [Node]) -> Vec<Known<'a>> {
+    fn entry_views(&mut self, scenes: &'a [Node]) -> Vec<Entry<'a>> {
+        let unknown = Entry {
+            view: Known::Unknown,
+            above: Vec::new(),
+        };
         walk(
             scenes,
-            Known::Nothing,
-            Known::Unknown,
-            &Known::Unknown,
-            |at, &entered| self.scene(&scenes[at], entered, false, "").view,
-            |&a, &b| a.merge(b),
+            Entry {
+                view: Known::Nothing,
+                above: Vec::new(),
+            },
+            unknown.clone(),
+            &unknown,
+            |at, entered| {
+                let timeline = self.scene(&scenes[at], entered.clone(), false, "");
+                Entry {
+                    view: timeline.view,
+                    above: timeline.above,
+                }
+            },
+            Entry::merge,
         )
     }
 
@@ -1539,15 +1674,21 @@ impl<'a> Lowering<'a> {
     fn scene(
         &mut self,
         scene: &'a Node,
-        entered: Known<'a>,
+        entered: Entry<'a>,
         report: bool,
         actions: &str,
     ) -> Timeline<'a> {
-        let view = text(scene, "view").map_or(entered, Known::View);
+        // A scene that names its view starts in it, out of every dive.
+        let (view, above) = match text(scene, "view") {
+            Some(named) => (Known::View(named), Vec::new()),
+            None => (entered.view, entered.above),
+        };
         let mut timeline = Timeline {
             steps: Vec::new(),
             checkpoints: Vec::new(),
             view,
+            above,
+            open: None,
             end_ms: 0,
             camera: None,
         };
@@ -1624,7 +1765,15 @@ impl<'a> Lowering<'a> {
                 let Some((action, by_direction)) = self.step(&written, timeline, report) else {
                     return start;
                 };
-                let duration_ms = written.duration().unwrap_or(DEFAULT_DURATION_MS);
+                let by_action = match &action {
+                    Action::OpenHook { .. } | Action::CloseHook { .. } => CALLOUT_DURATION_MS,
+                    Action::Transition {
+                        effect: Effect::Dive | Effect::Rise,
+                        ..
+                    } => DIVE_DURATION_MS,
+                    _ => DEFAULT_DURATION_MS,
+                };
+                let duration_ms = written.duration().unwrap_or(by_action);
                 timeline.steps.push(Step {
                     start_ms: start,
                     duration_ms,
@@ -1702,6 +1851,11 @@ impl<'a> Lowering<'a> {
                 let action = self.transition(value, to, timeline, report);
                 (action, Easing::EaseInOut)
             }
+            "open" => {
+                let hook = written.field("hook").and_then(Node::scalar)?;
+                return self.open(&hook.value, timeline);
+            }
+            "close" => return self.close(timeline),
             _ => return None,
         };
         Some(lowered)
@@ -1717,6 +1871,9 @@ impl<'a> Lowering<'a> {
         let from = timeline.view;
         timeline.view = Known::View(to);
         timeline.camera = Some(false);
+        // A transition leaves every dive and closes the callout.
+        timeline.above.clear();
+        timeline.open = None;
         let written = value.get("effect");
         let from = match from {
             Known::View(before) => Some(before),
@@ -1735,13 +1892,7 @@ impl<'a> Lowering<'a> {
             // The view before depends on the path; the player matches the entities.
             return transition(None, to, effect, Vec::new());
         };
-        let shown: BTreeSet<&str> = self.entities_of(before).into_iter().collect();
-        let mut matched: Vec<String> = Vec::new();
-        for entity in self.entities_of(to) {
-            if shown.contains(entity) && !matched.iter().any(|seen| seen == entity) {
-                matched.push(entity.to_owned());
-            }
-        }
+        let matched = self.shared(before, to);
         if !matched.is_empty() {
             return transition(from, to, Effect::Morph, matched);
         }
@@ -1755,6 +1906,100 @@ impl<'a> Lowering<'a> {
             ));
         }
         transition(from, to, Effect::Crossfade, matched)
+    }
+
+    /// The entities both views show, in the order of `to`.
+    fn shared(&self, before: &str, to: &str) -> Vec<String> {
+        let shown: BTreeSet<&str> = self.entities_of(before).into_iter().collect();
+        let mut matched: Vec<String> = Vec::new();
+        for entity in self.entities_of(to) {
+            if shown.contains(entity) && !matched.iter().any(|seen| seen == entity) {
+                matched.push(entity.to_owned());
+            }
+        }
+        matched
+    }
+
+    /// The identifier of the view `id` as the document writes it.
+    fn view_named(&self, id: &str) -> Option<&'a str> {
+        list(self.root, "views")
+            .iter()
+            .filter_map(|view| text(view, "id"))
+            .find(|written| *written == id)
+    }
+
+    /// `open` of the hook `name` of the view on screen: a callout, or a dive into its view.
+    /// A hook the view does not have was reported by the semantic pass, and lowers to nothing.
+    fn open(&self, name: &str, timeline: &mut Timeline<'a>) -> Option<(Action, Easing)> {
+        let Known::View(view) = timeline.view else {
+            return None;
+        };
+        let hook = self.hooks.get(view)?.iter().find(|hook| hook.id == name)?;
+        if hook.kind == HookKind::View {
+            timeline.open = Some((view.to_owned(), hook.id.clone()));
+            let action = Action::OpenHook {
+                view: view.to_owned(),
+                hook: hook.id.clone(),
+            };
+            return Some((action, Easing::EaseOut));
+        }
+        let to = self.view_named(&hook.target)?;
+        timeline.open = None;
+        timeline.above.push((view, hook.id.clone()));
+        timeline.view = Known::View(to);
+        timeline.camera = Some(false);
+        let action = anchored(
+            transition(Some(view), to, Effect::Dive, self.shared(view, to)),
+            hook.region,
+        );
+        Some((action, Easing::EaseInOut))
+    }
+
+    /// `close`: the callout open, otherwise a rise out of the last dive. Nothing open was
+    /// reported by the semantic pass, and lowers to nothing.
+    fn close(&self, timeline: &mut Timeline<'a>) -> Option<(Action, Easing)> {
+        if let Some((view, hook)) = timeline.open.take() {
+            return Some((Action::CloseHook { view, hook }, Easing::EaseIn));
+        }
+        let Known::View(from) = timeline.view else {
+            return None;
+        };
+        let (parent, hook) = timeline.above.pop()?;
+        let region = self
+            .hooks
+            .get(parent)?
+            .iter()
+            .find(|candidate| candidate.id == hook)?
+            .region;
+        timeline.view = Known::View(parent);
+        timeline.camera = Some(false);
+        let action = anchored(
+            transition(Some(from), parent, Effect::Rise, self.shared(from, parent)),
+            region,
+        );
+        Some((action, Easing::EaseInOut))
+    }
+}
+
+/// A transition with the region of the hook it dives into or rises to.
+fn anchored(action: Action, region: [i64; 4]) -> Action {
+    match action {
+        Action::Transition {
+            from,
+            to,
+            effect,
+            matched,
+            reduced,
+            ..
+        } => Action::Transition {
+            from,
+            to,
+            effect,
+            matched,
+            reduced,
+            anchor: Some(region),
+        },
+        other => other,
     }
 }
 
